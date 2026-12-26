@@ -13,7 +13,7 @@ import type { AgentDeletionDeps } from "./agent-deletion";
 import { agentsByHandle, requireAgentManager } from "./agents";
 import { recordAudit } from "./audit";
 import { actingFor } from "./audit-chain";
-import { BROWSER_SCOPE } from "./browser/types";
+import { BROWSER_SCOPE, BROWSER_TOOLS } from "./browser/types";
 import { cancelRun } from "./cancel";
 import { deleteChannel } from "./channel-deletion";
 import { setChannelOverride } from "./channel-permissions";
@@ -94,7 +94,14 @@ import { bodyCode } from "./run-tools";
 import { AgentHeldError, OrgDeletingError, OrgPausedError } from "./standing";
 import { rankTools } from "./tools/directory";
 import { canonicalJson, type JsonSchema, validateJson } from "./tools/json-schema";
-import { ALL_TOOLS, CONNECTOR_ALL, lockAgentGrants, type ScopeGrant, setAgentScopes } from "./tools/scopes";
+import {
+  ALL_TOOLS,
+  CONNECTOR_ALL,
+  lockAgentGrants,
+  type ScopeGrant,
+  setAgentScopes,
+  toolDenyScope,
+} from "./tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
 import { releaseHeldLine } from "./unmade-claims";
 import { updateWhatsAppAccount } from "./whatsapp/accounts";
@@ -2238,6 +2245,12 @@ const agentAppAction: WorkspaceAction = {
       await lockAgentGrants(deps.db, orgId, agentId);
       const before = await replaceableGrants(deps.db, orgId, agentId);
       const target = { type: "agent" as const, id: agentId, title: agent.name };
+      // `hasApp` reads the permission alone: with every browser tool blocked one by one, granting it gives nothing.
+      if (on && BROWSER_TOOLS.every((name) => before.some((g) => g.scope === toolDenyScope(name))))
+        throw new ValidationError(
+          "Check browser tool restrictions in the agent's access settings",
+          "agent.browser_access",
+        );
       if (hasApp(before, BROWSER_SCOPE, !on) === on)
         return {
           target,

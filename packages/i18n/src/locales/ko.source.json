@@ -33523,9 +33523,6 @@
   "issues.work.label": {
     "value": "{{name}}'s work"
   },
-  "issues.work.downstream": {
-    "value": "Delegated work"
-  },
   "issues.work.runningTitle": {
     "value": "{{name}} is working on it"
   },
@@ -33534,6 +33531,9 @@
   },
   "issues.work.stalledTitle": {
     "value": "{{name}} stopped {{when}}"
+  },
+  "issues.work.downstream": {
+    "value": "Delegated work"
   },
   "issues.work.stalledText": {
     "value": "The task is still with {{name}}, but no run is going."
@@ -49264,6 +49264,9 @@
   },
   "errors.rightHand.updateApp": {
     "value": "This app is too old to apply this card. Update it, or make the change in Settings."
+  },
+  "errors.rightHand.browserAccess": {
+    "value": "Couldn’t change browser access. Check the agent’s tools and permissions in its access settings."
   },
   "errors.rightHand.nobodyNew": {
     "value": "Everyone on this card is already here or already invited. Dismiss it, or resend an invitation in Members and invitations."

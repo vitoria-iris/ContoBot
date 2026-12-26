@@ -13231,10 +13231,10 @@
     },
     "work": {
       "label": "{{name}}の作業",
-      "downstream": "委任した作業",
       "runningTitle": "{{name}}が作業中です",
       "waitingTitle": "{{name}}があなたを待っています",
       "stalledTitle": "{{name}}は{{when}}に停止しました",
+      "downstream": "委任した作業",
       "stalledText": "タスクはまだ{{name}}が担当していますが、実行中の処理はありません。",
       "started": "{{when}}に開始",
       "starting": "開始中…",

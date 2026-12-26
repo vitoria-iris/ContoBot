@@ -13769,10 +13769,10 @@
     },
     "work": {
       "label": "Arbeit von {{name}}",
-      "downstream": "Delegierte Arbeit",
       "runningTitle": "{{name}} arbeitet daran",
       "waitingTitle": "{{name}} wartet auf dich",
       "stalledTitle": "{{name}} hat {{when}} aufgehört",
+      "downstream": "Delegierte Arbeit",
       "stalledText": "Die Aufgabe liegt noch bei {{name}}, aber gerade läuft keine Ausführung.",
       "started": "begonnen {{when}}",
       "starting": "Startet…",
