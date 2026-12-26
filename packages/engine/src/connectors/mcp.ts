@@ -37,13 +37,14 @@ import {
   activeConnections,
   type ConnectorConnection,
   type ConnectorDeps,
-  connectionHeaders,
   GITHUB_APP_AUTH,
+  headersAndSignIn,
   markToReconnect,
   noteRefusedSignIn,
   refreshConnectionHeaders,
   TokenRefused,
   toolPrefixOfConnection,
+  withConnectionHeaders,
 } from "./connections";
 import {
   COMPOSIO_ANY_ACTION,
@@ -751,9 +752,16 @@ export function createConnectorToolSource(
         },
       });
     let headers: Record<string, string> | undefined;
+    // The sign-in those headers came from, so a refusal never marks one made while the call ran.
+    let sealed: string | null = null;
     try {
       // Read once for both tries: only the MCP session is tried again, unless an OAuth 401 triggers one refresh below.
-      headers = { ...extra, ...(how.auth ?? (await connectionHeaders(deps, connection))) };
+      if (how.auth) headers = { ...extra, ...how.auth };
+      else {
+        const signIn = await headersAndSignIn(deps, connection);
+        sealed = signIn.sealed;
+        headers = { ...extra, ...signIn.headers };
+      }
       return await runWith(headers);
     } catch (error) {
       const failure = mcpFailure(error, "open");
@@ -768,7 +776,9 @@ export function createConnectorToolSource(
       ) {
         let fresh: Record<string, string> | null = null;
         try {
-          fresh = await refreshConnectionHeaders(deps, connection, headers.authorization);
+          const refreshed = await refreshConnectionHeaders(deps, connection, headers.authorization);
+          fresh = refreshed?.headers ?? null;
+          if (refreshed) sealed = refreshed.sealed;
         } catch (refreshError) {
           // A refused refresh token already marked the connection; a transient IdP outage or misconfiguration must not.
           if (!(refreshError instanceof TokenRefused)) throw refreshError;
@@ -777,13 +787,13 @@ export function createConnectorToolSource(
           try {
             return await runWith({ ...extra, ...fresh });
           } catch (retryError) {
-            await noteRefusedSignIn(deps.db, connection, retryError);
+            await noteRefusedSignIn(deps.db, connection, sealed, retryError);
             throw how.call && last ? diagnosed(retryError, { ...how.call, ...last }) : retryError;
           }
         }
       }
       // A 401 for headers given in `auth` may be the GitHub App's token, which says nothing of the connection's sign-in.
-      if (!how.auth) await noteRefusedSignIn(deps.db, connection, error);
+      if (!how.auth && headers) await noteRefusedSignIn(deps.db, connection, sealed, error);
       throw how.call && last ? diagnosed(error, { ...how.call, ...last }) : error;
     }
   }

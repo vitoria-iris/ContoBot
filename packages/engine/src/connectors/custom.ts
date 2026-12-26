@@ -45,11 +45,9 @@ import {
   type ConnectorConnection,
   checkLabel,
   composioAccountInUse,
-  connectionHeaders,
   freeLabel,
   freeToolPrefix,
   grantToEveryAgent,
-  noteRefusedSignIn,
   OAUTH_STATE_TTL_MS,
   oauthRedirectUri,
   openConnectionSecret,
@@ -57,6 +55,7 @@ import {
   secretHeaders,
   toolPrefixOf,
   toolPrefixOfConnection,
+  withConnectionHeaders,
 } from "./connections";
 import type { McpCallResult, McpConnect, McpSession, McpTool } from "./mcp";
 import { onFreshSession, relists } from "./mcp-recovery";
@@ -708,9 +707,10 @@ async function liveAccounts(db: Executor, orgId: string, key: string, owner: str
 /** Asks the provider which account a stored connection is (its own credentials) and keeps the answer. */
 async function fillAccount(deps: CustomDeps, c: ConnectorConnection) {
   const spec = presetForServer(c.serverUrl)?.account;
-  if (!spec || !deps.connect) return null;
-  try {
-    const session = await deps.connect(c, await connectionHeaders(deps, c));
+  const { connect } = deps;
+  if (!spec || !connect) return null;
+  return withConnectionHeaders(deps, c, async (headers) => {
+    const session = await connect(c, headers);
     try {
       const account = await askAccount(session, spec);
       if (account) await keepAccount(deps.db, c, account);
@@ -718,10 +718,7 @@ async function fillAccount(deps: CustomDeps, c: ConnectorConnection) {
     } finally {
       await session.close().catch(() => {});
     }
-  } catch (error) {
-    await noteRefusedSignIn(deps.db, c, error);
-    return null;
-  }
+  }).catch(() => null);
 }
 
 /** The provider's name for the account, refreshed; its id only when none was known (a sign-in never changes it). */
@@ -760,20 +757,21 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection, 
     try {
       const { connect } = deps;
       if (!connect) throw new Error("no MCP connect configured");
-      const headers = await connectionHeaders(deps, c);
       // Tried once more on a fresh session when the failure may pass, or when the list comes back empty: taken at its
       // word, an empty one removes every tool from the agents (docs/adr/doug-0132-mcp-mid-turn-recovery.md).
-      const all = await onFreshSession(
-        () => connect(c, headers),
-        async (session) => {
-          const tools = await session.listTools();
-          info = session.serverInfo?.() ?? null;
-          if (tools.some((t) => t.name === preset?.account?.tool)) {
-            account = await askAccount(session, preset?.account).catch(() => null);
-          }
-          return tools;
-        },
-        { again: relists, unsatisfied: (tools) => tools.length === 0 },
+      const all = await withConnectionHeaders(deps, c, (headers) =>
+        onFreshSession(
+          () => connect(c, headers),
+          async (session) => {
+            const tools = await session.listTools();
+            info = session.serverInfo?.() ?? null;
+            if (tools.some((t) => t.name === preset?.account?.tool)) {
+              account = await askAccount(session, preset?.account).catch(() => null);
+            }
+            return tools;
+          },
+          { again: relists, unsatisfied: (tools) => tools.length === 0 },
+        ),
       );
       listed = usableTools(all, (tool, reason) =>
         deps.log?.warn("connector tool skipped: unusable schema", { orgId: c.orgId, connectionId: c.id, tool, reason }),
@@ -781,7 +779,6 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection, 
     } catch (error) {
       const reason = oneLine(error instanceof Error ? error.message : String(error), 200) || "failed";
       deps.log?.warn("custom connector tools unreadable", { orgId: c.orgId, connectionId: c.id, reason });
-      await noteRefusedSignIn(deps.db, c, error);
       // A connection marked to reconnect keeps its own reason.
       await deps.db
         .update(connectorConnections)
