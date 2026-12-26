@@ -722,6 +722,7 @@ export function buildEngine(o: EngineOptions) {
     db,
     pubsub: adapters.pubsub,
     replicaId: o.replicaId,
+    publicUrl: config.PUBLIC_URL,
     readyEmail: adapters.email.delivers ? { publicUrl: config.PUBLIC_URL, gateway } : null,
     errors: o.errors,
     egressUpstream: (orgId) => fixedIp.upstream(orgId),
@@ -1312,7 +1313,7 @@ export function buildEngine(o: EngineOptions) {
   // Agents' desktops and terminals (ADR 0058): each person's stream paired with the runner's data socket for it,
   // its access checked again while open; control changing hands closes the views it hides. Where sessions are
   // screened no terminal opens: a shell nobody screens would be the way around it.
-  const egressRelay = createEgressRelay({ db, hub: machineHub, log: o.log });
+  const egressRelay = createEgressRelay({ db, hub: machineHub, publicUrl: config.PUBLIC_URL, log: o.log });
   const egressFetch = createEgressFetch(egressRelay, {
     upstream: (orgId) => fixedIp.upstream(orgId),
     failing: (orgId) => void fixedIp.failing(orgId).catch(() => undefined),

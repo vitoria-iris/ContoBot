@@ -74,10 +74,13 @@ interface Leg {
 export function createEgressRelay(deps: {
   db: Database;
   hub: Pick<MachineCaller, "call" | "status">;
+  /** This server's public address: never reached through a lent connection. */
+  publicUrl?: string;
   log?: { warn(message: string, data?: Record<string, unknown>): void };
   now?: () => number;
 }) {
   const now = deps.now ?? Date.now;
+  const ownHost = deps.publicUrl ? new URL(deps.publicUrl).hostname : null;
   /** The lent computer's data socket we wait for, by its stream id: the workspace computer's side waiting for it. */
   const pending = new Map<string, { deviceId: string; leg: Leg }>();
   const full = new Map<string, number>();
@@ -156,6 +159,9 @@ export function createEgressRelay(deps: {
   ) {
     const device = await pick(borrower.orgId, borrower.machineId);
     if (leg.closed) return;
+    // Not carried, so the borrower goes its usual way.
+    if (target.host.toLowerCase().replace(/\.$/, "") === ownHost)
+      return end(leg, STREAM_CLOSE.refused, "this server is reached directly");
     if (!device) return end(leg, STREAM_CLOSE.unreachable, "no computer lends its internet now");
     const streamId = randomBytes(32).toString("base64url");
     pending.set(streamId, { deviceId: device.id, leg });
