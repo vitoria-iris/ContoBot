@@ -157,12 +157,12 @@ const keptKey = (path: readonly string[]): boolean => {
 };
 
 /**
- * The vendor's own phrases inside a sentence, held out of the rename: "DougBot Cloud", "DougBot plan". They name what
+ * The vendor's own phrases inside a sentence, held out of the rename: "ContoBot Cloud", "ContoBot plan". They name what
  * the vendor sells, not the product the client runs, so a client's name never stands in them — "Padaria Aurora Cloud"
  * would name another company's cloud. The languages put the noun first or the article between ("plano do DougBot"), so
  * the phrase is matched up to the name's end and the article before it is read as part of the words that follow.
  */
-const VENDOR_PHRASES = /\bDougBot\s+(?:Cloud|plan)\b|\bplan(?:o|os)?\s+d[oa]s?\s+DougBot\b/gi;
+const VENDOR_PHRASES = /\b(?:DougBot|ContoBot)\s+(?:Cloud|plan)\b|\bplan(?:o|os)?\s+d[oa]s?\s+(?:DougBot|ContoBot)\b/gi;
 
 /** A character no name or string carries: the vendor phrases stand as placeholders with it while the rename runs. */
 const HELD = "\u0001";

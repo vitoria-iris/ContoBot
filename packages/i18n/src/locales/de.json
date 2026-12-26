@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "DougBot",
-    "tabTitle": "DougBot · Dein Team und deine Agenten, in derselben Unterhaltung"
+    "name": "ContoBot",
+    "tabTitle": "ContoBot · Dein Team und deine Agenten, in derselben Unterhaltung"
   },
   "common": {
     "close": "Schließen",
@@ -29,7 +29,7 @@
     "overLimit": "Der Text hat {{length}} Zeichen, das Limit liegt bei {{max}}. Kürze ihn.",
     "ourSide": "Bei uns ist etwas schiefgelaufen. Versuch es gleich noch einmal.",
     "signedOut": "Deine Sitzung ist abgelaufen. Melde dich erneut an, um weiterzumachen.",
-    "newVersion": "Eine neue Version von DougBot ist da.",
+    "newVersion": "Eine neue Version von ContoBot ist da.",
     "reload": "Neu laden",
     "downloadedIn": "Gespeichert in {{folder}}",
     "showInFolder": "Im Ordner zeigen",
@@ -38,12 +38,12 @@
     "updateShowAll": "Alle {{count}} anzeigen",
     "updateShowLess": "Weniger anzeigen",
     "updateLater": "Später",
-    "appUpdateTitle": "DougBot {{version}} ist da",
+    "appUpdateTitle": "ContoBot {{version}} ist da",
     "appUpdateBody": "Aktualisiert in Sekunden und öffnet genau dort, wo du warst.",
     "appUpdateNow": "Jetzt aktualisieren",
     "appUpdateProgress": "Wird geladen · {{percent}} %",
     "appUpdateProgressSize": "Wird geladen · {{size}} MB",
-    "appUpdateReopening": "DougBot wird neu geöffnet…",
+    "appUpdateReopening": "ContoBot wird neu geöffnet…",
     "appUpdateFailed": "Das Update wurde nicht geladen. Prüfe deine Internetverbindung und versuche es erneut.",
     "appUpdateInstallFailed": "Das Update ließ sich hier nicht installieren. Lade die neue Version von der Website.",
     "appUpdateDownload": "Von der Website laden",
@@ -73,7 +73,7 @@
     "notAllowed": "Dafür hast du keine Berechtigung.",
     "tooMany": "Zu viele Versuche. Versuch es später noch einmal.",
     "offline": "Du bist offline. Prüf deine Verbindung und versuch es noch einmal.",
-    "unreachable": "DougBot ist gerade nicht erreichbar. Versuch es gleich noch einmal."
+    "unreachable": "ContoBot ist gerade nicht erreichbar. Versuch es gleich noch einmal."
   },
   "auth": {
     "email": "E-Mail",
@@ -146,18 +146,18 @@
       "newPassword": "Jetzt ein Passwort.",
       "newPasswordNamed": "Super, {{name}}. Jetzt ein Passwort.",
       "closed": "Ich habe diese E-Mail hier nicht gefunden.",
-      "closedLead": "Bitte jemanden, der DougBot schon mit dir nutzt, um eine Einladung.",
+      "closedLead": "Bitte jemanden, der ContoBot schon mit dir nutzt, um eine Einladung.",
       "closedOn": "Ich habe diese E-Mail auf {{server}} nicht gefunden.",
-      "closedOnDevice": "Ich habe diese E-Mail im DougBot auf diesem {{device}} nicht gefunden.",
-      "closedOnLead": "Wenn dein DougBot unter einer anderen Adresse läuft, melde dich dort an. Wenn nicht, bitte jemanden, der ihn schon mit dir nutzt, um eine Einladung.",
-      "otherServer": "Mein DougBot hat eine andere Adresse",
+      "closedOnDevice": "Ich habe diese E-Mail im ContoBot auf diesem {{device}} nicht gefunden.",
+      "closedOnLead": "Wenn dein ContoBot unter einer anderen Adresse läuft, melde dich dort an. Wenn nicht, bitte jemanden, der ihn schon mit dir nutzt, um eine Einladung.",
+      "otherServer": "Mein ContoBot hat eine andere Adresse",
       "fixEmail": "E-Mail korrigieren",
       "emailLeadSignIn": "Zum Anmelden bei deinem Konto auf {{server}}.",
-      "closedInvite": "Registrieren kann man sich auf {{server}} nur mit Einladung. Auf deinem eigenen Server ist DougBot kostenlos.",
-      "closedNoSignUp": "Diese App erstellt keine Konten auf {{server}}. Auf deinem eigenen Server ist DougBot kostenlos.",
+      "closedInvite": "Registrieren kann man sich auf {{server}} nur mit Einladung. Auf deinem eigenen Server ist ContoBot kostenlos.",
+      "closedNoSignUp": "Diese App erstellt keine Konten auf {{server}}. Auf deinem eigenen Server ist ContoBot kostenlos.",
       "ownServer": "Bei meinem Server anmelden",
       "getServer": "Meinen kostenlos einrichten",
-      "closedRefused": "Diese E-Mail hat hier noch kein Konto. Wenn dein DougBot unter einer anderen Adresse läuft, melde dich dort an. Sonst bitte jemanden, der DougBot schon mit dir nutzt, um eine Einladung.",
+      "closedRefused": "Diese E-Mail hat hier noch kein Konto. Wenn dein ContoBot unter einer anderen Adresse läuft, melde dich dort an. Sonst bitte jemanden, der ContoBot schon mit dir nutzt, um eine Einladung.",
       "expired": "Diese Einladung ist abgelaufen.",
       "expiredLead": "Bitte unter {{email}} um eine neue.",
       "expiredLeadAsk": "Bitte die Person, die dich eingeladen hat, um eine neue.",
@@ -171,11 +171,11 @@
       "openMail": "{{app}} öffnen",
       "ownerWaits": "Dieser Server wartet auf seinen Inhaber.",
       "ownerWaitsLead": "Öffne den Inhaber-Link dieses Servers (er endet auf /owner#claim=…), auf diesem Computer oder auf deinem Handy.",
-      "noPassword": "Dieses Konto meldet sich über die DougBot-App an.",
+      "noPassword": "Dieses Konto meldet sich über die ContoBot-App an.",
       "noPasswordLead": "Öffne auf dem Computer, auf dem dieser Server läuft, die App und wähle Passwort hinzufügen unter Einstellungen › Dein Konto.",
       "backToSignIn": "Zurück zur Anmeldung",
       "backToAccount": "Zurück zu {{name}}",
-      "toAuthorizeApp": "Um eine App mit DougBot zu verbinden."
+      "toAuthorizeApp": "Um eine App mit ContoBot zu verbinden."
     },
     "desktop": {
       "browser": "Mach in deinem Browser weiter",
@@ -186,7 +186,7 @@
       "otherServer": "Anderen Server verwenden",
       "opening": "{{provider}} wird geöffnet…",
       "confirm": "Ist das deine App?",
-      "confirmLead": "Dieser Code sollte mit dem übereinstimmen, den die DougBot-App auf deinem Computer zeigt.",
+      "confirmLead": "Dieser Code sollte mit dem übereinstimmen, den die ContoBot-App auf deinem Computer zeigt.",
       "confirmYes": "Ja, App anmelden",
       "confirmNo": "Das war ich nicht",
       "done": "Alles bereit.",
@@ -199,7 +199,7 @@
       "connecting": "Verbindung wird abgeschlossen…",
       "refused": "Die Anmeldung wurde nicht abgeschlossen.",
       "refusedLead": "Geh zurück zur App, um es noch einmal zu versuchen.",
-      "backToApp": "Zurück zur DougBot-App"
+      "backToApp": "Zurück zur ContoBot-App"
     },
     "refused": {
       "cancelled": "Die Anmeldung wurde abgebrochen.",
@@ -211,25 +211,25 @@
     },
     "desktopOwner": {
       "continue": "Auf diesem {{device}} weitermachen",
-      "text": "Du hast DougBot auf diesem {{device}} eingerichtet: Kein Passwort nötig.",
+      "text": "Du hast ContoBot auf diesem {{device}} eingerichtet: Kein Passwort nötig.",
       "gone": "Der Inhaber dieses Servers hat sein Konto gelöscht, daher kann „Auf diesem {{device}} weitermachen“ niemanden anmelden. Melde dich stattdessen mit deiner eigenen E-Mail an.",
-      "none": "Im DougBot auf diesem {{device}} ist kein Konto mehr übrig. Lege seinen neuen Inhaber im Fenster an, das sich geöffnet hat."
+      "none": "Im ContoBot auf diesem {{device}} ist kein Konto mehr übrig. Lege seinen neuen Inhaber im Fenster an, das sich geöffnet hat."
     },
     "server": {
       "into": "Anmeldung bei <b>{{server}}</b>",
-      "intoHere": "Anmeldung bei DougBot <b>auf diesem {{device}}</b>",
-      "intoCloud": "Anmeldung bei <b>DougBot</b>",
+      "intoHere": "Anmeldung bei ContoBot <b>auf diesem {{device}}</b>",
+      "intoCloud": "Anmeldung bei <b>ContoBot</b>",
       "change": "Server wechseln"
     },
     "forgotHere": {
       "ownerTitle": "Hier brauchst du kein Passwort.",
-      "ownerLead": "Du hast DougBot auf diesem {{device}} installiert. Melde dich hier an und lege danach ein neues Passwort fest.",
+      "ownerLead": "Du hast ContoBot auf diesem {{device}} installiert. Melde dich hier an und lege danach ein neues Passwort fest.",
       "notOwner": "Nicht das Konto der Person, die es installiert hat? Bitte einen Inhaber deines Workspace um einen Link für ein neues Passwort.",
       "title": "Dieser Server verschickt keine E-Mails.",
       "lead": "Bitte einen Inhaber deines Workspace um einen Link für ein neues Passwort. Er erstellt ihn unter Mitglieder, und der Link gilt 1 Stunde.",
       "server": "Gehört dir dieser Server? Führe darauf im Installationsordner aus:",
       "sudo": "Antwortet er mit „permission denied“, stelle sudo vor den Befehl.",
-      "which": "Nimm den Befehl mit dem Namen, der in deiner docker-compose.yml steht: {{current}} bei heutigen Installationen, {{old}} bei solchen aus der Zeit vor dem Namen DougBot.",
+      "which": "Nimm den Befehl mit dem Namen, der in deiner docker-compose.yml steht: {{current}} bei heutigen Installationen, {{old}} bei solchen aus der Zeit vor dem Namen ContoBot.",
       "back": "Zurück zum Passwort"
     },
     "reset": {
@@ -378,7 +378,7 @@
     "addAccount": "Konto hinzufügen",
     "addAccountHint": "Ein weiteres Konto, ohne dieses zu verlassen",
     "yourServer": "Dein Server",
-    "serverHere": "DougBot auf diesem {{device}}",
+    "serverHere": "ContoBot auf diesem {{device}}",
     "serverStopped": "gestoppt",
     "serverOffline": "offline seit {{time}}",
     "serverSignedOut": "nicht angemeldet",
@@ -831,7 +831,7 @@
     },
     "unreadDivider": "Neu",
     "offline": "Keine Verbindung. Was du sendest, geht von selbst raus, sobald sie wieder da ist.",
-    "serverReconnecting": "Verbindung zu DougBot wird wiederhergestellt. Was du sendest, geht von selbst raus, sobald sie wieder steht.",
+    "serverReconnecting": "Verbindung zu ContoBot wird wiederhergestellt. Was du sendest, geht von selbst raus, sobald sie wieder steht.",
     "backOnline": "Wieder verbunden",
     "sendingOffline": "geht raus, sobald die Verbindung wieder da ist",
     "endOfReply": "Ende der Antwort",
@@ -839,7 +839,7 @@
   },
   "home": {
     "apps": {
-      "title": "Nutze DougBot auf deinem Mac, Windows-PC und iPhone",
+      "title": "Nutze ContoBot auf deinem Mac, Windows-PC und iPhone",
       "action": "Apps ansehen"
     },
     "greeting": {
@@ -1146,7 +1146,7 @@
     "crashTitle": "Etwas ist schiefgelaufen",
     "crashText": "Lad die Seite neu, um weiterzumachen.",
     "crashCode": "Wenn du um Hilfe bittest, gib den Code {{id}} an.",
-    "unreachableTitle": "DougBot ist nicht erreichbar",
+    "unreachableTitle": "ContoBot ist nicht erreichbar",
     "unreachableText": "Es startet vielleicht gerade neu. Diese Seite öffnet sich von selbst, sobald es wieder da ist.",
     "offlineTitle": "Du bist offline",
     "offlineText": "Diese Seite öffnet sich von selbst, sobald du wieder online bist."
@@ -1318,11 +1318,11 @@
       "me": "Ruf mich an",
       "other": "Jemanden anrufen",
       "you": "du",
-      "noLineTitle": "Doug hat noch keine Telefonleitung",
-      "noLineOwner": "Verbinde deinen Anrufdienst einmal unter Einstellungen › KI und Tarif › Sprachnachrichten, dann kann Doug anrufen.",
+      "noLineTitle": "ContoBot hat noch keine Telefonleitung",
+      "noLineOwner": "Verbinde deinen Anrufdienst einmal unter Einstellungen › KI und Tarif › Sprachnachrichten, dann kann ContoBot anrufen.",
       "noLineMember": "Ein Eigentümer des Arbeitsbereichs verbindet die Telefonleitung. Frag ihn.",
-      "notAllowed": "Nur Eigentümer und Admins bitten Doug um Anrufe.",
-      "toMine": "Doug ruft dich unter {{number}} an.",
+      "notAllowed": "Nur Eigentümer und Admins bitten ContoBot um Anrufe.",
+      "toMine": "ContoBot ruft dich unter {{number}} an.",
       "myNumber": "Deine Nummer",
       "myNumberHint": "Mit Ländervorwahl. Wird fürs nächste Mal gespeichert.",
       "number": "Nummer",
@@ -1375,7 +1375,7 @@
       "media": "GIFs und Sticker",
       "mediaSub": "Was Agenten im Chat senden",
       "voice": "Stimme und Anrufe",
-      "voiceSub": "Live-Stimme und Dougs Telefonleitung",
+      "voiceSub": "Live-Stimme und ContoBots Telefonleitung",
       "portal": "Kundenportal",
       "portalSub": "Deine Kunden und ihre Links",
       "valueSee": "Ansehen",
@@ -1383,7 +1383,7 @@
       "brandSub": "Farben, Tonfall und Leitfaden",
       "privacy": "Datenschutz",
       "privacySub": "Wohin KI-Aufrufe gehen und was das Entscheidungsmodell liest",
-      "brandEmpty": "Noch keine Marke. Doug fragt in eurem Gespräch danach.",
+      "brandEmpty": "Noch keine Marke. ContoBot fragt in eurem Gespräch danach.",
       "brandTone": "Tonfall",
       "brandSite": "Website",
       "brandAudience": "Für wen",
@@ -1684,14 +1684,14 @@
       "devin": "Devin",
       "opencode": "OpenCode",
       "needs": {
-        "keys": "Aktualisiere DougBot auf dem Computer, um den Schlüssel eines Abos zu nutzen"
+        "keys": "Aktualisiere ContoBot auf dem Computer, um den Schlüssel eines Abos zu nutzen"
       },
       "noComputer": "Konten bleiben auf einem verbundenen Computer. Verbinde zuerst einen deiner Computer.",
       "addComputer": "Computer verbinden",
       "needsCloud": {
         "online": "{{computer}} startet neu oder verbindet sich wieder. Das ändert sich von selbst, sobald er zurück ist.",
         "installing": "{{program}} wird auf {{computer}} installiert. Das ändert sich von selbst, wenn es fertig ist.",
-        "runnerOld": "Das DougBot-Programm auf {{computer}} ist veraltet und ein Update ist unterwegs. Das ändert sich von selbst, wenn es fertig ist.",
+        "runnerOld": "Das ContoBot-Programm auf {{computer}} ist veraltet und ein Update ist unterwegs. Das ändert sich von selbst, wenn es fertig ist.",
         "execOff": "{{computer}} kann {{program}} noch nicht ausführen. Wir kümmern uns, und das ändert sich von selbst.",
         "toolOff": "{{program}} ist auf {{computer}} noch nicht freigegeben. Das liegt an uns: Versuch es später noch einmal.",
         "preparing": "{{computer}} wird gerade fertig. Das ändert sich von selbst, wenn es so weit ist.",
@@ -1705,7 +1705,7 @@
     },
     "page": {
       "title": "Deine Abos",
-      "hint": "Jedes Abo bleibt auf dem Computer, auf dem es verbunden wurde, und wer diesen Computer betreibt, kommt daran. DougBot speichert nur Name, E-Mail und Nutzung.",
+      "hint": "Jedes Abo bleibt auf dem Computer, auf dem es verbunden wurde, und wer diesen Computer betreibt, kommt daran. ContoBot speichert nur Name, E-Mail und Nutzung.",
       "emptyTitle": "Nutze das KI-Abo, das du schon bezahlst",
       "emptyViewer": "Wer sich um die KI des Workspace kümmert, verbindet ein Abo, und es erscheint hier.",
       "connect": "KI verbinden",
@@ -2561,7 +2561,7 @@
       "inviteAgent": "Agent einladen",
       "removeAgent": "{{name}} aus dem Anruf entfernen",
       "endTitle": "Anruf für alle beenden?",
-      "endText": "Die Notizen des Anrufs kommen in die Unterhaltung. Doug BOSS schickt den Bericht mit den Entscheidungen und den nächsten Schritten.",
+      "endText": "Die Notizen des Anrufs kommen in die Unterhaltung. ContoBot BOSS schickt den Bericht mit den Entscheidungen und den nächsten Schritten.",
       "hasWord": "{{name}} hat das Wort",
       "agentsListen": "Die Agenten hören zu",
       "working": "Sucht…",
@@ -2572,7 +2572,7 @@
       "voiceFailed": "Stimme ausgefallen",
       "ended": "Der Anruf ist beendet",
       "failed": "Der Anruf konnte nicht starten",
-      "report": "Die Notizen sind in der Unterhaltung. Doug BOSS schickt den Bericht dorthin.",
+      "report": "Die Notizen sind in der Unterhaltung. ContoBot BOSS schickt den Bericht dorthin.",
       "noNotes": "Es wurde zu wenig für Notizen gesagt."
     },
     "listen": {
@@ -2656,7 +2656,7 @@
       "gemini": "Gemini Live",
       "geminiOwn": "Die Stimme von Google, mit dem Gemini-Schlüssel dieses Workspace. Pro Token aus dem Budget jedes Agenten bezahlt.",
       "geminiPlatform": "Die Stimme von Google, mit dem eigenen Gemini-Schlüssel der Installation. Pro Token aus dem Budget jedes Agenten bezahlt.",
-      "geminiWallet": "Die Stimme von Google über DougBot, bezahlt mit Credits aus der Doug Wallet.",
+      "geminiWallet": "Die Stimme von Google über ContoBot, bezahlt mit Credits aus der ContoBot Wallet.",
       "geminiNoKey": "Gemini Live braucht einen Gemini-Schlüssel. Füge einen hinzu oder wähle eine andere Stimme.",
       "geminiAddKey": "Gemini-Schlüssel hinzufügen",
       "geminiPhone": "Gemini Live ruft über die Website und die Desktop-App an. Vom Handy aus laufen Anrufe über GPT-Live, wenn es dafür einen Schlüssel gibt.",
@@ -2664,10 +2664,10 @@
     },
     "phoneLine": {
       "title": "Telefonanrufe",
-      "lead": "Dein Doug ruft Telefone an, wenn ein Inhaber oder ein Administrator darum bittet, nachdem jemand jeden Anruf genehmigt hat.",
+      "lead": "Dein ContoBot ruft Telefone an, wenn ein Inhaber oder ein Administrator darum bittet, nachdem jemand jeden Anruf genehmigt hat.",
       "on": "An",
       "off": "Aus",
-      "without": "Verbinde deinen Anrufdienst, damit der Doug jedes Workspaces, der dir gehört, Telefone anrufen kann.",
+      "without": "Verbinde deinen Anrufdienst, damit der ContoBot jedes Workspaces, der dir gehört, Telefone anrufen kann.",
       "ownerOnly": "Ein Inhaber dieses Workspaces verbindet die Telefonleitung.",
       "fromHere": "Anrufe von hier gehen von {{number}} aus.",
       "setUp": "Leitung verbinden",
@@ -2679,7 +2679,7 @@
       "save": "Verbinden",
       "footer": "Die Leitung gehört dir, nicht diesem Workspace: Sie gilt für jeden Workspace, der dir gehört. Jeder Anruf wird von deinem Dienst abgerechnet.",
       "removeTitle": "Deine Telefonleitung trennen?",
-      "removeText": "Der Doug der Workspaces, die dir gehören, ruft nicht mehr über sie an.",
+      "removeText": "Der ContoBot der Workspaces, die dir gehören, ruft nicht mehr über sie an.",
       "voice": "Stimme der Anrufe",
       "gptLive": "GPT-Live 1",
       "qwen": "Qwen Audio 3.1 Flash",
@@ -2687,17 +2687,17 @@
       "qwenCredits": "Bezahlt mit den Credits dieses Workspaces: {{perMinute}} Credits pro Minute, sekundengenau. Guthaben: {{balance}} Credits, etwa {{minutes}} Min.",
       "qwenNoWallet": "Bezahlt mit Credits, die dieser Server gerade nicht lesen kann.",
       "addCredits": "Credits kaufen",
-      "houseReady": "Bereit zum Anrufen mit der integrierten Leitung von DougBot.",
+      "houseReady": "Bereit zum Anrufen mit der integrierten Leitung von ContoBot.",
       "useOwn": "Eigene Leitung nutzen",
       "ownLineHint": "Möchtest du über deinen eigenen Anbieter abrechnen? Verbinde deinen Anrufdienst.",
       "callerIdTitle": "Mit deiner Nummer anrufen",
-      "callerIdLead": "Bestätige dein Telefon einmalig, damit andere deine Nummer sehen, wenn Doug anruft.",
+      "callerIdLead": "Bestätige dein Telefon einmalig, damit andere deine Nummer sehen, wenn ContoBot anruft.",
       "callerIdVerify": "Mich mit Code anrufen",
       "callerIdPending": "Nimm den Anruf auf {{number}} an und gib diesen Code auf dem Tastenfeld ein:",
       "callerIdRetry": "Neuen Code senden",
       "callerIdVerified": "Bestätigt",
       "callerIdUse": "Meine Nummer bei ausgehenden Anrufen anzeigen",
-      "callerIdBrazilNote": "Anrufe nach Brasilien (+55) laufen über Dougs Leitung, da Anbieter fremde Rufnummern blockieren.",
+      "callerIdBrazilNote": "Anrufe nach Brasilien (+55) laufen über ContoBots Leitung, da Anbieter fremde Rufnummern blockieren.",
       "callerIdChange": "Andere Nummer bestätigen"
     },
     "voices": {
@@ -2736,7 +2736,7 @@
       "notHost": "Nur wer den Anruf leitet, öffnet die Stimmen der Agenten.",
       "ended": "Dieser Anruf ist beendet.",
       "notIn": "Du bist nicht mehr in diesem Anruf.",
-      "noCredits": "Nicht genug Credits für eine Minute Anruf. Lade Credits in der Doug Wallet auf.",
+      "noCredits": "Nicht genug Credits für eine Minute Anruf. Lade Credits in der ContoBot Wallet auf.",
       "monthLimit": "Die Anrufe haben das Credit-Limit dieses Monats erreicht. Wer den Workspace einrichtet, kann es unter Einstellungen › KI und Tarif › Sprachnachrichten erhöhen.",
       "updateApp": "Anrufe hier nutzen die Hausstimme. Aktualisiere die App, um anzurufen.",
       "noHouse": "Die Hausstimme ist hier nicht verfügbar.",
@@ -3181,7 +3181,7 @@
       "title": "Dateien der Mission",
       "folder": "Ordner",
       "tabs": "Datei",
-      "missionSub": "Plan und Regeln · von DougBot aktualisiert",
+      "missionSub": "Plan und Regeln · von ContoBot aktualisiert",
       "decisionsSub": "Freigegebene Entscheidungen",
       "notesSub": "Notizen von {{executor}}",
       "notesSub_female": "Notizen von {{executor}}",
@@ -3259,7 +3259,7 @@
       "title": "Neue Mission",
       "text": "Ein langes Projekt für einen Agenten. Er schlägt einen Plan vor, arbeitet auf seinem Computer und bittet im Thread um Entscheidungen und Prüfungen.",
       "goal": "Ziel",
-      "goalPlaceholder": "Z. B. die Handy-App von DougBot in Expo bauen, auf Basis der aktuellen Web-App.",
+      "goalPlaceholder": "Z. B. die Handy-App von ContoBot in Expo bauen, auf Basis der aktuellen Web-App.",
       "agent": "Agent",
       "computer": "Computer",
       "noMachine": "Keiner verbunden",
@@ -3990,7 +3990,7 @@
       "plans_not_yours": "Das {{plan}} hier gehört nur {{owner}}. Verbinde deins, dann antworte ich.",
       "plan_unattended": "{{name}} hat nicht geantwortet: Die Anfrage kam nicht von einer Person, und das Abo des Workspace antwortet nur der Person, der es gehört.",
       "runner_outdated": "{{name}} kann gerade nicht antworten: Das Programm auf dem Computer des Abos braucht ein Update.",
-      "plan_tools": "{{name}} hat vor der Antwort gestoppt: Die KI des Abos ist auf diesem Computer nicht bei den Werkzeugen von DougBot geblieben.",
+      "plan_tools": "{{name}} hat vor der Antwort gestoppt: Die KI des Abos ist auf diesem Computer nicht bei den Werkzeugen von ContoBot geblieben.",
       "plan_toolsWhy": "{{name}} hat gestoppt: Die KI des Abos wollte ein Werkzeug außerhalb von agentes.chat nutzen ({{why}}).",
       "model_limit": "{{name}} kann gerade nicht antworten: {{model}} hat sein eigenes Limit im Abo erreicht. Die anderen Modelle des Abos funktionieren weiter.",
       "model_region": "{{name}} kann nicht antworten: {{model}} braucht die Region Global, eingeschaltet in OpenCode (Settings › Privacy).",
@@ -4005,16 +4005,16 @@
     "kept": {
       "title": "Ich habe deine Nachricht aufgehoben",
       "wait": {
-        "payment": "Ich antworte hier, sobald der Workspace einen DougBot-Tarif hat.",
-        "unpaid": "Ich antworte hier, sobald die Zahlung für den DougBot-Tarif durchgeht.",
-        "ended": "Ich antworte hier, sobald der Workspace DougBot wieder abonniert."
+        "payment": "Ich antworte hier, sobald der Workspace einen ContoBot-Tarif hat.",
+        "unpaid": "Ich antworte hier, sobald die Zahlung für den ContoBot-Tarif durchgeht.",
+        "ended": "Ich antworte hier, sobald der Workspace ContoBot wieder abonniert."
       },
-      "askAdmin": "Ich antworte hier, sobald ein Admin den DougBot-Tarif geklärt hat.",
+      "askAdmin": "Ich antworte hier, sobald ein Admin den ContoBot-Tarif geklärt hat.",
       "plan": "Der Tarif bringt den Computer der Agenten, immer eingeschaltet. Die KI ist die, für die du schon zahlst: Claude, ChatGPT und andere oder ein API-Schlüssel.",
       "activeTitle": "Tarif aktiv",
       "activeLine": "Verbinde eine KI und {{name}} antwortet hier.",
       "receipt": "Aufgehoben",
-      "channel": "Aufgehoben. Die Agenten antworten, sobald der Workspace einen DougBot-Tarif hat."
+      "channel": "Aufgehoben. Die Agenten antworten, sobald der Workspace einen ContoBot-Tarif hat."
     },
     "notYours": {
       "receipt": "Niemand wird antworten: das {{plan}} gehört nur {{owner}}"
@@ -4461,7 +4461,7 @@
       "adminAskWebhook": "<b>{{name}}</b> bittet dich, den {{service}}-Webhook für Routinen einzurichten",
       "adminAskConnector": "<b>{{name}}</b> bittet dich, {{service}} zu verbinden",
       "invitationAccepted": "<b>{{name}}</b> hat deine Einladung angenommen und ist {{org}} beigetreten",
-      "companyRequest": "<b>{{company}}</b> hat DougBot angefragt: eine Anfrage von <b>{{name}}</b>",
+      "companyRequest": "<b>{{company}}</b> hat ContoBot angefragt: eine Anfrage von <b>{{name}}</b>",
       "invitationAcceptedAny": "<b>{{name}}</b> hat deine Einladung angenommen",
       "reaction_one": "<b>{{names}}</b> hat auf deine Nachricht reagiert",
       "reaction_other": "<b>{{names}}</b> haben auf deine Nachricht reagiert",
@@ -4592,7 +4592,7 @@
       "start": "Allgemein",
       "developer": "Entwickler",
       "account": "Dein Konto",
-      "download": "Apps von DougBot",
+      "download": "Apps von ContoBot",
       "general": "Allgemein",
       "right_hand": "Rechte Hand",
       "members": "Mitglieder",
@@ -4618,7 +4618,7 @@
       "portal": "Portal-Kunden",
       "companies": "Unternehmensanfragen",
       "support": "Support",
-      "about": "Über DougBot",
+      "about": "Über ContoBot",
       "generalPersonal": "Über dich",
       "keysPersonal": "KI und Apps",
       "membersPersonal": "Personen",
@@ -4635,7 +4635,7 @@
       "account": "Profil"
     },
     "sectionText": {
-      "start": "Die Grundlagen des Unternehmens. Um den Rest bitte Doug.",
+      "start": "Die Grundlagen des Unternehmens. Um den Rest bitte ContoBot.",
       "developer": "Die technischen Einstellungen: MCP-Konnektoren, Schlüssel, Webhooks, Computer, Werkzeuge pro Agent und der technische Verlauf.",
       "account": "Dein Profil und wie die App für dich aussieht.",
       "notifications": "Was dich hier als Benachrichtigung erreicht. Der Posteingang behält alles.",
@@ -4661,7 +4661,7 @@
       "apps": "Gib den Agenten Aufgaben aus Claude, Cursor und anderen Apps.",
       "approvals": "Wer für dich entscheidet, wenn ein Agent deine Freigabe braucht.",
       "portal": "Die Kunden, die deine Beiträge freigeben, und der Link, den jeder öffnet.",
-      "companies": "Unternehmen, die DougBot auf der Seite angefragt haben.",
+      "companies": "Unternehmen, die ContoBot auf der Seite angefragt haben.",
       "support": "Wer diese Installation betreibt und wie man sie erreicht.",
       "about": "Wer es macht, seine Lizenz und wo sein Quellcode liegt.",
       "generalPersonal": "Was deine Agenten über dich wissen und wie dieser Workspace funktioniert.",
@@ -4670,7 +4670,7 @@
       "membersPersonal": "Wer mit dir hier ist.",
       "rolesPersonal": "Was jede Person hier tun kann. Inhaber können alles.",
       "governance": "Was Agenten dürfen, ein Schalter, der sie stoppt, und was sie versucht haben.",
-      "mcps": "Die MCP-Server, die jede CLI auf einem Computer lädt, und woher sie kommen. Hier ausschalten gilt nur für die Durchgänge von DougBot."
+      "mcps": "Die MCP-Server, die jede CLI auf einem Computer lädt, und woher sie kommen. Hier ausschalten gilt nur für die Durchgänge von ContoBot."
     },
     "support": {
       "title": "Support erreichen",
@@ -4796,11 +4796,11 @@
     },
     "telemetry": {
       "title": "Nutzungsstatistiken",
-      "label": "Anonyme Nutzungsstatistiken an DougBot senden",
+      "label": "Anonyme Nutzungsstatistiken an ContoBot senden",
       "help": "Zahlen wie Personen, Agenten, Maschinengrößen, verbrauchte KI-Tokens und wie viele Daten die Browser der Agenten senden und empfangen. Nie Nachrichten, Dateien, Namen oder Websites.",
       "envOff": "In den Einstellungen dieses Servers ausgeschaltet (TELEMETRY=off).",
-      "envOffDesktop": "In der DougBot-App auf dem Computer dieses Servers ausgeschaltet (Einstellungen › Server).",
-      "envOffHere": "In der DougBot-App auf diesem Computer ausgeschaltet.",
+      "envOffDesktop": "In der ContoBot-App auf dem Computer dieses Servers ausgeschaltet (Einstellungen › Server).",
+      "envOffHere": "In der ContoBot-App auf diesem Computer ausgeschaltet.",
       "see": "Ansehen, was gesendet wird",
       "dialogTitle": "Was gesendet wird",
       "dialogText": "Einmal am Tag. Das ist genau der nächste Bericht."
@@ -4978,31 +4978,31 @@
   },
   "dougTeam": {
     "away": {
-      "title": "Doug-Team ohne das Material des Hauses",
-      "row": "Vom Doug-Team, gerade nicht verfügbar",
+      "title": "ContoBot-Team ohne das Material des Hauses",
+      "row": "Vom ContoBot-Team, gerade nicht verfügbar",
       "reply": "Ohne das Material des Hauses beantwortet, das dieser Server gerade nicht öffnen kann.",
-      "opening": "Dem Doug-Team fehlen die Anweisungen und Fähigkeiten des Hauses, während dieser Server das Team öffnet.",
-      "relayUnreachable": "Dem Doug-Team fehlen die Anweisungen und Fähigkeiten des Hauses, weil dieser Server dougbot.app nicht erreicht. Er versucht es weiter.",
-      "relayRefused": "Dem Doug-Team fehlen die Anweisungen und Fähigkeiten des Hauses, weil dougbot.app das Team für diesen Server nicht freigegeben hat. Der Grund steht im Protokoll des Servers.",
-      "relayRefusedRetrying": "Dem Doug-Team fehlen die Anweisungen und Fähigkeiten des Hauses, weil dougbot.app das Team für diesen Server nicht freigegeben hat. Er versucht es weiter.",
-      "relayOff": "Dem Doug-Team fehlen die Anweisungen und Fähigkeiten des Hauses, weil die Verbindung zu dougbot.app auf diesem Server ausgeschaltet ist.",
-      "unreadable": "Dem Doug-Team fehlen die Anweisungen und Fähigkeiten des Hauses, weil dieser Server die Texte des Teams nicht lesen konnte. Der Grund steht im Protokoll des Servers."
+      "opening": "Dem ContoBot-Team fehlen die Anweisungen und Fähigkeiten des Hauses, während dieser Server das Team öffnet.",
+      "relayUnreachable": "Dem ContoBot-Team fehlen die Anweisungen und Fähigkeiten des Hauses, weil dieser Server dougbot.app nicht erreicht. Er versucht es weiter.",
+      "relayRefused": "Dem ContoBot-Team fehlen die Anweisungen und Fähigkeiten des Hauses, weil dougbot.app das Team für diesen Server nicht freigegeben hat. Der Grund steht im Protokoll des Servers.",
+      "relayRefusedRetrying": "Dem ContoBot-Team fehlen die Anweisungen und Fähigkeiten des Hauses, weil dougbot.app das Team für diesen Server nicht freigegeben hat. Er versucht es weiter.",
+      "relayOff": "Dem ContoBot-Team fehlen die Anweisungen und Fähigkeiten des Hauses, weil die Verbindung zu dougbot.app auf diesem Server ausgeschaltet ist.",
+      "unreadable": "Dem ContoBot-Team fehlen die Anweisungen und Fähigkeiten des Hauses, weil dieser Server die Texte des Teams nicht lesen konnte. Der Grund steht im Protokoll des Servers."
     },
     "unavailable": {
-      "title": "Das Doug-Team ist gerade nicht verfügbar",
-      "waiting": "Das Doug-Team ist noch nicht angekommen",
+      "title": "Das ContoBot-Team ist gerade nicht verfügbar",
+      "waiting": "Das ContoBot-Team ist noch nicht angekommen",
       "relayRefusedRetrying": "dougbot.app hat das Team für diesen Server nicht freigegeben. Er versucht es weiter.",
-      "basic": "Basisversion, ohne das Doug-Team",
+      "basic": "Basisversion, ohne das ContoBot-Team",
       "opening": "Dieser Server öffnet das Team noch. Er versucht es weiter.",
       "relayUnreachable": "Dieser Server hat dougbot.app nicht erreicht. Er versucht es weiter.",
       "relayRefused": "dougbot.app hat das Team für diesen Server nicht freigegeben. Der Grund steht im Protokoll des Servers.",
       "relayOff": "Das Team braucht dougbot.app, und diese Verbindung ist auf diesem Server ausgeschaltet.",
       "unreadable": "Dieser Server konnte die Texte des Teams nicht lesen. Der Grund steht im Protokoll des Servers."
     },
-    "name": "Doug-Team",
+    "name": "ContoBot-Team",
     "sub": "Design, Video, Anzeigen, Strategie, Social Media, Code und Finanzen",
     "desc": "Das ganze Team des Hauses, jeder Agent mit seinem Handwerk, seinen Routinen und seinen Skills, mit einem Kanal für jede Zentrale.",
-    "lead": "Das Doug-Team für {{org}}, jede Zentrale in ihrem eigenen Kanal. Alle Routinen starten pausiert.",
+    "lead": "Das ContoBot-Team für {{org}}, jede Zentrale in ihrem eigenen Kanal. Alle Routinen starten pausiert.",
     "approvals": "Ausgaben, Veröffentlichungen und alles, was nach außen geht, warten auf dein Okay.",
     "channels": {
       "design": "zentrale-design",
@@ -5346,7 +5346,7 @@
     }
   },
   "wallet": {
-    "title": "Doug Wallet",
+    "title": "ContoBot Wallet",
     "unreached": {
       "title": "Die Wallet ist noch nicht verfügbar",
       "text": "Dieser Server hat dougbot.app nicht erreicht. Er versucht es weiter."
@@ -5375,7 +5375,7 @@
       "priceValue": "Kosten + {{percent}} %"
     },
     "empty": {
-      "lead": "Lade Credits auf, um einzuschalten, was mit DougBot kommt.",
+      "lead": "Lade Credits auf, um einzuschalten, was mit ContoBot kommt.",
       "text": "{{list}}, ohne einen Schlüssel einzufügen.",
       "textNone": "Ohne einen Schlüssel einzufügen."
     },
@@ -5461,7 +5461,7 @@
       },
       "navigator": {
         "name": "Navigator",
-        "line": "plant die Aufgaben des Doug im Web"
+        "line": "plant die Aufgaben des ContoBot im Web"
       },
       "speech": {
         "name": "Transkription",
@@ -5489,7 +5489,7 @@
       },
       "phone-call": {
         "name": "Telefonanrufe",
-        "line": "der Doug ruft die Telefone von Personen an"
+        "line": "der ContoBot ruft die Telefone von Personen an"
       },
       "other": {
         "name": "Sonstiges",
@@ -5532,30 +5532,30 @@
     "entry": {
       "text": "Bezahlt, was nicht das Gehirn der Agenten ist: {{list}}.",
       "textNone": "Bezahlt Dienste, die nicht das Gehirn der Agenten sind.",
-      "open": "Doug Wallet öffnen"
+      "open": "ContoBot Wallet öffnen"
     },
-    "rail": "Doug Wallet · {{credits}} Credits",
+    "rail": "ContoBot Wallet · {{credits}} Credits",
     "alert": {
       "low": "Die Credits gehen zur Neige",
       "empty": "Die Credits sind aufgebraucht",
       "topUp": "Aufladen",
-      "lowNotice": "Deine Doug-Wallet-Credits gehen zur Neige (noch {{credits}})",
-      "emptyNotice": "Deine Doug-Wallet-Credits sind aufgebraucht"
+      "lowNotice": "Deine ContoBot-Wallet-Credits gehen zur Neige (noch {{credits}})",
+      "emptyNotice": "Deine ContoBot-Wallet-Credits sind aufgebraucht"
     },
     "card": {
-      "pays": "Doug Wallet bezahlt das hier.",
-      "paysPrice": "Doug Wallet bezahlt das hier: {{price}}.",
-      "open": "Doug Wallet öffnen",
+      "pays": "ContoBot Wallet bezahlt das hier.",
+      "paysPrice": "ContoBot Wallet bezahlt das hier: {{price}}.",
+      "open": "ContoBot Wallet öffnen",
       "ownKey": "Eigenen Schlüssel verwenden",
-      "ownKeyUsed": "Dein eigener Schlüssel wird verwendet. Doug Wallet wird nichts berechnet."
+      "ownKeyUsed": "Dein eigener Schlüssel wird verwendet. ContoBot Wallet wird nichts berechnet."
     }
   },
   "standing": {
-    "updating": "DougBot wird aktualisiert. Neue Anfragen starten in ein bis zwei Minuten, und nichts geht verloren.",
+    "updating": "ContoBot wird aktualisiert. Neue Anfragen starten in ein bis zwei Minuten, und nichts geht verloren.",
     "paused": "Die Agenten in diesem Workspace sind zur Prüfung pausiert.",
     "suspended": "Dieser Workspace ist vorerst nicht verfügbar.",
     "createRefused": "Du kannst gerade keinen Workspace erstellen.",
-    "createUnpaid": "Du hast schon einen Workspace, der auf einen DougBot-Tarif wartet. Wähle seinen Tarif, bevor du einen weiteren erstellst.",
+    "createUnpaid": "Du hast schon einen Workspace, der auf einen ContoBot-Tarif wartet. Wähle seinen Tarif, bevor du einen weiteren erstellst.",
     "createUnpaidOpen": "{{name}} öffnen",
     "createInactive": "Du hast schon einen Workspace, der noch nicht aktiv ist, daher kannst du vorerst keinen weiteren erstellen.",
     "agentPaused": "Dieser Agent ist vorerst pausiert.",
@@ -5576,25 +5576,25 @@
       "active": "Der Workspace funktioniert wieder",
       "agentHold": "{{name}} ist pausiert",
       "billing": {
-        "payment": "Der Workspace braucht einen DougBot-Tarif",
-        "unpaid": "Die Zahlung für den DougBot-Tarif ist nicht durchgegangen",
-        "ended": "Der DougBot-Tarif des Workspace ist abgelaufen"
+        "payment": "Der Workspace braucht einen ContoBot-Tarif",
+        "unpaid": "Die Zahlung für den ContoBot-Tarif ist nicht durchgegangen",
+        "ended": "Der ContoBot-Tarif des Workspace ist abgelaufen"
       }
     },
     "billing": {
-      "payment": "Dieser Workspace hat noch keinen DougBot-Tarif. Seine Agenten beginnen zu arbeiten, sobald er einen hat.",
-      "unpaid": "Die Zahlung für den DougBot-Tarif dieses Workspace ist nicht durchgegangen, und seine Agenten wurden gestoppt.",
-      "ended": "Der DougBot-Tarif dieses Workspace ist abgelaufen, und seine Agenten wurden gestoppt. Seine Unterhaltungen und Dateien sind weiterhin hier zum Lesen und Herunterladen.",
-      "sub": "Du kannst hier weiterhin lesen und schreiben. Die Agenten kommen zurück, sobald der DougBot-Tarif in Ordnung ist.",
+      "payment": "Dieser Workspace hat noch keinen ContoBot-Tarif. Seine Agenten beginnen zu arbeiten, sobald er einen hat.",
+      "unpaid": "Die Zahlung für den ContoBot-Tarif dieses Workspace ist nicht durchgegangen, und seine Agenten wurden gestoppt.",
+      "ended": "Der ContoBot-Tarif dieses Workspace ist abgelaufen, und seine Agenten wurden gestoppt. Seine Unterhaltungen und Dateien sind weiterhin hier zum Lesen und Herunterladen.",
+      "sub": "Du kannst hier weiterhin lesen und schreiben. Die Agenten kommen zurück, sobald der ContoBot-Tarif in Ordnung ist.",
       "cta": {
-        "payment": "DougBot-Tarife ansehen",
+        "payment": "ContoBot-Tarife ansehen",
         "unpaid": "Zahlung aktualisieren",
         "ended": "Erneut abonnieren"
       },
       "askAdmin": "Wer diesen Workspace leitet, kann das klären.",
-      "paid": "Zahlung erhalten. Der DougBot-Tarif startet gleich.",
-      "teamReady": "Dein Team ist bereit. Zum Start fehlt ein DougBot-Tarif.",
-      "invites": "Einladungen gibt es mit dem DougBot-Tarif."
+      "paid": "Zahlung erhalten. Der ContoBot-Tarif startet gleich.",
+      "teamReady": "Dein Team ist bereit. Zum Start fehlt ein ContoBot-Tarif.",
+      "invites": "Einladungen gibt es mit dem ContoBot-Tarif."
     },
     "cloud": {
       "review": "Für eine Sicherheitsprüfung pausiert, bis unser Team es sich ansieht. Unsere automatischen Prüfungen haben Aktivität erkannt, die gegen unsere Bedingungen verstoßen könnte (Abschnitt 5). Um Einspruch einzulegen, schreib an {{email}}.",
@@ -5763,7 +5763,7 @@
       "createdYouPersonal": "Agenten von dir erstellt",
       "skillsWait": "Die Skills warten auf einen Admin.",
       "weeklyWait": "Mein Wochenrückblick wartet auf die Person, die meine Routinen verwaltet.",
-      "rightHandWait": "Die Rolle des DOUG als Manager wartet auf einen Admin.",
+      "rightHandWait": "Die Rolle des ContoBot als Manager wartet auf einen Admin.",
       "undone": "Team rückgängig gemacht",
       "dismissed": "Team verworfen",
       "undonePersonal": "Agenten rückgängig gemacht",
@@ -6145,8 +6145,8 @@
       "greetingPersonal": "Hallo, ich bin {{name}}. Ich richte deine Agenten mit dir ein.",
       "lead": "Ich erstelle die Agenten, verbinde die Apps und lade die Leute ein. Nichts ändert sich, ohne dass du darum bittest, und ich tue nur, was du tun darfst.",
       "leadPersonal": "Ich erstelle deine Agenten und verbinde deine Apps. Nichts ändert sich, ohne dass du darum bittest.",
-      "heldLead": "Wähle, was dein Unternehmen macht, und das Team erscheint hier. Die Agenten beginnen zu arbeiten, sobald der Workspace einen DougBot-Tarif hat.",
-      "heldLeadPersonal": "Wähle, wobei du Hilfe möchtest, und deine Agenten erscheinen hier. Sie beginnen zu arbeiten, sobald du einen DougBot-Tarif hast.",
+      "heldLead": "Wähle, was dein Unternehmen macht, und das Team erscheint hier. Die Agenten beginnen zu arbeiten, sobald der Workspace einen ContoBot-Tarif hat.",
+      "heldLeadPersonal": "Wähle, wobei du Hilfe möchtest, und deine Agenten erscheinen hier. Sie beginnen zu arbeiten, sobald du einen ContoBot-Tarif hast.",
       "connect": {
         "title": "Eine KI für das Team verbinden",
         "titlePersonal": "Eine KI für deine Agenten verbinden",
@@ -6248,8 +6248,8 @@
       "pickWorkspace": "Wer keinen eigenen Plan hat",
       "noComputer": "Ein Plan braucht einen eingeschalteten Computer mit installiertem Programm und Anmeldung. Der Hauptagent hat keinen eigenen Computer.",
       "noComputerAdmin": "Ein Plan braucht einen eingeschalteten Computer mit installiertem Programm und Anmeldung. Ohne Computer nutzen Sie einen API-Schlüssel.",
-      "noComputerPhone": "Öffnen Sie DougBot auf dem Computer, verbinden Sie ihn und kehren Sie hierher zurück. Der Plan braucht diesen Computer mit Programm und Anmeldung.",
-      "noComputerPhoneAdmin": "Öffnen Sie DougBot auf dem Computer, verbinden Sie ihn und kehren Sie hierher zurück. Ohne Computer kann ein Admin einen API-Schlüssel hinzufügen.",
+      "noComputerPhone": "Öffnen Sie ContoBot auf dem Computer, verbinden Sie ihn und kehren Sie hierher zurück. Der Plan braucht diesen Computer mit Programm und Anmeldung.",
+      "noComputerPhoneAdmin": "Öffnen Sie ContoBot auf dem Computer, verbinden Sie ihn und kehren Sie hierher zurück. Ohne Computer kann ein Admin einen API-Schlüssel hinzufügen.",
       "locked": "Nur {{name}} meldet den Plan auf {{computer}} an. Bitten Sie {{name}}, oder verbinden Sie einen eigenen Computer.",
       "offline": "{{computer}} ist aus. Schalten Sie ihn ein, dann geht dieser Schritt hier weiter."
     },
@@ -6909,365 +6909,29 @@
   },
   "companies": {
     "page": {
-      "title": "Hol DougBot in dein Unternehmen",
-      "lead": "Erzähl uns von deinem Unternehmen und was du automatisieren willst. Das Team liest jede Anfrage und spricht mit jedem Unternehmen per WhatsApp.",
-      "formTitle": "Dein Unternehmen",
-      "name": "Dein Name",
-      "nameExample": "Ana Souza",
-      "email": "E-Mail",
-      "emailExample": "ana@unternehmen.de",
-      "whatsapp": "WhatsApp",
-      "whatsappExample": "+55 11 91234-5678",
-      "company": "Unternehmen",
-      "companyExample": "Bäckerei Aurora",
-      "teamSize": "Teamgröße",
-      "interests": "Was du automatisieren willst",
-      "interestsHint": "Kreuze alles Zutreffende an.",
-      "message": "Sonst noch etwas",
-      "messageExample": "Wir posten zwei Videos pro Woche von Hand.",
-      "messageOptional": "Optional",
-      "messageTooLong": "Das ist länger, als das Formular erlaubt. Kürz es.",
-      "invalidField": "Prüf diesen Teil des Formulars und versuch es noch mal.",
-      "invalidEmail": "Gib eine E-Mail wie ana@firma.de ein.",
-      "consent": "Ich stimme zu, dass DougBot diese Antworten speichert, um mich zu kontaktieren, wie in der <link>Datenschutzerklärung</link> beschrieben.",
-      "consentRequired": "Akzeptiere die Datenschutzerklärung, um fortzufahren.",
-      "submit": "Anfrage senden",
-      "sending": "Wird gesendet…",
-      "doneTitle": "Deine Anfrage ist bei uns",
-      "doneLead": "Das Team liest jede Anfrage und spricht mit jedem Unternehmen per WhatsApp. Du bekommst auch eine E-Mail.",
-      "again": "Weitere Anfrage senden",
       "confirmTitle": "Deine E-Mail wird bestätigt…",
       "confirmLead": "Einen Moment.",
       "confirmFailedTitle": "Dieser Link ist unbekannt oder abgelaufen",
-      "confirmFailedLead": "Sende das Formular erneut, um einen neuen Link zu bekommen.",
-      "confirmAgain": "Formular erneut senden",
       "deleteTitle": "Anfrage löschen?",
-      "deleteLead": "Das löscht die Anfrage und alles, was sie enthält, die Einwilligung eingeschlossen, und lässt sich nicht rückgängig machen. Wenn du nur etwas ändern wolltest, sende das Formular stattdessen erneut aus deiner E-Mail.",
+      "deleteLead": "Das löscht die Anfrage und alles, was sie enthält, die Einwilligung eingeschlossen, und lässt sich nicht rückgängig machen.",
       "deleteConfirm": "Meine Anfrage löschen",
       "deletedTitle": "Anfrage gelöscht",
       "deletedLead": "Alles, was sie enthielt, ist weg. Sonst wird nichts aufbewahrt.",
       "deleteFailedTitle": "Dieser Link ist unbekannt oder schon benutzt",
       "deleteFailedLead": "Damit lässt sich nichts mehr löschen, oder er ist abgelaufen.",
-      "failed": "Die Anfrage konnte nicht gesendet werden. Versuch es erneut.",
       "privacy": "Datenschutzerklärung",
       "terms": "Nutzungsbedingungen"
     },
     "landing": {
-      "docTitle": "DougBot · Deine rechte Hand, mit einem KI-Team",
-      "home": "DougBot Startseite",
-      "navLabel": "Abschnitte der Seite",
+      "home": "ContoBot Startseite",
       "nav": {
-        "difference": "Der Unterschied",
-        "team": "Das Team",
-        "how": "So funktioniert's",
-        "join": "Einführung",
-        "signIn": "Anmelden",
-        "screens": "Ansichten",
-        "connections": "Verbindungen",
-        "install": "Installieren"
+        "signIn": "Anmelden"
       },
-      "github": "DougBot auf GitHub (öffnet in einem neuen Tab)",
-      "appStore": {
-        "small": "Laden im",
-        "label": "DougBot für iPhone im App Store laden (öffnet in einem neuen Tab)"
-      },
+      "github": "ContoBot auf GitHub (öffnet in einem neuen Tab)",
       "self": {
-        "title": "Lieber auf deinem eigenen Server?",
-        "lead": "Kostenlos. Füge das auf einem Linux-Server ins Terminal ein:",
-        "guide": "Installationsanleitung",
-        "apps": "Apps herunterladen",
         "jump": "Auf dem eigenen Server betreiben"
       },
-      "hero": {
-        "eyebrow": "Open Source · Kostenlos selbst hosten",
-        "title": "Deine rechte Hand, mit einem ganzen KI-Team.",
-        "lead": "Doug ist dein CEO. Er führt den Betrieb und leitet ein Team von Spezialisten, vom Management bis zur Agentur. Kostenlos auf deinem eigenen Server installieren, oder von unserem Team in deinem Unternehmen einführen lassen.",
-        "join": "In meinem Unternehmen einführen",
-        "compare": "So funktioniert's",
-        "install": "Kostenlos installieren",
-        "note": "Von unserem Team eingeführt, auf einem Server nur für dich."
-      },
-      "chat": {
-        "label": "Beispielgespräch: Ana bittet um die Kampagne, Doug verteilt die Arbeit, Rosa liefert die Grafiken und Mark bittet um Freigabe zum Veröffentlichen.",
-        "channel": "produktlaunch",
-        "ask": "@Doug ich brauche die Kampagne für Freitag bis morgen.",
-        "plan": "Klar. Rosa macht die Grafiken, Sony schneidet das Video und Mark richtet die Anzeigen ein.",
-        "delivered": "Drei Motive fertig, im Ton der Marke.",
-        "askApproval": "Die Anzeigen sind fertig. Darf ich veröffentlichen?",
-        "approval": "3 Anzeigen schalten, 50 € pro Tag",
-        "approve": "Freigeben",
-        "notNow": "Nicht jetzt"
-      },
-      "screens": {
-        "eyebrow": "Ein Blick hinein",
-        "title": "Die echte App, kein Mock-up.",
-        "lead": "Gruppen, Aufgaben, Reviews und Freigaben an einem Ort, im Web, auf dem Computer und auf dem Handy.",
-        "label": "Ansichten der App",
-        "items": {
-          "channel": {
-            "tab": "Gruppen",
-            "caption": "Eine Gruppe: Du verteilst die Arbeit, die Agenten berichten und fragen, bevor sie etwas veröffentlichen."
-          },
-          "doug": {
-            "tab": "Doug",
-            "caption": "Doug, deine rechte Hand: der Überblick über den Tag und wo du gebraucht wirst."
-          },
-          "team": {
-            "tab": "Dein Team",
-            "caption": "Dein Team jetzt: wer arbeitet, woran, und wer auf dich wartet."
-          },
-          "video": {
-            "tab": "Video-Review",
-            "caption": "Video-Review: Notizen auf die Sekunde genau, von Menschen und Agenten."
-          },
-          "portal": {
-            "tab": "Projektmanagement",
-            "caption": "Projektmanagement: die Inhalte jedes Kunden nach Phase, vom Kunden per Link freigegeben."
-          },
-          "whatsapp": {
-            "tab": "WhatsApp",
-            "caption": "WhatsApp: deine Nummer im Workspace, beantwortet von einem Agenten oder von dir."
-          }
-        }
-      },
-      "connections": {
-        "eyebrow": "Verbindungen",
-        "title": "Verbunden mit den Tools, die du schon nutzt.",
-        "lead": "Der Workspace verbindet jede App ein einziges Mal, und jeder Agent bekommt nur, was er braucht. Jeder MCP-Server funktioniert auch.",
-        "label": "Apps, mit denen sich DougBot verbindet",
-        "more": "Jeder MCP-Server",
-        "models": "Mit der KI, für die du schon zahlst, per Abo oder API-Schlüssel:"
-      },
-      "start": {
-        "eyebrow": "Open Source",
-        "title": "Installier es selbst, kostenlos.",
-        "lead": "DougBot ist Open Source (AGPL-3.0). Betreib es auf deinem eigenen Server, mit deinen Daten, und bring die App auf jeden Computer.",
-        "label": "Wo installieren",
-        "server": "Eigener Server",
-        "serverTitle": "Auf deinem Server oder VPS",
-        "serverNote": "Du brauchst Git, Docker mit Compose und systemd. Ändere in .env PUBLIC_URL auf die Adresse, die die Leute öffnen. Der Server aktualisiert sich selbst, wenn eine neue Version erscheint.",
-        "desktopTitle": "Die App für {{system}}",
-        "docs": "Dokumentation"
-      },
-      "manifesto": "Du sprichst mit Doug. Er verteilt die Arbeit, hält das Team auf Kurs und holt dich nur für das Wichtige dazu.",
-      "compare": {
-        "eyebrow": "Der Unterschied",
-        "title": "Gemieteter Bot oder eigenes Team?",
-        "lead": "Grok Bot und andere vermieten Katalog-Bots in ihrer Cloud. DougBot wird für dein Geschäft eingerichtet.",
-        "them": "Grok Bot",
-        "themNote": "und andere Cloud-Bots",
-        "rows": {
-          "where": {
-            "label": "Wo es läuft",
-            "them": "In ihrer Cloud",
-            "us": "Auf einem Server nur für dich"
-          },
-          "talk": {
-            "label": "Wo ihr redet",
-            "them": "Slack, Teams und ihre Apps",
-            "us": "App, Handy und WhatsApp"
-          },
-          "setup": {
-            "label": "Wer es einrichtet",
-            "them": "Du, aus einem Katalog",
-            "us": "Unser Team, für dein Geschäft"
-          },
-          "price": {
-            "label": "Wie du zahlst",
-            "them": "Ein Monatsabo",
-            "us": "Einrichtung mit Support"
-          }
-        }
-      },
-      "pillars": {
-        "ops": {
-          "title": "Doug führt den Betrieb",
-          "text": "Verteilt die Aufgaben, hakt bei Fristen nach und betreut mehrere Firmen zugleich."
-        },
-        "agency": {
-          "title": "Eine eingebaute Agentur",
-          "text": "Design, Video, Anzeigen und Social Media, von deinem Team geprüft, bevor sie rausgehen."
-        },
-        "whatsapp": {
-          "title": "Antwortet auf WhatsApp",
-          "text": "Antwortet deinen Kunden über die Firmennummer, so wie du es willst."
-        },
-        "portal": {
-          "title": "Kunden geben per Link frei",
-          "text": "Ganz ohne Konto. Sie sehen nur, was dein Team freigegeben hat."
-        }
-      },
-      "why": {
-        "eyebrow": "Warum DougBot",
-        "title": "Alles, was ein Unternehmen braucht, in einem Team."
-      },
-      "scenes": {
-        "ops": {
-          "a": "Bäckerei Morgenrot",
-          "b": "Studio Licht",
-          "c": "Praxis Vital",
-          "todo": "Offen",
-          "doing": "In Arbeit",
-          "done": "Erledigt",
-          "t1": "3 Kunden abrechnen",
-          "t2": "Post für Freitag",
-          "t3": "Weihnachtskampagne",
-          "t4": "Neue Website",
-          "t5": "Monatsbericht",
-          "t6": "Bewertungen beantworten",
-          "brief": "12 Aufgaben in 3 Firmen"
-        },
-        "video": {
-          "file": "produktlaunch-reel.mp4",
-          "review": "Korrektur",
-          "caption": "Gemacht, um zu bleiben",
-          "note1": "Den Atmer vor dem Satz rausschneiden",
-          "note2": "Untertitel hier etwas größer",
-          "by": "Geschnitten von Sony",
-          "askChanges": "Änderungen anfragen"
-        },
-        "whatsapp": {
-          "contact": "Kunde",
-          "online": "online",
-          "ask": "Hallo, liefert ihr morgen?",
-          "answer": "Ja, bis 18 Uhr. Soll ich deins gleich reservieren?",
-          "via": "vom Agenten beantwortet",
-          "agent": "Mark betreut deine Nummer"
-        },
-        "portal": {
-          "url": "Kundenlink",
-          "title": "Posts der Woche",
-          "status": "Wartet auf dich",
-          "team": "Vom Team freigegeben",
-          "adjust": "Änderungen anfragen",
-          "by": "Von Rosa gemacht"
-        }
-      },
-      "stage": {
-        "team": "Team",
-        "channels": {
-          "money": "finanzen",
-          "support": "kundenservice"
-        },
-        "composer": "Schreib dem Team…",
-        "done": "erledigt",
-        "working": "arbeitet",
-        "waiting": "braucht Freigabe"
-      },
-      "activity": {
-        "label": "Was das Team gerade macht",
-        "items": {
-          "a": "Rosa hat 3 Motive für Studio Licht geliefert",
-          "b": "Sony schneidet das Video der Bäckerei Morgenrot",
-          "c": "Mark will 3 Anzeigen schalten",
-          "d": "Kiara hat die Kunden der Praxis Vital abgerechnet",
-          "e": "Junin hat den Shop mit WhatsApp verbunden",
-          "f": "Chess hat die Wettbewerbsanalyse abgeschlossen",
-          "g": "Doug hat 12 Aufgaben auf 3 Firmen verteilt"
-        }
-      },
-      "team": {
-        "eyebrow": "Dougs Team",
-        "title": "Eine rechte Hand und sechs Spezialisten.",
-        "lead": "Du sprichst mit Doug. Er führt den Rest.",
-        "chief": "Führt das Team",
-        "members": {
-          "doug": {
-            "role": "Deine rechte Hand",
-            "text": "Führt den Betrieb, leitet das Team und holt dich nur für Entscheidungen dazu."
-          },
-          "rosa": {
-            "role": "Design",
-            "text": "Posts, Karussells und Cover im Branding des Kunden."
-          },
-          "sony": {
-            "role": "Video",
-            "text": "Schneidet Reels und Werbevideos."
-          },
-          "mark": {
-            "role": "Anzeigen",
-            "text": "Bezahlte Anzeigen, mit Budgetgrenze und deiner Freigabe."
-          },
-          "chess": {
-            "role": "Strategie",
-            "text": "Recherchiert die Nische und schreibt die Texte."
-          },
-          "kiara": {
-            "role": "Finanzen",
-            "text": "Abrechnung, Rechnungen und Verkaufsberichte."
-          },
-          "junin": {
-            "role": "Websites und Automationen",
-            "text": "Websites, Integrationen und Automationen."
-          }
-        },
-        "demo": {
-          "doug": {
-            "title": "Morgenbriefing zum Betrieb",
-            "one": "3 Lieferungen heute",
-            "two": "2 warten auf den Kunden",
-            "three": "1 hängt: das Logo fehlt"
-          },
-          "rosa": {
-            "label": "Karussell, 5 Slides"
-          },
-          "mark": {
-            "cpa": "Kosten pro Verkauf",
-            "cpaValue": "18,40 €",
-            "roas": "Rendite",
-            "roasValue": "3,2x"
-          },
-          "chess": {
-            "hooks": "Aufhänger",
-            "one": "Der Fehler, der am meisten kostet",
-            "two": "3 Zeichen, dass es Zeit ist",
-            "three": "Vorher und nachher in 30 s"
-          },
-          "kiara": {
-            "first": "Rechnung #1042",
-            "second": "Rechnung #1043",
-            "amount": "4.800 €",
-            "due": "fällig morgen",
-            "approve": "Versand freigeben"
-          },
-          "junin": {
-            "deploy": "Website veröffentlicht",
-            "tests": "12 Tests bestanden"
-          }
-        }
-      },
-      "how": {
-        "eyebrow": "Einführung",
-        "title": "Von deiner E-Mail zum Team, das arbeitet.",
-        "steps": {
-          "join": {
-            "title": "Hinterlass deine E-Mail",
-            "text": "Auf der Liste für die Einführung."
-          },
-          "talk": {
-            "title": "Wir sprechen miteinander",
-            "text": "Über deinen Betrieb und darüber, was die Agenten tun werden."
-          },
-          "install": {
-            "title": "Dein Team legt los",
-            "text": "Von unserem Team eingerichtet, auf einem Server nur für dich."
-          }
-        }
-      },
       "join": {
-        "eyebrow": "Einführung",
-        "title": "Soll unser Team DougBot in deinem Unternehmen einführen?",
-        "lead": "DougBot ist kein SaaS. Unser Team installiert es auf einem Server nur für dein Unternehmen, richtet die Agenten für dein Geschäft ein und begleitet dich. Hinterlass deine E-Mail, und wir melden uns.",
-        "points": {
-          "one": "Auf einem Server nur für dein Unternehmen",
-          "two": "Agenten, eingerichtet für dein Geschäft",
-          "three": "Support vom DougBot-Team"
-        },
-        "emailLabel": "Deine E-Mail",
-        "submit": "Einführung anfragen",
-        "privacy": "Wir nutzen deine E-Mail nur, um über die Einführung zu sprechen. <link>Datenschutz</link>",
-        "doneTitle": "Du stehst auf der Liste.",
-        "doneLead": "Bestätige über den Link, den wir dir gerade gemailt haben, und unser Team meldet sich.",
         "confirmedTitle": "E-Mail bestätigt.",
         "confirmedLead": "Du stehst auf der Liste für die Einführung. Unser Team meldet sich per E-Mail."
       },
@@ -7296,7 +6960,7 @@
     },
     "list": {
       "title": "Unternehmensanfragen",
-      "lead": "Unternehmen, die DougBot auf der Seite angefragt haben.",
+      "lead": "Unternehmen, die ContoBot auf der Seite angefragt haben.",
       "empty": "Noch keine Anfrage.",
       "search": "Unternehmen, Person oder E-Mail suchen",
       "none": "Keine Anfrage gefunden.",
@@ -7344,7 +7008,7 @@
       "notesTooLong": "Die Notizen sind länger, als hier hineinpasst. Kürz sie."
     },
     "notice": {
-      "title": "{{company}} hat DougBot angefragt",
+      "title": "{{company}} hat ContoBot angefragt",
       "text": "{{name}} hat eine Anfrage über die Seite gesendet."
     }
   },
@@ -7500,11 +7164,11 @@
       "title": "Bau dein KI-Team auf.",
       "lead": "Für wen ist dieser Bereich?",
       "personal": "Persönlich",
-      "personalText": "Nur du und Doug.",
+      "personalText": "Nur du und ContoBot.",
       "pro": "Beruflich",
       "proText": "Deine Firma, deine Leute und die Agenten.",
       "companyTitle": "Deine Firma.",
-      "companyLead": "Doug liest das, bevor er das Team aufbaut.",
+      "companyLead": "ContoBot liest das, bevor er das Team aufbaut.",
       "name": "Name der Firma",
       "templateTitle": "Wähl ein fertiges Team.",
       "templateLead": "Agenten, die ihr Handwerk schon können. Du kannst später alles ändern.",
@@ -7513,8 +7177,8 @@
       "agents_other": "{{count}} Agenten",
       "allTeams": "Alle Teams ansehen",
       "pickTitle": "Stell dein Team zusammen.",
-      "pickLead": "Die Agenten des Doug-Teams. Die für dein Geschäft sind schon markiert.",
-      "pickGroup": "Agenten des Doug-Teams",
+      "pickLead": "Die Agenten des ContoBot-Teams. Die für dein Geschäft sind schon markiert.",
+      "pickGroup": "Agenten des ContoBot-Teams",
       "pickCreate_one": "Mit {{count}} Agent erstellen",
       "pickCreate_other": "Mit {{count}} Agenten erstellen",
       "pickAll": "Alle markieren",
@@ -7526,7 +7190,7 @@
       "aiTitle": "Verbinde deinen Plan.",
       "aiLead": "Nutze ein Abo, starte kostenlos oder verbinde einen API-Schlüssel.",
       "next": "Weiter",
-      "opening": "DougBot wird geöffnet…"
+      "opening": "ContoBot wird geöffnet…"
     },
     "stepsLabel": "Schritte für den Start",
     "deleteLink": "Diesen Workspace löschen",
@@ -7593,7 +7257,7 @@
         "team": "So würde ich das Team zusammenstellen. Du kannst später alles ändern.",
         "teamMade": "Das Team steht schon. Wir machen weiter, wann immer du bereit bist.",
         "teamMadePersonal": "Deine Agenten sind schon da. Wir machen weiter, wann immer du bereit bist.",
-        "who": "Das Doug-Team kennt das Handwerk schon. Wähle, wer jetzt beitritt, der Rest kann später kommen.",
+        "who": "Das ContoBot-Team kennt das Handwerk schon. Wähle, wer jetzt beitritt, der Rest kann später kommen.",
         "brand": "Bevor sie loslegen: bring ihnen deine Marke bei. ROSA und SONY lesen sie vor jedem Stück.",
         "plan": "Nach dem Tarif fehlt nur noch eine KI. Ich zeige dir, wo.",
         "planThen": "Sobald der Tarif läuft, verbindest du auf dem nächsten Bildschirm deine KI.",
@@ -7625,7 +7289,7 @@
         "edit": "Avatar bearbeiten",
         "upload": "Foto hochladen",
         "area": "Woran arbeitest du?",
-        "areaHint": "Optional. Nur damit wir wissen, wer DougBot nutzt."
+        "areaHint": "Optional. Nur damit wir wissen, wer ContoBot nutzt."
       },
       "area": {
         "options": {
@@ -7658,9 +7322,9 @@
           "scratchWho": "{{name}} und wen du erstellst",
           "see": "Das fertige Team ansehen",
           "scratchGo": "Nur mit {{name}} weiter",
-          "doug": "Mit dem Doug-Team starten",
+          "doug": "Mit dem ContoBot-Team starten",
           "dougBadge": "Empfohlen",
-          "dougText": "Das Team, das Dougs Betrieb trägt: Design, Video, Werbung, Strategie, Social Media, Code und Finanzen. Sie kommen ganz ohne Erinnerung und sind bereit, dein Unternehmen zu lernen.",
+          "dougText": "Das Team, das ContoBots Betrieb trägt: Design, Video, Werbung, Strategie, Social Media, Code und Finanzen. Sie kommen ganz ohne Erinnerung und sind bereit, dein Unternehmen zu lernen.",
           "dougWho_one": "{{count}} Agent",
           "dougWho_other": "{{count}} Agenten",
           "dougGo": "Wählen, wer beitritt"
@@ -7757,7 +7421,7 @@
         "asleep": "Schläft bis zum Tarif",
         "price": "<b>Tarif {{name}}</b> · {{price}} pro Monat",
         "name": "<b>Tarif {{name}}</b>",
-        "generic": "Ein DougBot-Tarif",
+        "generic": "Ein ContoBot-Tarif",
         "cancel": "Jederzeit kündbar",
         "cta": "Team einschalten",
         "all": "Alle Tarife ansehen",
@@ -7816,7 +7480,7 @@
     },
     "yourCompany": "deine Firma",
     "purpose": {
-      "title": "Wofür wirst du DougBot nutzen?",
+      "title": "Wofür wirst du ContoBot nutzen?",
       "lead": "Du kannst das später ändern, nichts geht verloren.",
       "personal": "Für mich",
       "personalText": "Agenten für deinen Kalender, deine Rechnungen, dein Training und alles, worum du sonst bittest.",
@@ -7899,7 +7563,7 @@
         "leadDots": "MCP lässt deinen Dot über ein Plugin, das du in ChatGPT hinzufügst, auf diesen Workspace zugreifen, damit er die Agenten hier selbst anlegt.",
         "howTo": "So verbindest du jede App",
         "paste": "Füge diese Anfrage in die App ein:",
-        "prompt": "Nutze den MCP-Server von DougBot, den du gerade verbunden hast ({{url}}), um das, was du hast, zu DougBot zu übertragen. Rufe zuerst import_summary auf, um zu sehen, was dort schon existiert, damit nichts doppelt angelegt wird. Lege dann für jeden Agenten, jede Anweisung, jeden Skill und jede Routine, die du hast, das Gegenstück mit create_agent, create_skill und create_routine an, und speichere mit add_memory, was sich jeder Agent merken soll.",
+        "prompt": "Nutze den MCP-Server von ContoBot, den du gerade verbunden hast ({{url}}), um das, was du hast, zu ContoBot zu übertragen. Rufe zuerst import_summary auf, um zu sehen, was dort schon existiert, damit nichts doppelt angelegt wird. Lege dann für jeden Agenten, jede Anweisung, jeden Skill und jede Routine, die du hast, das Gegenstück mit create_agent, create_skill und create_routine an, und speichere mit add_memory, was sich jeder Agent merken soll.",
         "promptLabel": "Anfrage für deine KI-App",
         "copy": "Anfrage kopieren",
         "copied": "Füge sie jetzt in deine KI-App ein.",
@@ -7912,7 +7576,7 @@
         "paused": "Mit MCP verbinden ist aus, solange dieser Workspace pausiert ist. Hol die Agenten vorerst auf diesem Weg."
       },
       "otherName": "Andere App",
-      "agenteschatName": "DougBot",
+      "agenteschatName": "ContoBot",
       "where": {
         "openbotrun": "Leg openbot-import.json (aus dem Migrator von OpenBot) oder openbot-transfer.json (aus dem Instanz-Transfer) hier ab, oder die .zip-Datei, in der sie kam.",
         "openmausbot": "In OpenMausBot: Rechtsklick auf das Team → Team teilen… → Datei speichern.",
@@ -8174,8 +7838,8 @@
     "keyStep": {
       "title": "Welche KI sollen sie nutzen?",
       "lead": "Melde dich mit deinem KI-Abo an: kein API-Schlüssel nötig.",
-      "paid": "Dein DougBot-Tarif ist aktiv. Ihr Computer ist unterwegs.",
-      "confirming": "Die Zahlung für den DougBot-Tarif dieses Workspace wird bestätigt.",
+      "paid": "Dein ContoBot-Tarif ist aktiv. Ihr Computer ist unterwegs.",
+      "confirming": "Die Zahlung für den ContoBot-Tarif dieses Workspace wird bestätigt.",
       "leadNoComputer": "Deine Agenten denken mit einem API-Schlüssel oder mit deinem KI-Abo auf einem Computer, den du verbindest."
     },
     "jev": {
@@ -8186,7 +7850,7 @@
       "title": "Ausgabenlimit pro Agent",
       "label": "Monatslimit pro Agent, in Dollar",
       "perMonth": "/Monat",
-      "noteKey": "Nur für API-Nutzung, abgerechnet vom Anbieter des Schlüssels, nicht von DougBot. Erreicht ein Agent das Limit, hält er an und sagt dir Bescheid. Abos zählen hier nicht.",
+      "noteKey": "Nur für API-Nutzung, abgerechnet vom Anbieter des Schlüssels, nicht von ContoBot. Erreicht ein Agent das Limit, hält er an und sagt dir Bescheid. Abos zählen hier nicht.",
       "notePlatform": "Nur für API-Nutzung. Erreicht ein Agent das Limit, hält er an und sagt dir Bescheid."
     },
     "keySite": "Erstelle den Schlüssel auf {{site}}.",
@@ -8242,7 +7906,7 @@
     },
     "team": {
       "title": "Wer arbeitet noch mit dir?",
-      "payment": "Du kannst dein Team einladen, sobald du einen DougBot-Tarif wählst.",
+      "payment": "Du kannst dein Team einladen, sobald du einen ContoBot-Tarif wählst.",
       "lead": "Lade sie per E-Mail ein oder teile den Link.",
       "leadLink": "Teile den Einladungslink mit ihnen.",
       "emails": "E-Mails",
@@ -8303,8 +7967,8 @@
     "copied": "Kopiert. Füge es im Terminal ein.",
     "mac": {
       "why": "<b>Die App ist in der Beta.</b> Deshalb bittet dein Mac beim ersten Mal um eine Bestätigung:",
-      "drag": "Zieh DougBot in den Ordner Programme.",
-      "dragLong": "Öffne die heruntergeladene Datei und zieh DougBot in den Ordner Programme.",
+      "drag": "Zieh ContoBot in den Ordner Programme.",
+      "dragLong": "Öffne die heruntergeladene Datei und zieh ContoBot in den Ordner Programme.",
       "blocked": "Öffne die App und klick auf Fertig.",
       "blockedSub": "Klick nicht auf In den Papierkorb legen.",
       "settings": "Klick unter Systemeinstellungen › Datenschutz & Sicherheit auf Dennoch öffnen.",
@@ -8321,8 +7985,8 @@
       "oldText": "Die neueste Version braucht macOS 13 oder neuer. Dies ist die letzte, die unter macOS 11 und 12 startet.",
       "oldDownload": "{{version}} herunterladen",
       "whyChecked": "<b>Von Apple signiert und geprüft.</b> Beim ersten Mal stellt dein Mac die übliche Frage zu einem Download:",
-      "open": "Öffne DougBot und klicke auf Öffnen.",
-      "openLong": "Öffne DougBot aus den Programmen. Wenn dein Mac meldet, dass die App aus dem Internet geladen wurde, klicke auf Öffnen."
+      "open": "Öffne ContoBot und klicke auf Öffnen.",
+      "openLong": "Öffne ContoBot aus den Programmen. Wenn dein Mac meldet, dass die App aus dem Internet geladen wurde, klicke auf Öffnen."
     },
     "windows": {
       "why": "<b>Die App ist in der Beta.</b> Deshalb bittet Windows beim ersten Mal um eine Bestätigung:",
@@ -8338,17 +8002,17 @@
       "why": "Für Ubuntu, Debian und ähnliche Systeme (x64). Linux fragt nichts zusätzlich:",
       "apt": "Installier die .deb per Doppelklick oder über das Terminal.",
       "aptLong": "Doppelklick auf die heruntergeladene Datei und klick auf Installieren, oder füge das im Terminal ein:",
-      "open": "Öffne DougBot aus deinen Apps.",
+      "open": "Öffne ContoBot aus deinen Apps.",
       "otherTitle": "Arch, Fedora oder ein anderes System, das kein .deb annimmt?",
       "otherText": "Lade das AppImage herunter: Es läuft auf jeder Distribution und aktualisiert sich selbst. Füge danach das hier im Terminal ein, in dem Ordner, in dem du es gespeichert hast:",
       "appImage": "AppImage herunterladen"
     },
     "page": {
-      "docTitle": "App herunterladen · DougBot",
-      "title": "Lade die DougBot-App herunter",
+      "docTitle": "App herunterladen · ContoBot",
+      "title": "Lade die ContoBot-App herunter",
       "beta": "Beta",
       "text": "Dein Workspace in einem eigenen Fenster, mit den Benachrichtigungen deines Systems. Mit einem Klick arbeiten Agenten auf diesem Computer, in eigenen Ordnern.",
-      "open": "DougBot öffnen",
+      "open": "ContoBot öffnen",
       "version": "Version {{version}}",
       "versionSize": "Version {{version}} · {{size}}",
       "soon": "Für {{system}} gibt es noch keine Version.",
@@ -8356,23 +8020,23 @@
       "useX64": "x64-Version herunterladen",
       "unavailable": "Die App kann gerade nicht von hier heruntergeladen werden. Versuch es gleich noch einmal.",
       "installOn": "Auf {{system}} installieren",
-      "phoneTitle": "DougBot auf deinem Handy",
+      "phoneTitle": "ContoBot auf deinem Handy",
       "phoneText": "Dein Workspace in der Tasche, mit Benachrichtigungen.",
       "phoneApkHow": "Wenn der Download abgeschlossen ist, öffne die Datei und erlaube deinem Browser die Installation.",
       "phoneTestflightHow": "Installiere TestFlight, Apples App für Betaversionen, aus dem App Store. Öffne dann die Einladung oder gib dort den Code {{code}} ein.",
-      "phoneNoAndroid": "Dieser Server bietet noch keine Android-App an. Nutze DougBot hier im Browser.",
-      "phoneNoIos": "Dieser Server bietet noch keine iPhone-App an. Nutze DougBot hier im Browser.",
-      "phoneServer": "Öffne dann DougBot, tippe auf „Ich habe meinen eigenen Server“ und gib <0>{{host}}</0> ein.",
+      "phoneNoAndroid": "Dieser Server bietet noch keine Android-App an. Nutze ContoBot hier im Browser.",
+      "phoneNoIos": "Dieser Server bietet noch keine iPhone-App an. Nutze ContoBot hier im Browser.",
+      "phoneServer": "Öffne dann ContoBot, tippe auf „Ich habe meinen eigenen Server“ und gib <0>{{host}}</0> ein.",
       "phoneNeedsHttps": "Die Handy-App verbindet sich nur über HTTPS, und dieser Server hat noch keine HTTPS-Adresse. Bitte die Person, die ihn betreibt, den Installer erneut auszuführen und Tailscale oder eine Domain zu wählen.",
       "phoneBrowser": "Im Browser nutzen",
       "phoneComputer": "Suchst du die Computer-App? Öffne diese Seite auf deinem Computer.",
       "system": "System",
       "whyTitle": "Warum bittet mein Computer um eine Bestätigung?",
-      "whyText": "DougBot ist in der Beta: Die Mac-Version ist noch nicht von Apple notarisiert, und das Windows-Installationsprogramm trägt noch kein Microsoft-Zertifikat. Ohne sie fragt dein Computer einmal nach, bevor er eine aus dem Internet geladene App öffnet. Danach öffnet sie sich sofort und aktualisiert sich selbst. Vor dem Ende der Beta fällt dieser Schritt weg.",
+      "whyText": "ContoBot ist in der Beta: Die Mac-Version ist noch nicht von Apple notarisiert, und das Windows-Installationsprogramm trägt noch kein Microsoft-Zertifikat. Ohne sie fragt dein Computer einmal nach, bevor er eine aus dem Internet geladene App öffnet. Danach öffnet sie sich sofort und aktualisiert sich selbst. Vor dem Ende der Beta fällt dieser Schritt weg.",
       "openSource": "Open Source",
       "onlyHere": "Nur hier veröffentlicht",
       "signedUpdates": "Signierte Updates",
-      "whyTextChecked": "Die Mac-App ist von Apple signiert und notarisiert: Dein Mac fragt nur nach, ob du einen Download öffnen willst. DougBot ist in der Beta und der Windows-Installer hat noch kein Microsoft-Zertifikat, daher fragt Windows einmal nach. Danach öffnet sich die App direkt und aktualisiert sich selbst."
+      "whyTextChecked": "Die Mac-App ist von Apple signiert und notarisiert: Dein Mac fragt nur nach, ob du einen Download öffnen willst. ContoBot ist in der Beta und der Windows-Installer hat noch kein Microsoft-Zertifikat, daher fragt Windows einmal nach. Danach öffnet sich die App direkt und aktualisiert sich selbst."
     },
     "scene": {
       "finder": "Finder",
@@ -8473,7 +8137,7 @@
     },
     "ready": "Vorgefertigte",
     "names": {
-      "night": "Doug",
+      "night": "ContoBot",
       "moon": "Gute Nacht",
       "sky": "Weiß",
       "peekNight": "Von vorn",
@@ -8539,11 +8203,11 @@
   "contobotUpdate": {
     "building": "Wird aktualisiert…",
     "buildingPercent": "Wird aktualisiert… {{percent}} %",
-    "title": "Neue DougBot-Version: {{version}}"
+    "title": "Neue ContoBot-Version: {{version}}"
   },
   "autoUpdate": {
     "title": "Automatisches Update",
-    "help": "Jeden Tag zur gewählten Uhrzeit prüft DougBot, ob es eine neue Version gibt. Wenn ja, wartet es, bis die Agenten ihren aktuellen Schritt beendet haben, und aktualisiert sich dann selbst. Das gilt für den Server und für die damit verbundenen Desktop-Apps.",
+    "help": "Jeden Tag zur gewählten Uhrzeit prüft ContoBot, ob es eine neue Version gibt. Wenn ja, wartet es, bis die Agenten ihren aktuellen Schritt beendet haben, und aktualisiert sich dann selbst. Das gilt für den Server und für die damit verbundenen Desktop-Apps.",
     "switch": "Jeden Tag aktualisieren",
     "at": "Uhrzeit",
     "atHelp": "Uhrzeit in Brasília, auch auf einem Computer in einer anderen Zeitzone.",
@@ -8551,22 +8215,22 @@
   },
   "serverUpdate": {
     "label": "Aktualisieren",
-    "title": "DougBot aktualisieren",
+    "title": "ContoBot aktualisieren",
     "from": "Von Version {{from}} auf {{to}}",
     "to": "Neue Version: {{to}}",
     "what": "Vorher sichert es die Datenbank und wartet, bis die Agenten ihren aktuellen Schritt beendet haben.",
     "changes": "Was sich geändert hat",
     "now": "Jetzt aktualisieren",
     "requested": "Angefragt. Der Server beginnt innerhalb einer Minute.",
-    "updating": "Wird aktualisiert. DougBot ist in ein paar Minuten zurück.",
-    "done": "DougBot ist aktuell.",
+    "updating": "Wird aktualisiert. ContoBot ist in ein paar Minuten zurück.",
+    "done": "ContoBot ist aktuell.",
     "failed": "Das Update ist nicht hochgefahren, und der Server ist zur vorherigen Version zurückgekehrt.",
-    "setup": "Um von hier zu aktualisieren, führe das einmal im DougBot-Ordner auf dem Server aus:",
+    "setup": "Um von hier zu aktualisieren, führe das einmal im ContoBot-Ordner auf dem Server aus:",
     "held": "Das Update ist angehalten: Die Datenbank hat die Integritätsprüfung nicht bestanden. Es wurde nichts geändert.",
     "repair": "Datenbank reparieren",
     "repairWhat": "Es speichert ein Backup in einer Datei, baut die Datenbank daraus neu auf und startet neu. Die aktuelle Datenbank bleibt daneben unter anderem Namen erhalten, nichts wird gelöscht.",
-    "repairing": "Die Datenbank wird repariert. DougBot ist in ein paar Minuten zurück.",
-    "repairFailed": "Die Reparatur wurde nicht abgeschlossen, und die Datenbank ist wie zuvor. Das Backup und das Protokoll (update.log) bleiben im DougBot-Ordner auf dem Server."
+    "repairing": "Die Datenbank wird repariert. ContoBot ist in ein paar Minuten zurück.",
+    "repairFailed": "Die Reparatur wurde nicht abgeschlossen, und die Datenbank ist wie zuvor. Das Backup und das Protokoll (update.log) bleiben im ContoBot-Ordner auf dem Server."
   },
   "agentGroups": {
     "group": "Abteilung",
@@ -8604,8 +8268,8 @@
     "iphone": "iPhone",
     "iphoneText": "Über TestFlight, Apples App für Betaversionen.",
     "stepTestflight": "Installiere <0>TestFlight</0> aus dem App Store.",
-    "stepInvite": "Öffne die Einladung auf dem iPhone oder gib den Code <0>{{code}}</0> in TestFlight ein und installiere DougBot.",
-    "stepServer": "Tippe in DougBot auf Wechseln, wähle Auf deinem eigenen Server und gib <0>{{host}}</0> ein.",
+    "stepInvite": "Öffne die Einladung auf dem iPhone oder gib den Code <0>{{code}}</0> in TestFlight ein und installiere ContoBot.",
+    "stepServer": "Tippe in ContoBot auf Wechseln, wähle Auf deinem eigenen Server und gib <0>{{host}}</0> ein.",
     "openInvite": "Einladung öffnen",
     "android": "Android",
     "androidText": "Direkt aus der APK-Datei installiert.",
@@ -8616,7 +8280,7 @@
     "qr": "QR-Code zum Anmelden in der agentes-App",
     "making": "Code wird erstellt…",
     "stepApp": "Installiere die agentes-App auf deinem Handy.",
-    "stepAppTestflight": "Installiere DougBot auf einem iPhone über TestFlight (Code {{code}}).",
+    "stepAppTestflight": "Installiere ContoBot auf einem iPhone über TestFlight (Code {{code}}).",
     "stepAndroidApk": "Öffne auf Android <0>{{page}}</0> im Browser des Telefons und installiere die APK-Datei.",
     "stepIphoneSoon": "Auf einem iPhone ist die App noch nicht verfügbar.",
     "stepAndroidSoon": "Auf Android ist die App noch nicht verfügbar.",
@@ -8628,10 +8292,10 @@
     "private": "Wer diesen Code scannt, ist als du angemeldet.",
     "failed": "Der Code konnte nicht erstellt werden.",
     "localOnly": "Dieser Server öffnet sich nur auf dem Computer, auf dem er läuft, deshalb erreicht dein Handy ihn nicht.",
-    "localOnlyHow": "Auf einem Server installiert? Führe den Installer erneut aus und wähle Tailscale oder eine Domain. Läuft er in der DougBot-App? Aktiviere unter Einstellungen › Server den Zugriff vom Handy und vom Team. Komm dann hierher zurück.",
+    "localOnlyHow": "Auf einem Server installiert? Führe den Installer erneut aus und wähle Tailscale oder eine Domain. Läuft er in der ContoBot-App? Aktiviere unter Einstellungen › Server den Zugriff vom Handy und vom Team. Komm dann hierher zurück.",
     "localOnlyHere": "Schalte Von deinem Handy und deinem Team erreichbar ein. Komm dann hierher zurück.",
     "needsHttps": "Dein Handy braucht eine HTTPS-Adresse, und dieser Server läuft unter {{host}} ohne eine.",
-    "needsHttpsHow": "Führe auf dem Server den Installer erneut aus und wähle Tailscale (privat, ohne eigene Domain) oder deine eigene Domain. Öffne DougBot dann unter der neuen Adresse und komm hierher zurück."
+    "needsHttpsHow": "Führe auf dem Server den Installer erneut aus und wähle Tailscale (privat, ohne eigene Domain) oder deine eigene Domain. Öffne ContoBot dann unter der neuen Adresse und komm hierher zurück."
   },
   "team": {
     "title": "Team",
@@ -8971,7 +8635,7 @@
       "gitMissing": "{{program}} braucht Git for Windows auf {{computer}}.",
       "getGit": "Git for Windows herunterladen",
       "cantStart": "{{program}} ist auf {{computer}}, startet aber nicht: {{message}}",
-      "outdated": "Aktualisiere die DougBot-App auf {{computer}}, um von hier zu installieren.",
+      "outdated": "Aktualisiere die ContoBot-App auf {{computer}}, um von hier zu installieren.",
       "serverCommand": "Führe das im Terminal von {{computer}} aus. Unter Linux als root:",
       "asked": "Anfrage gesendet. {{name}} bekommt einen Button zum Installieren."
     },
@@ -9038,8 +8702,8 @@
         "unshare": "Nur für mich"
       }
     },
-    "billing": "Ein Abo meldet sich auf dem Computer des Workspace an, und den Computer gibt es mit einem aktiven DougBot-Abo.",
-    "billingWeb": "Wähle eines im Web, auf DougBot.",
+    "billing": "Ein Abo meldet sich auf dem Computer des Workspace an, und den Computer gibt es mit einem aktiven ContoBot-Abo.",
+    "billingWeb": "Wähle eines im Web, auf ContoBot.",
     "orPayGo": "Oder nach Verbrauch zahlen",
     "pay": {
       "label": "Wie zahlst du?",
@@ -9114,7 +8778,7 @@
       "untested": "Noch kein Modell von {{name}} hat einen Test bestanden.",
       "testModels": "Modelle testen",
       "savedUnchecked": "Gespeichert, aber {{provider}} hat nicht geantwortet, der Schlüssel konnte also nicht geprüft werden. Wenn er fehlschlägt, steht der Grund im Chat.",
-      "closed": "API-Schlüssel gibt es mit dem DougBot-Tarif des Workspace.",
+      "closed": "API-Schlüssel gibt es mit dem ContoBot-Tarif des Workspace.",
       "notPlan": "Der Schlüssel eines Coding-Abos gehört in seine eigene Option oben.",
       "billing": "Aktiviere die Abrechnung für das Projekt des Schlüssels. Ohne Abrechnung darf Google nutzen, was deine Agenten senden.",
       "privacy": "{{provider}} leitet, was deine Agenten senden, an das Unternehmen weiter, das das Modell entwickelt oder hostet, gemäß den Datenschutzbedingungen und -einstellungen von {{provider}}."
@@ -9366,7 +9030,7 @@
     "modeLabel": "Leitungsmodus",
     "modeOff": "Aus",
     "modeExplicit": "Nur ausgewählte Kanäle",
-    "modeDougDefault": "Doug standardmäßig in gemeinsamen Kanälen",
+    "modeDougDefault": "ContoBot standardmäßig in gemeinsamen Kanälen",
     "adminsOnly": "Nur Personen, die den Workspace einrichten, können das ändern.",
     "failed": "Speichern fehlgeschlagen. Versuche es erneut.",
     "channelLeadLabel": "Kanalleitung",
@@ -10320,7 +9984,7 @@
       "removeText_other": "Seine {{count}} Einträge verlassen den Vault und deine Agenten verwenden sie nicht mehr. In {{name}} ändert sich nichts.",
       "removed": "{{name}} getrennt",
       "listOf": "Verbindungen zu {{name}}",
-      "note": "Deine Agenten lesen, was dort liegt, wenn sie es brauchen. In DougBot wird nichts kopiert außer Namen und Adressen.",
+      "note": "Deine Agenten lesen, was dort liegt, wenn sie es brauchen. In ContoBot wird nichts kopiert außer Namen und Adressen.",
       "leftOut": {
         "organization_one": "{{count}} Login hier gehört zu einer {{name}}-Organisation, die dieses Konto noch nicht bestätigt hat, daher sehen Agenten es nicht. Bitte den Admin der Organisation, das Konto zu bestätigen, und synchronisiere dann.",
         "organization_other": "{{count}} Logins hier gehören zu einer {{name}}-Organisation, die dieses Konto noch nicht bestätigt hat, daher sehen Agenten sie nicht. Bitte den Admin der Organisation, das Konto zu bestätigen, und synchronisiere dann.",
@@ -10840,7 +10504,7 @@
       "eyebrow": "Freigabeanfrage",
       "close": "Schließen",
       "exact": "Die genaue Aktion",
-      "builtIn": "Tool von DougBot",
+      "builtIn": "Tool von ContoBot",
       "orgConnector": "Konnektor deines Workspace",
       "bound": "Nur für diese Werte: Jede Änderung braucht eine neue Freigabe.",
       "why": "Warum",
@@ -11440,11 +11104,11 @@
       "steps": {
         "title": "Noch ein Schritt, direkt auf {{computer}}",
         "waiting": "Warten",
-        "one": "Klicke auf das DougBot-Symbol neben der Uhr",
+        "one": "Klicke auf das ContoBot-Symbol neben der Uhr",
         "two": "Einstellungen",
         "three": "Browser einschalten",
         "done": "Das war’s. Diese Seite merkt es von selbst, kein Neuladen nötig.",
-        "menuOpen": "DougBot öffnen",
+        "menuOpen": "ContoBot öffnen",
         "menuPrefs": "Einstellungen…",
         "menuPause": "Pausieren",
         "menuQuit": "Beenden",
@@ -11630,7 +11294,7 @@
       "setAll": "Alle ändern",
       "connectors": "Konnektoren von {{org}}",
       "connectorsPersonal": "Deine Konnektoren",
-      "builtin": "In DougBot integriert",
+      "builtin": "In ContoBot integriert",
       "noMatch": "Nichts zu „{{q}}“",
       "noneHere": "Nichts in diesem Filter",
       "library": "Skill-Bibliothek",
@@ -12229,10 +11893,10 @@
       "afterPlanNext": "Das ist der nächste Schritt nach dem Tarif.",
       "plan": {
         "todo": "Schalte das Team ein.",
-        "todoDesc": "Mit einem DougBot-Tarif legen die Agenten los.",
+        "todoDesc": "Mit einem ContoBot-Tarif legen die Agenten los.",
         "action": "Tarife ansehen",
         "todoPersonal": "Schalte deine Agenten ein.",
-        "todoDescPersonal": "Mit einem DougBot-Tarif legen deine Agenten los."
+        "todoDescPersonal": "Mit einem ContoBot-Tarif legen deine Agenten los."
       },
       "about": {
         "action": "Erzählen",
@@ -14566,7 +14230,7 @@
         "open": "Öffne in Frame.io Settings › Webhooks und klicke auf Create Webhook (als Account-Inhaber oder Content-Admin).",
         "openLink": "In Frame.io öffnen",
         "url": "Webhook-URL",
-        "events": "Nenne ihn DougBot, wähle den Workspace, in den deine Kunden hochladen, hake comment.created und file.upload.completed an und klicke auf Save.",
+        "events": "Nenne ihn ContoBot, wähle den Workspace, in den deine Kunden hochladen, hake comment.created und file.upload.completed an und klicke auf Save.",
         "secret": "Das Signing Secret des Webhooks (falls Frame.io eines anzeigt)",
         "secretPlaceholder": "Signing Secret einfügen",
         "secretSaved": "Gespeichert. Füge ein neues ein, um es zu ersetzen",
@@ -14998,7 +14662,7 @@
         "pr_opened": "PR auf GitHub geöffnet"
       },
       "issue": {
-        "created": "Aufgabe in DougBot erstellt",
+        "created": "Aufgabe in ContoBot erstellt",
         "updated": "Aufgabe in agentes geändert",
         "status_changed": "Aufgabenstatus geändert",
         "assigned": "Aufgabe zugewiesen",
@@ -15659,7 +15323,7 @@
       "url": "Link",
       "upload": "Hochgeladen",
       "manual": "Hier erstellt",
-      "house": "Vom Doug-Team"
+      "house": "Vom ContoBot-Team"
     },
     "defaultChip": "An für neue Agenten",
     "defaultForNew": "Für neue Agenten einschalten",
@@ -15729,7 +15393,7 @@
     "descriptionHelp": "Ein Satz: Der Agent liest ihn, um zu entscheiden, ob er den Skill öffnet.",
     "body": "Anweisungen (Markdown)",
     "bodyHelp": "Der Inhalt von SKILL.md.",
-    "house": "Ein Skill des Doug-Teams: Sein Text bleibt geschützt und nur die Agenten nutzen ihn. Was du hier schreibst, kommt hinzu.",
+    "house": "Ein Skill des ContoBot-Teams: Sein Text bleibt geschützt und nur die Agenten nutzen ihn. Was du hier schreibst, kommt hinzu.",
     "writeMissing": "Fülle Name, Wann verwenden und die Anweisungen aus.",
     "files": "Dateien",
     "needsSandbox": "nicht gespeichert",
@@ -15869,7 +15533,7 @@
   },
   "jev": {
     "title": "Jev",
-    "about": "Ein schnelles Modell von TypeSafe, gemacht für schnelle Entscheidungen. DougBot stellt ihm kleine Fragen, etwa wer antworten soll. Du bezahlst TypeSafe direkt oder über OpenRouter zum selben Preis.",
+    "about": "Ein schnelles Modell von TypeSafe, gemacht für schnelle Entscheidungen. ContoBot stellt ihm kleine Fragen, etwa wer antworten soll. Du bezahlst TypeSafe direkt oder über OpenRouter zum selben Preis.",
     "lead": "Hilft deinen Agenten, als Team zu arbeiten.",
     "how": "So funktioniert Jev",
     "why": {
@@ -15941,10 +15605,10 @@
       "text": "Die Agenten arbeiten ohne ihn weiter."
     },
     "courtesy": {
-      "offer": "Teste Jev von DougBot 7 Tage kostenlos",
-      "offerText": "Melde dich mit deinem DougBot-Konto an. Verbinde deinen eigenen Schlüssel, bevor die Woche endet.",
+      "offer": "Teste Jev von ContoBot 7 Tage kostenlos",
+      "offerText": "Melde dich mit deinem ContoBot-Konto an. Verbinde deinen eigenen Schlüssel, bevor die Woche endet.",
       "start": "7 Tage kostenlos nutzen",
-      "keyName": "Jev von DougBot, Kulanzwoche",
+      "keyName": "Jev von ContoBot, Kulanzwoche",
       "account": "Konto {{email}}",
       "daysLeft_one": "Noch {{count}} Tag",
       "daysLeft_other": "Noch {{count}} Tage",
@@ -15957,21 +15621,21 @@
       "failed": "Die Kulanzwoche hat nicht begonnen. Versuche es noch einmal.",
       "banner": {
         "label": "Kulanzwoche für Jev",
-        "title_one": "Noch {{count}} Tag mit Jev von DougBot",
-        "title_other": "Noch {{count}} Tage mit Jev von DougBot",
-        "today": "Jev von DougBot endet heute",
+        "title_one": "Noch {{count}} Tag mit Jev von ContoBot",
+        "title_other": "Noch {{count}} Tage mit Jev von ContoBot",
+        "today": "Jev von ContoBot endet heute",
         "sub": "Verbinde deinen eigenen Jev-Schlüssel, damit deine Agenten weiter als Team arbeiten.",
-        "endedTitle": "Jev von DougBot ist beendet",
+        "endedTitle": "Jev von ContoBot ist beendet",
         "endedSub": "Jev ist hier aus. Verbinde deinen Schlüssel, um es wieder einzuschalten.",
         "connect": "Jev verbinden",
         "hide": "Bis morgen ausblenden"
       }
     },
     "consent": {
-      "title": "Jev von DougBot 7 Tage nutzen",
+      "title": "Jev von ContoBot 7 Tage nutzen",
       "for": "Für den Server unter {{origin}}",
       "text": "Jev wählt, welcher Agent jede Nachricht beantwortet. Es ist 7 Tage kostenlos, einmal pro Konto. Danach verbindest du deinen eigenen Schlüssel auf diesem Server.",
-      "privacy": "Während der Woche laufen die Nachrichten, die Jev liest, über DougBot. Es wird nichts gespeichert.",
+      "privacy": "Während der Woche laufen die Nachrichten, die Jev liest, über ContoBot. Es wird nichts gespeichert.",
       "confirm": "Die 7 Tage starten",
       "useHere": "Auf diesem Server nutzen",
       "running": "Deine Woche endet am {{date}}.",
@@ -16426,9 +16090,9 @@
     "reasons": {
       "no_computer": "Wähle unter Computer einen verbundenen Computer, um es zu nutzen.",
       "exec_off": "Der Computer wurde ohne die Berechtigung verbunden, Programme auszuführen.",
-      "runner_old": "Aktualisiere das DougBot-Programm auf dem Computer, um es zu nutzen.",
-      "tool_off": "{{program}} ist auf {{computer}} ausgeschaltet. Schalte es dort in der DougBot-App ein: Einstellungen → Tools.",
-      "tool_offLinux": "{{program}} ist auf {{computer}} ausgeschaltet. Schalte es dort ein, in der DougBot-App oder mit {{command}}.",
+      "runner_old": "Aktualisiere das ContoBot-Programm auf dem Computer, um es zu nutzen.",
+      "tool_off": "{{program}} ist auf {{computer}} ausgeschaltet. Schalte es dort in der ContoBot-App ein: Einstellungen → Tools.",
+      "tool_offLinux": "{{program}} ist auf {{computer}} ausgeschaltet. Schalte es dort ein, in der ContoBot-App oder mit {{command}}.",
       "tool_offOne": "{{program}} ist auf {{computer}} ausgeschaltet.",
       "not_installed": "{{program}} ist auf {{computer}} nicht installiert.",
       "cant_start": "{{program}} ist auf {{computer}}, startet aber nicht.",
@@ -16928,7 +16592,7 @@
   "storage": {
     "title": "Speicher",
     "options": "Wo Dateien liegen",
-    "agentes": "DougBot-Speicher",
+    "agentes": "ContoBot-Speicher",
     "agentesText": "Deine Dateien bleiben in unserem Speicher, pro Workspace getrennt.",
     "server": "Dieser Server",
     "serverText": {
@@ -16939,7 +16603,7 @@
     },
     "showFolder": "Ordner anzeigen",
     "place": {
-      "agentes": "DougBot-Speicher",
+      "agentes": "ContoBot-Speicher",
       "server": "dieser Server"
     },
     "s3": "Dein eigener Speicher",
@@ -17057,7 +16721,7 @@
       "step": {
         "bucketTitle": "Erstelle einen Bucket",
         "keyTitle": "Erstelle den Zugriffsschlüssel",
-        "userTitle": "Erstelle einen Benutzer nur für DougBot",
+        "userTitle": "Erstelle einen Benutzer nur für ContoBot",
         "r2Bucket": "Öffne im Cloudflare-Dashboard <b>R2</b> und klicke auf <b>Create bucket</b>. Der Name ist egal.",
         "r2Key": "Klicke auf der R2-Seite unter <b>API Tokens</b> auf <b>Manage</b> und dann auf <b>Create API Token</b>. Wähle die Berechtigung <b>Object Read & Write</b> und deinen Bucket. Am Ende zeigt Cloudflare die drei Werte unten nur ein einziges Mal an.",
         "s3Bucket": "Öffne in der AWS-Konsole <b>S3</b> und klicke auf <b>Create bucket</b>. Merk dir die Region, die du wählst.",
@@ -17135,11 +16799,11 @@
   },
   "githubApp": {
     "title": "GitHub-Repositories",
-    "text": "Wo die DougBot-App installiert ist, öffnen Agenten Pull Requests, Issues, Kommentare und Commits als die App, mit dem Namen des Agenten und der Person, die gefragt hat.",
-    "install": "DougBot-App installieren",
+    "text": "Wo die ContoBot-App installiert ist, öffnen Agenten Pull Requests, Issues, Kommentare und Commits als die App, mit dem Namen des Agenten und der Person, die gefragt hat.",
+    "install": "ContoBot-App installieren",
     "installMore": "Auf einem weiteren Konto installieren",
     "none": "Noch kein GitHub-Konto.",
-    "usingAccount": "Heute erscheinen Agenten auf GitHub als {{account}}. Installier die App, damit sie als die DougBot-App erscheinen.",
+    "usingAccount": "Heute erscheinen Agenten auf GitHub als {{account}}. Installier die App, damit sie als die ContoBot-App erscheinen.",
     "allRepos": "Alle Repositories",
     "someRepos": "Ausgewählte Repositories",
     "suspended": "Auf GitHub gesperrt",
@@ -17148,27 +16812,27 @@
     "remove": "Entfernen",
     "removeName": "{{account}} entfernen",
     "removeTitle": "App von {{account}} entfernen?",
-    "removeText": "Die DougBot-App wird auf GitHub von {{account}} deinstalliert, und Agenten nutzen die Repositories dieses Kontos nicht mehr über sie.",
+    "removeText": "Die ContoBot-App wird auf GitHub von {{account}} deinstalliert, und Agenten nutzen die Repositories dieses Kontos nicht mehr über sie.",
     "removeLast": "Es ist das letzte, daher verlieren Agenten GitHub, bis jemand die App installiert oder ein Konto verbindet.",
     "removed": "App von {{account}} entfernt und auf GitHub deinstalliert.",
     "notUninstalled": "App hier entfernt, aber GitHub hat die Deinstallation von {{account}} nicht bestätigt. Deinstallier sie dort.",
     "openPage": "Öffnen",
-    "installed": "DougBot-App installiert.",
+    "installed": "ContoBot-App installiert.",
     "requested": "Nur die Inhaber des GitHub-Kontos können die App installieren. Bitte sie, die App in diesem Workspace über Konnektoren › GitHub zu installieren.",
     "notVisible": "Dein GitHub-Konto kann diese Installation nicht sehen. Installier sie mit einem Konto, das Zugriff darauf hat.",
     "otherWorkspace": "Dieses GitHub-Konto ist schon mit einem anderen Workspace verbunden. Entferne die App dort, bevor du sie hier installierst.",
-    "installedOutside": "Die App wurde auf diesem GitHub-Konto außerhalb von DougBot installiert. Entferne sie auf GitHub und installier sie noch einmal über Konnektoren › GitHub.",
+    "installedOutside": "Die App wurde auf diesem GitHub-Konto außerhalb von ContoBot installiert. Entferne sie auf GitHub und installier sie noch einmal über Konnektoren › GitHub.",
     "ownerUnknown": "GitHub hat nicht gesagt, wem diese Organisation gehört. Die Person, die den Server betreibt, muss der GitHub-App die Organisationsberechtigung Members (nur Lesen) geben, danach installierst du sie noch einmal.",
     "misconfigured": "Die GitHub-App hat auf dem Server den falschen geheimen Schlüssel, deshalb kann die Installation nicht abgeschlossen werden. Die Person, die den Server betreibt, muss den Schlüssel in den Einstellungen der App ersetzen.",
     "connectAccount": "GitHub-Konto verbinden",
     "ownerHint": "Der Inhaber dieses Servers kann die GitHub-App hier unter Konnektoren erstellen.",
-    "viaApp": "Über die DougBot-App auf {{accounts}}",
-    "disconnectApp": "Die DougBot-App wird auf GitHub auch von {{accounts}} deinstalliert.",
-    "disconnectKeepsApp": "Agenten bleiben über die DougBot-App auf {{accounts}} mit GitHub verbunden.",
-    "keptApp": "GitHub-Konto getrennt. Agenten bleiben über die DougBot-App mit GitHub verbunden.",
+    "viaApp": "Über die ContoBot-App auf {{accounts}}",
+    "disconnectApp": "Die ContoBot-App wird auf GitHub auch von {{accounts}} deinstalliert.",
+    "disconnectKeepsApp": "Agenten bleiben über die ContoBot-App auf {{accounts}} mit GitHub verbunden.",
+    "keptApp": "GitHub-Konto getrennt. Agenten bleiben über die ContoBot-App mit GitHub verbunden.",
     "signature": {
-      "forPerson": "{{agent}}, Agent von {{person}} auf DougBot",
-      "alone": "{{agent}}, ein Agent auf DougBot"
+      "forPerson": "{{agent}}, Agent von {{person}} auf ContoBot",
+      "alone": "{{agent}}, ein Agent auf ContoBot"
     },
     "manifestPage": {
       "title": "GitHub-App wird erstellt",
@@ -17371,8 +17035,8 @@
       "activePill": "Nativ aktiv · 0 Guthaben",
       "tileAria": "{{name}}, integriert und kostenlos",
       "detailCan": "Was nativ enthalten ist",
-      "detail": "In DougBot bereits nativ aktiv mit 0 Guthaben und ohne API-Schlüssel. Sauberes Markdown-Lesen (`web_fetch`), URL-Mapping (`web_map`), mehrseitiges Crawlen (`web_crawl`), JavaScript-Rendering sowie lokales Auslesen von PDF und Office.",
-      "tip": "Füge einfach einen Link im Chat ein oder bitte Doug, eine Website zu lesen, zu kartieren oder zu crawlen. Keine Installation nötig."
+      "detail": "In ContoBot bereits nativ aktiv mit 0 Guthaben und ohne API-Schlüssel. Sauberes Markdown-Lesen (`web_fetch`), URL-Mapping (`web_map`), mehrseitiges Crawlen (`web_crawl`), JavaScript-Rendering sowie lokales Auslesen von PDF und Office.",
+      "tip": "Füge einfach einen Link im Chat ein oder bitte ContoBot, eine Website zu lesen, zu kartieren oder zu crawlen. Keine Installation nötig."
     },
     "xReplies": {
       "name": "Antworten auf X",
@@ -17380,21 +17044,21 @@
       "howTitle": "So funktioniert es",
       "how": {
         "1": "Auf X antworten. Antworte auf einen beliebigen Beitrag mit @{{handle}} und dem, was du willst, zum Beispiel „@{{handle}} fass das zusammen“.",
-        "2": "Die Erweiterung sendet es. DougBot für Chrome liest den Beitrag und die Beiträge darüber und schickt sie an den X-Agent. X veröffentlicht deine Antwort wie gewohnt.",
-        "3": "Der Agent erledigt die Arbeit. Die Antwort wartet im Chat des X-Agents, in der Seitenleiste von DougBot. Von DougBot erscheint nichts auf X."
+        "2": "Die Erweiterung sendet es. ContoBot für Chrome liest den Beitrag und die Beiträge darüber und schickt sie an den X-Agent. X veröffentlicht deine Antwort wie gewohnt.",
+        "3": "Der Agent erledigt die Arbeit. Die Antwort wartet im Chat des X-Agents, in der Seitenleiste von ContoBot. Von ContoBot erscheint nichts auf X."
       },
-      "after": "Funktioniert für alle, die die Chrome-Erweiterung von DougBot haben und in DougBot angemeldet sind. Es wird kein X-Konto verbunden.",
-      "step1Title": "DougBot zu Chrome hinzufügen",
+      "after": "Funktioniert für alle, die die Chrome-Erweiterung von ContoBot haben und in ContoBot angemeldet sind. Es wird kein X-Konto verbunden.",
+      "step1Title": "ContoBot zu Chrome hinzufügen",
       "step1Lead": "Die Erweiterung liest einen Beitrag auf X, wenn du mit @{{handle}} antwortest, und sendet ihn an deinen X-Agent.",
       "step1": {
-        "1": "Öffne die Seite von DougBot im Chrome Web Store",
+        "1": "Öffne die Seite von ContoBot im Chrome Web Store",
         "2": "Klicke auf Hinzufügen",
-        "3": "Öffne die Seitenleiste von DougBot, melde dich an und erlaube X, wenn danach gefragt wird"
+        "3": "Öffne die Seitenleiste von ContoBot, melde dich an und erlaube X, wenn danach gefragt wird"
       },
       "getExtension": "Erweiterung holen",
       "next": "Weiter",
       "step2Title": "X-Agent hinzufügen",
-      "step2Lead": "X bekommt die Beiträge, die du ihm von X schickst. DougBot fügt ihn diesem Workspace hinzu.",
+      "step2Lead": "X bekommt die Beiträge, die du ihm von X schickst. ContoBot fügt ihn diesem Workspace hinzu.",
       "agentLine": "Erledigt, was du in einer Antwort auf X mit @{{handle}} verlangst",
       "check": {
         "1": "Bekommt jeden Beitrag, den du auf X mit @{{handle}} beantwortest",
@@ -17436,7 +17100,7 @@
       "key": "Braucht einen API-Schlüssel",
       "appPassword": "Braucht ein App-Passwort",
       "addressPassword": "Braucht die Adresse der Datenbank und ein Passwort",
-      "extension": "Über die Chrome-Erweiterung von DougBot",
+      "extension": "Über die Chrome-Erweiterung von ContoBot",
       "composio": "Über Composio: Du meldest dich auf dessen Seite an"
     },
     "can": {
@@ -19104,7 +18768,7 @@
     },
     "github": {
       "how": "Wie Agenten GitHub erreichen",
-      "app": "Die DougBot-App",
+      "app": "Die ContoBot-App",
       "recommended": "Empfohlen",
       "appText": "Agenten erscheinen als die App, und du wählst die Repositories auf GitHub.",
       "account": "Ein GitHub-Konto",
@@ -19126,7 +18790,7 @@
     "or": "oder",
     "withKey": "Mit einem API-Schlüssel verbinden",
     "needsKey": "Dieser Server unterstützt kein OAuth. Verbinde ihn mit einem API-Schlüssel.",
-    "notApproved": "{{name}} lässt nur freigegebene Apps zur Anmeldung zu, und DougBot ist noch nicht freigegeben. Wenn du dort einen API-Schlüssel bekommst, kannst du dich damit verbinden.",
+    "notApproved": "{{name}} lässt nur freigegebene Apps zur Anmeldung zu, und ContoBot ist noch nicht freigegeben. Wenn du dort einen API-Schlüssel bekommst, kannst du dich damit verbinden.",
     "serverSaid": "Der Server hat geantwortet: {{detail}}",
     "headers": {
       "title": "Anfrage-Header",
@@ -19723,7 +19387,7 @@
       "permissionBoth": "Eine Berechtigung kann erlaubt oder verweigert sein, nicht beides.",
       "overridesMax": "Ein Kanal kann höchstens {{max}} Ausnahmen haben. Entferne zuerst eine.",
       "mcpUnreachable": "Keine Verbindung zum MCP-Server. Prüf seine Adresse und versuch es noch einmal.",
-      "notApproved": "Dieser Dienst hat DougBot noch nicht freigegeben.",
+      "notApproved": "Dieser Dienst hat ContoBot noch nicht freigegeben.",
       "alreadyInvited": "Diese Person hat schon eine Einladung.",
       "alreadyAsked": "Jemand hat diese Person schon angefragt.",
       "mailboxConnected": "Dieses Postfach ist schon verbunden.",
@@ -19808,9 +19472,9 @@
     "attachmentGone": "Eine hier angehängte Datei ist nicht mehr im Drive. Entferne sie und hänge sie erneut an.",
     "searchTimeout": "Die Suche hat zu lange gedauert. Versuch es mit genaueren Wörtern.",
     "wallet": {
-      "off": "Doug Wallet ist hier nicht verfügbar. Eigene Schlüssel funktionieren weiterhin, wo es welche gibt.",
-      "unavailable": "Doug Wallet hat gerade nicht geantwortet. Versuche es gleich noch einmal.",
-      "noCredits": "Dafür reichen die Credits nicht. Lade in Doug Wallet Credits auf und versuche es erneut.",
+      "off": "ContoBot Wallet ist hier nicht verfügbar. Eigene Schlüssel funktionieren weiterhin, wo es welche gibt.",
+      "unavailable": "ContoBot Wallet hat gerade nicht geantwortet. Versuche es gleich noch einmal.",
+      "noCredits": "Dafür reichen die Credits nicht. Lade in ContoBot Wallet Credits auf und versuche es erneut.",
       "refused": "Der Dienst hat die Anfrage abgelehnt. Prüfe, was angefragt wurde, und versuche es erneut.",
       "serviceUnavailable": "Der Credit-Dienst hat gerade nicht geantwortet. Versuche es gleich noch einmal.",
       "unknownService": "Das ist kein Dienst, den das Guthaben bezahlt."
@@ -19852,7 +19516,7 @@
       "noCredits": "Die Hausstimme wird mit Credits bezahlt, und die sind hier nicht verfügbar.",
       "aboutLong": "Das ist zu lang. Sag in wenigen Worten, wofür der Anruf ist.",
       "aboutNeeded": "Sag, wofür der Anruf ist.",
-      "noDoug": "Dieser Workspace hat keinen Doug, der anrufen kann.",
+      "noDoug": "Dieser Workspace hat keinen ContoBot, der anrufen kann.",
       "noLine": "Dieser Workspace hat noch keine Telefonleitung verbunden.",
       "notAllowed": "Nur die Inhaber und Admins des Workspace können Anrufe anfordern.",
       "numberInvalid": "Schreib die Nummer mit Ländervorwahl, z. B. +49 151 23456789.",
@@ -19899,7 +19563,7 @@
       "whatsappNotFound": "Diese WhatsApp-Unterhaltung ist nicht mehr da."
     },
     "marketplace": {
-      "protectedHouse": "Die eigenen Agenten und Skills des Doug-Teams können nicht veröffentlicht werden.",
+      "protectedHouse": "Die eigenen Agenten und Skills des ContoBot-Teams können nicht veröffentlicht werden.",
       "personalSkill": "Das ist der persönliche Skill einer anderen Person. Nur sie kann ihn veröffentlichen.",
       "reservedAuthor": "Dieser Autorenname ist reserviert. Wähle einen anderen."
     },
@@ -19921,7 +19585,7 @@
       "messageNotFound": "Diese E-Mail ist nicht mehr da.",
       "attachmentNotFound": "Dieser Anhang ist nicht mehr da.",
       "addressLimit": "Hier können vorerst keine weiteren Agenten-Adressen erstellt werden.",
-      "relayBlocked": "Der E-Mail-Dienst von DougBot nimmt von hier gerade keine neuen Adressen an."
+      "relayBlocked": "Der E-Mail-Dienst von ContoBot nimmt von hier gerade keine neuen Adressen an."
     },
     "bugReport": {
       "inviteInvalid": "Dieser Einladungslink funktioniert nicht mehr. Bitte um einen neuen.",
@@ -19951,12 +19615,12 @@
       "undoExpired": "Seit der Erstellung dieses Teams ist mehr als ein Tag vergangen, daher lässt es sich hier nicht rückgängig machen. Archiviere die Agenten auf ihren Seiten."
     },
     "dougTeam": {
-      "made": "Dieser Workspace hat das Doug-Team schon.",
+      "made": "Dieser Workspace hat das ContoBot-Team schon.",
       "none": "Hake mindestens einen Agenten für das Team an.",
-      "unknown": "Das Doug-Team hat {{handles}} nicht.",
-      "unavailable": "Das Doug-Team ist hier nicht verfügbar.",
-      "ownPath": "Das Doug-Team entsteht über seine eigene Karte, im Onboarding, nicht über diese.",
-      "away": "Das Doug-Team ist noch nicht angekommen. Versuche es gleich noch einmal oder wähle eine Basisversion."
+      "unknown": "Das ContoBot-Team hat {{handles}} nicht.",
+      "unavailable": "Das ContoBot-Team ist hier nicht verfügbar.",
+      "ownPath": "Das ContoBot-Team entsteht über seine eigene Karte, im Onboarding, nicht über diese.",
+      "away": "Das ContoBot-Team ist noch nicht angekommen. Versuche es gleich noch einmal oder wähle eine Basisversion."
     },
     "brand": {
       "pending": "Bring dem Team vor dem Abschluss deine Marke bei: den Firmennamen und die Tonalität.",
@@ -19990,7 +19654,7 @@
       "fromNotAllowed": "Dieser Agent kann nicht von dieser Adresse senden."
     },
     "mail": {
-      "relayUnreachable": "Der Connector-Dienst von DougBot hat nicht geantwortet, daher lässt sich diese App gerade nicht verbinden. Versuche es in ein paar Minuten erneut.",
+      "relayUnreachable": "Der Connector-Dienst von ContoBot hat nicht geantwortet, daher lässt sich diese App gerade nicht verbinden. Versuche es in ein paar Minuten erneut.",
       "addressMismatch": "Dieses Google-Konto hat eine andere Adresse als dieses Postfach. Melde dich mit dem richtigen Konto an.",
       "googleDisabled": "Das direkte Verbinden von Gmail ist hier nicht eingerichtet.",
       "googleScopeMissing": "Verbinde zuerst Google Workspace erneut und erlaube den Zugriff auf Gmail.",
@@ -20045,7 +19709,7 @@
       "noComputer": "Dieser Agent hat noch keinen Computer für Missionen.",
       "computerOffline": "Der Computer des Agenten ist offline.",
       "execDisabled": "Befehle sind auf diesem Computer ausgeschaltet.",
-      "runnerOutdated": "Das Programm auf dem Computer ist zu alt für Missionen: Aktualisiere dort die DougBot-App oder führ ihren Installationsbefehl erneut aus.",
+      "runnerOutdated": "Das Programm auf dem Computer ist zu alt für Missionen: Aktualisiere dort die ContoBot-App oder führ ihren Installationsbefehl erneut aus.",
       "exists": "Dieser Thread hat schon eine Mission.",
       "closed": "Diese Mission ist abgeschlossen.",
       "wrongStatus": "Die Mission ist nicht in einem Zustand, der das erlaubt.",
@@ -20216,7 +19880,7 @@
       "askSelf": "Es ist dein Computer: schalte es mit dem Button ein.",
       "aiNeedsComputer": "Diese KI braucht einen verbundenen Computer. Verbinde einen und versuch es noch einmal.",
       "adminAskSelf": "Das kannst du hier selbst tun.",
-      "accountMethodUnsupported": "Dieser Computer kann Claude noch nicht auf diese Weise verbinden. Aktualisiere das DougBot-Programm darauf oder verwende einen API-Schlüssel.",
+      "accountMethodUnsupported": "Dieser Computer kann Claude noch nicht auf diese Weise verbinden. Aktualisiere das ContoBot-Programm darauf oder verwende einen API-Schlüssel.",
       "accountCliMissing": "{{program}} ist auf {{name}} noch nicht installiert. Installiere es dort, um dich anzumelden.",
       "offline": "{{name}} ist gerade offline. Versuch es noch einmal, sobald er wieder da ist.",
       "paused": "{{name}} ist pausiert: Darauf startet nichts Neues, bis er fortgesetzt wird.",
@@ -20288,7 +19952,7 @@
     },
     "channel": {
       "membersForbidden": "Nur wer den Kanal erstellt hat oder ein Admin kann Personen hinzufügen oder entfernen.",
-      "invalidLeadMode": "Wähle Aus, nur ausgewählte Kanäle oder Doug standardmäßig."
+      "invalidLeadMode": "Wähle Aus, nur ausgewählte Kanäle oder ContoBot standardmäßig."
     },
     "handle": {
       "invalid": "Ein @ hat {{min}} bis {{max}} Kleinbuchstaben, Zahlen, - oder _.",
@@ -20392,7 +20056,7 @@
       "ask": "{{name}} fragen",
       "asked": "Gefragt. {{name}} bekommt einen Button zum Einschalten.",
       "done": "Eingeschaltet auf {{machine}}.",
-      "outdated": "Aktualisiere die DougBot-App auf {{machine}}, um es von hier einzuschalten.",
+      "outdated": "Aktualisiere die ContoBot-App auf {{machine}}, um es von hier einzuschalten.",
       "offline": "{{machine}} ist offline. Sobald es zurück ist, schaltet der Button {{tool}} ein."
     },
     "remotePause": {
@@ -20406,7 +20070,7 @@
       "byYouUntil": "Von dir pausiert bis {{time}}.",
       "byName": "Von {{name}} pausiert.",
       "byNameUntil": "Von {{name}} pausiert bis {{time}}.",
-      "outdated": "Aktualisiere die DougBot-App auf diesem Computer, um ihn von hier zu pausieren.",
+      "outdated": "Aktualisiere die ContoBot-App auf diesem Computer, um ihn von hier zu pausieren.",
       "paused": "{{name}} ist pausiert",
       "resumed": "{{name}} arbeitet wieder"
     },
@@ -20461,13 +20125,13 @@
       "toolsOff": "Auf diesem {{device}} aus. Schalte es in den Einstellungen der App unter Tools ein.",
       "noReport": "Dieser {{device}} hat noch nicht gemeldet, was er erlaubt. Aktualisiere die App.",
       "update": "App aktualisieren",
-      "outdated": "Aktualisiere die DougBot-App auf diesem {{device}}, um das von hier zu öffnen."
+      "outdated": "Aktualisiere die ContoBot-App auf diesem {{device}}, um das von hier zu öffnen."
     },
     "host": {
       "label": "Computer dieses Servers",
-      "desc": "Wo DougBot installiert ist.",
-      "descUsers": "Wo DougBot installiert ist, ein Benutzer pro Agent.",
-      "descShared": "Der Computer, auf dem DougBot installiert ist. Agenten arbeiten als die Person, die es installiert hat.",
+      "desc": "Wo ContoBot installiert ist.",
+      "descUsers": "Wo ContoBot installiert ist, ein Benutzer pro Agent.",
+      "descShared": "Der Computer, auf dem ContoBot installiert ist. Agenten arbeiten als die Person, die es installiert hat.",
       "stop": "In diesem Workspace nicht mehr verwenden",
       "stopTitle": "Computer dieses Servers nicht mehr verwenden?",
       "stopText": "Die Agenten dieses Workspace nutzen diesen Computer ab sofort nicht mehr. Du kannst ihn jederzeit wieder verwenden.",
@@ -20478,7 +20142,7 @@
     },
     "download": {
       "title": "Weiteren Computer verbinden",
-      "text": "Installiere die DougBot-App auf dem Computer.",
+      "text": "Installiere die ContoBot-App auf dem Computer.",
       "mac": "App für {{system}} herunterladen",
       "version": "Version {{version}}",
       "versionSize": "Version {{version}} · {{size}}",
@@ -20489,7 +20153,7 @@
       "unavailable": "Die App ist noch nicht verfügbar.",
       "unavailableCommand": "Die App ist noch nicht verfügbar. Nutze vorerst den Befehl unten.",
       "firstTime": "Beim ersten Mal",
-      "step1": "Öffne die heruntergeladene Datei und zieh DougBot in den Ordner Programme.",
+      "step1": "Öffne die heruntergeladene Datei und zieh ContoBot in den Ordner Programme.",
       "step1Install": "Öffne die heruntergeladene Datei, um sie zu installieren.",
       "otherText": "Führe das im Terminal des Computers aus und bestätige dann den angezeigten Code.",
       "waiting": "Warte, bis sich der Computer verbindet…"
@@ -20520,7 +20184,7 @@
       "ownFolder": "Ordner jedes Agenten",
       "ownFolderText": "Immer. Ein Agent sieht den eines anderen nicht.",
       "noFolders": "Keine zusätzlichen Ordner. Jeder Agent nutzt nur seinen eigenen Ordner.",
-      "noReport": "Dieser Computer hat noch nicht gemeldet, was er erlaubt. Aktualisiere DougBot darauf.",
+      "noReport": "Dieser Computer hat noch nicht gemeldet, was er erlaubt. Aktualisiere ContoBot darauf.",
       "hidden": "Nur Admins und die Person, die ihn verbunden hat, sehen die Ordner und Tools dieses Computers.",
       "nobody": "Noch kein Agent nutzt ihn",
       "usedBy": "Wer {{folder}} nutzt",
@@ -20567,7 +20231,7 @@
       "disableText": "Agenten nutzen {{tool}} auf diesem Computer nicht mehr. Wieder einschalten: am Computer selbst, oder hier durch die Person, die ihn verbunden hat.",
       "disabled": "{{tool}} ausgeschaltet.",
       "grantTitle": "Mehr erlauben",
-      "grantText": "Erlaubt wird auf dem Computer selbst: Öffne dort die DougBot-App (Einstellungen → Ordner).",
+      "grantText": "Erlaubt wird auf dem Computer selbst: Öffne dort die ContoBot-App (Einstellungen → Ordner).",
       "grantTextTerminal": "Erlaubt wird auf dem Computer selbst, in seinem Terminal:",
       "grantTextAdmin": "Erlaubt wird auf dem Computer selbst, in seinem Terminal, als dessen Administrator:",
       "grantTerminal": "Keine App? Im Terminal des Computers:",
@@ -20586,7 +20250,7 @@
     },
     "permission": {
       "title": "Wartet auf {{permission}} auf {{computer}}",
-      "next": "Erlaube es dort in der DougBot-App.",
+      "next": "Erlaube es dort in der ContoBot-App.",
       "askedBy": "{{agent}} braucht es für {{trigger}}",
       "asked": "Nötig für {{trigger}}",
       "names": {
@@ -20703,7 +20367,7 @@
       "forbidden": "Du darfst diesen Bildschirm nicht sehen",
       "forbiddenText": "Der Besitzer legt fest, wer {{name}} nutzen darf.",
       "outdated": "Die App auf {{host}} ist dafür zu alt",
-      "outdatedText": "Aktualisiere DougBot auf {{host}} und versuch es dann noch mal.",
+      "outdatedText": "Aktualisiere ContoBot auf {{host}} und versuch es dann noch mal.",
       "unavailable": "Dieser Bildschirm kann nicht angezeigt werden",
       "unavailableText": "Prüfe, ob auf {{host}} adb oder Xcode installiert ist, und versuch es dann noch mal.",
       "needsHelper": "Schließ die iPhone-Einrichtung auf dem Mac ab, damit die nötige Test-App dazukommt.",
@@ -20868,7 +20532,7 @@
       "thisMac": "Dieser Mac",
       "thisPc": "Dieser PC",
       "thisComputer": "Dieser Computer",
-      "thisLine": "Über die DougBot-App",
+      "thisLine": "Über die ContoBot-App",
       "openApp": "App öffnen",
       "server": "Ein Server oder VPS",
       "serverLine": "Eine Zeile für sein Terminal",
@@ -20883,7 +20547,7 @@
     },
     "computer": {
       "title": "Einen anderen Computer verbinden",
-      "step1": "Hol dir die DougBot-App darauf:",
+      "step1": "Hol dir die ContoBot-App darauf:",
       "step2": "Öffne sie und melde dich mit deinem eigenen Konto an.",
       "step3": "Klicke auf Erlauben, wenn sie fragt, ob die Agenten von {{org}} ihn nutzen dürfen.",
       "shows": "Er erscheint hier von selbst, nur für dich, bis du ihn teilst.",
@@ -20894,11 +20558,11 @@
     },
     "thisApp": {
       "already": "Bereits verbunden: {{name}}.",
-      "text": "Die DougBot-App verbindet ihn mit einem Klick und fragt dich vorher.",
-      "open": "DougBot-App öffnen",
+      "text": "Die ContoBot-App verbindet ihn mit einem Klick und fragt dich vorher.",
+      "open": "ContoBot-App öffnen",
       "browserAsks": "Dein Browser fragt, ob er sie öffnen darf: Wähle Öffnen und Immer erlauben, wenn er es anbietet.",
       "noApp": "Du hast die App noch nicht?",
-      "afterInstall": "Klicke nach der Installation noch einmal auf DougBot-App öffnen. Der Link funktioniert einmal, 10 Minuten lang.",
+      "afterInstall": "Klicke nach der Installation noch einmal auf ContoBot-App öffnen. Der Link funktioniert einmal, 10 Minuten lang.",
       "waiting": "Warte auf die App auf diesem Computer…",
       "expired": "Dieser Link ist abgelaufen.",
       "again": "Neuen Link erstellen",
@@ -20976,7 +20640,7 @@
       },
       "qrLabel": "QR-Code, der diese Schritte auf dem Handy öffnet",
       "qrLine": "Mach es vom Handy aus",
-      "qrCaption": "Scanne ihn, um diese Schritte in der DougBot-App zu öffnen, mit einem Button für jede Einstellung.",
+      "qrCaption": "Scanne ihn, um diese Schritte in der ContoBot-App zu öffnen, mit einem Button für jede Einstellung.",
       "buildNumber": "Build-Nummer",
       "buildNumberSub": "BP2A.250605.031",
       "usbRow": "USB-Debugging",
@@ -21020,23 +20684,23 @@
       "qrCaption": "Sie bietet ein WLAN namens agentes-… an, das es nicht gibt. Lass das Handy im WLAN des Computers.",
       "fail": {
         "mdns_off": "{{computer}} kann im WLAN nicht nach Handys suchen. Aktualisiere dort die Android platform-tools oder nutze ein Kabel.",
-        "mdns_offMac": "{{computer}} kann im WLAN nicht nach Handys suchen. Schalte auf diesem Mac DougBot unter Systemeinstellungen › Datenschutz & Sicherheit › Lokales Netzwerk ein und versuch es erneut.",
+        "mdns_offMac": "{{computer}} kann im WLAN nicht nach Handys suchen. Schalte auf diesem Mac ContoBot unter Systemeinstellungen › Datenschutz & Sicherheit › Lokales Netzwerk ein und versuch es erneut.",
         "same_wifi": "Das Handy war nicht erreichbar. Es ist nicht im selben Netzwerk wie {{computer}}. Bring es ins selbe WLAN und versuch es erneut.",
-        "same_wifiMac": "Das Handy war nicht erreichbar. Bring es ins selbe WLAN wie {{computer}}. Schalte auf diesem Mac außerdem DougBot unter Systemeinstellungen › Datenschutz & Sicherheit › Lokales Netzwerk ein.",
+        "same_wifiMac": "Das Handy war nicht erreichbar. Bring es ins selbe WLAN wie {{computer}}. Schalte auf diesem Mac außerdem ContoBot unter Systemeinstellungen › Datenschutz & Sicherheit › Lokales Netzwerk ein.",
         "refused": "Das Handy hat die Kopplung abgebrochen. Lass den Kopplungsbildschirm offen und versuch es erneut.",
         "refusedCode": "Das Handy hat diesen Code nicht angenommen. Prüf Code und Adresse und kopple erneut.",
         "timed_out": "In 2 Minuten hat sich kein Handy gekoppelt. Wenn die Kamera den Code gescannt hat oder das Handy das WLAN verlassen hat, bring es ins selbe WLAN wie {{computer}} und scanne in Debugging über WLAN.",
-        "timed_outMac": "In 2 Minuten hat sich kein Handy gekoppelt. Wenn die Kamera den Code gescannt hat oder das Handy das WLAN verlassen hat, bring es ins selbe WLAN wie {{computer}} und scanne in Debugging über WLAN. Schalte auf diesem Mac außerdem DougBot unter Systemeinstellungen › Datenschutz & Sicherheit › Lokales Netzwerk ein.",
+        "timed_outMac": "In 2 Minuten hat sich kein Handy gekoppelt. Wenn die Kamera den Code gescannt hat oder das Handy das WLAN verlassen hat, bring es ins selbe WLAN wie {{computer}} und scanne in Debugging über WLAN. Schalte auf diesem Mac außerdem ContoBot unter Systemeinstellungen › Datenschutz & Sicherheit › Lokales Netzwerk ein.",
         "outdated": "Die Kopplung über WLAN braucht Android 14 oder neuer mit dem Sicherheitsupdate von Mai 2026. Aktualisiere das Handy oder nutze ein Kabel.",
         "adb_missing": "Auf {{computer}} fehlen die Android platform-tools. Installiere dort Android Studio und versuch es erneut.",
-        "update": "Die Kopplung über WLAN braucht ein neueres DougBot auf {{computer}}. Aktualisiere es und versuch es erneut.",
+        "update": "Die Kopplung über WLAN braucht ein neueres ContoBot auf {{computer}}. Aktualisiere es und versuch es erneut.",
         "canceled": "Die Kopplung wurde beendet. Versuch es erneut.",
         "failed": "Die Kopplung hat nicht geklappt. Versuch es erneut oder nutze ein Kabel."
       }
     },
     "iphone": {
       "title": "iPhone verbinden",
-      "lead": "iPhones verbinden sich über einen Mac, auf dem die DougBot-App die Einrichtung übernimmt.",
+      "lead": "iPhones verbinden sich über einen Mac, auf dem die ContoBot-App die Einrichtung übernimmt.",
       "mac": "Mac",
       "noMac": "Agenten können ein iPhone nur über einen Mac nutzen, und noch ist keiner verbunden.",
       "noMacNote": "Kein Mac? Bitte jemanden aus dem Team, seinen zu verbinden.",
@@ -21075,9 +20739,9 @@
         "failedAny": "Konnte auf {{mac}} nicht behoben werden.",
         "stillCommandLineTools": "Die Behebung ist durchgelaufen, aber der Mac nutzt noch die Command Line Tools. Versuche es erneut oder führe das hier im Terminal aus, es fragt nach dem Passwort des Macs.",
         "stillLicense": "Die Behebung ist durchgelaufen, aber Xcode auf {{mac}} wartet noch darauf, dass seine Lizenz akzeptiert wird. Versuche es erneut oder führe das hier im Terminal aus, es fragt nach dem Passwort des Macs.",
-        "outdated": "Aktualisiere die DougBot-App auf {{mac}}, um es mit einem Klick zu beheben. Oder führe das hier in seinem Terminal aus, es fragt nach dem Passwort des Macs.",
+        "outdated": "Aktualisiere die ContoBot-App auf {{mac}}, um es mit einem Klick zu beheben. Oder führe das hier in seinem Terminal aus, es fragt nach dem Passwort des Macs.",
         "follows": "Dieses Fenster geht von selbst weiter, sobald der Mac fertig ist.",
-        "window": "DougBot möchte Xcode in Gebrauch nehmen, um iPhones zu verbinden.",
+        "window": "ContoBot möchte Xcode in Gebrauch nehmen, um iPhones zu verbinden.",
         "ok": "OK"
       },
       "getXcode": "Xcode holen",
@@ -21103,7 +20767,7 @@
         "openXcode": "Xcode öffnen",
         "opened": "Xcode ist auf {{mac}} offen. Schau noch einmal in den Einstellungen des iPhones und schließ Xcode danach.",
         "unlock": "Eingeschaltet und das iPhone hat neu gestartet? Entsperre es. Die Abfrage mit Aktivieren erscheint erst danach.",
-        "outdated": "Die DougBot-App auf {{mac}} ist veraltet. Aktualisiere die App, oder führe das hier im Terminal aus, wenn du sie dort installiert hast."
+        "outdated": "Die ContoBot-App auf {{mac}} ist veraltet. Aktualisiere die App, oder führe das hier im Terminal aus, wenn du sie dort installiert hast."
       },
       "uiAutomationText": "Unter Einstellungen › Entwickler, nach dem Neustart.",
       "helperText": "Wird vom Mac erstellt und alle 7 Tage erneuert. Ein kostenloser Apple Account in Xcode reicht.",
@@ -21270,14 +20934,14 @@
     "reconnectDoneText": "{{name}} ist wieder in {{org}}.",
     "deniedTitle": "Nicht verbunden",
     "denied": "Der Computer wurde nicht verbunden. Falls du ihn nicht geöffnet hast, hat niemand Zugriff erhalten.",
-    "home": "Zu DougBot"
+    "home": "Zu ContoBot"
   },
   "integrations": {
     "badge": "App",
     "unknownApp": "Eine App",
     "appTip": "{{name}} ist eine mit diesem Workspace verbundene App. Sie postet als sie selbst, nie als eine Person.",
     "sender": "von {{sender}}",
-    "senderTip": "Von {{sender}} außerhalb von DougBot geschrieben. {{name}} hat es weitergegeben.",
+    "senderTip": "Von {{sender}} außerhalb von ContoBot geschrieben. {{name}} hat es weitergegeben.",
     "connect": "App verbinden",
     "emptyTitle": "Noch keine Apps",
     "empty": "Ein Support-Bot, ein Formular oder ein Monitoring postet hier als es selbst, mit eigenem Token.",
@@ -21372,7 +21036,7 @@
     "useIn": {
       "row": "In Claude oder Gemini nutzen",
       "title": "{{name}} in Claude oder Gemini nutzen",
-      "text": "Verbinde DougBot einmal mit deiner KI-App. Danach bittest du @{{handle}} von dort um Aufgaben, und die Antwort kommt zu dir zurück.",
+      "text": "Verbinde ContoBot einmal mit deiner KI-App. Danach bittest du @{{handle}} von dort um Aufgaben, und die Antwort kommt zu dir zurück.",
       "all": "Alle KI-Apps",
       "mcpLabel": "MCP",
       "mcpValue": "Claude, Gemini…"
@@ -21443,13 +21107,13 @@
       "featured": "Empfohlen",
       "starter": {
         "title": "Nach dem Verbinden probier diese Bitte aus:",
-        "prompt": "Nutze DougBot, um @{{handle}} um eine Zusammenfassung der laufenden Arbeit zu bitten, und warte auf die Antwort.",
-        "anyAgent": "Nutze DougBot, um meine Agenten aufzulisten und den passenden um eine Zusammenfassung der laufenden Arbeit zu bitten."
+        "prompt": "Nutze ContoBot, um @{{handle}} um eine Zusammenfassung der laufenden Arbeit zu bitten, und warte auf die Antwort.",
+        "anyAgent": "Nutze ContoBot, um meine Agenten aufzulisten und den passenden um eine Zusammenfassung der laufenden Arbeit zu bitten."
       },
       "claude": {
         "lead": "claude.ai, Claude Desktop und Handy: Ein Konnektor funktioniert überall.",
         "step1": "Öffne Customize › Connectors auf claude.ai oder in Claude Desktop.",
-        "step2": "Klicke auf + Add, dann auf Add custom connector, nenne ihn DougBot, füge die Adresse ein und klicke auf Continue.",
+        "step2": "Klicke auf + Add, dann auf Add custom connector, nenne ihn ContoBot, füge die Adresse ein und klicke auf Continue.",
         "step3": "Wähle Sign in now, klicke auf Add und bestätige auf der Seite, die sich öffnet.",
         "phone": "Er erscheint auf deinem Handy, sobald er am Computer hinzugefügt ist.",
         "team": "Bei Team- und Enterprise-Abos fügt der Owner der Claude-Organisation den Konnektor unter Organization settings › Connectors hinzu. Danach klickt jede Person unter Customize › Connectors auf Connect.",
@@ -21474,11 +21138,11 @@
         "step": "Im Terminal ausführen. Codex öffnet die Seite, damit du dich anmeldest:"
       },
       "t3code": {
-        "lead": "T3 Code nutzt die MCP-Server von Claude Code und Codex auf dem Computer, auf dem es läuft. Füge DougBot dort im Terminal dieses Computers hinzu.",
+        "lead": "T3 Code nutzt die MCP-Server von Claude Code und Codex auf dem Computer, auf dem es läuft. Füge ContoBot dort im Terminal dieses Computers hinzu.",
         "claude": "Für Threads mit Claude ausführen:",
         "signIn": "Öffne dann <code>claude</code>, gib <code>/mcp</code> ein, wähle doug und Authenticate.",
         "codex": "Für Threads mit Codex dies ausführen. Codex öffnet die Seite, damit du dich anmeldest:",
-        "thread": "Starte einen neuen Thread in T3 Code. Die Tools von DougBot sind schon darin."
+        "thread": "Starte einen neuen Thread in T3 Code. Die Tools von ContoBot sind schon darin."
       },
       "copilotIdes": {
         "config": "Öffne in den GitHub-Copilot-Einstellungen der IDE die <code>mcp.json</code> und füge ein:"
@@ -21492,9 +21156,9 @@
         "open": "Öffne {{place}}.",
         "click": "Klicke auf {{button}}.",
         "clickThen": "Klicke auf {{button}} und dann auf {{next}}.",
-        "name": "Nenne ihn DougBot und füge die Adresse ein.",
-        "nameDescribe": "Nenne ihn DougBot und schreib eine Beschreibung.",
-        "nameConnect": "Nenne ihn DougBot und klicke auf {{button}}.",
+        "name": "Nenne ihn ContoBot und füge die Adresse ein.",
+        "nameDescribe": "Nenne ihn ContoBot und schreib eine Beschreibung.",
+        "nameConnect": "Nenne ihn ContoBot und klicke auf {{button}}.",
         "paste": "Füge die Adresse ein.",
         "pasteIn": "Füge die Adresse in {{field}} ein.",
         "choosePaste": "Wähle {{option}} und füge die Adresse ein.",
@@ -21515,8 +21179,8 @@
         "reload": "Tippe dann <code>{{command}}</code> in den Chat.",
         "loginRun": "Zum Anmelden führe <code>{{command}}</code> aus.",
         "loginType": "Zum Anmelden gib in der App <code>{{command}}</code> ein.",
-        "signIn": "Melde dich auf der Seite, die sich öffnet, mit deinem DougBot-Konto an.",
-        "signInManage": "Melde dich auf der Seite, die sich öffnet, mit deinem DougBot-Konto an und wähle {{access}}.",
+        "signIn": "Melde dich auf der Seite, die sich öffnet, mit deinem ContoBot-Konto an.",
+        "signInManage": "Melde dich auf der Seite, die sich öffnet, mit deinem ContoBot-Konto an und wähle {{access}}.",
         "mention": "Tippe im Chat <code>@</code> und wähle <code>{{name}}</code>.",
         "signInFirst": "Die App bittet dich beim ersten Mal, dich anzumelden.",
         "token": "Erstelle einen persönlichen Token und setze ihn anstelle von {{placeholder}} ein.",
@@ -21569,7 +21233,7 @@
       "canRead": "Die Antworten lesen und sehen, was Agenten tun.",
       "canManage": "Agenten, Routinen und Skills in deinem Namen erstellen und bearbeiten. Du bekommst einen Hinweis, was erstellt wurde.",
       "never": "Niemals",
-      "neverApprove": "Aktionen von Agenten freigeben. Freigaben bleiben bei Personen in DougBot.",
+      "neverApprove": "Aktionen von Agenten freigeben. Freigaben bleiben bei Personen in ContoBot.",
       "neverSettings": "Einstellungen, Mitglieder oder Berechtigungen ändern.",
       "neverHidden": "Sehen, was du nicht sehen kannst.",
       "loopbackWarning": "Jedes Programm auf diesem Computer kann diesen Zugriff erhalten. Mach nur weiter, wenn du das gerade in Claude Code oder einer anderen App auf diesem Computer gestartet hast.",
@@ -21583,7 +21247,7 @@
       "done": "Du kannst zu {{app}} zurückkehren.",
       "cancelledTitle": "Verbindung abgebrochen",
       "cancelled": "Es wurde nichts geteilt.",
-      "goHome": "Zu DougBot",
+      "goHome": "Zu ContoBot",
       "language": "Sprache",
       "error": {
         "app_desconhecido": "Wir kennen diese App nicht",
@@ -21775,7 +21439,7 @@
         "credential": "KI-Schlüssel",
         "vault": "den Vault",
         "video_review": "eine Prüfung",
-        "wallet": "einen Doug-Wallet-Dienst",
+        "wallet": "einen ContoBot-Wallet-Dienst",
         "other": "Workspace"
       },
       "guardrails": {
@@ -21992,7 +21656,7 @@
       "resume": "Sitzung fortgesetzt",
       "route": {
         "limit": "Wechsel wegen Tariflimit",
-        "ceiling": "Wechsel wegen DougBot-Obergrenze",
+        "ceiling": "Wechsel wegen ContoBot-Obergrenze",
         "near": "Wechsel nahe am Limit",
         "extra": "Wechsel zur Vermeidung bezahlter Mehrnutzung",
         "provider": "Wechsel nach Anbieterfehler",
@@ -22331,7 +21995,7 @@
     },
     "product_help": {
       "label": "Hilfeseiten lesen",
-      "description": "Schlägt in den Hilfeseiten nach, wie DougBot funktioniert, um Fragen zur App zu beantworten."
+      "description": "Schlägt in den Hilfeseiten nach, wie ContoBot funktioniert, um Fragen zur App zu beantworten."
     },
     "remember": {
       "label": "Merken",
@@ -22819,7 +22483,7 @@
     "machine": {
       "ready": "Bereit",
       "off": "Aus",
-      "offHelp": "Wer den Computer verbunden hat, schaltet es hier ein oder in der DougBot-App dort: Einstellungen → Werkzeuge.",
+      "offHelp": "Wer den Computer verbunden hat, schaltet es hier ein oder in der ContoBot-App dort: Einstellungen → Werkzeuge.",
       "needsCommand": "Braucht einen Befehl",
       "notReady": "Noch nicht bereit",
       "turnOff": "Ausschalten",
@@ -23176,7 +22840,7 @@
     "open": "Tarif und Abrechnung öffnen",
     "opening": "Wird geöffnet…",
     "failed": "Konnte gerade nicht geöffnet werden. Versuch es gleich noch einmal.",
-    "adminsOnly": "Nur Inhaber und Admins des Workspace verwalten seinen DougBot-Tarif.",
+    "adminsOnly": "Nur Inhaber und Admins des Workspace verwalten seinen ContoBot-Tarif.",
     "seeOptions": "Optionen ansehen",
     "people": "Personen",
     "files": "Dateien",
@@ -23281,7 +22945,7 @@
       "screensOff": "Bildschirme sind auf {{computer}} aus. Schalte sie dort ein:",
       "screensOffOne": "Die Bildschirme sind auf {{computer}} ausgeschaltet.",
       "screensMissing": "{{computer}} kann noch keine Bildschirme zeigen. Dort:",
-      "outdated": "Aktualisiere DougBot auf {{computer}}, um den Bildschirm von {{name}} zu sehen.",
+      "outdated": "Aktualisiere ContoBot auf {{computer}}, um den Bildschirm von {{name}} zu sehen.",
       "noScreen": "{{name}} hat hier keinen Bildschirm zum Anzeigen",
       "noScreenHelp": "Erlaube den Bildschirm oder den Browser unter Tools und Zugriff.",
       "noComputer": "Wähle einen Computer für {{name}}.",
@@ -23415,7 +23079,7 @@
       "browser": "Browser",
       "screen": "Bildschirm des Computers",
       "terminal": "Terminal",
-      "agentes": "DougBot",
+      "agentes": "ContoBot",
       "thinking": "Denkt nach",
       "inside": "{{program}} · {{detail}}"
     },
@@ -23608,7 +23272,7 @@
     },
     "action": {
       "signIn": "Anmelden",
-      "open": "DougBot öffnen",
+      "open": "ContoBot öffnen",
       "latest": "Neueste Version öffnen",
       "file": "Datei öffnen",
       "retry": "Noch einmal versuchen"
@@ -23910,7 +23574,7 @@
     },
     "inviteChecking": "Deine Einladung wird geprüft…",
     "inviteOnlyTitle": "Nur mit Einladung",
-    "inviteOnlyText": "Diese Seite ist für eingeladene Partner-Entwickler. Bitte die Person, die DougBot betreibt, um einen Einladungslink.",
+    "inviteOnlyText": "Diese Seite ist für eingeladene Partner-Entwickler. Bitte die Person, die ContoBot betreibt, um einen Einladungslink.",
     "inviteUsed": "Diese Einladung wurde bereits verwendet",
     "inviteInvalid": "Diese Einladung gilt nicht mehr",
     "signedInAs": "Du bist als {{email}} angemeldet.",
@@ -23931,10 +23595,10 @@
       "step": "Schritt {{n}} von {{total}}",
       "welcome": {
         "title": "Willkommen im Team, Partner-Entwickler",
-        "text": "Hier beschreibst du ein Problem in DougBot, und {{name}}, ein Programmier-Agent, behebt es im offiziellen Repository, während du zusiehst.",
+        "text": "Hier beschreibst du ein Problem in ContoBot, und {{name}}, ein Programmier-Agent, behebt es im offiziellen Repository, während du zusiehst.",
         "p1": "Er legt einen Branch an, behebt den Fehler, führt die Tests aus und öffnet den Pull Request in deinem Namen.",
         "p2": "Du musst nichts klonen und brauchst keinen Zugriff auf den Code.",
-        "p3": "Den Merge macht der Inhaber von DougBot nach einer Prüfung."
+        "p3": "Den Merge macht der Inhaber von ContoBot nach einer Prüfung."
       },
       "tell": {
         "title": "Erzähl es auf dem schnellsten Weg",
@@ -23970,7 +23634,7 @@
     "mark": "Beta",
     "open": "Feedback senden",
     "ask": "Was hat gefehlt, ist kaputtgegangen oder hat gestört?",
-    "goesCloud": "Was du schreibst, geht per E-Mail an das Team von DougBot.",
+    "goesCloud": "Was du schreibst, geht per E-Mail an das Team von ContoBot.",
     "goesServer": "Was du schreibst, geht per E-Mail an die Person, die diesen Server betreibt.",
     "placeholder": "Schreib es, wie du magst",
     "report": "Hier ein Problem melden",
@@ -23998,14 +23662,14 @@
     "offer": {
       "group": "Bericht über die App",
       "ready": "<b>Bericht bereit</b>: {{summary}}",
-      "goesCloud": "Geht in deinem Namen an das Team von DougBot",
+      "goesCloud": "Geht in deinem Namen an das Team von ContoBot",
       "goesServer": "Geht in deinem Namen an die Person, die diesen Server betreibt",
       "see": "Bericht ansehen",
       "hide": "Bericht schließen",
       "send": "Senden",
       "notNow": "Jetzt nicht",
       "answer": "Die Antwort kommt an deine E-Mail-Adresse.",
-      "sentCloud": "<b>Bericht gesendet</b> an das Team von DougBot",
+      "sentCloud": "<b>Bericht gesendet</b> an das Team von ContoBot",
       "sentServer": "<b>Bericht gesendet</b> an die Person, die diesen Server betreibt",
       "sentAuto": "<b>Bericht ohne Nachfrage gesendet</b>: {{summary}}",
       "view": "Ansehen",
@@ -26330,7 +25994,7 @@
   "meetings": {
     "join": {
       "title": "Externem Meeting beitreten",
-      "description": "DougBot Notes tritt sichtbar bei und hört nur zu. Er kündigt das mit <code>notes stop</code> im Chat des Anrufs an, bevor er transkribiert, und legt am Ende Protokoll und vollständiges Transkript im Drive ab.",
+      "description": "ContoBot Notes tritt sichtbar bei und hört nur zu. Er kündigt das mit <code>notes stop</code> im Chat des Anrufs an, bevor er transkribiert, und legt am Ende Protokoll und vollständiges Transkript im Drive ab.",
       "url": "Meeting-Link (Google Meet oder Microsoft Teams)",
       "name": "Titel des Meetings (optional)",
       "namePlaceholder": "Z. B. Produkt-Sync",
@@ -26393,8 +26057,8 @@
       "join": "Einem Meeting beitreten",
       "displayName": "Im Meeting angezeigter Name",
       "displayNameHint": "Ohne Klammern, damit er mit Teams funktioniert.",
-      "logo": "Offizielles DougBot-Logo in der Kamera (1 FPS)",
-      "logoHint": "Zeigt das offizielle DougBot-Symbol auf der Kachel des Anrufs, auch beim Beitritt als Gast.",
+      "logo": "Offizielles ContoBot-Logo in der Kamera (1 FPS)",
+      "logoHint": "Zeigt das offizielle ContoBot-Symbol auf der Kachel des Anrufs, auch beim Beitritt als Gast.",
       "on": "An",
       "off": "Aus",
       "speech": "Transkription (STT)",
@@ -26419,7 +26083,7 @@
         "agents": "Agenten im Meeting"
       },
       "title": "Besprechungen",
-      "meta": "Termine, Transkripte und Protokolle deiner Calls mit dem Doug",
+      "meta": "Termine, Transkripte und Protokolle deiner Calls mit dem ContoBot",
       "tabs": {
         "upcoming": "Anstehend",
         "library": "Transkripte & Protokolle",
@@ -26432,7 +26096,7 @@
       "due": "Fällig: {{when}}",
       "today": "Heute",
       "tomorrow": "Morgen",
-      "internalCalendar": "DougBot-Kalender",
+      "internalCalendar": "ContoBot-Kalender",
       "autoJoinMode": {
         "manual": "Nur wenn ich darum bitte",
         "ask_before": "Vorher fragen",
@@ -26477,17 +26141,17 @@
         "sync": "Synchronisieren",
         "syncFailed": "{{name}} konnte nicht synchronisiert werden.",
         "newMeeting": "Neues Meeting",
-        "rules": "Wann der Doug beitritt",
-        "joinsIn": "Der Doug tritt bei",
+        "rules": "Wann der ContoBot beitritt",
+        "joinsIn": "Der ContoBot tritt bei",
         "skipPrivate": "Private überspringen",
         "skipOneOnOne": "Einzelgespräche überspringen",
         "noBridge": "Der Meeting-Bot ist hier noch nicht eingeschaltet.",
         "emptyTitle": "Keine Meetings in den nächsten 14 Tagen",
-        "emptyBody": "Plane hier eines oder verbinde deinen Google Calendar, damit der Doug deine Calls begleitet.",
+        "emptyBody": "Plane hier eines oder verbinde deinen Google Calendar, damit der ContoBot deine Calls begleitet.",
         "private": "Privat",
         "people_one": "{{count}} Person",
         "people_other": "{{count}} Personen",
-        "dougJoins": "Doug tritt bei",
+        "dougJoins": "ContoBot tritt bei",
         "joinNow": "Jetzt beitreten",
         "briefing": "Briefing vor dem Call",
         "actions": "Aktionen für {{title}}",
@@ -26507,7 +26171,7 @@
         "nothingFound": "Nichts gefunden",
         "clearFilters": "Filter zurücksetzen",
         "emptyTitle": "Noch keine transkribierten Meetings",
-        "emptyBody": "Wenn der Doug einem Meeting beitritt, landen Transkript und Protokoll hier.",
+        "emptyBody": "Wenn der ContoBot einem Meeting beitritt, landen Transkript und Protokoll hier.",
         "lines_one": "{{count}} Wortbeitrag",
         "lines_other": "{{count}} Wortbeiträge",
         "meeting": "Besprechung",
@@ -26587,7 +26251,7 @@
         "digest": "Zusammenfassung des Zeitraums",
         "period": "Zeitraum",
         "emptyTitle": "Keine Meetings in diesem Zeitraum",
-        "emptyBody": "Wenn der Doug einem Meeting beitritt, erscheinen hier Themen, Entscheidungen und Vereinbarungen.",
+        "emptyBody": "Wenn der ContoBot einem Meeting beitritt, erscheinen hier Themen, Entscheidungen und Vereinbarungen.",
         "recorded": "Aufgezeichnete Meetings",
         "hours": "Stunden in Calls",
         "decisions": "Festgehaltene Entscheidungen",
@@ -26638,7 +26302,7 @@
     "clearsAt": "Wird um {{time}} gelöscht",
     "clearsOn": "Wird {{when}} gelöscht",
     "help": {
-      "auto": "Online, solange DougBot offen ist.",
+      "auto": "Online, solange ContoBot offen ist.",
       "away": "Eine Weile weg: Alle wissen, dass Antworten dauern können.",
       "busy": "Alle sehen, dass du gerade lieber nicht gestört wirst.",
       "out": "Nicht bei der Arbeit (Urlaub, freier Tag): alle sehen es, bis dein Status verschwindet.",
@@ -27027,8 +26691,8 @@
       "on": "Sprachnachrichten",
       "onHelp": "Personen in diesem Workspace können in Unterhaltungen Audio senden.",
       "noEngine": "Sprachnachrichten sind hier noch nicht verfügbar.",
-      "noCredits": "Dem Doug Wallet fehlt Guthaben, um Audio in Text zu verwandeln.",
-      "noCreditsTitle": "Doug Wallet hat kein Guthaben",
+      "noCredits": "Dem ContoBot Wallet fehlt Guthaben, um Audio in Text zu verwandeln.",
+      "noCreditsTitle": "ContoBot Wallet hat kein Guthaben",
       "noCreditsBody": "Für die Umwandlung von Audio in Text braucht es Guthaben.",
       "balance": "Guthaben: {{credits}}.",
       "engineTitle": "Was Sprache in Text umwandelt",
@@ -27449,7 +27113,7 @@
         "comment": "{{who}} hat PR #{{number}} ({{repo}}) auf GitHub kommentiert",
         "commentIssue": "{{who}} hat Issue #{{number}} ({{repo}}) auf GitHub kommentiert",
         "commentDiscussion": "{{who}} hat Diskussion #{{number}} ({{repo}}) auf GitHub kommentiert",
-        "opened": "{{who}} hat die DougBot-App in #{{number}} ({{repo}}) auf GitHub gerufen",
+        "opened": "{{who}} hat die ContoBot-App in #{{number}} ({{repo}}) auf GitHub gerufen",
         "reviewed": "{{who}} hat PR #{{number}} ({{repo}}) auf GitHub geprüft",
         "approved": "{{who}} hat PR #{{number}} ({{repo}}) auf GitHub freigegeben",
         "changes": "{{who}} hat Änderungen an PR #{{number}} ({{repo}}) auf GitHub angefragt",
@@ -27925,14 +27589,14 @@
       "brain_interrupted": "{{brain}} hat aufgehört, bevor es fertig war. Schon erledigt, wird nicht wiederholt: {{tools}}.",
       "plan_limit_cut": "Ich habe am Limit des {{plan}}-Abos aufgehört. Ich mache {{when}} weiter, wo ich war, wenn es sich zurücksetzt.",
       "plan_limit_cut_unknown": "Ich habe am Limit des {{plan}}-Abos aufgehört. Ich mache dort weiter, wo ich war, sobald es sich zurücksetzt.",
-      "plan_ceiling_wait": "Das Konto {{plan}} hat die in DougBot gesetzte Obergrenze von {{percent}}% {{window}} erreicht. Ich versuche es {{when}} erneut.",
-      "plan_ceiling_wait_unknown": "Das Konto {{plan}} hat die in DougBot gesetzte Obergrenze von {{percent}}% {{window}} erreicht. Es gibt noch keine bestätigte Rücksetzzeit.",
+      "plan_ceiling_wait": "Das Konto {{plan}} hat die in ContoBot gesetzte Obergrenze von {{percent}}% {{window}} erreicht. Ich versuche es {{when}} erneut.",
+      "plan_ceiling_wait_unknown": "Das Konto {{plan}} hat die in ContoBot gesetzte Obergrenze von {{percent}}% {{window}} erreicht. Es gibt noch keine bestätigte Rücksetzzeit.",
       "plan_limit_wait": "Der Tarif {{plan}} hat sein Limit erreicht. Ich versuche es {{when}} erneut oder früher, falls wieder Kontingent frei wird.",
       "plan_limit_wait_unknown": "Das {{plan}}-Abo hat sein Limit erreicht. Ich antworte, sobald es sich zurücksetzt.",
       "plan_limit_week_wait_unknown": "Wochenlimit von {{plan}} erreicht. Ich antworte, sobald es zurückgesetzt ist.",
       "plan_limit_week_cut_unknown": "Wochenlimit von {{plan}} erreicht. Ich mache dort weiter, wo ich aufgehört habe, sobald es zurückgesetzt ist.",
       "plan_account_moved": "Das Konto {{from}} hat sein Limit erreicht. Ich mache mit dem Konto {{to}} weiter.",
-      "plan_account_moved_ceiling": "Das Konto {{from}} hat die in DougBot gesetzte Obergrenze erreicht. Ich mache mit {{to}} weiter.",
+      "plan_account_moved_ceiling": "Das Konto {{from}} hat die in ContoBot gesetzte Obergrenze erreicht. Ich mache mit {{to}} weiter.",
       "plan_account_moved_line": "Das Konto {{from}} ist fast am Limit. Ich mache mit dem Konto {{to}} weiter.",
       "plan_account_moved_extra": "Das Konto {{from}} würde bezahlte Zusatznutzung verbrauchen. Ich mache mit dem Konto {{to}} weiter.",
       "plan_limit_all_wait": "Alle {{accounts}} Konten haben ihre Limits erreicht. Der nächste Versuch ist auf {{plan}} {{when}} geplant.",
@@ -27984,7 +27648,7 @@
       "no_ai_plans_not_yours": "Das {{plan}} hier gehört nur {{owner}}. Verbinde deins, dann antworte ich.",
       "no_ai_plan_unattended": "Ich habe nicht geantwortet: Die Anfrage kam nicht von einer Person, und das Abo des Workspace antwortet nur der Person, der es gehört.",
       "no_ai_runner_outdated": "Ich kann gerade nicht antworten: Das Programm auf dem Computer meines Abos braucht ein Update.",
-      "no_ai_plan_tools": "Ich habe vor der Antwort gestoppt: Die KI meines Abos ist auf diesem Computer nicht bei den Werkzeugen von DougBot geblieben.",
+      "no_ai_plan_tools": "Ich habe vor der Antwort gestoppt: Die KI meines Abos ist auf diesem Computer nicht bei den Werkzeugen von ContoBot geblieben.",
       "no_ai_plan_toolsWhy": "Ich habe gestoppt: Die KI meines Abos wollte ein Werkzeug außerhalb von agentes.chat nutzen ({{why}}).",
       "no_ai_model_limit": "Ich kann gerade nicht antworten: {{model}} hat sein eigenes Limit in meinem Abo erreicht.",
       "no_ai_model_region": "Ich kann nicht antworten: {{model}} braucht die Region Global, eingeschaltet in OpenCode (Settings › Privacy).",
@@ -27995,7 +27659,7 @@
       "no_ai_plan_inactive": "Ich kann nicht antworten: OpenCode Go ist im OpenCode-Konto meines Schlüssels nicht aktiv. Prüfe das Go-Abo in OpenCode, oder verbinde einen Schlüssel des Kontos, das Go hat.",
       "no_ai_commands_off": "Ich kann gerade nicht antworten: Auf dem Computer meines Abos sind Befehle ausgeschaltet.",
       "no_ai_cli_missing": "Ich kann noch nicht antworten: Das Programm meiner KI ist auf meinem Computer nicht installiert.",
-      "no_ai_plan_hold": "Ich habe deine Nachricht aufgehoben. Ich antworte hier, sobald der Workspace einen DougBot-Tarif und eine verbundene KI hat.",
+      "no_ai_plan_hold": "Ich habe deine Nachricht aufgehoben. Ich antworte hier, sobald der Workspace einen ContoBot-Tarif und eine verbundene KI hat.",
       "no_ai_no_computer": "Ich kann noch nicht antworten: Meine KI braucht einen Computer, und ich habe keinen.",
       "redacted": "[entfernt: sah aus wie eine Anmeldung oder ein Schlüssel]",
       "action_connect_ai": "KI verbinden",
@@ -28086,7 +27750,7 @@
     "reload": "Neu laden",
     "search": "Suchen oder fragen…",
     "look": "Rechtsklick",
-    "lookOurs": "DougBot",
+    "lookOurs": "ContoBot",
     "lookSystem": "System",
     "markRead": "Als gelesen markieren",
     "muteChannel": "Kanal stummschalten",
@@ -28344,7 +28008,7 @@
       "address": "Serveradresse",
       "connect": "Verbinden",
       "invalid": "Das ist keine Adresse. Schreib sie wie im Browser, zum Beispiel agentes.example.com.",
-      "unreachable": "Wir haben DougBot unter {{host}} nicht gefunden. Prüf die Adresse und ob der Server an ist.",
+      "unreachable": "Wir haben ContoBot unter {{host}} nicht gefunden. Prüf die Adresse und ob der Server an ist.",
       "none": "Noch keinen?",
       "noneLink": "So bekommst du deinen, kostenlos"
     },
@@ -28470,21 +28134,21 @@
   },
   "serverOutdated": {
     "label": "Neue Serverversion",
-    "title": "Es gibt eine neue DougBot-Version für diesen Server: {{version}}.",
+    "title": "Es gibt eine neue ContoBot-Version für diesen Server: {{version}}.",
     "sub": "Aktualisiere ihn, um die Neuerungen zu bekommen.",
     "howTo": "So aktualisierst du",
     "hide": "Vorerst ausblenden",
     "dialogTitle": "Diesen Server aktualisieren",
     "fromTo": "Von {{from}} auf {{to}}",
-    "run": "Führe auf dem Server im DougBot-Ordner (dem mit docker-compose.yml und .env) den Befehl unten aus. Meldet er „permission denied“, setze `sudo` vor jedes `docker compose`.",
-    "runPinned": "Dieser Server ist auf eine Version festgesetzt (`DOUGBOT_IMAGE` in .env). Meldet er „permission denied“, setze `sudo` vor `sed` und vor jedes `docker compose`. Im DougBot-Ordner entfernt dies die Zeile und aktualisiert:",
+    "run": "Führe auf dem Server im ContoBot-Ordner (dem mit docker-compose.yml und .env) den Befehl unten aus. Meldet er „permission denied“, setze `sudo` vor jedes `docker compose`.",
+    "runPinned": "Dieser Server ist auf eine Version festgesetzt (`DOUGBOT_IMAGE` in .env). Meldet er „permission denied“, setze `sudo` vor `sed` und vor jedes `docker compose`. Im ContoBot-Ordner entfernt dies die Zeile und aktualisiert:",
     "kept": "Deine Einstellungen bleiben in .env, nichts geht verloren.",
     "news": "Neuerungen",
     "guide": "Vollständige Anleitung"
   },
   "macAppOutdated": {
-    "label": "Neue DougBot-App",
-    "title": "Es gibt eine neue DougBot-App für deinen Mac: {{version}}.",
+    "label": "Neue ContoBot-App",
+    "title": "Es gibt eine neue ContoBot-App für deinen Mac: {{version}}.",
     "sub": "Sie braucht macOS 13 oder neuer. Diese hier läuft auf deinem Mac unverändert weiter.",
     "download": "Download ansehen",
     "hide": "Vorerst ausblenden"
@@ -28593,9 +28257,9 @@
     "ownKey": "eigener Schlüssel",
     "noInstructions": "{{name}} hat noch keine Anweisungen. Sag, wie er arbeiten soll.",
     "noInstructions_female": "{{name}} hat noch keine Anweisungen. Sag, wie sie arbeiten soll.",
-    "houseInstructions": "Arbeitet mit den Anweisungen des Doug-Teams, die geschützt bleiben. Was du hier schreibst, kommt hinzu.",
+    "houseInstructions": "Arbeitet mit den Anweisungen des ContoBot-Teams, die geschützt bleiben. Was du hier schreibst, kommt hinzu.",
     "savedToast": "Änderungen an {{name}} gespeichert.",
-    "builtinName": "DougBot",
+    "builtinName": "ContoBot",
     "builtinNote": "integrierte Berechtigungen",
     "connectHint": "Dienste verbinden",
     "subtitle": "{{role}} · Inhaber <b>{{owner}}</b> · {{model}} {{key}}",
@@ -28694,9 +28358,9 @@
   },
   "houseAi": {
     "title": "Reserve-KI",
-    "lead": "Wenn hier jede KI ausfällt, antworten der Doug und WhatsApp weiter mit DeepSeek, bezahlt mit Credits.",
+    "lead": "Wenn hier jede KI ausfällt, antworten der ContoBot und WhatsApp weiter mit DeepSeek, bezahlt mit Credits.",
     "on": "Reserve-KI nutzen",
-    "price": "Pro Nutzung mit den Credits der Doug Wallet bezahlt.",
+    "price": "Pro Nutzung mit den Credits der ContoBot Wallet bezahlt.",
     "buy": "Credits kaufen",
     "monthly": "Monatslimit in Credits",
     "monthlyNone": "Kein Limit",
@@ -28709,7 +28373,7 @@
       "limit": "Das Limit dieses Monats ist erreicht."
     },
     "unavailable": "Die Reserve-KI ist hier nicht verfügbar.",
-    "via": "der Reserve-KI von DougBot"
+    "via": "der Reserve-KI von ContoBot"
   },
   "reactions": {
     "react": "Reagieren",
@@ -28722,17 +28386,17 @@
   "photo": {
     "agent": {
       "title": "Foto",
-      "help": "Ein echtes Foto anstelle des gezeichneten Bots. Ohne Foto bleibt der DougBot-Avatar.",
+      "help": "Ein echtes Foto anstelle des gezeichneten Bots. Ohne Foto bleibt der ContoBot-Avatar.",
       "dialogTitle": "Foto des Agenten",
       "send": "Foto hochladen",
-      "useBot": "DougBot-Avatar verwenden",
+      "useBot": "ContoBot-Avatar verwenden",
       "saved": "Foto des Agenten aktualisiert.",
-      "removed": "Der Agent hat wieder den DougBot-Avatar."
+      "removed": "Der Agent hat wieder den ContoBot-Avatar."
     },
     "studio": {
       "open": "Mit KI erstellen",
       "title": "Mit KI erstelltes Foto",
-      "description": "Wähle einen Stil, und das Porträt entsteht aus Name und Aufgabe des Agenten. Dann erwecke es zum Leben. Bezahlt mit Doug-Wallet-Credits.",
+      "description": "Wähle einen Stil, und das Porträt entsteht aus Name und Aufgabe des Agenten. Dann erwecke es zum Leben. Bezahlt mit ContoBot-Wallet-Credits.",
       "off": "Mit Credits bezahlte Erstellung ist nicht verfügbar.",
       "portrait": "Porträt",
       "noModel": "Muse Images 1.0 ist gerade nicht verfügbar.",
@@ -28809,8 +28473,8 @@
   "limits": {
     "members": {
       "full": "Dieser Workspace hat {{members}} von {{limit}} Personen.",
-      "fullOne": "Der DougBot-Tarif dieses Workspace reicht für 1 Person.",
-      "fullAdmin": "Um mehr Personen dazuzuholen, sieh dir die Optionen des DougBot-Tarifs an.",
+      "fullOne": "Der ContoBot-Tarif dieses Workspace reicht für 1 Person.",
+      "fullAdmin": "Um mehr Personen dazuzuholen, sieh dir die Optionen des ContoBot-Tarifs an.",
       "fullMember": "Bitte die Person, die den Workspace verwaltet, Platz zu schaffen.",
       "fullAddSeat": "Alle bezahlten Plätze sind belegt. Füge unter Tarif und Abrechnung einen Platz hinzu.",
       "fullTop": "Dieser Tarif fasst keine weiteren Personen. Wechsle den Tarif unter Tarif und Abrechnung.",
@@ -28826,7 +28490,7 @@
       "meter": "Du hast {{used}} von {{limit}} genutzt.",
       "near": "Du hast {{used}} von {{limit}} genutzt. Uploads pausieren beim Limit, und nichts wird gelöscht.",
       "full": "Uploads bei {{limit}} pausiert. Nichts wurde gelöscht.",
-      "fullAdmin": "Ändere den DougBot-Tarif, lösche Dateien, die du nicht mehr brauchst, oder verbinde deinen eigenen Bucket.",
+      "fullAdmin": "Ändere den ContoBot-Tarif, lösche Dateien, die du nicht mehr brauchst, oder verbinde deinen eigenen Bucket.",
       "dailyFull": "Die Uploads von heute haben {{limit}} erreicht. In ein paar Stunden kannst du wieder hochladen.",
       "connectBucket": "Bucket verbinden"
     }
@@ -28871,7 +28535,7 @@
     "beta": {
       "word": "BETA",
       "title": "Du bist früh dran. Schön, dass du da bist.",
-      "text": "DougBot ist in der Beta: Du kannst schon richtig damit arbeiten, und wir feilen noch daran.",
+      "text": "ContoBot ist in der Beta: Du kannst schon richtig damit arbeiten, und wir feilen noch daran.",
       "weekly": {
         "title": "Wird jede Woche besser",
         "text": "Neues und Korrekturen kommen laufend dazu."
@@ -28927,8 +28591,8 @@
       "computer": "Von diesem Computer",
       "project": "Aus dem Projekt",
       "empty": "Kein Server in {{file}}.",
-      "builtIn": "Von DougBot",
-      "builtInNote": "Seine eigenen Werkzeuge, der Browser und der Computer sind bei jedem Durchgang von DougBot dabei, ohne Datei."
+      "builtIn": "Von ContoBot",
+      "builtInNote": "Seine eigenen Werkzeuge, der Browser und der Computer sind bei jedem Durchgang von ContoBot dabei, ohne Datei."
     },
     "status": {
       "connected": "Verbunden",
@@ -28940,14 +28604,14 @@
     },
     "signIn": "Anmelden",
     "seeError": "Fehler ansehen",
-    "toggle": "{{name}} in den Durchgängen von DougBot nutzen",
+    "toggle": "{{name}} in den Durchgängen von ContoBot nutzen",
     "onOwnerOnly": "Nur wer diesen Computer verbunden hat, schaltet ihn wieder ein.",
     "state": {
       "none": "Mit diesem Workspace ist noch kein Computer verbunden.",
       "connect": "Computer ansehen",
       "offline": "{{name}} ist offline. Das ist die letzte Liste, die er geschickt hat.",
       "offlineEmpty": "{{name}} ist offline. Seine Liste erscheint hier, sobald er zurück ist.",
-      "outdated": "Aktualisiere die DougBot-App auf {{name}}, um die Server seiner CLIs zu sehen.",
+      "outdated": "Aktualisiere die ContoBot-App auf {{name}}, um die Server seiner CLIs zu sehen.",
       "systemMode": "{{name}} führt jeden Agenten als eigenen Benutzer aus, daher bleiben die CLI-Server jedes Agenten auf dem Computer.",
       "error": "Die Liste von {{name}} ließ sich nicht lesen.",
       "readOnly": "Nur wer {{name}} verbunden hat, fügt Server hinzu oder entfernt sie.",
@@ -29000,7 +28664,7 @@
     },
     "removeDialog": {
       "title": "{{name}} entfernen?",
-      "description": "Er verschwindet aus der Datei jeder gewählten CLI auf {{computer}}. Die CLI lädt ihn dann nirgends mehr, nicht nur in DougBot.",
+      "description": "Er verschwindet aus der Datei jeder gewählten CLI auf {{computer}}. Die CLI lädt ihn dann nirgends mehr, nicht nur in ContoBot.",
       "engines": "Entfernen aus",
       "removing": "Wird entfernt…",
       "someFailed": "Nicht überall entfernt. Sieh dir jede CLI unten an.",
@@ -29032,7 +28696,7 @@
       "valueGroup": "{{name}}: Version {{group}}",
       "argsGroup": "Verdeckte Argumente: Version {{group}}",
       "queryGroup": "Adressparameter: Version {{group}}",
-      "turnMixed": "In DougBot-Durchgängen: in {{on}} an, in {{off}} aus.",
+      "turnMixed": "In ContoBot-Durchgängen: in {{on}} an, in {{off}} aus.",
       "copyFrom": "Konfiguration übernehmen von",
       "localOnly": "Geheimnisse werden direkt auf {{computer}} kopiert und laufen nie über den Server.",
       "sync": "Andere CLIs angleichen",
@@ -29043,7 +28707,7 @@
       "failed": "Nicht angeglichen"
     },
     "fromComputer": "MCP-Server der CLIs",
-    "fromComputerSub": "Was seine Coding-CLIs laden und was DougBot davon nutzt"
+    "fromComputerSub": "Was seine Coding-CLIs laden und was ContoBot davon nutzt"
   },
   "aiGov": {
     "errors": {
@@ -29318,7 +28982,7 @@
     "less": "Weniger anzeigen",
     "connect": "{{name}} verbinden",
     "authorize": "Erlaube den Agenten in {{org}}, diesen Computer zu nutzen. Er bleibt mit {{source}} verbunden.",
-    "open": "Öffne auf {{name}} die DougBot-App mit demselben Konto. Wähle {{org}} und erlaube die Nutzung dieses Computers.",
+    "open": "Öffne auf {{name}} die ContoBot-App mit demselben Konto. Wähle {{org}} und erlaube die Nutzung dieses Computers.",
     "here": "Ich bin an diesem Computer",
     "linksFrom": "Aus {{workspace}}",
     "linksFailed": "Konnte nicht geändert werden. Versuch es noch einmal.",

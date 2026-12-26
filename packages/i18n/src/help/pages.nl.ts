@@ -455,7 +455,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Een actie in iemands eigen mailbox wacht alleen op die persoon. Nieuwe toegang voor een agent wacht op wie agents beheert.",
-          "Doug, je rechterhand, kan ook voor jou nieuwe agents goedkeuren die andere agents voorstellen, en wijzigingen in het model, budget en de kanalen van een agent, alleen als jij erom vroeg. Wie jou vervangt en wat Doug goedkeurt, kies je in **Instellingen\u00a0›\u00a0Je account\u00a0›\u00a0Goedkeuringen**.",
+          "ContoBot, je rechterhand, kan ook voor jou nieuwe agents goedkeuren die andere agents voorstellen, en wijzigingen in het model, budget en de kanalen van een agent, alleen als jij erom vroeg. Wie jou vervangt en wat ContoBot goedkeurt, kies je in **Instellingen\u00a0›\u00a0Je account\u00a0›\u00a0Goedkeuringen**.",
         ],
       },
       {
@@ -741,7 +741,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "Implementatie door het team",
         blocks: [
-          "Liever dat wij het doen? Het DougBot-team zet het op bij jouw bedrijf. Schrijf naar [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Liever dat wij het doen? Het ContoBot-team zet het op bij jouw bedrijf. Schrijf naar [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

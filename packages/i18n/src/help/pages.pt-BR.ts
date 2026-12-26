@@ -452,7 +452,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
             ],
           },
           "Uma ação na caixa de e-mail de alguém espera só essa pessoa. Um acesso novo para um agente espera quem gerencia agentes.",
-          "O Doug, seu braço direito, também pode aprovar por você os agentes novos que outros agentes propõem e mudanças de modelo, orçamento e canais de um agente, só quando foi você quem pediu. Quem cobre você e o que o Doug aprova ficam em **Configurações\u00a0›\u00a0Sua conta\u00a0›\u00a0Aprovações**.",
+          "O ContoBot, seu braço direito, também pode aprovar por você os agentes novos que outros agentes propõem e mudanças de modelo, orçamento e canais de um agente, só quando foi você quem pediu. Quem cobre você e o que o ContoBot aprova ficam em **Configurações\u00a0›\u00a0Sua conta\u00a0›\u00a0Aprovações**.",
         ],
       },
       {
@@ -738,7 +738,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         id: "team",
         heading: "Implantação pelo time",
         blocks: [
-          "Prefere que a gente instale? O time do DougBot faz a implantação na sua empresa. Escreva para [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Prefere que a gente instale? O time do ContoBot faz a implantação na sua empresa. Escreva para [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

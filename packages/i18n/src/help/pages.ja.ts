@@ -455,7 +455,7 @@ export const helpJa: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "誰かのメールボックスでの操作は、その本人だけを待ちます。エージェントへの新しいアクセスは、エージェントを管理する人を待ちます。",
-          "あなたの右腕の Doug も、ほかのエージェントが提案する新しいエージェントや、エージェントのモデル、予算、チャンネルの変更を、あなたが頼んだときに限り、代わりに承認できます。誰があなたの代わりを務めるか、Doug が何を承認するかは **設定\u00a0›\u00a0アカウント\u00a0›\u00a0承認** で選べます。",
+          "あなたの右腕の ContoBot も、ほかのエージェントが提案する新しいエージェントや、エージェントのモデル、予算、チャンネルの変更を、あなたが頼んだときに限り、代わりに承認できます。誰があなたの代わりを務めるか、ContoBot が何を承認するかは **設定\u00a0›\u00a0アカウント\u00a0›\u00a0承認** で選べます。",
         ],
       },
       {
@@ -741,7 +741,7 @@ export const helpJa: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "チームによる導入",
         blocks: [
-          "導入をまかせたい場合は、DougBot チームがあなたの会社に導入します。[contato@contobot.com.br](mailto:contato@contobot.com.br) までご連絡ください。",
+          "導入をまかせたい場合は、ContoBot チームがあなたの会社に導入します。[contato@contobot.com.br](mailto:contato@contobot.com.br) までご連絡ください。",
         ],
       },
       {

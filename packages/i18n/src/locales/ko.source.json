@@ -108,7 +108,7 @@
     "value": "Later"
   },
   "common.appUpdateTitle": {
-    "value": "DougBot {{version}} is here"
+    "value": "ContoBot {{version}} is here"
   },
   "common.appUpdateBody": {
     "value": "Updates in seconds and reopens right where you were."
@@ -123,7 +123,7 @@
     "value": "Downloading · {{size}} MB"
   },
   "common.appUpdateReopening": {
-    "value": "Reopening DougBot…"
+    "value": "Reopening ContoBot…"
   },
   "common.appUpdateFailed": {
     "value": "The update didn't download. Check your internet and try again."
@@ -411,19 +411,19 @@
     "value": "I couldn't find this email here."
   },
   "auth.flow.closedLead": {
-    "value": "Ask someone who already uses DougBot with you for an invitation."
+    "value": "Ask someone who already uses ContoBot with you for an invitation."
   },
   "auth.flow.closedOn": {
     "value": "I couldn't find this email on {{server}}."
   },
   "auth.flow.closedOnDevice": {
-    "value": "I couldn't find this email on the DougBot on this {{device}}."
+    "value": "I couldn't find this email on the ContoBot on this {{device}}."
   },
   "auth.flow.closedOnLead": {
-    "value": "If your DougBot lives at another address, sign in there. If not, ask someone who already uses it with you for an invitation."
+    "value": "If your ContoBot lives at another address, sign in there. If not, ask someone who already uses it with you for an invitation."
   },
   "auth.flow.otherServer": {
-    "value": "My DougBot is at another address"
+    "value": "My ContoBot is at another address"
   },
   "auth.flow.fixEmail": {
     "value": "Fix the email"
@@ -432,10 +432,10 @@
     "value": "To sign in to your account on {{server}}."
   },
   "auth.flow.closedInvite": {
-    "value": "Sign-up on {{server}} is by invitation only. On your own server, DougBot is free."
+    "value": "Sign-up on {{server}} is by invitation only. On your own server, ContoBot is free."
   },
   "auth.flow.closedNoSignUp": {
-    "value": "This app doesn't make accounts on {{server}}. On your own server, DougBot is free."
+    "value": "This app doesn't make accounts on {{server}}. On your own server, ContoBot is free."
   },
   "auth.flow.ownServer": {
     "value": "Sign in to my server"
@@ -444,7 +444,7 @@
     "value": "Set up my own, free"
   },
   "auth.flow.closedRefused": {
-    "value": "This email has no account here yet. If your DougBot is at another address, sign in there. If not, ask someone who already uses DougBot with you for an invitation."
+    "value": "This email has no account here yet. If your ContoBot is at another address, sign in there. If not, ask someone who already uses ContoBot with you for an invitation."
   },
   "auth.flow.expired": {
     "value": "This invitation expired."
@@ -537,7 +537,7 @@
     "value": "All set."
   },
   "auth.desktop.doneLead": {
-    "value": "You're signed in to the DougBot app. You can close this tab."
+    "value": "You're signed in to the ContoBot app. You can close this tab."
   },
   "auth.desktop.expired": {
     "value": "This request expired."
@@ -564,7 +564,7 @@
     "value": "Go back to the app to try again."
   },
   "auth.desktop.backToApp": {
-    "value": "Back to the DougBot app"
+    "value": "Back to the ContoBot app"
   },
   "auth.refused.cancelled": {
     "value": "Sign-in was cancelled."
@@ -603,7 +603,7 @@
     "value": "Signing in to the agentes.chat <b>on this {{device}}</b>"
   },
   "auth.server.intoCloud": {
-    "value": "Signing in to <b>DougBot</b>"
+    "value": "Signing in to <b>ContoBot</b>"
   },
   "auth.server.change": {
     "value": "Change server"
@@ -630,7 +630,7 @@
     "value": "If it answers \"permission denied\", start the command with sudo."
   },
   "auth.forgotHere.which": {
-    "value": "Use the command with the name your docker-compose.yml has: {{current}} on today's installs, {{old}} on ones from before the DougBot name."
+    "value": "Use the command with the name your docker-compose.yml has: {{current}} on today's installs, {{old}} on ones from before the ContoBot name."
   },
   "auth.forgotHere.back": {
     "value": "Back to the password"
@@ -2166,7 +2166,7 @@
     "value": "No connection. Whatever you send goes out on its own when it's back."
   },
   "channel.serverReconnecting": {
-    "value": "Reconnecting to DougBot. Whatever you send goes out on its own when it's back."
+    "value": "Reconnecting to ContoBot. Whatever you send goes out on its own when it's back."
   },
   "channel.backOnline": {
     "value": "Connected again"
@@ -2181,7 +2181,7 @@
     "value": "Mention suggestions"
   },
   "home.apps.title": {
-    "value": "Use DougBot on your Mac, Windows PC and iPhone"
+    "value": "Use ContoBot on your Mac, Windows PC and iPhone"
   },
   "home.apps.action": {
     "value": "See the apps"
@@ -3348,19 +3348,19 @@
     "value": "you"
   },
   "places.call.noLineTitle": {
-    "value": "The Doug has no phone line yet"
+    "value": "The ContoBot has no phone line yet"
   },
   "places.call.noLineOwner": {
-    "value": "Connect your calling service once in Settings › AI and plan › Voice and the Doug can call."
+    "value": "Connect your calling service once in Settings › AI and plan › Voice and the ContoBot can call."
   },
   "places.call.noLineMember": {
     "value": "An owner of the workspace connects the phone line. Ask them."
   },
   "places.call.notAllowed": {
-    "value": "Only owners and admins ask the Doug for calls."
+    "value": "Only owners and admins ask the ContoBot for calls."
   },
   "places.call.toMine": {
-    "value": "The Doug calls you at {{number}}."
+    "value": "The ContoBot calls you at {{number}}."
   },
   "places.call.myNumber": {
     "value": "Your number"
@@ -3507,7 +3507,7 @@
     "value": "Voice and calls"
   },
   "places.settings.voiceSub": {
-    "value": "Live voice and the Doug's phone line"
+    "value": "Live voice and the ContoBot's phone line"
   },
   "places.settings.portal": {
     "value": "Clients' portal"
@@ -3531,7 +3531,7 @@
     "value": "Where AI calls go and what the decision model reads"
   },
   "places.settings.brandEmpty": {
-    "value": "No brand yet. The Doug asks for it in your conversation with it."
+    "value": "No brand yet. The ContoBot asks for it in your conversation with it."
   },
   "places.settings.brandTone": {
     "value": "Tone of voice"
@@ -6477,7 +6477,7 @@
     "value": "End the call for everyone?"
   },
   "liveVoice.room.endText": {
-    "value": "The call's notes go to the conversation and Doug BOSS sends the report with what was decided and the next steps."
+    "value": "The call's notes go to the conversation and ContoBot BOSS sends the report with what was decided and the next steps."
   },
   "liveVoice.room.hasWord": {
     "value": "{{name}} has the word"
@@ -6510,7 +6510,7 @@
     "value": "The call couldn't start"
   },
   "liveVoice.room.report": {
-    "value": "The notes are in the conversation. Doug BOSS sends the report there."
+    "value": "The notes are in the conversation. ContoBot BOSS sends the report there."
   },
   "liveVoice.room.noNotes": {
     "value": "Too little was said for notes."
@@ -6750,7 +6750,7 @@
     "value": "Google's voice, on the installation's own Gemini key. Billed by the token to each agent's budget."
   },
   "liveVoice.settings.geminiWallet": {
-    "value": "Google's voice through DougBot, paid in credits from the Doug Wallet."
+    "value": "Google's voice through ContoBot, paid in credits from the ContoBot Wallet."
   },
   "liveVoice.settings.geminiNoKey": {
     "value": "Gemini Live needs a Gemini key. Add one, or pick another voice."
@@ -6768,7 +6768,7 @@
     "value": "Phone calls"
   },
   "liveVoice.phoneLine.lead": {
-    "value": "Your Doug calls people's phones when an owner or an administrator asks, after someone approves each call."
+    "value": "Your ContoBot calls people's phones when an owner or an administrator asks, after someone approves each call."
   },
   "liveVoice.phoneLine.on": {
     "value": "On"
@@ -6777,7 +6777,7 @@
     "value": "Off"
   },
   "liveVoice.phoneLine.without": {
-    "value": "Connect your calling service so the Doug of every workspace you own can call phones."
+    "value": "Connect your calling service so the ContoBot of every workspace you own can call phones."
   },
   "liveVoice.phoneLine.ownerOnly": {
     "value": "An owner of this workspace connects the phone line."
@@ -6813,7 +6813,7 @@
     "value": "Disconnect your phone line?"
   },
   "liveVoice.phoneLine.removeText": {
-    "value": "The Doug of the workspaces you own stops calling through it."
+    "value": "The ContoBot of the workspaces you own stops calling through it."
   },
   "liveVoice.phoneLine.voice": {
     "value": "The calls' voice"
@@ -6837,7 +6837,7 @@
     "value": "Add credits"
   },
   "liveVoice.phoneLine.houseReady": {
-    "value": "Ready to call with DougBot's built-in line."
+    "value": "Ready to call with ContoBot's built-in line."
   },
   "liveVoice.phoneLine.useOwn": {
     "value": "Use my own line"
@@ -6849,7 +6849,7 @@
     "value": "Call from your number"
   },
   "liveVoice.phoneLine.callerIdLead": {
-    "value": "Verify your phone once so people see your number when Doug calls them."
+    "value": "Verify your phone once so people see your number when ContoBot calls them."
   },
   "liveVoice.phoneLine.callerIdVerify": {
     "value": "Call me with code"
@@ -6867,7 +6867,7 @@
     "value": "Show my number on outbound calls"
   },
   "liveVoice.phoneLine.callerIdBrazilNote": {
-    "value": "Calls to Brazilian numbers (+55) go out from Doug's line because carriers block external caller IDs."
+    "value": "Calls to Brazilian numbers (+55) go out from ContoBot's line because carriers block external caller IDs."
   },
   "liveVoice.phoneLine.callerIdChange": {
     "value": "Verify another number"
@@ -6960,7 +6960,7 @@
     "value": "You're not in this call anymore."
   },
   "liveVoice.errors.noCredits": {
-    "value": "Not enough credits for a minute of call. Add credits in Doug Wallet."
+    "value": "Not enough credits for a minute of call. Add credits in ContoBot Wallet."
   },
   "liveVoice.errors.monthLimit": {
     "value": "The calls reached this month's credit limit. Whoever configures the workspace can raise it in Settings › AI and plan › Voice."
@@ -11291,7 +11291,7 @@
     "value": "<b>{{name}}</b> accepted your invitation and joined {{org}}"
   },
   "notifications.what.companyRequest": {
-    "value": "<b>{{company}}</b> asked for DougBot: a request from <b>{{name}}</b>"
+    "value": "<b>{{company}}</b> asked for ContoBot: a request from <b>{{name}}</b>"
   },
   "notifications.what.invitationAcceptedAny": {
     "value": "<b>{{name}}</b> accepted your invitation"
@@ -11744,7 +11744,7 @@
     "value": "Profile"
   },
   "settings.sectionText.start": {
-    "value": "The basics of the company. Ask the Doug for the rest."
+    "value": "The basics of the company. Ask the ContoBot for the rest."
   },
   "settings.sectionText.developer": {
     "value": "The technical settings: MCP connectors, keys, webhooks, computers, tools per agent and the technical history."
@@ -11822,7 +11822,7 @@
     "value": "The clients who approve your posts, and the link each one opens."
   },
   "settings.sectionText.companies": {
-    "value": "Companies that asked for DougBot on the page."
+    "value": "Companies that asked for ContoBot on the page."
   },
   "settings.sectionText.support": {
     "value": "Who runs this installation, and how to reach them."
@@ -11849,7 +11849,7 @@
     "value": "What agents may do, one switch to stop them, and what they tried."
   },
   "settings.sectionText.mcps": {
-    "value": "The MCP servers each CLI loads on a computer, and where they come from. Turning one off here counts only in DougBot's turns."
+    "value": "The MCP servers each CLI loads on a computer, and where they come from. Turning one off here counts only in ContoBot's turns."
   },
   "settings.support.title": {
     "value": "Reach support"
@@ -12608,43 +12608,43 @@
     "value": "It uses the connected computer when it needs to."
   },
   "dougTeam.away.title": {
-    "value": "Doug Team without the house material"
+    "value": "ContoBot Team without the house material"
   },
   "dougTeam.away.row": {
-    "value": "From the Doug Team, unavailable right now"
+    "value": "From the ContoBot Team, unavailable right now"
   },
   "dougTeam.away.reply": {
     "value": "Answered without the house material, which this server can't open right now."
   },
   "dougTeam.away.opening": {
-    "value": "The Doug Team is without the house instructions and skills while this server opens the team."
+    "value": "The ContoBot Team is without the house instructions and skills while this server opens the team."
   },
   "dougTeam.away.relayUnreachable": {
-    "value": "The Doug Team is without the house instructions and skills because this server can't reach dougbot.app. It keeps trying."
+    "value": "The ContoBot Team is without the house instructions and skills because this server can't reach dougbot.app. It keeps trying."
   },
   "dougTeam.away.relayRefused": {
-    "value": "The Doug Team is without the house instructions and skills because dougbot.app didn't release the team to this server. The reason is in the server's log."
+    "value": "The ContoBot Team is without the house instructions and skills because dougbot.app didn't release the team to this server. The reason is in the server's log."
   },
   "dougTeam.away.relayRefusedRetrying": {
-    "value": "The Doug Team is without the house instructions and skills because dougbot.app didn't release the team to this server. It keeps trying."
+    "value": "The ContoBot Team is without the house instructions and skills because dougbot.app didn't release the team to this server. It keeps trying."
   },
   "dougTeam.away.relayOff": {
-    "value": "The Doug Team is without the house instructions and skills because the connection to dougbot.app is turned off on this server."
+    "value": "The ContoBot Team is without the house instructions and skills because the connection to dougbot.app is turned off on this server."
   },
   "dougTeam.away.unreadable": {
-    "value": "The Doug Team is without the house instructions and skills because this server couldn't read the team's texts. The reason is in the server's log."
+    "value": "The ContoBot Team is without the house instructions and skills because this server couldn't read the team's texts. The reason is in the server's log."
   },
   "dougTeam.unavailable.title": {
-    "value": "The Doug team is unavailable right now"
+    "value": "The ContoBot team is unavailable right now"
   },
   "dougTeam.unavailable.waiting": {
-    "value": "The Doug team hasn't arrived yet"
+    "value": "The ContoBot team hasn't arrived yet"
   },
   "dougTeam.unavailable.relayRefusedRetrying": {
     "value": "dougbot.app didn't release the team to this server. It keeps trying."
   },
   "dougTeam.unavailable.basic": {
-    "value": "Basic version, without the Doug team"
+    "value": "Basic version, without the ContoBot team"
   },
   "dougTeam.unavailable.opening": {
     "value": "This server is still opening the team. It keeps trying."
@@ -12662,7 +12662,7 @@
     "value": "This server couldn't read the team's texts. The reason is in the server's log."
   },
   "dougTeam.name": {
-    "value": "Doug Team"
+    "value": "ContoBot Team"
   },
   "dougTeam.sub": {
     "value": "Design, video, ads, strategy, social media, code and finance"
@@ -12671,7 +12671,7 @@
     "value": "The house's whole team, each agent with its craft, its routines and its skills, with a channel for each HQ."
   },
   "dougTeam.lead": {
-    "value": "The Doug team for {{org}}, each HQ in its own channel. Every routine starts paused."
+    "value": "The ContoBot team for {{org}}, each HQ in its own channel. Every routine starts paused."
   },
   "dougTeam.approvals": {
     "value": "Spending, publishing and sending anything outside wait for your ok."
@@ -13341,7 +13341,7 @@
     "value": "Your role gives you {{name}}'s browser, not the whole computer"
   },
   "wallet.title": {
-    "value": "Doug Wallet"
+    "value": "ContoBot Wallet"
   },
   "wallet.unreached.title": {
     "value": "The wallet isn't available yet"
@@ -13407,7 +13407,7 @@
     "value": "cost + {{percent}}%"
   },
   "wallet.empty.lead": {
-    "value": "Add credits to turn on what comes with DougBot."
+    "value": "Add credits to turn on what comes with ContoBot."
   },
   "wallet.empty.text": {
     "value": "{{list}}, with no key to paste."
@@ -13584,7 +13584,7 @@
     "value": "Web navigator"
   },
   "wallet.services.navigator.line": {
-    "value": "plans the Doug's tasks on the web"
+    "value": "plans the ContoBot's tasks on the web"
   },
   "wallet.services.speech.name": {
     "value": "Transcription"
@@ -13626,7 +13626,7 @@
     "value": "Phone calls"
   },
   "wallet.services.phone-call.line": {
-    "value": "the Doug calling people's phones"
+    "value": "the ContoBot calling people's phones"
   },
   "wallet.services.other.name": {
     "value": "Others"
@@ -13716,10 +13716,10 @@
     "value": "Pays for services that aren't the agents' brain."
   },
   "wallet.entry.open": {
-    "value": "Open Doug Wallet"
+    "value": "Open ContoBot Wallet"
   },
   "wallet.rail": {
-    "value": "Doug Wallet · {{credits}} credits"
+    "value": "ContoBot Wallet · {{credits}} credits"
   },
   "wallet.alert.low": {
     "value": "Credits are running low"
@@ -13731,28 +13731,28 @@
     "value": "Top up"
   },
   "wallet.alert.lowNotice": {
-    "value": "Your Doug Wallet credits are running low ({{credits}} left)"
+    "value": "Your ContoBot Wallet credits are running low ({{credits}} left)"
   },
   "wallet.alert.emptyNotice": {
-    "value": "Your Doug Wallet credits ran out"
+    "value": "Your ContoBot Wallet credits ran out"
   },
   "wallet.card.pays": {
-    "value": "Doug Wallet pays for this here."
+    "value": "ContoBot Wallet pays for this here."
   },
   "wallet.card.paysPrice": {
-    "value": "Doug Wallet pays for this here: {{price}}."
+    "value": "ContoBot Wallet pays for this here: {{price}}."
   },
   "wallet.card.open": {
-    "value": "Open Doug Wallet"
+    "value": "Open ContoBot Wallet"
   },
   "wallet.card.ownKey": {
     "value": "Use my own key"
   },
   "wallet.card.ownKeyUsed": {
-    "value": "Your own key is the one used. Nothing is charged to Doug Wallet."
+    "value": "Your own key is the one used. Nothing is charged to ContoBot Wallet."
   },
   "standing.updating": {
-    "value": "DougBot is updating. New requests start in a minute or two, and nothing is lost."
+    "value": "ContoBot is updating. New requests start in a minute or two, and nothing is lost."
   },
   "standing.paused": {
     "value": "Agents in this workspace are paused for review."
@@ -15527,10 +15527,10 @@
     "value": "A plan needs a computer that is on, with the program installed and signed in. Without a computer, use an API key."
   },
   "rightHand.connect.noComputerPhone": {
-    "value": "Open DougBot on the computer, connect it, then come back here. The plan needs that computer with the program and the sign-in."
+    "value": "Open ContoBot on the computer, connect it, then come back here. The plan needs that computer with the program and the sign-in."
   },
   "rightHand.connect.noComputerPhoneAdmin": {
-    "value": "Open DougBot on the computer, connect it, then come back here. Without a computer, an admin can add an API key."
+    "value": "Open ContoBot on the computer, connect it, then come back here. Without a computer, an admin can add an API key."
   },
   "rightHand.connect.locked": {
     "value": "Only {{name}} signs the plan in on {{computer}}. Ask {{name}}, or connect a computer of your own."
@@ -17107,87 +17107,6 @@
   "permissions.manage_billing.say": {
     "value": "looks after billing"
   },
-  "companies.page.title": {
-    "value": "Bring DougBot to your company"
-  },
-  "companies.page.lead": {
-    "value": "Tell us about your company and what you want to automate. The team reads every request and gets in touch on WhatsApp."
-  },
-  "companies.page.formTitle": {
-    "value": "Your company"
-  },
-  "companies.page.name": {
-    "value": "Your name"
-  },
-  "companies.page.nameExample": {
-    "value": "Ana Souza"
-  },
-  "companies.page.email": {
-    "value": "Email"
-  },
-  "companies.page.emailExample": {
-    "value": "ana@company.com"
-  },
-  "companies.page.whatsapp": {
-    "value": "WhatsApp"
-  },
-  "companies.page.whatsappExample": {
-    "value": "+55 11 91234-5678"
-  },
-  "companies.page.company": {
-    "value": "Company"
-  },
-  "companies.page.companyExample": {
-    "value": "Aurora Bakery"
-  },
-  "companies.page.teamSize": {
-    "value": "Team size"
-  },
-  "companies.page.interests": {
-    "value": "What you want to automate"
-  },
-  "companies.page.interestsHint": {
-    "value": "Pick everything that applies."
-  },
-  "companies.page.message": {
-    "value": "Anything else"
-  },
-  "companies.page.messageExample": {
-    "value": "We post two videos a week by hand."
-  },
-  "companies.page.messageOptional": {
-    "value": "Optional"
-  },
-  "companies.page.messageTooLong": {
-    "value": "This is longer than the form takes. Shorten it."
-  },
-  "companies.page.invalidField": {
-    "value": "Check this part of the form and try again."
-  },
-  "companies.page.invalidEmail": {
-    "value": "Type an email like ana@company.com."
-  },
-  "companies.page.consent": {
-    "value": "I agree that DougBot may keep these answers to get in touch, as described in the <link>Privacy Policy</link>."
-  },
-  "companies.page.consentRequired": {
-    "value": "Accept the Privacy Policy to continue."
-  },
-  "companies.page.submit": {
-    "value": "Send request"
-  },
-  "companies.page.sending": {
-    "value": "Sending…"
-  },
-  "companies.page.doneTitle": {
-    "value": "Your request is with us"
-  },
-  "companies.page.doneLead": {
-    "value": "The team reads every request and talks to each company on WhatsApp. You'll get an email too."
-  },
-  "companies.page.again": {
-    "value": "Send another request"
-  },
   "companies.page.confirmTitle": {
     "value": "Confirming your email…"
   },
@@ -17197,17 +17116,11 @@
   "companies.page.confirmFailedTitle": {
     "value": "This link is unknown or expired"
   },
-  "companies.page.confirmFailedLead": {
-    "value": "Send the form again to get a new link."
-  },
-  "companies.page.confirmAgain": {
-    "value": "Send the form again"
-  },
   "companies.page.deleteTitle": {
     "value": "Delete your request?"
   },
   "companies.page.deleteLead": {
-    "value": "This erases the request and everything it holds, the consent included, and it does not come back. If you only wanted changes, send the form again from your email instead."
+    "value": "This erases the request and everything it holds, the consent included, and it does not come back."
   },
   "companies.page.deleteConfirm": {
     "value": "Delete my request"
@@ -17224,68 +17137,26 @@
   "companies.page.deleteFailedLead": {
     "value": "There's nothing left to delete with it, or it has expired."
   },
-  "companies.page.failed": {
-    "value": "Couldn't send the request. Try again."
-  },
   "companies.page.privacy": {
     "value": "Privacy Policy"
   },
   "companies.page.terms": {
     "value": "Terms of Use"
   },
-  "companies.landing.docTitle": {
-    "value": "DougBot · Your right hand, with an AI team"
-  },
   "companies.landing.home": {
-    "value": "DougBot home"
-  },
-  "companies.landing.navLabel": {
-    "value": "Page sections"
-  },
-  "companies.landing.nav.difference": {
-    "value": "The difference"
-  },
-  "companies.landing.nav.team": {
-    "value": "The team"
-  },
-  "companies.landing.nav.how": {
-    "value": "How it works"
-  },
-  "companies.landing.nav.join": {
-    "value": "Implementation"
+    "value": "ContoBot home"
   },
   "companies.landing.nav.signIn": {
     "value": "Sign in"
   },
-  "companies.landing.nav.screens": {
-    "value": "Screens"
-  },
-  "companies.landing.nav.connections": {
-    "value": "Connections"
-  },
-  "companies.landing.nav.install": {
-    "value": "Install"
-  },
   "companies.landing.github": {
-    "value": "DougBot on GitHub (opens in a new tab)"
+    "value": "ContoBot on GitHub (opens in a new tab)"
   },
   "companies.landing.appStore.small": {
     "value": "Download on the"
   },
   "companies.landing.appStore.label": {
-    "value": "Download DougBot for iPhone on the App Store (opens in a new tab)"
-  },
-  "companies.landing.self.title": {
-    "value": "Prefer your own server?"
-  },
-  "companies.landing.self.lead": {
-    "value": "It's free. On a Linux server, paste this in the terminal:"
-  },
-  "companies.landing.self.guide": {
-    "value": "Installation guide"
-  },
-  "companies.landing.self.apps": {
-    "value": "Download the apps"
+    "value": "Download ContoBot for iPhone on the App Store (opens in a new tab)"
   },
   "companies.landing.self.jump": {
     "value": "Run it on your own server"
@@ -17297,7 +17168,7 @@
     "value": "Your right hand, with a whole AI team."
   },
   "companies.landing.hero.lead": {
-    "value": "Doug is your CEO. He runs the operation and leads a team of specialists, from management to the agency. Install it free on your own server, or have our team implement it in your company."
+    "value": "ContoBot is your CEO. He runs the operation and leads a team of specialists, from management to the agency. Install it free on your own server, or have our team implement it in your company."
   },
   "companies.landing.hero.join": {
     "value": "Implement it in my company"
@@ -17312,13 +17183,13 @@
     "value": "Implemented by our team, on a server that is yours alone."
   },
   "companies.landing.chat.label": {
-    "value": "Example conversation: Ana asks for the campaign, Doug splits the work, Rosa delivers the artwork and Mark asks for approval to publish."
+    "value": "Example conversation: Ana asks for the campaign, ContoBot splits the work, Rosa delivers the artwork and Mark asks for approval to publish."
   },
   "companies.landing.chat.channel": {
     "value": "launch"
   },
   "companies.landing.chat.ask": {
-    "value": "@Doug I need Friday's campaign ready by tomorrow."
+    "value": "@ContoBot I need Friday's campaign ready by tomorrow."
   },
   "companies.landing.chat.plan": {
     "value": "Done. Rosa does the artwork, Sony cuts the video and Mark sets up the ads."
@@ -17339,7 +17210,7 @@
     "value": "Not now"
   },
   "companies.landing.screens.eyebrow": {
-    "value": "Inside DougBot"
+    "value": "Inside ContoBot"
   },
   "companies.landing.screens.title": {
     "value": "The real app, not a mockup."
@@ -17357,10 +17228,10 @@
     "value": "A group: you split the work, the agents report back and ask before publishing."
   },
   "companies.landing.screens.items.doug.tab": {
-    "value": "Doug"
+    "value": "ContoBot"
   },
   "companies.landing.screens.items.doug.caption": {
-    "value": "Doug, your right hand: the day's summary and what needs you."
+    "value": "ContoBot, your right hand: the day's summary and what needs you."
   },
   "companies.landing.screens.items.team.tab": {
     "value": "Your team"
@@ -17396,7 +17267,7 @@
     "value": "The workspace connects each app once, and each agent gets only what it needs. Any MCP server works too."
   },
   "companies.landing.connections.label": {
-    "value": "Apps DougBot connects to"
+    "value": "Apps ContoBot connects to"
   },
   "companies.landing.connections.more": {
     "value": "Any MCP server"
@@ -17411,7 +17282,7 @@
     "value": "Install it yourself, free."
   },
   "companies.landing.start.lead": {
-    "value": "DougBot is open source (AGPL-3.0). Run it on your own server, with your data, and put the app on every computer."
+    "value": "ContoBot is open source (AGPL-3.0). Run it on your own server, with your data, and put the app on every computer."
   },
   "companies.landing.start.label": {
     "value": "Where to install"
@@ -17431,9 +17302,6 @@
   "companies.landing.start.docs": {
     "value": "Documentation"
   },
-  "companies.landing.manifesto": {
-    "value": "You talk to Doug. He splits the work, keeps the team on track and only calls you for what matters."
-  },
   "companies.landing.compare.eyebrow": {
     "value": "The difference"
   },
@@ -17441,7 +17309,7 @@
     "value": "A rented bot, or a team of your own?"
   },
   "companies.landing.compare.lead": {
-    "value": "Grok Bot and others rent catalog bots in their cloud. DougBot is set up for your business."
+    "value": "Grok Bot and others rent catalog bots in their cloud. ContoBot is set up for your business."
   },
   "companies.landing.compare.them": {
     "value": "Grok Bot"
@@ -17486,7 +17354,7 @@
     "value": "A setup with support"
   },
   "companies.landing.pillars.ops.title": {
-    "value": "Doug runs the operation"
+    "value": "ContoBot runs the operation"
   },
   "companies.landing.pillars.ops.text": {
     "value": "Splits the tasks, chases deadlines and looks after several companies at once."
@@ -17510,7 +17378,7 @@
     "value": "No account needed. They only see what your team approved."
   },
   "companies.landing.why.eyebrow": {
-    "value": "Why DougBot"
+    "value": "Why ContoBot"
   },
   "companies.landing.why.title": {
     "value": "Everything a business needs, in one team."
@@ -17654,16 +17522,16 @@
     "value": "Chess wrapped up the competitor analysis"
   },
   "companies.landing.activity.items.g": {
-    "value": "Doug split 12 tasks across 3 companies"
+    "value": "ContoBot split 12 tasks across 3 companies"
   },
   "companies.landing.team.eyebrow": {
-    "value": "Doug's team"
+    "value": "ContoBot's team"
   },
   "companies.landing.team.title": {
     "value": "A right hand and six specialists."
   },
   "companies.landing.team.lead": {
-    "value": "You talk to Doug. He leads the rest."
+    "value": "You talk to ContoBot. He leads the rest."
   },
   "companies.landing.team.chief": {
     "value": "Leads the team"
@@ -17794,15 +17662,6 @@
   "companies.landing.how.steps.install.text": {
     "value": "Installed by our team, on a server that is yours alone."
   },
-  "companies.landing.join.eyebrow": {
-    "value": "Implementation"
-  },
-  "companies.landing.join.title": {
-    "value": "Want our team to implement it in your company?"
-  },
-  "companies.landing.join.lead": {
-    "value": "DougBot isn't a SaaS. Our team installs it on a server that is your company's alone, sets up the agents for your business and stays with you. Leave your email and we'll get in touch."
-  },
   "companies.landing.join.points.one": {
     "value": "On a server that is your company's alone"
   },
@@ -17810,22 +17669,7 @@
     "value": "Agents set up for your business"
   },
   "companies.landing.join.points.three": {
-    "value": "Support from the DougBot team"
-  },
-  "companies.landing.join.emailLabel": {
-    "value": "Your email"
-  },
-  "companies.landing.join.submit": {
-    "value": "I want it implemented"
-  },
-  "companies.landing.join.privacy": {
-    "value": "We use your email only to talk about the implementation. <link>Privacy</link>"
-  },
-  "companies.landing.join.doneTitle": {
-    "value": "You're on the list."
-  },
-  "companies.landing.join.doneLead": {
-    "value": "Confirm with the link we just emailed you, and our team will get in touch."
+    "value": "Support from the ContoBot team"
   },
   "companies.landing.join.confirmedTitle": {
     "value": "Email confirmed."
@@ -17885,7 +17729,7 @@
     "value": "Company requests"
   },
   "companies.list.lead": {
-    "value": "Companies that asked for DougBot on the page."
+    "value": "Companies that asked for ContoBot on the page."
   },
   "companies.list.empty": {
     "value": "No request yet."
@@ -18017,7 +17861,7 @@
     "value": "The notes are longer than fit here. Shorten them."
   },
   "companies.notice.title": {
-    "value": "{{company}} asked for DougBot"
+    "value": "{{company}} asked for ContoBot"
   },
   "companies.notice.text": {
     "value": "{{name}} sent a request from the page."
@@ -18461,7 +18305,7 @@
     "value": "Personal"
   },
   "onboarding.first.personalText": {
-    "value": "Just you and Doug."
+    "value": "Just you and ContoBot."
   },
   "onboarding.first.pro": {
     "value": "Professional"
@@ -18473,7 +18317,7 @@
     "value": "Your company."
   },
   "onboarding.first.companyLead": {
-    "value": "Doug reads this before building the team."
+    "value": "ContoBot reads this before building the team."
   },
   "onboarding.first.name": {
     "value": "Company name"
@@ -18500,10 +18344,10 @@
     "value": "Build your team."
   },
   "onboarding.first.pickLead": {
-    "value": "The Doug team's agents. The ones for your business come checked."
+    "value": "The ContoBot team's agents. The ones for your business come checked."
   },
   "onboarding.first.pickGroup": {
-    "value": "Doug team agents"
+    "value": "ContoBot team agents"
   },
   "onboarding.first.pickCreate": {
     "value": {
@@ -18539,7 +18383,7 @@
     "value": "Next"
   },
   "onboarding.first.opening": {
-    "value": "Opening DougBot…"
+    "value": "Opening ContoBot…"
   },
   "onboarding.stepsLabel": {
     "value": "Steps to get started"
@@ -18701,7 +18545,7 @@
     "value": "Your agents are already here. We move on whenever you're ready."
   },
   "onboarding.flow.lodi.who": {
-    "value": "The Doug team already knows the craft. Pick who joins now, the rest can come later."
+    "value": "The ContoBot team already knows the craft. Pick who joins now, the rest can come later."
   },
   "onboarding.flow.lodi.brand": {
     "value": "Last thing before I put them to work: teach them your brand. ROSA and SONY read it before every piece."
@@ -18863,13 +18707,13 @@
     "value": "Go on with just {{name}}"
   },
   "onboarding.flow.team.start.doug": {
-    "value": "Start with the Doug team"
+    "value": "Start with the ContoBot team"
   },
   "onboarding.flow.team.start.dougBadge": {
     "value": "Recommended"
   },
   "onboarding.flow.team.start.dougText": {
-    "value": "The team that runs Doug's operation: design, video, ads, strategy, social media, code and finance. They arrive with no memory at all, ready to learn your company."
+    "value": "The team that runs ContoBot's operation: design, video, ads, strategy, social media, code and finance. They arrive with no memory at all, ready to learn your company."
   },
   "onboarding.flow.team.start.dougWho": {
     "value": {
@@ -20480,10 +20324,10 @@
     "value": "<b>Signed and checked by Apple.</b> The first time, your Mac asks the usual question about a download:"
   },
   "install.mac.open": {
-    "value": "Open DougBot and click Open."
+    "value": "Open ContoBot and click Open."
   },
   "install.mac.openLong": {
-    "value": "Open DougBot from Applications. When your Mac says it was downloaded from the internet, click Open."
+    "value": "Open ContoBot from Applications. When your Mac says it was downloaded from the internet, click Open."
   },
   "install.windows.why": {
     "value": "<b>The app is in beta.</b> So the first time, Windows asks you to confirm:"
@@ -20564,7 +20408,7 @@
     "value": "Install on {{system}}"
   },
   "install.page.phoneTitle": {
-    "value": "DougBot on your phone"
+    "value": "ContoBot on your phone"
   },
   "install.page.phoneText": {
     "value": "Your workspace in your pocket, with notifications."
@@ -20576,13 +20420,13 @@
     "value": "Install TestFlight, Apple's app for betas, from the App Store. Then open the invitation, or type the code {{code}} there."
   },
   "install.page.phoneNoAndroid": {
-    "value": "This server offers no Android app yet. Use DougBot here in your browser."
+    "value": "This server offers no Android app yet. Use ContoBot here in your browser."
   },
   "install.page.phoneNoIos": {
-    "value": "This server offers no iPhone app yet. Use DougBot here in your browser."
+    "value": "This server offers no iPhone app yet. Use ContoBot here in your browser."
   },
   "install.page.phoneServer": {
-    "value": "Then open DougBot, tap “I have my own server” and type <0>{{host}}</0>."
+    "value": "Then open ContoBot, tap “I have my own server” and type <0>{{host}}</0>."
   },
   "install.page.phoneNeedsHttps": {
     "value": "The phone app only connects over HTTPS, and this server has no HTTPS address yet. Ask whoever runs it to run the installer again and choose Tailscale or a domain."
@@ -20612,7 +20456,7 @@
     "value": "Signed updates"
   },
   "install.page.whyTextChecked": {
-    "value": "The Mac app is signed and notarized by Apple: your Mac only asks you to confirm that you want to open a download. DougBot is in beta, and the Windows installer doesn't carry a Microsoft certificate yet, so Windows asks you to confirm once. After that, it opens straight away and updates itself."
+    "value": "The Mac app is signed and notarized by Apple: your Mac only asks you to confirm that you want to open a download. ContoBot is in beta, and the Windows installer doesn't carry a Microsoft certificate yet, so Windows asks you to confirm once. After that, it opens straight away and updates itself."
   },
   "install.scene.finder": {
     "value": "Finder"
@@ -20873,7 +20717,7 @@
     "value": "Ready-made"
   },
   "appIcon.names.night": {
-    "value": "Doug"
+    "value": "ContoBot"
   },
   "appIcon.names.moon": {
     "value": "Good night"
@@ -21044,13 +20888,13 @@
     "value": "Updating… {{percent}}%"
   },
   "contobotUpdate.title": {
-    "value": "New DougBot version: {{version}}"
+    "value": "New ContoBot version: {{version}}"
   },
   "autoUpdate.title": {
     "value": "Automatic update"
   },
   "autoUpdate.help": {
-    "value": "Every day at the chosen time, DougBot checks for a new version. If there is one, it waits for the agents to finish the step they are on and updates itself. It applies to the server and to the desktop apps connected to it."
+    "value": "Every day at the chosen time, ContoBot checks for a new version. If there is one, it waits for the agents to finish the step they are on and updates itself. It applies to the server and to the desktop apps connected to it."
   },
   "autoUpdate.switch": {
     "value": "Update every day"
@@ -21068,7 +20912,7 @@
     "value": "Update"
   },
   "serverUpdate.title": {
-    "value": "Update DougBot"
+    "value": "Update ContoBot"
   },
   "serverUpdate.from": {
     "value": "From version {{from}} to {{to}}"
@@ -21089,16 +20933,16 @@
     "value": "Asked. The server starts within a minute."
   },
   "serverUpdate.updating": {
-    "value": "Updating. DougBot is back in a few minutes."
+    "value": "Updating. ContoBot is back in a few minutes."
   },
   "serverUpdate.done": {
-    "value": "DougBot is up to date."
+    "value": "ContoBot is up to date."
   },
   "serverUpdate.failed": {
     "value": "The update didn't come up, and the server went back to the previous version."
   },
   "serverUpdate.setup": {
-    "value": "To update from here, run this once in DougBot's folder on the server:"
+    "value": "To update from here, run this once in ContoBot's folder on the server:"
   },
   "serverUpdate.held": {
     "value": "The update is on hold: the database didn't pass the integrity check. Nothing was changed."
@@ -21110,10 +20954,10 @@
     "value": "It saves a backup to a file, rebuilds the database from that backup and restarts. The current database stays beside it, renamed, and nothing is deleted."
   },
   "serverUpdate.repairing": {
-    "value": "Repairing the database. DougBot is back in a few minutes."
+    "value": "Repairing the database. ContoBot is back in a few minutes."
   },
   "serverUpdate.repairFailed": {
-    "value": "The repair didn't finish and the database is as it was. The backup and the log (update.log) stay in DougBot's folder on the server."
+    "value": "The repair didn't finish and the database is as it was. The backup and the log (update.log) stay in ContoBot's folder on the server."
   },
   "agentGroups.group": {
     "value": "Department"
@@ -21215,10 +21059,10 @@
     "value": "Install <0>TestFlight</0> from the App Store."
   },
   "appsDownload.stepInvite": {
-    "value": "Open the invitation on the iPhone, or type the code <0>{{code}}</0> in TestFlight, and install DougBot."
+    "value": "Open the invitation on the iPhone, or type the code <0>{{code}}</0> in TestFlight, and install ContoBot."
   },
   "appsDownload.stepServer": {
-    "value": "In DougBot, tap Change, choose On your own server and type <0>{{host}}</0>."
+    "value": "In ContoBot, tap Change, choose On your own server and type <0>{{host}}</0>."
   },
   "appsDownload.openInvite": {
     "value": "Open the invitation"
@@ -21236,16 +21080,16 @@
     "value": "Download for Android (APK)"
   },
   "openOnPhone.qr": {
-    "value": "QR code to sign in to the DougBot app"
+    "value": "QR code to sign in to the ContoBot app"
   },
   "openOnPhone.making": {
     "value": "Making the code…"
   },
   "openOnPhone.stepApp": {
-    "value": "Install the DougBot app on your phone."
+    "value": "Install the ContoBot app on your phone."
   },
   "openOnPhone.stepAppTestflight": {
-    "value": "On an iPhone, install DougBot through TestFlight (code {{code}})."
+    "value": "On an iPhone, install ContoBot through TestFlight (code {{code}})."
   },
   "openOnPhone.stepAndroidApk": {
     "value": "On Android, open <0>{{page}}</0> in the phone's browser and install the APK file."
@@ -21281,7 +21125,7 @@
     "value": "This server only opens on the computer it runs on, so your phone can't reach it."
   },
   "openOnPhone.localOnlyHow": {
-    "value": "Installed on a server? Run the installer again and choose Tailscale or a domain. Running inside the DougBot app? Turn on access from the phone and the team in Preferences › Servers. Then come back here."
+    "value": "Installed on a server? Run the installer again and choose Tailscale or a domain. Running inside the ContoBot app? Turn on access from the phone and the team in Preferences › Servers. Then come back here."
   },
   "openOnPhone.localOnlyHere": {
     "value": "Turn on Reach it from your phone and teammates. Then come back here."
@@ -21290,7 +21134,7 @@
     "value": "Your phone needs an HTTPS address, and this server is at {{host}} without one."
   },
   "openOnPhone.needsHttpsHow": {
-    "value": "On the server, run the installer again and choose Tailscale (private, no domain needed) or your own domain. Then open DougBot at the new address and come back here."
+    "value": "On the server, run the installer again and choose Tailscale (private, no domain needed) or your own domain. Then open ContoBot at the new address and come back here."
   },
   "team.title": {
     "value": "Team"
@@ -22925,7 +22769,7 @@
     "value": "Only chosen channels"
   },
   "channelLead.modeDougDefault": {
-    "value": "Doug by default in shared channels"
+    "value": "ContoBot by default in shared channels"
   },
   "channelLead.adminsOnly": {
     "value": "Only people who configure the workspace can change this."
@@ -28103,7 +27947,7 @@
     "value": "That's it. This page notices on its own, no reload needed."
   },
   "agentPage.work.steps.menuOpen": {
-    "value": "Open DougBot"
+    "value": "Open ContoBot"
   },
   "agentPage.work.steps.menuPrefs": {
     "value": "Preferences…"
@@ -28561,7 +28405,7 @@
     "value": "Your connectors"
   },
   "agentPage.access.builtin": {
-    "value": "Built into DougBot"
+    "value": "Built into ContoBot"
   },
   "agentPage.access.noMatch": {
     "value": "Nothing matching “{{q}}”"
@@ -28982,7 +28826,7 @@
     "value": "The computer took too long to answer."
   },
   "agentPage.activity.errors.computer_tools": {
-    "value": "The AI program on the computer started without DougBot's tools, twice. Restart the DougBot program on that computer (or update it), then send the message again."
+    "value": "The AI program on the computer started without ContoBot's tools, twice. Restart the ContoBot program on that computer (or update it), then send the message again."
   },
   "agentPage.activity.errors.disk_full": {
     "value": "This computer's disk is full. Delete files you no longer need on it (an agent can do it once there's a little room), or ask an admin to free space."
@@ -35425,7 +35269,7 @@
     "value": "Webhook URL"
   },
   "routines.setup.frameio.events": {
-    "value": "Name it DougBot, pick the workspace your clients upload to, tick comment.created and file.upload.completed, then Save."
+    "value": "Name it ContoBot, pick the workspace your clients upload to, tick comment.created and file.upload.completed, then Save."
   },
   "routines.setup.frameio.secret": {
     "value": "The webhook's signing secret (if Frame.io shows one)"
@@ -36355,7 +36199,7 @@
     "value": "Task created in agentes"
   },
   "routines.event.issue.updated": {
-    "value": "Task changed in DougBot"
+    "value": "Task changed in ContoBot"
   },
   "routines.event.issue.status_changed": {
     "value": "Task status changed"
@@ -37977,7 +37821,7 @@
     "value": "Made here"
   },
   "skills.source.house": {
-    "value": "From the Doug team"
+    "value": "From the ContoBot team"
   },
   "skills.defaultChip": {
     "value": "On for new agents"
@@ -38160,7 +38004,7 @@
     "value": "The body of SKILL.md."
   },
   "skills.house": {
-    "value": "A Doug team skill: its text stays protected and only the agents use it. What you write here is added to it."
+    "value": "A ContoBot team skill: its text stays protected and only the agents use it. What you write here is added to it."
   },
   "skills.writeMissing": {
     "value": "Fill in the name, when to use and the instructions."
@@ -38460,7 +38304,7 @@
     "value": "Jev"
   },
   "jev.about": {
-    "value": "A fast model by TypeSafe, made for quick decisions. DougBot asks it small questions, like who should answer. You pay TypeSafe directly, or through OpenRouter at the same price."
+    "value": "A fast model by TypeSafe, made for quick decisions. ContoBot asks it small questions, like who should answer. You pay TypeSafe directly, or through OpenRouter at the same price."
   },
   "jev.lead": {
     "value": "Helps your agents work as a team."
@@ -38625,16 +38469,16 @@
     "value": "Agents keep working without it."
   },
   "jev.courtesy.offer": {
-    "value": "Try DougBot's Jev free for 7 days"
+    "value": "Try ContoBot's Jev free for 7 days"
   },
   "jev.courtesy.offerText": {
-    "value": "Sign in with your DougBot account. Connect your own key before the week ends."
+    "value": "Sign in with your ContoBot account. Connect your own key before the week ends."
   },
   "jev.courtesy.start": {
     "value": "Use 7 days free"
   },
   "jev.courtesy.keyName": {
-    "value": "DougBot's Jev, courtesy week"
+    "value": "ContoBot's Jev, courtesy week"
   },
   "jev.courtesy.account": {
     "value": "Account {{email}}"
@@ -38671,18 +38515,18 @@
   },
   "jev.courtesy.banner.title": {
     "value": {
-      "one": "{{count}} day left of DougBot's Jev",
-      "other": "{{count}} days left of DougBot's Jev"
+      "one": "{{count}} day left of ContoBot's Jev",
+      "other": "{{count}} days left of ContoBot's Jev"
     }
   },
   "jev.courtesy.banner.today": {
-    "value": "DougBot's Jev ends today"
+    "value": "ContoBot's Jev ends today"
   },
   "jev.courtesy.banner.sub": {
     "value": "Connect your own Jev key so your agents keep working as a team."
   },
   "jev.courtesy.banner.endedTitle": {
-    "value": "DougBot's Jev ended"
+    "value": "ContoBot's Jev ended"
   },
   "jev.courtesy.banner.endedSub": {
     "value": "Jev is off here. Connect your key to turn it back on."
@@ -38694,7 +38538,7 @@
     "value": "Hide until tomorrow"
   },
   "jev.consent.title": {
-    "value": "Use DougBot's Jev for 7 days"
+    "value": "Use ContoBot's Jev for 7 days"
   },
   "jev.consent.for": {
     "value": "For the server at {{origin}}"
@@ -38703,7 +38547,7 @@
     "value": "Jev picks which agent answers each message. It's free for 7 days, once per account. After that, connect your own key on that server."
   },
   "jev.consent.privacy": {
-    "value": "During the week, the messages Jev reads pass through DougBot. Nothing is stored."
+    "value": "During the week, the messages Jev reads pass through ContoBot. Nothing is stored."
   },
   "jev.consent.confirm": {
     "value": "Start the 7 days"
@@ -39796,10 +39640,10 @@
     "value": "Update the agentes.chat program on the computer to use it."
   },
   "brain.reasons.tool_off": {
-    "value": "{{program}} is turned off on {{computer}}. Turn it on there, in the DougBot app: Preferences → Tools."
+    "value": "{{program}} is turned off on {{computer}}. Turn it on there, in the ContoBot app: Preferences → Tools."
   },
   "brain.reasons.tool_offLinux": {
-    "value": "{{program}} is turned off on {{computer}}. Turn it on there, in the DougBot app or with {{command}}."
+    "value": "{{program}} is turned off on {{computer}}. Turn it on there, in the ContoBot app or with {{command}}."
   },
   "brain.reasons.tool_offOne": {
     "value": "{{program}} is turned off on {{computer}}."
@@ -42135,18 +41979,18 @@
   "connectors.xReplies.description": "Reply to a post on X with @{{handle}} and an agent does the work.",
   "connectors.xReplies.howTitle": "How it works",
   "connectors.xReplies.how.1": "Reply on X. Reply to any post mentioning @{{handle}} with what you want, like “@{{handle}} summarize this”.",
-  "connectors.xReplies.how.2": "The extension sends it. DougBot for Chrome reads the post and the posts above it and sends them to the X agent. X posts your reply as usual.",
-  "connectors.xReplies.how.3": "The agent does the work. The answer waits in the X agent's chat, in DougBot's side panel. Nothing from DougBot shows on X.",
-  "connectors.xReplies.after": "Works for whoever has DougBot's Chrome extension, signed in to DougBot. No X account is connected.",
-  "connectors.xReplies.step1Title": "Add DougBot to Chrome",
+  "connectors.xReplies.how.2": "The extension sends it. ContoBot for Chrome reads the post and the posts above it and sends them to the X agent. X posts your reply as usual.",
+  "connectors.xReplies.how.3": "The agent does the work. The answer waits in the X agent's chat, in ContoBot's side panel. Nothing from ContoBot shows on X.",
+  "connectors.xReplies.after": "Works for whoever has ContoBot's Chrome extension, signed in to ContoBot. No X account is connected.",
+  "connectors.xReplies.step1Title": "Add ContoBot to Chrome",
   "connectors.xReplies.step1Lead": "The extension reads a post on X when you reply with @{{handle}} and sends it to your X agent.",
-  "connectors.xReplies.step1.1": "Open DougBot's page on the Chrome Web Store",
+  "connectors.xReplies.step1.1": "Open ContoBot's page on the Chrome Web Store",
   "connectors.xReplies.step1.2": "Click Add to Chrome",
-  "connectors.xReplies.step1.3": "Open DougBot's side panel, sign in and allow X when it asks",
+  "connectors.xReplies.step1.3": "Open ContoBot's side panel, sign in and allow X when it asks",
   "connectors.xReplies.getExtension": "Get the extension",
   "connectors.xReplies.next": "Next",
   "connectors.xReplies.step2Title": "Add the X agent",
-  "connectors.xReplies.step2Lead": "X gets the posts you send it from X. DougBot adds it to this workspace.",
+  "connectors.xReplies.step2Lead": "X gets the posts you send it from X. ContoBot adds it to this workspace.",
   "connectors.xReplies.agentLine": "Does what you ask in a reply on X that mentions @{{handle}}",
   "connectors.xReplies.check.1": "Gets each post you answer on X with @{{handle}}",
   "connectors.xReplies.check.2": "Summarizes, translates, drafts replies, saves notes and sets reminders",
@@ -42222,7 +42066,7 @@
   "connectors.how.addressPassword": {
     "value": "Needs the database address and a password"
   },
-  "connectors.how.extension": "Through DougBot's Chrome extension",
+  "connectors.how.extension": "Through ContoBot's Chrome extension",
   "connectors.how.composio": {
     "value": "Through Composio: you sign in on its page"
   },
@@ -48171,13 +48015,13 @@
     "value": "The search took too long. Try more specific words."
   },
   "errors.wallet.off": {
-    "value": "Doug Wallet isn't available here. Keys of your own, where set, still work."
+    "value": "ContoBot Wallet isn't available here. Keys of your own, where set, still work."
   },
   "errors.wallet.unavailable": {
-    "value": "Doug Wallet didn't answer just now. Try again in a moment."
+    "value": "ContoBot Wallet didn't answer just now. Try again in a moment."
   },
   "errors.wallet.noCredits": {
-    "value": "There aren't enough credits for this. Add credits in Doug Wallet and try again."
+    "value": "There aren't enough credits for this. Add credits in ContoBot Wallet and try again."
   },
   "errors.wallet.refused": {
     "value": "The service refused this request. Check what was asked and try again."
@@ -48279,7 +48123,7 @@
     "value": "Say what the call is for."
   },
   "errors.phone.noDoug": {
-    "value": "This workspace has no Doug to make the call."
+    "value": "This workspace has no ContoBot to make the call."
   },
   "errors.phone.noLine": {
     "value": "This workspace has no phone line connected yet."
@@ -48384,7 +48228,7 @@
     "value": "That WhatsApp conversation isn't here anymore."
   },
   "errors.marketplace.protectedHouse": {
-    "value": "The Doug team's own agents and skills can't be published."
+    "value": "The ContoBot team's own agents and skills can't be published."
   },
   "errors.marketplace.personalSkill": {
     "value": "This is another person's personal skill. Only they can publish it."
@@ -48438,7 +48282,7 @@
     "value": "No more agent addresses can be made here for now."
   },
   "errors.agentMail.relayBlocked": {
-    "value": "DougBot's mail service isn't taking new addresses from here right now."
+    "value": "ContoBot's mail service isn't taking new addresses from here right now."
   },
   "errors.bugReport.inviteInvalid": {
     "value": "This invitation link doesn't work anymore. Ask for a new one."
@@ -48492,19 +48336,19 @@
     "value": "It is more than a day since this team was created, so it can't be undone here. Archive its agents on their pages."
   },
   "errors.dougTeam.made": {
-    "value": "This workspace already has the Doug team. Undo the one it made, or add the agents you want one by one."
+    "value": "This workspace already has the ContoBot team. Undo the one it made, or add the agents you want one by one."
   },
   "errors.dougTeam.none": {
-    "value": "Check at least one agent of the Doug team."
+    "value": "Check at least one agent of the ContoBot team."
   },
   "errors.dougTeam.unknown": {
-    "value": "The Doug team has no {{handles}}."
+    "value": "The ContoBot team has no {{handles}}."
   },
   "errors.dougTeam.unavailable": {
-    "value": "The Doug team isn't available here."
+    "value": "The ContoBot team isn't available here."
   },
   "errors.dougTeam.away": {
-    "value": "The Doug team hasn't arrived yet. Try again in a moment or choose a basic version."
+    "value": "The ContoBot team hasn't arrived yet. Try again in a moment or choose a basic version."
   },
   "errors.brand.pending": {
     "value": "Save the brand before finishing. It's the step right after the team."
@@ -48582,7 +48426,7 @@
     "value": "This agent can't send from that address."
   },
   "errors.mail.relayUnreachable": {
-    "value": "DougBot's connector service didn't answer, so this app can't be connected now. Try again in a few minutes."
+    "value": "ContoBot's connector service didn't answer, so this app can't be connected now. Try again in a few minutes."
   },
   "errors.mail.addressMismatch": {
     "value": "That Google account has a different address than this mailbox. Sign in with the right one."
@@ -49308,7 +49152,7 @@
     "value": "Only the channel's creator or an admin can add or remove people."
   },
   "errors.channel.invalidLeadMode": {
-    "value": "Choose off, only chosen channels, or Doug by default."
+    "value": "Choose off, only chosen channels, or ContoBot by default."
   },
   "errors.handle.invalid": {
     "value": "An @ has {{min}} to {{max}} lowercase letters, numbers, - or _."
@@ -49749,7 +49593,7 @@
     "value": "Update the app"
   },
   "machines.thisMac.outdated": {
-    "value": "Update the DougBot app on this {{device}} to open this from here."
+    "value": "Update the ContoBot app on this {{device}} to open this from here."
   },
   "machines.host.label": {
     "value": "This server's computer"
@@ -50060,7 +49904,7 @@
     "value": "Waiting for {{permission}} on {{computer}}"
   },
   "devices.permission.next": {
-    "value": "Allow it in the DougBot app there."
+    "value": "Allow it in the ContoBot app there."
   },
   "devices.permission.askedBy": {
     "value": "Asked by {{agent}} to run {{trigger}}"
@@ -51794,7 +51638,7 @@
     "value": "from {{sender}}"
   },
   "integrations.senderTip": {
-    "value": "Written by {{sender}} outside DougBot. {{name}} passed it on."
+    "value": "Written by {{sender}} outside ContoBot. {{name}} passed it on."
   },
   "integrations.connect": {
     "value": "Connect an app"
@@ -52046,7 +51890,7 @@
     "value": "Use {{name}} in Claude or Gemini"
   },
   "apps.useIn.text": {
-    "value": "Connect DougBot to your AI app once. Then ask @{{handle}} for tasks from there, and the reply comes back to you."
+    "value": "Connect ContoBot to your AI app once. Then ask @{{handle}} for tasks from there, and the reply comes back to you."
   },
   "apps.useIn.all": {
     "value": "All AI apps"
@@ -52214,10 +52058,10 @@
     "value": "Once connected, try asking:"
   },
   "apps.dialog.starter.prompt": {
-    "value": "Use DougBot to ask @{{handle}} for a summary of what's in progress, and wait for the reply."
+    "value": "Use ContoBot to ask @{{handle}} for a summary of what's in progress, and wait for the reply."
   },
   "apps.dialog.starter.anyAgent": {
-    "value": "Use DougBot to list my agents and ask the right one for a summary of what's in progress."
+    "value": "Use ContoBot to list my agents and ask the right one for a summary of what's in progress."
   },
   "apps.dialog.claude.lead": {
     "value": "claude.ai, Claude Desktop and phone: one connector works everywhere."
@@ -52271,7 +52115,7 @@
     "value": "Run in the terminal. Codex opens the page for you to sign in:"
   },
   "apps.dialog.t3code.lead": {
-    "value": "T3 Code uses the MCP servers of Claude Code and Codex on the computer it runs on. Add DougBot to them in that computer's terminal."
+    "value": "T3 Code uses the MCP servers of Claude Code and Codex on the computer it runs on. Add ContoBot to them in that computer's terminal."
   },
   "apps.dialog.t3code.claude": {
     "value": "For threads with Claude, run:"
@@ -52283,7 +52127,7 @@
     "value": "For threads with Codex, run this. Codex opens the page for you to sign in:"
   },
   "apps.dialog.t3code.thread": {
-    "value": "Start a new thread in T3 Code. DougBot's tools are already in it."
+    "value": "Start a new thread in T3 Code. ContoBot's tools are already in it."
   },
   "apps.dialog.copilotIdes.config": {
     "value": "In the IDE's GitHub Copilot settings, open <code>mcp.json</code> and paste:"
@@ -53030,7 +52874,7 @@
     "value": "the Vault"
   },
   "audit.change.area.wallet": {
-    "value": "a Doug Wallet service"
+    "value": "a ContoBot Wallet service"
   },
   "audit.change.area.other": {
     "value": "the workspace"
@@ -53531,7 +53375,7 @@
     "value": "Switched at the plan limit"
   },
   "runUsage.steps.route.ceiling": {
-    "value": "Switched at the DougBot cap"
+    "value": "Switched at the ContoBot cap"
   },
   "runUsage.steps.route.near": {
     "value": "Switched near the limit"
@@ -54287,7 +54131,7 @@
     "value": "Read the help pages"
   },
   "builtinTools.product_help.description": {
-    "value": "Looks up how DougBot works in its help pages, to answer questions about the app."
+    "value": "Looks up how ContoBot works in its help pages, to answer questions about the app."
   },
   "builtinTools.remember.label": {
     "value": "Remember"
@@ -56673,7 +56517,7 @@
     "value": "Terminal"
   },
   "taskManager.program.agentes": {
-    "value": "DougBot"
+    "value": "ContoBot"
   },
   "taskManager.program.thinking": {
     "value": "Thinking"
@@ -57729,7 +57573,7 @@
     "value": "By invitation only"
   },
   "bugReport.inviteOnlyText": {
-    "value": "This page is for invited partner developers. Ask whoever runs DougBot for an invitation link."
+    "value": "This page is for invited partner developers. Ask whoever runs ContoBot for an invitation link."
   },
   "bugReport.inviteUsed": {
     "value": "This invitation was already used"
@@ -57786,7 +57630,7 @@
     "value": "Welcome to the team, partner developer"
   },
   "bugReport.tour.welcome.text": {
-    "value": "Here you tell a DougBot problem and {{name}}, a coding agent, fixes it in the official repository while you watch."
+    "value": "Here you tell a ContoBot problem and {{name}}, a coding agent, fixes it in the official repository while you watch."
   },
   "bugReport.tour.welcome.p1": {
     "value": "It makes a branch, fixes it, runs the tests and opens the pull request in your name."
@@ -57795,7 +57639,7 @@
     "value": "You don't need to clone anything or have access to the code."
   },
   "bugReport.tour.welcome.p3": {
-    "value": "Merging stays with DougBot's owner, after a review."
+    "value": "Merging stays with ContoBot's owner, after a review."
   },
   "bugReport.tour.tell.title": {
     "value": "Tell it the fastest way"
@@ -63756,7 +63600,7 @@
     "value": "Join an outside meeting"
   },
   "meetings.join.description": {
-    "value": "DougBot Notes joins in plain sight and only listens. It says so in the call's chat, with <code>notes stop</code>, before transcribing, and puts the minutes and the full transcript in the Drive at the end."
+    "value": "ContoBot Notes joins in plain sight and only listens. It says so in the call's chat, with <code>notes stop</code>, before transcribing, and puts the minutes and the full transcript in the Drive at the end."
   },
   "meetings.join.url": {
     "value": "Meeting link (Google Meet or Microsoft Teams)"
@@ -63921,10 +63765,10 @@
     "value": "No parentheses, so it works with Teams."
   },
   "meetings.settings.logo": {
-    "value": "DougBot's official logo on camera (1 FPS)"
+    "value": "ContoBot's official logo on camera (1 FPS)"
   },
   "meetings.settings.logoHint": {
-    "value": "Shows DougBot's official icon on the call's tile, even when it joins as a guest."
+    "value": "Shows ContoBot's official icon on the call's tile, even when it joins as a guest."
   },
   "meetings.settings.on": {
     "value": "On"
@@ -63987,7 +63831,7 @@
     "value": "Meetings"
   },
   "meetings.hub.meta": {
-    "value": "Schedule, transcripts and minutes of your calls with the Doug"
+    "value": "Schedule, transcripts and minutes of your calls with the ContoBot"
   },
   "meetings.hub.tabs.upcoming": {
     "value": "Upcoming"
@@ -64020,7 +63864,7 @@
     "value": "Tomorrow"
   },
   "meetings.hub.internalCalendar": {
-    "value": "DougBot Calendar"
+    "value": "ContoBot Calendar"
   },
   "meetings.hub.autoJoinMode.manual": {
     "value": "Only when I ask"
@@ -64128,10 +63972,10 @@
     "value": "New meeting"
   },
   "meetings.hub.upcoming.rules": {
-    "value": "When the Doug joins"
+    "value": "When the ContoBot joins"
   },
   "meetings.hub.upcoming.joinsIn": {
-    "value": "The Doug joins"
+    "value": "The ContoBot joins"
   },
   "meetings.hub.upcoming.skipPrivate": {
     "value": "Skip private ones"
@@ -64146,7 +63990,7 @@
     "value": "No meetings in the next 14 days"
   },
   "meetings.hub.upcoming.emptyBody": {
-    "value": "Schedule one here or connect your Google Calendar so the Doug follows your calls."
+    "value": "Schedule one here or connect your Google Calendar so the ContoBot follows your calls."
   },
   "meetings.hub.upcoming.private": {
     "value": "Private"
@@ -64158,7 +64002,7 @@
     }
   },
   "meetings.hub.upcoming.dougJoins": {
-    "value": "Doug joins"
+    "value": "ContoBot joins"
   },
   "meetings.hub.upcoming.joinNow": {
     "value": "Join now"
@@ -64212,7 +64056,7 @@
     "value": "No transcribed meetings yet"
   },
   "meetings.hub.library.emptyBody": {
-    "value": "When the Doug joins a meeting, its transcript and minutes stay here."
+    "value": "When the ContoBot joins a meeting, its transcript and minutes stay here."
   },
   "meetings.hub.library.lines": {
     "value": {
@@ -64422,7 +64266,7 @@
     "value": "No meetings in this period"
   },
   "meetings.hub.insights.emptyBody": {
-    "value": "When the Doug joins a meeting, its topics, decisions and agreements show here."
+    "value": "When the ContoBot joins a meeting, its topics, decisions and agreements show here."
   },
   "meetings.hub.insights.recorded": {
     "value": "Meetings recorded"
@@ -65553,10 +65397,10 @@
     "value": "Voice messages aren't available here yet."
   },
   "voice.settings.noCredits": {
-    "value": "Doug Wallet has no credits left to turn audio into text."
+    "value": "ContoBot Wallet has no credits left to turn audio into text."
   },
   "voice.settings.noCreditsTitle": {
-    "value": "No credits in Doug Wallet"
+    "value": "No credits in ContoBot Wallet"
   },
   "voice.settings.noCreditsBody": {
     "value": "Audio needs credits to become text."
@@ -67931,10 +67775,10 @@
     "value": "I stopped at the {{plan}} plan's limit. I'll pick up where I left off as soon as it resets."
   },
   "chat.body.plan_ceiling_wait": {
-    "value": "The {{plan}} account reached the {{percent}}% cap {{window}} set in DougBot. I'll try again {{when}}."
+    "value": "The {{plan}} account reached the {{percent}}% cap {{window}} set in ContoBot. I'll try again {{when}}."
   },
   "chat.body.plan_ceiling_wait_unknown": {
-    "value": "The {{plan}} account reached the {{percent}}% cap {{window}} set in DougBot. There's no confirmed reset time yet."
+    "value": "The {{plan}} account reached the {{percent}}% cap {{window}} set in ContoBot. There's no confirmed reset time yet."
   },
   "chat.body.plan_limit_wait": {
     "value": "The {{plan}} plan hit its limit. I'll try again {{when}} or sooner if usage becomes available."
@@ -67952,7 +67796,7 @@
     "value": "The {{from}} account hit its limit. I'm going on with the {{to}} account."
   },
   "chat.body.plan_account_moved_ceiling": {
-    "value": "The {{from}} account reached the cap set in DougBot. I'm continuing on {{to}}."
+    "value": "The {{from}} account reached the cap set in ContoBot. I'm continuing on {{to}}."
   },
   "chat.body.plan_account_moved_line": {
     "value": "The {{from}} account is near its limit. I'm going on with the {{to}} account."
@@ -69269,7 +69113,7 @@
     "value": "New server version"
   },
   "serverOutdated.title": {
-    "value": "There's a new version of DougBot for this server: {{version}}."
+    "value": "There's a new version of ContoBot for this server: {{version}}."
   },
   "serverOutdated.sub": {
     "value": "Update it to get what's new."
@@ -69287,10 +69131,10 @@
     "value": "From {{from}} to {{to}}"
   },
   "serverOutdated.run": {
-    "value": "On the server, in DougBot's folder (the one with docker-compose.yml and .env), run the command below. If it answers \"permission denied\", put `sudo` before each `docker compose`."
+    "value": "On the server, in ContoBot's folder (the one with docker-compose.yml and .env), run the command below. If it answers \"permission denied\", put `sudo` before each `docker compose`."
   },
   "serverOutdated.runPinned": {
-    "value": "This server is held on a version (`DOUGBOT_IMAGE` in .env). If it answers \"permission denied\", put `sudo` before the `sed` and before each `docker compose`. In DougBot's folder, this takes that line out and updates:"
+    "value": "This server is held on a version (`DOUGBOT_IMAGE` in .env). If it answers \"permission denied\", put `sudo` before the `sed` and before each `docker compose`. In ContoBot's folder, this takes that line out and updates:"
   },
   "serverOutdated.kept": {
     "value": "Your settings stay in .env, and nothing is lost."
@@ -69302,10 +69146,10 @@
     "value": "Full guide"
   },
   "macAppOutdated.label": {
-    "value": "New DougBot app"
+    "value": "New ContoBot app"
   },
   "macAppOutdated.title": {
-    "value": "There's a new DougBot app for your Mac: {{version}}."
+    "value": "There's a new ContoBot app for your Mac: {{version}}."
   },
   "macAppOutdated.sub": {
     "value": "It needs macOS 13 or later. This one keeps working on your Mac as it is."
@@ -69580,13 +69424,13 @@
     "female": "{{name}} has no instructions yet. Say how she should work."
   },
   "agent.houseInstructions": {
-    "value": "Runs with the Doug team's instructions, which stay protected. What you write here is added to them."
+    "value": "Runs with the ContoBot team's instructions, which stay protected. What you write here is added to them."
   },
   "agent.savedToast": {
     "value": "{{name}}'s changes saved."
   },
   "agent.builtinName": {
-    "value": "DougBot"
+    "value": "ContoBot"
   },
   "agent.builtinNote": {
     "value": "built-in permissions"
@@ -69829,13 +69673,13 @@
     "value": "Reserve AI"
   },
   "houseAi.lead": {
-    "value": "When every AI here fails, the Doug and WhatsApp keep answering with DeepSeek, paid in credits."
+    "value": "When every AI here fails, the ContoBot and WhatsApp keep answering with DeepSeek, paid in credits."
   },
   "houseAi.on": {
     "value": "Use the reserve AI"
   },
   "houseAi.price": {
-    "value": "Paid per use from Doug Wallet credits."
+    "value": "Paid per use from ContoBot Wallet credits."
   },
   "houseAi.buy": {
     "value": "Buy credits"
@@ -69868,7 +69712,7 @@
     "value": "The reserve AI isn't available here."
   },
   "houseAi.via": {
-    "value": "DougBot's reserve AI"
+    "value": "ContoBot's reserve AI"
   },
   "reactions.react": {
     "value": "React"
@@ -69892,7 +69736,7 @@
     "value": "Photo"
   },
   "photo.agent.help": {
-    "value": "A real photo in place of the drawn bot. With no photo, the DougBot avatar stays."
+    "value": "A real photo in place of the drawn bot. With no photo, the ContoBot avatar stays."
   },
   "photo.agent.dialogTitle": {
     "value": "Agent's photo"
@@ -69901,13 +69745,13 @@
     "value": "Upload photo"
   },
   "photo.agent.useBot": {
-    "value": "Use the DougBot avatar"
+    "value": "Use the ContoBot avatar"
   },
   "photo.agent.saved": {
     "value": "Agent's photo updated."
   },
   "photo.agent.removed": {
-    "value": "The agent is back to the DougBot avatar."
+    "value": "The agent is back to the ContoBot avatar."
   },
   "photo.studio.open": {
     "value": "Create with AI"
@@ -69916,7 +69760,7 @@
     "value": "AI-made photo"
   },
   "photo.studio.description": {
-    "value": "Pick a style and the portrait comes from the agent's name and job. Then bring it to life. Paid with Doug Wallet credits."
+    "value": "Pick a style and the portrait comes from the agent's name and job. Then bring it to life. Paid with ContoBot Wallet credits."
   },
   "photo.studio.off": {
     "value": "Credit-paid generation isn't available."
@@ -70372,10 +70216,10 @@
     "value": "No server in {{file}}."
   },
   "cliMcps.group.builtIn": {
-    "value": "From DougBot"
+    "value": "From ContoBot"
   },
   "cliMcps.group.builtInNote": {
-    "value": "Its own tools, the browser and the computer join every DougBot turn, with no file."
+    "value": "Its own tools, the browser and the computer join every ContoBot turn, with no file."
   },
   "cliMcps.status.connected": {
     "value": "Connected"
@@ -70402,7 +70246,7 @@
     "value": "See the error"
   },
   "cliMcps.toggle": {
-    "value": "Use {{name}} in DougBot's turns"
+    "value": "Use {{name}} in ContoBot's turns"
   },
   "cliMcps.onOwnerOnly": {
     "value": "Only whoever connected this computer turns it back on."
@@ -70420,7 +70264,7 @@
     "value": "{{name}} is offline. Its list shows here once it's back."
   },
   "cliMcps.state.outdated": {
-    "value": "Update the DougBot app on {{name}} to see its CLIs' servers."
+    "value": "Update the ContoBot app on {{name}} to see its CLIs' servers."
   },
   "cliMcps.state.systemMode": {
     "value": "{{name}} runs each agent as a user of its own, so each agent's CLI servers stay on the computer."
@@ -70549,7 +70393,7 @@
     "value": "Remove {{name}}?"
   },
   "cliMcps.removeDialog.description": {
-    "value": "It leaves the file of each chosen CLI on {{computer}}. The CLI stops loading it everywhere, not only in DougBot."
+    "value": "It leaves the file of each chosen CLI on {{computer}}. The CLI stops loading it everywhere, not only in ContoBot."
   },
   "cliMcps.removeDialog.engines": {
     "value": "Remove from"
@@ -70633,7 +70477,7 @@
     "value": "Address parameters: version {{group}}"
   },
   "cliMcps.diff.turnMixed": {
-    "value": "In DougBot turns: on in {{on}}, off in {{off}}."
+    "value": "In ContoBot turns: on in {{on}}, off in {{off}}."
   },
   "cliMcps.diff.copyFrom": {
     "value": "Use config from"
@@ -70663,7 +70507,7 @@
     "value": "CLI MCP servers"
   },
   "cliMcps.fromComputerSub": {
-    "value": "What its coding CLIs load, and which DougBot uses"
+    "value": "What its coding CLIs load, and which ContoBot uses"
   },
   "aiGov.errors.forbidden": {
     "value": "Only owners and administrators can do this."

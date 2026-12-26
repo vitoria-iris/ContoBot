@@ -814,11 +814,6 @@ export function inventory(files: SourceFile[], css: Report["css"], exportOnly: E
       "The /dev gallery route and the scenes only it shows.",
       matching((f) => /(dev\.gallery|\/gallery\/|DevGallery)/.test(f.path)),
     ),
-    item(
-      "companies landing",
-      "The marketing landing inside the app bundle.",
-      matching((f) => /companies-landing|CompaniesLanding/.test(f.path)),
-    ),
   ].filter((i) => i.files.length);
 }
 

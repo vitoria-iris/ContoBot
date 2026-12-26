@@ -450,7 +450,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
             ],
           },
           "An action in someone's own mailbox waits for that person alone. New access for an agent waits for those who manage agents.",
-          "Doug, your right hand, can also approve for you the new agents other agents propose and changes to an agent's model, budget and channels, only when you asked for them. Who covers you and what Doug approves are chosen in **Settings\u00a0›\u00a0Your account\u00a0›\u00a0Approvals**.",
+          "ContoBot, your right hand, can also approve for you the new agents other agents propose and changes to an agent's model, budget and channels, only when you asked for them. Who covers you and what ContoBot approves are chosen in **Settings\u00a0›\u00a0Your account\u00a0›\u00a0Approvals**.",
         ],
       },
       {
@@ -734,7 +734,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         id: "team",
         heading: "Implementation by the team",
         blocks: [
-          "Want it done for you? The DougBot team implements it at your company. Write to [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Want it done for you? The ContoBot team implements it at your company. Write to [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

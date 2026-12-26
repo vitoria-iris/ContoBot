@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "DougBot",
-    "tabTitle": "DougBot · Timmu dan agenmu, dalam percakapan yang sama"
+    "name": "ContoBot",
+    "tabTitle": "ContoBot · Timmu dan agenmu, dalam percakapan yang sama"
   },
   "common": {
     "close": "Tutup",
@@ -29,7 +29,7 @@
     "overLimit": "Teks ini {{length}} karakter dan batasnya {{max}}. Persingkat teksnya.",
     "ourSide": "Ada yang salah di pihak kami. Coba lagi sebentar lagi.",
     "signedOut": "Sesimu berakhir. Masuk lagi untuk melanjutkan.",
-    "newVersion": "Versi baru DougBot sudah tersedia.",
+    "newVersion": "Versi baru ContoBot sudah tersedia.",
     "reload": "Muat ulang",
     "downloadedIn": "Disimpan di {{folder}}",
     "showInFolder": "Tampilkan di folder",
@@ -38,12 +38,12 @@
     "updateShowAll": "Tampilkan semua {{count}}",
     "updateShowLess": "Tampilkan lebih sedikit",
     "updateLater": "Nanti",
-    "appUpdateTitle": "DougBot {{version}} sudah hadir",
+    "appUpdateTitle": "ContoBot {{version}} sudah hadir",
     "appUpdateBody": "Diperbarui dalam hitungan detik dan terbuka lagi di tempat terakhir Anda.",
     "appUpdateNow": "Perbarui sekarang",
     "appUpdateProgress": "Mengunduh · {{percent}}%",
     "appUpdateProgressSize": "Mengunduh · {{size}} MB",
-    "appUpdateReopening": "Membuka ulang DougBot…",
+    "appUpdateReopening": "Membuka ulang ContoBot…",
     "appUpdateFailed": "Pembaruan tidak terunduh. Periksa internet Anda lalu coba lagi.",
     "appUpdateInstallFailed": "Pembaruan tidak bisa dipasang dari sini. Unduh versi baru dari situs.",
     "appUpdateDownload": "Unduh dari situs",
@@ -71,7 +71,7 @@
     "notAllowed": "Kamu tidak punya izin untuk ini.",
     "tooMany": "Terlalu banyak percobaan. Coba lagi nanti.",
     "offline": "Kamu sedang offline. Periksa koneksimu dan coba lagi.",
-    "unreachable": "DougBot tidak bisa dijangkau sekarang. Coba lagi sebentar lagi."
+    "unreachable": "ContoBot tidak bisa dijangkau sekarang. Coba lagi sebentar lagi."
   },
   "auth": {
     "email": "Email",
@@ -143,18 +143,18 @@
       "newPassword": "Sekarang kata sandi.",
       "newPasswordNamed": "Bagus, {{name}}. Sekarang kata sandi.",
       "closed": "Saya tidak menemukan email ini di sini.",
-      "closedLead": "Minta undangan dari orang yang sudah memakai DougBot bersamamu.",
+      "closedLead": "Minta undangan dari orang yang sudah memakai ContoBot bersamamu.",
       "closedOn": "Saya tidak menemukan email ini di {{server}}.",
-      "closedOnDevice": "Saya tidak menemukan email ini di DougBot pada {{device}} ini.",
-      "closedOnLead": "Jika DougBot-mu ada di alamat lain, masuk dari sana. Jika tidak, minta undangan dari orang yang sudah memakainya bersamamu.",
-      "otherServer": "DougBot saya ada di alamat lain",
+      "closedOnDevice": "Saya tidak menemukan email ini di ContoBot pada {{device}} ini.",
+      "closedOnLead": "Jika ContoBot-mu ada di alamat lain, masuk dari sana. Jika tidak, minta undangan dari orang yang sudah memakainya bersamamu.",
+      "otherServer": "ContoBot saya ada di alamat lain",
       "fixEmail": "Perbaiki email",
       "emailLeadSignIn": "Untuk masuk ke akunmu di {{server}}.",
-      "closedInvite": "Pendaftaran di {{server}} hanya lewat undangan. Di servermu sendiri, DougBot gratis.",
-      "closedNoSignUp": "Aplikasi ini tidak membuat akun di {{server}}. Di servermu sendiri, DougBot gratis.",
+      "closedInvite": "Pendaftaran di {{server}} hanya lewat undangan. Di servermu sendiri, ContoBot gratis.",
+      "closedNoSignUp": "Aplikasi ini tidak membuat akun di {{server}}. Di servermu sendiri, ContoBot gratis.",
       "ownServer": "Masuk ke server saya",
       "getServer": "Pasang punya saya, gratis",
-      "closedRefused": "Email ini belum punya akun di sini. Jika DougBot kamu ada di alamat lain, masuk di sana. Jika tidak, minta undangan kepada orang yang sudah memakai DougBot bersamamu.",
+      "closedRefused": "Email ini belum punya akun di sini. Jika ContoBot kamu ada di alamat lain, masuk di sana. Jika tidak, minta undangan kepada orang yang sudah memakai ContoBot bersamamu.",
       "expired": "Undangan ini sudah kedaluwarsa.",
       "expiredLead": "Minta yang baru ke {{email}}.",
       "expiredLeadAsk": "Minta yang baru ke orang yang mengundangmu.",
@@ -168,11 +168,11 @@
       "openMail": "Buka {{app}}",
       "ownerWaits": "Server ini menunggu pemiliknya.",
       "ownerWaitsLead": "Buka tautan pemilik server ini (berakhiran /owner#claim=…), di komputer ini atau di ponselmu.",
-      "noPassword": "Akun ini masuk dari aplikasi DougBot.",
+      "noPassword": "Akun ini masuk dari aplikasi ContoBot.",
       "noPasswordLead": "Di komputer yang menjalankan server ini, buka aplikasinya lalu pilih Tambah kata sandi di Pengaturan › Akunmu.",
       "backToSignIn": "Kembali ke halaman masuk",
       "backToAccount": "Kembali ke {{name}}",
-      "toAuthorizeApp": "Untuk menghubungkan aplikasi ke DougBot."
+      "toAuthorizeApp": "Untuk menghubungkan aplikasi ke ContoBot."
     },
     "desktop": {
       "browser": "Lanjutkan di browsermu",
@@ -183,11 +183,11 @@
       "otherServer": "Pakai server lain",
       "opening": "Membuka {{provider}}…",
       "confirm": "Apakah ini aplikasimu?",
-      "confirmLead": "Kode ini harus sama dengan yang ditampilkan aplikasi DougBot di komputermu.",
+      "confirmLead": "Kode ini harus sama dengan yang ditampilkan aplikasi ContoBot di komputermu.",
       "confirmYes": "Ya, masukkan aplikasinya",
       "confirmNo": "Ini bukan aku",
       "done": "Beres.",
-      "doneLead": "Kamu sudah masuk di aplikasi DougBot. Kamu bisa menutup tab ini.",
+      "doneLead": "Kamu sudah masuk di aplikasi ContoBot. Kamu bisa menutup tab ini.",
       "expired": "Permintaan ini sudah kedaluwarsa.",
       "expiredLead": "Kembali ke aplikasi lalu pilih {{provider}} lagi.",
       "handover": "Masuk dengan akunmu dari perangkat lain…",
@@ -196,7 +196,7 @@
       "connecting": "Menyelesaikan koneksi…",
       "refused": "Proses masuk tidak selesai.",
       "refusedLead": "Kembali ke aplikasi untuk mencoba lagi.",
-      "backToApp": "Kembali ke aplikasi DougBot"
+      "backToApp": "Kembali ke aplikasi ContoBot"
     },
     "refused": {
       "cancelled": "Proses masuk dibatalkan.",
@@ -208,25 +208,25 @@
     },
     "desktopOwner": {
       "continue": "Lanjutkan di {{device}} ini",
-      "text": "Kamu memasang DougBot di {{device}} ini: tidak perlu kata sandi.",
+      "text": "Kamu memasang ContoBot di {{device}} ini: tidak perlu kata sandi.",
       "gone": "Pemilik server ini menghapus akunnya, jadi Lanjutkan di {{device}} ini tidak bisa memasukkan siapa pun. Masuk dengan emailmu sendiri.",
-      "none": "Tidak ada akun yang tersisa di DougBot pada {{device}} ini. Buat pemilik barunya di jendela yang terbuka."
+      "none": "Tidak ada akun yang tersisa di ContoBot pada {{device}} ini. Buat pemilik barunya di jendela yang terbuka."
     },
     "server": {
       "into": "Masuk ke <b>{{server}}</b>",
-      "intoHere": "Masuk ke DougBot <b>di {{device}} ini</b>",
-      "intoCloud": "Masuk ke <b>DougBot</b>",
+      "intoHere": "Masuk ke ContoBot <b>di {{device}} ini</b>",
+      "intoCloud": "Masuk ke <b>ContoBot</b>",
       "change": "Ganti server"
     },
     "forgotHere": {
       "ownerTitle": "Di sini kamu tidak perlu kata sandi.",
-      "ownerLead": "Kamu memasang DougBot di {{device}} ini. Masuk dari sini, lalu buat kata sandi baru.",
+      "ownerLead": "Kamu memasang ContoBot di {{device}} ini. Masuk dari sini, lalu buat kata sandi baru.",
       "notOwner": "Bukan akun orang yang memasangnya? Minta tautan kata sandi baru kepada pemilik workspace kamu.",
       "title": "Server ini tidak mengirim email.",
       "lead": "Minta tautan kata sandi baru kepada pemilik workspace kamu. Ia membuatnya di Anggota, dan tautannya berlaku 1 jam.",
       "server": "Apakah Anda pemilik server ini? Di server, dalam folder instalasi, jalankan:",
       "sudo": "Kalau jawabannya \"permission denied\", awali perintahnya dengan sudo.",
-      "which": "Pakai perintah dengan nama yang ada di docker-compose.yml Anda: {{current}} pada instalasi sekarang, {{old}} pada instalasi sebelum nama DougBot.",
+      "which": "Pakai perintah dengan nama yang ada di docker-compose.yml Anda: {{current}} pada instalasi sekarang, {{old}} pada instalasi sebelum nama ContoBot.",
       "back": "Kembali ke kata sandi"
     },
     "reset": {
@@ -375,7 +375,7 @@
     "addAccount": "Tambah akun",
     "addAccountHint": "Akun lain, tanpa keluar dari akun ini",
     "yourServer": "Servermu",
-    "serverHere": "DougBot di {{device}} ini",
+    "serverHere": "ContoBot di {{device}} ini",
     "serverStopped": "berhenti",
     "serverOffline": "offline sejak {{time}}",
     "serverSignedOut": "belum masuk",
@@ -806,7 +806,7 @@
     },
     "unreadDivider": "Baru",
     "offline": "Tidak ada koneksi. Apa pun yang kamu kirim akan terkirim sendiri saat koneksi kembali.",
-    "serverReconnecting": "Menyambung ulang ke DougBot. Apa pun yang kamu kirim akan terkirim sendiri saat sudah tersambung.",
+    "serverReconnecting": "Menyambung ulang ke ContoBot. Apa pun yang kamu kirim akan terkirim sendiri saat sudah tersambung.",
     "backOnline": "Terhubung lagi",
     "sendingOffline": "terkirim saat koneksi kembali",
     "endOfReply": "Akhir balasan",
@@ -814,7 +814,7 @@
   },
   "home": {
     "apps": {
-      "title": "Pakai DougBot di Mac, PC Windows, dan iPhone",
+      "title": "Pakai ContoBot di Mac, PC Windows, dan iPhone",
       "action": "Lihat aplikasinya"
     },
     "greeting": {
@@ -1118,7 +1118,7 @@
     "crashTitle": "Ada yang salah",
     "crashText": "Muat ulang halaman untuk melanjutkan.",
     "crashCode": "Kalau kamu minta bantuan, sebutkan kode {{id}}.",
-    "unreachableTitle": "DougBot tidak bisa dijangkau",
+    "unreachableTitle": "ContoBot tidak bisa dijangkau",
     "unreachableText": "Mungkin sedang dimulai ulang. Halaman ini terbuka sendiri begitu kembali normal.",
     "offlineTitle": "Kamu sedang offline",
     "offlineText": "Halaman ini terbuka sendiri saat kamu kembali online."
@@ -1278,11 +1278,11 @@
       "me": "Telepon saya",
       "other": "Telepon seseorang",
       "you": "kamu",
-      "noLineTitle": "Doug belum punya saluran telepon",
-      "noLineOwner": "Hubungkan layanan telepon kamu sekali di Pengaturan › AI dan paket › Suara dan Doug bisa menelepon.",
+      "noLineTitle": "ContoBot belum punya saluran telepon",
+      "noLineOwner": "Hubungkan layanan telepon kamu sekali di Pengaturan › AI dan paket › Suara dan ContoBot bisa menelepon.",
       "noLineMember": "Pemilik ruang kerja yang menghubungkan saluran telepon. Minta kepadanya.",
-      "notAllowed": "Hanya pemilik dan admin yang bisa meminta Doug menelepon.",
-      "toMine": "Doug menelepon kamu di {{number}}.",
+      "notAllowed": "Hanya pemilik dan admin yang bisa meminta ContoBot menelepon.",
+      "toMine": "ContoBot menelepon kamu di {{number}}.",
       "myNumber": "Nomor kamu",
       "myNumberHint": "Dengan kode negara. Disimpan untuk lain kali.",
       "number": "Nomor",
@@ -1334,7 +1334,7 @@
       "media": "GIFs dan stiker",
       "mediaSub": "Yang dikirim agen di chat",
       "voice": "Suara dan panggilan",
-      "voiceSub": "Suara langsung dan saluran telepon Doug",
+      "voiceSub": "Suara langsung dan saluran telepon ContoBot",
       "portal": "Portal klien",
       "portalSub": "Klien kamu dan tautan mereka",
       "valueSee": "Lihat",
@@ -1342,7 +1342,7 @@
       "brandSub": "Warna, nada bicara, dan panduan",
       "privacy": "Privasi",
       "privacySub": "Ke mana panggilan AI pergi dan apa yang dibaca model keputusan",
-      "brandEmpty": "Belum ada merek. Doug menanyakannya di percakapan kalian.",
+      "brandEmpty": "Belum ada merek. ContoBot menanyakannya di percakapan kalian.",
       "brandTone": "Nada bicara",
       "brandSite": "Situs",
       "brandAudience": "Untuk siapa",
@@ -1624,14 +1624,14 @@
       "devin": "Devin",
       "opencode": "OpenCode",
       "needs": {
-        "keys": "Perbarui DougBot di komputer untuk memakai kunci paket"
+        "keys": "Perbarui ContoBot di komputer untuk memakai kunci paket"
       },
       "noComputer": "Akun disimpan di komputer yang terhubung. Hubungkan salah satu komputermu dulu.",
       "addComputer": "Hubungkan komputer",
       "needsCloud": {
         "online": "{{computer}} sedang memulai ulang atau menyambung lagi. Ini berubah sendiri begitu ia kembali.",
         "installing": "{{program}} sedang dipasang di {{computer}}. Ini berubah sendiri setelah selesai.",
-        "runnerOld": "Program DougBot di {{computer}} sudah usang dan pembaruannya sedang dalam perjalanan. Ini berubah sendiri setelah selesai.",
+        "runnerOld": "Program ContoBot di {{computer}} sudah usang dan pembaruannya sedang dalam perjalanan. Ini berubah sendiri setelah selesai.",
         "execOff": "{{computer}} belum bisa menjalankan {{program}}. Kami sedang menanganinya, dan ini berubah sendiri.",
         "toolOff": "{{program}} belum diizinkan di {{computer}}. Itu urusan kami: coba lagi nanti.",
         "preparing": "{{computer}} sedang disiapkan. Ini berubah sendiri setelah selesai.",
@@ -1645,7 +1645,7 @@
     },
     "page": {
       "title": "Paketmu",
-      "hint": "Setiap paket tetap di komputer tempat ia dihubungkan, dan siapa pun yang mengelola komputer itu bisa mengaksesnya. DougBot hanya menyimpan nama, email, dan pemakaiannya.",
+      "hint": "Setiap paket tetap di komputer tempat ia dihubungkan, dan siapa pun yang mengelola komputer itu bisa mengaksesnya. ContoBot hanya menyimpan nama, email, dan pemakaiannya.",
       "emptyTitle": "Pakai paket AI yang sudah kamu bayar",
       "emptyViewer": "Orang yang mengurus AI ruang kerja menghubungkan paket, lalu muncul di sini.",
       "connect": "Hubungkan AI",
@@ -2472,7 +2472,7 @@
       "inviteAgent": "Undang agen",
       "removeAgent": "Keluarkan {{name}} dari panggilan",
       "endTitle": "Akhiri panggilan untuk semua?",
-      "endText": "Catatan panggilan masuk ke percakapan. Doug BOSS mengirim laporan berisi keputusan dan langkah berikutnya.",
+      "endText": "Catatan panggilan masuk ke percakapan. ContoBot BOSS mengirim laporan berisi keputusan dan langkah berikutnya.",
       "hasWord": "{{name}} sedang bicara",
       "agentsListen": "Para agen sedang mendengarkan",
       "working": "Mencari…",
@@ -2483,7 +2483,7 @@
       "voiceFailed": "Suara gagal",
       "ended": "Panggilan berakhir",
       "failed": "Panggilan tidak bisa dimulai",
-      "report": "Catatan ada di percakapan. Doug BOSS mengirim laporannya di sana.",
+      "report": "Catatan ada di percakapan. ContoBot BOSS mengirim laporannya di sana.",
       "noNotes": "Terlalu sedikit yang dibicarakan untuk dicatat."
     },
     "listen": {
@@ -2567,7 +2567,7 @@
       "gemini": "Gemini Live",
       "geminiOwn": "Suara Google, dengan kunci Gemini workspace ini. Ditagih per token dari anggaran setiap agen.",
       "geminiPlatform": "Suara Google, dengan kunci Gemini milik instalasi ini sendiri. Ditagih per token dari anggaran setiap agen.",
-      "geminiWallet": "Suara Google lewat DougBot, dibayar dengan kredit dari Doug Wallet.",
+      "geminiWallet": "Suara Google lewat ContoBot, dibayar dengan kredit dari ContoBot Wallet.",
       "geminiNoKey": "Gemini Live butuh kunci Gemini. Tambahkan satu, atau pilih suara lain.",
       "geminiAddKey": "Tambahkan kunci Gemini",
       "geminiPhone": "Gemini Live menelepon dari web dan aplikasi desktop. Dari ponsel, panggilan memakai GPT-Live jika ada kuncinya.",
@@ -2575,10 +2575,10 @@
     },
     "phoneLine": {
       "title": "Panggilan telepon",
-      "lead": "Doug kamu menelepon orang saat pemilik atau administrator memintanya, setelah seseorang menyetujui setiap panggilan.",
+      "lead": "ContoBot kamu menelepon orang saat pemilik atau administrator memintanya, setelah seseorang menyetujui setiap panggilan.",
       "on": "Aktif",
       "off": "Nonaktif",
-      "without": "Hubungkan layanan panggilanmu agar Doug di setiap workspace milikmu bisa menelepon.",
+      "without": "Hubungkan layanan panggilanmu agar ContoBot di setiap workspace milikmu bisa menelepon.",
       "ownerOnly": "Pemilik workspace ini yang menghubungkan saluran telepon.",
       "fromHere": "Panggilan dari sini keluar dari {{number}}.",
       "setUp": "Hubungkan saluran",
@@ -2590,7 +2590,7 @@
       "save": "Hubungkan",
       "footer": "Saluran ini milikmu, bukan milik workspace ini: berlaku untuk setiap workspace milikmu. Setiap panggilan ditagih oleh layananmu.",
       "removeTitle": "Putuskan saluran teleponmu?",
-      "removeText": "Doug di workspace milikmu berhenti menelepon lewat saluran ini.",
+      "removeText": "ContoBot di workspace milikmu berhenti menelepon lewat saluran ini.",
       "voice": "Suara panggilan",
       "gptLive": "GPT-Live 1",
       "qwen": "Qwen Audio 3.1 Flash",
@@ -2598,17 +2598,17 @@
       "qwenCredits": "Dibayar dengan kredit workspace ini: {{perMinute}} kredit per menit, dihitung per detik. Saldo: {{balance}} kredit, sekitar {{minutes}} mnt.",
       "qwenNoWallet": "Dibayar dengan kredit, yang tidak bisa dibaca server ini sekarang.",
       "addCredits": "Beli kredit",
-      "houseReady": "Siap menelepon dengan saluran bawaan DougBot.",
+      "houseReady": "Siap menelepon dengan saluran bawaan ContoBot.",
       "useOwn": "Gunakan saluran saya sendiri",
       "ownLineHint": "Ingin tagihan panggilan lewat operator Anda sendiri? Hubungkan layanan panggilan Anda.",
       "callerIdTitle": "Telepon dari nomor Anda",
-      "callerIdLead": "Verifikasi ponsel Anda sekali saja agar orang melihat nomor Anda saat Doug menelepon.",
+      "callerIdLead": "Verifikasi ponsel Anda sekali saja agar orang melihat nomor Anda saat ContoBot menelepon.",
       "callerIdVerify": "Telepon saya dengan kode",
       "callerIdPending": "Angkat panggilan di {{number}} dan masukkan kode ini di papan tombol:",
       "callerIdRetry": "Kirim kode baru",
       "callerIdVerified": "Terverifikasi",
       "callerIdUse": "Tampilkan nomor saya pada panggilan keluar",
-      "callerIdBrazilNote": "Panggilan ke nomor Brasil (+55) keluar dari saluran Doug karena operator memblokir nomor eksternal.",
+      "callerIdBrazilNote": "Panggilan ke nomor Brasil (+55) keluar dari saluran ContoBot karena operator memblokir nomor eksternal.",
       "callerIdChange": "Verifikasi nomor lain"
     },
     "voices": {
@@ -2647,7 +2647,7 @@
       "notHost": "Hanya orang yang memandu panggilan yang bisa membuka suara agen.",
       "ended": "Panggilan ini sudah berakhir.",
       "notIn": "Kamu sudah tidak ada di panggilan ini.",
-      "noCredits": "Kredit tidak cukup untuk satu menit panggilan. Tambahkan kredit di Doug Wallet.",
+      "noCredits": "Kredit tidak cukup untuk satu menit panggilan. Tambahkan kredit di ContoBot Wallet.",
       "monthLimit": "Panggilan sudah mencapai batas kredit bulan ini. Pengelola workspace dapat menaikkannya di Pengaturan › AI dan paket › Suara.",
       "updateApp": "Panggilan di sini memakai suara bawaan. Perbarui aplikasi untuk menelepon.",
       "noHouse": "Suara bawaan tidak tersedia di sini.",
@@ -3048,7 +3048,7 @@
       "title": "File misi",
       "folder": "folder",
       "tabs": "File",
-      "missionSub": "Rencana dan aturan · diperbarui oleh DougBot",
+      "missionSub": "Rencana dan aturan · diperbarui oleh ContoBot",
       "decisionsSub": "Keputusan yang disetujui",
       "notesSub": "Catatan {{executor}}",
       "notesSub_female": "Catatan {{executor}}",
@@ -3124,7 +3124,7 @@
       "title": "Misi baru",
       "text": "Proyek panjang untuk agen. Agen mengusulkan rencana, bekerja di komputernya, dan meminta keputusan serta tinjauan di utas.",
       "goal": "Tujuan",
-      "goalPlaceholder": "Misalnya, bangun aplikasi seluler DougBot dengan Expo, berdasarkan aplikasi web saat ini.",
+      "goalPlaceholder": "Misalnya, bangun aplikasi seluler ContoBot dengan Expo, berdasarkan aplikasi web saat ini.",
       "agent": "Agen",
       "computer": "Komputer",
       "noMachine": "Tidak ada yang terhubung",
@@ -3807,7 +3807,7 @@
       "plans_not_yours": "{{plan}} di sini hanya milik {{owner}}. Hubungkan milikmu dan aku akan menjawab.",
       "plan_unattended": "{{name}} tidak menjawab: permintaannya tidak datang dari seseorang, dan paket workspace hanya menjawab pemiliknya.",
       "runner_outdated": "{{name}} belum bisa menjawab sekarang: program di komputer paket perlu diperbarui.",
-      "plan_tools": "{{name}} berhenti sebelum menjawab: AI paket di komputer itu tidak tetap memakai alat DougBot saja.",
+      "plan_tools": "{{name}} berhenti sebelum menjawab: AI paket di komputer itu tidak tetap memakai alat ContoBot saja.",
       "plan_toolsWhy": "{{name}} berhenti: AI paket mencoba memakai alat di luar agentes.chat ({{why}}).",
       "model_limit": "{{name}} tidak bisa menjawab sekarang: {{model}} sudah mencapai batasnya sendiri di paket. Model lain di paket itu tetap berjalan.",
       "model_region": "{{name}} tidak bisa menjawab: {{model}} butuh wilayah Global dinyalakan di OpenCode (Settings › Privacy).",
@@ -3822,16 +3822,16 @@
     "kept": {
       "title": "Saya menyimpan pesanmu",
       "wait": {
-        "payment": "Saya akan menjawab di sini setelah workspace punya paket DougBot.",
-        "unpaid": "Saya akan menjawab di sini setelah pembayaran paket DougBot berhasil.",
-        "ended": "Saya akan menjawab di sini setelah workspace berlangganan DougBot lagi."
+        "payment": "Saya akan menjawab di sini setelah workspace punya paket ContoBot.",
+        "unpaid": "Saya akan menjawab di sini setelah pembayaran paket ContoBot berhasil.",
+        "ended": "Saya akan menjawab di sini setelah workspace berlangganan ContoBot lagi."
       },
-      "askAdmin": "Saya akan menjawab di sini setelah admin membereskan paket DougBot.",
+      "askAdmin": "Saya akan menjawab di sini setelah admin membereskan paket ContoBot.",
       "plan": "Paket ini membawa komputer agen, selalu menyala. AI-nya yang sudah kamu bayar: Claude, ChatGPT dan lainnya, atau kunci API.",
       "activeTitle": "Paket aktif",
       "activeLine": "Hubungkan AI dan {{name}} menjawab di sini.",
       "receipt": "Disimpan",
-      "channel": "Disimpan. Agen menjawab setelah workspace punya paket DougBot."
+      "channel": "Disimpan. Agen menjawab setelah workspace punya paket ContoBot."
     },
     "notYours": {
       "receipt": "Tidak ada yang akan menjawab: {{plan}} hanya milik {{owner}}"
@@ -4255,7 +4255,7 @@
       "adminAskWebhook": "<b>{{name}}</b> memintamu menyiapkan webhook {{service}} untuk rutinitas",
       "adminAskConnector": "<b>{{name}}</b> meminta Anda menghubungkan {{service}}",
       "invitationAccepted": "<b>{{name}}</b> menerima undanganmu dan bergabung ke {{org}}",
-      "companyRequest": "<b>{{company}}</b> meminta DougBot: permintaan dari <b>{{name}}</b>",
+      "companyRequest": "<b>{{company}}</b> meminta ContoBot: permintaan dari <b>{{name}}</b>",
       "invitationAcceptedAny": "<b>{{name}}</b> menerima undanganmu",
       "reaction_other": "<b>{{names}}</b> bereaksi pada pesanmu",
       "usageLimitWarning": "Kamu sudah memakai {{percent}}% dari batasmu bulan ini",
@@ -4378,7 +4378,7 @@
       "start": "Umum",
       "developer": "Pengembang",
       "account": "Akunmu",
-      "download": "Aplikasi DougBot",
+      "download": "Aplikasi ContoBot",
       "general": "Umum",
       "right_hand": "Tangan kanan",
       "members": "Anggota",
@@ -4404,7 +4404,7 @@
       "portal": "Klien portal",
       "companies": "Permintaan perusahaan",
       "support": "Dukungan",
-      "about": "Tentang DougBot",
+      "about": "Tentang ContoBot",
       "generalPersonal": "Tentang kamu",
       "keysPersonal": "AI dan aplikasi",
       "membersPersonal": "Orang",
@@ -4421,7 +4421,7 @@
       "account": "Profil"
     },
     "sectionText": {
-      "start": "Dasar-dasar perusahaan. Minta sisanya ke Doug.",
+      "start": "Dasar-dasar perusahaan. Minta sisanya ke ContoBot.",
       "developer": "Pengaturan teknis: konektor MCP, kunci, webhook, komputer, alat per agen, dan riwayat teknis.",
       "account": "Profilmu dan tampilan aplikasi untukmu.",
       "notifications": "Apa yang sampai padamu sebagai notifikasi di sini. Kotak masuk menyimpan semuanya.",
@@ -4447,7 +4447,7 @@
       "apps": "Minta tugas ke agen dari Claude, Cursor, dan aplikasi lain.",
       "approvals": "Siapa yang memutuskan untukmu saat agen meminta persetujuanmu.",
       "portal": "Klien yang menyetujui postinganmu, dan tautan yang dibuka masing-masing.",
-      "companies": "Perusahaan yang meminta DougBot lewat halaman.",
+      "companies": "Perusahaan yang meminta ContoBot lewat halaman.",
       "support": "Siapa yang mengelola instalasi ini dan cara menghubungi mereka.",
       "about": "Siapa pembuatnya, lisensinya, dan letak kode sumbernya.",
       "generalPersonal": "Yang diketahui agen-agenmu tentang kamu, dan cara kerja ruang kerja ini.",
@@ -4456,7 +4456,7 @@
       "membersPersonal": "Siapa yang ada di sini bersamamu.",
       "rolesPersonal": "Apa yang bisa dilakukan setiap orang di sini. Pemilik bisa melakukan semuanya.",
       "governance": "Apa yang boleh dilakukan agen, satu tombol untuk menghentikannya, dan apa yang mereka coba.",
-      "mcps": "Server MCP yang dimuat setiap CLI di komputer, dan asalnya. Mematikannya di sini hanya berlaku di giliran DougBot."
+      "mcps": "Server MCP yang dimuat setiap CLI di komputer, dan asalnya. Mematikannya di sini hanya berlaku di giliran ContoBot."
     },
     "support": {
       "title": "Hubungi dukungan",
@@ -4582,11 +4582,11 @@
     },
     "telemetry": {
       "title": "Statistik pemakaian",
-      "label": "Kirim statistik pemakaian anonim ke DougBot",
+      "label": "Kirim statistik pemakaian anonim ke ContoBot",
       "help": "Angka seperti jumlah orang, agen, ukuran mesin, token AI yang terpakai, dan berapa banyak data yang dikirim dan diterima browser agen. Tidak pernah pesan, file, nama, atau situs.",
       "envOff": "Dimatikan di pengaturan server ini (TELEMETRY=off).",
-      "envOffDesktop": "Dimatikan di aplikasi DougBot di komputer server ini (Preferensi › Server).",
-      "envOffHere": "Dimatikan di aplikasi DougBot di komputer ini.",
+      "envOffDesktop": "Dimatikan di aplikasi ContoBot di komputer server ini (Preferensi › Server).",
+      "envOffHere": "Dimatikan di aplikasi ContoBot di komputer ini.",
       "see": "Lihat apa yang dikirim",
       "dialogTitle": "Apa yang dikirim",
       "dialogText": "Sekali sehari. Ini laporan berikutnya, persis apa adanya."
@@ -4758,31 +4758,31 @@
   },
   "dougTeam": {
     "away": {
-      "title": "Tim Doug tanpa materi bawaan",
-      "row": "Dari Tim Doug, sedang tidak tersedia",
+      "title": "Tim ContoBot tanpa materi bawaan",
+      "row": "Dari Tim ContoBot, sedang tidak tersedia",
       "reply": "Dijawab tanpa materi bawaan, yang saat ini tidak bisa dibuka server ini.",
-      "opening": "Tim Doug belum memiliki instruksi dan keahlian bawaan selagi server ini membuka tim.",
-      "relayUnreachable": "Tim Doug tidak memiliki instruksi dan keahlian bawaan karena server ini tidak dapat menjangkau dougbot.app. Server terus mencoba.",
-      "relayRefused": "Tim Doug tidak memiliki instruksi dan keahlian bawaan karena dougbot.app tidak membuka tim untuk server ini. Alasannya ada di log server.",
-      "relayRefusedRetrying": "Tim Doug tidak memiliki instruksi dan keahlian bawaan karena dougbot.app tidak membuka tim untuk server ini. Server terus mencoba.",
-      "relayOff": "Tim Doug tidak memiliki instruksi dan keahlian bawaan karena koneksi ke dougbot.app dimatikan di server ini.",
-      "unreadable": "Tim Doug tidak memiliki instruksi dan keahlian bawaan karena server ini tidak dapat membaca teks tim. Alasannya ada di log server."
+      "opening": "Tim ContoBot belum memiliki instruksi dan keahlian bawaan selagi server ini membuka tim.",
+      "relayUnreachable": "Tim ContoBot tidak memiliki instruksi dan keahlian bawaan karena server ini tidak dapat menjangkau dougbot.app. Server terus mencoba.",
+      "relayRefused": "Tim ContoBot tidak memiliki instruksi dan keahlian bawaan karena dougbot.app tidak membuka tim untuk server ini. Alasannya ada di log server.",
+      "relayRefusedRetrying": "Tim ContoBot tidak memiliki instruksi dan keahlian bawaan karena dougbot.app tidak membuka tim untuk server ini. Server terus mencoba.",
+      "relayOff": "Tim ContoBot tidak memiliki instruksi dan keahlian bawaan karena koneksi ke dougbot.app dimatikan di server ini.",
+      "unreadable": "Tim ContoBot tidak memiliki instruksi dan keahlian bawaan karena server ini tidak dapat membaca teks tim. Alasannya ada di log server."
     },
     "unavailable": {
-      "title": "Tim Doug sedang tidak tersedia",
-      "waiting": "Tim Doug belum tiba",
+      "title": "Tim ContoBot sedang tidak tersedia",
+      "waiting": "Tim ContoBot belum tiba",
       "relayRefusedRetrying": "dougbot.app tidak membuka tim untuk server ini. Server terus mencoba.",
-      "basic": "Versi dasar, tanpa Tim Doug",
+      "basic": "Versi dasar, tanpa Tim ContoBot",
       "opening": "Server ini masih membuka tim. Server terus mencoba.",
       "relayUnreachable": "Server ini tidak dapat menjangkau dougbot.app. Server terus mencoba.",
       "relayRefused": "dougbot.app tidak membuka tim untuk server ini. Alasannya ada di log server.",
       "relayOff": "Tim membutuhkan dougbot.app, dan sambungan itu dimatikan di server ini.",
       "unreadable": "Server ini tidak dapat membaca teks tim. Alasannya ada di log server."
     },
-    "name": "Tim Doug",
+    "name": "Tim ContoBot",
     "sub": "Desain, video, iklan, strategi, media sosial, kode, dan keuangan",
     "desc": "Seluruh tim rumah, setiap agen dengan keahlian, rutinitas, dan skill-nya sendiri, dengan satu kanal untuk setiap markas.",
-    "lead": "Tim Doug untuk {{org}}, setiap markas di kanalnya sendiri. Semua rutinitas dimulai dalam keadaan dijeda.",
+    "lead": "Tim ContoBot untuk {{org}}, setiap markas di kanalnya sendiri. Semua rutinitas dimulai dalam keadaan dijeda.",
     "approvals": "Pengeluaran, publikasi, dan pengiriman ke luar menunggu persetujuanmu.",
     "channels": {
       "design": "markas-desain",
@@ -5173,7 +5173,7 @@
     }
   },
   "wallet": {
-    "title": "Doug Wallet",
+    "title": "ContoBot Wallet",
     "unreached": {
       "title": "Dompet belum tersedia",
       "text": "Server ini belum menjangkau dougbot.app. Ia terus mencoba."
@@ -5197,7 +5197,7 @@
       "priceValue": "biaya + {{percent}}%"
     },
     "empty": {
-      "lead": "Tambahkan kredit untuk menyalakan apa yang ada di DougBot.",
+      "lead": "Tambahkan kredit untuk menyalakan apa yang ada di ContoBot.",
       "text": "{{list}}, tanpa menempel kunci apa pun.",
       "textNone": "Tanpa menempel kunci apa pun."
     },
@@ -5276,7 +5276,7 @@
       },
       "navigator": {
         "name": "Navigator",
-        "line": "merencanakan tugas Doug di web"
+        "line": "merencanakan tugas ContoBot di web"
       },
       "speech": {
         "name": "Transkripsi",
@@ -5304,7 +5304,7 @@
       },
       "phone-call": {
         "name": "Panggilan telepon",
-        "line": "Doug menelepon ponsel orang"
+        "line": "ContoBot menelepon ponsel orang"
       },
       "other": {
         "name": "Lainnya",
@@ -5347,30 +5347,30 @@
     "entry": {
       "text": "Membayar yang bukan otak agen: {{list}}.",
       "textNone": "Membayar layanan yang bukan otak agen.",
-      "open": "Buka Doug Wallet"
+      "open": "Buka ContoBot Wallet"
     },
-    "rail": "Doug Wallet · {{credits}} kredit",
+    "rail": "ContoBot Wallet · {{credits}} kredit",
     "alert": {
       "low": "Kredit hampir habis",
       "empty": "Kredit sudah habis",
       "topUp": "Isi ulang",
-      "lowNotice": "Kredit Doug Wallet kamu hampir habis (sisa {{credits}})",
-      "emptyNotice": "Kredit Doug Wallet kamu sudah habis"
+      "lowNotice": "Kredit ContoBot Wallet kamu hampir habis (sisa {{credits}})",
+      "emptyNotice": "Kredit ContoBot Wallet kamu sudah habis"
     },
     "card": {
-      "pays": "Doug Wallet membayar ini di sini.",
-      "paysPrice": "Doug Wallet membayar ini di sini: {{price}}.",
-      "open": "Buka Doug Wallet",
+      "pays": "ContoBot Wallet membayar ini di sini.",
+      "paysPrice": "ContoBot Wallet membayar ini di sini: {{price}}.",
+      "open": "Buka ContoBot Wallet",
       "ownKey": "Pakai kunci saya sendiri",
-      "ownKeyUsed": "Kunci Anda sendiri yang dipakai. Tidak ada yang ditagihkan ke Doug Wallet."
+      "ownKeyUsed": "Kunci Anda sendiri yang dipakai. Tidak ada yang ditagihkan ke ContoBot Wallet."
     }
   },
   "standing": {
-    "updating": "DougBot sedang diperbarui. Permintaan baru dimulai dalam satu atau dua menit, dan tidak ada yang hilang.",
+    "updating": "ContoBot sedang diperbarui. Permintaan baru dimulai dalam satu atau dua menit, dan tidak ada yang hilang.",
     "paused": "Agen di ruang kerja ini dijeda untuk ditinjau.",
     "suspended": "Ruang kerja ini untuk sementara tidak tersedia.",
     "createRefused": "Kamu tidak bisa membuat ruang kerja sekarang.",
-    "createUnpaid": "Kamu sudah punya ruang kerja yang menunggu paket DougBot. Pilih paketnya sebelum membuat yang lain.",
+    "createUnpaid": "Kamu sudah punya ruang kerja yang menunggu paket ContoBot. Pilih paketnya sebelum membuat yang lain.",
     "createUnpaidOpen": "Buka {{name}}",
     "createInactive": "Kamu sudah punya ruang kerja yang belum aktif, jadi untuk sementara kamu tidak bisa membuat yang lain.",
     "agentPaused": "Agen ini sedang dijeda.",
@@ -5391,25 +5391,25 @@
       "active": "Ruang kerja berfungsi lagi",
       "agentHold": "{{name}} dijeda",
       "billing": {
-        "payment": "Ruang kerja butuh paket DougBot",
-        "unpaid": "Pembayaran paket DougBot gagal",
-        "ended": "Paket DougBot ruang kerja telah berakhir"
+        "payment": "Ruang kerja butuh paket ContoBot",
+        "unpaid": "Pembayaran paket ContoBot gagal",
+        "ended": "Paket ContoBot ruang kerja telah berakhir"
       }
     },
     "billing": {
-      "payment": "Ruang kerja ini belum punya paket DougBot. Agennya mulai bekerja setelah paketnya aktif.",
-      "unpaid": "Pembayaran paket DougBot ruang kerja ini gagal, dan agennya berhenti.",
-      "ended": "Paket DougBot ruang kerja ini telah berakhir, dan agennya berhenti. Percakapan dan filenya masih ada untuk dibaca dan diunduh.",
-      "sub": "Kamu tetap bisa membaca dan menulis di sini. Agen kembali setelah paket DougBot beres.",
+      "payment": "Ruang kerja ini belum punya paket ContoBot. Agennya mulai bekerja setelah paketnya aktif.",
+      "unpaid": "Pembayaran paket ContoBot ruang kerja ini gagal, dan agennya berhenti.",
+      "ended": "Paket ContoBot ruang kerja ini telah berakhir, dan agennya berhenti. Percakapan dan filenya masih ada untuk dibaca dan diunduh.",
+      "sub": "Kamu tetap bisa membaca dan menulis di sini. Agen kembali setelah paket ContoBot beres.",
       "cta": {
-        "payment": "Lihat paket DougBot",
+        "payment": "Lihat paket ContoBot",
         "unpaid": "Perbarui pembayaran",
         "ended": "Berlangganan lagi"
       },
       "askAdmin": "Pengelola ruang kerja ini bisa menyelesaikannya.",
-      "paid": "Pembayaran diterima. Paket DougBot akan dimulai sebentar lagi.",
-      "teamReady": "Timmu sudah siap. Perlu paket DougBot untuk mulai.",
-      "invites": "Undangan terbuka bersama paket DougBot."
+      "paid": "Pembayaran diterima. Paket ContoBot akan dimulai sebentar lagi.",
+      "teamReady": "Timmu sudah siap. Perlu paket ContoBot untuk mulai.",
+      "invites": "Undangan terbuka bersama paket ContoBot."
     },
     "cloud": {
       "review": "Dijeda untuk tinjauan keamanan, sampai tim kami memeriksanya. Pemeriksaan otomatis kami menandai aktivitas yang mungkin melanggar Ketentuan kami (bagian 5). Untuk mengajukan keberatan, tulis ke {{email}}.",
@@ -5558,7 +5558,7 @@
       "createdYouPersonal": "Agen dibuat olehmu",
       "skillsWait": "Skill menunggu admin.",
       "weeklyWait": "Tinjauan mingguan saya menunggu orang yang mengelola rutinitas saya.",
-      "rightHandWait": "Peran DOUG sebagai manajer menunggu admin.",
+      "rightHandWait": "Peran ContoBot sebagai manajer menunggu admin.",
       "undone": "Tim dibatalkan",
       "dismissed": "Tim dibuang",
       "undonePersonal": "Agen dibatalkan",
@@ -5921,8 +5921,8 @@
       "greetingPersonal": "Halo, saya {{name}}. Saya akan menyiapkan agen-agenmu bersama kamu.",
       "lead": "Saya membuat agen, menghubungkan aplikasi, dan mengundang orang. Tidak ada yang berubah tanpa permintaan Anda, dan saya hanya melakukan apa yang bisa Anda lakukan.",
       "leadPersonal": "Saya membuat agenmu dan menghubungkan aplikasimu. Tidak ada yang berubah tanpa permintaanmu.",
-      "heldLead": "Pilih bidang usahamu dan timnya muncul di sini. Agen mulai bekerja setelah workspace punya paket DougBot.",
-      "heldLeadPersonal": "Pilih hal yang ingin dibantu, lalu agenmu muncul di sini. Mereka mulai bekerja setelah kamu punya paket DougBot.",
+      "heldLead": "Pilih bidang usahamu dan timnya muncul di sini. Agen mulai bekerja setelah workspace punya paket ContoBot.",
+      "heldLeadPersonal": "Pilih hal yang ingin dibantu, lalu agenmu muncul di sini. Mereka mulai bekerja setelah kamu punya paket ContoBot.",
       "connect": {
         "title": "Hubungkan AI untuk tim",
         "titlePersonal": "Hubungkan AI untuk agenmu",
@@ -6024,8 +6024,8 @@
       "pickWorkspace": "Orang tanpa paket sendiri",
       "noComputer": "Paket membutuhkan komputer yang menyala, dengan program terpasang dan sudah masuk. Agen utama tidak punya komputer sendiri.",
       "noComputerAdmin": "Paket membutuhkan komputer yang menyala, dengan program terpasang dan sudah masuk. Tanpa komputer, gunakan kunci API.",
-      "noComputerPhone": "Buka DougBot di komputer, hubungkan, lalu kembali ke sini. Paket membutuhkan komputer itu beserta program dan masuknya.",
-      "noComputerPhoneAdmin": "Buka DougBot di komputer, hubungkan, lalu kembali ke sini. Tanpa komputer, admin dapat menambahkan kunci API.",
+      "noComputerPhone": "Buka ContoBot di komputer, hubungkan, lalu kembali ke sini. Paket membutuhkan komputer itu beserta program dan masuknya.",
+      "noComputerPhoneAdmin": "Buka ContoBot di komputer, hubungkan, lalu kembali ke sini. Tanpa komputer, admin dapat menambahkan kunci API.",
       "locked": "Hanya {{name}} yang masuk ke paket di {{computer}}. Minta {{name}}, atau hubungkan komputer Anda sendiri.",
       "offline": "{{computer}} mati. Nyalakan, lalu langkah ini berlanjut dari sini."
     },
@@ -6661,365 +6661,29 @@
   },
   "companies": {
     "page": {
-      "title": "Bawa DougBot ke perusahaanmu",
-      "lead": "Ceritakan tentang perusahaanmu dan apa yang ingin kamu otomatiskan. Tim membaca setiap permintaan dan menghubungi setiap perusahaan lewat WhatsApp.",
-      "formTitle": "Perusahaanmu",
-      "name": "Namamu",
-      "nameExample": "Ana Souza",
-      "email": "Email",
-      "emailExample": "ana@perusahaan.id",
-      "whatsapp": "WhatsApp",
-      "whatsappExample": "+55 11 91234-5678",
-      "company": "Perusahaan",
-      "companyExample": "Toko Roti Aurora",
-      "teamSize": "Ukuran tim",
-      "interests": "Apa yang ingin kamu otomatiskan",
-      "interestsHint": "Pilih semua yang sesuai.",
-      "message": "Hal lain",
-      "messageExample": "Kami mengunggah dua video per minggu secara manual.",
-      "messageOptional": "Opsional",
-      "messageTooLong": "Ini lebih panjang dari yang diterima formulir. Pendekkan.",
-      "invalidField": "Periksa bagian formulir ini dan coba lagi.",
-      "invalidEmail": "Gunakan email seperti ana@perusahaan.com.",
-      "consent": "Saya setuju DougBot menyimpan jawaban ini untuk menghubungi saya, seperti dijelaskan di <link>Kebijakan Privasi</link>.",
-      "consentRequired": "Setujui Kebijakan Privasi untuk melanjutkan.",
-      "submit": "Kirim permintaan",
-      "sending": "Mengirim…",
-      "doneTitle": "Permintaanmu sudah kami terima",
-      "doneLead": "Tim membaca setiap permintaan dan menghubungi setiap perusahaan lewat WhatsApp. Kamu juga akan menerima email.",
-      "again": "Kirim permintaan lain",
       "confirmTitle": "Mengonfirmasi emailmu…",
       "confirmLead": "Sebentar.",
       "confirmFailedTitle": "Tautan ini tidak dikenal atau kedaluwarsa",
-      "confirmFailedLead": "Kirim formulir lagi untuk mendapat tautan baru.",
-      "confirmAgain": "Kirim formulir lagi",
       "deleteTitle": "Hapus permintaanmu?",
-      "deleteLead": "Ini menghapus permintaan dan semua yang tersimpan di dalamnya, termasuk persetujuan, dan tidak bisa dibatalkan. Kalau kamu hanya ingin mengubah sesuatu, kirim ulang formulir dari emailmu.",
+      "deleteLead": "Ini menghapus permintaan dan semua yang tersimpan di dalamnya, termasuk persetujuan, dan tidak bisa dibatalkan.",
       "deleteConfirm": "Hapus permintaanku",
       "deletedTitle": "Permintaan dihapus",
       "deletedLead": "Semua yang tersimpan di dalamnya sudah hilang. Tidak ada lagi yang disimpan.",
       "deleteFailedTitle": "Tautan ini tidak dikenal atau sudah dipakai",
       "deleteFailedLead": "Tidak ada lagi yang bisa dihapus dengannya, atau sudah kedaluwarsa.",
-      "failed": "Permintaan tidak terkirim. Coba lagi.",
       "privacy": "Kebijakan Privasi",
       "terms": "Ketentuan Penggunaan"
     },
     "landing": {
-      "docTitle": "DougBot · Tangan kananmu, dengan tim AI",
-      "home": "Beranda DougBot",
-      "navLabel": "Bagian halaman",
+      "home": "Beranda ContoBot",
       "nav": {
-        "difference": "Bedanya",
-        "team": "Timnya",
-        "how": "Cara kerja",
-        "join": "Implementasi",
-        "signIn": "Masuk",
-        "screens": "Tampilan",
-        "connections": "Koneksi",
-        "install": "Instal"
+        "signIn": "Masuk"
       },
-      "github": "DougBot di GitHub (terbuka di tab baru)",
-      "appStore": {
-        "small": "Download di",
-        "label": "Download DougBot untuk iPhone di App Store (terbuka di tab baru)"
-      },
+      "github": "ContoBot di GitHub (terbuka di tab baru)",
       "self": {
-        "title": "Lebih suka server sendiri?",
-        "lead": "Gratis. Di server Linux, tempel ini di terminal:",
-        "guide": "Panduan pemasangan",
-        "apps": "Unduh aplikasi",
         "jump": "Jalankan di servermu sendiri"
       },
-      "hero": {
-        "eyebrow": "Sumber terbuka · Hosting sendiri gratis",
-        "title": "Tangan kananmu, dengan satu tim AI lengkap.",
-        "lead": "Doug adalah CEO-mu. Ia menjalankan operasi dan memimpin tim spesialis, dari manajemen sampai agensi. Instal gratis di server milikmu sendiri, atau biarkan tim kami mengimplementasikannya di perusahaanmu.",
-        "join": "Implementasikan di perusahaanku",
-        "compare": "Lihat cara kerjanya",
-        "install": "Instal gratis",
-        "note": "Diimplementasikan oleh tim kami, di server khusus milikmu."
-      },
-      "chat": {
-        "label": "Contoh percakapan: Ana minta kampanye, Doug membagi pekerjaan, Rosa mengirim desain dan Mark minta persetujuan untuk publikasi.",
-        "channel": "peluncuran",
-        "ask": "@Doug kampanye hari Jumat harus siap besok ya.",
-        "plan": "Siap. Rosa bikin desain, Sony potong video dan Mark menyiapkan iklan.",
-        "delivered": "Tiga desain siap, sesuai gaya brand.",
-        "askApproval": "Iklan sudah siap. Boleh dipublikasikan?",
-        "approval": "Publikasikan 3 iklan, Rp 1 juta per hari",
-        "approve": "Setujui",
-        "notNow": "Nanti dulu"
-      },
-      "screens": {
-        "eyebrow": "Di dalam DougBot",
-        "title": "Aplikasi sungguhan, bukan maket.",
-        "lead": "Grup, tugas, tinjauan, dan persetujuan di satu tempat, di web, di komputer, dan di ponsel.",
-        "label": "Tampilan aplikasi",
-        "items": {
-          "channel": {
-            "tab": "Grup",
-            "caption": "Sebuah grup: kamu membagi pekerjaan, agen melapor dan meminta izin sebelum memublikasikan."
-          },
-          "doug": {
-            "tab": "Doug",
-            "caption": "Doug, tangan kananmu: ringkasan hari ini dan hal yang butuh perhatianmu."
-          },
-          "team": {
-            "tab": "Timmu",
-            "caption": "Timmu sekarang: siapa yang bekerja, mengerjakan apa, dan siapa yang menunggumu."
-          },
-          "video": {
-            "tab": "Tinjauan video",
-            "caption": "Tinjauan video: catatan tepat di detik yang dimaksud, dari orang dan agen."
-          },
-          "portal": {
-            "tab": "Manajemen proyek",
-            "caption": "Manajemen proyek: materi setiap klien per tahap, disetujui klien lewat tautan."
-          },
-          "whatsapp": {
-            "tab": "WhatsApp",
-            "caption": "WhatsApp: nomormu di ruang kerja, dijawab oleh agen atau olehmu."
-          }
-        }
-      },
-      "connections": {
-        "eyebrow": "Koneksi",
-        "title": "Terhubung dengan alat yang sudah kamu pakai.",
-        "lead": "Ruang kerja menghubungkan setiap aplikasi sekali saja, dan setiap agen hanya mendapat yang ia butuhkan. Server MCP apa pun juga bisa.",
-        "label": "Aplikasi yang terhubung dengan DougBot",
-        "more": "Server MCP apa pun",
-        "models": "Dengan AI yang sudah kamu bayar, lewat paket langganan atau kunci API:"
-      },
-      "start": {
-        "eyebrow": "Sumber terbuka",
-        "title": "Instal sendiri, gratis.",
-        "lead": "DougBot bersifat sumber terbuka (AGPL-3.0). Jalankan di server milikmu sendiri, dengan datamu, dan pasang aplikasinya di setiap komputer.",
-        "label": "Tempat instalasi",
-        "server": "Server sendiri",
-        "serverTitle": "Di server atau VPS milikmu",
-        "serverNote": "Kamu memerlukan Git, Docker beserta Compose, dan systemd. Di .env, ganti PUBLIC_URL dengan alamat yang akan dibuka orang. Server memperbarui diri saat versi baru terbit.",
-        "desktopTitle": "Aplikasi untuk {{system}}",
-        "docs": "Dokumentasi"
-      },
-      "manifesto": "Kamu cukup bicara dengan Doug. Ia membagi pekerjaan, menjaga tim tetap jalan dan hanya memanggilmu untuk hal penting.",
-      "compare": {
-        "eyebrow": "Bedanya",
-        "title": "Bot sewaan, atau tim sendiri?",
-        "lead": "Grok Bot dan lainnya menyewakan bot katalog di cloud mereka. DougBot disiapkan untuk bisnismu.",
-        "them": "Grok Bot",
-        "themNote": "dan bot cloud lainnya",
-        "rows": {
-          "where": {
-            "label": "Tempat berjalan",
-            "them": "Di cloud mereka",
-            "us": "Di server khusus milikmu"
-          },
-          "talk": {
-            "label": "Tempat ngobrol",
-            "them": "Slack, Teams dan aplikasi mereka",
-            "us": "Aplikasi, ponsel dan WhatsApp"
-          },
-          "setup": {
-            "label": "Siapa yang menyiapkan",
-            "them": "Kamu, dari katalog",
-            "us": "Tim kami, untuk bisnismu"
-          },
-          "price": {
-            "label": "Cara bayar",
-            "them": "Paket bulanan",
-            "us": "Implementasi dengan dukungan"
-          }
-        }
-      },
-      "pillars": {
-        "ops": {
-          "title": "Doug menjalankan operasi",
-          "text": "Membagi tugas, mengejar tenggat dan mengurus beberapa perusahaan sekaligus."
-        },
-        "agency": {
-          "title": "Agensi bawaan",
-          "text": "Desain, video, iklan dan media sosial, diperiksa timmu sebelum tayang."
-        },
-        "whatsapp": {
-          "title": "Melayani di WhatsApp",
-          "text": "Membalas pelangganmu di nomor perusahaan, dengan gayamu."
-        },
-        "portal": {
-          "title": "Klien menyetujui lewat tautan",
-          "text": "Tanpa membuat akun. Klien hanya melihat yang sudah disetujui timmu."
-        }
-      },
-      "why": {
-        "eyebrow": "Kenapa DougBot",
-        "title": "Semua yang dibutuhkan bisnis, dalam satu tim."
-      },
-      "scenes": {
-        "ops": {
-          "a": "Roti Fajar",
-          "b": "Studio Cahaya",
-          "c": "Klinik Sehat",
-          "todo": "Belum",
-          "doing": "Dikerjakan",
-          "done": "Selesai",
-          "t1": "Tagih 3 klien",
-          "t2": "Post hari Jumat",
-          "t3": "Kampanye akhir tahun",
-          "t4": "Situs baru",
-          "t5": "Laporan bulanan",
-          "t6": "Balas ulasan",
-          "brief": "12 tugas di 3 perusahaan"
-        },
-        "video": {
-          "file": "reel-peluncuran.mp4",
-          "review": "Tinjauan",
-          "caption": "Dibuat untuk bertahan",
-          "note1": "Potong tarikan napas sebelum dialog",
-          "note2": "Teks di sini sedikit lebih besar",
-          "by": "Diedit oleh Sony",
-          "askChanges": "Minta revisi"
-        },
-        "whatsapp": {
-          "contact": "Klien",
-          "online": "online",
-          "ask": "Halo, besok bisa kirim?",
-          "answer": "Bisa, sampai jam 18.00. Mau langsung kupesankan?",
-          "via": "dijawab oleh agen",
-          "agent": "Mark melayani nomormu"
-        },
-        "portal": {
-          "url": "Tautan klien",
-          "title": "Postingan minggu ini",
-          "status": "Menunggumu",
-          "team": "Disetujui tim",
-          "adjust": "Minta revisi",
-          "by": "Dibuat oleh Rosa"
-        }
-      },
-      "stage": {
-        "team": "Tim",
-        "channels": {
-          "money": "keuangan",
-          "support": "layanan"
-        },
-        "composer": "Tulis ke tim…",
-        "done": "selesai",
-        "working": "sedang kerja",
-        "waiting": "perlu persetujuan"
-      },
-      "activity": {
-        "label": "Yang sedang dikerjakan tim",
-        "items": {
-          "a": "Rosa mengirim 3 desain untuk Studio Cahaya",
-          "b": "Sony sedang mengedit video Roti Fajar",
-          "c": "Mark mau memublikasikan 3 iklan",
-          "d": "Kiara menagih klien Klinik Sehat",
-          "e": "Junin menghubungkan toko ke WhatsApp",
-          "f": "Chess menyelesaikan analisis kompetitor",
-          "g": "Doug membagi 12 tugas di 3 perusahaan"
-        }
-      },
-      "team": {
-        "eyebrow": "Tim Doug",
-        "title": "Satu tangan kanan dan enam spesialis.",
-        "lead": "Kamu bicara dengan Doug. Ia memimpin sisanya.",
-        "chief": "Pimpin tim",
-        "members": {
-          "doug": {
-            "role": "Tangan kananmu",
-            "text": "Menjalankan operasi, memimpin tim dan memanggilmu hanya untuk memutuskan."
-          },
-          "rosa": {
-            "role": "Desain",
-            "text": "Post, carousel dan cover sesuai brand klien."
-          },
-          "sony": {
-            "role": "Video",
-            "text": "Mengedit Reels dan video iklan."
-          },
-          "mark": {
-            "role": "Iklan",
-            "text": "Iklan berbayar, dengan batas anggaran dan persetujuanmu."
-          },
-          "chess": {
-            "role": "Strategi",
-            "text": "Meriset niche dan menulis copy."
-          },
-          "kiara": {
-            "role": "Keuangan",
-            "text": "Penagihan, tagihan dan laporan penjualan."
-          },
-          "junin": {
-            "role": "Situs dan otomasi",
-            "text": "Situs, integrasi dan otomasi."
-          }
-        },
-        "demo": {
-          "doug": {
-            "title": "Laporan pagi operasional",
-            "one": "3 pengiriman hari ini",
-            "two": "2 menunggu klien",
-            "three": "1 macet: logonya belum ada"
-          },
-          "rosa": {
-            "label": "Carousel, 5 slide"
-          },
-          "mark": {
-            "cpa": "Biaya per penjualan",
-            "cpaValue": "Rp 280.000",
-            "roas": "Imbal hasil",
-            "roasValue": "3,2x"
-          },
-          "chess": {
-            "hooks": "Hook",
-            "one": "Kesalahan yang paling mahal",
-            "two": "3 tanda sudah waktunya",
-            "three": "Sebelum dan sesudah dalam 30 detik"
-          },
-          "kiara": {
-            "first": "Faktur #1042",
-            "second": "Faktur #1043",
-            "amount": "Rp 75 juta",
-            "due": "jatuh tempo besok",
-            "approve": "Setujui pengiriman"
-          },
-          "junin": {
-            "deploy": "Situs terbit",
-            "tests": "12 tes lolos"
-          }
-        }
-      },
-      "how": {
-        "eyebrow": "Implementasi",
-        "title": "Dari emailmu sampai tim yang bekerja.",
-        "steps": {
-          "join": {
-            "title": "Tinggalkan emailmu",
-            "text": "Di daftar implementasi."
-          },
-          "talk": {
-            "title": "Kita mengobrol",
-            "text": "Tentang operasimu dan apa yang akan dikerjakan agen."
-          },
-          "install": {
-            "title": "Timmu mulai bekerja",
-            "text": "Dipasang oleh tim kami, di server khusus milikmu."
-          }
-        }
-      },
       "join": {
-        "eyebrow": "Implementasi",
-        "title": "Mau tim kami mengimplementasikannya di perusahaanmu?",
-        "lead": "DougBot bukan SaaS. Tim kami memasangnya di server khusus milik perusahaanmu, menyiapkan agen untuk bisnismu, dan terus mendampingimu. Tinggalkan emailmu dan kami akan menghubungimu.",
-        "points": {
-          "one": "Di server khusus milik perusahaanmu",
-          "two": "Agen yang disiapkan untuk bisnismu",
-          "three": "Dukungan dari tim DougBot"
-        },
-        "emailLabel": "Email kamu",
-        "submit": "Ajukan implementasi",
-        "privacy": "Kami memakai email kamu hanya untuk membahas implementasi. <link>Privasi</link>",
-        "doneTitle": "Kamu sudah masuk daftar.",
-        "doneLead": "Konfirmasi lewat tautan yang baru kami kirim ke emailmu, dan tim kami akan menghubungimu.",
         "confirmedTitle": "Email terkonfirmasi.",
         "confirmedLead": "Kamu sudah masuk daftar implementasi. Tim kami akan menghubungimu lewat email."
       },
@@ -7048,7 +6712,7 @@
     },
     "list": {
       "title": "Permintaan perusahaan",
-      "lead": "Perusahaan yang meminta DougBot lewat halaman.",
+      "lead": "Perusahaan yang meminta ContoBot lewat halaman.",
       "empty": "Belum ada permintaan.",
       "search": "Cari perusahaan, orang, atau email",
       "none": "Permintaan tidak ditemukan.",
@@ -7096,7 +6760,7 @@
       "notesTooLong": "Catatan lebih panjang dari yang muat di sini. Pendekkan."
     },
     "notice": {
-      "title": "{{company}} meminta DougBot",
+      "title": "{{company}} meminta ContoBot",
       "text": "{{name}} mengirim permintaan lewat halaman."
     }
   },
@@ -7248,11 +6912,11 @@
       "title": "Bangun tim AI-mu.",
       "lead": "Ruang ini untuk siapa?",
       "personal": "Pribadi",
-      "personalText": "Hanya kamu dan Doug.",
+      "personalText": "Hanya kamu dan ContoBot.",
       "pro": "Profesional",
       "proText": "Perusahaanmu, timmu, dan para agen.",
       "companyTitle": "Perusahaanmu.",
-      "companyLead": "Doug membaca ini sebelum menyusun tim.",
+      "companyLead": "ContoBot membaca ini sebelum menyusun tim.",
       "name": "Nama perusahaan",
       "templateTitle": "Pilih tim siap pakai.",
       "templateLead": "Agen yang sudah paham pekerjaannya. Semuanya bisa diubah nanti.",
@@ -7260,8 +6924,8 @@
       "agents_other": "{{count}} agen",
       "allTeams": "Lihat semua tim",
       "pickTitle": "Susun tim kamu.",
-      "pickLead": "Agen Tim Doug. Yang cocok untuk bisnismu sudah dicentang.",
-      "pickGroup": "Agen Tim Doug",
+      "pickLead": "Agen Tim ContoBot. Yang cocok untuk bisnismu sudah dicentang.",
+      "pickGroup": "Agen Tim ContoBot",
       "pickCreate_other": "Buat dengan {{count}} agen",
       "pickAll": "Centang semua",
       "pickClear": "Hapus semua centang",
@@ -7271,7 +6935,7 @@
       "aiTitle": "Hubungkan paketmu.",
       "aiLead": "Gunakan langgananmu, mulai gratis, atau hubungkan kunci API.",
       "next": "Lanjut",
-      "opening": "Membuka DougBot…"
+      "opening": "Membuka ContoBot…"
     },
     "stepsLabel": "Langkah untuk memulai",
     "deleteLink": "Hapus ruang kerja ini",
@@ -7337,7 +7001,7 @@
         "team": "Ini tim yang akan aku susun. Kamu bisa mengubah semuanya nanti.",
         "teamMade": "Timnya sudah tersusun. Kita lanjut kapan pun kamu siap.",
         "teamMadePersonal": "Agenmu sudah di sini. Kita lanjut kapan pun kamu siap.",
-        "who": "Tim Doug sudah tahu keahliannya. Pilih siapa yang masuk sekarang, sisanya bisa menyusul.",
+        "who": "Tim ContoBot sudah tahu keahliannya. Pilih siapa yang masuk sekarang, sisanya bisa menyusul.",
         "brand": "Sebelum mereka mulai: ajari mereka merek Anda. ROSA dan SONY membacanya sebelum setiap karya.",
         "plan": "Setelah paketnya, tinggal hubungkan AI. Nanti aku tunjukkan di mana.",
         "planThen": "Setelah paketnya aktif, layar berikutnya untuk menghubungkan AI-mu.",
@@ -7369,7 +7033,7 @@
         "edit": "Ubah avatar",
         "upload": "Unggah foto",
         "area": "Kamu mengurus bidang apa?",
-        "areaHint": "Opsional. Hanya supaya kami tahu siapa yang memakai DougBot."
+        "areaHint": "Opsional. Hanya supaya kami tahu siapa yang memakai ContoBot."
       },
       "area": {
         "options": {
@@ -7401,9 +7065,9 @@
           "scratchWho": "{{name}} dan agen yang kamu buat",
           "see": "Lihat tim siap pakai",
           "scratchGo": "Lanjut hanya dengan {{name}}",
-          "doug": "Mulai dengan Tim Doug",
+          "doug": "Mulai dengan Tim ContoBot",
           "dougBadge": "Disarankan",
-          "dougText": "Tim yang menjalankan operasi Doug: desain, video, iklan, strategi, media sosial, kode, dan keuangan. Mereka datang tanpa memori apa pun, siap mempelajari perusahaan Anda.",
+          "dougText": "Tim yang menjalankan operasi ContoBot: desain, video, iklan, strategi, media sosial, kode, dan keuangan. Mereka datang tanpa memori apa pun, siap mempelajari perusahaan Anda.",
           "dougWho_other": "{{count}} agen",
           "dougGo": "Pilih siapa yang masuk"
         },
@@ -7493,7 +7157,7 @@
         "asleep": "Tidur sampai ada paket",
         "price": "<b>Paket {{name}}</b> · {{price}} per bulan",
         "name": "<b>Paket {{name}}</b>",
-        "generic": "Paket DougBot",
+        "generic": "Paket ContoBot",
         "cancel": "Batalkan kapan saja",
         "cta": "Nyalakan tim",
         "all": "Lihat semua paket",
@@ -7548,7 +7212,7 @@
     },
     "yourCompany": "perusahaanmu",
     "purpose": {
-      "title": "Untuk apa kamu akan memakai DougBot?",
+      "title": "Untuk apa kamu akan memakai ContoBot?",
       "lead": "Bisa diubah nanti, tidak ada yang hilang.",
       "personal": "Untukku",
       "personalText": "Agen yang mengurus harimu.",
@@ -7631,7 +7295,7 @@
         "leadDots": "MCP memberi dot-mu akses ke ruang kerja ini lewat plugin yang kamu tambahkan di ChatGPT, jadi ia membuat agen di sini sendiri.",
         "howTo": "Cara menghubungkan, per aplikasi",
         "paste": "Tempel permintaan ini di aplikasi:",
-        "prompt": "Gunakan server MCP DougBot yang baru kamu hubungkan ({{url}}) untuk memindahkan yang kamu punya ke DougBot. Pertama panggil import_summary untuk melihat apa yang sudah ada di sana, agar tidak ada yang ganda. Lalu, untuk setiap agen, instruksi, skill, dan rutinitas yang kamu punya, buat padanannya dengan create_agent, create_skill, dan create_routine, dan simpan apa yang harus diingat setiap agen dengan add_memory.",
+        "prompt": "Gunakan server MCP ContoBot yang baru kamu hubungkan ({{url}}) untuk memindahkan yang kamu punya ke ContoBot. Pertama panggil import_summary untuk melihat apa yang sudah ada di sana, agar tidak ada yang ganda. Lalu, untuk setiap agen, instruksi, skill, dan rutinitas yang kamu punya, buat padanannya dengan create_agent, create_skill, dan create_routine, dan simpan apa yang harus diingat setiap agen dengan add_memory.",
         "promptLabel": "Permintaan untuk aplikasi AI-mu",
         "copy": "Salin permintaan",
         "copied": "Sekarang tempel di aplikasi AI-mu.",
@@ -7643,7 +7307,7 @@
         "paused": "Hubungkan dengan MCP nonaktif selama ruang kerja ini dijeda. Untuk sekarang, bawa agen lewat cara ini."
       },
       "otherName": "Aplikasi lain",
-      "agenteschatName": "DougBot",
+      "agenteschatName": "ContoBot",
       "where": {
         "openbotrun": "Letakkan openbot-import.json (dari Migrator milik OpenBot) atau openbot-transfer.json (dari transfer instans), atau .zip tempat file itu berada.",
         "openmausbot": "Di OpenMausBot: klik kanan tim → Share team… → Save file.",
@@ -7885,8 +7549,8 @@
     "keyStep": {
       "title": "AI mana yang akan mereka pakai?",
       "lead": "Masuk dengan paket AI-mu: tidak perlu kunci API.",
-      "paid": "Paket DougBot-mu sudah aktif. Komputer mereka sedang disiapkan.",
-      "confirming": "Mengonfirmasi pembayaran untuk paket DougBot ruang kerja ini.",
+      "paid": "Paket ContoBot-mu sudah aktif. Komputer mereka sedang disiapkan.",
+      "confirming": "Mengonfirmasi pembayaran untuk paket ContoBot ruang kerja ini.",
       "leadNoComputer": "Agenmu berpikir dengan kunci API, atau dengan paket AI-mu di komputer yang kamu hubungkan."
     },
     "jev": {
@@ -7897,7 +7561,7 @@
       "title": "Batas pengeluaran per agen",
       "label": "Batas bulanan per agen, dalam dolar",
       "perMonth": "/bulan",
-      "noteKey": "Hanya untuk penggunaan API, ditagih oleh penyedia kunci, bukan oleh DougBot. Saat agen mencapainya, agen berhenti dan memberitahumu. Paket tidak dihitung di sini.",
+      "noteKey": "Hanya untuk penggunaan API, ditagih oleh penyedia kunci, bukan oleh ContoBot. Saat agen mencapainya, agen berhenti dan memberitahumu. Paket tidak dihitung di sini.",
       "notePlatform": "Hanya untuk penggunaan API. Saat agen mencapainya, agen berhenti dan memberitahumu."
     },
     "keySite": "Buat kunci di {{site}}.",
@@ -7951,7 +7615,7 @@
     },
     "team": {
       "title": "Siapa lagi yang bekerja denganmu?",
-      "payment": "Kamu bisa mengundang timmu setelah memilih paket DougBot.",
+      "payment": "Kamu bisa mengundang timmu setelah memilih paket ContoBot.",
       "lead": "Undang mereka lewat email, atau bagikan tautannya.",
       "leadLink": "Bagikan tautan undangan kepada mereka.",
       "emails": "Email",
@@ -8010,8 +7674,8 @@
     "copied": "Disalin. Tempel di terminal.",
     "mac": {
       "why": "<b>Aplikasinya masih beta.</b> Jadi pada kali pertama, Mac-mu meminta konfirmasi:",
-      "drag": "Seret DougBot ke Aplikasi.",
-      "dragLong": "Buka file yang diunduh lalu seret DougBot ke Aplikasi.",
+      "drag": "Seret ContoBot ke Aplikasi.",
+      "dragLong": "Buka file yang diunduh lalu seret ContoBot ke Aplikasi.",
       "blocked": "Buka aplikasinya lalu klik Selesai.",
       "blockedSub": "Jangan klik Pindahkan ke Tong Sampah.",
       "settings": "Di Pengaturan › Privasi & Keamanan, klik Tetap Buka.",
@@ -8028,8 +7692,8 @@
       "oldText": "Versi terbaru membutuhkan macOS 13 atau lebih baru. Ini versi terakhir yang bisa dibuka di macOS 11 dan 12.",
       "oldDownload": "Unduh {{version}}",
       "whyChecked": "<b>Ditandatangani dan diperiksa oleh Apple.</b> Pertama kali, Mac-mu mengajukan pertanyaan biasa untuk unduhan:",
-      "open": "Buka DougBot lalu klik Buka.",
-      "openLong": "Buka DougBot dari Aplikasi. Saat Mac-mu memberi tahu bahwa ini diunduh dari internet, klik Buka."
+      "open": "Buka ContoBot lalu klik Buka.",
+      "openLong": "Buka ContoBot dari Aplikasi. Saat Mac-mu memberi tahu bahwa ini diunduh dari internet, klik Buka."
     },
     "windows": {
       "why": "<b>Aplikasinya masih beta.</b> Jadi pada kali pertama, Windows meminta konfirmasi:",
@@ -8045,17 +7709,17 @@
       "why": "Untuk Ubuntu, Debian, dan sistem serupa (x64). Linux tidak meminta apa pun tambahan:",
       "apt": "Pasang .deb dengan klik dua kali, atau dari terminal.",
       "aptLong": "Klik dua kali file yang diunduh lalu klik Pasang, atau tempel ini di terminal:",
-      "open": "Buka DougBot dari daftar aplikasimu.",
+      "open": "Buka ContoBot dari daftar aplikasimu.",
       "otherTitle": "Pakai Arch, Fedora, atau sistem lain yang tidak menerima .deb?",
       "otherText": "Unduh AppImage: berjalan di distribusi apa pun dan memperbarui dirinya sendiri. Lalu tempel ini di terminal, di folder tempat Anda menyimpannya:",
       "appImage": "Unduh AppImage"
     },
     "page": {
-      "docTitle": "Unduh aplikasinya · DougBot",
-      "title": "Unduh aplikasi DougBot",
+      "docTitle": "Unduh aplikasinya · ContoBot",
+      "title": "Unduh aplikasi ContoBot",
       "beta": "Beta",
       "text": "Workspace-mu di jendelanya sendiri, dengan notifikasi sistemmu. Dengan satu klik, agen bekerja di komputer ini, di folder mereka sendiri.",
-      "open": "Buka DougBot",
+      "open": "Buka ContoBot",
       "version": "Versi {{version}}",
       "versionSize": "Versi {{version}} · {{size}}",
       "soon": "Belum ada versi untuk {{system}}.",
@@ -8063,23 +7727,23 @@
       "useX64": "Unduh versi x64",
       "unavailable": "Aplikasinya tidak bisa diunduh dari sini sekarang. Coba lagi sebentar lagi.",
       "installOn": "Pasang di {{system}}",
-      "phoneTitle": "DougBot di ponselmu",
+      "phoneTitle": "ContoBot di ponselmu",
       "phoneText": "Workspace-mu di saku, lengkap dengan notifikasi.",
       "phoneApkHow": "Setelah unduhan selesai, buka file tersebut dan izinkan browser memasangnya.",
       "phoneTestflightHow": "Pasang TestFlight, aplikasi Apple untuk versi beta, dari App Store. Lalu buka undangan, atau ketik kode {{code}} di sana.",
-      "phoneNoAndroid": "Server ini belum menyediakan aplikasi Android. Gunakan DougBot di browser ini.",
-      "phoneNoIos": "Server ini belum menyediakan aplikasi iPhone. Gunakan DougBot di browser ini.",
-      "phoneServer": "Lalu buka DougBot, ketuk “Saya punya server sendiri” dan ketik <0>{{host}}</0>.",
+      "phoneNoAndroid": "Server ini belum menyediakan aplikasi Android. Gunakan ContoBot di browser ini.",
+      "phoneNoIos": "Server ini belum menyediakan aplikasi iPhone. Gunakan ContoBot di browser ini.",
+      "phoneServer": "Lalu buka ContoBot, ketuk “Saya punya server sendiri” dan ketik <0>{{host}}</0>.",
       "phoneNeedsHttps": "Aplikasi ponsel hanya terhubung lewat HTTPS, dan server ini belum punya alamat HTTPS. Minta pengelolanya menjalankan penginstal lagi lalu memilih Tailscale atau domain.",
       "phoneBrowser": "Gunakan di browser",
       "phoneComputer": "Mencari aplikasi komputer? Buka halaman ini di komputermu.",
       "system": "Sistem",
       "whyTitle": "Kenapa komputerku meminta konfirmasi?",
-      "whyText": "DougBot masih beta: versi Mac belum dinotarisasi oleh Apple, dan penginstal Windows belum membawa sertifikat Microsoft. Tanpa keduanya, komputermu bertanya sekali sebelum membuka aplikasi yang diunduh dari internet. Setelah itu, aplikasinya langsung terbuka dan memperbarui dirinya sendiri. Sebelum beta berakhir, langkah ini akan hilang.",
+      "whyText": "ContoBot masih beta: versi Mac belum dinotarisasi oleh Apple, dan penginstal Windows belum membawa sertifikat Microsoft. Tanpa keduanya, komputermu bertanya sekali sebelum membuka aplikasi yang diunduh dari internet. Setelah itu, aplikasinya langsung terbuka dan memperbarui dirinya sendiri. Sebelum beta berakhir, langkah ini akan hilang.",
       "openSource": "Sumber terbuka",
       "onlyHere": "Hanya diterbitkan di sini",
       "signedUpdates": "Pembaruan bertanda tangan",
-      "whyTextChecked": "Aplikasi Mac ditandatangani dan dinotarisasi oleh Apple: Mac-mu hanya meminta konfirmasi untuk membuka unduhan. DougBot masih beta dan penginstal Windows belum punya sertifikat Microsoft, jadi Windows meminta konfirmasi sekali. Setelah itu aplikasi langsung terbuka dan memperbarui dirinya sendiri."
+      "whyTextChecked": "Aplikasi Mac ditandatangani dan dinotarisasi oleh Apple: Mac-mu hanya meminta konfirmasi untuk membuka unduhan. ContoBot masih beta dan penginstal Windows belum punya sertifikat Microsoft, jadi Windows meminta konfirmasi sekali. Setelah itu aplikasi langsung terbuka dan memperbarui dirinya sendiri."
     },
     "scene": {
       "finder": "Finder",
@@ -8180,7 +7844,7 @@
     },
     "ready": "Ikon siap pakai",
     "names": {
-      "night": "Doug",
+      "night": "ContoBot",
       "moon": "Selamat malam",
       "sky": "Putih",
       "peekNight": "Dari depan",
@@ -8246,11 +7910,11 @@
   "contobotUpdate": {
     "building": "Memperbarui…",
     "buildingPercent": "Memperbarui… {{percent}}%",
-    "title": "Versi DougBot baru: {{version}}"
+    "title": "Versi ContoBot baru: {{version}}"
   },
   "autoUpdate": {
     "title": "Pembaruan otomatis",
-    "help": "Setiap hari pada waktu yang dipilih, DougBot memeriksa apakah ada versi baru. Jika ada, DougBot menunggu agen menyelesaikan langkah yang sedang dikerjakan, lalu memperbarui diri. Ini berlaku untuk server dan aplikasi desktop yang terhubung dengannya.",
+    "help": "Setiap hari pada waktu yang dipilih, ContoBot memeriksa apakah ada versi baru. Jika ada, ContoBot menunggu agen menyelesaikan langkah yang sedang dikerjakan, lalu memperbarui diri. Ini berlaku untuk server dan aplikasi desktop yang terhubung dengannya.",
     "switch": "Perbarui setiap hari",
     "at": "Waktu",
     "atHelp": "Waktu Brasília, meskipun komputer berada di zona waktu lain.",
@@ -8258,22 +7922,22 @@
   },
   "serverUpdate": {
     "label": "Perbarui",
-    "title": "Perbarui DougBot",
+    "title": "Perbarui ContoBot",
     "from": "Dari versi {{from}} ke {{to}}",
     "to": "Versi baru: {{to}}",
     "what": "Sebelumnya ia mencadangkan database dan menunggu para agen menyelesaikan langkah yang sedang dikerjakan.",
     "changes": "Yang berubah",
     "now": "Perbarui sekarang",
     "requested": "Diminta. Server mulai dalam satu menit.",
-    "updating": "Sedang memperbarui. DougBot kembali dalam beberapa menit.",
-    "done": "DougBot sudah terbaru.",
+    "updating": "Sedang memperbarui. ContoBot kembali dalam beberapa menit.",
+    "done": "ContoBot sudah terbaru.",
     "failed": "Pembaruan tidak berjalan, dan server kembali ke versi sebelumnya.",
-    "setup": "Untuk memperbarui dari sini, jalankan ini sekali di folder DougBot di server:",
+    "setup": "Untuk memperbarui dari sini, jalankan ini sekali di folder ContoBot di server:",
     "held": "Pembaruan ditahan: basis data tidak lolos pemeriksaan integritas. Tidak ada yang diubah.",
     "repair": "Perbaiki basis data",
     "repairWhat": "Menyimpan cadangan ke sebuah berkas, membangun ulang basis data dari cadangan itu, lalu memulai ulang. Basis data saat ini disimpan di sampingnya dengan nama lain, dan tidak ada yang dihapus.",
-    "repairing": "Memperbaiki basis data. DougBot kembali dalam beberapa menit.",
-    "repairFailed": "Perbaikan tidak selesai dan basis data tetap seperti semula. Cadangan dan log (update.log) tetap ada di folder DougBot di server."
+    "repairing": "Memperbaiki basis data. ContoBot kembali dalam beberapa menit.",
+    "repairFailed": "Perbaikan tidak selesai dan basis data tetap seperti semula. Cadangan dan log (update.log) tetap ada di folder ContoBot di server."
   },
   "agentGroups": {
     "group": "Departemen",
@@ -8311,8 +7975,8 @@
     "iphone": "iPhone",
     "iphoneText": "Lewat TestFlight, aplikasi Apple untuk versi beta.",
     "stepTestflight": "Pasang <0>TestFlight</0> dari App Store.",
-    "stepInvite": "Buka undangan di iPhone, atau ketik kode <0>{{code}}</0> di TestFlight, lalu pasang DougBot.",
-    "stepServer": "Di DougBot, ketuk Ganti, pilih Di server sendiri, lalu ketik <0>{{host}}</0>.",
+    "stepInvite": "Buka undangan di iPhone, atau ketik kode <0>{{code}}</0> di TestFlight, lalu pasang ContoBot.",
+    "stepServer": "Di ContoBot, ketuk Ganti, pilih Di server sendiri, lalu ketik <0>{{host}}</0>.",
     "openInvite": "Buka undangan",
     "android": "Android",
     "androidText": "Dipasang langsung dari file APK.",
@@ -8320,10 +7984,10 @@
     "apkLink": "Unduh untuk Android (APK)"
   },
   "openOnPhone": {
-    "qr": "Kode QR untuk masuk ke aplikasi DougBot",
+    "qr": "Kode QR untuk masuk ke aplikasi ContoBot",
     "making": "Membuat kode…",
-    "stepApp": "Pasang aplikasi DougBot di ponselmu.",
-    "stepAppTestflight": "Di iPhone, pasang DougBot lewat TestFlight (kode {{code}}).",
+    "stepApp": "Pasang aplikasi ContoBot di ponselmu.",
+    "stepAppTestflight": "Di iPhone, pasang ContoBot lewat TestFlight (kode {{code}}).",
     "stepAndroidApk": "Di Android, buka <0>{{page}}</0> di browser ponsel lalu pasang file APK.",
     "stepIphoneSoon": "Di iPhone, aplikasinya belum tersedia.",
     "stepAndroidSoon": "Di Android, aplikasinya belum tersedia.",
@@ -8335,10 +7999,10 @@
     "private": "Siapa pun yang memindai kode ini akan masuk sebagai kamu.",
     "failed": "Kode tidak bisa dibuat.",
     "localOnly": "Server ini hanya terbuka di komputer tempat ia berjalan, jadi ponselmu tidak bisa menjangkaunya.",
-    "localOnlyHow": "Dipasang di server? Jalankan lagi penginstal dan pilih Tailscale atau domain. Berjalan di dalam aplikasi DougBot? Aktifkan akses dari ponsel dan tim di Preferensi › Server. Lalu kembali ke sini.",
+    "localOnlyHow": "Dipasang di server? Jalankan lagi penginstal dan pilih Tailscale atau domain. Berjalan di dalam aplikasi ContoBot? Aktifkan akses dari ponsel dan tim di Preferensi › Server. Lalu kembali ke sini.",
     "localOnlyHere": "Nyalakan Akses dari ponselmu dan rekan tim. Lalu kembali ke sini.",
     "needsHttps": "Ponselmu butuh alamat HTTPS, dan server ini berada di {{host}} tanpa HTTPS.",
-    "needsHttpsHow": "Di server, jalankan lagi penginstal lalu pilih Tailscale (privat, tanpa perlu domain) atau domain milikmu sendiri. Setelah itu buka DougBot di alamat baru dan kembali ke sini."
+    "needsHttpsHow": "Di server, jalankan lagi penginstal lalu pilih Tailscale (privat, tanpa perlu domain) atau domain milikmu sendiri. Setelah itu buka ContoBot di alamat baru dan kembali ke sini."
   },
   "team": {
     "title": "Tim",
@@ -8658,7 +8322,7 @@
       "gitMissing": "{{program}} butuh Git for Windows di {{computer}}.",
       "getGit": "Unduh Git for Windows",
       "cantStart": "{{program}} ada di {{computer}}, tetapi tidak mau berjalan: {{message}}",
-      "outdated": "Perbarui aplikasi DougBot di {{computer}} untuk memasang dari sini.",
+      "outdated": "Perbarui aplikasi ContoBot di {{computer}} untuk memasang dari sini.",
       "serverCommand": "Jalankan ini di terminal {{computer}}. Di Linux, sebagai root:",
       "asked": "Permintaan terkirim. {{name}} mendapat tombol untuk memasangnya."
     },
@@ -8723,8 +8387,8 @@
         "unshare": "Hanya untukku"
       }
     },
-    "billing": "Paket masuk di komputer workspace, dan komputer itu datang dengan paket DougBot yang aktif.",
-    "billingWeb": "Pilih satu di web, di DougBot.",
+    "billing": "Paket masuk di komputer workspace, dan komputer itu datang dengan paket ContoBot yang aktif.",
+    "billingWeb": "Pilih satu di web, di ContoBot.",
     "orPayGo": "Atau bayar sesuai pemakaian",
     "pay": {
       "label": "Bagaimana kamu membayar?",
@@ -8799,7 +8463,7 @@
       "untested": "Belum ada model {{name}} yang lolos uji.",
       "testModels": "Uji model",
       "savedUnchecked": "Tersimpan, tetapi {{provider}} tidak menjawab, jadi kunci tidak bisa diperiksa. Jika gagal, percakapan memberi tahu alasannya.",
-      "closed": "Kunci API terbuka bersama paket DougBot workspace.",
+      "closed": "Kunci API terbuka bersama paket ContoBot workspace.",
       "notPlan": "Kunci paket coding dimasukkan di opsinya sendiri di atas.",
       "billing": "Aktifkan penagihan untuk proyek kunci ini. Tanpa penagihan, Google bisa memakai apa yang dikirim agenmu.",
       "privacy": "{{provider}} meneruskan apa yang dikirim agenmu ke perusahaan yang membuat atau menghosting model, sesuai ketentuan dan pengaturan privasi {{provider}}."
@@ -9050,7 +8714,7 @@
     "modeLabel": "Mode pimpinan",
     "modeOff": "Nonaktif",
     "modeExplicit": "Hanya kanal terpilih",
-    "modeDougDefault": "Doug secara bawaan di kanal bersama",
+    "modeDougDefault": "ContoBot secara bawaan di kanal bersama",
     "adminsOnly": "Hanya orang yang mengatur workspace yang bisa mengubah ini.",
     "failed": "Gagal menyimpan. Coba lagi.",
     "channelLeadLabel": "Pimpinan kanal",
@@ -9977,7 +9641,7 @@
       "removeText_other": "{{count}} item keluar dari Vault dan agenmu berhenti menggunakannya. Tidak ada yang berubah di {{name}}.",
       "removed": "{{name}} diputus",
       "listOf": "Koneksi ke {{name}}",
-      "note": "Agenmu membaca isinya saat perlu. Tidak ada yang disalin ke DougBot selain nama dan alamat.",
+      "note": "Agenmu membaca isinya saat perlu. Tidak ada yang disalin ke ContoBot selain nama dan alamat.",
       "leftOut": {
         "organization_other": "{{count}} login di sini milik organisasi {{name}} yang belum mengonfirmasi akun ini, jadi agen tidak melihatnya. Minta admin organisasi mengonfirmasi akun, lalu sinkronkan.",
         "unreadable_other": "{{count}} login di sini memakai enkripsi yang tidak bisa dibaca koneksi ini, jadi agen tidak melihatnya. Simpan salinan masing-masing di {{name}}, lalu sinkronkan."
@@ -10486,7 +10150,7 @@
       "eyebrow": "Permintaan persetujuan",
       "close": "Tutup",
       "exact": "Tindakan persisnya",
-      "builtIn": "Alat DougBot",
+      "builtIn": "Alat ContoBot",
       "orgConnector": "Konektor ruang kerjamu",
       "bound": "Hanya untuk nilai ini: perubahan apa pun butuh persetujuan baru.",
       "why": "Alasan",
@@ -11071,11 +10735,11 @@
       "steps": {
         "title": "Tinggal satu langkah, di {{computer}} itu sendiri",
         "waiting": "Menunggu",
-        "one": "Klik ikon DougBot di dekat jam",
+        "one": "Klik ikon ContoBot di dekat jam",
         "two": "Preferensi",
         "three": "Nyalakan Browser",
         "done": "Selesai. Halaman ini mendeteksinya sendiri, tidak perlu dimuat ulang.",
-        "menuOpen": "Buka DougBot",
+        "menuOpen": "Buka ContoBot",
         "menuPrefs": "Preferensi…",
         "menuPause": "Jeda",
         "menuQuit": "Keluar",
@@ -11250,7 +10914,7 @@
       "setAll": "Ubah semua",
       "connectors": "Konektor {{org}}",
       "connectorsPersonal": "Konektormu",
-      "builtin": "Bawaan DougBot",
+      "builtin": "Bawaan ContoBot",
       "noMatch": "Tidak ada yang cocok dengan “{{q}}”",
       "noneHere": "Tidak ada apa pun di filter ini",
       "library": "Pustaka skill",
@@ -11825,10 +11489,10 @@
       "afterPlanNext": "Ini langkah setelah paket.",
       "plan": {
         "todo": "Nyalakan timnya.",
-        "todoDesc": "Dengan paket DougBot, agen mulai bekerja.",
+        "todoDesc": "Dengan paket ContoBot, agen mulai bekerja.",
         "action": "Lihat paket",
         "todoPersonal": "Nyalakan agenmu.",
-        "todoDescPersonal": "Dengan paket DougBot, agenmu mulai bekerja."
+        "todoDescPersonal": "Dengan paket ContoBot, agenmu mulai bekerja."
       },
       "about": {
         "action": "Ceritakan",
@@ -14113,7 +13777,7 @@
         "open": "Di Frame.io, buka Settings › Webhooks lalu klik Create Webhook (pemilik akun atau admin konten).",
         "openLink": "Buka di Frame.io",
         "url": "URL webhook",
-        "events": "Beri nama DougBot, pilih workspace tempat klien mengunggah, centang comment.created dan file.upload.completed, lalu klik Save.",
+        "events": "Beri nama ContoBot, pilih workspace tempat klien mengunggah, centang comment.created dan file.upload.completed, lalu klik Save.",
         "secret": "Signing secret webhook (jika Frame.io menampilkannya)",
         "secretPlaceholder": "Tempel signing secret",
         "secretSaved": "Tersimpan. Tempel yang baru untuk menggantinya",
@@ -14540,7 +14204,7 @@
         "pr_opened": "PR dibuka di GitHub"
       },
       "issue": {
-        "created": "Tugas dibuat di DougBot",
+        "created": "Tugas dibuat di ContoBot",
         "updated": "Tugas diubah di agentes",
         "status_changed": "Status tugas berubah",
         "assigned": "Tugas ditugaskan",
@@ -15181,7 +14845,7 @@
       "url": "Tautan",
       "upload": "Diunggah",
       "manual": "Dibuat di sini",
-      "house": "Dari Tim Doug"
+      "house": "Dari Tim ContoBot"
     },
     "defaultChip": "Aktif untuk agen baru",
     "defaultForNew": "Aktifkan untuk agen baru",
@@ -15249,7 +14913,7 @@
     "descriptionHelp": "Satu kalimat: agen membacanya untuk memutuskan apakah perlu membuka skill ini.",
     "body": "Instruksi (Markdown)",
     "bodyHelp": "Isi SKILL.md.",
-    "house": "Skill tim Doug: teksnya tetap terlindungi dan hanya dipakai agen. Yang kamu tulis di sini ditambahkan.",
+    "house": "Skill tim ContoBot: teksnya tetap terlindungi dan hanya dipakai agen. Yang kamu tulis di sini ditambahkan.",
     "writeMissing": "Isi nama, kapan dipakai, dan instruksinya.",
     "files": "File",
     "needsSandbox": "tidak disimpan",
@@ -15385,7 +15049,7 @@
   },
   "jev": {
     "title": "Jev",
-    "about": "Model cepat dari TypeSafe, dibuat untuk keputusan cepat. DougBot mengajukan pertanyaan kecil padanya, seperti siapa yang sebaiknya menjawab. Kamu membayar langsung ke TypeSafe, atau lewat OpenRouter dengan harga yang sama.",
+    "about": "Model cepat dari TypeSafe, dibuat untuk keputusan cepat. ContoBot mengajukan pertanyaan kecil padanya, seperti siapa yang sebaiknya menjawab. Kamu membayar langsung ke TypeSafe, atau lewat OpenRouter dengan harga yang sama.",
     "lead": "Membantu agen-agenmu bekerja sebagai tim.",
     "how": "Cara kerja Jev",
     "why": {
@@ -15456,10 +15120,10 @@
       "text": "Agen tetap bekerja tanpanya."
     },
     "courtesy": {
-      "offer": "Coba Jev dari DougBot gratis selama 7 hari",
-      "offerText": "Masuk dengan akun DougBot Anda. Hubungkan kunci Anda sendiri sebelum minggu ini berakhir.",
+      "offer": "Coba Jev dari ContoBot gratis selama 7 hari",
+      "offerText": "Masuk dengan akun ContoBot Anda. Hubungkan kunci Anda sendiri sebelum minggu ini berakhir.",
       "start": "Pakai 7 hari gratis",
-      "keyName": "Jev dari DougBot, minggu percobaan",
+      "keyName": "Jev dari ContoBot, minggu percobaan",
       "account": "Akun {{email}}",
       "daysLeft_other": "Sisa {{count}} hari",
       "lastDay": "Berakhir hari ini",
@@ -15471,20 +15135,20 @@
       "failed": "Minggu percobaan tidak dimulai. Coba lagi.",
       "banner": {
         "label": "Minggu percobaan Jev",
-        "title_other": "Sisa {{count}} hari Jev dari DougBot",
-        "today": "Jev dari DougBot berakhir hari ini",
+        "title_other": "Sisa {{count}} hari Jev dari ContoBot",
+        "today": "Jev dari ContoBot berakhir hari ini",
         "sub": "Hubungkan kunci Jev Anda sendiri agar agen Anda tetap bekerja sebagai tim.",
-        "endedTitle": "Jev dari DougBot telah berakhir",
+        "endedTitle": "Jev dari ContoBot telah berakhir",
         "endedSub": "Jev mati di sini. Hubungkan kunci Anda untuk menyalakannya lagi.",
         "connect": "Hubungkan Jev",
         "hide": "Sembunyikan sampai besok"
       }
     },
     "consent": {
-      "title": "Pakai Jev dari DougBot selama 7 hari",
+      "title": "Pakai Jev dari ContoBot selama 7 hari",
       "for": "Untuk server di {{origin}}",
       "text": "Jev memilih agen mana yang menjawab setiap pesan. Gratis selama 7 hari, sekali per akun. Setelah itu, hubungkan kunci Anda sendiri di server tersebut.",
-      "privacy": "Selama seminggu ini, pesan yang dibaca Jev melewati DougBot. Tidak ada yang disimpan.",
+      "privacy": "Selama seminggu ini, pesan yang dibaca Jev melewati ContoBot. Tidak ada yang disimpan.",
       "confirm": "Mulai 7 hari",
       "useHere": "Pakai di server ini",
       "running": "Minggu Anda berakhir pada {{date}}.",
@@ -15936,9 +15600,9 @@
     "reasons": {
       "no_computer": "Pilih komputer yang terhubung di Komputer untuk memakainya.",
       "exec_off": "Komputer ini terhubung tanpa izin menjalankan program.",
-      "runner_old": "Perbarui program DougBot di komputer untuk memakainya.",
-      "tool_off": "{{program}} mati di {{computer}}. Nyalakan di sana, di aplikasi DougBot: Preferensi → Alat.",
-      "tool_offLinux": "{{program}} mati di {{computer}}. Nyalakan di sana, di aplikasi DougBot atau dengan {{command}}.",
+      "runner_old": "Perbarui program ContoBot di komputer untuk memakainya.",
+      "tool_off": "{{program}} mati di {{computer}}. Nyalakan di sana, di aplikasi ContoBot: Preferensi → Alat.",
+      "tool_offLinux": "{{program}} mati di {{computer}}. Nyalakan di sana, di aplikasi ContoBot atau dengan {{command}}.",
       "tool_offOne": "{{program}} mati di {{computer}}.",
       "not_installed": "{{program}} belum terpasang di {{computer}}.",
       "cant_start": "{{program}} ada di {{computer}}, tetapi tidak mau berjalan.",
@@ -16415,7 +16079,7 @@
   "storage": {
     "title": "Penyimpanan",
     "options": "Tempat menyimpan file",
-    "agentes": "Penyimpanan DougBot",
+    "agentes": "Penyimpanan ContoBot",
     "agentesText": "Filemu disimpan di penyimpanan kami, terpisah untuk tiap ruang kerja.",
     "server": "Server ini",
     "serverText": {
@@ -16426,7 +16090,7 @@
     },
     "showFolder": "Tampilkan folder",
     "place": {
-      "agentes": "penyimpanan DougBot",
+      "agentes": "penyimpanan ContoBot",
       "server": "server ini"
     },
     "s3": "Penyimpanan milikmu sendiri",
@@ -16544,7 +16208,7 @@
       "step": {
         "bucketTitle": "Buat bucket",
         "keyTitle": "Buat kunci akses",
-        "userTitle": "Buat pengguna khusus untuk DougBot",
+        "userTitle": "Buat pengguna khusus untuk ContoBot",
         "r2Bucket": "Di dasbor Cloudflare, buka <b>R2</b> lalu klik <b>Create bucket</b>. Nama apa pun boleh.",
         "r2Key": "Di halaman R2, pada <b>API Tokens</b>, klik <b>Manage</b> lalu <b>Create API Token</b>. Pilih izin <b>Object Read & Write</b> dan bucket-mu. Di akhir, Cloudflare menampilkan tiga nilai di bawah ini hanya sekali.",
         "s3Bucket": "Di konsol AWS, buka <b>S3</b> lalu klik <b>Create bucket</b>. Catat wilayah yang kamu pilih.",
@@ -16622,11 +16286,11 @@
   },
   "githubApp": {
     "title": "Repositori GitHub",
-    "text": "Di tempat aplikasi DougBot terpasang, agen membuka pull request, issue, komentar, dan commit sebagai aplikasi itu, dengan nama agen dan orang yang meminta.",
-    "install": "Pasang aplikasi DougBot",
+    "text": "Di tempat aplikasi ContoBot terpasang, agen membuka pull request, issue, komentar, dan commit sebagai aplikasi itu, dengan nama agen dan orang yang meminta.",
+    "install": "Pasang aplikasi ContoBot",
     "installMore": "Pasang di akun lain",
     "none": "Belum ada akun GitHub.",
-    "usingAccount": "Saat ini agen muncul di GitHub sebagai {{account}}. Pasang aplikasinya agar mereka muncul sebagai aplikasi DougBot.",
+    "usingAccount": "Saat ini agen muncul di GitHub sebagai {{account}}. Pasang aplikasinya agar mereka muncul sebagai aplikasi ContoBot.",
     "allRepos": "Semua repositori",
     "someRepos": "Repositori terpilih",
     "suspended": "Ditangguhkan di GitHub",
@@ -16635,27 +16299,27 @@
     "remove": "Hapus",
     "removeName": "Hapus {{account}}",
     "removeTitle": "Hapus aplikasi dari {{account}}?",
-    "removeText": "Aplikasi DougBot dicopot dari {{account}} di GitHub, dan agen berhenti memakai repositori akun itu lewat aplikasi ini.",
+    "removeText": "Aplikasi ContoBot dicopot dari {{account}} di GitHub, dan agen berhenti memakai repositori akun itu lewat aplikasi ini.",
     "removeLast": "Ini yang terakhir, jadi agen kehilangan GitHub sampai seseorang memasang aplikasinya atau menghubungkan akun.",
     "removed": "Aplikasi dihapus dari {{account}} dan dicopot di GitHub.",
     "notUninstalled": "Aplikasi dihapus di sini, tapi GitHub belum mengonfirmasi pencopotan dari {{account}}. Copot di sana.",
     "openPage": "Buka",
-    "installed": "Aplikasi DougBot terpasang.",
+    "installed": "Aplikasi ContoBot terpasang.",
     "requested": "Hanya pemilik akun GitHub itu yang bisa memasang aplikasinya. Minta dia memasangnya dari Konektor › GitHub di ruang kerja ini.",
     "notVisible": "Akun GitHub-mu tidak bisa melihat pemasangan itu. Pasang dengan akun yang punya akses ke sana.",
     "otherWorkspace": "Akun GitHub itu sudah terhubung ke ruang kerja lain. Hapus aplikasinya di sana sebelum memasangnya di sini.",
-    "installedOutside": "Aplikasinya dipasang di akun GitHub itu di luar DougBot. Hapus di GitHub, lalu pasang lagi dari Konektor › GitHub.",
+    "installedOutside": "Aplikasinya dipasang di akun GitHub itu di luar ContoBot. Hapus di GitHub, lalu pasang lagi dari Konektor › GitHub.",
     "ownerUnknown": "GitHub tidak memberi tahu siapa pemilik organisasi itu. Pengelola server perlu menambahkan izin organisasi Members (hanya baca) ke aplikasi GitHub, lalu kamu pasang lagi.",
     "misconfigured": "Aplikasi GitHub di server memakai kunci rahasia yang salah, jadi pemasangan tidak bisa selesai. Pengelola server perlu mengganti kunci itu di pengaturan aplikasi.",
     "connectAccount": "Hubungkan akun GitHub",
     "ownerHint": "Pemilik server ini bisa membuat aplikasi GitHub di sini, di Konektor.",
-    "viaApp": "Lewat aplikasi DougBot di {{accounts}}",
-    "disconnectApp": "Aplikasi DougBot juga dicopot dari {{accounts}} di GitHub.",
-    "disconnectKeepsApp": "Agen tetap di GitHub lewat aplikasi DougBot di {{accounts}}.",
-    "keptApp": "Akun GitHub diputuskan. Agen tetap di GitHub lewat aplikasi DougBot.",
+    "viaApp": "Lewat aplikasi ContoBot di {{accounts}}",
+    "disconnectApp": "Aplikasi ContoBot juga dicopot dari {{accounts}} di GitHub.",
+    "disconnectKeepsApp": "Agen tetap di GitHub lewat aplikasi ContoBot di {{accounts}}.",
+    "keptApp": "Akun GitHub diputuskan. Agen tetap di GitHub lewat aplikasi ContoBot.",
     "signature": {
-      "forPerson": "{{agent}}, agen {{person}} di DougBot",
-      "alone": "{{agent}}, agen di DougBot"
+      "forPerson": "{{agent}}, agen {{person}} di ContoBot",
+      "alone": "{{agent}}, agen di ContoBot"
     },
     "manifestPage": {
       "title": "Membuat aplikasi GitHub",
@@ -16851,8 +16515,8 @@
       "activePill": "Aktif bawaan · 0 kredit",
       "tileAria": "{{name}}, bawaan dan gratis",
       "detailCan": "Yang sudah aktif bawaan",
-      "detail": "Sudah aktif secara bawaan di DougBot dengan 0 kredit dan tanpa kunci API. Pembacaan Markdown bersih (`web_fetch`), pemetaan URL situs (`web_map`), perayapan dokumentasi banyak halaman (`web_crawl`), rendering JavaScript, dan pembacaan lokal PDF serta Office.",
-      "tip": "Cukup tempel tautan di obrolan atau minta Doug membaca, memetakan, atau merayapi situs. Tidak perlu instalasi."
+      "detail": "Sudah aktif secara bawaan di ContoBot dengan 0 kredit dan tanpa kunci API. Pembacaan Markdown bersih (`web_fetch`), pemetaan URL situs (`web_map`), perayapan dokumentasi banyak halaman (`web_crawl`), rendering JavaScript, dan pembacaan lokal PDF serta Office.",
+      "tip": "Cukup tempel tautan di obrolan atau minta ContoBot membaca, memetakan, atau merayapi situs. Tidak perlu instalasi."
     },
     "xReplies": {
       "name": "Balasan di X",
@@ -16860,21 +16524,21 @@
       "howTitle": "Cara kerjanya",
       "how": {
         "1": "Balas di X. Balas postingan apa pun dengan menyebut @{{handle}} beserta yang kamu mau, misalnya “@{{handle}} ringkas ini”.",
-        "2": "Ekstensi mengirimkannya. DougBot untuk Chrome membaca postingan dan postingan di atasnya lalu mengirimkannya ke agen X. X memposting balasanmu seperti biasa.",
-        "3": "Agen mengerjakannya. Jawabannya menunggu di obrolan agen X, di panel samping DougBot. Tidak ada yang dari DougBot muncul di X."
+        "2": "Ekstensi mengirimkannya. ContoBot untuk Chrome membaca postingan dan postingan di atasnya lalu mengirimkannya ke agen X. X memposting balasanmu seperti biasa.",
+        "3": "Agen mengerjakannya. Jawabannya menunggu di obrolan agen X, di panel samping ContoBot. Tidak ada yang dari ContoBot muncul di X."
       },
-      "after": "Berfungsi untuk siapa saja yang punya ekstensi Chrome DougBot dan sudah masuk ke DougBot. Tidak ada akun X yang dihubungkan.",
-      "step1Title": "Tambahkan DougBot ke Chrome",
+      "after": "Berfungsi untuk siapa saja yang punya ekstensi Chrome ContoBot dan sudah masuk ke ContoBot. Tidak ada akun X yang dihubungkan.",
+      "step1Title": "Tambahkan ContoBot ke Chrome",
       "step1Lead": "Ekstensi membaca postingan di X saat kamu membalas dengan @{{handle}} dan mengirimkannya ke agen X-mu.",
       "step1": {
-        "1": "Buka halaman DougBot di Chrome Web Store",
+        "1": "Buka halaman ContoBot di Chrome Web Store",
         "2": "Klik Tambahkan ke Chrome",
-        "3": "Buka panel samping DougBot, masuk, dan izinkan X saat diminta"
+        "3": "Buka panel samping ContoBot, masuk, dan izinkan X saat diminta"
       },
       "getExtension": "Dapatkan ekstensi",
       "next": "Berikutnya",
       "step2Title": "Tambahkan agen X",
-      "step2Lead": "X menerima postingan yang kamu kirim dari X. DougBot menambahkannya ke ruang kerja ini.",
+      "step2Lead": "X menerima postingan yang kamu kirim dari X. ContoBot menambahkannya ke ruang kerja ini.",
       "agentLine": "Mengerjakan yang kamu minta di balasan X yang menyebut @{{handle}}",
       "check": {
         "1": "Menerima setiap postingan yang kamu balas di X dengan @{{handle}}",
@@ -16916,7 +16580,7 @@
       "key": "Butuh kunci API",
       "appPassword": "Butuh kata sandi aplikasi",
       "addressPassword": "Butuh alamat database dan kata sandi",
-      "extension": "Lewat ekstensi Chrome DougBot",
+      "extension": "Lewat ekstensi Chrome ContoBot",
       "composio": "Lewat Composio: kamu masuk di halamannya"
     },
     "can": {
@@ -18562,7 +18226,7 @@
     },
     "github": {
       "how": "Cara agen menjangkau GitHub",
-      "app": "Aplikasi DougBot",
+      "app": "Aplikasi ContoBot",
       "recommended": "Disarankan",
       "appText": "Agen muncul sebagai aplikasi, dan kamu memilih repositorinya di GitHub.",
       "account": "Akun GitHub",
@@ -18584,7 +18248,7 @@
     "or": "atau",
     "withKey": "Hubungkan dengan kunci API",
     "needsKey": "Server ini tidak mendukung OAuth. Hubungkan dengan kunci API.",
-    "notApproved": "{{name}} hanya mengizinkan aplikasi yang sudah disetujuinya untuk masuk, dan DougBot belum disetujui. Kalau {{name}} memberimu kunci API, kamu bisa menghubungkan dengan kunci itu.",
+    "notApproved": "{{name}} hanya mengizinkan aplikasi yang sudah disetujuinya untuk masuk, dan ContoBot belum disetujui. Kalau {{name}} memberimu kunci API, kamu bisa menghubungkan dengan kunci itu.",
     "serverSaid": "Jawaban server: {{detail}}",
     "headers": {
       "title": "Header permintaan",
@@ -19165,7 +18829,7 @@
       "permissionBoth": "Izin hanya bisa diizinkan atau ditolak, tidak keduanya.",
       "overridesMax": "Kanal bisa punya paling banyak {{max}} pengecualian. Hapus satu dulu.",
       "mcpUnreachable": "Tidak bisa terhubung ke server MCP. Periksa alamatnya dan coba lagi.",
-      "notApproved": "Layanan ini belum menyetujui DougBot.",
+      "notApproved": "Layanan ini belum menyetujui ContoBot.",
       "alreadyInvited": "Orang ini sudah punya undangan.",
       "alreadyAsked": "Seseorang sudah meminta untuk orang ini.",
       "mailboxConnected": "Kotak surat ini sudah terhubung.",
@@ -19250,9 +18914,9 @@
     "attachmentGone": "File yang dilampirkan di sini sudah tidak ada di Drive. Hapus lalu lampirkan lagi.",
     "searchTimeout": "Pencarian terlalu lama. Coba kata yang lebih spesifik.",
     "wallet": {
-      "off": "Doug Wallet tidak tersedia di sini. Kunci sendiri, jika ada, tetap berfungsi.",
-      "unavailable": "Doug Wallet tidak menjawab saat ini. Coba lagi sebentar lagi.",
-      "noCredits": "Kredit tidak cukup untuk ini. Tambahkan kredit di Doug Wallet lalu coba lagi.",
+      "off": "ContoBot Wallet tidak tersedia di sini. Kunci sendiri, jika ada, tetap berfungsi.",
+      "unavailable": "ContoBot Wallet tidak menjawab saat ini. Coba lagi sebentar lagi.",
+      "noCredits": "Kredit tidak cukup untuk ini. Tambahkan kredit di ContoBot Wallet lalu coba lagi.",
       "refused": "Layanan menolak permintaan ini. Periksa apa yang diminta lalu coba lagi.",
       "serviceUnavailable": "Layanan kredit tidak menjawab saat ini. Coba lagi sebentar lagi.",
       "unknownService": "Itu bukan layanan yang dibayar dompet."
@@ -19294,7 +18958,7 @@
       "noCredits": "Suara bawaan dibayar dengan kredit, yang tidak tersedia di sini.",
       "aboutLong": "Itu terlalu panjang. Tulis dalam beberapa kata untuk apa panggilan ini.",
       "aboutNeeded": "Tulis untuk apa panggilan ini.",
-      "noDoug": "Workspace ini tidak punya Doug untuk menelepon.",
+      "noDoug": "Workspace ini tidak punya ContoBot untuk menelepon.",
       "noLine": "Workspace ini belum punya saluran telepon yang terhubung.",
       "notAllowed": "Hanya pemilik dan admin workspace yang bisa meminta panggilan.",
       "numberInvalid": "Tulis nomor dengan kode negara, seperti +62 812 3456 7890.",
@@ -19341,7 +19005,7 @@
       "whatsappNotFound": "Percakapan WhatsApp itu sudah tidak ada di sini."
     },
     "marketplace": {
-      "protectedHouse": "Agen dan skill milik tim Doug sendiri tidak bisa dipublikasikan.",
+      "protectedHouse": "Agen dan skill milik tim ContoBot sendiri tidak bisa dipublikasikan.",
       "personalSkill": "Ini adalah skill pribadi orang lain. Hanya mereka yang bisa memublikasikannya.",
       "reservedAuthor": "Nama pembuat ini sudah dicadangkan. Pilih yang lain."
     },
@@ -19363,7 +19027,7 @@
       "messageNotFound": "Email ini sudah tidak ada.",
       "attachmentNotFound": "Lampiran ini sudah tidak ada.",
       "addressLimit": "Untuk saat ini tidak bisa membuat alamat agen lagi di sini.",
-      "relayBlocked": "Layanan email DougBot sedang tidak menerima alamat baru dari sini."
+      "relayBlocked": "Layanan email ContoBot sedang tidak menerima alamat baru dari sini."
     },
     "bugReport": {
       "inviteInvalid": "Tautan undangan ini tidak berfungsi lagi. Minta yang baru.",
@@ -19393,12 +19057,12 @@
       "undoExpired": "Sudah lebih dari sehari sejak tim ini dibuat, jadi tidak bisa dibatalkan di sini. Arsipkan agennya di halaman masing-masing."
     },
     "dougTeam": {
-      "made": "Ruang kerja ini sudah punya Tim Doug.",
+      "made": "Ruang kerja ini sudah punya Tim ContoBot.",
       "none": "Centang setidaknya satu agen untuk masuk ke tim.",
-      "unknown": "Tim Doug tidak punya {{handles}}.",
-      "unavailable": "Tim Doug tidak tersedia di sini.",
-      "ownPath": "Tim Doug dibuat dari kartunya sendiri, di onboarding, bukan dari kartu ini.",
-      "away": "Tim Doug belum tiba. Coba lagi sebentar lagi atau pilih versi dasar."
+      "unknown": "Tim ContoBot tidak punya {{handles}}.",
+      "unavailable": "Tim ContoBot tidak tersedia di sini.",
+      "ownPath": "Tim ContoBot dibuat dari kartunya sendiri, di onboarding, bukan dari kartu ini.",
+      "away": "Tim ContoBot belum tiba. Coba lagi sebentar lagi atau pilih versi dasar."
     },
     "brand": {
       "pending": "Sebelum selesai, ajarkan merek Anda ke tim: nama perusahaan dan nada bicara.",
@@ -19432,7 +19096,7 @@
       "fromNotAllowed": "Agen ini tidak bisa mengirim dari alamat itu."
     },
     "mail": {
-      "relayUnreachable": "Layanan konektor DougBot tidak menjawab, jadi aplikasi ini belum bisa dihubungkan. Coba lagi beberapa menit lagi.",
+      "relayUnreachable": "Layanan konektor ContoBot tidak menjawab, jadi aplikasi ini belum bisa dihubungkan. Coba lagi beberapa menit lagi.",
       "addressMismatch": "Akun Google itu memiliki alamat yang berbeda dari kotak surat ini. Masuk dengan akun yang benar.",
       "googleDisabled": "Menghubungkan Gmail secara langsung belum diatur di sini.",
       "googleScopeMissing": "Hubungkan ulang Google Workspace dan izinkan akses ke Gmail terlebih dahulu.",
@@ -19487,7 +19151,7 @@
       "noComputer": "Agen ini belum punya komputer untuk misi.",
       "computerOffline": "Komputer agen sedang offline.",
       "execDisabled": "Perintah dinonaktifkan di komputer itu.",
-      "runnerOutdated": "Program di komputer itu terlalu lama untuk misi: perbarui aplikasi DougBot di sana, atau jalankan lagi perintah pemasangannya.",
+      "runnerOutdated": "Program di komputer itu terlalu lama untuk misi: perbarui aplikasi ContoBot di sana, atau jalankan lagi perintah pemasangannya.",
       "exists": "Utas ini sudah punya misi.",
       "closed": "Misi ini sudah ditutup.",
       "wrongStatus": "Status misi tidak memungkinkan hal ini.",
@@ -19658,7 +19322,7 @@
       "askSelf": "Ini komputermu: nyalakan dengan tombolnya.",
       "aiNeedsComputer": "AI ini butuh komputer yang terhubung. Hubungkan satu lalu coba lagi.",
       "adminAskSelf": "Kamu bisa melakukannya sendiri di sini.",
-      "accountMethodUnsupported": "Komputer ini belum bisa menghubungkan Claude dengan cara ini. Perbarui program DougBot di komputer ini, atau pakai kunci API.",
+      "accountMethodUnsupported": "Komputer ini belum bisa menghubungkan Claude dengan cara ini. Perbarui program ContoBot di komputer ini, atau pakai kunci API.",
       "accountCliMissing": "{{program}} belum terpasang di {{name}}. Pasang di sana untuk masuk.",
       "offline": "{{name}} sedang offline. Coba lagi setelah ia kembali.",
       "paused": "{{name}} dijeda: tidak ada yang baru dimulai di sana sampai dilanjutkan.",
@@ -19729,7 +19393,7 @@
     },
     "channel": {
       "membersForbidden": "Hanya pembuat kanal atau Admin yang bisa menambahkan atau menghapus orang.",
-      "invalidLeadMode": "Pilih mati, hanya saluran yang dipilih, atau Doug secara bawaan."
+      "invalidLeadMode": "Pilih mati, hanya saluran yang dipilih, atau ContoBot secara bawaan."
     },
     "handle": {
       "invalid": "@ terdiri dari {{min}} sampai {{max}} huruf kecil, angka, - atau _.",
@@ -19833,7 +19497,7 @@
       "ask": "Minta {{name}}",
       "asked": "Sudah diminta. {{name}} mendapat tombol untuk menyalakannya.",
       "done": "Menyala di {{machine}}.",
-      "outdated": "Perbarui aplikasi DougBot di {{machine}} untuk menyalakannya dari sini.",
+      "outdated": "Perbarui aplikasi ContoBot di {{machine}} untuk menyalakannya dari sini.",
       "offline": "{{machine}} sedang offline. Begitu kembali, tombol ini menyalakan {{tool}}."
     },
     "remotePause": {
@@ -19847,7 +19511,7 @@
       "byYouUntil": "Dijeda olehmu sampai {{time}}.",
       "byName": "Dijeda oleh {{name}}.",
       "byNameUntil": "Dijeda oleh {{name}} sampai {{time}}.",
-      "outdated": "Perbarui aplikasi DougBot di komputer ini untuk menjedanya dari sini.",
+      "outdated": "Perbarui aplikasi ContoBot di komputer ini untuk menjedanya dari sini.",
       "paused": "{{name}} dijeda",
       "resumed": "{{name}} kembali bekerja"
     },
@@ -19902,13 +19566,13 @@
       "toolsOff": "Mati di {{device}} ini. Nyalakan di Preferensi aplikasi, di bagian Alat.",
       "noReport": "{{device}} ini belum melaporkan apa yang diizinkannya. Perbarui aplikasinya.",
       "update": "Perbarui aplikasi",
-      "outdated": "Perbarui aplikasi DougBot di {{device}} ini untuk membukanya dari sini."
+      "outdated": "Perbarui aplikasi ContoBot di {{device}} ini untuk membukanya dari sini."
     },
     "host": {
       "label": "Komputer server ini",
-      "desc": "Tempat DougBot terpasang.",
-      "descUsers": "Tempat DougBot terpasang, satu pengguna per agen.",
-      "descShared": "Komputer tempat DougBot terpasang. Agen bekerja sebagai orang yang memasangnya.",
+      "desc": "Tempat ContoBot terpasang.",
+      "descUsers": "Tempat ContoBot terpasang, satu pengguna per agen.",
+      "descShared": "Komputer tempat ContoBot terpasang. Agen bekerja sebagai orang yang memasangnya.",
       "stop": "Berhenti memakainya di ruang kerja ini",
       "stopTitle": "Berhenti memakai komputer server ini?",
       "stopText": "Agen di ruang kerja ini berhenti memakai komputer ini sekarang. Kamu bisa memakainya lagi kapan saja.",
@@ -19919,7 +19583,7 @@
     },
     "download": {
       "title": "Hubungkan komputer lain",
-      "text": "Pasang aplikasi DougBot di komputer itu.",
+      "text": "Pasang aplikasi ContoBot di komputer itu.",
       "mac": "Unduh aplikasi untuk {{system}}",
       "version": "Versi {{version}}",
       "versionSize": "Versi {{version}} · {{size}}",
@@ -19930,7 +19594,7 @@
       "unavailable": "Aplikasinya belum tersedia.",
       "unavailableCommand": "Aplikasinya belum tersedia. Untuk sementara, pakai perintah di bawah.",
       "firstTime": "Pertama kali",
-      "step1": "Buka file yang diunduh lalu seret DougBot ke Applications.",
+      "step1": "Buka file yang diunduh lalu seret ContoBot ke Applications.",
       "step1Install": "Buka file yang diunduh untuk memasangnya.",
       "otherText": "Jalankan ini di terminal komputer itu, lalu konfirmasi kode yang ditampilkannya.",
       "waiting": "Menunggu komputer terhubung…"
@@ -19961,7 +19625,7 @@
       "ownFolder": "Folder tiap agen",
       "ownFolderText": "Selalu. Agen tidak bisa melihat folder agen lain.",
       "noFolders": "Tidak ada folder tambahan. Tiap agen hanya memakai foldernya sendiri.",
-      "noReport": "Komputer ini belum memberi tahu apa yang diizinkannya. Perbarui DougBot di sana.",
+      "noReport": "Komputer ini belum memberi tahu apa yang diizinkannya. Perbarui ContoBot di sana.",
       "hidden": "Hanya admin dan orang yang menghubungkannya yang bisa melihat folder dan alat komputer ini.",
       "nobody": "Belum ada agen yang memakainya",
       "usedBy": "Siapa yang memakai {{folder}}",
@@ -20008,7 +19672,7 @@
       "disableText": "Agen berhenti memakai {{tool}} di komputer ini. Untuk menyalakannya lagi: di komputer itu sendiri, atau di sini oleh orang yang menghubungkannya.",
       "disabled": "{{tool}} dimatikan.",
       "grantTitle": "Untuk mengizinkan lebih banyak",
-      "grantText": "Izin diberikan di komputer itu sendiri: buka aplikasi DougBot di sana (Preferensi → Folder).",
+      "grantText": "Izin diberikan di komputer itu sendiri: buka aplikasi ContoBot di sana (Preferensi → Folder).",
       "grantTextTerminal": "Izin diberikan di komputer itu sendiri, lewat Terminal-nya:",
       "grantTextAdmin": "Izin diberikan di komputer itu sendiri, lewat Terminal-nya, sebagai administrator:",
       "grantTerminal": "Tidak ada aplikasi? Di terminal komputer itu:",
@@ -20026,7 +19690,7 @@
     },
     "permission": {
       "title": "Menunggu {{permission}} di {{computer}}",
-      "next": "Izinkan di aplikasi DougBot di komputer itu.",
+      "next": "Izinkan di aplikasi ContoBot di komputer itu.",
       "askedBy": "Diminta {{agent}} untuk menjalankan {{trigger}}",
       "asked": "Diperlukan untuk menjalankan {{trigger}}",
       "names": {
@@ -20142,7 +19806,7 @@
       "forbidden": "Kamu tidak bisa melihat layar ini",
       "forbiddenText": "Pemiliknya yang memilih siapa yang boleh memakai {{name}}.",
       "outdated": "Aplikasi di {{host}} terlalu lama untuk ini",
-      "outdatedText": "Perbarui DougBot di {{host}}, lalu coba lagi.",
+      "outdatedText": "Perbarui ContoBot di {{host}}, lalu coba lagi.",
       "unavailable": "Layar ini tidak bisa ditampilkan",
       "unavailableText": "Pastikan {{host}} sudah memasang adb atau Xcode, lalu coba lagi.",
       "needsHelper": "Selesaikan penyiapan iPhone di Mac untuk menambahkan helper pengujian yang dibutuhkan.",
@@ -20304,7 +19968,7 @@
       "thisMac": "Mac ini",
       "thisPc": "PC ini",
       "thisComputer": "Komputer ini",
-      "thisLine": "Lewat aplikasi DougBot",
+      "thisLine": "Lewat aplikasi ContoBot",
       "openApp": "Buka aplikasinya",
       "server": "Server atau VPS",
       "serverLine": "Satu baris untuk ditempel di terminalnya",
@@ -20319,7 +19983,7 @@
     },
     "computer": {
       "title": "Hubungkan komputer lain",
-      "step1": "Pasang aplikasi DougBot di komputer itu:",
+      "step1": "Pasang aplikasi ContoBot di komputer itu:",
       "step2": "Buka, lalu masuk dengan akun Anda sendiri.",
       "step3": "Klik Izinkan saat aplikasinya bertanya apakah agen {{org}} boleh memakainya.",
       "shows": "Komputer itu muncul di sini dengan sendirinya, hanya untuk Anda sampai Anda membagikannya.",
@@ -20330,11 +19994,11 @@
     },
     "thisApp": {
       "already": "Sudah terhubung: {{name}}.",
-      "text": "Aplikasi DougBot menghubungkannya dengan satu klik, dan bertanya dulu kepada Anda.",
-      "open": "Buka aplikasi DougBot",
+      "text": "Aplikasi ContoBot menghubungkannya dengan satu klik, dan bertanya dulu kepada Anda.",
+      "open": "Buka aplikasi ContoBot",
       "browserAsks": "Browser akan bertanya apakah boleh membukanya: pilih Buka, dan Selalu izinkan jika ditawarkan.",
       "noApp": "Belum punya aplikasinya?",
-      "afterInstall": "Setelah terpasang, klik lagi Buka aplikasi DougBot. Tautan ini berlaku sekali, selama 10 menit.",
+      "afterInstall": "Setelah terpasang, klik lagi Buka aplikasi ContoBot. Tautan ini berlaku sekali, selama 10 menit.",
       "waiting": "Menunggu aplikasi di komputer ini…",
       "expired": "Tautan ini sudah kedaluwarsa.",
       "again": "Buat tautan baru",
@@ -20412,7 +20076,7 @@
       },
       "qrLabel": "Kode QR yang membuka langkah-langkah ini di ponsel",
       "qrLine": "Lakukan dari ponselmu",
-      "qrCaption": "Pindai untuk membuka langkah-langkah ini di aplikasi DougBot, dengan tombol untuk setiap setelan.",
+      "qrCaption": "Pindai untuk membuka langkah-langkah ini di aplikasi ContoBot, dengan tombol untuk setiap setelan.",
       "buildNumber": "Nomor build",
       "buildNumberSub": "BP2A.250605.031",
       "usbRow": "Proses debug USB",
@@ -20456,23 +20120,23 @@
       "qrCaption": "Kamera menawarkan jaringan Wi-Fi bernama agentes-…, yang tidak ada. Biarkan ponsel tetap di Wi-Fi komputer.",
       "fail": {
         "mdns_off": "{{computer}} tidak bisa mencari ponsel di Wi-Fi. Perbarui Android platform-tools di sana, atau pakai kabel.",
-        "mdns_offMac": "{{computer}} tidak bisa mencari ponsel di Wi-Fi. Di Mac itu, aktifkan DougBot di Pengaturan Sistem › Privasi & Keamanan › Jaringan Lokal, lalu coba lagi.",
+        "mdns_offMac": "{{computer}} tidak bisa mencari ponsel di Wi-Fi. Di Mac itu, aktifkan ContoBot di Pengaturan Sistem › Privasi & Keamanan › Jaringan Lokal, lalu coba lagi.",
         "same_wifi": "Ponsel tidak bisa dijangkau. Ponsel tidak berada di jaringan yang sama dengan {{computer}}. Sambungkan ke Wi-Fi yang sama, lalu coba lagi.",
-        "same_wifiMac": "Ponsel tidak bisa dijangkau. Sambungkan ke Wi-Fi yang sama dengan {{computer}}. Di Mac itu, aktifkan juga DougBot di Pengaturan Sistem › Privasi & Keamanan › Jaringan Lokal.",
+        "same_wifiMac": "Ponsel tidak bisa dijangkau. Sambungkan ke Wi-Fi yang sama dengan {{computer}}. Di Mac itu, aktifkan juga ContoBot di Pengaturan Sistem › Privasi & Keamanan › Jaringan Lokal.",
         "refused": "Ponsel menghentikan penyambungan. Biarkan layar penyambungannya terbuka, lalu coba lagi.",
         "refusedCode": "Ponsel tidak menerima kode itu. Periksa kode dan alamatnya, lalu sambungkan lagi.",
         "timed_out": "Tidak ada ponsel yang tersambung dalam 2 menit. Jika kamera memindai kode atau ponsel keluar dari Wi-Fi, sambungkan ke Wi-Fi yang sama dengan {{computer}} dan pindai dari Proses debug nirkabel.",
-        "timed_outMac": "Tidak ada ponsel yang tersambung dalam 2 menit. Jika kamera memindai kode atau ponsel keluar dari Wi-Fi, sambungkan ke Wi-Fi yang sama dengan {{computer}} dan pindai dari Proses debug nirkabel. Di Mac itu, aktifkan juga DougBot di Pengaturan Sistem › Privasi & Keamanan › Jaringan Lokal.",
+        "timed_outMac": "Tidak ada ponsel yang tersambung dalam 2 menit. Jika kamera memindai kode atau ponsel keluar dari Wi-Fi, sambungkan ke Wi-Fi yang sama dengan {{computer}} dan pindai dari Proses debug nirkabel. Di Mac itu, aktifkan juga ContoBot di Pengaturan Sistem › Privasi & Keamanan › Jaringan Lokal.",
         "outdated": "Penyambungan lewat Wi-Fi butuh Android 14 atau lebih baru dengan pembaruan keamanan Mei 2026. Perbarui ponsel, atau pakai kabel.",
         "adb_missing": "{{computer}} tidak punya Android platform-tools. Instal Android Studio di sana, lalu coba lagi.",
-        "update": "Penyambungan lewat Wi-Fi butuh DougBot yang lebih baru di {{computer}}. Perbarui, lalu coba lagi.",
+        "update": "Penyambungan lewat Wi-Fi butuh ContoBot yang lebih baru di {{computer}}. Perbarui, lalu coba lagi.",
         "canceled": "Penyambungan berhenti. Coba lagi.",
         "failed": "Penyambungan tidak berhasil. Coba lagi, atau pakai kabel."
       }
     },
     "iphone": {
       "title": "Hubungkan iPhone",
-      "lead": "iPhone terhubung lewat Mac, tempat aplikasi DougBot melakukan penyiapannya.",
+      "lead": "iPhone terhubung lewat Mac, tempat aplikasi ContoBot melakukan penyiapannya.",
       "mac": "Mac",
       "noMac": "Agen hanya bisa memakai iPhone lewat Mac, dan belum ada Mac yang terhubung.",
       "noMacNote": "Tidak punya Mac? Minta rekan tim menghubungkan Mac-nya.",
@@ -20511,9 +20175,9 @@
         "failedAny": "Tidak bisa memperbaiki di {{mac}}.",
         "stillCommandLineTools": "Perbaikan sudah berjalan, tetapi Mac masih memakai Command Line Tools. Coba lagi, atau jalankan ini di Terminal, nanti diminta kata sandi Mac.",
         "stillLicense": "Perbaikan sudah berjalan, tetapi Xcode di {{mac}} masih menunggu lisensinya disetujui. Coba lagi, atau jalankan ini di Terminal, nanti diminta kata sandi Mac.",
-        "outdated": "Perbarui aplikasi DougBot di {{mac}} agar bisa diperbaiki dengan satu klik. Atau jalankan ini di Terminal-nya, ia meminta kata sandi Mac.",
+        "outdated": "Perbarui aplikasi ContoBot di {{mac}} agar bisa diperbaiki dengan satu klik. Atau jalankan ini di Terminal-nya, ia meminta kata sandi Mac.",
         "follows": "Jendela ini lanjut sendiri setelah Mac selesai.",
-        "window": "DougBot ingin memakai Xcode untuk menghubungkan iPhone.",
+        "window": "ContoBot ingin memakai Xcode untuk menghubungkan iPhone.",
         "ok": "OK"
       },
       "getXcode": "Dapatkan Xcode",
@@ -20539,7 +20203,7 @@
         "openXcode": "Buka Xcode",
         "opened": "Xcode terbuka di {{mac}}. Lihat lagi di Pengaturan iPhone, lalu tutup Xcode.",
         "unlock": "Sudah dinyalakan dan iPhone dimulai ulang? Buka kuncinya. Peringatan dengan Nyalakan baru muncul setelah itu.",
-        "outdated": "Aplikasi DougBot di {{mac}} sudah usang. Perbarui aplikasinya, atau jalankan ini di Terminal jika kamu memasangnya dari sana."
+        "outdated": "Aplikasi ContoBot di {{mac}} sudah usang. Perbarui aplikasinya, atau jalankan ini di Terminal jika kamu memasangnya dari sana."
       },
       "uiAutomationText": "Di Pengaturan › Pengembang, setelah dimulai ulang.",
       "helperText": "Dibuat dan diperbarui oleh Mac setiap 7 hari. Apple Account gratis di Xcode sudah cukup.",
@@ -20706,14 +20370,14 @@
     "reconnectDoneText": "{{name}} kembali ke {{org}}.",
     "deniedTitle": "Tidak terhubung",
     "denied": "Komputer tidak dihubungkan. Kalau bukan kamu yang membukanya, tidak ada yang mendapat akses.",
-    "home": "Ke DougBot"
+    "home": "Ke ContoBot"
   },
   "integrations": {
     "badge": "App",
     "unknownApp": "Sebuah app",
     "appTip": "{{name}} adalah app yang terhubung ke ruang kerja ini. App ini memposting sebagai dirinya sendiri, tidak pernah sebagai orang.",
     "sender": "dari {{sender}}",
-    "senderTip": "Ditulis oleh {{sender}} di luar DougBot. {{name}} meneruskannya.",
+    "senderTip": "Ditulis oleh {{sender}} di luar ContoBot. {{name}} meneruskannya.",
     "connect": "Hubungkan app",
     "emptyTitle": "Belum ada app",
     "empty": "Bot dukungan, formulir, atau monitor memposting di sini sebagai dirinya sendiri, dengan token sendiri.",
@@ -20802,7 +20466,7 @@
     "useIn": {
       "row": "Pakai di Claude atau Gemini",
       "title": "Pakai {{name}} di Claude atau Gemini",
-      "text": "Hubungkan DougBot ke aplikasi AI kamu sekali saja. Setelah itu, minta tugas ke @{{handle}} dari sana, dan balasannya kembali ke kamu.",
+      "text": "Hubungkan ContoBot ke aplikasi AI kamu sekali saja. Setelah itu, minta tugas ke @{{handle}} dari sana, dan balasannya kembali ke kamu.",
       "all": "Semua aplikasi AI",
       "mcpLabel": "MCP",
       "mcpValue": "Claude, Gemini…"
@@ -20873,13 +20537,13 @@
       "featured": "Disarankan",
       "starter": {
         "title": "Setelah terhubung, coba minta:",
-        "prompt": "Pakai DougBot untuk meminta @{{handle}} ringkasan pekerjaan yang sedang berjalan, lalu tunggu balasannya.",
-        "anyAgent": "Pakai DougBot untuk menampilkan agen saya dan minta agen yang paling cocok meringkas pekerjaan yang sedang berjalan."
+        "prompt": "Pakai ContoBot untuk meminta @{{handle}} ringkasan pekerjaan yang sedang berjalan, lalu tunggu balasannya.",
+        "anyAgent": "Pakai ContoBot untuk menampilkan agen saya dan minta agen yang paling cocok meringkas pekerjaan yang sedang berjalan."
       },
       "claude": {
         "lead": "claude.ai, Claude Desktop, dan ponsel: satu konektor berfungsi di mana saja.",
         "step1": "Buka Customize › Connectors di claude.ai atau Claude Desktop.",
-        "step2": "Klik + Add, lalu Add custom connector, beri nama DougBot, tempel alamatnya, lalu klik Continue.",
+        "step2": "Klik + Add, lalu Add custom connector, beri nama ContoBot, tempel alamatnya, lalu klik Continue.",
         "step3": "Pilih Sign in now, klik Add, lalu beri izin di halaman yang terbuka.",
         "phone": "Konektor muncul di ponselmu setelah ditambahkan di komputer.",
         "team": "Di paket Team dan Enterprise, Owner organisasi Claude menambahkan konektor di Organization settings › Connectors. Lalu setiap orang mengklik Connect di Customize › Connectors.",
@@ -20904,11 +20568,11 @@
         "step": "Jalankan di terminal. Codex membuka halaman untuk kamu masuk:"
       },
       "t3code": {
-        "lead": "T3 Code memakai server MCP milik Claude Code dan Codex di komputer tempat ia berjalan. Tambahkan DougBot ke keduanya di terminal komputer itu.",
+        "lead": "T3 Code memakai server MCP milik Claude Code dan Codex di komputer tempat ia berjalan. Tambahkan ContoBot ke keduanya di terminal komputer itu.",
         "claude": "Untuk thread dengan Claude, jalankan:",
         "signIn": "Lalu buka <code>claude</code>, ketik <code>/mcp</code>, pilih doug, lalu Authenticate.",
         "codex": "Untuk thread dengan Codex, jalankan ini. Codex membuka halaman untuk kamu masuk:",
-        "thread": "Mulai thread baru di T3 Code. Alat DougBot sudah ada di sana."
+        "thread": "Mulai thread baru di T3 Code. Alat ContoBot sudah ada di sana."
       },
       "copilotIdes": {
         "config": "Di pengaturan GitHub Copilot pada IDE, buka <code>mcp.json</code> lalu tempel:"
@@ -20922,9 +20586,9 @@
         "open": "Buka {{place}}.",
         "click": "Klik {{button}}.",
         "clickThen": "Klik {{button}}, lalu {{next}}.",
-        "name": "Beri nama DougBot dan tempel alamatnya.",
-        "nameDescribe": "Beri nama DougBot dan tulis deskripsinya.",
-        "nameConnect": "Beri nama DougBot lalu klik {{button}}.",
+        "name": "Beri nama ContoBot dan tempel alamatnya.",
+        "nameDescribe": "Beri nama ContoBot dan tulis deskripsinya.",
+        "nameConnect": "Beri nama ContoBot lalu klik {{button}}.",
         "paste": "Tempel alamatnya.",
         "pasteIn": "Tempel alamatnya di {{field}}.",
         "choosePaste": "Pilih {{option}} dan tempel alamatnya.",
@@ -20945,8 +20609,8 @@
         "reload": "Lalu ketik <code>{{command}}</code> di chat.",
         "loginRun": "Untuk masuk, jalankan <code>{{command}}</code>.",
         "loginType": "Untuk masuk, ketik <code>{{command}}</code> di aplikasi.",
-        "signIn": "Masuk dengan akun DougBot-mu di halaman yang terbuka.",
-        "signInManage": "Masuk dengan akun DougBot-mu di halaman yang terbuka, lalu pilih {{access}}.",
+        "signIn": "Masuk dengan akun ContoBot-mu di halaman yang terbuka.",
+        "signInManage": "Masuk dengan akun ContoBot-mu di halaman yang terbuka, lalu pilih {{access}}.",
         "mention": "Di chat, ketik <code>@</code> dan pilih <code>{{name}}</code>.",
         "signInFirst": "Aplikasi memintamu masuk saat pertama kali memakainya.",
         "token": "Buat token pribadi dan taruh di tempat {{placeholder}}.",
@@ -20999,7 +20663,7 @@
       "canRead": "Membaca balasan dan apa yang sedang dikerjakan agen.",
       "canManage": "Membuat dan mengedit agen, rutinitas, dan skill atas namamu. Kamu mendapat pemberitahuan tentang apa yang dibuatnya.",
       "never": "Tidak pernah",
-      "neverApprove": "Menyetujui tindakan agen. Persetujuan tetap di tangan orang di DougBot.",
+      "neverApprove": "Menyetujui tindakan agen. Persetujuan tetap di tangan orang di ContoBot.",
       "neverSettings": "Mengubah pengaturan, anggota, atau izin.",
       "neverHidden": "Melihat yang tidak bisa kamu lihat.",
       "loopbackWarning": "Program apa pun di komputer ini bisa menerima akses ini. Lanjutkan hanya jika kamu baru saja memulainya di Claude Code atau aplikasi lain di komputer ini.",
@@ -21013,7 +20677,7 @@
       "done": "Kamu bisa kembali ke {{app}}.",
       "cancelledTitle": "Koneksi dibatalkan",
       "cancelled": "Tidak ada yang dibagikan.",
-      "goHome": "Ke DougBot",
+      "goHome": "Ke ContoBot",
       "language": "Bahasa",
       "error": {
         "app_desconhecido": "Kami tidak mengenali aplikasi ini",
@@ -21205,7 +20869,7 @@
         "credential": "kunci AI",
         "vault": "Vault",
         "video_review": "tinjauan",
-        "wallet": "layanan Doug Wallet",
+        "wallet": "layanan ContoBot Wallet",
         "other": "ruang kerja"
       },
       "guardrails": {
@@ -21421,7 +21085,7 @@
       "resume": "Sesi dilanjutkan",
       "route": {
         "limit": "Dialihkan karena batas paket",
-        "ceiling": "Dialihkan karena batas DougBot",
+        "ceiling": "Dialihkan karena batas ContoBot",
         "near": "Dialihkan saat mendekati batas",
         "extra": "Dialihkan untuk menghindari penggunaan ekstra berbayar",
         "provider": "Dialihkan setelah kegagalan penyedia",
@@ -21755,7 +21419,7 @@
     },
     "product_help": {
       "label": "Baca halaman bantuan",
-      "description": "Mencari cara kerja DougBot di halaman bantuannya, untuk menjawab pertanyaan tentang aplikasi."
+      "description": "Mencari cara kerja ContoBot di halaman bantuannya, untuk menjawab pertanyaan tentang aplikasi."
     },
     "remember": {
       "label": "Ingat",
@@ -22240,7 +21904,7 @@
     "machine": {
       "ready": "Siap",
       "off": "Mati",
-      "offHelp": "Orang yang menghubungkan komputer menyalakannya di sini atau di aplikasi DougBot di komputer itu: Preferensi → Alat.",
+      "offHelp": "Orang yang menghubungkan komputer menyalakannya di sini atau di aplikasi ContoBot di komputer itu: Preferensi → Alat.",
       "needsCommand": "Butuh perintah",
       "notReady": "Belum siap",
       "turnOff": "Matikan",
@@ -22593,7 +22257,7 @@
     "open": "Buka paket dan tagihan",
     "opening": "Membuka…",
     "failed": "Tidak bisa membukanya sekarang. Coba lagi sebentar lagi.",
-    "adminsOnly": "Hanya pemilik dan admin ruang kerja yang mengelola paket DougBot-nya.",
+    "adminsOnly": "Hanya pemilik dan admin ruang kerja yang mengelola paket ContoBot-nya.",
     "seeOptions": "Lihat opsi",
     "people": "Orang",
     "files": "File",
@@ -22697,7 +22361,7 @@
       "screensOff": "Layar dimatikan di {{computer}}. Nyalakan di sana:",
       "screensOffOne": "Layar mati di {{computer}}.",
       "screensMissing": "{{computer}} belum bisa menampilkan layar. Di komputer itu:",
-      "outdated": "Perbarui DougBot di {{computer}} untuk melihat layar {{name}}.",
+      "outdated": "Perbarui ContoBot di {{computer}} untuk melihat layar {{name}}.",
       "noScreen": "{{name}} tidak punya layar untuk ditampilkan di sini",
       "noScreenHelp": "Izinkan layar atau browser di Alat dan akses.",
       "noComputer": "Pilih komputer untuk {{name}}.",
@@ -22823,7 +22487,7 @@
       "browser": "Browser",
       "screen": "Layar komputer",
       "terminal": "Terminal",
-      "agentes": "DougBot",
+      "agentes": "ContoBot",
       "thinking": "Berpikir",
       "inside": "{{program}} · {{detail}}"
     },
@@ -23008,7 +22672,7 @@
     },
     "action": {
       "signIn": "Masuk",
-      "open": "Buka DougBot",
+      "open": "Buka ContoBot",
       "latest": "Buka versi terbaru",
       "file": "Buka file",
       "retry": "Coba lagi"
@@ -23310,7 +22974,7 @@
     },
     "inviteChecking": "Memeriksa undangan Anda…",
     "inviteOnlyTitle": "Hanya dengan undangan",
-    "inviteOnlyText": "Halaman ini untuk developer mitra yang diundang. Minta tautan undangan kepada pengelola DougBot.",
+    "inviteOnlyText": "Halaman ini untuk developer mitra yang diundang. Minta tautan undangan kepada pengelola ContoBot.",
     "inviteUsed": "Undangan ini sudah dipakai",
     "inviteInvalid": "Undangan ini sudah tidak berlaku",
     "signedInAs": "Anda masuk sebagai {{email}}.",
@@ -23331,10 +22995,10 @@
       "step": "Langkah {{n}} dari {{total}}",
       "welcome": {
         "title": "Selamat datang di tim, developer mitra",
-        "text": "Di sini Anda menceritakan masalah DougBot dan {{name}}, agen pemrograman, memperbaikinya di repositori resmi sementara Anda mengikuti.",
+        "text": "Di sini Anda menceritakan masalah ContoBot dan {{name}}, agen pemrograman, memperbaikinya di repositori resmi sementara Anda mengikuti.",
         "p1": "Ia membuat branch, memperbaiki, menjalankan tes, dan membuka pull request atas nama Anda.",
         "p2": "Anda tidak perlu meng-clone apa pun atau punya akses ke kode.",
-        "p3": "Merge tetap di tangan pemilik DougBot, setelah ditinjau."
+        "p3": "Merge tetap di tangan pemilik ContoBot, setelah ditinjau."
       },
       "tell": {
         "title": "Ceritakan dengan cara tercepat",
@@ -23370,7 +23034,7 @@
     "mark": "Beta",
     "open": "Kirim masukan",
     "ask": "Apa yang kurang, rusak, atau mengganggu?",
-    "goesCloud": "Yang kamu tulis dikirim lewat email ke tim DougBot.",
+    "goesCloud": "Yang kamu tulis dikirim lewat email ke tim ContoBot.",
     "goesServer": "Yang kamu tulis dikirim lewat email ke pengelola server ini.",
     "placeholder": "Tulis dengan caramu",
     "report": "Laporkan masalah di sini",
@@ -23398,14 +23062,14 @@
     "offer": {
       "group": "Laporan tentang aplikasi",
       "ready": "<b>Laporan siap</b>: {{summary}}",
-      "goesCloud": "Dikirim atas namamu ke tim DougBot",
+      "goesCloud": "Dikirim atas namamu ke tim ContoBot",
       "goesServer": "Dikirim atas namamu ke pengelola server ini",
       "see": "Lihat laporan",
       "hide": "Tutup laporan",
       "send": "Kirim",
       "notNow": "Nanti saja",
       "answer": "Jawabannya dikirim ke emailmu.",
-      "sentCloud": "<b>Laporan terkirim</b> ke tim DougBot",
+      "sentCloud": "<b>Laporan terkirim</b> ke tim ContoBot",
       "sentServer": "<b>Laporan terkirim</b> ke pengelola server ini",
       "sentAuto": "<b>Laporan terkirim tanpa bertanya</b>: {{summary}}",
       "view": "Lihat",
@@ -25695,7 +25359,7 @@
   "meetings": {
     "join": {
       "title": "Gabung rapat eksternal",
-      "description": "DougBot Notes masuk secara terlihat dan hanya mendengarkan. Ia mengumumkannya di chat panggilan, dengan <code>notes stop</code>, sebelum mentranskripsi, lalu menaruh notula dan transkrip lengkap di Drive.",
+      "description": "ContoBot Notes masuk secara terlihat dan hanya mendengarkan. Ia mengumumkannya di chat panggilan, dengan <code>notes stop</code>, sebelum mentranskripsi, lalu menaruh notula dan transkrip lengkap di Drive.",
       "url": "Tautan rapat (Google Meet atau Microsoft Teams)",
       "name": "Judul rapat (opsional)",
       "namePlaceholder": "Mis. sinkronisasi produk",
@@ -25758,8 +25422,8 @@
       "join": "Gabung ke rapat",
       "displayName": "Nama yang tampil di rapat",
       "displayNameHint": "Tanpa tanda kurung, agar berfungsi di Teams.",
-      "logo": "Logo resmi DougBot di kamera (1 FPS)",
-      "logoHint": "Menampilkan ikon resmi DougBot di kotak panggilan, bahkan saat masuk sebagai tamu.",
+      "logo": "Logo resmi ContoBot di kamera (1 FPS)",
+      "logoHint": "Menampilkan ikon resmi ContoBot di kotak panggilan, bahkan saat masuk sebagai tamu.",
       "on": "Aktif",
       "off": "Nonaktif",
       "speech": "Transkripsi (STT)",
@@ -25784,7 +25448,7 @@
         "agents": "Agen dalam rapat"
       },
       "title": "Rapat",
-      "meta": "Jadwal, transkrip, dan notulen panggilan Anda dengan Doug",
+      "meta": "Jadwal, transkrip, dan notulen panggilan Anda dengan ContoBot",
       "tabs": {
         "upcoming": "Mendatang",
         "library": "Transkrip & notulen",
@@ -25797,7 +25461,7 @@
       "due": "Tenggat: {{when}}",
       "today": "Hari ini",
       "tomorrow": "Besok",
-      "internalCalendar": "Kalender DougBot",
+      "internalCalendar": "Kalender ContoBot",
       "autoJoinMode": {
         "manual": "Hanya saat saya minta",
         "ask_before": "Tanya dulu",
@@ -25842,16 +25506,16 @@
         "sync": "Sinkronkan",
         "syncFailed": "Tidak dapat menyinkronkan {{name}}.",
         "newMeeting": "Rapat baru",
-        "rules": "Kapan Doug bergabung",
-        "joinsIn": "Doug bergabung ke",
+        "rules": "Kapan ContoBot bergabung",
+        "joinsIn": "ContoBot bergabung ke",
         "skipPrivate": "Lewati yang pribadi",
         "skipOneOnOne": "Lewati rapat empat mata",
         "noBridge": "Bot rapat belum aktif di sini.",
         "emptyTitle": "Tidak ada rapat dalam 14 hari ke depan",
-        "emptyBody": "Jadwalkan di sini atau hubungkan Google Calendar Anda agar Doug mengikuti panggilan Anda.",
+        "emptyBody": "Jadwalkan di sini atau hubungkan Google Calendar Anda agar ContoBot mengikuti panggilan Anda.",
         "private": "Pribadi",
         "people_other": "{{count}} orang",
-        "dougJoins": "Doug bergabung",
+        "dougJoins": "ContoBot bergabung",
         "joinNow": "Gabung sekarang",
         "briefing": "Briefing sebelum panggilan",
         "actions": "Tindakan untuk {{title}}",
@@ -25871,7 +25535,7 @@
         "nothingFound": "Tidak ada yang ditemukan",
         "clearFilters": "Hapus filter",
         "emptyTitle": "Belum ada rapat yang ditranskripsi",
-        "emptyBody": "Saat Doug bergabung ke rapat, transkrip dan notulennya tersimpan di sini.",
+        "emptyBody": "Saat ContoBot bergabung ke rapat, transkrip dan notulennya tersimpan di sini.",
         "lines_other": "{{count}} ucapan",
         "meeting": "Rapat",
         "closeTranscript": "Tutup transkrip",
@@ -25949,7 +25613,7 @@
         "digest": "Ringkasan periode",
         "period": "Periode",
         "emptyTitle": "Tidak ada rapat dalam periode ini",
-        "emptyBody": "Saat Doug bergabung ke rapat, topik, keputusan, dan kesepakatannya muncul di sini.",
+        "emptyBody": "Saat ContoBot bergabung ke rapat, topik, keputusan, dan kesepakatannya muncul di sini.",
         "recorded": "Rapat yang direkam",
         "hours": "Jam dalam panggilan",
         "decisions": "Keputusan yang dicatat",
@@ -25999,7 +25663,7 @@
     "clearsAt": "Dihapus pukul {{time}}",
     "clearsOn": "Dihapus {{when}}",
     "help": {
-      "auto": "Online selama DougBot terbuka.",
+      "auto": "Online selama ContoBot terbuka.",
       "away": "Pergi sebentar: orang tahu balasanmu mungkin butuh waktu.",
       "busy": "Semua orang tahu sebaiknya kamu tidak diganggu dulu.",
       "out": "Sedang tidak bekerja (liburan, cuti): semua orang melihatnya sampai statusmu hilang.",
@@ -26360,8 +26024,8 @@
       "on": "Pesan suara",
       "onHelp": "Orang di ruang kerja ini bisa mengirim audio di percakapan.",
       "noEngine": "Pesan suara belum tersedia di sini.",
-      "noCredits": "Doug Wallet kehabisan kredit untuk mengubah audio menjadi teks.",
-      "noCreditsTitle": "Tidak ada kredit di Doug Wallet",
+      "noCredits": "ContoBot Wallet kehabisan kredit untuk mengubah audio menjadi teks.",
+      "noCreditsTitle": "Tidak ada kredit di ContoBot Wallet",
       "noCreditsBody": "Audio butuh kredit untuk menjadi teks.",
       "balance": "Saldo: {{credits}}.",
       "engineTitle": "Yang mengubah suara menjadi teks",
@@ -26776,7 +26440,7 @@
         "comment": "{{who}} berkomentar di PR #{{number}} ({{repo}}) di GitHub",
         "commentIssue": "{{who}} berkomentar di issue #{{number}} ({{repo}}) di GitHub",
         "commentDiscussion": "{{who}} berkomentar di diskusi #{{number}} ({{repo}}) di GitHub",
-        "opened": "{{who}} memanggil aplikasi DougBot di #{{number}} ({{repo}}) di GitHub",
+        "opened": "{{who}} memanggil aplikasi ContoBot di #{{number}} ({{repo}}) di GitHub",
         "reviewed": "{{who}} meninjau PR #{{number}} ({{repo}}) di GitHub",
         "approved": "{{who}} menyetujui PR #{{number}} ({{repo}}) di GitHub",
         "changes": "{{who}} meminta perubahan di PR #{{number}} ({{repo}}) di GitHub",
@@ -27248,14 +26912,14 @@
       "brain_interrupted": "{{brain}} berhenti sebelum selesai. Sudah dikerjakan, tidak diulang: {{tools}}.",
       "plan_limit_cut": "Aku berhenti di batas paket {{plan}}. Aku akan melanjutkan dari titik terakhir {{when}}, saat batasnya direset.",
       "plan_limit_cut_unknown": "Aku berhenti di batas paket {{plan}}. Aku akan melanjutkan dari titik terakhir begitu batasnya direset.",
-      "plan_ceiling_wait": "Akun {{plan}} mencapai batas {{percent}}% {{window}} yang ditetapkan di DougBot. Saya akan mencoba lagi {{when}}.",
-      "plan_ceiling_wait_unknown": "Akun {{plan}} mencapai batas {{percent}}% {{window}} yang ditetapkan di DougBot. Belum ada waktu pembaruan yang pasti.",
+      "plan_ceiling_wait": "Akun {{plan}} mencapai batas {{percent}}% {{window}} yang ditetapkan di ContoBot. Saya akan mencoba lagi {{when}}.",
+      "plan_ceiling_wait_unknown": "Akun {{plan}} mencapai batas {{percent}}% {{window}} yang ditetapkan di ContoBot. Belum ada waktu pembaruan yang pasti.",
       "plan_limit_wait": "Paket {{plan}} mencapai batasnya. Saya akan mencoba lagi {{when}} atau lebih cepat jika kuota tersedia.",
       "plan_limit_wait_unknown": "Paket {{plan}} mencapai batasnya. Aku akan menjawab begitu batasnya direset.",
       "plan_limit_week_wait_unknown": "Batas mingguan {{plan}} tercapai. Saya akan menjawab segera setelah direset.",
       "plan_limit_week_cut_unknown": "Batas mingguan {{plan}} tercapai. Saya akan melanjutkan dari tempat saya berhenti segera setelah direset.",
       "plan_account_moved": "Akun {{from}} mencapai batasnya. Aku lanjut dengan akun {{to}}.",
-      "plan_account_moved_ceiling": "Akun {{from}} mencapai batas yang ditetapkan di DougBot. Saya lanjutkan dengan {{to}}.",
+      "plan_account_moved_ceiling": "Akun {{from}} mencapai batas yang ditetapkan di ContoBot. Saya lanjutkan dengan {{to}}.",
       "plan_account_moved_line": "Akun {{from}} hampir mencapai batasnya. Saya lanjut dengan akun {{to}}.",
       "plan_account_moved_extra": "Akun {{from}} akan masuk ke penggunaan tambahan berbayar. Saya lanjut dengan akun {{to}}.",
       "plan_limit_all_wait": "Semua {{accounts}} akun telah mencapai batasnya. Percobaan berikutnya dijadwalkan pada {{plan}} {{when}}.",
@@ -27307,7 +26971,7 @@
       "no_ai_plans_not_yours": "{{plan}} di sini hanya milik {{owner}}. Hubungkan milikmu dan aku akan menjawab.",
       "no_ai_plan_unattended": "Aku tidak menjawab: permintaannya tidak datang dari seseorang, dan paket workspace hanya menjawab pemiliknya.",
       "no_ai_runner_outdated": "Aku belum bisa menjawab sekarang: program di komputer paketku perlu diperbarui.",
-      "no_ai_plan_tools": "Aku berhenti sebelum menjawab: AI paketku di komputer itu tidak tetap memakai alat DougBot saja.",
+      "no_ai_plan_tools": "Aku berhenti sebelum menjawab: AI paketku di komputer itu tidak tetap memakai alat ContoBot saja.",
       "no_ai_plan_toolsWhy": "Saya berhenti: AI paket saya mencoba memakai alat di luar agentes.chat ({{why}}).",
       "no_ai_model_limit": "Aku tidak bisa menjawab sekarang: {{model}} sudah mencapai batasnya sendiri di paketku.",
       "no_ai_model_region": "Aku tidak bisa menjawab: {{model}} butuh wilayah Global dinyalakan di OpenCode (Settings › Privacy).",
@@ -27318,7 +26982,7 @@
       "no_ai_plan_inactive": "Saya tidak bisa menjawab: OpenCode Go tidak aktif di akun OpenCode kunci saya. Periksa langganan Go di OpenCode, atau hubungkan kunci dari akun yang punya Go.",
       "no_ai_commands_off": "Aku tidak bisa menjawab sekarang: perintah dimatikan di komputer paketku.",
       "no_ai_cli_missing": "Aku belum bisa menjawab: program AI-ku tidak terpasang di komputerku.",
-      "no_ai_plan_hold": "Saya menyimpan pesanmu. Saya akan menjawab di sini setelah workspace punya paket DougBot dan AI yang terhubung.",
+      "no_ai_plan_hold": "Saya menyimpan pesanmu. Saya akan menjawab di sini setelah workspace punya paket ContoBot dan AI yang terhubung.",
       "no_ai_no_computer": "Aku belum bisa menjawab: AI-ku butuh komputer dan aku tidak punya.",
       "redacted": "[dihapus: tampak seperti data masuk atau kunci]",
       "action_connect_ai": "Hubungkan AI",
@@ -27406,7 +27070,7 @@
     "reload": "Muat ulang",
     "search": "Cari atau tanya…",
     "look": "Klik kanan",
-    "lookOurs": "DougBot",
+    "lookOurs": "ContoBot",
     "lookSystem": "Sistem",
     "markRead": "Tandai sudah dibaca",
     "muteChannel": "Bisukan saluran",
@@ -27663,7 +27327,7 @@
       "address": "Alamat server",
       "connect": "Hubungkan",
       "invalid": "Itu bukan alamat. Tulis seperti di peramban, misalnya agentes.example.com.",
-      "unreachable": "Kami tidak menemukan DougBot di {{host}}. Periksa alamatnya dan pastikan servernya menyala.",
+      "unreachable": "Kami tidak menemukan ContoBot di {{host}}. Periksa alamatnya dan pastikan servernya menyala.",
       "none": "Belum punya?",
       "noneLink": "Lihat cara punya sendiri, gratis"
     },
@@ -27789,21 +27453,21 @@
   },
   "serverOutdated": {
     "label": "Versi server baru",
-    "title": "Ada versi baru DougBot untuk server ini: {{version}}.",
+    "title": "Ada versi baru ContoBot untuk server ini: {{version}}.",
     "sub": "Perbarui untuk mendapatkan fitur terbaru.",
     "howTo": "Cara memperbarui",
     "hide": "Sembunyikan dulu",
     "dialogTitle": "Perbarui server ini",
     "fromTo": "Dari {{from}} ke {{to}}",
-    "run": "Di server, di folder DougBot (yang berisi docker-compose.yml dan .env), jalankan perintah di bawah. Jika muncul “permission denied”, tambahkan `sudo` sebelum setiap `docker compose`.",
-    "runPinned": "Server ini dikunci pada satu versi (`DOUGBOT_IMAGE` di .env). Jika muncul “permission denied”, tambahkan `sudo` sebelum `sed` dan setiap `docker compose`. Di folder DougBot, ini menghapus baris itu lalu memperbarui:",
+    "run": "Di server, di folder ContoBot (yang berisi docker-compose.yml dan .env), jalankan perintah di bawah. Jika muncul “permission denied”, tambahkan `sudo` sebelum setiap `docker compose`.",
+    "runPinned": "Server ini dikunci pada satu versi (`DOUGBOT_IMAGE` di .env). Jika muncul “permission denied”, tambahkan `sudo` sebelum `sed` dan setiap `docker compose`. Di folder ContoBot, ini menghapus baris itu lalu memperbarui:",
     "kept": "Pengaturan Anda tetap di .env, tidak ada yang hilang.",
     "news": "Yang baru",
     "guide": "Panduan lengkap"
   },
   "macAppOutdated": {
-    "label": "Aplikasi DougBot baru",
-    "title": "Ada aplikasi DougBot baru untuk Mac Anda: {{version}}.",
+    "label": "Aplikasi ContoBot baru",
+    "title": "Ada aplikasi ContoBot baru untuk Mac Anda: {{version}}.",
     "sub": "Aplikasi ini membutuhkan macOS 13 atau lebih baru. Yang ini tetap berfungsi di Mac Anda seperti sekarang.",
     "download": "Lihat unduhan",
     "hide": "Sembunyikan dulu"
@@ -27909,9 +27573,9 @@
     "ownKey": "kuncinya sendiri",
     "noInstructions": "{{name}} belum punya instruksi. Jelaskan bagaimana dia harus bekerja.",
     "noInstructions_female": "{{name}} belum punya instruksi. Jelaskan bagaimana dia harus bekerja.",
-    "houseInstructions": "Memakai instruksi tim Doug, yang tetap terlindungi. Yang kamu tulis di sini ditambahkan ke sana.",
+    "houseInstructions": "Memakai instruksi tim ContoBot, yang tetap terlindungi. Yang kamu tulis di sini ditambahkan ke sana.",
     "savedToast": "Perubahan {{name}} tersimpan.",
-    "builtinName": "DougBot",
+    "builtinName": "ContoBot",
     "builtinNote": "izin bawaan",
     "connectHint": "Hubungkan layanan",
     "subtitle": "{{role}} · milik <b>{{owner}}</b> · {{model}} {{key}}",
@@ -28011,9 +27675,9 @@
   },
   "houseAi": {
     "title": "AI cadangan",
-    "lead": "Saat semua AI di sini gagal, Doug dan WhatsApp tetap menjawab dengan DeepSeek, dibayar dengan kredit.",
+    "lead": "Saat semua AI di sini gagal, ContoBot dan WhatsApp tetap menjawab dengan DeepSeek, dibayar dengan kredit.",
     "on": "Gunakan AI cadangan",
-    "price": "Dibayar per pemakaian dari kredit Doug Wallet.",
+    "price": "Dibayar per pemakaian dari kredit ContoBot Wallet.",
     "buy": "Beli kredit",
     "monthly": "Batas bulanan dalam kredit",
     "monthlyNone": "Tanpa batas",
@@ -28026,7 +27690,7 @@
       "limit": "Batas bulan ini sudah tercapai."
     },
     "unavailable": "AI cadangan tidak tersedia di sini.",
-    "via": "AI cadangan DougBot"
+    "via": "AI cadangan ContoBot"
   },
   "reactions": {
     "react": "Beri reaksi",
@@ -28038,17 +27702,17 @@
   "photo": {
     "agent": {
       "title": "Foto",
-      "help": "Foto asli sebagai pengganti bot gambar. Tanpa foto, avatar DougBot tetap dipakai.",
+      "help": "Foto asli sebagai pengganti bot gambar. Tanpa foto, avatar ContoBot tetap dipakai.",
       "dialogTitle": "Foto agen",
       "send": "Unggah foto",
-      "useBot": "Pakai avatar DougBot",
+      "useBot": "Pakai avatar ContoBot",
       "saved": "Foto agen diperbarui.",
-      "removed": "Agen kembali memakai avatar DougBot."
+      "removed": "Agen kembali memakai avatar ContoBot."
     },
     "studio": {
       "open": "Buat dengan AI",
       "title": "Foto buatan AI",
-      "description": "Pilih gaya dan potret dibuat dari nama serta tugas agen. Lalu hidupkan. Dibayar dengan kredit Doug Wallet.",
+      "description": "Pilih gaya dan potret dibuat dari nama serta tugas agen. Lalu hidupkan. Dibayar dengan kredit ContoBot Wallet.",
       "off": "Pembuatan berbayar kredit tidak tersedia.",
       "portrait": "Potret",
       "noModel": "Muse Images 1.0 sedang tidak tersedia.",
@@ -28125,8 +27789,8 @@
   "limits": {
     "members": {
       "full": "Ruang kerja ini berisi {{members}} dari {{limit}} orang.",
-      "fullOne": "Paket DougBot ruang kerja ini hanya untuk 1 orang.",
-      "fullAdmin": "Untuk mengajak lebih banyak orang, lihat pilihan paket DougBot.",
+      "fullOne": "Paket ContoBot ruang kerja ini hanya untuk 1 orang.",
+      "fullAdmin": "Untuk mengajak lebih banyak orang, lihat pilihan paket ContoBot.",
       "fullMember": "Minta pengelola ruang kerja untuk memberi tempat.",
       "fullAddSeat": "Semua kursi berbayar sudah terisi. Tambahkan kursi di Paket dan tagihan.",
       "fullTop": "Paket ini tidak bisa menampung lebih banyak orang. Ganti paket di Paket dan tagihan.",
@@ -28142,7 +27806,7 @@
       "meter": "Kamu sudah memakai {{used}} dari {{limit}}.",
       "near": "Kamu sudah memakai {{used}} dari {{limit}}. Unggahan berhenti saat mencapai batas, dan tidak ada yang dihapus.",
       "full": "Unggahan berhenti di {{limit}}. Tidak ada yang dihapus.",
-      "fullAdmin": "Ganti paket DougBot, hapus file yang tidak lagi kamu pakai, atau hubungkan bucket milikmu.",
+      "fullAdmin": "Ganti paket ContoBot, hapus file yang tidak lagi kamu pakai, atau hubungkan bucket milikmu.",
       "dailyFull": "Unggahan hari ini mencapai {{limit}}. Kamu bisa mengunggah lagi dalam beberapa jam.",
       "connectBucket": "Hubungkan bucket"
     }
@@ -28183,7 +27847,7 @@
     "beta": {
       "word": "BETA",
       "title": "Kamu datang lebih awal. Senang kamu di sini.",
-      "text": "DougBot masih beta: kamu sudah bisa benar-benar bekerja dengannya, dan kami masih memolesnya.",
+      "text": "ContoBot masih beta: kamu sudah bisa benar-benar bekerja dengannya, dan kami masih memolesnya.",
       "weekly": {
         "title": "Makin baik tiap minggu",
         "text": "Hal baru dan perbaikan terus keluar."
@@ -28239,8 +27903,8 @@
       "computer": "Dari komputer ini",
       "project": "Dari proyek",
       "empty": "Tidak ada server di {{file}}.",
-      "builtIn": "Dari DougBot",
-      "builtInNote": "Alat bawaannya, browser, dan komputer ikut di setiap giliran DougBot, tanpa berkas."
+      "builtIn": "Dari ContoBot",
+      "builtInNote": "Alat bawaannya, browser, dan komputer ikut di setiap giliran ContoBot, tanpa berkas."
     },
     "status": {
       "connected": "Terhubung",
@@ -28252,14 +27916,14 @@
     },
     "signIn": "Masuk",
     "seeError": "Lihat galatnya",
-    "toggle": "Pakai {{name}} di giliran DougBot",
+    "toggle": "Pakai {{name}} di giliran ContoBot",
     "onOwnerOnly": "Hanya yang menghubungkan komputer ini yang bisa menyalakannya lagi.",
     "state": {
       "none": "Belum ada komputer yang terhubung ke ruang kerja ini.",
       "connect": "Lihat komputer",
       "offline": "{{name}} sedang offline. Ini daftar terakhir yang dikirimnya.",
       "offlineEmpty": "{{name}} sedang offline. Daftarnya muncul di sini saat kembali.",
-      "outdated": "Perbarui aplikasi DougBot di {{name}} untuk melihat server CLI-nya.",
+      "outdated": "Perbarui aplikasi ContoBot di {{name}} untuk melihat server CLI-nya.",
       "systemMode": "{{name}} menjalankan setiap agen sebagai pengguna tersendiri, jadi server CLI tiap agen tetap di komputer.",
       "error": "Daftar dari {{name}} tidak bisa dibaca.",
       "readOnly": "Hanya yang menghubungkan {{name}} yang bisa menambah atau menghapus server.",
@@ -28312,7 +27976,7 @@
     },
     "removeDialog": {
       "title": "Hapus {{name}}?",
-      "description": "Server keluar dari berkas tiap CLI yang dipilih di {{computer}}. CLI berhenti memuatnya di mana pun, tidak hanya di DougBot.",
+      "description": "Server keluar dari berkas tiap CLI yang dipilih di {{computer}}. CLI berhenti memuatnya di mana pun, tidak hanya di ContoBot.",
       "engines": "Hapus dari",
       "removing": "Menghapus…",
       "someFailed": "Tidak dihapus dari semua. Lihat tiap CLI di bawah.",
@@ -28344,7 +28008,7 @@
       "valueGroup": "{{name}}: versi {{group}}",
       "argsGroup": "Argumen tersembunyi: versi {{group}}",
       "queryGroup": "Parameter alamat: versi {{group}}",
-      "turnMixed": "Di giliran DougBot: aktif di {{on}}, mati di {{off}}.",
+      "turnMixed": "Di giliran ContoBot: aktif di {{on}}, mati di {{off}}.",
       "copyFrom": "Pakai konfigurasi dari",
       "localOnly": "Rahasia disalin langsung di {{computer}} dan tidak pernah lewat server.",
       "sync": "Samakan di CLI lain",
@@ -28355,7 +28019,7 @@
       "failed": "Tidak disamakan"
     },
     "fromComputer": "Server MCP CLI",
-    "fromComputerSub": "Yang dimuat CLI kodenya, dan yang dipakai DougBot"
+    "fromComputerSub": "Yang dimuat CLI kodenya, dan yang dipakai ContoBot"
   },
   "aiGov": {
     "errors": {
@@ -28630,7 +28294,7 @@
     "less": "Tampilkan lebih sedikit",
     "connect": "Hubungkan {{name}}",
     "authorize": "Izinkan agen di {{org}} memakai komputer ini. Koneksi ke {{source}} tetap aktif.",
-    "open": "Di {{name}}, buka aplikasi DougBot dengan akun yang sama. Pilih {{org}} dan izinkan penggunaan komputer ini.",
+    "open": "Di {{name}}, buka aplikasi ContoBot dengan akun yang sama. Pilih {{org}} dan izinkan penggunaan komputer ini.",
     "here": "Saya memakai komputer ini",
     "linksFrom": "Dari {{workspace}}",
     "linksFailed": "Tidak bisa diubah. Coba lagi.",
