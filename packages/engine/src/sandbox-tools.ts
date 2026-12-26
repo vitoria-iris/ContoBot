@@ -1538,7 +1538,7 @@ export function createSandboxToolSource(
   ): ToolDefinition[] => [
     {
       name: "start_task",
-      description: `Start a detached command or a parallel CLI job on the computer "${info.name}" (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in this conversation's session (it remembers earlier turns), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). A claude or codex task can use your connections (Notion, GitHub and the rest you have) and your other tools through the agentes MCP server, with your access (on a computer whose agentes.chat is up to date); nobody can approve anything from inside it, so an action that needs a person's approval is refused there and it says so in its result: ask for it then. A shell command has none of your tools. It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`,
+      description: `Start a detached command or a parallel CLI job on the computer "${info.name}" (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in a new session of its own (it sees neither this conversation nor your other tasks, so put everything it needs in \`prompt\`), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). A claude or codex task can use your connections (Notion, GitHub and the rest you have) and your other tools through the agentes MCP server, with your access (on a computer whose agentes.chat is up to date); nobody can approve anything from inside it, so an action that needs a person's approval is refused there and it says so in its result: ask for it then. A shell command has none of your tools. It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`,
       scope: SANDBOX_SCOPE,
       sensitive: requireApproval,
       whyAsks: true,
@@ -1599,21 +1599,6 @@ export function createSandboxToolSource(
               where = status?.name ?? info.name;
               if (computer.machineId !== info.machineId) device = status;
               const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
-              // One session per conversation for Claude Code and Codex (the runner maps Codex's own thread id).
-              const session = executor === "claude" || executor === "codex" ? ctx.threadRootId : null;
-              const [before] = session
-                ? await ctx.db
-                    .select({ id: schema.machineTasks.id })
-                    .from(schema.machineTasks)
-                    .where(
-                      and(
-                        eq(schema.machineTasks.orgId, ctx.orgId),
-                        eq(schema.machineTasks.agentId, ctx.agentId),
-                        eq(schema.machineTasks.sessionId, session),
-                      ),
-                    )
-                    .limit(1)
-                : [];
               return startMachineTask(
                 { db: ctx.db, pubsub: deps.pubsub, call: hub.call },
                 {
@@ -1629,9 +1614,9 @@ export function createSandboxToolSource(
                   requestedByUserId: await taskRequester(ctx),
                   title: str(input.title),
                   executor,
-                  ...(executor === "shell" ? { command } : { prompt }),
-                  sessionId: session,
-                  resume: Boolean(before),
+                  // Claude Code and Codex in a new session of their own: tasks started together, or while another
+                  // runs, never load each other's transcript, nor this conversation's (ADR 0029, addendum 2026-12-11).
+                  ...(executor === "shell" ? { command } : { prompt, ownSession: true }),
                   branch: str(input.branch).trim() || null,
                   ...(str(input.cwd).trim() ? { cwd: str(input.cwd).trim() } : {}),
                   // In a mission's thread the task is the mission's (its end, pause, stop and close).
