@@ -3883,7 +3883,8 @@ test.if(posix)(
     expect(same.final).toMatchObject({ type: "done", timings: { warm: true } });
     expect(spawns()).toHaveLength(1);
     const other = await turn(3, "more", on({ asks: "always", mode: "work", branchPrefix: "agentes/ada/" }));
-    expect(other.final).toMatchObject({ type: "done", timings: { cold: "settings", changed: ["perm"] } });
+    expect(other.final).toMatchObject({ type: "done", timings: { warm: false } });
+    expect(spawns()).toHaveLength(2);
   },
 );
 
