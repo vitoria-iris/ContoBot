@@ -236,8 +236,11 @@ export interface MachineCaller {
 
 /** How long a run waits, still working, for a computer just gone: a runner dialing again is back within seconds. */
 export const COMPUTER_BLIP_WAIT_MS = 30_000;
-/** How long a run waits, still working, for a computer in standby it asked to wake. */
-export const COMPUTER_WAKE_WAIT_MS = 60_000;
+/**
+ * How long a run waits, still working, for a computer in standby it asked to wake: a virtual machine that was off
+ * takes about a minute to boot, and its runner some seconds more to connect.
+ */
+export const COMPUTER_WAKE_WAIT_MS = 2 * 60_000;
 
 /**
  * How often a run looks again at a computer it woke: a once-a-second look added half a second on average between its
