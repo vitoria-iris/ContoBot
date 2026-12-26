@@ -4940,9 +4940,19 @@ export const useTeamMemories = (orgId: string) => {
   return useQuery({ queryKey: keys.teamMemories(orgId), queryFn: () => api.memory.listTeam(orgId) });
 };
 
-export const useProposals = (orgId: string) => {
+/** The newest 200, decided ones with their whole texts: only where those are shown (`useOpenProposals` elsewhere). */
+export const useProposals = (orgId: string, options?: { enabled?: boolean }) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.proposals(orgId), queryFn: () => api.proposals.list(orgId) });
+  return useQuery({ queryKey: keys.proposals(orgId), queryFn: () => api.proposals.list(orgId), ...options });
+};
+
+/** The proposals still waiting, what every screen but the full list shows. */
+export const useOpenProposals = (orgId: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.openProposals(orgId),
+    queryFn: () => api.proposals.list(orgId, { status: "pending" }),
+  });
 };
 
 /**
