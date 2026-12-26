@@ -894,12 +894,29 @@ export function buildEngine(o: EngineOptions) {
   const conductJudges = config.CONDUCT_JUDGES !== "off";
   // The workspace's cap of live background works (ADR 0121 §7).
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
+  const connectorTools = createConnectorToolSource({
+    ...connectorDeps,
+    // MCP Apps (docs/adr/doug-0133-mcp-apps-inline-cards.md): only with `MCP_APPS=on` do these sessions advertise
+    // views, and are they read and kept.
+    connect: withComposio(o.mcpConnect ?? connectOverHttpWith({ mcpApps: config.MCP_APPS === "on" }), composio),
+    mcpApps: config.MCP_APPS === "on",
+    artifacts,
+    media: connectorMediaLinks({
+      secret: config.AGENTES_SECRET,
+      publicUrl: config.PUBLIC_URL,
+      resolveHost: o.resolveHost,
+    }),
+    log: o.log,
+    judge: context.judge,
+    githubApp: githubAppAccess,
+    callerIdentity: mcpCallerIdentity(config),
+  });
   const tools = createToolGateway({
     sources: [
       // A question for what the agent could find, or a secret asked in the chat, is held first (ADR 0109).
       createAskUserToolSource({ judge: context.judge, tools: () => tools, conductJudges, vault }),
       // Missing something a request needs: ask for it (an approval card) instead of failing.
-      createPermissionToolSource(),
+      createPermissionToolSource({ servedAgents: connectorTools.servedAgents }),
       // Missing an app the workspace hasn't connected: a Connect card, and the run goes on once it is
       // (docs/adr/doug-0039-connect-and-continue.md).
       createConnectionRequestToolSource({
@@ -1119,23 +1136,7 @@ export function buildEngine(o: EngineOptions) {
       createContextToolSource(context),
       createProductHelpToolSource(isAgentesCloud(config.PUBLIC_URL) ? "cloud" : "selfhost"),
       createHistoryToolSource({ blobs: artifacts.blobs }),
-      createConnectorToolSource({
-        ...connectorDeps,
-        // MCP Apps (docs/adr/doug-0133-mcp-apps-inline-cards.md): only with `MCP_APPS=on` do these sessions advertise
-        // views, and are they read and kept.
-        connect: withComposio(o.mcpConnect ?? connectOverHttpWith({ mcpApps: config.MCP_APPS === "on" }), composio),
-        mcpApps: config.MCP_APPS === "on",
-        artifacts,
-        media: connectorMediaLinks({
-          secret: config.AGENTES_SECRET,
-          publicUrl: config.PUBLIC_URL,
-          resolveHost: o.resolveHost,
-        }),
-        log: o.log,
-        judge: context.judge,
-        githubApp: githubAppAccess,
-        callerIdentity: mcpCallerIdentity(config),
-      }),
+      connectorTools,
       // Connectors of our own (ADR 0170): no MCP server, every tool served here.
       createNativeConnectorToolSource({
         ...connectorDeps,

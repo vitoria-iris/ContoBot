@@ -127,8 +127,9 @@ import {
 } from "./directory";
 import { canonicalJson, validateJson } from "./json-schema";
 import { withListingMemo } from "./listing-memo";
-import { missingPermissions, REQUEST_PERMISSION_TOOL } from "./permission";
+import { missingPermissions } from "./permission";
 import { repairInput } from "./repair-input";
+import { REQUEST_PERMISSION_TOOL } from "./permission-name";
 import {
   type ApprovalsLevel,
   approvalOrigin,
