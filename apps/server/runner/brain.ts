@@ -2862,7 +2862,8 @@ export class BrainManager {
     return {
       cwd,
       personal: req.personalMcp === true,
-      perm: req.permissions ?? null,
+      // By name: a turn sent through the database (`machine_rpc`, jsonb) has its fields in another order.
+      perm: req.permissions ? Object.entries(req.permissions).sort() : null,
       // It started with fewer of Claude Code's own tools than programming takes: a new process (resumed).
       programs: programs(req),
       // Folders allowed or removed on the machine: the process restarts (resumed) with the new `--add-dir`s.
