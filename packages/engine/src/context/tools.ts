@@ -35,7 +35,7 @@ import { type DescribedMessage, describeMessages, messageIdOf } from "../message
 import { announceMessageMemories } from "../message-memories";
 import { ownTyped, ownTypedSql } from "../message-origin";
 import type { ReplyRef } from "../messages";
-import { quietNoticeSql } from "../notices";
+import { quietNoticeSql, noticeAsRead } from "../notices";
 import { can, getMembership } from "../organizations";
 import { personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
 import type { PartLoads } from "../part-loads";
@@ -1266,9 +1266,10 @@ function conversationText(rows: DescribedMessage[], focus: string | null, pivot:
   const rendered = rows.map((m) => {
     const reply = m.threadId && m.threadId !== m.id ? ", in a thread" : "";
     const at = `${m.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+    const { who, body } = noticeAsRead(m.meta, m.who) ?? m;
     return {
       id: m.id,
-      text: `${m.id === focus ? "→ " : ""}${m.who} in ${m.where}${reply}, ${at} ${m.link}\n${cutConversationBody(m.body, m.id)}`,
+      text: `${m.id === focus ? "→ " : ""}${who} in ${m.where}${reply}, ${at} ${m.link}\n${cutConversationBody(body, m.id)}`,
     };
   });
   // Past the page's size the messages farthest from `pivot` (none: from the latest) are left out, and it says so.
