@@ -22,6 +22,7 @@ import { createReadCache } from "./http/read-cache";
 import type { RouteTimings } from "./http/route-timings";
 import { previewLine, withSharedPreview } from "./http/shared-page";
 import { createPrecompressedStatic } from "./http/static-assets";
+import { pathOf } from "./http/path-ids";
 import { createLogger, type Logger, loggedPath } from "./logger";
 import { marketplaceFeedSourceOf } from "./marketplace-feed";
 import { directPushSenders, relayServeSender } from "./push-senders";
@@ -576,7 +577,7 @@ export function createApp(options: AppOptions) {
     api.get("/reference", Scalar({ url: "/api/openapi.json", pageTitle: "ContoBot API" }));
   }
 
-  const app = new OpenAPIHono();
+  const app = new OpenAPIHono({ getPath: pathOf });
   app.onError((error, c) => {
     const mapped = domainErrorResponse(error, c);
     if (mapped) return mapped;
