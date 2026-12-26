@@ -1683,6 +1683,8 @@ interface Login {
 
 export class AccountManager {
   private readonly logins = new Map<string, Login>();
+  /** Sign-ins being prepared, not yet in `logins`. */
+  private readonly starting = new Set<string>();
   private cache: { at: number; value: RunnerAccountInfo[] } | null = null;
   private listing: Promise<RunnerAccountInfo[]> | null = null;
   private announce = false;
@@ -1931,7 +1933,7 @@ export class AccountManager {
   /** An account's folder for a brain turn; null when it isn't here (or is still signing in). */
   accountDir(kind: AccountKind, id: string): string | null {
     if (!isAccountKind(kind) || !isAccountId(id)) return null;
-    if (this.logins.get(id)?.state === "waiting") return null;
+    if (this.starting.has(id) || this.logins.get(id)?.state === "waiting") return null;
     const dir = this.dirOf(kind, id);
     try {
       return statSync(dir).isDirectory() ? dir : null;
@@ -1959,6 +1961,25 @@ export class AccountManager {
     kind: AccountKind,
     loginId: string,
     again = false,
+    email?: string,
+    provider?: string,
+    shared = false,
+    method?: string,
+  ): Promise<MachineReplies["account"]> {
+    // Claimed at once: while a sign-in starts, the folder is neither lent to an agent nor started over twice.
+    if (this.starting.has(loginId)) throw new RunnerError("bad_request", "This sign-in already exists");
+    this.starting.add(loginId);
+    try {
+      return await this.beginClaimed(kind, loginId, again, email, provider, shared, method);
+    } finally {
+      this.starting.delete(loginId);
+    }
+  }
+
+  private async beginClaimed(
+    kind: AccountKind,
+    loginId: string,
+    again: boolean,
     email?: string,
     provider?: string,
     shared = false,
@@ -3442,9 +3463,15 @@ export class AccountManager {
   async lendTo(kind: AccountKind, id: string, uid: number): Promise<boolean> {
     const chown = this.opts.lending?.chown;
     if (!chown || !Number.isInteger(uid) || uid <= 0) return false;
-    const dir = this.accountDir(kind, id);
-    if (!dir || this.isShared(kind, id) || (await lstat(path.join(dir, SIGNING_IN)).catch(() => null))) return false;
+    const dir = this.dirOf(kind, id);
+    const lendable = async () =>
+      this.accountDir(kind, id) !== null &&
+      !this.isShared(kind, id) &&
+      !(await lstat(path.join(dir, SIGNING_IN)).catch(() => null));
+    if (!(await lendable())) return false;
     return this.serial(id, async () => {
+      // Asked again in the folder's own turn: a sign-in may have begun, or ended for all agents, while this waited.
+      if (!(await lendable())) return false;
       const now = this.lentTo(kind, id);
       if (now === uid) return true;
       if (now) await this.reclaimNow(kind, id);
