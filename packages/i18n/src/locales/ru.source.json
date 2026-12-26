@@ -26770,12 +26770,6 @@
   "aiPanel.noQuota.pick": {
     "value": "Pick the agents"
   },
-  "aiCockpit.title": {
-    "value": "AI plans and control"
-  },
-  "aiCockpit.subtitle": {
-    "value": "Exact account order, usage ceilings per account, and per-context rules for every agent."
-  },
   "aiCockpit.computerLogin": {
     "value": "Sign in on VPS"
   },
@@ -26796,9 +26790,6 @@
   },
   "aiCockpit.connectAccount": {
     "value": "Connect account"
-  },
-  "aiCockpit.assignment.emptyHere": {
-    "value": "No accounts connected on {{computer}}."
   },
   "aiCockpit.assignment.connectFirst": {
     "value": "Sign in to your account. Then choose which agents use it."
@@ -26878,17 +26869,8 @@
   "aiCockpit.assignment.assignFailed": {
     "value": "Couldn't assign this account to {{names}}. Try again."
   },
-  "aiCockpit.assignment.usedBy": {
-    "value": "Used by {{names}}"
-  },
-  "aiCockpit.assignment.unassigned": {
-    "value": "No agents"
-  },
   "aiCockpit.advancedDialog": {
     "value": "Setup wizard"
-  },
-  "aiCockpit.slotsTitle": {
-    "value": "Your accounts and reserve queue"
   },
   "aiCockpit.computerFilter": {
     "value": "Computer"
@@ -26898,9 +26880,6 @@
   },
   "aiCockpit.primaryBadge": {
     "value": "Account #1 · Primary"
-  },
-  "aiCockpit.primaryShort": {
-    "value": "Primary"
   },
   "aiCockpit.reserveBadge": {
     "value": "Reserve #{{n}}"
@@ -26944,20 +26923,8 @@
   "aiCockpit.antigravityQuota": {
     "value": "Antigravity has separate quotas for each model group, independent of the Gemini app."
   },
-  "aiCockpit.queueState.active": {
-    "value": "Next in line"
-  },
   "aiCockpit.queueState.ceiling": {
     "value": "Cap reached"
-  },
-  "aiCockpit.queueState.near": {
-    "value": "Near the limit"
-  },
-  "aiCockpit.queueState.limited": {
-    "value": "At limit"
-  },
-  "aiCockpit.queueState.signed_out": {
-    "value": "Signed out"
   },
   "aiCockpit.roleIsolated": {
     "value": "Isolated only"
@@ -27007,23 +26974,8 @@
   "aiCockpit.allAgentsValue": {
     "value": "All agents"
   },
-  "aiCockpit.ladderLabel": {
-    "value": "Active escalation chain"
-  },
-  "aiCockpit.ladderStep": {
-    "value": "{{pos}} {{slot}} · {{label}}"
-  },
-  "aiCockpit.ladderEndStop": {
-    "value": "Queue end: waits for reset"
-  },
-  "aiCockpit.ladderEmpty": {
-    "value": "Connect your first account. You can add a backup later."
-  },
   "aiCockpit.policySaved": {
     "value": "Account rules saved"
-  },
-  "aiCockpit.matrixTitle": {
-    "value": "Agent × Context matrix"
   },
   "aiCockpit.selectAll": {
     "value": "Select all editable agents"
@@ -27108,12 +27060,6 @@
   },
   "aiCockpit.contextLimitValue": {
     "value": "{{k}}k token limit"
-  },
-  "aiCockpit.noComputerShort": {
-    "value": "No computer connected"
-  },
-  "aiCockpit.openCockpit": {
-    "value": "Open surgical cockpit"
   },
   "agentPage.work.sentenceMember": {
     "value": "Thinks with <brain/><end>.</end>"
@@ -71021,5 +70967,14 @@
   },
   "crossMachine.sameWorkspace": {
     "value": "This computer is already in this workspace."
+  },
+  "aiCockpit.agentsTitle": {
+    "value": "Agents"
+  },
+  "aiCockpit.moreOptions": {
+    "value": "More options"
+  },
+  "aiCockpit.changeMany": {
+    "value": "Change several"
   }
 }

@@ -10624,8 +10624,6 @@
     }
   },
   "aiCockpit": {
-    "title": "Yapay zekâ planları ve kontrol",
-    "subtitle": "Kesin hesap sırası, hesap başına kullanım tavanı ve her ajan için bağlam kuralları.",
     "computerLogin": "VPS'te giriş yap",
     "pickComputer": "VPS bilgisayarını seçin",
     "hostComputer": "Sunucu · {{name}}",
@@ -10634,7 +10632,6 @@
     "loginDone": "Hesap bağlandı: {{name}}.",
     "connectAccount": "Hesap bağla",
     "assignment": {
-      "emptyHere": "{{computer}} üzerinde bağlı hesap yok.",
       "connectFirst": "Hesabınızda oturum açın. Sonra hangi ajanların hesabı kullanacağını seçin.",
       "chooseComputer": "Bilgisayar seçin",
       "missingComputer": "Seçtiğiniz bilgisayar artık kullanılamıyor. Listeyi yenileyin veya başka bir bilgisayar seçin.",
@@ -10660,16 +10657,12 @@
       "assignCount_other": "{{count}} ajana ata",
       "assigned_one": "Hesap {{count}} ajana atandı.",
       "assigned_other": "Hesap {{count}} ajana atandı.",
-      "assignFailed": "Hesap şu ajanlara atanamadı: {{names}}. Tekrar deneyin.",
-      "usedBy": "Kullananlar: {{names}}",
-      "unassigned": "Ajan yok"
+      "assignFailed": "Hesap şu ajanlara atanamadı: {{names}}. Tekrar deneyin."
     },
     "advancedDialog": "Kurulum sihirbazı",
-    "slotsTitle": "Hesaplarınız ve yedek kuyruğu",
     "computerFilter": "Bilgisayar",
     "allComputers": "Tüm bilgisayarlar",
     "primaryBadge": "Hesap #1 · Asıl",
-    "primaryShort": "Birincil",
     "reserveBadge": "Yedek #{{n}}",
     "isolatedBadge": "Yalıtılmış · Özel",
     "pausedBadge": "Duraklatıldı",
@@ -10685,11 +10678,7 @@
     "signInNeeded": "Bu hesabı kullanmak için yeniden oturum açın.",
     "antigravityQuota": "Antigravity, Gemini uygulamasından bağımsız olarak her model grubu için ayrı kotalara sahiptir.",
     "queueState": {
-      "active": "Sırada sonraki",
-      "ceiling": "Üst sınıra ulaşıldı",
-      "near": "Limite yakın",
-      "limited": "Limitte",
-      "signed_out": "Oturum kapalı"
+      "ceiling": "Üst sınıra ulaşıldı"
     },
     "roleIsolated": "Yalnızca yalıtılmış",
     "rolePaused": "Burada duraklatıldı",
@@ -10707,12 +10696,7 @@
     "onlyOriginsPill": "Yalnızca {{list}}",
     "allAgentsLabel": "İzin verilen ajanlar",
     "allAgentsValue": "Tüm ajanlar",
-    "ladderLabel": "Etkin geçiş zinciri",
-    "ladderStep": "{{pos}} {{slot}} · {{label}}",
-    "ladderEndStop": "Kuyruk sonu: sıfırlama bekleniyor",
-    "ladderEmpty": "İlk hesabınızı bağlayın. Daha sonra bir yedek hesap ekleyebilirsiniz.",
     "policySaved": "Hesap kuralları kaydedildi",
-    "matrixTitle": "Ajan × Bağlam matrisi",
     "selectAll": "Düzenlenebilir tüm ajanları seç",
     "selectedCount": "{{count}} seçili",
     "batchApply": "{{count}} ajana uygula",
@@ -10741,8 +10725,9 @@
     "routinesOverridesNote": "{{count}} özel",
     "contextMax": "Maksimum pencere",
     "contextLimitValue": "{{k}}k sınır",
-    "noComputerShort": "Bağlı bilgisayar yok",
-    "openCockpit": "Kontrol kokpitini aç"
+    "agentsTitle": "Ajanlar",
+    "moreOptions": "Diğer seçenekler",
+    "changeMany": "Birkaçını değiştir"
   },
   "agentPage": {
     "work": {

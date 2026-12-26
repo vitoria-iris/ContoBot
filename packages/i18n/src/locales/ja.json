@@ -10221,8 +10221,6 @@
     }
   },
   "aiCockpit": {
-    "title": "AIプランと精密制御",
-    "subtitle": "アカウントの優先順位、使用上限、エージェントごとのコンテキスト別ルールを一括管理します。",
     "computerLogin": "VPS でログイン",
     "pickComputer": "VPS のコンピューターを選択",
     "hostComputer": "サーバー · {{name}}",
@@ -10231,7 +10229,6 @@
     "loginDone": "{{name}} でアカウントを接続しました。",
     "connectAccount": "アカウントを接続",
     "assignment": {
-      "emptyHere": "{{computer}} に接続されたアカウントはありません。",
       "connectFirst": "アカウントにログインしてから、使用するエージェントを選びます。",
       "chooseComputer": "コンピューターを選択",
       "missingComputer": "選択したコンピューターは利用できなくなりました。一覧を更新するか、別のコンピューターを選んでください。",
@@ -10255,16 +10252,12 @@
       "assignLimit": "一度に最大 {{count}} 件のエージェントに割り当てられます。",
       "assignCount_other": "{{count}} 件のエージェントに割り当てる",
       "assigned_other": "{{count}} 件のエージェントにアカウントを割り当てました。",
-      "assignFailed": "{{names}} にアカウントを割り当てられませんでした。もう一度お試しください。",
-      "usedBy": "使用中：{{names}}",
-      "unassigned": "エージェントなし"
+      "assignFailed": "{{names}} にアカウントを割り当てられませんでした。もう一度お試しください。"
     },
     "advancedDialog": "設定ウィザード",
-    "slotsTitle": "接続済みアカウントと予備キュー",
     "computerFilter": "コンピューター",
     "allComputers": "すべてのコンピューター",
     "primaryBadge": "アカウント #1 · メイン",
-    "primaryShort": "メイン",
     "reserveBadge": "予備 #{{n}}",
     "isolatedBadge": "分離 · 専用",
     "pausedBadge": "一時停止中",
@@ -10280,11 +10273,7 @@
     "signInNeeded": "このアカウントを使うには再ログインしてください。",
     "antigravityQuota": "AntigravityはGeminiアプリとは別に、モデルグループごとのクォータを持ちます。",
     "queueState": {
-      "active": "次の待機",
-      "ceiling": "上限に到達",
-      "near": "上限間近",
-      "limited": "上限到達",
-      "signed_out": "サインアウト済み"
+      "ceiling": "上限に到達"
     },
     "roleIsolated": "専用のみ (自動対象外)",
     "rolePaused": "ここで一時停止",
@@ -10302,12 +10291,7 @@
     "onlyOriginsPill": "{{list}} のみ",
     "allAgentsLabel": "許可されたエージェント",
     "allAgentsValue": "すべてのエージェント",
-    "ladderLabel": "現在の切替チェーン",
-    "ladderStep": "{{pos}} {{slot}} · {{label}}",
-    "ladderEndStop": "キュー末尾: リセット待ち",
-    "ladderEmpty": "最初のアカウントを接続してください。予備のアカウントは後から追加できます。",
     "policySaved": "アカウントルールを保存しました",
-    "matrixTitle": "エージェント × コンテキスト一覧",
     "selectAll": "編集可能なエージェントをすべて選択",
     "selectedCount": "{{count}} 件選択",
     "batchApply": "{{count}} 件に適用",
@@ -10336,8 +10320,9 @@
     "routinesOverridesNote": "個別 {{count}} 件",
     "contextMax": "最大ウィンドウ",
     "contextLimitValue": "上限 {{k}}k",
-    "noComputerShort": "コンピューター未接続",
-    "openCockpit": "AI コックピットを開く"
+    "agentsTitle": "エージェント",
+    "moreOptions": "その他のオプション",
+    "changeMany": "まとめて変更"
   },
   "agentPage": {
     "work": {

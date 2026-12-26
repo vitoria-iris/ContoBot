@@ -110,6 +110,13 @@ html:not([data-pointer]) .plan-row__head:focus-visible {
   font-weight: 400;
   color: var(--muted);
 }
+/* A name with no spaces (a computer's) longer than the row breaks too: it moves to its own line first. */
+.plan-row__facts > .plan-row__owner {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 /* An email is one long word: it breaks where it must rather than leave the row on a narrow screen. */
 .plan-row__owner[data-login] {
   white-space: normal;

@@ -11504,8 +11504,6 @@
     }
   },
   "aiCockpit": {
-    "title": "Тарифы ИИ и управление",
-    "subtitle": "Точный порядок аккаунтов, лимиты расхода на аккаунт и правила по контексту для каждого агента.",
     "computerLogin": "Войти на VPS",
     "pickComputer": "Выберите компьютер VPS",
     "hostComputer": "Сервер · {{name}}",
@@ -11514,7 +11512,6 @@
     "loginDone": "Аккаунт подключён на {{name}}.",
     "connectAccount": "Подключить аккаунт",
     "assignment": {
-      "emptyHere": "На компьютере {{computer}} нет подключённых аккаунтов.",
       "connectFirst": "Войдите в аккаунт, а затем выберите агентов, которые будут его использовать.",
       "chooseComputer": "Выберите компьютер",
       "missingComputer": "Выбранный компьютер больше недоступен. Обновите список или выберите другой компьютер.",
@@ -11544,16 +11541,12 @@
       "assigned_few": "Аккаунт назначен {{count}} агентам.",
       "assigned_many": "Аккаунт назначен {{count}} агентам.",
       "assigned_other": "Аккаунт назначен {{count}} агента.",
-      "assignFailed": "Не удалось назначить аккаунт: {{names}}. Повторите попытку.",
-      "usedBy": "Используют: {{names}}",
-      "unassigned": "Нет агентов"
+      "assignFailed": "Не удалось назначить аккаунт: {{names}}. Повторите попытку."
     },
     "advancedDialog": "Мастер настройки",
-    "slotsTitle": "Ваши аккаунты и очередь резерва",
     "computerFilter": "Компьютер",
     "allComputers": "Все компьютеры",
     "primaryBadge": "Аккаунт #1 · Основной",
-    "primaryShort": "Основной",
     "reserveBadge": "Резерв #{{n}}",
     "isolatedBadge": "Изолирован · Выделенный",
     "pausedBadge": "На паузе",
@@ -11569,11 +11562,7 @@
     "signInNeeded": "Войдите снова, чтобы использовать этот аккаунт.",
     "antigravityQuota": "У Antigravity отдельные квоты для каждой группы моделей, не зависящие от приложения Gemini.",
     "queueState": {
-      "active": "Следующий в очереди",
-      "ceiling": "Достигнут потолок",
-      "near": "Близко к лимиту",
-      "limited": "На лимите",
-      "signed_out": "Выход выполнен"
+      "ceiling": "Достигнут потолок"
     },
     "roleIsolated": "Только выделенный",
     "rolePaused": "Приостановлен здесь",
@@ -11591,12 +11580,7 @@
     "onlyOriginsPill": "Только {{list}}",
     "allAgentsLabel": "Допущенные агенты",
     "allAgentsValue": "Все агенты",
-    "ladderLabel": "Активная цепочка переключения",
-    "ladderStep": "{{pos}} {{slot}} · {{label}}",
-    "ladderEndStop": "Конец очереди: ожидание сброса",
-    "ladderEmpty": "Подключите первый аккаунт. Резервный можно добавить позже.",
     "policySaved": "Правила аккаунта сохранены",
-    "matrixTitle": "Матрица Агент × Контекст",
     "selectAll": "Выбрать всех доступных агентов",
     "selectedCount": "Выбрано: {{count}}",
     "batchApply": "Применить к {{count}}",
@@ -11625,8 +11609,9 @@
     "routinesOverridesNote": "своих: {{count}}",
     "contextMax": "Максимум окна",
     "contextLimitValue": "Лимит {{k}}k",
-    "noComputerShort": "Компьютер не подключён",
-    "openCockpit": "Открыть панель управления ИИ"
+    "agentsTitle": "Агенты",
+    "moreOptions": "Другие параметры",
+    "changeMany": "Изменить несколько"
   },
   "agentPage": {
     "work": {

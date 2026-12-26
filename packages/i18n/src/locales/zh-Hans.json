@@ -10284,8 +10284,6 @@
     }
   },
   "aiCockpit": {
-    "title": "AI 套餐与精细控制",
-    "subtitle": "精确设置账号顺序、单账号用量上限，以及每个智能体在不同场景下的模型规则。",
     "computerLogin": "在 VPS 上登录",
     "pickComputer": "选择 VPS 电脑",
     "hostComputer": "服务器 · {{name}}",
@@ -10294,7 +10292,6 @@
     "loginDone": "账号已在 {{name}} 上连接。",
     "connectAccount": "连接账号",
     "assignment": {
-      "emptyHere": "{{computer}} 上尚未连接任何账号。",
       "connectFirst": "先登录账号，再选择使用此账号的智能体。",
       "chooseComputer": "选择电脑",
       "missingComputer": "所选电脑已不可用。请刷新列表或选择其他电脑。",
@@ -10318,16 +10315,12 @@
       "assignLimit": "每次最多可将账号分配给 {{count}} 个智能体。",
       "assignCount_other": "分配给 {{count}} 个智能体",
       "assigned_other": "已将账号分配给 {{count}} 个智能体。",
-      "assignFailed": "无法将账号分配给 {{names}}。请重试。",
-      "usedBy": "使用者：{{names}}",
-      "unassigned": "暂无智能体"
+      "assignFailed": "无法将账号分配给 {{names}}。请重试。"
     },
     "advancedDialog": "配置向导",
-    "slotsTitle": "您的账号与备用队列",
     "computerFilter": "电脑",
     "allComputers": "全部电脑",
     "primaryBadge": "账号 #1 · 主账号",
-    "primaryShort": "主账号",
     "reserveBadge": "备用 #{{n}}",
     "isolatedBadge": "隔离 · 专用",
     "pausedBadge": "已暂停",
@@ -10343,11 +10336,7 @@
     "signInNeeded": "请重新登录以使用此账号。",
     "antigravityQuota": "Antigravity 按模型组分别计算配额，与 Gemini 应用相互独立。",
     "queueState": {
-      "active": "下一顺位",
-      "ceiling": "已达上限",
-      "near": "接近限额",
-      "limited": "已达限额",
-      "signed_out": "已退出登录"
+      "ceiling": "已达上限"
     },
     "roleIsolated": "仅限专用",
     "rolePaused": "在此暂停",
@@ -10365,12 +10354,7 @@
     "onlyOriginsPill": "仅限 {{list}}",
     "allAgentsLabel": "允许的智能体",
     "allAgentsValue": "所有智能体",
-    "ladderLabel": "当前切换链路",
-    "ladderStep": "{{pos}} {{slot}} · {{label}}",
-    "ladderEndStop": "队列终点: 等待额度重置",
-    "ladderEmpty": "连接你的第一个账号。稍后可以添加备用账号。",
     "policySaved": "账号规则已保存",
-    "matrixTitle": "智能体 × 场景矩阵",
     "selectAll": "全选可编辑智能体",
     "selectedCount": "已选 {{count}} 个",
     "batchApply": "应用到 {{count}} 个",
@@ -10399,8 +10383,9 @@
     "routinesOverridesNote": "{{count}} 个自定义",
     "contextMax": "最大窗口",
     "contextLimitValue": "上限 {{k}}k",
-    "noComputerShort": "未连接电脑",
-    "openCockpit": "打开精细控制面板"
+    "agentsTitle": "智能体",
+    "moreOptions": "更多选项",
+    "changeMany": "批量修改"
   },
   "agentPage": {
     "work": {

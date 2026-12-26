@@ -7,6 +7,7 @@ import {
   useComputerSetup,
   useCredentials,
   useJoinRequests,
+  usePlanUsage,
   usePlatformKey,
   useRemoveCredential,
   useRemoveCredentialCopies,
@@ -76,7 +77,7 @@ import {
   useScrollSides,
 } from "@contobot/ui";
 import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AboutSection } from "@/components/AboutSettings";
 import { AccessMatrixSection } from "@/components/AccessLevels";
@@ -89,10 +90,12 @@ import { AppsDownloadSection } from "@/components/AppsDownload";
 import { AuditSection } from "@/components/Audit";
 import { AutoModelsRow } from "@/components/AutoModels";
 import { AutoUpdateCard } from "@/components/AutoUpdateCard";
+import { AgentAiCard } from "@/components/ai/AgentAiCard";
 import { EndpointForm } from "@/components/ai/EndpointForm";
 import { FixedIpCard } from "@/components/ai/FixedIpCard";
 import { HouseAiCard } from "@/components/ai/HouseAiCard";
 import { WhoPicksSection } from "@/components/ai/Jev";
+import { NoQuota } from "@/components/ai/NoQuota";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { BringOver } from "@/components/BringOver";
@@ -368,7 +371,7 @@ function Settings({
       {current === "storage" && <StorageSection />}
       {current === "mcps" && <CliMcpsSection machineId={machine} />}
       {current === "devices" && (device ? <DevicePage path={device} /> : <DevicesSection start={connect} />)}
-      {current === "usage" && <UsageTabs person={person} summary={<UsageSection />} />}
+      {current === "usage" && <UsageTabs person={person} summary={<UsageSection agentId={agent} />} />}
       {current === "import" && <ImportExportSection />}
       {current === "billing" && <BillingSection />}
       {current === "companies" && <CompanyRequestsSection />}
@@ -903,7 +906,7 @@ function KeysSection() {
   >(null);
   const look = useRightHandLook();
   const hold = usePlanHold();
-  const plans = useAiAccounts(org.id).data?.accounts.length ?? 0;
+  const plans = useAiAccounts(org.id).data?.accounts?.length ?? 0;
   if (!allowed) return null;
   const all = (credentials.data ?? []).filter((c) => !c.revokedAt);
   const live = shownKeys(credentials.data ?? []);
@@ -1316,7 +1319,7 @@ export function KeyDialog({
  * (the API per agent, its spend by kind, the default budget) shows only once the workspace uses the API
  * (`workspaceUsesApi`): on plans alone there is no budget to show.
  */
-function UsageSection() {
+function UsageSection({ agentId }: { agentId?: string | undefined }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const usesApi = useWorkspaceUsesApi(org.id);
@@ -1324,64 +1327,85 @@ function UsageSection() {
   const report = useUsageReport(org.id, allowed);
   // Calls, not money: every member sees them.
   const composio = useComposioUsage(org.id);
+  const navigate = useNavigate();
+  const hash = useRouterState({ select: (s) => s.location.hash });
+  const plans = usePlanUsage(org.id).data;
+  // A link into one of the cards below (`#jev`) opens them. So does a workspace that only uses keys: they are its AI.
+  const apiOnly = usesApi && plans?.accounts.length === 0;
+  const [picked, setPicked] = useState<boolean>();
+  const open = picked ?? (Boolean(hash) || apiOnly);
+  const moreId = useId();
   return (
     <>
-      <Card padded>
-        <CardHeader
-          title={t("aiCockpit.title")}
-          subtitle={t("aiCockpit.subtitle")}
-          action={
-            <Button asChild size="sm">
-              <Link to="/org/$orgId/ai" params={{ orgId: org.id }}>
-                {t("aiCockpit.openCockpit")}
-              </Link>
-            </Button>
-          }
-        />
-      </Card>
-      <WalletEntryCard />
+      <NoQuota />
       <PlanUsageCards />
-      <WorkspaceUsageCapsCard />
+      <AgentAiCard
+        agentId={agentId}
+        onDone={() =>
+          void navigate({
+            to: "/org/$orgId/settings/$section",
+            params: { orgId: org.id, section: "usage" },
+            search: {},
+            replace: true,
+          })
+        }
+      />
+      <WalletEntryCard />
       {composio.data && showsComposioUsage(composio.data) && (
         <Card>
           <span className="small">{composioUsageText(t, i18n.language, composio.data)}</span>
         </Card>
       )}
-      <KeysSection />
-      <HouseAiCard />
-      <FixedIpCard />
-      {usesApi && <ApiCard />}
-      <PromptCacheUsage />
-      {allowed && (
-        <Card aria-labelledby="sec-usage">
-          <CardHeader id="sec-usage" icon="chart" title={t("settings.usageTitle")} />
-          {report.isLoading && <LoadingList count={4} avatar={false} trailing />}
-          {report.isError && !report.data && <ErrorState error={report.error} onRetry={() => void report.refetch()} />}
-          {report.data && (
-            <>
-              <span className="small muted">
-                {t("settings.usageTotal", {
-                  amount: formatUsd(i18n.language, report.data.totalUsd),
-                  since: formatShortDate(i18n.language, report.data.since),
-                })}
-              </span>
-              <div>
-                {report.data.byKind.map((k) => (
-                  <div key={k.kind} className="connector-row">
-                    <span className="connector-row__name">{t(`settings.kinds.${k.kind}`)}</span>
-                    <span className="connector-row__granted tabular">
-                      {t("settings.usageCalls", { count: k.calls })}
-                    </span>
-                    <span className="tabular">{formatUsd(i18n.language, k.costUsd)}</span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </Card>
-      )}
-      {allowed && <DefaultBudgetCard />}
-      <WhoPicksSection />
+      <Button
+        variant="ghost"
+        className="ai-more"
+        icon={open ? "chevronDown" : "chevronRight"}
+        aria-expanded={open}
+        aria-controls={moreId}
+        onClick={() => setPicked(!open)}
+      >
+        {t("settings.advanced")}
+      </Button>
+      <div id={moreId} className="ac-groups" hidden={!open}>
+        <WorkspaceUsageCapsCard />
+        <KeysSection />
+        <HouseAiCard />
+        <FixedIpCard />
+        {usesApi && <ApiCard />}
+        <PromptCacheUsage />
+        {allowed && (
+          <Card aria-labelledby="sec-usage">
+            <CardHeader id="sec-usage" icon="chart" title={t("settings.usageTitle")} />
+            {report.isLoading && <LoadingList count={4} avatar={false} trailing />}
+            {report.isError && !report.data && (
+              <ErrorState error={report.error} onRetry={() => void report.refetch()} />
+            )}
+            {report.data && (
+              <>
+                <span className="small muted">
+                  {t("settings.usageTotal", {
+                    amount: formatUsd(i18n.language, report.data.totalUsd),
+                    since: formatShortDate(i18n.language, report.data.since),
+                  })}
+                </span>
+                <div>
+                  {report.data.byKind.map((k) => (
+                    <div key={k.kind} className="connector-row">
+                      <span className="connector-row__name">{t(`settings.kinds.${k.kind}`)}</span>
+                      <span className="connector-row__granted tabular">
+                        {t("settings.usageCalls", { count: k.calls })}
+                      </span>
+                      <span className="tabular">{formatUsd(i18n.language, k.costUsd)}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </Card>
+        )}
+        {allowed && <DefaultBudgetCard />}
+        <WhoPicksSection />
+      </div>
     </>
   );
 }
