@@ -64,6 +64,9 @@ export const mobileEn = {
       /** A plain http address, typed or in a QR code: the app takes https only. */
       needsHttps:
         "{{host}} has no HTTPS, and the phone app needs it. Run the installer on the server again and choose Tailscale or a domain.",
+      /** A typed address on the local network that no https answered. */
+      localNoHttps:
+        "We can't reach {{host}} over https. The app only connects over https: turn on HTTPS on the server (the setup does it with Tailscale), then use the https:// address it shows.",
       serverTooOld: "{{host}} needs an update to work with this app.",
       appTooOld: "Update the ContoBot app to use {{host}}.",
       down: {

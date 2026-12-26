@@ -78,6 +78,15 @@ export function normalizeServer(input: string, opts: { allowHttp?: boolean | "lo
   return allowed?.test(url.hostname) ? url.origin : null;
 }
 
+/** On the local network (a private IPv4 address, `.local`, this device): no public certificate, so no https there. */
+export function isLocalNetwork(server: string): boolean {
+  try {
+    return LOCAL_HOST.test(new URL(server).hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** A server on this computer itself (`http://127.0.0.1:4310`, `localhost`, `[::1]`). */
 export function isLoopback(server: string): boolean {
   try {
