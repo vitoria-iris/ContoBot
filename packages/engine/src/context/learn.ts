@@ -1,5 +1,5 @@
 import type { ErrorTags } from "@contobot/adapters";
-import { and, type Database, desc, type Executor, eq, inArray, isNull, lte, ne, or, schema, sql } from "@contobot/db";
+import { and, type Database, desc, type Executor, eq, inArray, isNull, lt, ne, or, schema, sql } from "@contobot/db";
 import { modelInfo } from "@contobot/providers";
 import { recordAgentActions } from "../agent-actions";
 import { steeredByOthers } from "../authority";
@@ -797,7 +797,8 @@ async function conversationOf(db: Database, run: typeof agentRuns.$inferSelect) 
         eq(messages.orgId, run.orgId),
         eq(messages.channelId, run.channelId),
         threadId ? or(eq(messages.threadId, threadId), eq(messages.id, threadId)) : isNull(messages.threadId),
-        lte(messages.createdAt, until),
+        // A `Date` keeps milliseconds and the column microseconds: all of that millisecond is in.
+        lt(messages.createdAt, new Date(until.getTime() + 1)),
       ),
     )
     .orderBy(desc(messages.createdAt))
