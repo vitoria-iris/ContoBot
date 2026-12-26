@@ -1740,8 +1740,7 @@ const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 function meetingJoinTool(deps: MeetingDeps, pastedHashes: Set<string>): ToolDefinition {
   return {
     name: MEETING_JOIN_TOOL,
-    description:
-      `Join an external Google Meet or Microsoft Teams call as a visible listen-only note-taker (\`${BRAND_NAME} Notes\`). This is the ONLY way for an agent to enter a live meeting — NEVER open or join a meeting link in your browser or the person's browser as a fallback. Announces itself in the call chat with \`notes stop\` before capturing audio, streams live transcript segments to this conversation's card, and publishes structured minutes plus the full transcript to the Drive when finished. To retry a recent failed or ended bot session in this conversation when the person asks to rejoin without re-pasting the URL, pass \`session_id\`. Only use when a person asks you to join a meeting.`,
+    description: `Join an external Google Meet or Microsoft Teams call as a visible listen-only note-taker (\`${BRAND_NAME} Notes\`). This is the ONLY way for an agent to enter a live meeting — NEVER open or join a meeting link in your browser or the person's browser as a fallback. Announces itself in the call chat with \`notes stop\` before capturing audio, streams live transcript segments to this conversation's card, and publishes structured minutes plus the full transcript to the Drive when finished. To retry a recent failed or ended bot session in this conversation when the person asks to rejoin without re-pasting the URL, pass \`session_id\`. Only use when a person asks you to join a meeting.`,
     scope: "",
     // Always asks via `asksByChoice` (even on "Nunca perguntar") unless the person directly pasted a meeting link in the trigger message.
     sensitive: pastedHashes.size === 0,
@@ -1834,8 +1833,7 @@ function meetingJoinTool(deps: MeetingDeps, pastedHashes: Set<string>): ToolDefi
           parsed = parseMeetingUrl(unsealed);
         } catch {
           return {
-            content:
-              "Could not recover the previous meeting link. Ask the person to paste the link again.",
+            content: "Could not recover the previous meeting link. Ask the person to paste the link again.",
             isError: true,
           };
         }

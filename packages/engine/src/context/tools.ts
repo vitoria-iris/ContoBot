@@ -35,7 +35,7 @@ import { type DescribedMessage, describeMessages, messageIdOf } from "../message
 import { announceMessageMemories } from "../message-memories";
 import { ownTyped, ownTypedSql } from "../message-origin";
 import type { ReplyRef } from "../messages";
-import { quietNoticeSql, noticeAsRead } from "../notices";
+import { noticeAsRead, quietNoticeSql } from "../notices";
 import { can, getMembership } from "../organizations";
 import { personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
 import type { PartLoads } from "../part-loads";

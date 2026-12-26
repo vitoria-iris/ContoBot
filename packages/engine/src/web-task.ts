@@ -12,7 +12,12 @@ import { checkDomainPolicy } from "./guardrails-dlp";
 import { createLookScreen, hiddenData, screenPageText } from "./hidden-instructions";
 import type { Judge } from "./judge";
 import { isMeetingPage, MEETING_IN_BROWSER_REFUSAL } from "./meetings";
-import { isMeetingCallUrl, MEETING_BROWSER_REFUSED, meetingBrowserRefusal, meetingCallUrlsInText } from "./meetings-web-guard";
+import {
+  isMeetingCallUrl,
+  MEETING_BROWSER_REFUSED,
+  meetingBrowserRefusal,
+  meetingCallUrlsInText,
+} from "./meetings-web-guard";
 import { personBehindCall } from "./requester";
 import { isRightHand } from "./right-hand";
 import { runSeat, SHARED_SEAT } from "./right-hand-seats";
