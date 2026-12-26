@@ -738,7 +738,7 @@ export const helpKo: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "팀의 도입 지원",
         blocks: [
-          "설치를 맡기고 싶다면 DougBot 팀이 회사에 도입해 드립니다. [contato@contobot.com.br](mailto:contato@contobot.com.br) 주소로 연락해 주세요.",
+          "설치를 맡기고 싶다면 ContoBot 팀이 회사에 도입해 드립니다. [contato@contobot.com.br](mailto:contato@contobot.com.br) 주소로 연락해 주세요.",
         ],
       },
       {

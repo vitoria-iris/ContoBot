@@ -455,7 +455,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Tindakan di kotak surat milik seseorang hanya menunggu orang itu. Akses baru untuk agen menunggu orang yang mengelola agen.",
-          "Doug, tangan kananmu, juga bisa menyetujui untukmu agen baru yang diusulkan agen lain dan perubahan model, anggaran, serta kanal sebuah agen, hanya kalau kamu yang memintanya. Siapa yang menggantikanmu dan apa yang disetujui Doug dipilih di **Pengaturan\u00a0›\u00a0Akunmu\u00a0›\u00a0Persetujuan**.",
+          "ContoBot, tangan kananmu, juga bisa menyetujui untukmu agen baru yang diusulkan agen lain dan perubahan model, anggaran, serta kanal sebuah agen, hanya kalau kamu yang memintanya. Siapa yang menggantikanmu dan apa yang disetujui ContoBot dipilih di **Pengaturan\u00a0›\u00a0Akunmu\u00a0›\u00a0Persetujuan**.",
         ],
       },
       {
@@ -741,7 +741,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "Penerapan oleh tim",
         blocks: [
-          "Lebih suka kami yang mengerjakannya? Tim DougBot memasangnya di perusahaanmu. Tulis ke [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Lebih suka kami yang mengerjakannya? Tim ContoBot memasangnya di perusahaanmu. Tulis ke [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

@@ -458,7 +458,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Una acción en el correo de alguien espera solo a esa persona. Un acceso nuevo para un agente espera a quien gestiona agentes.",
-          "Doug, tu mano derecha, también puede aprobar por ti los agentes nuevos que proponen otros agentes y los cambios de modelo, presupuesto y canales de un agente, solo cuando tú lo pediste. Quién te cubre y lo que aprueba Doug se eligen en **Configuración\u00a0›\u00a0Tu cuenta\u00a0›\u00a0Aprobaciones**.",
+          "ContoBot, tu mano derecha, también puede aprobar por ti los agentes nuevos que proponen otros agentes y los cambios de modelo, presupuesto y canales de un agente, solo cuando tú lo pediste. Quién te cubre y lo que aprueba ContoBot se eligen en **Configuración\u00a0›\u00a0Tu cuenta\u00a0›\u00a0Aprobaciones**.",
         ],
       },
       {
@@ -746,7 +746,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "Implementación por el equipo",
         blocks: [
-          "¿Prefieres que lo hagamos nosotros? El equipo de DougBot lo implementa en tu empresa. Escribe a [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "¿Prefieres que lo hagamos nosotros? El equipo de ContoBot lo implementa en tu empresa. Escribe a [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

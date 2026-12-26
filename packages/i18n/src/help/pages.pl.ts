@@ -453,7 +453,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Działanie we własnej skrzynce pocztowej kogoś czeka tylko na tę osobę. Nowy dostęp dla agenta czeka na tych, którzy zarządzają agentami.",
-          "Doug, twoja prawa ręka, może też zatwierdzać za ciebie nowych agentów proponowanych przez innych agentów oraz zmiany modelu, budżetu i kanałów agenta, tylko gdy prośba wyszła od ciebie. Kto cię zastępuje i co zatwierdza Doug, wybierasz w **Ustawienia\u00a0›\u00a0Twoje konto\u00a0›\u00a0Zatwierdzenia**.",
+          "ContoBot, twoja prawa ręka, może też zatwierdzać za ciebie nowych agentów proponowanych przez innych agentów oraz zmiany modelu, budżetu i kanałów agenta, tylko gdy prośba wyszła od ciebie. Kto cię zastępuje i co zatwierdza ContoBot, wybierasz w **Ustawienia\u00a0›\u00a0Twoje konto\u00a0›\u00a0Zatwierdzenia**.",
         ],
       },
       {
@@ -737,7 +737,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "Wdrożenie przez zespół",
         blocks: [
-          "Wolisz, żebyśmy zrobili to za ciebie? Zespół DougBot wdroży go w twojej firmie. Napisz na [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Wolisz, żebyśmy zrobili to za ciebie? Zespół ContoBot wdroży go w twojej firmie. Napisz na [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

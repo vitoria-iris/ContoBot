@@ -460,7 +460,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Une action dans la boîte mail de quelqu’un attend cette personne seule. Un nouvel accès pour un agent attend ceux qui gèrent les agents.",
-          "Doug, votre bras droit, peut aussi approuver pour vous les nouveaux agents que d’autres agents proposent et les changements de modèle, de budget et de canaux d’un agent, seulement quand c’est vous qui l’avez demandé. Qui vous couvre et ce que Doug approuve se choisissent dans **Paramètres\u00a0›\u00a0Votre compte\u00a0›\u00a0Approbations**.",
+          "ContoBot, votre bras droit, peut aussi approuver pour vous les nouveaux agents que d’autres agents proposent et les changements de modèle, de budget et de canaux d’un agent, seulement quand c’est vous qui l’avez demandé. Qui vous couvre et ce que ContoBot approuve se choisissent dans **Paramètres\u00a0›\u00a0Votre compte\u00a0›\u00a0Approbations**.",
         ],
       },
       {
@@ -748,7 +748,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "Mise en place par l'équipe",
         blocks: [
-          "Vous préférez qu'on s'en charge\u00a0? L'équipe DougBot le met en place dans votre entreprise. Écrivez à [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Vous préférez qu'on s'en charge\u00a0? L'équipe ContoBot le met en place dans votre entreprise. Écrivez à [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {
