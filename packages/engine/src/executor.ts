@@ -493,6 +493,7 @@ import {
   scriptFor,
   scriptTrail,
 } from "./routine-script";
+import { DELIVER_RESULT_TOOL, ownCallOf, runDelivery } from "./run-delivery";
 import { type RunGoal, SET_GOAL_TOOL } from "./run-goal";
 import {
   backToInboxSinceHold,
@@ -719,7 +720,7 @@ const DECIDED_LINE_MAX = 2000;
 /** How many apps a reply's `meta.work.calls` names: its closed block stacks only a few logos. */
 const WORK_CALLS = 12;
 /** The calls a reply's `meta.work` never counts, by name: a reaction, and looking a tool up. */
-const UNCOUNTED_TOOLS = `^(${REACT_TOOL}|${SAY_NOW_TOOL}|${SET_GOAL_TOOL}|${ON_DEMAND_FIND}|${ON_DEMAND_USE})$|_${ON_DEMAND_FIND}$`;
+const UNCOUNTED_TOOLS = `^(${REACT_TOOL}|${SAY_NOW_TOOL}|${SET_GOAL_TOOL}|${DELIVER_RESULT_TOOL}|${ON_DEMAND_FIND}|${ON_DEMAND_USE})$|_${ON_DEMAND_FIND}$`;
 
 /**
  * What the agent engine needs (ADR 0032). The engine is this file: it owns the
@@ -1094,6 +1095,11 @@ export interface Transcript {
    * if the run resumes (docs/adr/doug-0109-cheap-models-lab-path.md). Never twice in one run.
    */
   labFallback?: true;
+  /**
+   * The computer the person chose is away (docs/adr/doug-0229): the API model answers on the server, and keeps the
+   * run when it resumes.
+   */
+  workPlaceFallback?: true;
   /** The plan that thinks for this API agent's run, its key refused (docs/adr/doug-0113-api-agent-plan-stand-in.md). */
   planStandIn?: ApiPlanStandIn;
   /** The workspace API key stand-in was refused (401/402): the right hand may still fall back to house AI (ADR doug-0094). */
@@ -1718,6 +1724,9 @@ export const OUTAGE_PARK = { ladderMinutes: [2, 15, 30, 60], maxMs: 24 * 60 * 60
 
 /** The job that resumes a run parked on an outage, once per park (`parkOutage`). */
 export const outageJobKey = (runId: string, waitId: string) => `agent_run.execute:${runId}:outage:${waitId}`;
+
+import { missionOfRun } from "./mission-context";
+import { COMPUTER_AWAY, chosenWorkPlace, placeAgent, workPlaceBlock } from "./work-place";
 
 type RunJobOptions = {
   finalAttempt: boolean;
@@ -2686,7 +2695,20 @@ async function executeRunInner(
   const planStandIn = transcript ? transcript.planStandIn : pendingApiPlanStandIn(run.id);
   const planned = asRoutine && planStandIn ? onApiPlanStandIn(asRoutine, planStandIn) : asRoutine;
   // A retry on another model or account (`retryRun`): that choice thinks for this run only.
-  const agent = withRetryChoice(planned, transcript?.retryWith);
+  const chosenAgent = withRetryChoice(planned, transcript?.retryWith);
+  // Where the person chose it works (docs/adr/doug-0229), looked up for this claim: the computer comes and goes. A
+  // turn cut after it worked stays where it was, so nothing it did is done twice.
+  const workPlace =
+    chosenAgent && chosenWorkPlace(chosenAgent) ? await prof.time("agent", () => placeAgent(db, chosenAgent)) : null;
+  const cutBefore = transcript?.interruptedTurn;
+  const agent =
+    chosenAgent &&
+    workPlace &&
+    workPlace.machineId !== chosenAgent.machineId &&
+    !turnStaysOnItsComputer(cutBefore?.executed.length ?? 0, cutBefore?.cause)
+      ? // An account is a folder on one computer (ADR 0041): another computer uses its own sign-in.
+        { ...chosenAgent, machineId: workPlace.machineId, brainAccountId: null, brainAccountPinned: false }
+      : chosenAgent;
   const completeBackground = async (text: string, t?: Transcript) => {
     await closeRoutine({ status: "done", text });
     const done = await transitionRun(db, run.id, "running", "done", {
@@ -2801,7 +2823,11 @@ async function executeRunInner(
     const ai = await prof.time("ai_state", () =>
       agentAiState({ db, gateway: deps.gateway, machines: deps.machines }, agent, run),
     );
-    if (ai.state === "no_ai") return failNoAi(ai.reason ?? "no_key", ai.own, undefined, undefined, ai);
+    // Moved off its computer by where it works (docs/adr/doug-0229): the API model can still answer, below.
+    const apiAnswers = agent !== chosenAgent && (await deps.gateway.hasModelCredential(agent).catch(() => false));
+    if (ai.state === "no_ai" && !apiAnswers) {
+      return failNoAi(ai.reason ?? "no_key", ai.own, undefined, undefined, ai);
+    }
   }
   if (!askingForRoom) await publishChannelEvent(deps.pubsub, event("running"));
   // Tools on demand (ADR 0043): a new run lists the core tools and the groups the judge expects it to need.
@@ -3249,6 +3275,10 @@ async function executeRunInner(
       note || !transcript || calls <= (transcript.proof?.calls ?? 0)
         ? null
         : await runProof(tx, run, transcript.proof ?? null).catch(() => null);
+    // What checked it, or what is left (docs/adr/doug-0231-verified-delivery.md): read from the same steps.
+    const delivery = proof
+      ? await runDelivery(tx, run, proof.items, transcript?.proof?.seq ?? 0).catch(() => null)
+      : null;
     // Rich answers (docs/adr/doug-0054-rich-answers.md): the cards its `::card[…]` lines name and the sites it drew on.
     const answer = note ? null : await answerMeta(tx, run, said).catch(() => null);
     // "Ver o que ele fez" under the reply: how many tool calls so far, so the apps leave it out at 0, and one call
@@ -3350,6 +3380,7 @@ async function executeRunInner(
         work,
         ...(teamChecks.length > 0 ? { teamChecks } : {}),
         ...(proof && proof.items.length > 0 ? { proof: proof.items } : {}),
+        ...(delivery ? { delivery } : {}),
         ...(answer?.cards.length ? { cards: answer.cards } : {}),
         ...(answer?.sources.length ? { sources: answer.sources } : {}),
         ...(unreached.length > 0 ? { unreachedAgents: unreached } : {}),
@@ -3597,6 +3628,7 @@ async function executeRunInner(
           machines: deps.machines,
           ai: { gateway: deps.gateway, machines: deps.machines },
           workspaceComputer: deps.workspaceComputer,
+          ...(workPlace ? { workPlace } : {}),
         }),
       ),
       contextDeps && !appRun
@@ -4398,6 +4430,78 @@ async function executeRunInner(
     if (update) await publishChannelEvent(deps.pubsub, { type: "memory.updated", ...where, update });
   };
 
+  /**
+   * "Only your computer" and it is away (docs/adr/doug-0229): the agent says so and the run ends, never a silent wait.
+   * A routine says it where it reports, once until a run of it gets through.
+   */
+  const stopComputerAway = async (computer: string | null, done: string[] = []) => {
+    await deferred;
+    const brief = await routineBrief();
+    const routineRunId = run.background ? routineRunIdOf(triggerMessage?.meta) : null;
+    let said = false;
+    if (routineRunId && brief?.trigger !== "manual") {
+      const [own] = await db
+        .select({ routineId: routineRuns.routineId })
+        .from(routineRuns)
+        .where(and(eq(routineRuns.id, routineRunId), eq(routineRuns.orgId, run.orgId)));
+      const [last] = own
+        ? await db
+            .select({ code: routineRuns.code })
+            .from(routineRuns)
+            .where(
+              and(
+                eq(routineRuns.orgId, run.orgId),
+                eq(routineRuns.routineId, own.routineId),
+                isNotNull(routineRuns.finishedAt),
+              ),
+            )
+            .orderBy(desc(routineRuns.finishedAt))
+            .limit(1)
+        : [];
+      said = last?.code === COMPUTER_AWAY;
+    }
+    if (!said && !brief?.widget && (!run.background || brief || run.workId)) {
+      const code = done.length ? "computer_only_dropped" : computer ? "computer_only_offline" : "computer_only_none";
+      const params: Record<string, string> = {
+        ...(computer ? { computer } : {}),
+        ...(done.length ? { done: done.join(", ") } : {}),
+      };
+      const row = await db.transaction(async (tx) => {
+        const body = serverText(await lineLocale(tx, run.orgId, null, run.id), `chat.body.${code}`, params);
+        const meta = bodyCode(code, params);
+        return brief
+          ? insertMessage(tx, {
+              orgId: run.orgId,
+              ...brief.deliverTo,
+              author: { type: "agent", agentId: run.agentId, runId: run.id, hop: run.hop },
+              body,
+              meta,
+            })
+          : post(tx, run.workId ? workThread() : replyThreadId, body, meta, undefined, true);
+      });
+      const [view] = await withWikiLinks(db, run.orgId, [messageView(row)]);
+      if (view) await publishMessageCreated(deps.pubsub, view);
+    }
+    await fail(`${COMPUTER_AWAY}: ${computer ?? "none connected"}`, { code: COMPUTER_AWAY });
+  };
+  if (workPlace?.preference === "computer_only" && !(await missionOfRun(ctx))) {
+    let { computer, away } = workPlace;
+    // Just gone (its runner redialing): a moment, as any call waits (`computerBackSoon`).
+    if (away && computer) {
+      const back = await computerBackSoon(deps.machines, computer.id, {
+        waitMs: deps.computerBlipWaitMs,
+        justGone: true,
+        signal,
+        canceled: isCanceled,
+      });
+      if (back === null) return;
+      away = !back;
+    }
+    if (away) {
+      return stopComputerAway(computer?.name ?? null, transcript.interruptedTurn?.executed);
+    }
+  }
+
   // The brain that thinks for this run (ADR 0032). It only thinks: the loop below owns everything else.
   // Who (§5): the mission's brain in its thread, else the agent's; a computer brain that can't answer now
   // makes the message wait for the computer, or fails the run with `no_ai` when it has nothing to think with.
@@ -4502,6 +4606,42 @@ async function executeRunInner(
   // model's, and its plan would start the task again from the trigger.
   if (isRightHand(agent) && brainPlan.kind !== "model" && run.brain === "model" && transcript.fallback) {
     brainPlan = { kind: "model", ...(brainPlan.missionId ? { missionId: brainPlan.missionId } : {}) };
+  }
+  // The computer the person chose is away and nothing on the server can think as its computer brain does: the API
+  // model answers, without waiting (docs/adr/doug-0229).
+  if (
+    workPlace &&
+    brainPlan.kind !== "model" &&
+    !brainPlan.missionId &&
+    ((transcript.workPlaceFallback && run.brain === "model") ||
+      (agent !== chosenAgent &&
+        (!agent.machineId || brainPlan.unavailable) &&
+        brainPlan.unavailable?.code !== "busy" &&
+        (await deps.gateway.hasModelCredential(agent).catch(() => false))))
+  ) {
+    if (!transcript.workPlaceFallback) {
+      const why = brainPlan.unavailable;
+      await addRunStep(db, run, "context", {
+        brainFallback: {
+          from: brainPlan.kind,
+          code: why?.code ?? "no_computer",
+          message: why?.message ?? "The person's computer is away: the server answers.",
+          workPlace: true,
+        },
+      });
+    }
+    transcript.workPlaceFallback = true;
+    brainPlan = { kind: "model" };
+  }
+  // A resumed run reads where it works as it is now, not as it was when it started: the computer comes and goes.
+  if (workPlace && !needsContext) {
+    const now = workPlaceBlock(workPlace);
+    if (!transcript.system.some((block) => block.text === now)) {
+      transcript.system = [
+        ...transcript.system.filter((block) => !block.text.startsWith("# Where you work")),
+        { turn: true, found: true, text: now } as ContextBlock,
+      ];
+    }
   }
   if (brainPlan.kind !== "claude_code") onDemandForOtherBrain(transcript);
   // The run's effective brain (ADR 0053 §10): shared code reads it, never the agent's stored brain.
@@ -5765,6 +5905,33 @@ async function executeRunInner(
         })
       : null;
     if (next?.plan) return "moved";
+    // Where the person chose it works (docs/adr/doug-0229), and that computer is away: never a silent wait.
+    if (
+      workPlace &&
+      !goOnOnly &&
+      !plan.missionId &&
+      (workPlace.preference === "computer_only" || workPlace.preference === "computer_first") &&
+      u.code !== "busy"
+    ) {
+      const cut = t.interruptedTurn;
+      const computer = workPlace.computer;
+      const status = computer ? await quietWait(computer.id) : null;
+      // Just gone or restarting with our server: the usual short wait first.
+      const gone = !status || (status.quietUntil === null && !status.moving && cut?.cause !== "restart");
+      const done = cut?.executed ?? [];
+      if (workPlace.preference === "computer_only" && u.code === "machine_offline" && gone) {
+        await stopComputerAway(computer?.name ?? null, done);
+        return "failed";
+      }
+      if (workPlace.preference === "computer_first" && u.code === "machine_offline" && gone) {
+        // It worked there before dropping: what it did is said and not repeated. Nothing on the server can think:
+        // said too.
+        if (turnStaysOnItsComputer(done.length, cut?.cause))
+          await interruptedAfterTools(from, { code: u.code, message: u.message }, done, "");
+        else await stopComputerAway(computer?.name ?? null);
+        return "failed";
+      }
+    }
     const machineId = plan.session?.machineId ?? agent.machineId ?? null;
     if (look && machineId && u.code === "machine_offline") {
       const back = await computerBackSoon(deps.machines, machineId, {
@@ -6425,6 +6592,9 @@ async function executeRunInner(
         ...(runAt ? { runAt } : {}),
       });
     await job("drop_grace", new Date(Date.now() + (deps.computerDropGraceMs ?? COMPUTER_DROP_GRACE_MS)));
+    // Nothing was done there and the person chose the server as reserve: the next claim answers from it now.
+    if (workPlace?.preference === "computer_first" && !serverStop && t.interruptedTurn.executed.length === 0)
+      await job("work_place");
     // Already back (a new runner's hello is what ended the turn): now. Same key as the "back" signal's job.
     const back = await deps.machines?.status(machineId).catch(() => null);
     if (back?.online) await job("brain_back");
@@ -7802,6 +7972,8 @@ async function executeRunInner(
       const turnStepSeq = plan.kind !== "model" ? await lastStepSeq(db, run.id) : 0;
       /** Calls the computer brain said it ran in this turn (through the bridge or on its own). */
       const executedNow: { id: string; name: string; input: unknown; result?: ToolResult }[] = [];
+      /** The steps of its own calls (`ownCallOf`), written in the order they ended. */
+      let ownSteps: Promise<unknown> = Promise.resolve();
       /** How many of them were its own (not ours through the bridge, which counts those itself). */
       const ownExecutedNow = () => executedNow.filter((c) => !turnTools.some((t) => t.name === c.name)).length;
       /** Files the brain's own tools made this turn (`file` events), on their way to the Drive. */
@@ -8268,6 +8440,11 @@ async function executeRunInner(
             onExecuted: (call) => {
               // Its line on the way (`say_now`) is talk, not work: a turn that fails after it did nothing to keep.
               if (!isSayNow(call.name)) executedNow.push(call);
+              // Its CLI's own commands and edits: the gateway never saw them, and a delivery's check reads them.
+              const own = turnTools.some((t) => t.name === call.name)
+                ? null
+                : ownCallOf({ name: call.name, input: call.input, result: call.result });
+              if (own) ownSteps = ownSteps.then(() => addRunStep(db, run, "context", { ownCall: own })).catch(() => {});
               progress?.step(call);
               // A brain that tells its calls only once they ended (Codex, an older runner) says the step now.
               if (!stepTold.delete(call.id)) ownStep(call);
@@ -8438,6 +8615,7 @@ async function executeRunInner(
           delete transcript.roomOrderSince;
           delete transcript.roomRefused;
         }
+        await ownSteps;
         // A turn that said or did something there made the fresh session one only it may go on in.
         if (executedNow.length > 0 || deltas.text()) delete transcript.freshSession;
         if (turnAbort?.signal.aborted) {
