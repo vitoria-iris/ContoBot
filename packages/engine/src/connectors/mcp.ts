@@ -26,7 +26,7 @@ import { maskValues } from "../tool-detail";
 import { MAX_RESULT_CHARS } from "../tools/gateway";
 import { ALL_TOOLS, grantedScopeKeys, grantKey, holdsConnection } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolReload, ToolSource, UnlistedWhy } from "../tools/types";
-import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, fillTitle } from "./catalog";
+import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, fillTitle, exposedToolName } from "./catalog";
 import { sqlArgOf } from "./classify";
 import { composioFailure, composioServiceOf } from "./composio";
 import { fillFileInputs } from "./composio-files";
@@ -526,9 +526,7 @@ export function tolerantMcpFetch(base: FetchLike = fetch): FetchLike {
 /** A GitHub App connection with no installation that gives a token (none bound, all suspended, or no App here). */
 class NoGitHubAppToken extends Error {}
 
-/** Name the model sees for a connector tool: `github_merge_pull_request`. */
-export const exposedToolName = (connector: string, tool: string) =>
-  `${connector}_${tool}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
+export { exposedToolName };
 
 /**
  * Maps each raw tool name of one connection to its unique exposed name (`<= 64` chars). Non-colliding tools keep
