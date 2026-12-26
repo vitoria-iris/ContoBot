@@ -249,3 +249,10 @@ ADR 0089 and ADR 0015 removed.
   computer is lost, nothing works on it, so the one that asked doesn't wait for the outer bound.
 - **Still shorter:** the computer's git credential lives 6 hours (ADR 0024). A turn that pushes later than that renews it
   with `git_clone`; commits stay in the checkout meanwhile.
+
+## Addendum 2026-12-25: a work's tool called after it left the list answers
+
+`steer_work` and `stop_work` are listed while a live work is there, so a work that ended while the agent thought, or the
+run's own move to the background, took away tools its prompt had just named: the call came back as an unknown tool. A
+call now finds the four tools whatever is listed (`ListedFor.calling`), on every brain, and each says why it doesn't
+apply and what to do instead. `withdraw_request`, listed only while a request is open, does the same.

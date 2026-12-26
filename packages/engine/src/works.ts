@@ -1,4 +1,4 @@
-import type { PubSub } from "@contobot/adapters";
+import { isUuid, type PubSub } from "@contobot/adapters";
 import { and, asc, type Database, desc, type Executor, eq, gte, inArray, isNull, schema, sql } from "@contobot/db";
 import { serverText } from "@contobot/i18n";
 import type { AppLocale } from "@contobot/i18n/locale";
@@ -1747,6 +1747,7 @@ export async function workBrief(db: Executor, run: Pick<AgentRun, "orgId" | "age
  * on something a message moves (a Connect card, help in its browser, another agent) goes on and reads it, as when a
  * person writes to a waiting run (`onMessageWhileWaiting`); `waitingOn`: what still holds it, in words. `paused`: the
  * work's run is parked on usage (`workPause`), so it reads them only when it goes on.
+ * `gone`: no live work of the agent's here has that id.
  */
 export async function steerWork(
   deps: { db: Database; pubsub?: PubSub },
@@ -1754,22 +1755,24 @@ export async function steerWork(
   workId: string,
 ): Promise<
   | { ok: true; delivered: number; kept: string[]; waitingOn: string | null; paused: ReturnType<typeof workPause> }
-  | { ok: false; reason: string }
+  | { ok: false; reason: string; gone?: true }
 > {
+  const notHere = { ok: false as const, gone: true as const, reason: NO_SUCH_WORK };
+  const ended = { ok: false as const, gone: true as const, reason: "That work already ended." };
+  if (!isUuid(workId)) return notHere;
   const [work] = await deps.db
     .select()
     .from(agentWorks)
     .where(and(eq(agentWorks.orgId, from.orgId), eq(agentWorks.id, workId)));
-  if (!work || work.agentId !== from.agentId || work.channelId !== from.channelId)
-    return { ok: false, reason: "No background work of yours here has that id." };
-  if (work.status !== "live" && work.status !== "queued") return { ok: false, reason: "That work already ended." };
+  if (!work || work.agentId !== from.agentId || work.channelId !== from.channelId) return notHere;
+  if (work.status !== "live" && work.status !== "queued") return ended;
   const [target] = await deps.db
     .select()
     .from(agentRuns)
     .where(eq(agentRuns.workId, work.id))
     .orderBy(desc(agentRuns.createdAt))
     .limit(1);
-  if (!target) return { ok: false, reason: "That work already ended." };
+  if (!target) return ended;
   const ids = [from.triggerMessageId, ...from.pendingMessageIds];
   const people = await deps.db
     .select({ id: messages.id, userId: messages.authorUserId, name: users.name })
@@ -1824,7 +1827,7 @@ export async function steerWork(
         .where(and(eq(messages.orgId, from.orgId), eq(messages.id, m.id)));
       return true;
     });
-    if (!taken) return { ok: false, reason: "That work already ended." };
+    if (!taken) return ended;
     // Passed on: this run doesn't answer it as its own.
     await deps.db
       .update(agentRuns)
@@ -1861,8 +1864,21 @@ export async function steerWork(
   return { ok: true, delivered, kept: [...kept], waitingOn, paused: pauseOfRun(after ?? target) };
 }
 
+export const NO_SUCH_WORK = "No background work of yours here has that id.";
+
+/** What an agent reads after a call named a work that isn't live here (`workId`): which ones are, if any. */
+export async function liveWorksNote(
+  db: Executor,
+  run: Pick<AgentRun, "orgId" | "agentId" | "channelId" | "id">,
+  workId: string,
+) {
+  const ids = (await liveWorksHere(db, run)).map((w) => w.id).filter((id) => id !== workId);
+  return ids.length > 0 ? `Live here now: ${ids.join(", ")}.` : "You have no background work going here now.";
+}
+
 /** The current run of a work, for `stop_work` (its stop goes through `cancelRun`, for whoever may). */
 export async function workRunId(db: Executor, orgId: string, agentId: string, workId: string) {
+  if (!isUuid(workId)) return null;
   const [row] = await db
     .select({ id: agentRuns.id, status: agentRuns.status, agentId: agentWorks.agentId })
     .from(agentWorks)

@@ -82,8 +82,16 @@ import {
   shouldScanToolForDlp,
 } from "../guardrails-dlp";
 import { HIDDEN_INSTRUCTIONS_CUE, hiddenHostsOf } from "../hidden-instructions";
+import {
+  asksForMeetingInBrowser,
+  containsMeetingCallUrl,
+  isMeetingCallUrl,
+  MEETING_BROWSER_REFUSED,
+  meetingBrowserRefusal,
+  meetingCallUrlsInText,
+  personBrowserMeetingTargets,
+} from "../meetings-web-guard";
 import { missionOfRun } from "../mission-context";
-import { asksForMeetingInBrowser, containsMeetingCallUrl, isMeetingCallUrl, MEETING_BROWSER_REFUSED, meetingBrowserRefusal, meetingCallUrlsInText, personBrowserMeetingTargets } from "../meetings-web-guard";
 import { oneOffTaskOf } from "../once-tasks";
 import { recordRead } from "../outbound";
 import { ownerOnlyPerson, personalLostNote } from "../personal-use";
@@ -128,8 +136,8 @@ import {
 import { canonicalJson, validateJson } from "./json-schema";
 import { withListingMemo } from "./listing-memo";
 import { missingPermissions } from "./permission";
-import { repairInput } from "./repair-input";
 import { REQUEST_PERMISSION_TOOL } from "./permission-name";
+import { repairInput } from "./repair-input";
 import {
   type ApprovalsLevel,
   approvalOrigin,
@@ -861,12 +869,23 @@ export function createToolGateway(deps: {
   /**
    * Every source's tools, by name. `authority`: who is behind the run, as this listing or call reads it anyway, handed
    * to the sources (`ListedFor`) so none reads the run again. `claimed`: the run itself, when the caller just claimed it.
+   * `calling`: read to run a call (`ListedFor.calling`).
    */
-  async function allTools(ctx: ToolContext, authority?: Promise<RunAuthority | null>, claimed?: AgentRun) {
-    return withListingMemo(() => listAllTools(ctx, authority, claimed));
+  async function allTools(
+    ctx: ToolContext,
+    authority?: Promise<RunAuthority | null>,
+    claimed?: AgentRun,
+    calling?: true,
+  ) {
+    return withListingMemo(() => listAllTools(ctx, authority, claimed, calling));
   }
 
-  async function listAllTools(ctx: ToolContext, authority?: Promise<RunAuthority | null>, claimed?: AgentRun) {
+  async function listAllTools(
+    ctx: ToolContext,
+    authority?: Promise<RunAuthority | null>,
+    claimed?: AgentRun,
+    calling?: true,
+  ) {
     const byName = new Map<string, ToolDefinition>();
     let mission: ReturnType<typeof missionOfRun> | undefined;
     let sandbox: ReturnType<typeof getSandboxSettings> | undefined;
@@ -874,6 +893,7 @@ export function createToolGateway(deps: {
       ? {
           authority,
           claimed,
+          calling,
           mission: () => (mission ??= missionOfRun(ctx)),
           sandbox: () => (sandbox ??= getSandboxSettings(ctx.db, ctx.orgId)),
         }
@@ -1893,7 +1913,10 @@ export function createToolGateway(deps: {
       const requested = { ...raw, input: pgSafeJson(raw.input) };
       // Who is behind the run decides what it may do: listing already hid refused tools, this is the call.
       // Read once for the sources too.
-      const [listed, authority] = await withListingMemo(() => Promise.all([allTools(ctx), authorityOf(ctx)]));
+      const [listed, authority] = await withListingMemo(() => {
+        const behind = authorityOf(ctx);
+        return Promise.all([allTools(ctx, behind, undefined, true), behind]);
+      });
       let all = listed;
       const level = await effectiveApprovalsLevel(ctx.db, ctx, authority);
       // A directory (tools/directory.ts): `use_tool` runs the tool it names by that tool's own name, so everything
@@ -1952,7 +1975,7 @@ export function createToolGateway(deps: {
       if (unknownInDirectory) {
         const again = await reread(ctx, calledNames(sought));
         if (again.reloaded) {
-          all = await allTools(ctx);
+          all = await allTools(ctx, authorityOf(ctx), undefined, true);
           await resolveNamed();
         }
         if (unknownInDirectory && again.problems.length > 0) {
