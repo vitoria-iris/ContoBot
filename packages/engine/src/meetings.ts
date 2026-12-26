@@ -932,15 +932,20 @@ export async function leaveMeetingSession(
   const [updated] = await deps.db
     .update(schema.meetingSessions)
     .set({ status: "leaving", updatedAt: now })
-    .where(eq(schema.meetingSessions.id, sessionId))
+    .where(and(eq(schema.meetingSessions.id, sessionId), isNull(schema.meetingSessions.finalizedAt)))
     .returning();
+  if (!updated) {
+    // Finalized since it was read: it is over, and "leaving" would put it back in the pull loop for good.
+    const [over] = await deps.db.select().from(schema.meetingSessions).where(eq(schema.meetingSessions.id, sessionId));
+    return sessionRowToView(over ?? row);
+  }
 
   if (deps.bridge && row.workerUrl) {
     await deps.bridge.leave(row.workerUrl, sessionId).catch((err) => {
       deps.log?.warn("meeting leave call failed", { sessionId, error: String(err) });
     });
   }
-  const view = sessionRowToView(updated ?? row);
+  const view = sessionRowToView(updated);
   if (deps.pubsub) {
     await publishMeetingUpdated(deps.pubsub, { channelId: row.channelId, threadId: row.threadId, session: view });
   }
@@ -1323,6 +1328,23 @@ export async function pollOneMeetingSession(
     )
     .returning();
   if (!leased) return false;
+  // Already finalized (its minutes were told) and put back in a going-on state by a late write: finalizing again changes
+  // nothing, so it would be pulled for ever and keep the workspace from sending the bot to another meeting.
+  if (leased.finalizedAt) {
+    const [over] = await deps.db
+      .update(schema.meetingSessions)
+      .set({ status: leased.failureReason ? "interrupted" : "ended", leaseOwner: null, leaseExpiresAt: null })
+      .where(and(eq(schema.meetingSessions.id, leased.id), eq(schema.meetingSessions.leaseOwner, leaseOwner)))
+      .returning();
+    if (over && deps.pubsub) {
+      await publishMeetingUpdated(deps.pubsub, {
+        channelId: over.channelId,
+        threadId: over.threadId,
+        session: sessionRowToView(over),
+      });
+    }
+    return true;
+  }
   if (!leased.workerUrl) {
     // Still starting, or a start cut half-way (the server stopped in the middle): that one ends here, or it would keep
     // the workspace from sending the bot to any other meeting.
