@@ -13326,6 +13326,7 @@
       "waitingTitle_female": "{{name}} sedang menunggumu",
       "stalledTitle": "{{name}} berhenti {{when}}",
       "stalledTitle_female": "{{name}} berhenti {{when}}",
+      "downstream": "Pekerjaan yang didelegasikan",
       "stalledText": "Tugas ini masih dipegang {{name}}, tapi tidak ada proses yang berjalan.",
       "stalledText_female": "Tugas ini masih dipegang {{name}}, tapi tidak ada proses yang berjalan.",
       "started": "dimulai {{when}}",
@@ -16688,7 +16689,7 @@
     "cancelled": "Koneksi dibatalkan. Tidak ada yang berubah.",
     "expired": "Tautan itu sudah kedaluwarsa. Mulai lagi dari Konektor.",
     "used": "Tautan itu sudah dipakai. Jika belum terhubung, mulai lagi dari Konektor.",
-    "otherAccount": "Selesaikan dengan akun yang memulainya. Browser ini masuk dengan akun lain.",
+    "otherAccount": "Mulai lagi dengan akun yang memulainya. Browser ini masuk dengan akun lain.",
     "failed": "Tidak bisa terhubung. Coba lagi sebentar lagi."
   },
   "repos": {
@@ -19708,6 +19709,7 @@
     "rightHand": {
       "permanent": "Tangan kanan adalah bagian dari ruang kerja dan tetap di luar kanal. Sebuah @sebutan menjangkaunya di kanal mana pun.",
       "updateApp": "Aplikasi ini terlalu lama untuk menerapkan kartu ini. Perbarui aplikasinya atau lakukan perubahan di Pengaturan.",
+      "browserAccess": "Akses browser tidak dapat diubah. Periksa izin di pengaturan akses agen.",
       "nobodyNew": "Semua orang di kartu ini sudah ada di sini atau sudah diundang. Abaikan kartunya atau kirim ulang undangan di Anggota dan undangan."
     },
     "agent": {

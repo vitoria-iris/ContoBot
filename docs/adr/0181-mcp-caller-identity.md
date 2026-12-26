@@ -88,3 +88,20 @@ else's, perhaps only some of them, and whose own log should say which agent aske
   still says which tools it reaches.
 - Changing a secret means setting it on both sides and restarting this server; between the two, the other side
   refuses the calls.
+
+## Addendum (2026-12-17): a key that serves some agents says which
+
+A server whose key serves only some of the workspace's agents refuses every other agent's call, so a grant to one of
+them only leads to failed calls. Such a server declares the agents in `initialize`, beside `fed`:
+`capabilities.experimental["chat.agentes/caller"] = { "agents": ["<agent id>", …] }`. Core reads it only from a
+server on `MCP_CALLER_IDENTITY` (`servedAgentsOf`, `packages/engine/src/connectors/mcp.ts`); any other server's word
+changes nothing, since it could take access away by saying so.
+
+- `request_permission` for that connection by an agent the key doesn't serve opens no card. Its `checkCall` refuses
+  it and names the agents the key serves that the person behind the run can reach, so the agent hands the task to one
+  of them (`ask_agent`, `tell_agent`); "another agent" when it can reach none (`onlyServesText`, `team.ts`).
+- An agent that already holds the connection (a grant from before, or one made while the listing was cold) never
+  reaches the server, nor asks a person first: its call is refused in the tool's `checkCall` with the same words,
+  its grants on that connection are removed, and the removal is in the audit log (`agent.access_changed`,
+  `reason: "key_serves_other_agents"`).
+- A server that declares nothing is served as before.

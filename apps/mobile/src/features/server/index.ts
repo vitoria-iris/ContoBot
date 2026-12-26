@@ -1,4 +1,4 @@
-import { isTailnet, needsHttps, type ServerProblem } from "@contobot/client/lib/server";
+import { isLocalNetwork, isTailnet, needsHttps, type ServerProblem } from "@contobot/client/lib/server";
 import type { TFunction } from "i18next";
 import { signOutOf } from "@/features/account";
 import { signInOneTime } from "@/lib/auth";
@@ -21,8 +21,14 @@ export const PROBLEM_TEXT: Record<ServerProblem, string> = {
  * The text for a server that can't be used: Tailscale's own advice only on a tailnet (`isTailnet`, the
  * web's test for its Tailscale step), the plain one anywhere else. `server` is the full address.
  */
-export const problemText = (problem: ServerProblem, server: string): string =>
-  problem === "unreachable" && isTailnet(server) ? "mobile.auth.server.unreachableTailscale" : PROBLEM_TEXT[problem];
+export const problemText = (problem: ServerProblem, server: string, typed = false): string => {
+  if (problem !== "unreachable") return PROBLEM_TEXT[problem];
+  if (isTailnet(server)) return "mobile.auth.server.unreachableTailscale";
+  // A typed address on the local network that no https answers: most often a server set up without HTTPS, which a
+  // store build never reaches (`ALLOW_HTTP`). Only for an address being typed: a saved one answered over https once.
+  if (typed && !ALLOW_HTTP && isLocalNetwork(server)) return "mobile.auth.server.localNoHttps";
+  return PROBLEM_TEXT.unreachable;
+};
 
 /** Why a typed address isn't taken at all: plain http says the phone needs https, anything else to check it. */
 export function addressProblem(t: TFunction, address: string): string {

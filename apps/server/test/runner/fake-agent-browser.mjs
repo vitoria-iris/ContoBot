@@ -18,6 +18,8 @@
 // reached a page, each with the target it ran in.
 // `keyMs`: each key takes that long, and is added to `$FAKE_AB_STATE.keys` as it goes in (a batch cut off mid-way shows
 // how far it got). `pressTo`: `{ key, url }`: that key sends the page there.
+// `gone`: `[port]`, ports no Chrome listens on any more: like the real one (0.42.0), a command that needs the browser
+// fails to connect there before it runs, and in a `batch` so does each command it tries.
 // `onScreen`: what an `eval` reading `screenX` answers, `[width, height, cornerX, cornerY]` (a headed window's page on
 // its desktop); without it, the page's size alone.
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -75,6 +77,16 @@ async function keyGoes(key) {
   if (!state.keyMs) return;
   await new Promise((resolve) => setTimeout(resolve, state.keyMs));
   appendFileSync(`${file}.keys`, `${key}\n`);
+}
+
+const cdpPort = Number(argv[argv.indexOf("--cdp") + 1]);
+if (state.gone?.includes(cdpPort) && rest[0] !== "close" && rest[0] !== "stream") {
+  const error = `CDP connection failed: All CDP discovery methods failed for 127.0.0.1:${cdpPort}: /json/version: Failed to connect to CDP at 127.0.0.1:${cdpPort}`;
+  const lost = (command) => ({ command, success: false, result: null, error });
+  const list = rest[0] === "batch" ? JSON.parse(stdin || "[]") : null;
+  if (list) out((argv.includes("--bail") ? list.slice(0, 1) : list).map(lost));
+  else out({ success: false, data: null, error });
+  process.exit(1);
 }
 
 /** A script run as the page would: its document's focused element, its frame's location, `window` and `top`. */

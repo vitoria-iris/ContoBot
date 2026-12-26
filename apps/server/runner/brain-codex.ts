@@ -306,6 +306,8 @@ export const codexInstructions = (system: string | undefined, chat?: boolean, to
     ? [system?.trim(), CODEX_CHAT_NOTE].filter(Boolean).join("\n\n")
     : (system ?? "");
 
+const CODEX_LISTINGS: ReadonlySet<unknown> = new Set(["list_mcp_resources", "list_mcp_resource_templates"]);
+
 /**
  * Codex's own tools a `chat` turn may name without being stopped: none runs, reads or writes anything of the
  * computer. Codex reports them since 0.178.0 (`tool_call` items, with the tool's name); before that it ran them
@@ -339,6 +341,11 @@ export function codexChatBreach(ev: Record<string, unknown>): string | null {
   // A result handed to the thread as input, no call (0.178.0): the model's own calls come as their own items.
   if (item.type === "function_call_output") return null;
   if (item.type === "mcp_tool_call" && item.server === CODEX_MCP_SERVER) return null;
+  // Asked for no server in particular, Codex lists the resources of those it has and names the server `codex`
+  // (0.180.0): here our bridge, and any a system-wide config of the computer adds (no user config, apps or plugins).
+  // A listing says which resources there are, not what is in them: a read always names its server, so one of theirs
+  // still ends the turn. No switch turns these tools off.
+  if (item.type === "mcp_tool_call" && item.server === "codex" && CODEX_LISTINGS.has(item.tool)) return null;
   if (item.type === "tool_call" && typeof item.tool === "string" && CODEX_CHAT_INERT.has(item.tool)) return null;
   const what = typeof item.type === "string" ? item.type.slice(0, 64) : "unknown";
   // The model writes these names: only what a tool's name is made of, cut.

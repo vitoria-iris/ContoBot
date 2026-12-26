@@ -311,7 +311,7 @@ describe("pagination and legacy SSE fallback", () => {
       .from(schema.connectorConnections)
       .where(eq(schema.connectorConnections.id, started.server.id));
     if (!conn) throw new Error("missing conn");
-    await noteRefusedSignIn(f.db, conn, new SseError(401, "unauthorized", {} as never));
+    await noteRefusedSignIn(f.db, conn, conn.secretCiphertext, new SseError(401, "unauthorized", {} as never));
     const [updated] = await f.db
       .select()
       .from(schema.connectorConnections)

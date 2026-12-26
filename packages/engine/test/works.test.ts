@@ -1,6 +1,7 @@
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import { channelTopic } from "@contobot/adapters";
 import { and, eq, schema } from "@contobot/db";
+import { statementsDuring } from "@contobot/db/testing";
 import { type ModelRequest, systemText } from "@contobot/providers";
 import {
   type AgentProposalCard,
@@ -9,6 +10,7 @@ import {
   addRunStep,
   agentProposalOf,
   answerQuestion,
+  bridgeToolsFor,
   type CardDelegate,
   cancelRun,
   checkInWork,
@@ -436,6 +438,88 @@ test("the conversation's run knows the work, passes a message on with steer_work
   expect(refused.result.content).toContain("Only who asked");
 });
 
+/** What each kind of brain lists: every tool (Claude Code), the core ones with the rest on demand, all as they are. */
+const LISTS = [["*"], [], null];
+
+test("the works' tools called when nothing they act on is left: an answer that says what to do, on every brain", async () => {
+  f = await setup({ workTools: true });
+  const tools = { ...deps(), tools: f.tools ?? null };
+  const at = (run: AgentRun) => ({ orgId: f.org.id, agentId: f.agent.id, runId: run.id, machineId: "" });
+  let calls = 0;
+  const call = async (run: AgentRun, name: string, input: Record<string, unknown>) =>
+    (await invokeToolForRun(tools, at(run), { id: `c${++calls}`, name, input })).result;
+  const listed = async (run: AgentRun) => (await bridgeToolsFor(tools, at(run))).map((t) => t.name);
+
+  const first = await working("@dev roda a migração");
+  const { work } = await moved(first);
+  const turn = await working("@dev usa o banco de staging");
+  expect(await workBrief(f.db, turn)).toContain(STEER_WORK_TOOL);
+  // The work ends while the reply turn thinks: it was told of these tools and calls them now.
+  await endWork(deps(), await finishRun(first.id), "done");
+
+  for (const toolGroups of LISTS) {
+    await f.db.update(schema.agentRuns).set({ transcript: { toolGroups } }).where(eq(schema.agentRuns.id, turn.id));
+    // Listed only while there is one to act on, but where the brain's list must stay the same from run to run.
+    expect((await listed(turn)).includes(STEER_WORK_TOOL)).toBe(toolGroups?.includes("*") === true);
+    for (const input of [{ work_id: work.id }, { work_id: "the migration" }, {}]) {
+      const steer = await call(turn, STEER_WORK_TOOL, input);
+      expect(steer.isError).toBe(true);
+      expect(steer.content).toContain("You have no background work going here now.");
+      expect(steer.content).toContain("do what it asks yourself in this run");
+      const stop = await call(turn, STOP_WORK_TOOL, input);
+      expect(stop.isError).toBe(true);
+      expect(stop.content).toContain("Nothing was stopped");
+    }
+    // By way of the directory too, as a harness that dropped the tool calls it.
+    if (toolGroups?.includes("*"))
+      expect(
+        (await call(turn, "use_tool", { tool: STEER_WORK_TOOL, arguments: { work_id: work.id } })).content,
+      ).toContain("That work already ended.");
+    const update = await call(turn, POST_UPDATE_TOOL, { text: "Feito." });
+    expect(update.content).toStartWith("This isn't background work");
+  }
+  expect((await runById(turn.id))?.triggerMessageId).toBe(turn.triggerMessageId);
+
+  // The run goes to the background itself: what it was told of the other work is still in its prompt.
+  const root = await ask("O orçamento de hoje");
+  const other = await working("@dev confere", root.id);
+  const { work: live } = await moved(other, { title: "Orçamento" });
+  expect((await call(turn, STEER_WORK_TOOL, { work_id: work.id })).content).toContain(`Live here now: ${live.id}.`);
+  const { work: own } = await moved(turn, { title: "Staging" });
+  const fromWork = await call(turn, STEER_WORK_TOOL, { work_id: live.id });
+  expect(fromWork.content).toStartWith("Not passed on: this run is background work itself");
+  expect((await runById(other.id))?.pendingMessageIds).toEqual([]);
+  expect((await call(turn, STOP_WORK_TOOL, { work_id: own.id })).content).toStartWith("This run is that work");
+  expect((await runById(turn.id))?.status).toBe("running");
+});
+
+test("the platform's own loop: a work that ends while the model thinks leaves its steer_work call an answer", async () => {
+  let ends = async () => {};
+  f = await setup({
+    workTools: true,
+    reply: (req, call) =>
+      call > 1
+        ? { chunks: ["Feito aqui."] }
+        : {
+            chunks: ["Vou passar adiante."],
+            toolUses: [{ name: STEER_WORK_TOOL, input: { work_id: workIdOf(req) } }],
+            hold: ends(),
+          },
+  });
+  const run = await working("@dev roda a migração");
+  await moved(run);
+  await f.db.delete(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
+  ends = async () => {
+    const done = await finishRun(run.id);
+    await endWork(deps(), done, "done");
+  };
+  await ask("@dev usa o banco de staging");
+  await drainOutbox(f.db, f.handlers);
+  expect(f.provider.calls[0]?.request.tools?.map((t) => t.name)).toContain(STEER_WORK_TOOL);
+  expect(lastText(f.provider.calls[1]?.request as ModelRequest)).toContain("do what it asks yourself in this run");
+  expect((await messages()).some((m) => m.body.includes("Feito aqui."))).toBe(true);
+});
+
 test("a work parked on usage: the brief and steer_work say until when, never that it reads it now", async () => {
   f = await setup({ workTools: true });
   const run = await working("@dev roda a migração");
@@ -811,6 +895,62 @@ test("waiting on an answer, the view says what it asked, in one line and only wh
   expect((await workView(f.db, f.org.id, work.id))?.question?.text).toBe("E a outra?");
   await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, run.id));
   expect((await workView(f.db, f.org.id, work.id))?.question).toBeNull();
+});
+
+test("a view reads the transcript only of a run that waits on input, and says the same of every other", async () => {
+  f = await setup();
+  const run = await working("@dev roda a migração");
+  const { work } = await moved(run);
+  // What a wait leaves behind once its run went on: it says nothing about the run's state now.
+  const left = {
+    waitingForBrain: { code: "usage_pause", until: "2026-11-02T14:00:00.000Z" },
+    workRecovery: { attempts: 1 },
+  };
+  const view = async (set: Partial<typeof schema.agentRuns.$inferInsert>) => {
+    await f.db.update(schema.agentRuns).set(set).where(eq(schema.agentRuns.id, run.id));
+    return workView(f.db, f.org.id, work.id);
+  };
+  for (const [status, reads] of [
+    ["running", { status: "live", state: "working" }],
+    ["waiting_approval", { status: "live", state: "waiting_approval" }],
+    ["done", { status: "done", state: null }],
+  ] as const) {
+    const seen = await view({ status, transcript: left });
+    expect(seen).toMatchObject({ ...reads, pausedUntil: null });
+    expect(seen).not.toHaveProperty("retrying");
+  }
+
+  // Waiting on input it is read: the pause and its time, the drop it recovers from, and with no code, the question.
+  expect(await view({ status: "waiting_input" })).toMatchObject({
+    state: "paused",
+    pausedUntil: "2026-11-02T14:00:00.000Z",
+  });
+  expect(await view({ transcript: { waitingForBrain: { code: "machine_dropped" } } })).toMatchObject({
+    state: "waiting_computer",
+    retrying: true,
+  });
+  await f.db.insert(schema.agentQuestions).values({
+    orgId: f.org.id,
+    runId: run.id,
+    agentId: run.agentId,
+    channelId: f.general.id,
+    toolUseId: "tu-1",
+    text: "Qual janela?",
+    expiresAt: new Date(Date.now() + 3600_000),
+  });
+  expect(await view({ transcript: { workRecovery: { attempts: 1 } } })).toMatchObject({
+    state: "waiting_input",
+    question: { text: "Qual janela?" },
+  });
+
+  // Each of the three reads sits under the CASE: outside it, PostgreSQL unpacks every run's transcript.
+  const reads = (await statementsDuring(() => workView(f.db, f.org.id, work.id))).filter((s) =>
+    s.includes('"transcript"'),
+  );
+  expect(reads).toHaveLength(1);
+  const guarded = /case when "status" = 'waiting_input' then .*? end/g;
+  expect(reads[0]?.match(guarded)).toHaveLength(3);
+  expect(reads[0]?.replace(guarded, "")).not.toContain('"transcript"');
 });
 
 test("cards: none for a quick run nor a short auto work; card: true makes one; a named issue is reused untouched", async () => {

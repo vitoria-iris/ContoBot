@@ -13327,6 +13327,7 @@
       "waitingTitle_female": "{{name}} 在等你",
       "stalledTitle": "{{name}} 于 {{when}} 停止",
       "stalledTitle_female": "{{name}} 于 {{when}} 停止",
+      "downstream": "已委派的工作",
       "stalledText": "任务仍由 {{name}} 负责，但目前没有运行。",
       "stalledText_female": "任务仍由 {{name}} 负责，但目前没有运行。",
       "started": "开始于 {{when}}",
@@ -16705,7 +16706,7 @@
     "cancelled": "连接已取消。没有任何改动。",
     "expired": "该链接已过期。请从“连接器”重新开始。",
     "used": "该链接已被使用过。如果没有连接成功，请从“连接器”重新开始。",
-    "otherAccount": "请用发起连接的账号完成操作。此浏览器登录的是另一个账号。",
+    "otherAccount": "请用发起连接的账号重新开始。此浏览器登录的是另一个账号。",
     "failed": "无法连接。请稍后再试。"
   },
   "repos": {
@@ -19721,6 +19722,7 @@
     "rightHand": {
       "permanent": "得力助手属于整个工作区，不加入频道。在任何频道 @提及它即可叫到它。",
       "updateApp": "此应用版本太旧，无法应用这张卡片。请更新应用，或在设置中进行更改。",
+      "browserAccess": "无法更改浏览器访问权限。请在智能体的访问设置中检查权限。",
       "nobodyNew": "这张卡片上的人都已加入或已收到邀请。请放弃这张卡片，或在“成员和邀请”中重新发送邀请。"
     },
     "agent": {

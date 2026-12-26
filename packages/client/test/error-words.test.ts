@@ -195,6 +195,9 @@ describe("a failed request in the person's words (errorText)", () => {
     };
     expect(errorText(lang("en"), error)).toBe("That thing is busy right now.");
     expect(errorText(lang("pt-BR"), error)).toBe(ptBR.errors.said.conflict);
+    expect(errorText(lang("pt-BR"), new ApiError(400, "agent.browser_access", "Invalid grant"))).toBe(
+      ptBR.errors.rightHand.browserAccess,
+    );
     expect(errorText(lang("pt-BR"), new ApiError(400, "thing.bad", "Bad thing"))).toBe(ptBR.errors.said.input);
     const card = new ApiError(400, "card.not_applicable", "At most 5 agents");
     expect(errorText(lang("pt-BR"), card)).toBe(ptBR.errors.said.card);

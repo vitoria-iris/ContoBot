@@ -313,6 +313,12 @@ export interface ListedFor {
   authority: Promise<RunAuthority | null>;
   /** The run as its claim returned it, only in the listing its executor starts it with. */
   claimed?: AgentRun;
+  /**
+   * The tools are read to run a call, not to list them. What is listed changes while an agent works, and its program or
+   * its earlier turns may still name what it had: a source gives a tool it stopped listing too, and the tool says why it
+   * doesn't apply now and what to do instead.
+   */
+  calling?: true;
   /** `missionOfRun` and `getSandboxSettings`, read when a source first asks and once for all of them. */
   mission?(): Promise<RunMission | null>;
   sandbox?(): Promise<SandboxSettings>;

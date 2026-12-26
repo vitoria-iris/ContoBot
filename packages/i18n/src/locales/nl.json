@@ -13865,6 +13865,7 @@
       "waitingTitle_female": "{{name}} wacht op jou",
       "stalledTitle": "{{name}} is gestopt {{when}}",
       "stalledTitle_female": "{{name}} is gestopt {{when}}",
+      "downstream": "Gedelegeerd werk",
       "stalledText": "De taak ligt nog bij {{name}}, maar er loopt geen run.",
       "stalledText_female": "De taak ligt nog bij {{name}}, maar er loopt geen run.",
       "started": "begonnen {{when}}",
@@ -17316,7 +17317,7 @@
     "cancelled": "Het koppelen is geannuleerd. Er is niets veranderd.",
     "expired": "Die link is verlopen. Begin opnieuw bij Connectors.",
     "used": "Die link is al gebruikt. Is er niets gekoppeld, begin dan opnieuw bij Connectors.",
-    "otherAccount": "Rond het af met het account waarmee je begon. Deze browser is ingelogd met een ander account.",
+    "otherAccount": "Begin opnieuw met het account waarmee je begon. Deze browser is ingelogd met een ander account.",
     "failed": "Kon niet koppelen. Probeer het zo opnieuw."
   },
   "repos": {
@@ -20378,6 +20379,7 @@
     "rightHand": {
       "permanent": "De rechterhand hoort bij de werkruimte en blijft buiten de kanalen. Een @vermelding bereikt hem in elk kanaal.",
       "updateApp": "Deze app is te oud om deze kaart toe te passen. Werk de app bij of maak de wijziging in Instellingen.",
+      "browserAccess": "De toegang tot de browser kon niet worden gewijzigd. Controleer de machtigingen in de toegangsinstellingen van de agent.",
       "nobodyNew": "Iedereen op deze kaart is er al of is al uitgenodigd. Negeer de kaart of stuur een uitnodiging opnieuw in Leden en uitnodigingen."
     },
     "agent": {

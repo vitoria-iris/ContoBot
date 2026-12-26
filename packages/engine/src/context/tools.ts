@@ -35,7 +35,7 @@ import { type DescribedMessage, describeMessages, messageIdOf } from "../message
 import { announceMessageMemories } from "../message-memories";
 import { ownTyped, ownTypedSql } from "../message-origin";
 import type { ReplyRef } from "../messages";
-import { quietNoticeSql } from "../notices";
+import { noticeAsRead, quietNoticeSql } from "../notices";
 import { can, getMembership } from "../organizations";
 import { personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
 import type { PartLoads } from "../part-loads";
@@ -750,9 +750,11 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           // that read outside content, where only text the person wrote or agreed to is kept (`vouchedText`).
           const vouched =
             said && outside && person ? await vouchedText(ctx, person, author?.body ?? "", content) : null;
-          if (vouched === "neither") return { content: NOT_VOUCHED, isError: true };
-          const quote = vouched === "theirs" || vouched === "message";
-          const text = vouched === "message" ? quoteOf(author?.body ?? "") : content;
+          if (vouched?.verdict === "neither") return { content: NOT_VOUCHED, isError: true };
+          const quote = vouched?.verdict === "theirs" || vouched?.verdict === "message";
+          const text = vouched?.verdict === "message" ? quoteOf(author?.body ?? "") : content;
+          // The quote the person vouched with, when that is where the words are: it is the memory's source.
+          const sourceId = vouched?.sourceId ?? ctx.triggerMessageId;
           // Another agent's words carry no person's (ADR 0167): a copy kept here would hold only in this DM.
           if (!said && input.basis !== "found" && (await triggerFromAgent(ctx)))
             return { content: RELAYED_SAVE, isError: true };
@@ -767,6 +769,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               quoted: quote,
               everywhere: isolated ? false : input.everywhere !== false,
               isolated,
+              sourceId,
             });
           }
           const res = await consolidateItem(
@@ -782,7 +785,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               title: quote ? str(input.title) || cutText(content, 200) : str(input.title),
               subject: str(input.key).trim() || str(input.title) || content.slice(0, 120),
               content: text,
-              sourceIds: [ctx.triggerMessageId],
+              sourceIds: [sourceId],
               // Isolated channels force channelIds = [ctx.channelId] and reach = 'here' (doug-0097 §4).
               channelIds: isolated
                 ? [ctx.channelId]
@@ -794,7 +797,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                 ? [
                     {
                       type: "human",
-                      ref: ctx.triggerMessageId,
+                      ref: sourceId,
                       at: new Date().toISOString(),
                       ...(quote ? { quote: true } : {}),
                     },
@@ -879,11 +882,13 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             author && author.id === requester
               ? await vouchedText(ctx, requester, author.body, str(input.content))
               : null;
-          if (vouched === "neither") return { content: NOT_VOUCHED, isError: true };
-          const quote = vouched === "theirs" || vouched === "message";
+          if (vouched?.verdict === "neither") return { content: NOT_VOUCHED, isError: true };
+          const quote = vouched?.verdict === "theirs" || vouched?.verdict === "message";
+          // The quote the person vouched with, when that is where the words are: it is the change's source.
+          const sourceId = vouched?.sourceId ?? ctx.triggerMessageId;
           // Their whole message after the old text, when that was a person's words too: a change reads with what it
           // changes.
-          const said = author && vouched === "message" ? quoteOf(author.body) : null;
+          const said = author && vouched?.verdict === "message" ? quoteOf(author.body) : null;
           const text = said
             ? item.trust === "high" && personSaid(item)
               ? `${item.content}\n${said}`
@@ -906,7 +911,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               // A title describing the old text would be shown above the new one: none rather than a stale one.
               title: quote ? str(input.title).trim() || cutText(str(input.content), 200) : str(input.title).trim(),
               content: text,
-              sourceIds: [...item.sourceIds, ctx.triggerMessageId],
+              sourceIds: [...new Set([...item.sourceIds, sourceId])],
               channelIds: isolated
                 ? [ctx.channelId]
                 : item.kind === "rule"
@@ -918,7 +923,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                 ? [
                     {
                       type: "human",
-                      ref: ctx.triggerMessageId,
+                      ref: sourceId,
                       at: new Date().toISOString(),
                       ...(quote ? { quote: true } : {}),
                     },
@@ -1261,9 +1266,10 @@ function conversationText(rows: DescribedMessage[], focus: string | null, pivot:
   const rendered = rows.map((m) => {
     const reply = m.threadId && m.threadId !== m.id ? ", in a thread" : "";
     const at = `${m.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+    const { who, body } = noticeAsRead(m.meta, m.who) ?? m;
     return {
       id: m.id,
-      text: `${m.id === focus ? "→ " : ""}${m.who} in ${m.where}${reply}, ${at} ${m.link}\n${cutConversationBody(m.body, m.id)}`,
+      text: `${m.id === focus ? "→ " : ""}${who} in ${m.where}${reply}, ${at} ${m.link}\n${cutConversationBody(body, m.id)}`,
     };
   });
   // Past the page's size the messages farthest from `pivot` (none: from the latest) are left out, and it says so.
@@ -1382,9 +1388,13 @@ const notRequested = {
   isError: true,
 };
 
+/** A person's message without its Markdown quote lines ("Citar"): those are someone else's words, not theirs. */
+const ownLines = (body: string) => body.replace(/^[ \t]*>.*$/gm, "");
+
 /**
  * In a run that read outside content, what vouches for the text to keep (ADR 0167): `theirs` when the person's own
- * message says it in whole sentences (`saysSentences`), `agreed` when the message of this agent's they answered (the
+ * message says it in whole sentences (`saysSentences`), or when the same person's own message that this one quotes
+ * (`meta.replyTo`) does (`sourceId`: that quoted message), `agreed` when the message of this agent's they answered (the
  * one they quoted, else the one right before theirs) or a card of this run they said yes to (`agreedOnCard`) proposed
  * it, `theirs` too when one of their own recent messages here says it in whole sentences (`saidEarlier`: a rule they
  * wrote before asking why it wasn't kept), `message` when their whole message is to be kept as their words instead, and
@@ -1397,18 +1407,31 @@ async function vouchedText(
   person: string,
   words: string,
   text: string,
-): Promise<"theirs" | "agreed" | "message" | "neither"> {
-  if (saysSentences(words, text)) return "theirs";
-  const answered = await answeredProposal(ctx);
-  if (saysWords(answered.body, text)) return "agreed";
-  if (await agreedOnCard(ctx, person, text)) return "agreed";
-  if (await saidEarlier(ctx, person, text)) return "theirs";
+): Promise<{ verdict: "theirs" | "agreed" | "message" | "neither"; sourceId?: string }> {
+  if (saysSentences(words, text)) return { verdict: "theirs" };
+  const answered = await answeredProposal(ctx, person);
+  if (answered.sourceId && saysSentences(ownLines(answered.body), text))
+    return { verdict: "theirs", sourceId: answered.sourceId };
+  // A person's own quote is read like their own message, whole sentences only; never as an agent's proposal.
+  if (!answered.sourceId && saysWords(answered.body, text)) return { verdict: "agreed" };
+  if (await agreedOnCard(ctx, person, text)) return { verdict: "agreed" };
+  if (await saidEarlier(ctx, person, text)) return { verdict: "theirs" };
+  // Only an agent's quote is its proposal: the person's own quote was read above as theirs.
   // ponytail: word count tells a confirmation from a statement; a model judging the reply would catch more.
-  return answered.quoted || wordList(words).length < wordList(text).length ? "neither" : "message";
+  return {
+    verdict:
+      (answered.quoted && !answered.sourceId) || wordList(words).length < wordList(text).length ? "neither" : "message",
+  };
 }
 
-/** This agent's message that the person's message answers (`body` "" when none), and whether they quoted it. */
-async function answeredProposal(ctx: ToolContext): Promise<{ body: string; quoted: boolean }> {
+/**
+ * The message the trigger answers: this agent's (`body` "" when none) and whether they quoted it. With `person`, a
+ * message that person typed and quoted back in this conversation counts too, as their own words (`sourceId`).
+ */
+async function answeredProposal(
+  ctx: ToolContext,
+  person?: string,
+): Promise<{ body: string; quoted: boolean; sourceId?: string }> {
   const [m] = await ctx.db
     .select({
       channelId: messages.channelId,
@@ -1421,7 +1444,14 @@ async function answeredProposal(ctx: ToolContext): Promise<{ body: string; quote
   if (!m) return { body: "", quoted: false };
   const quoted = (m.meta.replyTo as ReplyRef | undefined)?.messageId;
   const [answered] = await ctx.db
-    .select({ body: messages.body, agentId: messages.authorAgentId })
+    .select({
+      id: messages.id,
+      body: messages.body,
+      agentId: messages.authorAgentId,
+      userId: messages.authorUserId,
+      threadId: messages.threadId,
+      own: ownTypedSql(),
+    })
     .from(messages)
     .where(
       and(
@@ -1441,8 +1471,13 @@ async function answeredProposal(ctx: ToolContext): Promise<{ body: string; quote
     )
     .orderBy(desc(messages.createdAt))
     .limit(1);
-  return answered?.agentId === ctx.agentId
-    ? { body: answered.body, quoted: Boolean(quoted) }
+  if (answered?.agentId === ctx.agentId) return { body: answered.body, quoted: Boolean(quoted) };
+  // Only a quote in the same conversation vouches, never a deleted or relayed message.
+  const sameThread =
+    answered &&
+    (m.threadId ? answered.threadId === m.threadId || answered.id === m.threadId : answered.threadId === null);
+  return person && quoted && answered?.userId === person && answered.own === true && sameThread
+    ? { body: answered.body, quoted: true, sourceId: answered.id }
     : { body: "", quoted: false };
 }
 
@@ -1521,15 +1556,14 @@ async function saidEarlier(ctx: ToolContext, person: string, text: string) {
     )
     .orderBy(desc(messages.createdAt))
     .limit(EARLIER_OWN_MESSAGES);
-  // Markdown quote lines ("Citar") are someone else's words, not theirs.
-  return rows.some((r) => saysSentences(r.body.replace(/^[ \t]*>.*$/gm, ""), text));
+  return rows.some((r) => saysSentences(ownLines(r.body), text));
 }
 
 /** A person's message as a memory's text (ADR 0167): their words as written, within an item's length. */
 const quoteOf = (body: string) => cutText(body.trim(), 2000);
 
 const NOT_VOUCHED =
-  "Not saved: this conversation read outside content, so a memory keeps only text the person wrote or agreed to, and this text is not in their message, in their own messages in this channel from the last day, or in the message of yours they answered. Copy whole sentences to keep exactly as they wrote them in one of their own messages here, or show them the exact text you would save and save it once they agree.";
+  "Not saved: this conversation read outside content, so a memory keeps only text the person wrote or agreed to, and this text is not in their message, in a message of theirs they quoted, in their own messages in this channel from the last day, or in the message of yours they answered. Copy whole sentences to keep exactly as they wrote them in one of their own messages here, or show them the exact text you would save and save it once they agree.";
 
 /** The message this run answers is another agent's (`tell_agent`, `ask_agent`, a mention). */
 async function triggerFromAgent(ctx: ToolContext) {
@@ -1592,6 +1626,8 @@ async function saveForTeam(
     quoted: boolean;
     everywhere: boolean;
     isolated?: boolean;
+    /** Their message the words are in: the trigger's, or the live one it quotes. */
+    sourceId: string;
   },
 ) {
   const membership = await getMembership(ctx.db, input.person, ctx.orgId);
@@ -1641,14 +1677,14 @@ async function saveForTeam(
       title: input.title,
       subject: input.subject,
       content: input.content,
-      sourceIds: [ctx.triggerMessageId],
+      sourceIds: [input.sourceId],
       channelIds: input.isolated ? [ctx.channelId] : input.everywhere ? [] : [ctx.channelId],
       ...(input.isolated ? { reach: "here" as const } : {}),
       trust: "high",
       evidence: [
         {
           type: "human",
-          ref: ctx.triggerMessageId,
+          ref: input.sourceId,
           at: new Date().toISOString(),
           ...(input.quoted ? { quote: true } : {}),
         },

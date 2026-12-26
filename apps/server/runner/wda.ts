@@ -12,7 +12,7 @@ import { jpegSize } from "./browser";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
 import { readJson, writeJson } from "./json-file";
-import { acquireLock, pidAlive, readLock } from "./lock";
+import { acquireLock, readLock, stillHeld } from "./lock";
 import { RUNNER_DIR } from "./names";
 import { type PhoneScreenDriver, REASON_WORDS, runTool, startTool } from "./phones";
 import { type ChildProcess, spawn } from "./spawn";
@@ -883,7 +883,7 @@ export class IosHelper {
   private heldElsewhere(udid: string) {
     const dir = this.opts.phoneLocks ?? path.join(this.opts.home, RUNNER_DIR, "phone-locks");
     const holder = readLock(dir, `ios_${udid.replace(/[^\w.-]/g, "_")}.lock`);
-    return holder !== null && holder.pid !== process.pid && pidAlive(holder.pid);
+    return holder !== null && holder.pid !== process.pid && stillHeld(holder);
   }
 
   /** Why the phone's helper can't be set up, when Xcode said something none of the reasons cover. */

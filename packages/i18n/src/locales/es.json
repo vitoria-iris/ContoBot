@@ -14236,6 +14236,7 @@
       "waitingTitle_female": "{{name}} te está esperando",
       "stalledTitle": "{{name}} se detuvo {{when}}",
       "stalledTitle_female": "{{name}} se detuvo {{when}}",
+      "downstream": "Trabajo delegado",
       "stalledText": "La tarea sigue con {{name}}, pero no hay ninguna ejecución en curso.",
       "stalledText_female": "La tarea sigue con {{name}}, pero no hay ninguna ejecución en curso.",
       "started": "empezó {{when}}",
@@ -17734,7 +17735,7 @@
     "cancelled": "Se canceló la conexión. No cambió nada.",
     "expired": "Ese enlace venció. Empieza de nuevo desde Conectores.",
     "used": "Ese enlace ya se usó. Si no se conectó, empieza de nuevo desde Conectores.",
-    "otherAccount": "Termina con la cuenta que lo empezó. Este navegador tiene la sesión iniciada con otra.",
+    "otherAccount": "Empieza de nuevo con la cuenta que lo inició. Este navegador tiene la sesión iniciada con otra.",
     "failed": "No se pudo conectar. Inténtalo de nuevo en un momento."
   },
   "repos": {
@@ -20844,6 +20845,7 @@
     "rightHand": {
       "permanent": "La mano derecha forma parte del espacio de trabajo y queda fuera de los grupos. Una @mención la llama en cualquiera de ellos.",
       "updateApp": "Esta app es demasiado antigua para aplicar esta tarjeta. Actualízala o haz el cambio en Configuración.",
+      "browserAccess": "No se pudo cambiar el acceso al navegador. Revisa los permisos en Herramientas y acceso del agente.",
       "nobodyNew": "Todas las personas de esta tarjeta ya están aquí o ya tienen invitación. Descarta la tarjeta o reenvía una invitación en Miembros e invitaciones."
     },
     "agent": {

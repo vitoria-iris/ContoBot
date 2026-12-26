@@ -4426,6 +4426,11 @@ export type ServerFrame =
       /** `EGRESS_UPSTREAM_PROTOCOL`: the fixed IP's proxy its web traffic chains to (docs/adr/doug-0075-ip-fixo.md). */
       egressUpstream?: EgressUpstream;
       /**
+       * The host of the server's public address, which its git remotes and links name and this computer may be paired
+       * at another one than: its agents' programs reach it directly, never through a lent connection (ADR 0237).
+       */
+      publicHost?: string;
+      /**
        * The server runs each `mcp.call` once per `callId` and answers a copy with the first answer: a call cut by
        * a reconnect may be sent again. Absent (older servers): sent again it would run twice.
        */

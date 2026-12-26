@@ -9970,6 +9970,7 @@ export const enRest = {
       runningTitle: "{{name}} is working on it",
       waitingTitle: "{{name}} is waiting for you",
       stalledTitle: "{{name}} stopped {{when}}",
+      downstream: "Delegated work",
       stalledText: "The task is still with {{name}}, but no run is going.",
       started: "started {{when}}",
       starting: "Starting…",
@@ -15040,7 +15041,7 @@ export const enRest = {
     cancelled: "The connection was cancelled. Nothing changed.",
     expired: "That link expired. Start again from Connected apps.",
     used: "That link was already used. If it didn't connect, start again from Connected apps.",
-    otherAccount: "Finish with the account that started it. This browser is signed in with another one.",
+    otherAccount: "Start again with the account that started it. This browser is signed in with another one.",
     failed: "Couldn't connect. Try again in a moment.",
   },
   repos: {
@@ -18023,6 +18024,7 @@ export const enRest = {
       /** `action_card.update_app`: a card this app shows without saying all it changes. */
       updateApp: "This app is too old to apply this card. Update it, or make the change in Settings.",
       /** `action_card.nobody_new`: an invite card whose addresses all belong to members or hold an invitation. */
+      browserAccess: "Couldn’t change browser access. Check the agent’s tools and permissions in its access settings.",
       nobodyNew:
         "Everyone on this card is already here or already invited. Dismiss it, or resend an invitation in Members and invitations.",
     },

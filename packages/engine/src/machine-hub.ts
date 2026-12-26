@@ -428,6 +428,8 @@ export interface MachineHubDeps {
   rpcLivenessMs?: number;
   /** The server sends email: the workspace's own computer, ready after a long wait, is emailed to its owners. */
   readyEmail?: Omit<ReadyEmailDeps, "machines"> | null;
+  /** This server's public address: `welcome.publicHost`. */
+  publicUrl?: string;
   /** Error reports (ADR 0104): a Cloud computer without Google Chrome goes there. */
   errors?: ErrorReporter;
   log?: { warn(message: string, data?: Record<string, unknown>): void };
@@ -1070,6 +1072,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       ...(machine.kind !== "managed" && frame.protocol >= EGRESS_PROXY_PROTOCOL && borrowsInternet(machine)
         ? { egressProxy: true }
         : {}),
+      ...(deps.publicUrl ? { publicHost: new URL(deps.publicUrl).hostname } : {}),
       ...(upstream ? { egressUpstream: upstream } : {}),
       ...(deps.runnerSha256 ? { runner: { sha256: deps.runnerSha256 } } : {}),
     });

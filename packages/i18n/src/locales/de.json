@@ -13772,6 +13772,7 @@
       "runningTitle": "{{name}} arbeitet daran",
       "waitingTitle": "{{name}} wartet auf dich",
       "stalledTitle": "{{name}} hat {{when}} aufgehört",
+      "downstream": "Delegierte Arbeit",
       "stalledText": "Die Aufgabe liegt noch bei {{name}}, aber gerade läuft keine Ausführung.",
       "started": "begonnen {{when}}",
       "starting": "Startet…",
@@ -17201,7 +17202,7 @@
     "cancelled": "Die Verbindung wurde abgebrochen. Nichts hat sich geändert.",
     "expired": "Dieser Link ist abgelaufen. Fang unter Konnektoren noch einmal an.",
     "used": "Dieser Link wurde schon benutzt. Falls die Verbindung nicht geklappt hat, fang unter Konnektoren noch einmal an.",
-    "otherAccount": "Schließe mit dem Konto ab, mit dem du angefangen hast. Dieser Browser ist mit einem anderen angemeldet.",
+    "otherAccount": "Fang noch einmal mit dem Konto an, mit dem du begonnen hast. Dieser Browser ist mit einem anderen angemeldet.",
     "failed": "Verbindung fehlgeschlagen. Versuch es gleich noch einmal."
   },
   "repos": {
@@ -20267,6 +20268,7 @@
     "rightHand": {
       "permanent": "Die rechte Hand gehört zum Workspace und bleibt außerhalb der Kanäle. Eine @Erwähnung erreicht sie in jedem davon.",
       "updateApp": "Diese App ist zu alt, um diese Karte anzuwenden. Aktualisiere sie oder nimm die Änderung in den Einstellungen vor.",
+      "browserAccess": "Der Browserzugriff konnte nicht geändert werden. Prüfe die Berechtigungen in den Zugriffseinstellungen des Agenten.",
       "nobodyNew": "Alle auf dieser Karte sind schon dabei oder schon eingeladen. Verwirf die Karte oder sende eine Einladung unter Mitglieder und Einladungen erneut."
     },
     "agent": {

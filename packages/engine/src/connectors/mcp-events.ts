@@ -13,7 +13,7 @@ import { requireRoutineManager } from "../routines";
 import { listAgentScopes } from "../tools/scopes";
 import { untrustedBlock } from "../untrusted";
 import { CONNECTOR_CATALOG } from "./catalog";
-import { type ConnectorConnection, type ConnectorDeps, connectionHeaders, noteRefusedSignIn } from "./connections";
+import { type ConnectorConnection, type ConnectorDeps, withConnectionHeaders } from "./connections";
 import { classifiedTools, customScope, isCustom } from "./custom";
 import { connectOverHttp, forgetMcpTools, type McpCallResult, type McpConnect, tolerantMcpFetch } from "./mcp";
 import { likelyCause, mcpFailure } from "./mcp-recovery";
@@ -537,28 +537,28 @@ export function createMcpEventManager(deps: McpEventDeps): McpEventManager {
       h.listener = null;
       h.subscribed.clear();
       const extra = isCustom(connection) ? undefined : CONNECTOR_CATALOG[connection.connector]?.headers;
-      const headers = { ...extra, ...(await connectionHeaders(deps, connection)) };
       const lastEventId = subs.find((s) => s.lastEventId)?.lastEventId ?? null;
-      h.listener = await listen(
-        connection,
-        headers,
-        {
-          notification: (method, params) => {
-            h.chain = h.chain.then(() =>
-              receive(connection, method, params).catch((error) =>
-                deps.log?.warn("mcp event not delivered", { connectionId: connection.id, method, error }),
-              ),
-            );
-            return h.chain;
+      h.listener = await withConnectionHeaders(deps, connection, (headers) =>
+        listen(
+          connection,
+          { ...extra, ...headers },
+          {
+            notification: (method, params) => {
+              h.chain = h.chain.then(() =>
+                receive(connection, method, params).catch((error) =>
+                  deps.log?.warn("mcp event not delivered", { connectionId: connection.id, method, error }),
+                ),
+              );
+              return h.chain;
+            },
           },
-        },
-        { lastEventId },
+          { lastEventId },
+        ),
       );
       const problems = await subscribeAll(h, subs);
       h.failures = 0;
       await note(connection.id, { lastConnectedAt: now, lastError: problems });
     } catch (error) {
-      await noteRefusedSignIn(deps.db, connection, error).catch(() => {});
       h.failures++;
       h.retryAt = now.getTime() + Math.min(RECONNECT_FIRST_MS * 2 ** (h.failures - 1), RECONNECT_MAX_MS);
       await note(connection.id, { lastError: failureWords(error) });
@@ -640,15 +640,15 @@ export function createMcpEventManager(deps: McpEventDeps): McpEventManager {
     let result: McpCallResult;
     try {
       const extra = isCustom(connection) ? undefined : CONNECTOR_CATALOG[connection.connector]?.headers;
-      const headers = { ...extra, ...(await connectionHeaders(deps, connection)) };
-      const session = await (deps.connect ?? connectOverHttp)(connection, headers);
-      try {
-        result = await session.callTool(tool, {});
-      } finally {
-        await session.close().catch(() => {});
-      }
+      result = await withConnectionHeaders(deps, connection, async (headers) => {
+        const session = await (deps.connect ?? connectOverHttp)(connection, { ...extra, ...headers });
+        try {
+          return await session.callTool(tool, {});
+        } finally {
+          await session.close().catch(() => {});
+        }
+      });
     } catch (error) {
-      await noteRefusedSignIn(deps.db, connection, error).catch(() => {});
       await deps.db
         .update(mcpEventSubscriptions)
         .set({ lastError: failureWords(error), updatedAt: now })

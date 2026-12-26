@@ -478,7 +478,7 @@ export interface DaemonOptions {
   /** Tests (system mode): the sign-ins' users, and the self-check that opens Claude's own login for all agents. */
   accountUsers?: Pick<
     AccountUsers,
-    "sweep" | "stopScopes" | "sweepAgent" | "launcher" | "remove" | "ensure" | "room" | "bridge" | "carry"
+    "sweep" | "stopScopes" | "sweepAgent" | "launcher" | "remove" | "ensure" | "room" | "bridge" | "carry" | "setAside"
   >;
   selfCheck?: () => Promise<string | null>;
   /** Tests: how soon a failed self-check runs again (`SELF_CHECK_RETRY_MS`). */
@@ -549,6 +549,8 @@ export class RunnerDaemon implements RequestObserver {
    * only, never written, logged or handed to an agent (its processes reach it only through the loopback proxy).
    */
   private egressUpstream: EgressUpstream | null = null;
+  /** `welcome.publicHost`: what its agents' git remotes and links name the server by. */
+  private publicHost: string | null = null;
   private refusedNetworkKey: string | null = null;
   private networkWriteFailed = false;
   private egressGeneration = 0;
@@ -1764,6 +1766,7 @@ export class RunnerDaemon implements RequestObserver {
         account: (agentId) => this.agentAccount(agentId),
         accounts: (agentId) => this.agentAccounts(agentId),
         locale: (agentId) => this.agents.find((a) => a.id === agentId)?.locale,
+        here: (agentId) => this.agents.some((a) => a.id === agentId),
         ...(this.opts.workers ? { start: this.opts.workers.start } : { gitCache: rootGitCache() }),
         ...(guard ? { guard } : {}),
         token: config.token,
@@ -2088,6 +2091,7 @@ export class RunnerDaemon implements RequestObserver {
               ...this.fixedIpOptions(),
             })
           : null;
+        this.publicHost = welcome.publicHost;
         void this.borrowEgress(welcome.egressProxy);
         this.updateFromServer(welcome.runnerSha256);
         this.sentNetworkTransition = "";
@@ -2462,7 +2466,14 @@ export class RunnerDaemon implements RequestObserver {
       });
       this.egressPort = proxy?.port ?? null;
       this.egressLent = proxy !== null && this.egressBorrows;
-      setEgressProxy(proxy ? { port: proxy.port, direct: [new URL(server).hostname] } : null);
+      setEgressProxy(
+        proxy
+          ? {
+              port: proxy.port,
+              direct: [...new Set([new URL(server).hostname, ...(this.publicHost ? [this.publicHost] : [])])],
+            }
+          : null,
+      );
     } else {
       this.egressLent = false;
       setEgressProxy(null);

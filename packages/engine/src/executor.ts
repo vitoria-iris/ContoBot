@@ -50,6 +50,7 @@ import {
 import {
   autoPlanModel,
   droppedPlanModel,
+  OWN_SIGN_IN,
   ownLimitsModel,
   planModel,
   planOf,
@@ -140,6 +141,7 @@ import {
 import { ModelBrain } from "./brains/model";
 import type { ComputerTurn } from "./brains/prompt";
 import {
+  AI_WAIT_CODES,
   accountFailureKey,
   apiFailureKey,
   type BrainPlan,
@@ -507,7 +509,7 @@ import {
 import { keepRunPlan } from "./run-plan";
 import { type ProofMark, proofLines, runProof } from "./run-proof";
 import { tryProvenScript } from "./run-proven-script";
-import { deliverNoticeToRun } from "./run-resume";
+import { deliverNoticeToRun, resumeRunsWaitingForMachine } from "./run-resume";
 import { issueRunToolToken, revokeRunToolTokens } from "./run-tool-tokens";
 import {
   type ArtifactLink,
@@ -669,7 +671,7 @@ import { savedVaultItemForRequest } from "./vault";
 import { waitsOnTakeover } from "./waits";
 import { PARALLEL_WEB_READS, WEB_READ_TOOLS } from "./web-tools";
 import { recordWikiReads, retrieveWikiForRun } from "./wiki";
-import { RESTRICTED_HERE, sendHeldToDm } from "./wiki-dm";
+import { RESTRICTED_HERE, RESTRICTED_NOT_HERE, sendHeldToDm } from "./wiki-dm";
 import { withWikiLinks } from "./wiki-links";
 import { movedNote, queuedNote, workMayStart, workStartsNote } from "./work-tools";
 import {
@@ -1164,6 +1166,8 @@ export interface Transcript {
     until?: string;
     /** A long-work pause (`usage_pause`): on the plan's window or the agent's budget. */
     source?: "plan" | "budget";
+    /** When it parked (a wait for its computer). */
+    at?: number;
     /** When the limit resets, when known (Rotinas says "Pausada até…"; `until` is later by the stagger). */
     resetsAt?: string;
     /** A usage wait's: when its conversation first paused (`usageWait.since`), its place in line (`usageWaitPlace`). */
@@ -1175,10 +1179,13 @@ export interface Transcript {
     ceiling?: BrainUnavailability["ceiling"];
     /** A plan wait on one model's refusal (`refusalScope`): a fresh reading of the account doesn't wake it. */
     scope?: ModelScope;
-    /** With `scope`: "Automático" picked that model, so nothing said of the wait names it. */
-    auto?: true;
-    /** Parked again on its limit right after a wake: no wake for `REPARK_STEADY_MS` after that park, only its timer. */
+    /**
+     * Parked again on its limit right after a wake: no wake for `REPARK_STEADY_MS` after that park, only its timer. A
+     * wait for its AI (`AI_WAIT_CODES`): refused the same way again with no turn through since (`aiWait`).
+     */
     steady?: true;
+    /** A wait for its computer's: the sign-in it would think with (`OWN_SIGN_IN`: the computer's own). */
+    account?: string;
     /** A plan pause's: where its plan was read. */
     reading?: PlanReadingRef;
     /** Its computer is just gone (within the outage grace): it waits without a word, and no outage shows yet. */
@@ -1277,6 +1284,8 @@ export interface Transcript {
   takenOver?: number;
   /** Time spent working before this claim (ms), without its waits: the long-work safety net counts it (ADR 0121). */
   activeMs?: number;
+  /** The last `AI_WAIT_CODES` code it waited on with no turn through since, kept through a wait for room. */
+  aiWait?: string;
   /** The "unavailable" note already posted in this run (its code): not repeated while it waits. */
   brainNotice?: string;
   /**
@@ -3771,7 +3780,8 @@ async function executeRunInner(
           triggerMessageId: run.triggerMessageId,
         },
       ).catch(() => false);
-      if (held) system.push({ turn: true, found: true, text: `# Restricted content\n${RESTRICTED_HERE}` });
+      const line = held ? RESTRICTED_HERE : RESTRICTED_NOT_HERE;
+      system.push({ turn: true, found: true, text: `# Restricted content\n${line}` });
     }
     if (wikiPages.text) {
       const pageIds = wikiPages.pageIds;
@@ -6212,9 +6222,13 @@ async function executeRunInner(
       kind: from,
       machineId,
       code: u.code,
+      account: plan.account?.id ?? OWN_SIGN_IN,
       waitId: Bun.randomUUIDv7(),
+      at: Date.now(),
+      ...(t.aiWait === u.code ? { steady: true } : {}),
       ...(quietUntil !== null ? { quiet: true } : {}),
     };
+    if (AI_WAIT_CODES.has(u.code)) t.aiWait = u.code;
     if (!stillBusy)
       await addRunStep(db, run, "error", { reason: "brain_unavailable", code: u.code, message: u.message });
     // Online and full, it sends no "back" signal: ask again soon. Just gone: look again when the grace is over (back
@@ -8525,6 +8539,7 @@ async function executeRunInner(
             delete transcript.lastBrainError;
             delete transcript.workRecovery;
           }
+          delete transcript.aiWait;
           delete transcript.roomWaitSince;
           delete transcript.roomOrderSince;
           delete transcript.roomRefused;
@@ -8553,6 +8568,8 @@ async function executeRunInner(
               accountId: account?.id,
             });
             later(() => wakePlanWaits(db, run.orgId, key, turnPlan.model ?? null));
+            const ai = { kind: turnPlan.kind, accountId: account?.id, agentId: agent.id };
+            later(() => resumeRunsWaitingForMachine(db, planMachine, { pubsub: deps.pubsub, ai }));
             if (!wokeElsewhere) {
               wokeElsewhere = true;
               later(() => wakeLimitWaitsElsewhere(db, run.orgId, agent.id, key));

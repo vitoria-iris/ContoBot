@@ -14780,6 +14780,7 @@
       "runningTitle": "{{name}} nad tym pracuje",
       "waitingTitle": "{{name}} czeka na ciebie",
       "stalledTitle": "{{name}} zatrzymuje się {{when}}",
+      "downstream": "Delegowane zadania",
       "stalledText": "Zadanie nadal należy do: {{name}}, ale nic nie jest uruchomione.",
       "started": "start {{when}}",
       "starting": "Rozpoczynanie…",
@@ -18373,7 +18374,7 @@
     "cancelled": "Połączenie anulowano. Nic się nie zmieniło.",
     "expired": "Ten link wygasł. Zacznij od nowa w Konektorach.",
     "used": "Ten link został już użyty. Jeśli połączenie się nie udało, zacznij od nowa w Konektorach.",
-    "otherAccount": "Dokończ na koncie, które to rozpoczęło. Ta przeglądarka jest zalogowana na inne.",
+    "otherAccount": "Zacznij od nowa na koncie, które to rozpoczęło. Ta przeglądarka jest zalogowana na inne.",
     "failed": "Nie udało się połączyć. Spróbuj ponownie za chwilę."
   },
   "repos": {
@@ -21527,6 +21528,7 @@
     "rightHand": {
       "permanent": "Prawa ręka jest częścią przestrzeni roboczej i nie dołącza do kanałów. @wzmianka przywoła ją w każdym z nich.",
       "updateApp": "Ta aplikacja jest zbyt stara, żeby zastosować tę kartę. Zaktualizuj ją albo wprowadź zmianę w Ustawieniach.",
+      "browserAccess": "Nie udało się zmienić dostępu do przeglądarki. Sprawdź uprawnienia w ustawieniach dostępu agenta.",
       "nobodyNew": "Wszyscy z tej karty już tu są albo mają już zaproszenie. Odrzuć kartę albo wyślij zaproszenie ponownie w sekcji Członkowie i zaproszenia."
     },
     "agent": {

@@ -3110,12 +3110,13 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
         request<VaultItem>(`${org(orgId)}/secret-requests/${enc(requestId)}/vault`, { json: input }),
     },
     proposals: {
-      list: async (orgId, filter) =>
-        (
-          await request<{ proposals: Proposal[] }>(
-            `${org(orgId)}/proposals${filter?.ids ? `?ids=${enc(filter.ids.join(","))}` : ""}`,
-          )
-        ).proposals,
+      list: async (orgId, filter) => {
+        const params = new URLSearchParams();
+        if (filter?.ids) params.set("ids", filter.ids.join(","));
+        if (filter?.status) params.set("status", filter.status);
+        const qs = params.toString();
+        return (await request<{ proposals: Proposal[] }>(`${org(orgId)}/proposals${qs ? `?${qs}` : ""}`)).proposals;
+      },
       accept: (orgId, id, text) =>
         request<Proposal>(`${org(orgId)}/proposals/${enc(id)}/accept`, { json: text === undefined ? {} : { text } }),
       refuse: (orgId, id) => request<Proposal>(`${org(orgId)}/proposals/${enc(id)}/refuse`, { json: {} }),

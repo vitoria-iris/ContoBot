@@ -51,6 +51,7 @@
       "certificate": "Het certificaat van {{host}} is niet geldig. Neem contact op met wie de server beheert.",
       "notAgentes": "{{host}} is geen agentes.chat-server. Controleer het adres.",
       "needsHttps": "{{host}} heeft geen HTTPS, en de telefoonapp heeft dat nodig. Voer het installatieprogramma op de server opnieuw uit en kies Tailscale of een domein.",
+      "localNoHttps": "We kunnen {{host}} niet bereiken via https. De app maakt alleen verbinding via https: zet HTTPS aan op de server (de installatie doet dat met Tailscale) en gebruik het https://-adres dat ze toont.",
       "serverTooOld": "{{host}} heeft een update nodig om met deze app te werken.",
       "appTooOld": "Werk de agentes-app bij om {{host}} te gebruiken.",
       "down": {

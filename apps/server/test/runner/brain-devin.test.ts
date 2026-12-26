@@ -14,6 +14,7 @@ import {
   runDevinTurn,
 } from "../../runner/brain-devin";
 import { parseDevinModels } from "../../runner/executors";
+import { MCP_NAME_MAX_ENV } from "../../runner/mcp";
 import type { Spawn } from "../../runner/scope-gate";
 import { removeDirs, tempDir } from "./helpers";
 
@@ -151,6 +152,8 @@ test.skipIf(!posix)(
     const created = log.find((l) => l.method === "session/new");
     expect(created.params.cwd).toBe(ws);
     expect(created.params.mcpServers[0].name).toBe("agenteschat_agentes");
+    // OpenCode's alone.
+    expect(created.params.mcpServers[0].env.map((e: { name: string }) => e.name)).not.toContain(MCP_NAME_MAX_ENV);
     expect(log.find((l) => l.method === "session/set_mode").params.modeId).toBe("bypass");
     // A new session's first prompt carries the context.
     expect(log.find((l) => l.method === "session/prompt" && l.text).text).toContain("You are Dev.");

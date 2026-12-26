@@ -712,6 +712,18 @@ export const NO_AI_CODES: ReadonlySet<string> = new Set([
   "devin_missing",
 ]);
 
+/**
+ * What a run waits on while its computer is there and only its AI can't run: no reconnect ends it, so a turn through on
+ * the same sign-in there, or that sign-in made again, does (`resumeRunsWaitingForMachine`'s `ai`).
+ */
+export const AI_WAIT_CODES: ReadonlySet<string> = new Set([
+  ...NO_AI_CODES,
+  "codex_too_old",
+  "cli_outdated",
+  "plan_not_owner",
+  "tools_not_locked",
+]);
+
 /** What the engine runs a turn with. */
 export interface BrainPlan {
   kind: BrainKind;
