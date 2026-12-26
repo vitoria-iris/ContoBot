@@ -3441,6 +3441,7 @@ test.if(posix)(
           room: () => {},
           bridge: () => "",
           carry: () => {},
+          setAside: () => {},
         },
         selfCheck: async () => {
           checks++;
@@ -3541,6 +3542,7 @@ function sharedLoginDaemon() {
       room: () => {},
       bridge: () => "",
       carry: () => {},
+      setAside: () => {},
     },
     selfCheck: () => new Promise((resolve) => checks.push(resolve)),
   });
@@ -3705,6 +3707,7 @@ test.if(posix)("the login switch going away stops that login's running CLIs, and
       room: () => {},
       bridge: () => "",
       carry: () => {},
+      setAside: () => {},
     },
     selfCheck: async () => null,
   });
@@ -3780,6 +3783,7 @@ test.if(posix)(
         room: () => {},
         bridge: () => "/run/agentes-bridge/21000/mcp.sock",
         carry: () => {},
+        setAside: () => {},
       },
       selfCheck: async () => null,
     });
@@ -4857,6 +4861,7 @@ function hosted(t: ReturnType<typeof setup>, over: Partial<AccountBrainsOptions>
       room: (_user, room) => void mkdirSync(path.join(store, "run", String(room)), { recursive: true }),
       bridge: () => "/run/agentes-bridge/21000/mcp.sock",
       carry: () => {},
+      setAside: () => {},
     },
     workers: t.sup,
     grants: async () => [],
