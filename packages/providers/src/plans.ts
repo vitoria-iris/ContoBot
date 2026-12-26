@@ -23,6 +23,9 @@
 
 /** Claude Code's model aliases: "Automático" picks one per run, and the plan names the model each one runs. */
 export type PlanAlias = "opus" | "sonnet" | "haiku";
+/** A computer's own sign-in (no account of ours), in wait keys and waits (`usageWaitKey`). */
+export const OWN_SIGN_IN = "own";
+
 export const PLAN_ALIASES: readonly PlanAlias[] = ["opus", "sonnet", "haiku"];
 
 /**
