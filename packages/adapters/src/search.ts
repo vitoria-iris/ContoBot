@@ -277,7 +277,7 @@ export function createPostgresSearchResolver(db: Database): SearchIndexResolver 
   >;
   /** The documents `ranked` finds (their `id`s, a few dozen at most), by `order` of its columns, in one statement. */
   const rowsOfRanked = (on: Executor, ranked: SQL, order: SQL): Promise<HitRow[]> =>
-    on.select(hitColumns).from(t).innerJoin(sql`(${ranked}) ranked`, sql`${t.id} = ranked.id`).orderBy(order).execute();
+    on.select({ ...hitColumns, body: sql<string>`left(${t.body}, 300)` }).from(t).innerJoin(sql`(${ranked}) ranked`, sql`${t.id} = ranked.id`).orderBy(order).execute();
   return {
     async forOrg(orgId) {
       return {
@@ -384,7 +384,7 @@ export function createPostgresSearchResolver(db: Database): SearchIndexResolver 
             if (text && q.match === "any" && !useAny) return [];
             const rows = await bounded(q.signal, (tx) =>
               tx
-                .select()
+                .select(hitColumns)
                 .from(t)
                 .where(and(scope, text ? sql`${t.tsv} @@ ${tsQuery}` : undefined))
                 .orderBy(q.sort === "oldest" ? asc(t.sourceCreatedAt) : desc(t.sourceCreatedAt))
@@ -406,7 +406,7 @@ export function createPostgresSearchResolver(db: Database): SearchIndexResolver 
             text && (q.match !== "any" || useAny)
               ? bounded(q.signal, (tx) =>
                   tx
-                    .select()
+                    .select(hitColumns)
                     .from(t)
                     .where(and(scope, sql`${t.tsv} @@ ${tsQuery}`, relevant))
                     .orderBy(desc(useAny ? anyRank : sql`ts_rank_cd(${t.tsv}, ${tsQuery})`), desc(t.sourceCreatedAt))
