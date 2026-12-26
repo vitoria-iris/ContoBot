@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { createFakeMeetingBridge, MEETING_FAILURE_REASONS, MeetingBridgeError, type SpeechEngine, SpeechError } from "@contobot/adapters";
+import {
+  createFakeMeetingBridge,
+  MEETING_FAILURE_REASONS,
+  MeetingBridgeError,
+  type SpeechEngine,
+  SpeechError,
+} from "@contobot/adapters";
 import { eq, schema } from "@contobot/db";
 import { statementsDuring } from "@contobot/db/testing";
 import {
@@ -14,8 +20,8 @@ import {
   getMeetingSessionView,
   insertMessage,
   leaveMeetingSession,
-  MEETING_FAILURE_FACTS,
   listMeetingSessions,
+  MEETING_FAILURE_FACTS,
   MEETING_JOIN_TOOL,
   MEETING_START_LOST_MS,
   MEETING_WORKER_LOST_MS,

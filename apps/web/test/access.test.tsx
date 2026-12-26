@@ -3,8 +3,7 @@ import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
 
-import type { AccessInput } from "@contobot/client";
-import { type AccessTool } from "@contobot/client";
+import type { AccessInput, AccessTool } from "@contobot/client";
 import {
   type AccessResource,
   asksAt,
@@ -17,10 +16,10 @@ import {
   toolsAt,
 } from "@contobot/client/lib/access-levels";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { ADA_ID, ATLAS_ID, createFakeApiWithComputer, ORG_ID, seedState } from "./fake-api";
 import type { TFunction } from "i18next";
 import { toolLabel } from "@/components/AccessLevels";
 import { createI18n } from "@/i18n";
+import { ADA_ID, ATLAS_ID, createFakeApiWithComputer, ORG_ID, seedState } from "./fake-api";
 import { fakeAccessTree } from "./fakes/access";
 import { proceed, startAs } from "./new-agent-flow";
 import { renderApp, screen, settle } from "./render";

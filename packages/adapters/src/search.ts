@@ -277,7 +277,12 @@ export function createPostgresSearchResolver(db: Database): SearchIndexResolver 
   >;
   /** The documents `ranked` finds (their `id`s, a few dozen at most), by `order` of its columns, in one statement. */
   const rowsOfRanked = (on: Executor, ranked: SQL, order: SQL): Promise<HitRow[]> =>
-    on.select({ ...hitColumns, body: sql<string>`left(${t.body}, 300)` }).from(t).innerJoin(sql`(${ranked}) ranked`, sql`${t.id} = ranked.id`).orderBy(order).execute();
+    on
+      .select({ ...hitColumns, body: sql<string>`left(${t.body}, 300)` })
+      .from(t)
+      .innerJoin(sql`(${ranked}) ranked`, sql`${t.id} = ranked.id`)
+      .orderBy(order)
+      .execute();
   return {
     async forOrg(orgId) {
       return {
