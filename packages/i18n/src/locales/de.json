@@ -13736,6 +13736,7 @@
     },
     "work": {
       "label": "Arbeit von {{name}}",
+      "downstream": "Delegierte Arbeit",
       "runningTitle": "{{name}} arbeitet daran",
       "waitingTitle": "{{name}} wartet auf dich",
       "stalledTitle": "{{name}} hat {{when}} aufgehört",

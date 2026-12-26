@@ -13192,6 +13192,7 @@
     },
     "work": {
       "label": "{{name}}의 작업",
+      "downstream": "위임한 작업",
       "runningTitle": "{{name}}이(가) 작업 중이에요",
       "waitingTitle": "{{name}}이(가) 나를 기다리고 있어요",
       "stalledTitle": "{{name}}이(가) {{when}} 멈췄어요",

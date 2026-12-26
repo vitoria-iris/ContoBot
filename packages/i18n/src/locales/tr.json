@@ -13681,6 +13681,7 @@
     },
     "work": {
       "label": "{{name}} çalışması",
+      "downstream": "Devredilen işler",
       "runningTitle": "{{name}} bunun üzerinde çalışıyor",
       "waitingTitle": "{{name}} sizi bekliyor",
       "stalledTitle": "{{name}} durdu: {{when}}",

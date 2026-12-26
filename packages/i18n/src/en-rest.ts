@@ -9945,6 +9945,7 @@ export const enRest = {
       runningTitle: "{{name}} is working on it",
       waitingTitle: "{{name}} is waiting for you",
       stalledTitle: "{{name}} stopped {{when}}",
+      downstream: "Delegated work",
       stalledText: "The task is still with {{name}}, but no run is going.",
       started: "started {{when}}",
       starting: "Starting…",
