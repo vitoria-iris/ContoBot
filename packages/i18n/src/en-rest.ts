@@ -15015,7 +15015,7 @@ export const enRest = {
     cancelled: "The connection was cancelled. Nothing changed.",
     expired: "That link expired. Start again from Connected apps.",
     used: "That link was already used. If it didn't connect, start again from Connected apps.",
-    otherAccount: "Finish with the account that started it. This browser is signed in with another one.",
+    otherAccount: "Start again with the account that started it. This browser is signed in with another one.",
     failed: "Couldn't connect. Try again in a moment.",
   },
   repos: {

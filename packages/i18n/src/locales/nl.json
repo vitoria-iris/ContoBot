@@ -17283,7 +17283,7 @@
     "cancelled": "Het koppelen is geannuleerd. Er is niets veranderd.",
     "expired": "Die link is verlopen. Begin opnieuw bij Connectors.",
     "used": "Die link is al gebruikt. Is er niets gekoppeld, begin dan opnieuw bij Connectors.",
-    "otherAccount": "Rond het af met het account waarmee je begon. Deze browser is ingelogd met een ander account.",
+    "otherAccount": "Begin opnieuw met het account waarmee je begon. Deze browser is ingelogd met een ander account.",
     "failed": "Kon niet koppelen. Probeer het zo opnieuw."
   },
   "repos": {

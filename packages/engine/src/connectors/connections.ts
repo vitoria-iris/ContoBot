@@ -1284,7 +1284,7 @@ export async function completeOAuth(
   if (row.userId !== user.id) {
     // Another person came back from Composio's page: that sign-in is over, for who started it too.
     await abandonComposioOAuth(deps, input.state);
-    throw new ForbiddenError("Finish connecting with the account that started it", "oauth.other_account");
+    throw new ForbiddenError("Start connecting again with the account that started it", "oauth.other_account");
   }
   const claimed = await deps.db
     .update(oauthStates)
