@@ -15,7 +15,12 @@ import { can, requireChangePermission, requirePermission } from "../organization
 import { enqueue } from "../outbox";
 import { CONNECTOR_ALL } from "../tools/scopes";
 import { CONNECTOR_CATALOG, type ConnectorDefinition } from "./catalog";
-import { type ComposioConnectors, completeComposioOAuth, forgetComposioAccount } from "./composio";
+import {
+  abandonComposioOAuth,
+  type ComposioConnectors,
+  completeComposioOAuth,
+  forgetComposioAccount,
+} from "./composio";
 import { beginMcpOAuth, isCustom, storeCustomConnection } from "./custom";
 import { offersCatalog } from "./listing";
 import type { McpConnect } from "./mcp";
@@ -1269,8 +1274,11 @@ export async function completeOAuth(
   if (row?.usedAt) throw new ConflictError("This authorization link was already used", "oauth.link_used");
   if (!row || row.expiresAt <= at)
     throw new ConflictError("This authorization link is invalid or expired", "oauth.link_expired");
-  if (row.userId !== user.id)
+  if (row.userId !== user.id) {
+    // Another person came back from Composio's page: that sign-in is over, for who started it too.
+    await abandonComposioOAuth(deps, input.state);
     throw new ForbiddenError("Finish connecting with the account that started it", "oauth.other_account");
+  }
   const claimed = await deps.db
     .update(oauthStates)
     .set({ usedAt: at })

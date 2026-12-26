@@ -31,7 +31,6 @@ import {
   createFileArtifact,
   createToolGateway,
   EMPTY_RETRY_MS,
-  ForbiddenError,
   findEndedComposioAccounts,
   grantScopes,
   handleComposioWebhook,
@@ -341,9 +340,6 @@ describe("connecting through Composio", () => {
     const [row] = await f.db.select().from(schema.oauthStates);
     expect(row).toMatchObject({ composioAccountId: "ca_1", verifierCiphertext: null, returnTo: "/x" });
 
-    // Someone else signed in where the link was opened: their session isn't the one that started it.
-    const bia = await addMember(f.db, f.org.id, "admin", "bia");
-    await expect(completeOAuth(w.deps, { id: bia.id }, { state, code: "ca_1" })).rejects.toBeInstanceOf(ForbiddenError);
     // Not finished at Composio: read again for a while, then refused.
     await expect(completeOAuth(w.deps, { id: f.owner.id }, { state, code: "ca_1" })).rejects.toMatchObject({
       code: "connector.unfinished",
@@ -362,6 +358,31 @@ describe("connecting through Composio", () => {
     await expect(completeOAuth(w.deps, { id: f.owner.id }, { state: second, code: "ca_2" })).rejects.toBeInstanceOf(
       ConflictError,
     );
+  });
+
+  test("another person comes back from the page: refused, the link over for everyone, its account forgotten", async () => {
+    const w = await world();
+    const bia = await addMember(f.db, f.org.id, "admin", "bia");
+    const start = async () => {
+      const started = await connectCustomServer(w.deps, f.owner.id, f.org.id, { serverUrl: DRIVE });
+      if (started.status !== "oauth") throw new Error("expected oauth");
+      const code = w.fake.state.links.at(-1)?.connectedAccountId ?? "";
+      w.fake.activate(code, "", null);
+      return { state: new URL(started.authorizeUrl).searchParams.get("state") ?? "", code };
+    };
+    const link = await start();
+    await expect(completeOAuth(w.deps, { id: bia.id }, link)).rejects.toMatchObject({ code: "oauth.other_account" });
+    expect(w.fake.state.grantsKept).toEqual([link.code]);
+    expect(w.fake.state.revokedAccounts).toEqual([]);
+    await expect(completeOAuth(w.deps, { id: f.owner.id }, link)).rejects.toMatchObject({ code: "oauth.link_expired" });
+    expect(await f.db.select().from(schema.connectorConnections)).toEqual([]);
+
+    // One its person already finished stays connected, whoever opens its return again.
+    const done = await start();
+    const { connection } = await completeOAuth(w.deps, { id: f.owner.id }, done);
+    await expect(completeOAuth(w.deps, { id: bia.id }, done)).rejects.toMatchObject({ code: "oauth.link_used" });
+    expect(w.fake.state.grantsKept).toEqual([link.code]);
+    expect(connection).toMatchObject({ status: "active", composioAccountId: done.code });
   });
 
   test("Instagram's publish step is a draft on a card (doug-0140): it asks, whatever Composio tags it", async () => {
