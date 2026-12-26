@@ -18,11 +18,11 @@ import { compressJson } from "./http/compress";
 import { errorPages } from "./http/error-page";
 import { apiError, domainErrorResponse, routeOf, validationHook } from "./http/errors";
 import { createLocalizedPage } from "./http/page-lang";
+import { pathOf } from "./http/path-ids";
 import { createReadCache } from "./http/read-cache";
 import type { RouteTimings } from "./http/route-timings";
 import { previewLine, withSharedPreview } from "./http/shared-page";
 import { createPrecompressedStatic } from "./http/static-assets";
-import { pathOf } from "./http/path-ids";
 import { createLogger, type Logger, loggedPath } from "./logger";
 import { marketplaceFeedSourceOf } from "./marketplace-feed";
 import { directPushSenders, relayServeSender } from "./push-senders";
@@ -623,7 +623,12 @@ export function createApp(options: AppOptions) {
       extensionCsp && !c.req.path.startsWith("/api/") && (h.get("content-type") ?? "").startsWith("text/html");
     if (framed && !h.has("content-security-policy")) h.set("content-security-policy", extensionCsp);
     if (!framed && !h.has("x-frame-options")) h.set("x-frame-options", "DENY");
-    if (!h.has("content-security-policy")) h.set("content-security-policy", APP_CSP);
+    // What the API answers with is data: opened in a browser, nothing in it runs. Its few pages bring a policy.
+    if (!h.has("content-security-policy"))
+      h.set(
+        "content-security-policy",
+        c.req.path.startsWith("/api/") ? `script-src 'none'; form-action 'none'; ${APP_CSP}` : APP_CSP,
+      );
     if (httpsPublicUrl && !h.has("strict-transport-security")) h.set("strict-transport-security", "max-age=63072000");
   });
   // A CDN in front may cache by the path's extension, whatever the type: without this, a private
