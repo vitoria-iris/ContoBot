@@ -3439,7 +3439,7 @@ export interface GitHubAppSetup {
   canCreate: boolean;
   /**
    * The events agents hear that the app isn't subscribed to on GitHub (by GitHub's names), and its page there where
-   * they're ticked. Absent when it has them all, or GitHub didn't answer.
+   * they're ticked. Absent when it has them all, GitHub didn't answer, or GitHub can't reach the server.
    */
   events?: { missing: string[]; url: string };
 }
