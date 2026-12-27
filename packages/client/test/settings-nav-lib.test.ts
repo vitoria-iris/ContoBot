@@ -46,12 +46,12 @@ describe("a team's list", () => {
   test("each entry's tabs are the sections it holds, itself first; billing is an entry, never a tab", () => {
     const short = teamSettings(true);
     expect(settingsTabs("account", ALL, short)).toEqual(["account", "notifications", "approvals", "apps"]);
-    expect(settingsTabs("general", ALL, short)).toEqual(["general", "media", "voice"]);
+    expect(settingsTabs("general", ALL, short)).toEqual(["general", "media"]);
     // Cargos is an entry of its own (ADR 0085 addendum of 2026-11-13); People holds Membros and Convites (ADR 0184).
     expect(settingsTabs("members", ALL, short)).toEqual(["members", "invites"]);
     expect(settingsTabs("roles", ALL, short)).toEqual([]);
     expect(settingsTabs("connectors", ALL, short)).toEqual(["connectors", "skills", "vault", "access"]);
-    expect(settingsTabs("usage", ALL, short)).toEqual([]);
+    expect(settingsTabs("usage", ALL, short)).toEqual(["usage", "voice"]);
     expect(settingsTabs("devices", ALL, short)).toEqual([]);
     expect(settingsTabs("billing", ALL, short)).toEqual([]);
     expect(settingsEntry("billing", new Set(ALL), short)).toBe("billing");

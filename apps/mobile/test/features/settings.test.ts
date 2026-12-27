@@ -204,7 +204,6 @@ describe("a personal workspace's settings on the phone (ADR 0159 §3): one short
     expect(ids(main)).toEqual(["general", "usage", "connectors", "vault", "computers"]);
     expect(ids(advanced)).toEqual([
       "media",
-      "voice",
       "governance",
       "members",
       "invites",
@@ -216,9 +215,9 @@ describe("a personal workspace's settings on the phone (ADR 0159 §3): one short
       "import",
       "audit",
     ]);
-    // Every section is in one list or the other: the AI accounts screen holds none.
-    expect([...main, ...advanced].length).toBe(visibleSections(owner("personal")).length);
-    expect(ids(personalAiParts(owner("personal")))).toEqual([]);
+    // Every section is in one place: the voice on the AI accounts screen, the others in one list or the other.
+    expect([...main, ...advanced].length + 1).toBe(visibleSections(owner("personal")).length);
+    expect(ids(personalAiParts(owner("personal")))).toEqual(["voice"]);
   });
 
   test("People joins the short list after About you once someone else is a member, never while that loads", () => {

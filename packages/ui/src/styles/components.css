@@ -10092,7 +10092,8 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
   flex-direction: column;
   gap: 24px;
 }
-/* With no group to show it takes no room, nor its page's gap. */
+/* With no group to show, or folded away, it takes no room, nor its page's gap (its `display` would beat `hidden`). */
+.ac-groups[hidden],
 .ac-groups:empty {
   display: none;
 }

@@ -231,3 +231,19 @@
     width: 100%;
   }
 }
+
+/* The card's title opens and closes the list: the heading's type, its chevron on the card's edge. */
+.aip-fold.ac-btn {
+  margin-inline-start: calc(-1 * var(--space-3));
+  font: inherit;
+}
+
+.aip-body {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+.aip-body[hidden] {
+  display: none;
+}
