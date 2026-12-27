@@ -10718,8 +10718,6 @@
     }
   },
   "aiCockpit": {
-    "title": "AI-plannen en controle",
-    "subtitle": "Exacte accountvolgorde, verbruiksplafonds per account en contextregels per agent.",
     "computerLogin": "Inloggen op de VPS",
     "pickComputer": "Kies de VPS-computer",
     "hostComputer": "Server · {{name}}",
@@ -10728,7 +10726,6 @@
     "loginDone": "Account gekoppeld op {{name}}.",
     "connectAccount": "Account koppelen",
     "assignment": {
-      "emptyHere": "Er zijn geen accounts gekoppeld op {{computer}}.",
       "connectFirst": "Meld je aan bij je account. Kies daarna welke agenten het gebruiken.",
       "chooseComputer": "Kies een werkstation",
       "missingComputer": "Het gekozen werkstation is niet meer beschikbaar. Vernieuw de lijst of kies een ander werkstation.",
@@ -10754,16 +10751,12 @@
       "assignCount_other": "Aan {{count}} agenten toewijzen",
       "assigned_one": "Account toegewezen aan {{count}} agent.",
       "assigned_other": "Account toegewezen aan {{count}} agenten.",
-      "assignFailed": "Het account kon niet worden toegewezen aan {{names}}. Probeer het opnieuw.",
-      "usedBy": "In gebruik door {{names}}",
-      "unassigned": "Geen agenten"
+      "assignFailed": "Het account kon niet worden toegewezen aan {{names}}. Probeer het opnieuw."
     },
     "advancedDialog": "Configuratiewizard",
-    "slotsTitle": "Jouw accounts en reservewachtrij",
     "computerFilter": "Werkstation",
     "allComputers": "Alle computers",
     "primaryBadge": "Account #1 · Primair",
-    "primaryShort": "Primair",
     "reserveBadge": "Reserveaccount #{{n}}",
     "isolatedBadge": "Geïsoleerd · Toegewijd",
     "pausedBadge": "Gepauzeerd",
@@ -10779,11 +10772,7 @@
     "signInNeeded": "Meld je opnieuw aan om dit account te gebruiken.",
     "antigravityQuota": "Antigravity heeft aparte quota per modelgroep, onafhankelijk van de Gemini-app.",
     "queueState": {
-      "active": "Volgende in de rij",
-      "ceiling": "Plafond bereikt",
-      "near": "Bijna aan de limiet",
-      "limited": "Op limiet",
-      "signed_out": "Afgemeld"
+      "ceiling": "Plafond bereikt"
     },
     "roleIsolated": "Alleen geïsoleerd",
     "rolePaused": "Hier gepauzeerd",
@@ -10801,12 +10790,7 @@
     "onlyOriginsPill": "Alleen {{list}}",
     "allAgentsLabel": "Toegestane agenten",
     "allAgentsValue": "Alle agenten",
-    "ladderLabel": "Actieve terugvalketen",
-    "ladderStep": "{{pos}} {{slot}} · {{label}}",
-    "ladderEndStop": "Einde wachtrij: wacht op reset",
-    "ladderEmpty": "Koppel je eerste account. Je kunt later een reserveaccount toevoegen.",
     "policySaved": "Accountregels opgeslagen",
-    "matrixTitle": "Agent × Context-matrix",
     "selectAll": "Alle bewerkbare agenten selecteren",
     "selectedCount": "{{count}} geselecteerd",
     "batchApply": "Toepassen op {{count}}",
@@ -10835,8 +10819,9 @@
     "routinesOverridesNote": "{{count}} aangepast",
     "contextMax": "Maximumvenster",
     "contextLimitValue": "Limiet {{k}}k",
-    "noComputerShort": "Geen computer verbonden",
-    "openCockpit": "Controlepaneel openen"
+    "agentsTitle": "Agents",
+    "moreOptions": "Meer opties",
+    "changeMany": "Meerdere wijzigen"
   },
   "agentPage": {
     "work": {

@@ -10296,8 +10296,6 @@
     }
   },
   "aiCockpit": {
-    "title": "Paket AI dan kontrol",
-    "subtitle": "Urutan akun yang tepat, batas pemakaian per akun, dan aturan per konteks untuk setiap agen.",
     "computerLogin": "Masuk di VPS",
     "pickComputer": "Pilih komputer VPS",
     "hostComputer": "Server · {{name}}",
@@ -10306,7 +10304,6 @@
     "loginDone": "Akun terhubung di {{name}}.",
     "connectAccount": "Hubungkan akun",
     "assignment": {
-      "emptyHere": "Belum ada akun yang terhubung di {{computer}}.",
       "connectFirst": "Masuk ke akun Anda. Setelah itu, pilih agen yang akan menggunakannya.",
       "chooseComputer": "Pilih komputer",
       "missingComputer": "Komputer yang dipilih sudah tidak tersedia. Muat ulang daftar atau pilih komputer lain.",
@@ -10330,16 +10327,12 @@
       "assignLimit": "Anda dapat menetapkan akun ke maksimal {{count}} agen sekaligus.",
       "assignCount_other": "Tetapkan ke {{count}} agen",
       "assigned_other": "Akun ditetapkan ke {{count}} agen.",
-      "assignFailed": "Akun tidak dapat ditetapkan ke {{names}}. Coba lagi.",
-      "usedBy": "Digunakan oleh {{names}}",
-      "unassigned": "Tanpa agen"
+      "assignFailed": "Akun tidak dapat ditetapkan ke {{names}}. Coba lagi."
     },
     "advancedDialog": "Panduan pengaturan",
-    "slotsTitle": "Akun Anda dan antrean cadangan",
     "computerFilter": "Komputer",
     "allComputers": "Semua komputer",
     "primaryBadge": "Akun #1 · Utama",
-    "primaryShort": "Utama",
     "reserveBadge": "Cadangan #{{n}}",
     "isolatedBadge": "Terisolasi · Khusus",
     "pausedBadge": "Dijeda",
@@ -10355,11 +10348,7 @@
     "signInNeeded": "Masuk lagi untuk menggunakan akun ini.",
     "antigravityQuota": "Antigravity memiliki kuota terpisah untuk setiap grup model, terlepas dari aplikasi Gemini.",
     "queueState": {
-      "active": "Berikutnya dalam antrean",
-      "ceiling": "Batas tercapai",
-      "near": "Mendekati batas",
-      "limited": "Di batas",
-      "signed_out": "Keluar"
+      "ceiling": "Batas tercapai"
     },
     "roleIsolated": "Hanya terisolasi",
     "rolePaused": "Dijeda di sini",
@@ -10377,12 +10366,7 @@
     "onlyOriginsPill": "Hanya {{list}}",
     "allAgentsLabel": "Agen yang diizinkan",
     "allAgentsValue": "Semua agen",
-    "ladderLabel": "Rantai eskalasi aktif",
-    "ladderStep": "{{pos}} {{slot}} · {{label}}",
-    "ladderEndStop": "Akhir antrean: menunggu reset",
-    "ladderEmpty": "Hubungkan akun pertama Anda. Anda dapat menambahkan akun cadangan nanti.",
     "policySaved": "Aturan akun disimpan",
-    "matrixTitle": "Matriks Agen × Konteks",
     "selectAll": "Pilih semua agen yang dapat diedit",
     "selectedCount": "{{count}} dipilih",
     "batchApply": "Terapkan ke {{count}}",
@@ -10411,8 +10395,9 @@
     "routinesOverridesNote": "{{count}} khusus",
     "contextMax": "Jendela maksimum",
     "contextLimitValue": "Batas {{k}}k",
-    "noComputerShort": "Tidak ada komputer terhubung",
-    "openCockpit": "Buka kokpit bedah AI"
+    "agentsTitle": "Agen",
+    "moreOptions": "Opsi lainnya",
+    "changeMany": "Ubah beberapa"
   },
   "agentPage": {
     "work": {

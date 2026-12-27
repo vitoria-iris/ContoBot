@@ -11060,8 +11060,6 @@
     }
   },
   "aiCockpit": {
-    "title": "Contrôle des forfaits IA",
-    "subtitle": "Ordre exact des comptes, plafonds par compte et règles par contexte au même endroit.",
     "computerLogin": "Se connecter sur le VPS",
     "pickComputer": "Choisissez l'ordinateur du VPS",
     "hostComputer": "Serveur · {{name}}",
@@ -11070,7 +11068,6 @@
     "loginDone": "Compte connecté sur {{name}}.",
     "connectAccount": "Connecter un compte",
     "assignment": {
-      "emptyHere": "Aucun compte connecté sur {{computer}}.",
       "connectFirst": "Connectez-vous à votre compte. Choisissez ensuite les agents qui l’utiliseront.",
       "chooseComputer": "Choisir un ordinateur",
       "missingComputer": "L’ordinateur choisi n’est plus disponible. Actualisez la liste ou choisissez-en un autre.",
@@ -11098,16 +11095,12 @@
       "assigned_one": "Compte attribué à {{count}} agent.",
       "assigned_many": "Compte attribué à {{count}} agents.",
       "assigned_other": "Compte attribué à {{count}} agents.",
-      "assignFailed": "Impossible d’attribuer le compte à {{names}}. Réessayez.",
-      "usedBy": "Utilisé par {{names}}",
-      "unassigned": "Aucun agent"
+      "assignFailed": "Impossible d’attribuer le compte à {{names}}. Réessayez."
     },
     "advancedDialog": "Assistant",
-    "slotsTitle": "Vos comptes et file de secours",
     "computerFilter": "Ordinateur",
     "allComputers": "Tous les ordinateurs",
     "primaryBadge": "Compte #1 · Titulaire",
-    "primaryShort": "Principale",
     "reserveBadge": "Réserve #{{n}}",
     "isolatedBadge": "Isolé · Dédié",
     "pausedBadge": "En pause",
@@ -11123,11 +11116,7 @@
     "signInNeeded": "Reconnectez-vous pour utiliser ce compte.",
     "antigravityQuota": "Antigravity dispose de quotas distincts par groupe de modèles, indépendants de l'application Gemini.",
     "queueState": {
-      "active": "Suivant dans la file",
-      "ceiling": "Plafond atteint",
-      "near": "Proche de la limite",
-      "limited": "À la limite",
-      "signed_out": "Déconnecté"
+      "ceiling": "Plafond atteint"
     },
     "roleIsolated": "Isolé uniquement",
     "rolePaused": "En pause ici",
@@ -11145,12 +11134,7 @@
     "onlyOriginsPill": "Uniquement {{list}}",
     "allAgentsLabel": "Agents autorisés",
     "allAgentsValue": "Tous les agents",
-    "ladderLabel": "Chaîne active de bascule",
-    "ladderStep": "{{pos}} {{slot}} · {{label}}",
-    "ladderEndStop": "Fin de file : attend le renouvellement",
-    "ladderEmpty": "Connectez votre premier compte. Vous pourrez ajouter un compte de secours plus tard.",
     "policySaved": "Règles du compte enregistrées",
-    "matrixTitle": "Matrice par agent et contexte",
     "selectAll": "Tout sélectionner",
     "selectedCount": "{{count}} sélectionnés",
     "batchApply": "Appliquer à {{count}}",
@@ -11179,8 +11163,9 @@
     "routinesOverridesNote": "{{count}} personnalisées",
     "contextMax": "Fenêtre maximale",
     "contextLimitValue": "Limite {{k}}k",
-    "noComputerShort": "Aucun ordinateur connecté",
-    "openCockpit": "Ouvrir le poste de contrôle"
+    "agentsTitle": "Agents",
+    "moreOptions": "Plus d’options",
+    "changeMany": "Modifier plusieurs"
   },
   "agentPage": {
     "work": {

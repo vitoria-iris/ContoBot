@@ -267,7 +267,12 @@ function GeminiKeyMissing() {
   return (
     <div className="ac-list__row jev__body">
       <span className="small muted">{t("liveVoice.settings.geminiNoKey")}</span>
-      <Link className="small" to="/org/$orgId/ai" params={{ orgId: org.id }} search={{}}>
+      <Link
+        className="small"
+        to="/org/$orgId/settings/$section"
+        params={{ orgId: org.id, section: "usage" }}
+        hash="keys"
+      >
         {t("liveVoice.settings.geminiAddKey")}
       </Link>
     </div>

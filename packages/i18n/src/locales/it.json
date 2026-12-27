@@ -11076,8 +11076,6 @@
     }
   },
   "aiCockpit": {
-    "title": "Piani IA e controllo",
-    "subtitle": "Ordine esatto degli account, tetti d'uso per account e regole per contesto per ogni agente.",
     "computerLogin": "Accedi sulla VPS",
     "pickComputer": "Scegli il computer della VPS",
     "hostComputer": "Server · {{name}}",
@@ -11086,7 +11084,6 @@
     "loginDone": "Account collegato su {{name}}.",
     "connectAccount": "Collega account",
     "assignment": {
-      "emptyHere": "Nessun account collegato su {{computer}}.",
       "connectFirst": "Accedi al tuo account. Poi scegli quali agenti lo useranno.",
       "chooseComputer": "Scegli un dispositivo",
       "missingComputer": "Il dispositivo scelto non è più disponibile. Aggiorna l’elenco o scegli un altro dispositivo.",
@@ -11114,16 +11111,12 @@
       "assigned_one": "Account assegnato a {{count}} agente.",
       "assigned_many": "Account assegnato a {{count}} agenti.",
       "assigned_other": "Account assegnato a {{count}} agenti.",
-      "assignFailed": "Impossibile assegnare l’account a {{names}}. Riprova.",
-      "usedBy": "In uso da {{names}}",
-      "unassigned": "Nessun agente"
+      "assignFailed": "Impossibile assegnare l’account a {{names}}. Riprova."
     },
     "advancedDialog": "Procedura guidata",
-    "slotsTitle": "I tuoi account e la coda di riserva",
     "computerFilter": "Dispositivo",
     "allComputers": "Tutti i computer",
     "primaryBadge": "Account #1 · Titolare",
-    "primaryShort": "Principale",
     "reserveBadge": "Riserva #{{n}}",
     "isolatedBadge": "Isolato · Dedicato",
     "pausedBadge": "In pausa",
@@ -11139,11 +11132,7 @@
     "signInNeeded": "Accedi di nuovo per usare questo account.",
     "antigravityQuota": "Antigravity ha quote separate per ciascun gruppo di modelli, indipendenti dall'app Gemini.",
     "queueState": {
-      "active": "Prossimo in fila",
-      "ceiling": "Tetto raggiunto",
-      "near": "Vicino al limite",
-      "limited": "Al limite",
-      "signed_out": "Disconnesso"
+      "ceiling": "Tetto raggiunto"
     },
     "roleIsolated": "Solo isolato",
     "rolePaused": "In pausa qui",
@@ -11161,12 +11150,7 @@
     "onlyOriginsPill": "Solo {{list}}",
     "allAgentsLabel": "Agenti consentiti",
     "allAgentsValue": "Tutti gli agenti",
-    "ladderLabel": "Catena di fallback attiva",
-    "ladderStep": "{{pos}} {{slot}} · {{label}}",
-    "ladderEndStop": "Fine coda: attende il ripristino",
-    "ladderEmpty": "Collega il tuo primo account. Potrai aggiungerne uno di riserva più tardi.",
     "policySaved": "Regole account salvate",
-    "matrixTitle": "Matrice Agente × Contesto",
     "selectAll": "Seleziona tutti gli agenti modificabili",
     "selectedCount": "{{count}} selezionati",
     "batchApply": "Applica a {{count}}",
@@ -11195,8 +11179,9 @@
     "routinesOverridesNote": "{{count}} personalizzate",
     "contextMax": "Finestra massima",
     "contextLimitValue": "Limite {{k}}k",
-    "noComputerShort": "Nessun computer collegato",
-    "openCockpit": "Apri cockpit chirurgico"
+    "agentsTitle": "Agenti",
+    "moreOptions": "Altre opzioni",
+    "changeMany": "Modifica più agenti"
   },
   "agentPage": {
     "work": {

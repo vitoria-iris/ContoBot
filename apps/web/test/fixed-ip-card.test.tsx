@@ -40,7 +40,7 @@ function apiWith(view: FixedIp, next: (on: boolean) => FixedIp) {
 
 test("the owner turns it on: the price in credits, then active", async () => {
   const { api, asked } = apiWith(off, (on) => ({ ...off, on, status: on ? "on" : "off", country: on ? "BR" : null }));
-  await renderApp(`/org/${ORG_ID}/settings/usage`, { api });
+  await renderApp(`/org/${ORG_ID}/settings/usage#advanced`, { api });
   await settle(6);
   expect(screen().getByText("IP fixo brasileiro")).toBeTruthy();
   expect(document.body.textContent).toContain("R$ 5/mês, pago com créditos.");
@@ -58,7 +58,7 @@ test("without credits: says so, links to buy credits and offers to try again", a
     status: "on",
     renewsAt: null,
   }));
-  await renderApp(`/org/${ORG_ID}/settings/usage`, { api });
+  await renderApp(`/org/${ORG_ID}/settings/usage#advanced`, { api });
   await settle(6);
   expect(document.body.textContent).toContain("Sem créditos para este mês.");
   expect(screen().getByRole("link", { name: "Comprar créditos" })).toBeTruthy();
@@ -68,7 +68,7 @@ test("without credits: says so, links to buy credits and offers to try again", a
 });
 
 test("a server without it shows nothing", async () => {
-  await renderApp(`/org/${ORG_ID}/settings/usage`, { api: createFakeApi(seedState()) });
+  await renderApp(`/org/${ORG_ID}/settings/usage#advanced`, { api: createFakeApi(seedState()) });
   await settle(6);
   expect(document.body.textContent).not.toContain("IP fixo brasileiro");
 });

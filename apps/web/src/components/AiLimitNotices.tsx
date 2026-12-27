@@ -92,7 +92,7 @@ function AiLimitNotice({ alert: a, now, onDismiss }: { alert: AiLimit; now: numb
           </Button>
         ) : (
           <Button asChild size="sm" variant={way ? "default" : "primary"}>
-            <Link to="/org/$orgId/ai" params={{ orgId: org.id }}>
+            <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "usage" }}>
               {t("aiLimit.change")}
             </Link>
           </Button>
