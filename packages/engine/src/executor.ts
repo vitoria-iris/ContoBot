@@ -678,7 +678,7 @@ import {
   dropWorkNotices,
   endedWorkThread,
   endWork,
-  liveWorksHere,
+  liveWorksReached,
   moveToBackground,
   pauseWorkTimer,
   resumeWorkTimer,
@@ -4813,7 +4813,7 @@ async function executeRunInner(
     // Read again only where the run's context found some (`workBrief`, read before the model call): none then, none now.
     const found = (transcript as Transcript | null)?.system.some((b) => b.text.startsWith(WORK_BRIEF_HEADING));
     if (run.workId || !found) return [];
-    return (await liveWorksHere(db, run).catch(() => [])).map((w) => w.title || "untitled background work");
+    return (await liveWorksReached(db, run).catch(() => [])).map((w) => w.title || "untitled background work");
   };
   /** The run's executed calls less those repeating one that already worked (`repeatedCalls`): what a nudge must grow. */
   const workDone = async (t: Transcript) =>
