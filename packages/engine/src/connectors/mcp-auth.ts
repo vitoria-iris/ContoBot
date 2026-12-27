@@ -1,6 +1,6 @@
 /**
  * A server that answers everything with HTTP 200 and asks for its sign-in inside MCP (the OpenAI Apps SDK's way,
- * docs/adr/doug-0232-mcp-sign-in-inside-the-tool.md): its tools declare `securitySchemes` in `tools/list`, and a
+ * docs/adr/doug-0240-mcp-sign-in-inside-the-tool.md): its tools declare `securitySchemes` in `tools/list`, and a
  * call it won't run answers with a challenge in `_meta["mcp/www_authenticate"]` instead of a 401.
  */
 

@@ -1027,7 +1027,7 @@ export function createConnectorToolSource(
 
   /**
    * A connection dialed with no credential to a server whose tools all need a sign-in waits for one: marked to
-   * reconnect, and its listing fails as a refused one (docs/adr/doug-0232-mcp-sign-in-inside-the-tool.md).
+   * reconnect, and its listing fails as a refused one (docs/adr/doug-0240-mcp-sign-in-inside-the-tool.md).
    */
   async function refuseUnsigned(connection: ConnectorConnection, listed: McpTool[]) {
     if (connection.authType !== "none" || connection.composioAccountId || !onlySignedIn(listed)) return;

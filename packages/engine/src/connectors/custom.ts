@@ -909,7 +909,7 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection, 
       .set({ updatedAt: new Date(), ...(c.status === "needs_reconnect" ? {} : { lastError: null }) })
       .where(eq(connectorConnections.id, c.id));
   });
-  // Dialed with no credential, and every tool needs one (docs/adr/doug-0232-mcp-sign-in-inside-the-tool.md).
+  // Dialed with no credential, and every tool needs one (docs/adr/doug-0240-mcp-sign-in-inside-the-tool.md).
   if (c.authType === "none" && !composio && onlySignedIn(listed)) {
     await markToReconnect(deps.db, c, SIGN_IN_DECLARED, null);
   }

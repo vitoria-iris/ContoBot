@@ -44,7 +44,7 @@ export interface McpFailure {
 
 /**
  * A tool's result that asked for a sign-in (`signInChallengeOf`): the server refused the call without running it, so
- * it counts as a 401 (docs/adr/doug-0232-mcp-sign-in-inside-the-tool.md).
+ * it counts as a 401 (docs/adr/doug-0240-mcp-sign-in-inside-the-tool.md).
  */
 export class McpSignInAsked extends Error {
   constructor(said: string) {

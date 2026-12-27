@@ -1,4 +1,4 @@
-# doug-0232: A server that asks for its sign-in inside MCP waits to be reconnected
+# doug-0240: A server that asks for its sign-in inside MCP waits to be reconnected
 
 Status: accepted (2026-12-27). This instance's own; amends ADR 0016 and doug-0132.
 
