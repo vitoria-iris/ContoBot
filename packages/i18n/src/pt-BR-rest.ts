@@ -800,6 +800,11 @@ export const ptBRRest = {
         unpaid: "Atualizar o pagamento",
         ended: "Assinar de novo",
       },
+      soon: {
+        payment: "Este workspace está sem um plano do ContoBot. Os agentes param em {{date}}.",
+        unpaid: "O pagamento do plano do ContoBot não foi recebido. Os agentes param em {{date}}.",
+        ended: "O plano do ContoBot deste workspace terminou. Os agentes param em {{date}}.",
+      },
       askAdmin: "Quem administra o workspace pode resolver isso.",
       /** In place of the hold's words, back from paying until the billing service lifts it. */
       paid: "Pagamento recebido. O plano do ContoBot começa em instantes.",

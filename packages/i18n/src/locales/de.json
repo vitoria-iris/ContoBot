@@ -5600,6 +5600,11 @@
         "unpaid": "Zahlung aktualisieren",
         "ended": "Erneut abonnieren"
       },
+      "soon": {
+        "payment": "Dieser Workspace hat keinen ContoBot-Tarif. Seine Agenten pausieren ab {{date}}.",
+        "unpaid": "Die Zahlung für den ContoBot-Tarif ist fehlgeschlagen. Die Agenten pausieren ab {{date}}.",
+        "ended": "Der ContoBot-Tarif dieses Workspace ist beendet. Seine Agenten pausieren ab {{date}}."
+      },
       "askAdmin": "Wer diesen Workspace leitet, kann das klären.",
       "paid": "Zahlung erhalten. Der ContoBot-Tarif startet gleich.",
       "teamReady": "Dein Team ist bereit. Zum Start fehlt ein ContoBot-Tarif.",

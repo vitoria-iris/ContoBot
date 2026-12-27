@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { eq, schema } from "@contobot/db";
-import { setOrgLimits } from "@contobot/engine";
+import { setBillingHold, setBillingNotice, setOrgLimits } from "@contobot/engine";
 import { type Browser, browser, createTestServer, joinByInvitation, signUp, type TestServer } from "./harness";
 
 let t: TestServer | undefined;
@@ -18,6 +18,28 @@ async function ownerWithWorkspace(server: TestServer) {
   const { organization } = (await res.json()) as { organization: { id: string } };
   return { owner, orgId: organization.id };
 }
+
+test("the notice before a hold (ADR 0079 §8): only whoever manages billing reads it, and never beside the hold", async () => {
+  t = await createTestServer({ env: BILLING });
+  const { owner, orgId } = await ownerWithWorkspace(t);
+  const member = await joinByInvitation(t, owner, orgId, "member@example.com");
+  const db = t.db;
+  const read = async (who: Browser) => {
+    const me = (await (await who("/api/app/me")).json()) as { organizations: { billingNotice?: unknown }[] };
+    return me.organizations[0]?.billingNotice;
+  };
+  const notice = { reason: "unpaid", pausesOn: "2027-01-06" } as const;
+  expect(await read(owner)).toBeUndefined();
+  expect(await setBillingNotice({ db }, orgId, notice)).toBe(true);
+  expect(await read(owner)).toEqual(notice);
+  expect(await read(member)).toBeUndefined();
+  await setBillingHold({ db }, orgId, "unpaid");
+  expect(await read(owner)).toBeUndefined();
+  await setBillingHold({ db }, orgId, null);
+  expect(await setBillingNotice({ db }, orgId, null)).toBe(true);
+  expect(await read(owner)).toBeUndefined();
+  expect(await setBillingNotice({ db }, crypto.randomUUID(), notice)).toBe(false);
+});
 
 describe("the billing link", () => {
   test("no billing service: 404 billing.off, and auth-config names none", async () => {

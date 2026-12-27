@@ -5406,6 +5406,11 @@
         "unpaid": "更新付款方式",
         "ended": "重新订阅"
       },
+      "soon": {
+        "payment": "此工作区没有 ContoBot 套餐。智能体将于 {{date}} 暂停。",
+        "unpaid": "ContoBot 套餐付款未成功。智能体将于 {{date}} 暂停。",
+        "ended": "此工作区的 ContoBot 套餐已结束。智能体将于 {{date}} 暂停。"
+      },
       "askAdmin": "此工作区的管理者可以解决这个问题。",
       "paid": "已收到付款。ContoBot 套餐马上开始。",
       "teamReady": "你的团队已就绪。还需要一个 ContoBot 套餐才能开始。",

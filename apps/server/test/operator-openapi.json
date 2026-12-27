@@ -558,6 +558,20 @@
         "enum": ["payment", "unpaid", "ended", null],
         "description": "`payment`: no plan yet. `unpaid`: its payment failed. `ended`: its plan ended. Agents stop as with any hold; people still read and write."
       },
+      "OperatorBillingNotice": {
+        "type": ["object", "null"],
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/OperatorBillingHold"
+          },
+          "pausesOn": {
+            "type": "string",
+            "format": "date",
+            "description": "The day its agents pause."
+          }
+        },
+        "required": ["reason", "pausesOn"]
+      },
       "OperatorMarketplaceFeedSubmissions": {
         "type": "object",
         "properties": {
@@ -4443,6 +4457,7 @@
                 "type": ["string", "null"],
                 "enum": [
                   "agent_archived",
+                  "message_edited",
                   "channel_deleted",
                   "consultation_expired",
                   "delegator_interrupted",
@@ -5534,6 +5549,7 @@
                           "type": ["string", "null"],
                           "enum": [
                             "agent_archived",
+                            "message_edited",
                             "channel_deleted",
                             "consultation_expired",
                             "delegator_interrupted",
@@ -6613,6 +6629,7 @@
                       "type": ["string", "null"],
                       "enum": [
                         "agent_archived",
+                        "message_edited",
                         "channel_deleted",
                         "consultation_expired",
                         "delegator_interrupted",
@@ -7863,6 +7880,88 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OperatorBillingHoldResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orgs/{orgId}/billing-notice": {
+      "put": {
+        "tags": ["Operator"],
+        "summary": "Say that a billing hold is coming, or take it back",
+        "description": "Whoever manages billing in the workspace reads it at the top of the app, with the way to the billing service, until it is taken back (`null`) or the workspace is held. It stops nothing: put the hold with PUT /billing-hold when the day comes. Setting what is already set changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "orgId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "notice": {
+                    "$ref": "#/components/schemas/OperatorBillingNotice"
+                  }
+                },
+                "required": ["notice"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notice": {
+                      "$ref": "#/components/schemas/OperatorBillingNotice"
+                    }
+                  },
+                  "required": ["notice"]
                 }
               }
             }

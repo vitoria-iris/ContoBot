@@ -3162,6 +3162,8 @@ export const EXTRA_COLUMNS = [
     CONSTRAINT "vault_drive_scopes_connection_id_folder_id_pk" PRIMARY KEY ("connection_id", "folder_id")
   )`,
   `CREATE INDEX IF NOT EXISTS "vault_drive_scopes_org_id_index" ON "vault_drive_scopes" ("org_id")`,
+  // The notice a billing service shows before a billing hold (ADR 0079 §8, `schema/tenancy.ts`).
+  `ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "billing_notice" jsonb`,
 ];
 
 /** The advisory lock every process takes around its migrations (`DatabaseHandle.migrate`). */

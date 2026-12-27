@@ -5865,6 +5865,11 @@
         "unpaid": "Aggiorna il pagamento",
         "ended": "Abbonati di nuovo"
       },
+      "soon": {
+        "payment": "Questo spazio di lavoro non ha un piano ContoBot. I suoi agenti si fermano il {{date}}.",
+        "unpaid": "Il pagamento del piano ContoBot non è andato a buon fine. Gli agenti si fermano il {{date}}.",
+        "ended": "Il piano ContoBot di questo spazio di lavoro è terminato. I suoi agenti si fermano il {{date}}."
+      },
       "askAdmin": "Chi gestisce questo spazio di lavoro può sistemare la cosa.",
       "paid": "Pagamento ricevuto. Il piano ContoBot parte tra un attimo.",
       "teamReady": "Il tuo team è pronto. Manca un piano ContoBot per iniziare.",

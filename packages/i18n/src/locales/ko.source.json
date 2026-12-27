@@ -13865,6 +13865,15 @@
   "standing.billing.cta.ended": {
     "value": "Subscribe again"
   },
+  "standing.billing.soon.payment": {
+    "value": "This workspace doesn't have a ContoBot plan. Its agents pause on {{date}}."
+  },
+  "standing.billing.soon.unpaid": {
+    "value": "The ContoBot plan payment didn't go through. The agents pause on {{date}}."
+  },
+  "standing.billing.soon.ended": {
+    "value": "This workspace's ContoBot plan ended. Its agents pause on {{date}}."
+  },
   "standing.billing.askAdmin": {
     "value": "Whoever runs this workspace can sort this out."
   },

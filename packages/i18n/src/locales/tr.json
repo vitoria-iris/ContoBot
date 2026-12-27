@@ -5577,6 +5577,11 @@
         "unpaid": "Ödemeyi güncelle",
         "ended": "Yeniden abone ol"
       },
+      "soon": {
+        "payment": "Bu çalışma alanının ContoBot planı yok. Ajanlar şu tarihte duracak: {{date}}.",
+        "unpaid": "ContoBot planının ödemesi alınamadı. Ajanlar şu tarihte duracak: {{date}}.",
+        "ended": "Bu çalışma alanının ContoBot planı sona erdi. Ajanlar şu tarihte duracak: {{date}}."
+      },
       "askAdmin": "Bu çalışma alanını yöneten kişi bunu çözebilir.",
       "paid": "Ödeme alındı. ContoBot planı birazdan başlıyor.",
       "teamReady": "Ekibin hazır. Başlamak için bir ContoBot planı gerekiyor.",

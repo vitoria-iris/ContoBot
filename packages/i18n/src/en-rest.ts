@@ -748,6 +748,12 @@ export const enRest = {
         unpaid: "Update payment",
         ended: "Subscribe again",
       },
+      /** Before the hold, to whoever manages billing: `date` is the day the agents pause ("Jan 6"). */
+      soon: {
+        payment: "This workspace doesn't have a ContoBot plan. Its agents pause on {{date}}.",
+        unpaid: "The ContoBot plan payment didn't go through. The agents pause on {{date}}.",
+        ended: "This workspace's ContoBot plan ended. Its agents pause on {{date}}.",
+      },
       askAdmin: "Whoever runs this workspace can sort this out.",
       /** In place of the hold's words, back from paying until the billing service lifts it. */
       paid: "Payment received. The ContoBot plan starts in a moment.",

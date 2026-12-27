@@ -5661,6 +5661,11 @@
         "unpaid": "Betaling bijwerken",
         "ended": "Opnieuw abonneren"
       },
+      "soon": {
+        "payment": "Deze werkruimte heeft geen ContoBot-abonnement. De agents pauzeren op {{date}}.",
+        "unpaid": "De betaling van het ContoBot-abonnement is mislukt. De agents pauzeren op {{date}}.",
+        "ended": "Het ContoBot-abonnement van deze werkruimte is afgelopen. De agents pauzeren op {{date}}."
+      },
       "askAdmin": "Wie deze werkruimte beheert, kan dit oplossen.",
       "paid": "Betaling ontvangen. Het ContoBot-abonnement begint zo.",
       "teamReady": "Je team is klaar. Er ontbreekt een ContoBot-abonnement om te beginnen.",

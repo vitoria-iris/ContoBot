@@ -77,6 +77,7 @@ import {
   accountInUse,
   assertCanWork,
   type BillingHold,
+  type BillingNotice,
   closedOrg,
   closedRefusal,
   cloudNotice,
@@ -133,6 +134,8 @@ export interface Membership {
   orgCreatedAt?: Date;
   /** The workspace's standing (`standing.ts`). */
   standing?: WorkspaceStanding;
+  /** The billing hold on its way (`setBillingNotice`), for whoever manages billing. */
+  billingNotice?: BillingNotice;
   /** What opens when the app starts here (listMemberships). */
   start?: StartChoice;
   /** Whether the person sees what agents did under each reply (listMemberships, `setShowActivity`). */
@@ -196,6 +199,7 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
       orgLogo: organizations.logo,
       orgCreatedAt: organizations.createdAt,
       standing: STANDING_COLUMNS,
+      billingNotice: organizations.billingNotice,
       startPage: organizationMembers.startPage,
       startChannelId: organizationMembers.startChannelId,
       showActivity: organizationMembers.showActivity,
@@ -211,8 +215,9 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
     .leftJoin(schema.organizationSettings, eq(schema.organizationSettings.orgId, organizations.id))
     .where(and(eq(organizationMembers.userId, userId), memberInUse))
     .orderBy(asc(organizations.createdAt));
-  return rows.map(({ startPage, startChannelId, chatPrefs, mode, hiddenTools, ...row }) => ({
+  return rows.map(({ startPage, startChannelId, chatPrefs, mode, hiddenTools, billingNotice, ...row }) => ({
     ...withPermissions(row),
+    ...(billingNotice ? { billingNotice } : {}),
     hiddenTools: hiddenToolsOf(hiddenTools),
     chatPrefs: chatPrefsOf(chatPrefs),
     mode: isWorkspaceMode(mode) ? mode : "team",

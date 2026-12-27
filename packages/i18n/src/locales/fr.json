@@ -5843,6 +5843,11 @@
         "unpaid": "Mettre à jour le paiement",
         "ended": "Se réabonner"
       },
+      "soon": {
+        "payment": "Cet espace de travail n'a pas d'abonnement ContoBot. Ses agents s'arrêtent le {{date}}.",
+        "unpaid": "Le paiement de l'abonnement ContoBot n'a pas abouti. Les agents s'arrêtent le {{date}}.",
+        "ended": "L'abonnement ContoBot de cet espace de travail est terminé. Ses agents s'arrêtent le {{date}}."
+      },
       "askAdmin": "La personne qui gère cet espace de travail peut régler cela.",
       "paid": "Paiement reçu. L'abonnement ContoBot démarre dans un instant.",
       "teamReady": "Votre équipe est prête. Il lui manque un abonnement ContoBot pour démarrer.",
