@@ -412,9 +412,22 @@ async function proposalViews(db: Database, rows: (ProposalRow & { canDecide: boo
     ? await db.select().from(schema.agents).where(inArray(schema.agents.id, agentIds))
     : [];
   const agentById = new Map(agents.map((a) => [a.id, a]));
+  const skillIds = [
+    ...new Set(rows.flatMap((r) => (r.target === "skill" && r.access?.[0]?.id ? [r.access[0].id] : []))),
+  ];
+  const skillOwners = new Map(
+    (skillIds.length
+      ? await db
+          .select({ id: schema.skills.id, ownerUserId: schema.skills.ownerUserId })
+          .from(schema.skills)
+          .where(inArray(schema.skills.id, skillIds))
+      : []
+    ).flatMap((s) => (s.ownerUserId ? [[s.id, s.ownerUserId] as const] : [])),
+  );
   const userIds = [
     ...new Set([
       ...agents.flatMap((a) => (a.ownerUserId ? [a.ownerUserId] : [])),
+      ...skillOwners.values(),
       ...rows.flatMap((r) => (r.decidedByUserId ? [r.decidedByUserId] : [])),
       ...rows.flatMap((r) => (r.requestedByUserId ? [r.requestedByUserId] : [])),
     ]),
@@ -456,6 +469,8 @@ async function proposalViews(db: Database, rows: (ProposalRow & { canDecide: boo
   return rows.map((r) => {
     const agent = r.agentId ? agentById.get(r.agentId) : undefined;
     const owner = agent?.ownerUserId;
+    // A personal skill's row is decided by its person alone.
+    const skillOwner = r.target === "skill" ? skillOwners.get(r.access?.[0]?.id ?? "") : undefined;
     const sourceItems = r.itemIds.flatMap((id) => (itemById.get(id) ? [itemById.get(id) as ContextItem] : []));
     const name = agent?.name ?? "the agent";
     return {
@@ -502,8 +517,9 @@ async function proposalViews(db: Database, rows: (ProposalRow & { canDecide: boo
       stale: r.status === "stale",
       // Its owner decides it beside who manages it (`ownerDecides`), or as who edits it (`editorDecides`, ADR 0085
       // addendum of 2026-11-17): the apps name them.
-      decider:
-        (ownerDecides(r) || editorDecides(r)) && owner
+      decider: skillOwner
+        ? { type: "user" as const, userId: skillOwner, name: users.get(skillOwner) ?? "" }
+        : (ownerDecides(r) || editorDecides(r)) && owner
           ? { type: "user" as const, userId: owner, name: users.get(owner) ?? "" }
           : r.target === "agent_settings" && settingsGroup(r) === "account"
             ? { type: "account_owner" as const }
