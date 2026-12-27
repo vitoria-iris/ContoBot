@@ -5378,6 +5378,15 @@
       }
     }
   },
+  "accent": {
+    "title": "Цвет акцента",
+    "verde": "Зелёный ContoBot",
+    "azul": "Синий",
+    "roxo": "Фиолетовый",
+    "rosa": "Розовый",
+    "laranja": "Оранжевый",
+    "grafite": "Графитовый"
+  },
   "workPlace": {
     "title": "Где работает",
     "computer_first": {

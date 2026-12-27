@@ -66,6 +66,7 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { accented } from "@/ui/accent";
 import { GlassFill } from "@/ui/GlassFill";
 import { glassLook } from "@/ui/glass-look";
 import { useInfoHint } from "@/ui/InfoHint";
@@ -1167,7 +1168,12 @@ function Trackpad({
         look.rim,
         { borderWidth: look.rimWidth },
         // Holding to drag: the rim takes the lime.
-        holding ? { borderColor: scheme === "dark" ? "rgba(51, 172, 162, 0.55)" : "rgba(14, 124, 123, 0.5)" } : null,
+        holding
+          ? {
+              borderColor:
+                scheme === "dark" ? accented("rgba(51, 172, 162, 0.55)") : accented("rgba(14, 124, 123, 0.5)"),
+            }
+          : null,
       ]}
     >
       <GlassFill look={look} />

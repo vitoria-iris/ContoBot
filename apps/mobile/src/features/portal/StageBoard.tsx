@@ -9,6 +9,7 @@ import Animated, { useAnimatedStyle, useReducedMotion } from "react-native-reani
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Chip, EmptyState, haptics, Icon, type IconName, Text, useTheme, useToast } from "@/ui";
 import { SPOKEN_ELSEWHERE, spokenActions } from "@/ui/a11y";
+import { accented } from "@/ui/accent";
 import { GlassFill } from "@/ui/GlassFill";
 import { glassLook } from "@/ui/glass-look";
 import { useOrgId } from "../shared/hooks";
@@ -83,9 +84,10 @@ export function StageBoard({
   onSchedule?: ((item: PortalItem) => void) | null;
 }) {
   const w = usePortalWords();
-  const { scheme } = useTheme();
+  const { scheme, accent } = useTheme();
   // The redesign's board (rule 14): the stage through it, glass lists, solid cards (`glassBoardPaint`).
-  const paint = useMemo(() => glassBoardPaint(scheme === "dark"), [scheme]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the paint reads the highlight color (`accented`).
+  const paint = useMemo(() => glassBoardPaint(scheme === "dark"), [scheme, accent]);
   const orgId = useOrgId();
   const toast = useToast();
   const failed = usePortalFailed();
@@ -213,7 +215,7 @@ export function StageBoard({
           color: stageDot(col.column, scheme === "dark"),
         }))}
       />
-      <DragOverlay rim={scheme === "dark" ? GHOST_RIM_DARK : GHOST_RIM_LIGHT} radius={12}>
+      <DragOverlay rim={scheme === "dark" ? accented(GHOST_RIM_DARK) : accented(GHOST_RIM_LIGHT)} radius={12}>
         {heldCard ? (
           <BoardCard
             w={w}

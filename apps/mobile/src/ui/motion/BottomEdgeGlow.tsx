@@ -11,6 +11,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useAppActive } from "@/lib/useAppActive";
+import { accented } from "@/ui/accent";
 import { bottomEdgeGlowLook } from "../glass-look";
 import { useTheme } from "../theme";
 import {
@@ -107,18 +108,18 @@ export const BottomEdgeGlow = memo(function BottomEdgeGlow({
   const coreColors =
     scheme === "dark"
       ? ([
-          "rgba(170, 231, 224, 0)",
-          "rgba(170, 231, 224, 0.36)",
+          accented("rgba(170, 231, 224, 0)"),
+          accented("rgba(170, 231, 224, 0.36)"),
           "rgba(255, 255, 240, 0.92)",
-          "rgba(170, 231, 224, 0.36)",
-          "rgba(170, 231, 224, 0)",
+          accented("rgba(170, 231, 224, 0.36)"),
+          accented("rgba(170, 231, 224, 0)"),
         ] as const)
       : ([
-          "rgba(51, 172, 162, 0)",
-          "rgba(122, 219, 209, 0.38)",
+          accented("rgba(51, 172, 162, 0)"),
+          accented("rgba(122, 219, 209, 0.38)"),
           "rgba(255, 255, 255, 0.90)",
-          "rgba(122, 219, 209, 0.38)",
-          "rgba(51, 172, 162, 0)",
+          accented("rgba(122, 219, 209, 0.38)"),
+          accented("rgba(51, 172, 162, 0)"),
         ] as const);
 
   return (

@@ -5161,6 +5161,15 @@
       }
     }
   },
+  "accent": {
+    "title": "Colore in evidenza",
+    "verde": "Verde ContoBot",
+    "azul": "Blu",
+    "roxo": "Viola",
+    "rosa": "Rosa",
+    "laranja": "Arancione",
+    "grafite": "Grafite"
+  },
   "workPlace": {
     "title": "Dove lavora",
     "computer_first": {

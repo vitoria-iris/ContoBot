@@ -59,6 +59,7 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { accented } from "@/ui/accent";
 import { GlassCard } from "@/ui/GlassCard";
 import { glassInk, glassLook } from "@/ui/glass-look";
 import { LimeInput } from "@/ui/LimeInput";
@@ -787,13 +788,14 @@ function Description({ w, card }: { w: PortalWords; card: PlanCard }) {
               styles.field,
               styles.described,
               styles.editing,
+              { borderColor: accented("#33ACA2") },
               field,
               styles.editText,
               {
                 color: c.ink,
                 backgroundColor: dark ? "rgba(0, 0, 0, 0.35)" : "#FFFFFF",
-                borderColor: dark ? "#33ACA2" : "#33ACA2",
-                boxShadow: dark ? EDIT_GLOW_DARK : EDIT_GLOW_LIGHT,
+                borderColor: dark ? accented("#33ACA2") : accented("#33ACA2"),
+                boxShadow: dark ? accented(EDIT_GLOW_DARK) : accented(EDIT_GLOW_LIGHT),
               },
             ]}
           />
@@ -863,7 +865,7 @@ function Checklist({ w, card }: { w: PortalWords; card: PlanCard }) {
           {checks ? (
             <View style={[styles.checkBar, { backgroundColor: ink.hair }]}>
               <LinearGradient
-                colors={["#AAE7E0", "#33ACA2"]}
+                colors={[accented("#AAE7E0"), accented("#33ACA2")]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={[styles.checkBarOn, { width: `${Math.round((checks.done / checks.total) * 100)}%` }]}
@@ -936,7 +938,7 @@ function CheckRow({
       >
         {done ? (
           <LinearGradient
-            colors={["#AAE7E0", "#33ACA2"]}
+            colors={[accented("#AAE7E0"), accented("#33ACA2")]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.checkBox}
@@ -1008,12 +1010,16 @@ function EditPill({
     >
       {primary ? (
         <LinearGradient
-          colors={dark ? ["#AAE7E0", "#33ACA2"] : ["rgba(170, 231, 224, 0.62)", "rgba(51, 172, 162, 0.32)"]}
+          colors={
+            dark
+              ? [accented("#AAE7E0"), accented("#33ACA2")]
+              : [accented("rgba(170, 231, 224, 0.62)"), accented("rgba(51, 172, 162, 0.32)")]
+          }
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[styles.pill, dark ? null : styles.pillLightRim]}
         >
-          <RNText style={[styles.pillWord, { color: dark ? "#0A0A0A" : "#143634" }]}>{label}</RNText>
+          <RNText style={[styles.pillWord, { color: dark ? "#0A0A0A" : accented("#143634") }]}>{label}</RNText>
         </LinearGradient>
       ) : (
         <View
@@ -1259,7 +1265,6 @@ const styles = StyleSheet.create({
   // The lime rim is the field's only ring: no focus outline of its own (the web's would draw over it).
   editing: {
     borderWidth: 1.5,
-    borderColor: "#33ACA2",
     outlineWidth: 0,
     ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null),
   },

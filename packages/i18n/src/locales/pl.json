@@ -5387,6 +5387,15 @@
       }
     }
   },
+  "accent": {
+    "title": "Kolor wyróżnienia",
+    "verde": "Zieleń ContoBot",
+    "azul": "Niebieski",
+    "roxo": "Fioletowy",
+    "rosa": "Różowy",
+    "laranja": "Pomarańczowy",
+    "grafite": "Grafitowy"
+  },
   "workPlace": {
     "title": "Gdzie pracuje",
     "computer_first": {

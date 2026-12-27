@@ -50,6 +50,7 @@ import {
   useToast,
   weights,
 } from "@/ui";
+import { accented } from "@/ui/accent";
 import { router } from "@/ui/navigation";
 import { CollapsibleSection } from "../chats/HomeSection";
 import { chatHref } from "../links/logic";
@@ -350,7 +351,7 @@ function Overview({
   return (
     <View style={styles.tiles}>
       <StatTile
-        mark={<PixelOrbit color="#33ACA2" size={14} />}
+        mark={<PixelOrbit color={accented("#33ACA2")} size={14} />}
         value={working}
         label={t("mobile.taskManager.stat.working")}
         dim={working === 0}
