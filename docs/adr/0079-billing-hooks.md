@@ -1,6 +1,6 @@
 # 0079. Billing hooks: billing holds, limits and a signed link
 
-- Status: Accepted. Amended 2026-10-30 by ADR 0088 (§2: a workspace being deleted waits for no plan, and restoring one keeps the rule). Amended 2026-11-06 (§6, §7: the wall is the first send to an agent, and a key is no way around a hold)
+- Status: Accepted. Amended 2026-10-30 by ADR 0088 (§2: a workspace being deleted waits for no plan, and restoring one keeps the rule). Amended 2026-11-06 (§6, §7: the wall is the first send to an agent, and a key is no way around a hold). Amended 2026-12-27 (§8: a notice before the hold)
 - Date: 2026-10-27
 - Extends: ADR 0002 (the core knows no plans), ADR 0056 (operator API, standing, external provisioning)
 - Code: `packages/engine/src/standing.ts` (`BILLING_HOLDS`, `setBillingHold`), `packages/engine/src/organizations.ts` (`createOrganization`, `manage_billing`), `packages/engine/src/billing-link.ts`, `packages/engine/src/limits.ts`, `apps/server/src/routes/app/billing.ts`, `apps/server/src/operator/limits.ts`, `packages/client/src/lib/billing.ts`, `apps/web/src/components/BillingLinkButton.tsx`, `apps/web/src/routes/org.$orgId.onboarding.tsx`
@@ -78,6 +78,14 @@ An unpaid workspace runs no agent and makes no model call, with or without a key
 - **The phone** shows the same cards, in words only: "Choose one on the web" for whoever pays, who can for anyone else (§6).
 
 The words name no price (§6). A server whose operator sets no hold never gets any of it (amended 2026-12-25).
+
+### 8. A notice before the hold
+
+*Added 2026-12-27.* A hold that arrives unannounced stops an office in the middle of its work. `PUT /api/operator/v1/orgs/{orgId}/billing-notice` with `{ notice: { reason, pausesOn } | null }` says which billing hold is coming and the day the agents pause. It is kept in `organizations.billing_notice`, stops nothing, and the server never acts on the date: the billing service still puts the hold itself.
+
+- `GET /me` carries it (`billingNotice`) only to whoever has `manage_billing`, and only while the workspace is active and isn't being deleted: the others can't sort it out, and a held workspace has its own line.
+- `org.billing_notice` tells the apps to read `/me` again, without its content, since every member hears an org event.
+- The web app shows it at the top with the billing link. The phone app doesn't yet.
 
 ## Consequences
 

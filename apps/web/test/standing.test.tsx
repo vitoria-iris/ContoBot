@@ -409,3 +409,51 @@ describe("suspended: a screen of its own", () => {
     expect(router.state.location.pathname).toBe("/login");
   });
 });
+
+describe("the notice before a billing hold (ADR 0079 §8)", () => {
+  const withNotice = async (standing?: OrgStanding, billingUrl: string | null = "https://billing.example.com") => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    state.authConfig = { ...state.authConfig, billingUrl };
+    if (state.me)
+      state.me.organizations = [
+        {
+          id: ORG_ID,
+          name: "Acme",
+          role: "owner",
+          billingNotice: { reason: "unpaid", pausesOn: "2027-01-06" },
+          ...(standing ? { standing } : {}),
+        },
+      ];
+    const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(8);
+    return { state, r };
+  };
+  const LINE = "O pagamento do plano do ContoBot não foi recebido. Os agentes param em 6 jan.";
+
+  test("says why and the day, opens the billing service, and goes when it is taken back", async () => {
+    const left: string[] = [];
+    setNavigateAway((url) => left.push(url));
+    const { state, r } = await withNotice();
+    const banner = screen().getByRole("region", { name: STATUS });
+    expect(banner.textContent).toContain(LINE);
+    await act(async () => fireEvent.click(within(banner).getByRole("button", { name: "Atualizar o pagamento" })));
+    await settle(4);
+    expect(left).toHaveLength(1);
+    const org = state.me?.organizations[0];
+    if (org) delete org.billingNotice;
+    const socket = r.sockets.last();
+    await act(async () => socket.open());
+    await act(async () =>
+      socket.push({ type: "event", scope: "org", event: { type: "org.billing_notice", orgId: ORG_ID } }),
+    );
+    await settle(6);
+    expect(screen().queryByText(LINE)).toBeNull();
+  });
+
+  test("held, only the hold's own line shows", async () => {
+    await withNotice({ state: "hold", reason: "unpaid" });
+    expect(screen().queryByText(LINE)).toBeNull();
+    expect(screen().getAllByRole("region", { name: STATUS })).toHaveLength(1);
+  });
+});

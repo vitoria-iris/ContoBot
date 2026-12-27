@@ -1,4 +1,6 @@
-import type { OrgStanding } from "../api/types";
+import type { TFunction } from "i18next";
+import type { OrgStanding, OrgSummary } from "../api/types";
+import { formatShortDate } from "./format";
 
 /** Mirror of the server's billing holds (`packages/engine/src/standing.ts`, ADR 0079). */
 export const BILLING_HOLDS = ["payment", "unpaid", "ended"] as const;
@@ -12,6 +14,19 @@ export const billingHoldOf = (
   standing: Pick<OrgStanding, "state" | "reason"> | null | undefined,
 ): BillingHold | null =>
   standing?.state === "hold" ? (BILLING_HOLDS.find((code) => code === standing.reason) ?? null) : null;
+
+/**
+ * The line before a billing hold (ADR 0079 §8): why, and the day the agents pause. Null with nothing coming, or once
+ * the workspace is held, which its own line says.
+ */
+export function billingNoticeText(t: TFunction, locale: string, org: Pick<OrgSummary, "standing" | "billingNotice">) {
+  const notice = org.billingNotice;
+  if (!notice || !standingActive(org.standing)) return null;
+  // Noon on the reader's own clock: a day alone is read as UTC, the day before in the Americas.
+  return t(`standing.billing.soon.${notice.reason}`, {
+    date: formatShortDate(locale, `${notice.pausesOn}T12:00:00`),
+  });
+}
 
 /**
  * Nothing held over the workspace and no suspension: with billing on, the server's only word that its plan is in

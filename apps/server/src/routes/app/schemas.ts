@@ -8,6 +8,7 @@ import {
   AGENT_ACTION_KINDS,
   AGENT_FALLBACK_MODES,
   AGENT_STYLES,
+  BILLING_HOLDS,
   CHANNEL_BROWSER_MODES,
   CHANNEL_LEAD_MODES,
   CHAT_OPEN_AT,
@@ -272,6 +273,16 @@ export const Organization = z
       })
       .optional()
       .openapi({ description: "In `GET /me` (ADR 0056 §8). Changes come as `org.standing` org events." }),
+    billingNotice: z
+      .object({
+        reason: z.enum(BILLING_HOLDS),
+        pausesOn: z.string().openapi({ description: "The day its agents pause (`YYYY-MM-DD`)." }),
+      })
+      .optional()
+      .openapi({
+        description:
+          "In `GET /me`, to whoever manages billing, while the workspace is active: the billing hold on its way (ADR 0079 §8). Read again on `org.billing_notice`.",
+      }),
     onboarding: z
       .object({
         step: z.enum(ONBOARDING_STEPS).openapi({ description: "The furthest step reached: where it resumes." }),

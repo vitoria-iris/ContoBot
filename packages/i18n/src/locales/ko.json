@@ -5339,6 +5339,11 @@
         "unpaid": "결제 정보 업데이트",
         "ended": "다시 구독"
       },
+      "soon": {
+        "payment": "이 워크스페이스에는 ContoBot 요금제가 없어요. {{date}}에 에이전트가 멈춰요.",
+        "unpaid": "ContoBot 요금제 결제가 완료되지 않았어요. {{date}}에 에이전트가 멈춰요.",
+        "ended": "이 워크스페이스의 ContoBot 요금제가 끝났어요. {{date}}에 에이전트가 멈춰요."
+      },
       "askAdmin": "이 워크스페이스를 운영하는 사람이 해결할 수 있어요.",
       "paid": "결제를 받았어요. 곧 ContoBot 요금제가 시작돼요.",
       "teamReady": "팀이 준비됐어요. 시작하려면 ContoBot 요금제가 필요해요.",

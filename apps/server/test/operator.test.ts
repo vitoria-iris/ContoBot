@@ -888,6 +888,16 @@ test("limits: set them all, read back with what the workspace uses; any standing
     connectorUsdThisMonth: 0,
   });
 
+  // The notice before a hold (§8): its apps hear once that it moved, never what it says.
+  heard.length = 0;
+  const notice = { reason: "unpaid", pausesOn: "2027-01-06" };
+  expect((await put(`/orgs/${orgId}/billing-notice`, { notice: { ...notice, pausesOn: "soon" } })).status).toBe(400);
+  expect((await put("/orgs/0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b/billing-notice", { notice })).status).toBe(404);
+  for (let i = 0; i < 2; i++)
+    expect(await body(await put(`/orgs/${orgId}/billing-notice`, { notice }))).toEqual({ notice });
+  expect(heard).toEqual([{ type: "org.billing_notice", orgId }]);
+  expect(await body(await put(`/orgs/${orgId}/billing-notice`, { notice: null }))).toEqual({ notice: null });
+
   // Limits and standing are apart: a held workspace takes new limits too.
   await body(await put(`/orgs/${orgId}/billing-hold`, { hold: "unpaid" }));
   // Left out, the plan's top, who pays and the connectors' money are none.

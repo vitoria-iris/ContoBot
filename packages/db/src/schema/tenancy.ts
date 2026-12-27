@@ -75,6 +75,11 @@ export const organizations = pgTable("organizations", {
   standingNotice: text().$type<"shown" | "silent">().notNull().default("shown"),
   /** When `standing` last changed; null: never. */
   standingChangedAt: timestamp({ withTimezone: true }),
+  /**
+   * What the billing service says before it holds the workspace (ADR 0079 §8): the hold that is coming and the day
+   * (`YYYY-MM-DD`) its agents pause. Null: nothing to say. It stops nothing by itself.
+   */
+  billingNotice: jsonb().$type<{ reason: "payment" | "unpaid" | "ended"; pausesOn: string }>(),
   /** The furthest step its owner's onboarding reached (`done` for one set up any other way). */
   onboardingStep: text().$type<OnboardingStep>().notNull().default("done"),
   /**

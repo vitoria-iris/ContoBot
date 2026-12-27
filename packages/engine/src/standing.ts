@@ -397,6 +397,44 @@ export async function setBillingHold(
   return { applied: true, standing: done.written.after };
 }
 
+/** A billing hold on its way: which one, and the day (`YYYY-MM-DD`) the workspace's agents pause. */
+export interface BillingNotice {
+  reason: BillingHold;
+  pausesOn: string;
+}
+
+/**
+ * Says (or with `null` takes back) that a billing hold is coming (ADR 0079 §8). It stops nothing: the billing service
+ * puts the hold itself when the day comes. Whoever manages billing reads it in the apps while the workspace works;
+ * setting what is already set tells nobody. False when there is no such workspace.
+ */
+export async function setBillingNotice(
+  deps: Pick<StandingDeps, "db" | "pubsub">,
+  orgId: string,
+  notice: BillingNotice | null,
+): Promise<boolean> {
+  const moved = await deps.db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ notice: organizations.billingNotice })
+      .from(organizations)
+      .where(eq(organizations.id, orgId))
+      .for("update");
+    if (!row) return null;
+    if (row.notice?.reason === notice?.reason && row.notice?.pausesOn === notice?.pausesOn) return false;
+    await tx.update(organizations).set({ billingNotice: notice }).where(eq(organizations.id, orgId));
+    return true;
+  });
+  if (moved === null) return false;
+  // Without its content: only whoever manages billing reads it, in their own `GET /me`.
+  if (moved)
+    await publishOrgEvent(deps.pubsub, {
+      type: "org.broadcast",
+      orgId,
+      event: { type: "org.billing_notice", orgId },
+    });
+  return true;
+}
+
 /** What a billing hold changes on the standing now; null when nothing (already so, or not the billing service's). */
 function billingChange(before: OrgStanding, hold: BillingHold | null): StandingChange | null {
   const billing = isBillingHold(before);

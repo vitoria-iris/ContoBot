@@ -1,4 +1,11 @@
-import { BILLING_HOLDS, getOrgLimits, publishOrgEvent, setBillingHold, setOrgLimits } from "@contobot/engine";
+import {
+  BILLING_HOLDS,
+  getOrgLimits,
+  publishOrgEvent,
+  setBillingHold,
+  setBillingNotice,
+  setOrgLimits,
+} from "@contobot/engine";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../http/errors";
 import { body, iso, json, OrgParams } from "../routes/app/context";
@@ -26,6 +33,10 @@ const BillingHoldResult = z
     standing: Standing,
   })
   .openapi("OperatorBillingHoldResult");
+
+const BillingNotice = z
+  .object({ reason: BillingHold, pausesOn: z.iso.date().openapi({ description: "The day its agents pause." }) })
+  .openapi("OperatorBillingNotice");
 
 export const Limits = z
   .object({
@@ -115,6 +126,25 @@ export function registerOperatorLimits(api: OpenAPIHono, { db, pubsub, hub }: Op
       const done = await setBillingHold({ db, pubsub, hub }, c.req.valid("param").orgId, c.req.valid("json").hold);
       if (!done) return apiError(c, 404, "not_found", "No workspace with this id");
       return c.json({ applied: done.applied, standing: standingJson(done.standing) }, 200);
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "put",
+      path: "/orgs/{orgId}/billing-notice",
+      tags,
+      summary: "Say that a billing hold is coming, or take it back",
+      description:
+        "Whoever manages billing in the workspace reads it at the top of the app, with the way to the billing service, until it is taken back (`null`) or the workspace is held. It stops nothing: put the hold with PUT /billing-hold when the day comes. Setting what is already set changes nothing.",
+      request: { params: OrgParams, body: body(z.object({ notice: BillingNotice.nullable() })) },
+      responses: { 200: json(z.object({ notice: BillingNotice.nullable() })), ...errors },
+    }),
+    async (c) => {
+      const { notice } = c.req.valid("json");
+      if (!(await setBillingNotice({ db, pubsub }, c.req.valid("param").orgId, notice)))
+        return apiError(c, 404, "not_found", "No workspace with this id");
+      return c.json({ notice }, 200);
     },
   );
 

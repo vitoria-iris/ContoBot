@@ -6063,6 +6063,11 @@
         "unpaid": "Zaktualizuj płatność",
         "ended": "Subskrybuj ponownie"
       },
+      "soon": {
+        "payment": "Ta przestrzeń robocza nie ma planu ContoBot. Jej agenci zatrzymają się {{date}}.",
+        "unpaid": "Płatność za plan ContoBot nie powiodła się. Agenci zatrzymają się {{date}}.",
+        "ended": "Plan ContoBot tej przestrzeni roboczej się skończył. Jej agenci zatrzymają się {{date}}."
+      },
       "askAdmin": "Osoba, która prowadzi tę przestrzeń roboczą, może to załatwić.",
       "paid": "Płatność otrzymana. Plan ContoBot zacznie działać za chwilę.",
       "teamReady": "Twój zespół jest gotowy. Do startu potrzebny jest plan ContoBot.",

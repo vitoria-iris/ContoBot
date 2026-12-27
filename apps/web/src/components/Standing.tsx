@@ -10,7 +10,7 @@ import {
   useRestoreWorkspace,
   useServerUpdating,
 } from "@contobot/client";
-import { billingHoldOf } from "@contobot/client/lib/billing";
+import { billingHoldOf, billingNoticeText } from "@contobot/client/lib/billing";
 import {
   accountDeletingText,
   accountOutOfReach,
@@ -185,6 +185,36 @@ export function HoldBanner() {
           <span className="outage__acts">
             <BillingLinkButton orgId={org.id} from="hold" size="sm" variant="primary">
               {t(`standing.billing.cta.${fix}`)}
+            </BillingLinkButton>
+          </span>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Before a billing hold (ADR 0079 §8): why and the day the agents pause, with the way to sort it out. Only whoever
+ * manages billing gets it from the server, and it goes by itself once the billing service takes it back.
+ */
+export function BillingNoticeBanner() {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const billingUrl = useAuthConfig().data?.billingUrl;
+  const text = billingNoticeText(t, i18n.language, org);
+  if (!text || !org.billingNotice) return null;
+  return (
+    <section className="outages" aria-label={t("standing.label")}>
+      <div className="outage hold-banner" role="status">
+        <Icon name="clock" size={20} className="outage__icon" />
+        <span className="outage__text">
+          <b>{text}</b>
+          {!billingUrl && <SupportLine />}
+        </span>
+        {billingUrl && (
+          <span className="outage__acts">
+            <BillingLinkButton orgId={org.id} from="hold" size="sm" variant="primary">
+              {t(`standing.billing.cta.${org.billingNotice.reason}`)}
             </BillingLinkButton>
           </span>
         )}

@@ -368,6 +368,10 @@ export function accountRoutes(deps: AppDeps) {
             ...(m.standing
               ? { standing: { state: m.standing.state, reason: toldReason(m.standing), ...cloudNotice() } }
               : {}),
+            // Said before the hold, never beside it, and only to whoever can sort it out (ADR 0079 §8).
+            ...(m.billingNotice && m.standing?.state === "active" && !deleting && can(m, "manage_billing")
+              ? { billingNotice: m.billingNotice }
+              : {}),
             ...(setup
               ? {
                   onboarding: {

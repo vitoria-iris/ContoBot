@@ -5833,6 +5833,11 @@
         "unpaid": "Actualizar el pago",
         "ended": "Suscribirse de nuevo"
       },
+      "soon": {
+        "payment": "Este espacio de trabajo no tiene un plan de ContoBot. Sus agentes se detienen el {{date}}.",
+        "unpaid": "No se recibió el pago del plan de ContoBot. Los agentes se detienen el {{date}}.",
+        "ended": "El plan de ContoBot de este espacio de trabajo terminó. Sus agentes se detienen el {{date}}."
+      },
       "askAdmin": "Quien administra este espacio de trabajo puede resolverlo.",
       "paid": "Pago recibido. El plan de ContoBot empieza en un momento.",
       "teamReady": "Tu equipo está listo. Falta un plan de ContoBot para que empiece.",

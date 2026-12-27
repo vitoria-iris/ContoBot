@@ -694,6 +694,11 @@ export interface OrgSummary {
   /** From `GET /me`; absent from older servers (active). Changes come as `org.standing` events. */
   standing?: OrgStanding;
   /**
+   * From `GET /me`, to whoever manages billing, while the workspace works: the billing hold on its way and the day
+   * (`YYYY-MM-DD`) its agents pause (ADR 0079 §8). Read again on `org.billing_notice`.
+   */
+  billingNotice?: { reason: "payment" | "unpaid" | "ended"; pausesOn: string };
+  /**
    * From `GET /me`, to its owner only, while they haven't finished setting it up: the apps open its onboarding,
    * which resumes it, instead of the workspace. Absent: finished, not theirs to set up, or an older server.
    */

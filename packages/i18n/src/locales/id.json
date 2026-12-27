@@ -5415,6 +5415,11 @@
         "unpaid": "Perbarui pembayaran",
         "ended": "Berlangganan lagi"
       },
+      "soon": {
+        "payment": "Ruang kerja ini belum punya paket ContoBot. Agennya berhenti pada {{date}}.",
+        "unpaid": "Pembayaran paket ContoBot gagal. Agen berhenti pada {{date}}.",
+        "ended": "Paket ContoBot ruang kerja ini sudah berakhir. Agennya berhenti pada {{date}}."
+      },
       "askAdmin": "Pengelola ruang kerja ini bisa menyelesaikannya.",
       "paid": "Pembayaran diterima. Paket ContoBot akan dimulai sebentar lagi.",
       "teamReady": "Timmu sudah siap. Perlu paket ContoBot untuk mulai.",
