@@ -29,8 +29,13 @@ export function useToolInput(input: Record<string, unknown>): { named: string; a
   return { named, args: {} };
 }
 
-/** How long a tool call through a computer may take besides its command's own time: an upload of a large file. */
-export const TOOL_CALL_TIMEOUT_MS = 6 * 60_000;
+/** How long a connected service's server has to answer one tool call, as Claude Code and Codex wait. */
+export const CONNECTOR_CALL_TIMEOUT_MS = 15 * 60_000;
+/**
+ * How long a tool call through a computer may take besides its command's own time: a connected service's whole
+ * answer and a minute more, so the server ends that call with its own words before the computer gives up on it.
+ */
+export const TOOL_CALL_TIMEOUT_MS = CONNECTOR_CALL_TIMEOUT_MS + 60_000;
 /** The longest a call's own time (`timeout_seconds`) may be. */
 export const COMMAND_MAX_SECONDS = 3600;
 /** The longest a command given no time runs: a workspace's own default never passes it. */

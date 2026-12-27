@@ -21,7 +21,7 @@ import { waitSinceIn } from "./agent-work";
 import { currentHandles } from "./agents";
 import { type AiStatusDeps, agentAiState } from "./ai-status";
 import { canTalkTo, onOwnersPlanOnly, speakerFor, unreachableWhy, viaAgent } from "./audience";
-import { runAuthorityById, UUID } from "./authority";
+import { authorityOfRun, runAuthorityById, UUID } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { type BrakeOutcome, brakeWakes, callableAgents, LATER_JOB, notCallableText } from "./brakes";
 import { canceledBy, stopRun } from "./cancel";
@@ -2212,15 +2212,42 @@ async function viewConsultations(db: Executor, orgId: string, rows: ListedRow[])
       r.status === "open" && r.targetRunId ? [{ runId: r.targetRunId, dmId: r.dmId, since: r.createdAt }] : [],
     ),
   );
-  const hidden = new Set(
-    (
+  // Batch-load all unique target runs with their agents in one query instead of N+1 `answersAgentsOnly` calls,
+  // and skip authority checks for agents open to everyone (`audienceMode === "everyone"`).
+  const uniqueTargetIds = [...new Set(rows.flatMap((r) => (r.targetRunId ? [r.targetRunId] : [])))];
+  const hidden = new Set<string>();
+  if (uniqueTargetIds.length > 0) {
+    const targetAgents = await db
+      .select({
+        id: agentRuns.id,
+        orgId: agentRuns.orgId,
+        triggerMessageId: agentRuns.triggerMessageId,
+        background: agentRuns.background,
+        agent: agents,
+      })
+      .from(agentRuns)
+      .innerJoin(agents, eq(agents.id, agentRuns.agentId))
+      .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, uniqueTargetIds)));
+    const restricted = targetAgents.filter((t) => t.agent.audienceMode !== "everyone");
+    if (restricted.length > 0) {
+      const speakers = new Map<string, ReturnType<typeof speakerFor>>();
+      const speakerOf = (person: string) => {
+        let p = speakers.get(person);
+        if (!p) {
+          p = speakerFor(db, orgId, person);
+          speakers.set(person, p);
+        }
+        return p;
+      };
       await Promise.all(
-        [...new Set(rows.flatMap((r) => (r.targetRunId ? [r.targetRunId] : [])))].map(async (id) =>
-          (await answersAgentsOnly(db, orgId, id)) ? [id] : [],
-        ),
-      )
-    ).flat(),
-  );
+        restricted.map(async ({ agent, ...run }) => {
+          const authority = await authorityOfRun(db, run);
+          const person = authority.kind === "person" ? authority.personId : routineCreatorOf(authority);
+          if (person && !canTalkTo(agent, person, await speakerOf(person))) hidden.add(run.id);
+        }),
+      );
+    }
+  }
   const delivered = await deliveriesIn(
     db,
     orgId,

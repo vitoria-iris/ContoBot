@@ -1095,6 +1095,11 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
       prefs: (orgId) => request<NoticePrefs>(`${org(orgId)}/notification-prefs`),
       setPref: (orgId, category, on) =>
         request<NoticePrefs>(`${org(orgId)}/notification-prefs`, { method: "PUT", json: { category, on } }),
+      setAgentNotices: (orgId, agentId, notices) =>
+        request<NoticePrefs>(`${org(orgId)}/notification-prefs/agents/${enc(agentId)}`, {
+          method: "PUT",
+          json: notices,
+        }),
       askAdmins: (orgId, ask) => request<{ sent: number }>(`${org(orgId)}/admin-asks`, { json: ask }),
     } satisfies Partial<HttpApi["notifications"]>,
     actions: {

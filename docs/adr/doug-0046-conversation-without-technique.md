@@ -211,3 +211,15 @@ still took a row of the conversation for good, with nothing left on it to see or
 - With "Mostrar o que os agentes fizeram em cada resposta" on, nothing leaves. A message people replied to in a thread
   also stays, because the thread hangs from it.
 - Every other card (connect an app, a secret, a proposed agent, a question) keeps its rule.
+
+## Adendo (2026-12-26): every message says its time
+
+The owner reported that the time never showed (asked on 2026-12-20: every message, people's and agents', small in the
+bubble's corner, as on WhatsApp). This replaces the line above that says the other side's bubble keeps no time inside.
+The web hid it on the other side's bubbles (the lab shape, and any phone width) and showed it only under the pointer
+from 761px. The phone app left it off my own messages in every one-to-one conversation.
+
+- A bubble ends with its time, anyone's, grouped or not. My group line says "Você", no longer the time.
+- A row with no bubble (a card, a picture, a file, a voice note) says it under what it holds.
+- Not dated twice: a request alone, whose card says the time. Not dated yet: a run still at work.
+- The agent's role line beside its name carries the role only.

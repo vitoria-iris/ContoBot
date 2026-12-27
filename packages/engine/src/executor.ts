@@ -678,7 +678,7 @@ import {
   dropWorkNotices,
   endedWorkThread,
   endWork,
-  liveWorksHere,
+  liveWorksReached,
   moveToBackground,
   pauseWorkTimer,
   resumeWorkTimer,
@@ -2383,7 +2383,7 @@ async function executeRunInner(
   const learnLater = (d: TurnEndDecision) => {
     const context = deps.context;
     const correction = learned === "correction";
-    if (!context || (d.verdict !== "done" && d.rule !== "no_judge" && !correction)) return;
+    if (!context || (d.verdict !== "done" && d.rule !== "no_judge" && d.rule !== "judge_error" && !correction)) return;
     const judged = (d.verdict === "done" && learned !== undefined) || correction;
     const signal = learned;
     later(() => afterTurnDone(context, run, { judged, signal }));
@@ -4813,7 +4813,7 @@ async function executeRunInner(
     // Read again only where the run's context found some (`workBrief`, read before the model call): none then, none now.
     const found = (transcript as Transcript | null)?.system.some((b) => b.text.startsWith(WORK_BRIEF_HEADING));
     if (run.workId || !found) return [];
-    return (await liveWorksHere(db, run).catch(() => [])).map((w) => w.title || "untitled background work");
+    return (await liveWorksReached(db, run).catch(() => [])).map((w) => w.title || "untitled background work");
   };
   /** The run's executed calls less those repeating one that already worked (`repeatedCalls`): what a nudge must grow. */
   const workDone = async (t: Transcript) =>
@@ -6229,8 +6229,14 @@ async function executeRunInner(
       ...(quietUntil !== null ? { quiet: true } : {}),
     };
     if (AI_WAIT_CODES.has(u.code)) t.aiWait = u.code;
+    // Waiting its turn for room is how a busy computer works, and a blip or a wake ends by itself: no failure, on the
+    // trail as in the chat. Still away past the grace, the next look writes the `error`.
     if (!stillBusy)
-      await addRunStep(db, run, "error", { reason: "brain_unavailable", code: u.code, message: u.message });
+      await addRunStep(db, run, busy || quietUntil !== null ? "context" : "error", {
+        reason: "brain_unavailable",
+        code: u.code,
+        message: u.message,
+      });
     // Online and full, it sends no "back" signal: ask again soon. Just gone: look again when the grace is over (back
     // before that, `resumeRunsWaitingForMachine` resumes it and this job finds another wait). Queued before the wait
     // is stored, so a crash in between leaves at worst a job that finds another wait and does nothing.

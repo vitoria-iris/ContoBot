@@ -34,6 +34,7 @@ import {
   portalWallIn,
   zoneToday,
 } from "@contobot/client/lib/portal";
+import { accented } from "@/ui/accent";
 import type { IconName } from "@/ui/Icon";
 import type { Scheme } from "@/ui/palette";
 import type { PortalWords } from "./words";
@@ -427,7 +428,7 @@ export function glassBoardPaint(dark: boolean) {
         holeEdge: "rgba(255, 255, 255, 0.14)",
         slot: "rgba(255, 255, 255, 0.04)",
         due: "rgba(255, 255, 255, 0.07)",
-        dueSoon: "#33ACA2",
+        dueSoon: accented("#33ACA2"),
         count: "rgba(255, 255, 255, 0.07)",
       }
     : {
@@ -443,7 +444,7 @@ export function glassBoardPaint(dark: boolean) {
         holeEdge: "rgba(13, 14, 12, 0.12)",
         slot: "rgba(13, 14, 12, 0.04)",
         due: "rgba(13, 14, 12, 0.06)",
-        dueSoon: "#7ADBD1",
+        dueSoon: accented("#7ADBD1"),
         count: "rgba(13, 14, 12, 0.07)",
       };
 }
@@ -471,7 +472,8 @@ const STAGE_DOT_LIGHT: Record<PortalColumn, string> = {
   scheduled: "#0E7C7B",
   posted: "#0B6E6D",
 };
-export const stageDot = (stage: PortalColumn, dark: boolean) => (dark ? STAGE_DOT_DARK : STAGE_DOT_LIGHT)[stage];
+export const stageDot = (stage: PortalColumn, dark: boolean) =>
+  (dark ? accented(STAGE_DOT_DARK) : accented(STAGE_DOT_LIGHT))[stage];
 
 /** A post date this close (today and the next two days), and not yet out, is "soon": its badge turns lime. */
 export function dueSoon(postOn: string | null, today: string, stage: PortalColumn): boolean {
@@ -719,7 +721,7 @@ export const LABEL_INK: Record<PortalLabelColor, string> = {
 
 /** A card's kind as its first tag (the mockups' board): a reel on the lime, the rest in silver. */
 export const typeTag = (type: PortalType) =>
-  type === "reel" ? { fill: "#33ACA2", ink: "#0A0A0A" } : { fill: "#C9CED3", ink: "#0A0A0A" };
+  type === "reel" ? { fill: accented("#33ACA2"), ink: "#0A0A0A" } : { fill: "#C9CED3", ink: "#0A0A0A" };
 
 /** A card's labels as the board names them, in the card's order; a label the board no longer has is left out. */
 export function cardLabels(card: Pick<PlanCard, "labels">, labels: readonly PortalLabel[]): PortalLabel[] {

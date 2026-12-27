@@ -787,6 +787,45 @@ describe("the computer page: pause, folders and tools (ADR 0036)", () => {
     expect(folderRow(DOCS)).toBeNull();
   });
 
+  test("one agent's folders and revoke stay scoped to it", async () => {
+    const other = { id: "agent-atlas", name: "Atlas", handle: "atlas" };
+    const { state, m, machines, socket } = await open({
+      agents: [{ id: ADA_ID, name: "Ada", handle: "ada" }, other],
+      access: {
+        folders: [
+          { path: LOJA, agents: [ADA_ID, other.id] },
+          { path: DOCS, agents: [other.id] },
+          { path: "/shared", agents: ["*"] },
+        ],
+        tools: { claude: true, codex: false, commands: true },
+      },
+    });
+    const card = screen().getByRole("region", { name: "Pastas liberadas" });
+    const select = () => within(card).getByRole("combobox");
+    expect(select().textContent).toContain("Todos os agentes");
+    expect(folderRow(DOCS)).toBeTruthy();
+    await click(select());
+    await click(screen().getByRole("option", { name: "Ada" }));
+    expect(folderRow(LOJA)).toBeTruthy();
+    expect(folderRow(DOCS)).toBeNull();
+    expect(card.querySelector("[data-shared-folder]")).toBeTruthy();
+    const menu = await openMenu(within(folderRow(LOJA)).getByRole("button", { name: "Ações de loja-v5" }));
+    expect(within(menu).queryByRole("menuitem", { name: "Remover para todos" })).toBeNull();
+    expect(within(menu).queryByRole("menuitem", { name: "Só para Atlas" })).toBeNull();
+    await click(within(menu).getByRole("menuitem", { name: "Só para Ada" }));
+    const dialog = screen().getByRole("dialog", { name: "Tirar loja-v5 de Ada?" });
+    await click(within(dialog).getByRole("button", { name: "Remover" }));
+    await settle(4);
+    expect(reduceCalls(state)).toEqual([[ORG_ID, m.id, { removeFolder: { path: LOJA, agentId: ADA_ID } }]]);
+    expect(folderRow(LOJA)).toBeNull();
+    // The one picked stops working here: it stays picked, so the list never widens on its own.
+    machines.patch(m.id, { agents: [other] });
+    await act(async () => socket.push(orgEvent({ type: "machine.updated", machineId: m.id, access: true })));
+    await settle(4);
+    expect(select().textContent).toContain("Ada");
+    expect(folderRow(DOCS)).toBeNull();
+  });
+
   test("the shared folder (ADR 0115): its own row with its path, size and the free disk; no actions, not in the list", async () => {
     const SHARED = "/Users/you/agentes/shared";
     await open({

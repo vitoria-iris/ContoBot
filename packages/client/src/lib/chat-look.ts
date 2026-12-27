@@ -1,4 +1,5 @@
 import type { Message, ThreadInfo } from "../api/types";
+import type { Accent } from "./accent";
 import { landedAfter } from "./timeline";
 
 /**
@@ -66,6 +67,8 @@ export interface ChatPrefs {
   advanced?: boolean;
   /** What this person calls the sidebar's groups; unset or empty, the app's own word. */
   groupsName?: string;
+  /** The system's highlight color (`accent.ts`); absent: ContoBot's green. */
+  accent?: Accent;
 }
 
 export const DEFAULT_CHAT_TONE: ChatTone = "light";

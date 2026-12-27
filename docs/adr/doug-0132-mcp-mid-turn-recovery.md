@@ -109,3 +109,19 @@ this side of the connection.
   same in a connection's prefix; a call of the second account's tool never lists the first one again.
 
 **Consequence.** A server that hangs holds the first run after a restart 15 s instead of 8.
+
+## Addendum 2026-12-27: a call may take 15 minutes, and Stop cancels it
+
+A tool call of a connected server was waited for the MCP SDK's own minute, and Stop didn't reach it.
+
+- A call has `CONNECTOR_CALL_TIMEOUT_MS` (900 s, as Claude Code and Codex wait) to be answered. Past it the request is
+  canceled and ends as a timeout: said with its likely cause, never sent again. Listings and the server's own reads
+  of a connection (sector cards, Frame.io, webhooks) keep their shorter limits.
+- Bun's `fetch` drops a connection silent for about five minutes, so a session's requests turn that off: the SDK's
+  timer and the session's close bound each one.
+- Stop aborts the request: the server gets `notifications/cancelled`, which the session's close waits to deliver
+  (at most `END_SESSION_MS`). The run doesn't wait for the server, and reads nothing it answers afterwards: no file is
+  kept, no view or step added. A server shutting down is not a Stop, and the call goes on as before.
+- A service through Composio has no request to cancel: Stop only stops waiting for it, and it may still run.
+- A computer's bridge waits `TOOL_CALL_TIMEOUT_MS`, now the call's time and one minute (16 minutes, was 6), for any
+  call, since it can't tell a connector's tool from another. A computer takes it when its runner updates.

@@ -383,6 +383,66 @@ describe("Rotinas: each routine's state, with its one-tap fix", () => {
 });
 
 describe("Rotinas: a routine's details", () => {
+  test("history shows recorded models only from the time's hover or keyboard focus", async () => {
+    await open([routine({ id: "rt-models", name: "Model history" })], {
+      "rt-models": [
+        routineRun({ id: "old", at: ago(5), status: "silent", models: ["past-actual-model", "past-fallback-model"] }),
+        routineRun({ id: "missing", at: ago(10), status: "skipped" }),
+        routineRun({ id: "empty", at: ago(15), status: "skipped", models: [] }),
+      ],
+    });
+    const panel = await details("Model history");
+    await runsTab(panel);
+    const [recorded, ...withoutModels] = within(panel).getAllByRole("listitem");
+    expect(panel.textContent).not.toContain("past-actual-model");
+    expect(panel.textContent).not.toContain("past-fallback-model");
+    const time = recorded?.querySelector("time") as HTMLElement;
+    const trigger = time.closest<HTMLElement>('[tabindex="0"]') as HTMLElement;
+    expect(trigger).not.toBeNull();
+    expect(trigger.getAttribute("aria-description")).toBe("past-actual-model, past-fallback-model");
+    await act(async () => {
+      fireEvent.pointerEnter(time, { pointerType: "mouse" });
+      await Bun.sleep(400);
+    });
+    expect(screen().getByText("past-actual-model, past-fallback-model")).not.toBeNull();
+    await act(async () => fireEvent.keyDown(window, { key: "Escape" }));
+    expect(screen().queryByText("past-actual-model, past-fallback-model")).toBeNull();
+    await act(async () => {
+      fireEvent.pointerLeave(time, { pointerType: "mouse" });
+      fireEvent.keyDown(document.body, { key: "Tab" });
+      trigger.focus();
+    });
+    expect(document.activeElement).toBe(trigger);
+    expect(screen().getByText("past-actual-model, past-fallback-model")).not.toBeNull();
+    await act(async () => trigger.blur());
+    expect(screen().queryByText("past-actual-model, past-fallback-model")).toBeNull();
+    for (const row of withoutModels) {
+      expect(row.querySelector('[tabindex="0"]')).toBeNull();
+      await act(async () => {
+        fireEvent.pointerEnter(row.querySelector("time") as HTMLElement, { pointerType: "mouse" });
+        await Bun.sleep(400);
+      });
+      expect(document.querySelector(".ac-tip")).toBeNull();
+    }
+  });
+
+  test("history without details access exposes no model tooltip or time tab stop", async () => {
+    await open([routine({ id: "rt-hidden-models", name: "Hidden history", canSeeDetails: false })], {
+      "rt-hidden-models": [routineRun({ id: "hidden", at: ago(5), status: "silent", models: ["private-model"] })],
+    });
+    const panel = await details("Hidden history");
+    await runsTab(panel);
+    const row = within(panel).getByRole("listitem");
+    expect(row.querySelector('[tabindex="0"]')).toBeNull();
+    expect(panel.innerHTML).not.toContain("private-model");
+    await act(async () => {
+      fireEvent.pointerEnter(row.querySelector("time") as HTMLElement, { pointerType: "mouse" });
+      await Bun.sleep(400);
+    });
+    expect(screen().queryByText("private-model")).toBeNull();
+    expect(document.querySelector(".ac-tip")).toBeNull();
+  });
+
   const busy = routine({
     id: "rt-run",
     name: "Revisar PRs",
@@ -515,6 +575,24 @@ describe("Rotinas: a routine's details", () => {
     expect(asideOf(panel).textContent).not.toContain("Onde roda");
     expect(panel.textContent).not.toContain("Computador da Acme");
     expect(panel.textContent).not.toContain("Roda 24 vezes");
+  });
+
+  test("its run still in line: 'Na fila' on its line and state, never running, and its agent's face at rest", async () => {
+    const run = routineRun({ at: ago(3), status: "queued", finishedAt: null });
+    await open([{ ...busy, recentRuns: [run] }], { "rt-run": [run] });
+    const row = card("Revisar PRs");
+    expect(row.textContent).toContain("Na fila");
+    expect(row.textContent).not.toContain("Rodando");
+    expect(row.querySelector(".ac-avatar--running, .ac-avatar--thinking, .ac-aura")).toBeNull();
+    const panel = await details("Revisar PRs");
+    expect(panel.textContent).toContain("Na fila");
+    expect(panel.textContent).not.toContain("Rodando");
+    // Still stoppable while it waits its turn.
+    expect(within(panel).getByRole("button", { name: "Parar" })).toBeTruthy();
+    await runsTab(panel);
+    expect(panel.querySelector(".ac-avatar--running, .ac-avatar--thinking, .ac-aura")).toBeNull();
+    expect(panel.querySelector(".routine-runs__node--running")).toBeNull();
+    expect(panel.querySelector(".routine-runs__node--waiting")).not.toBeNull();
   });
 
   test("running: Parar stops it quietly", async () => {

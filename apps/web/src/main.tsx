@@ -35,6 +35,7 @@ import { copyPillAddresses } from "./chat/link-pill-copy";
 import { ErrorScreen } from "./components/ErrorScreen";
 import { PagePending } from "./components/PagePending";
 import { ensureFullLocale, type LocaleCode, loadI18n, rebrandLoaded, savedLocale, translateTabTitle } from "./i18n";
+import { applyStoredAccent } from "./lib/accent";
 import { accountInLink, followAccountChanges, takeAccountMove, watchAccount, withoutAccount } from "./lib/accounts";
 import { afterBoot } from "./lib/after-boot";
 import { reloadForNewVersion } from "./lib/app-version";
@@ -66,6 +67,7 @@ import { routeTree } from "./routeTree.gen";
 // Errors from the very start wait for the server to say where reports go (ADR 0104), asked before anything that can
 // fail to load (the locale's chunk): a boot that breaks is reported too.
 catchEarlyErrors();
+applyStoredAccent();
 tolerateForeignDomEdits();
 dropKeylessKeyEvents();
 const earlyFetchStore = (window as { __agentesEarlyFetch?: Record<string, Promise<Response>> }).__agentesEarlyFetch;

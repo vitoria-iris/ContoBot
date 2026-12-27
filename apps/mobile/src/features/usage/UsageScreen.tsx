@@ -54,6 +54,7 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { accented } from "@/ui/accent";
 import { router } from "@/ui/navigation";
 import { LOGO_SIZES } from "@/ui/provider-marks";
 import { Note, PlanHoldNote, usePlanHold } from "../ai/parts";
@@ -629,7 +630,7 @@ function DefaultBudgetCard() {
           editable={editable && saved !== undefined}
           accessibilityLabel={t("settings.defaultBudget")}
           keyboardAppearance={scheme}
-          selectionColor={scheme === "dark" ? "#7ADBD1" : "#0B6E6D"}
+          selectionColor={scheme === "dark" ? accented("#7ADBD1") : accented("#0B6E6D")}
           style={[styles.input, { color: c.ink }, field]}
         />
         <Text variant="small" tone={invalid ? "danger" : "muted"}>

@@ -4,6 +4,7 @@ import { Text as RNText, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path, Rect, Text as SvgText } from "react-native-svg";
 import { DB_FONTES } from "@/brand/tokens";
 import { PressScale } from "@/ui";
+import { accented } from "@/ui/accent";
 import { useTheme } from "@/ui/theme";
 import { Preview } from "./DriveCard";
 import type { FileMark } from "./logic";
@@ -19,7 +20,7 @@ import type { FileMark } from "./logic";
  */
 export function useDriveLook() {
   const { scheme } = useTheme();
-  return scheme === "dark" ? DARK : LIGHT;
+  return scheme === "dark" ? accented(DARK) : accented(LIGHT);
 }
 
 const DARK = {
@@ -145,7 +146,7 @@ export function ViewGlyph({ grid, color }: { grid: boolean; color: string }) {
 export function NewGlyph() {
   const { scheme } = useTheme();
   // The brand's lime, one stroke (AA green in light).
-  const lime = scheme === "dark" ? "#33ACA2" : "#0B6E6D";
+  const lime = scheme === "dark" ? accented("#33ACA2") : accented("#0B6E6D");
   return (
     <Svg width={26} height={26} viewBox="0 0 24 24" accessible={false}>
       <Path d="M12 4v16M4 12h16" stroke={lime} strokeWidth={3} strokeLinecap="round" />

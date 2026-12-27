@@ -100,10 +100,10 @@
   overflow: visible;
 }
 .db-stage__glow {
-  fill: #9cfa05;
+  fill: var(--cb-primaria);
 }
 .db-stage__floor {
-  fill: #9cfa05;
+  fill: var(--cb-primaria);
 }
 [data-theme="light"] .db-stage__floor {
   fill: #5e9603;
@@ -170,7 +170,11 @@
   inset: -10px;
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(156, 250, 5, 0.55), rgba(156, 250, 5, 0));
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--cb-primaria) 55%, transparent),
+    color-mix(in srgb, var(--cb-primaria) 0%, transparent)
+  );
   opacity: 0;
   pointer-events: none;
 }

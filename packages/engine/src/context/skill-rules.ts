@@ -311,8 +311,6 @@ export type SkillUpdateVerdict =
   | { decision: "propose"; why: "outside" | "person" | "locked" }
   | { decision: "refuse"; kind: "forbidden" | "validation"; message: string };
 
-const PERSONAL_NO_PROPOSAL =
-  "This is a personal skill, and this change would need someone else's review. Show the person the change to make in their Skills.";
 const REVIEW_DISABLED_MSG =
   "Proactive skill updates are disabled in this workspace's skill learning mode. Only update a skill when a person explicitly asks you to.";
 const REVIEW_OWN_ONLY_MSG =
@@ -336,12 +334,11 @@ export function skillUpdateVerdict(input: SkillUpdateVerdictInput): SkillUpdateV
     if (input.person !== null && input.person !== input.personalOwnerId) {
       return { decision: "refuse", kind: "forbidden", message: "That personal skill belongs to another person." };
     }
-    if (input.trust === "low") {
-      return { decision: "refuse", kind: "validation", message: PERSONAL_NO_PROPOSAL };
-    }
+    // Waits for the skill's owner alone: only they ever see its text (`proposeSkillChange`).
+    if (input.trust === "low") return { decision: "propose", why: "outside" };
     if (input.locked) {
       if (input.ownTyped === input.personalOwnerId) return { decision: "apply" };
-      return { decision: "refuse", kind: "validation", message: PERSONAL_NO_PROPOSAL };
+      return { decision: "propose", why: "locked" };
     }
     if (input.reviewActive && !input.ownTyped) {
       if (input.reviewSkillLearning !== "automatic") {

@@ -3,6 +3,16 @@ import { aiGovPtBR } from "./ai-gov";
 import type { LocaleStrings } from "./plurals";
 
 export const ptBRRest = {
+  /** The system's highlight color, each person's choice (packages/client/src/lib/accent.ts). */
+  accent: {
+    title: "Cor de destaque",
+    verde: "Verde ContoBot",
+    azul: "Azul",
+    roxo: "Roxo",
+    rosa: "Rosa",
+    laranja: "Laranja",
+    grafite: "Grafite",
+  },
   /** The Doug team template (docs/adr/doug-0030-time-doug.md): the gallery's first card, its channels, each agent's words and hello, and the brand step's tones. */
   workPlace: {
     title: "Onde trabalha",
@@ -26905,6 +26915,10 @@ export const ptBRRest = {
     markRead: "Marcar como lida",
     muteChannel: "Silenciar grupo",
     unmuteChannel: "Reativar grupo",
+    muteMessages: "Silenciar mensagens",
+    unmuteMessages: "Reativar mensagens",
+    muteApprovals: "Silenciar autorizações",
+    unmuteApprovals: "Reativar autorizações",
     mention: "Mencionar",
     copyHandle: "Copiar @{{handle}}",
     handleCopied: "@ copiado.",
@@ -27215,6 +27229,22 @@ export const ptBRRest = {
     on: "Ligado",
     failed: "Não deu para salvar. Tente de novo.",
     loadFailed: "Não deu para carregar suas escolhas agora.",
+    agents: {
+      title: "Notificações por agente",
+      help: "Escolha o que cada agente avisa nos seus aparelhos. Autorizações são os pedidos em que ele para e espera você: aprovações, perguntas e senhas. Mensagens são todo o resto. Tudo continua na lista de notificações do app.",
+      empty: "Nenhum agente silenciado.",
+      add: "Silenciar um agente",
+      choose: "Notificações de {{name}}",
+      level: {
+        all: "Tudo",
+        messages: "Só mensagens",
+        approvals: "Só autorizações",
+        none: "Nada",
+      },
+      /** The switches on an agent's profile on the phone: on, it notifies. */
+      messagesRow: "Avisar de mensagens",
+      approvalsRow: "Avisar de autorizações",
+    },
     category: {
       waiting: {
         title: "Esperando você",

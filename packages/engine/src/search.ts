@@ -453,7 +453,15 @@ export async function searchVisible(
     match?: "all" | "any";
   } & Pick<
     SearchQuery,
-    "after" | "before" | "messages" | "sort" | "visibleIssueScopes" | "visibleFileScopes" | "minTextRank" | "signal"
+    | "after"
+    | "before"
+    | "messages"
+    | "sort"
+    | "visibleIssueScopes"
+    | "visibleFileScopes"
+    | "hiddenSourceIds"
+    | "minTextRank"
+    | "signal"
   >,
 ): Promise<SearchHit[]> {
   if (!deps.search) return [];
@@ -477,6 +485,7 @@ export async function searchVisible(
     visibleChannelIds: input.visibleChannelIds,
     visibleIssueScopes: input.visibleIssueScopes,
     visibleFileScopes: input.visibleFileScopes,
+    hiddenSourceIds: input.hiddenSourceIds,
     kinds: input.kinds,
     limit: input.limit,
     match: input.match,
