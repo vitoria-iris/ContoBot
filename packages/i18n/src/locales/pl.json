@@ -5387,6 +5387,15 @@
       }
     }
   },
+  "accent": {
+    "title": "Kolor wyróżnienia",
+    "verde": "Zieleń ContoBot",
+    "azul": "Niebieski",
+    "roxo": "Fioletowy",
+    "rosa": "Różowy",
+    "laranja": "Pomarańczowy",
+    "grafite": "Grafitowy"
+  },
   "workPlace": {
     "title": "Gdzie pracuje",
     "computer_first": {
@@ -29307,6 +29316,10 @@
     "markRead": "Oznacz jako przeczytane",
     "muteChannel": "Wycisz kanał",
     "unmuteChannel": "Wyłącz wyciszenie kanału",
+    "muteMessages": "Wycisz wiadomości",
+    "unmuteMessages": "Wyłącz wyciszenie wiadomości",
+    "muteApprovals": "Wycisz zatwierdzenia",
+    "unmuteApprovals": "Wyłącz wyciszenie zatwierdzeń",
     "mention": "Wspomnij",
     "copyHandle": "Kopiuj @{{handle}}",
     "handleCopied": "Skopiowano @.",
@@ -29635,6 +29648,21 @@
     "on": "Włączone",
     "failed": "Nie udało się tego zapisać. Spróbuj ponownie.",
     "loadFailed": "Nie udało się teraz wczytać twoich wyborów.",
+    "agents": {
+      "title": "Powiadomienia według agenta",
+      "help": "Wybierz, o czym każdy agent powiadamia cię na twoich urządzeniach. Zatwierdzenia to wszystko, przy czym agent staje i czeka na ciebie: zatwierdzenia, pytania i hasła. Wiadomości to cała reszta. Wszystko zostaje na liście powiadomień w aplikacji.",
+      "empty": "Brak wyciszonych agentów.",
+      "add": "Wycisz agenta",
+      "choose": "Powiadomienia: {{name}}",
+      "level": {
+        "all": "Wszystko",
+        "messages": "Tylko wiadomości",
+        "approvals": "Tylko zatwierdzenia",
+        "none": "Nic"
+      },
+      "messagesRow": "Powiadamiaj o wiadomościach",
+      "approvalsRow": "Powiadamiaj o zatwierdzeniach"
+    },
     "category": {
       "waiting": {
         "title": "Czeka na ciebie",

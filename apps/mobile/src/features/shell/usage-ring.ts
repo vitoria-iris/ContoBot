@@ -1,6 +1,7 @@
 import type { PlanAccountUsage } from "@contobot/client";
 import { brandOf } from "@contobot/client/lib/plan-usage";
 import { type PlanLevel, planLevel, planState, planWindows } from "@contobot/ui/plan-state";
+import { accented } from "@/ui/accent";
 import type { Scheme } from "@/ui/palette";
 import { tightestAccount } from "../usage/sheet-logic";
 
@@ -86,5 +87,5 @@ export function ringToneColor(level: PlanLevel, scheme: Scheme): string {
   const dark = scheme === "dark";
   if (level === "limited" || level === "critical") return dark ? "#FF5A5F" : "#DC2626";
   if (level === "almost") return dark ? "#F59E0B" : "#B45309";
-  return dark ? "#33ACA2" : "#0E7C7B";
+  return dark ? accented("#33ACA2") : accented("#0E7C7B");
 }

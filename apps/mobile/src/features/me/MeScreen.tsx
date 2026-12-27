@@ -48,6 +48,7 @@ import { talkEntry } from "../shortcuts/native";
 import { useMyPerson, usePresenceOf } from "../status/hooks";
 import { personLine } from "../status/logic";
 import { openStatus } from "../status/StatusScreen";
+import { AccentChoice } from "./AccentChoice";
 import { AppIconPicture, useAppIconName } from "./AppIconPage";
 import { useAppIcon } from "./app-icon";
 import { openIssuesWithMe, workspacesBeyond } from "./logic";
@@ -491,6 +492,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
               menu
               onPress={pickTheme}
             />
+            <AccentChoice key="accent" />
             {/* The app icon (ADR 0179): only where this build carries the others. */}
             {appIcon.supported && appIcon.icon ? (
               <GroupedRow

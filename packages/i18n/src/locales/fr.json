@@ -5139,6 +5139,15 @@
       }
     }
   },
+  "accent": {
+    "title": "Couleur d'accent",
+    "verde": "Vert ContoBot",
+    "azul": "Bleu",
+    "roxo": "Violet",
+    "rosa": "Rose",
+    "laranja": "Orange",
+    "grafite": "Graphite"
+  },
   "workPlace": {
     "title": "Où il travaille",
     "computer_first": {
@@ -28580,6 +28589,10 @@
     "markRead": "Marquer comme lu",
     "muteChannel": "Mettre le salon en sourdine",
     "unmuteChannel": "Réactiver le salon",
+    "muteMessages": "Mettre les messages en sourdine",
+    "unmuteMessages": "Réactiver les messages",
+    "muteApprovals": "Mettre les approbations en sourdine",
+    "unmuteApprovals": "Réactiver les approbations",
     "mention": "Mentionner",
     "copyHandle": "Copier @{{handle}}",
     "handleCopied": "@ copié.",
@@ -28907,6 +28920,21 @@
     "on": "Activé",
     "failed": "Impossible d'enregistrer. Réessayez.",
     "loadFailed": "Impossible de charger vos choix pour le moment.",
+    "agents": {
+      "title": "Notifications par agent",
+      "help": "Choisissez ce que chaque agent notifie sur vos appareils. Les approbations sont tout ce qui l'arrête et vous attend : approbations, questions et mots de passe. Les messages sont tout le reste. Tout reste dans la liste des notifications de l'app.",
+      "empty": "Aucun agent en sourdine.",
+      "add": "Mettre un agent en sourdine",
+      "choose": "Notifications de {{name}}",
+      "level": {
+        "all": "Tout",
+        "messages": "Messages seulement",
+        "approvals": "Approbations seulement",
+        "none": "Rien"
+      },
+      "messagesRow": "Me notifier les messages",
+      "approvalsRow": "Me notifier les approbations"
+    },
     "category": {
       "waiting": {
         "title": "Vous attend",

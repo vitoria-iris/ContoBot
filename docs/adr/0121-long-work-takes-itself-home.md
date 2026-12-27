@@ -250,6 +250,21 @@ ADR 0089 and ADR 0015 removed.
 - **Still shorter:** the computer's git credential lives 6 hours (ADR 0024). A turn that pushes later than that renews it
   with `git_clone`; commits stay in the checkout meanwhile.
 
+## Addendum 2026-12-11: a work is its thread's (#1870)
+
+"# Your background work here" counted every work of the agent in the run's conversation as the run's own, whatever
+thread it was asked in: thread B answered about a work asked in thread A, passed messages on to it and could stop it,
+and `stop_work` (`workRunId`) checked neither the conversation nor the thread.
+
+- **A work is its thread's.** It talks in the thread it was asked in (`homeThreadId`, null for the main timeline) and in
+  its anchor's thread, the card's replies (`anchorMessageId`). `worksHereSql` (`works.ts`) holds that against where the
+  run answers (`replyThreadOf`). Nothing new is stored.
+- **The person still reaches theirs.** The run's person reaches the works they asked for in any thread of the same
+  conversation (`worksReachedSql`), told with where they are: "in a separate thread", or "in the main conversation
+  outside this thread". Anyone else's work in another thread is neither in the brief nor reached.
+- **One reach for every reader.** The brief, the tools listed, the follow-through judge, `steerWork` and `workRunId`
+  (`stop_work`) read the same works. Who may stop one is still `cancelRun`'s.
+
 ## Addendum 2026-12-25: a work's tool called after it left the list answers
 
 `steer_work` and `stop_work` are listed while a live work is there, so a work that ended while the agent thought, or the

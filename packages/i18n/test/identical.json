@@ -811,6 +811,8 @@
       "liveVoice.settings.gptLive"
     ],
     "fr": [
+      "accent.laranja",
+      "accent.grafite",
       "agentPage.archive.deps.agents",
       "aiAccounts.agentList.open",
       "photo.studio.style",
@@ -1471,6 +1473,8 @@
       "liveVoice.settings.gptLive"
     ],
     "de": [
+      "accent.rosa",
+      "accent.laranja",
       "photo.studio.styles.animated",
       "photo.studio.styles.bot",
       "photo.studio.styles.pixel",

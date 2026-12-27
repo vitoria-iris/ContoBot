@@ -1,5 +1,20 @@
 import type { PubSub } from "@contobot/adapters";
-import { and, asc, type Database, desc, type Executor, eq, gte, inArray, isNull, lte, schema, sql } from "@contobot/db";
+import {
+  and,
+  asc,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  or,
+  schema,
+  sql,
+} from "@contobot/db";
 import { serverText } from "@contobot/i18n";
 import { recordAudit } from "./audit";
 import { RUNNER_RESTARTING } from "./brains/claude-code";
@@ -369,6 +384,14 @@ async function hasRealWorkResult(tx: Executor, work: WorkRow): Promise<boolean> 
 }
 
 /**
+ * `hasRealWorkResult` as a condition on `agent_works`: false or null when there is none. A scalar subquery with a limit,
+ * never an `exists`: Postgres may answer an `exists` under an `or` by hashing every message there is, and this one is
+ * always a look by id per work.
+ */
+const realWorkResultSql = sql`(select ${messages.deletedAt} is null and ${messages.meta}->>'bodyCode' is distinct from 'work_end_done'
+  from ${messages} where ${messages.id} = ${agentWorks.resultMessageId} and ${messages.orgId} = ${agentWorks.orgId} limit 1)`;
+
+/**
  * General "revisit what's open" recovery sweep (ADR 0121 addendum 2026-11-30):
  * Runs on machine reconnect (`hello` after a drop, scoped to `machineId`) AND on server boot after a restart/deploy.
  *
@@ -593,6 +616,9 @@ export async function revisitOpenWork(
           inArray(agentWorks.agentId, scopedAgentIds),
           inArray(agentWorks.status, ["live", "done", "failed"]),
           gte(agentWorks.startedAt, since),
+          // A work that ended with its result has nothing to recover: left out here, so a quiet sweep doesn't read the
+          // run and steps of everything finished in the window.
+          or(ne(agentWorks.status, "done"), sql`${realWorkResultSql} is not true`),
         ),
       )
       .orderBy(asc(agentWorks.startedAt))
@@ -770,6 +796,8 @@ export async function revisitOpenWork(
           inArray(agentRuns.status, ["failed", "done"]),
           isNull(agentRuns.replyMessageId),
           gte(agentRuns.updatedAt, since),
+          // Already continued by another run: the lock below would only find that out again, on every sweep.
+          sql`${agentRuns.transcript}->>'recoveredByRunId' is null`,
         ),
       )
       .orderBy(asc(agentRuns.createdAt))

@@ -332,7 +332,7 @@ export function agentDetailsGate(deps: Pick<AppDeps, "auth" | "db">) {
  * invoices and card (`billing-link`).
  */
 const OPEN_WHILE_DELETING =
-  /\/organizations\/[^/]+\/(?:deletion(?:\/code)?|me(?:\/.*)?|notification-prefs|notifications\/.+|(?:channels|threads)\/[^/]+\/read|dms|billing-link)$/;
+  /\/organizations\/[^/]+\/(?:deletion(?:\/code)?|me(?:\/.*)?|notification-prefs(?:\/.+)?|notifications\/.+|(?:channels|threads)\/[^/]+\/read|dms|billing-link)$/;
 
 /**
  * Before every route under a workspace: one being deleted reads as ever but changes nothing, so any write but leaving it

@@ -7,6 +7,7 @@ import { Text as RNText, StyleSheet, View } from "react-native";
 import { DB_FONTES } from "@/brand/tokens";
 import { useOrg } from "@/providers/org";
 import { Button, Segmented, Sheet, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { GlassCard } from "@/ui/GlassCard";
 import { glassInk } from "@/ui/glass-look";
 import { router } from "@/ui/navigation";
@@ -160,7 +161,7 @@ const Timeline = memo(function Timeline({ steps }: { steps: TimelineStep[] }) {
   const { scheme } = useTheme();
   const ink = glassInk(scheme);
   const dark = scheme === "dark";
-  const lime = dark ? "#33ACA2" : "#33ACA2";
+  const lime = dark ? accented("#33ACA2") : accented("#33ACA2");
   return (
     <View style={styles.timeline}>
       {steps.map((s, i) => (
@@ -174,8 +175,8 @@ const Timeline = memo(function Timeline({ steps }: { steps: TimelineStep[] }) {
                 styles.dot,
                 s.state === "done"
                   ? {
-                      backgroundColor: dark ? "#143634" : "#E6F4F1",
-                      borderColor: dark ? "rgba(51, 172, 162, 0.4)" : "transparent",
+                      backgroundColor: dark ? accented("#143634") : accented("#E6F4F1"),
+                      borderColor: dark ? accented("rgba(51, 172, 162, 0.4)") : "transparent",
                     }
                   : s.state === "now"
                     ? { backgroundColor: dark ? "#111111" : "#FFFFFF", borderColor: lime, borderWidth: 1.5 }
@@ -183,7 +184,7 @@ const Timeline = memo(function Timeline({ steps }: { steps: TimelineStep[] }) {
               ]}
             >
               {s.state === "done" ? (
-                <RNText style={[styles.check, { color: dark ? "#33ACA2" : "#0B6E6D" }]}>✓</RNText>
+                <RNText style={[styles.check, { color: dark ? accented("#33ACA2") : accented("#0B6E6D") }]}>✓</RNText>
               ) : s.state === "now" ? (
                 <View style={[styles.nowDot, { backgroundColor: lime }]} />
               ) : null}

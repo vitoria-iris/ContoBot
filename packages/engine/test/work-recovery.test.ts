@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION } from "@contobot/adapters";
-import { and, desc, eq, schema } from "@contobot/db";
+import { and, countQueries, desc, eq, schema } from "@contobot/db";
 import { statementsDuring } from "@contobot/db/testing";
 import {
   addRunStep,
@@ -806,5 +806,134 @@ describe("general revisitOpenWork recovery sweep (reconnect & server boot)", () 
     const after = await sweep();
     expect(before.length).toBeGreaterThan(0);
     expect(after.length).toBe(before.length);
+  });
+});
+
+describe("a sweep with nothing to recover costs the same whatever the workspace holds", () => {
+  const boot = (fx: Fixture) => revisitOpenWork({ db: fx.db, pubsub: fx.pubsub }, { trigger: "boot" });
+
+  /** More agents like the fixture's, `n` of them. */
+  async function moreAgents(fx: Fixture, n: number, prefix: string) {
+    const [row] = await fx.db.select().from(schema.agents).where(eq(schema.agents.id, fx.agent.id));
+    return fx.db
+      .insert(schema.agents)
+      .values(
+        Array.from({ length: n }, (_, i) => ({
+          ...must(row, "agent"),
+          id: Bun.randomUUIDv7(),
+          name: `${prefix} ${i}`,
+          handle: `${prefix}-${i}`,
+        })),
+      )
+      .returning();
+  }
+
+  /** A work whose run a computer drop ended, closed as `done` with `result` as what it left in the conversation. */
+  async function endedWork(
+    fx: Fixture,
+    title: string,
+    result: "real" | "placeholder" | "deleted" | "missing" | "none",
+  ) {
+    const say = (author: "person" | "agent", body: string, meta = {}) =>
+      insertMessage(fx.db, {
+        orgId: fx.org.id,
+        channelId: fx.general.id,
+        threadId: null,
+        author:
+          author === "person"
+            ? { type: "person", userId: fx.owner.id }
+            : { type: "agent", agentId: fx.agent.id, runId: null, hop: 1, stretchId: null },
+        body,
+        meta,
+      });
+    const ask = await say("person", title);
+    const [row] = await fx.db
+      .insert(schema.agentRuns)
+      .values({
+        orgId: fx.org.id,
+        agentId: fx.agent.id,
+        channelId: fx.general.id,
+        threadRootId: ask.id,
+        triggerMessageId: ask.id,
+        trigger: "mention",
+        hop: 1,
+        status: "running",
+        transcript: { system: [], messages: [], postedUpTo: 0, postedCount: 0, request: title },
+      })
+      .returning();
+    const run = must(row, "run");
+    const { work } = must(
+      await moveToBackground({ db: fx.db, pubsub: fx.pubsub }, run.id, { how: "agent", title, say: "Começando." }),
+      "moved",
+    );
+    await addRunStep(fx.db, run, "error", { code: "machine_offline", reason: "brain_dropped", executed: [] });
+    const now = new Date();
+    await fx.db
+      .update(schema.agentRuns)
+      .set({ status: "failed", error: "brain_unavailable: offline", finishedAt: now })
+      .where(eq(schema.agentRuns.id, run.id));
+    let resultMessageId: string | null = null;
+    if (result === "missing") resultMessageId = Bun.randomUUIDv7();
+    else if (result !== "none") {
+      const end = await say(
+        "agent",
+        `Resultado de ${title}`,
+        result === "placeholder" ? { bodyCode: "work_end_done" } : {},
+      );
+      resultMessageId = end.id;
+      if (result === "deleted")
+        await fx.db.update(schema.messages).set({ deletedAt: now }).where(eq(schema.messages.id, end.id));
+    }
+    await fx.db
+      .update(schema.agentWorks)
+      .set({ status: "done", finishedAt: now, resultMessageId })
+      .where(eq(schema.agentWorks.id, work.id));
+    await fx.db.update(schema.outbox).set({ status: "done" });
+    return work.id;
+  }
+
+  test("a work marked done is reopened only without a real result: deleted, placeholder, missing or none", async () => {
+    const fx = await setup();
+    f = fx;
+    await endedWork(fx, "Com resultado", "real");
+    const open = [
+      await endedWork(fx, "Apagado", "deleted"),
+      await endedWork(fx, "Só a linha do servidor", "placeholder"),
+      await endedWork(fx, "Mensagem que não existe", "missing"),
+      await endedWork(fx, "Sem mensagem", "none"),
+    ];
+    expect((await boot(fx)).reopenedWorks.sort()).toEqual(open.sort());
+  });
+
+  test("a run already continued by another isn't tried again, and one with no transcript still is, once", async () => {
+    const fx = await setup();
+    f = fx;
+    const quiet = (await countQueries(() => boot(fx))).queries;
+    const asked = await post(fx, "@dev some os gastos");
+    await fx.db
+      .update(schema.agentRuns)
+      .set({ status: "failed", error: "brain_unavailable: offline", replyMessageId: null, transcript: null })
+      .where(eq(schema.agentRuns.triggerMessageId, asked.id));
+    await fx.db.update(schema.outbox).set({ status: "done" });
+    const [next] = (await boot(fx)).continuedRuns;
+    await fx.db
+      .update(schema.agentRuns)
+      .set({ status: "done", replyMessageId: asked.id })
+      .where(eq(schema.agentRuns.id, must(next, "continuation")));
+
+    const again = await countQueries(() => boot(fx));
+    expect(again.result.continuedRuns).toEqual([]);
+    expect(again.queries).toBe(quiet);
+  });
+
+  test("the statements don't grow with the agents nor with the works that finished", async () => {
+    const fx = await setup();
+    f = fx;
+    await moreAgents(fx, 2, "poucos");
+    await endedWork(fx, "Primeiro", "real");
+    const few = (await countQueries(() => boot(fx))).queries;
+    await moreAgents(fx, 27, "muitos");
+    for (let i = 0; i < 5; i++) await endedWork(fx, `Trabalho ${i}`, "real");
+    expect((await countQueries(() => boot(fx))).queries).toBe(few);
   });
 });

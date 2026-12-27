@@ -446,8 +446,39 @@ export const editorDecides = (p: Pick<Proposal, "target" | "settings">) =>
  * who merely holds "Editar qualquer agente" over a private agent (ADR 0085 addendum of 2026-11-17). Plus who edits the
  * agent for its instructions, and its owner when `ownerDecides`.
  */
+/** Each `skill` row's skill, by id, and whose it is (a personal skill's person, else null). Deleted ones too. */
+async function skillOwnersOf(db: Executor, orgId: string, rows: Pick<Proposal, "target" | "access">[]) {
+  const ids = [
+    ...new Set(
+      rows.flatMap((r) => {
+        const id = r.target === "skill" ? proposalSkillId(r) : null;
+        return id ? [id] : [];
+      }),
+    ),
+  ];
+  if (ids.length === 0) return new Map<string, string | null>();
+  const found = await db
+    .select({ id: schema.skills.id, ownerUserId: schema.skills.ownerUserId })
+    .from(schema.skills)
+    .where(and(eq(schema.skills.orgId, orgId), inArray(schema.skills.id, ids)));
+  return new Map(found.map((s) => [s.id, s.ownerUserId]));
+}
+
+/** A `skill` row's personal owner; null for a team skill, "hidden" when the skill's row is gone. */
+async function personalSkillOwner(db: Executor, p: Proposal): Promise<string | null | "hidden"> {
+  if (p.target !== "skill") return null;
+  const id = proposalSkillId(p);
+  const owner = id ? (await skillOwnersOf(db, p.orgId, [p])).get(id) : undefined;
+  return owner === undefined ? "hidden" : owner;
+}
+
 async function deciders(db: Database, p: Proposal) {
   if (p.target === "agent_settings") return settingsDeciders(db, p);
+  if (p.target === "skill") {
+    const owner = await personalSkillOwner(db, p);
+    if (owner === "hidden") return [];
+    if (owner) return p.skillPath && runsCode(p.skillPath) ? [] : [owner];
+  }
   const ids = new Set<string>();
   if (p.agentId && (p.target === "agent_role" || p.target === "agent_access")) {
     const who = p.target === "agent_role" ? agentEditorIds : agentManagerIds;
@@ -505,11 +536,21 @@ async function proposalsVisible<T extends Proposal>(db: Database, actorId: strin
  */
 async function proposalsShown<T extends Proposal>(db: Database, actorId: string, membership: Membership, rows: T[]) {
   const seen = new Map<string, boolean | null>();
+  const skillOwners = rows[0] ? await skillOwnersOf(db, rows[0].orgId, rows) : new Map<string, string | null>();
   const out: T[] = [];
   for (const r of rows) {
     if (r.target === "org_context") {
       if (can(membership, "configure")) out.push(r);
       continue;
+    }
+    // A personal skill's text is its person's alone: no admin reads its row.
+    if (r.target === "skill") {
+      const owner = skillOwners.get(proposalSkillId(r) ?? "");
+      if (owner === undefined) continue;
+      if (owner) {
+        if (owner === actorId) out.push(r);
+        continue;
+      }
     }
     if (!r.agentId) {
       out.push(r);
@@ -541,6 +582,9 @@ async function mayDecide(db: Database, actorId: string, p: Proposal, known?: Mem
   const membership = known ?? (await requirePermission(db, actorId, p.orgId, "read"));
   if (p.target === "agent_settings") return !(await unsentHidden(db, actorId, p)) && maySettle(db, actorId, p);
   if (p.target === "skill") {
+    const owner = await personalSkillOwner(db, p);
+    if (owner === "hidden") return false;
+    if (owner) return !(p.skillPath && runsCode(p.skillPath)) && actorId === owner;
     if (p.skillPath && runsCode(p.skillPath)) return can(membership, "manage_agents");
     if (can(membership, "manage_agents")) return true;
     if (p.agentId) {
@@ -1211,6 +1255,8 @@ async function sameChange(
  * can't be stored.
  */
 async function recordRefusal(db: Database, actorId: string, p: Proposal) {
+  // A personal skill's text stays out of the agent's memory, which others are answered from.
+  if ((await personalSkillOwner(db, p)) !== null) return;
   const added = changeLine(p).slice(0, 400);
   if (!added) return;
   const agentId = p.proposedByAgentId ?? p.agentId;
@@ -1237,6 +1283,7 @@ const NOTICE_TEXT_CHARS = 4000;
 /** What the agent that proposed a card reads about its decided rows, by what became of them. */
 async function cardResult(db: Executor, proposerId: string, rows: Proposal[], via?: string) {
   const ids = (list: (string | null)[]) => [...new Set(list.flatMap((id) => (id ? [id] : [])))];
+  const skillOwners = rows[0] ? await skillOwnersOf(db, rows[0].orgId, rows) : new Map<string, string | null>();
   const team = await db
     .select({ id: agents.id, handle: agents.handle })
     .from(agents)
@@ -1257,7 +1304,10 @@ async function cardResult(db: Executor, proposerId: string, rows: Proposal[], vi
       p.diff.split("\n").some((l) => l.startsWith("+") && !p.proposedText.includes(l.slice(1)));
     const what =
       p.target === "org_context" ? "org context: " : p.target === "agent_instructions" ? "instructions: " : "";
-    return `${whose} ${what}${cutMarked(changeLine(p), text ? NOTICE_TEXT_CHARS : NOTICE_ROW_CHARS)}${adjusted ? " (with the wording a person adjusted)" : ""}`;
+    // A personal skill's notice names it, never its text.
+    const personal = p.target === "skill" && skillOwners.get(proposalSkillId(p) ?? "") !== null;
+    const summary = personal ? `skill ${p.access?.[0]?.label ?? ""}`.trim() : changeLine(p);
+    return `${whose} ${what}${cutMarked(summary, text ? NOTICE_TEXT_CHARS : NOTICE_ROW_CHARS)}${adjusted ? " (with the wording a person adjusted)" : ""}`;
   };
   const decided = (status: Proposal["status"]) => {
     const those = rows.filter((r) => r.status === status);

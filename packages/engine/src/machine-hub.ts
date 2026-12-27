@@ -618,7 +618,7 @@ export const MCP_CALL_KEEP_MS = 10 * 60_000;
 
 /**
  * A repeated call whose first run is in another process waits this long for its answer: a replica that stops
- * writes it before it closes (`drain`), one that crashed never does. Well inside the bridge's own 6 minutes.
+ * writes it before it closes (`drain`), one that crashed never does. Well inside the bridge's own wait (`TOOL_CALL_TIMEOUT_MS`).
  */
 const MCP_REPEAT_WAIT_MS = 30_000;
 

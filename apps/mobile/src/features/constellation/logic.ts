@@ -1,5 +1,6 @@
 import type { Agent, Memory, WikiAgentReads, WikiGraph } from "@contobot/client";
 import { layoutGraph } from "@contobot/client/lib/wiki";
+import { accented } from "@/ui/accent";
 
 /** A sky of what the team knows: agents, the pages they read, what they learned, and the real links between them. */
 export type StarKind = "agent" | "page" | "memory";
@@ -267,24 +268,24 @@ export function nodeRadius(star: Pick<Star, "kind" | "weight">): number {
 export function skyInk(scheme: "dark" | "light") {
   return scheme === "dark"
     ? {
-        line: "#33ACA2",
+        line: accented("#33ACA2"),
         lineDim: 0.18,
-        hot: "#7ADBD1",
+        hot: accented("#7ADBD1"),
         dot: "#E6EAEE",
         dotDim: 0.7,
-        ring: "#7ADBD1",
-        glow: "rgba(51, 172, 162, 0.18)",
+        ring: accented("#7ADBD1"),
+        glow: accented("rgba(51, 172, 162, 0.18)"),
         label: "rgba(7, 8, 7, 0.78)",
         labelInk: "#F2F3EF",
       }
     : {
-        line: "#0B6E6D",
+        line: accented("#0B6E6D"),
         lineDim: 0.22,
-        hot: "#0B6E6D",
+        hot: accented("#0B6E6D"),
         dot: "#0D0E0C",
         dotDim: 0.5,
-        ring: "#0B6E6D",
-        glow: "rgba(51, 172, 162, 0.22)",
+        ring: accented("#0B6E6D"),
+        glow: accented("rgba(51, 172, 162, 0.22)"),
         label: "rgba(255, 255, 255, 0.9)",
         labelInk: "#0D0E0C",
       };

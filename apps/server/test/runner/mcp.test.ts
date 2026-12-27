@@ -584,17 +584,17 @@ test("a command is waited for as long as it may run; any other call, or one with
 
 test("a call's limit: its command's own time on top, an hour at most, and a CLI's limit is past them all", () => {
   const minutes = (tool: string, args: unknown) => toolCallTimeoutMs(tool, args) / 60_000;
-  expect(minutes("post_message", { text: "oi" })).toBe(6);
-  expect(minutes("run_code", { timeout_seconds: 720 })).toBe(18);
+  expect(minutes("post_message", { text: "oi" })).toBe(16);
+  expect(minutes("run_code", { timeout_seconds: 720 })).toBe(28);
   // No time given: the longest default a workspace may have.
-  expect(minutes("run_code", {})).toBe(16);
-  expect(minutes("run_code", { timeout_seconds: 99_999 })).toBe(66);
-  expect(minutes("run_code", { timeout_seconds: "720" })).toBe(16);
-  expect(minutes("use_tool", { tool: "run_code", arguments: { timeout_seconds: 720 } })).toBe(18);
-  expect(minutes("use_tool", { ToolName: "run_code", Arguments: '{"timeout_seconds":720}' })).toBe(18);
-  expect(minutes("use_tool", { tool: "post_message", arguments: {} })).toBe(6);
-  expect(minutes("use_tool", null)).toBe(6);
-  expect(CLI_TOOL_TIMEOUT_MS / 60_000).toBe(67);
+  expect(minutes("run_code", {})).toBe(26);
+  expect(minutes("run_code", { timeout_seconds: 99_999 })).toBe(76);
+  expect(minutes("run_code", { timeout_seconds: "720" })).toBe(26);
+  expect(minutes("use_tool", { tool: "run_code", arguments: { timeout_seconds: 720 } })).toBe(28);
+  expect(minutes("use_tool", { ToolName: "run_code", Arguments: '{"timeout_seconds":720}' })).toBe(28);
+  expect(minutes("use_tool", { tool: "post_message", arguments: {} })).toBe(16);
+  expect(minutes("use_tool", null)).toBe(16);
+  expect(CLI_TOOL_TIMEOUT_MS / 60_000).toBe(77);
   expect(new Set(Object.values(CLAUDE_TOOL_TIMEOUT_ENV))).toEqual(new Set([String(CLI_TOOL_TIMEOUT_MS)]));
 });
 

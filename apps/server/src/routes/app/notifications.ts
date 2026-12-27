@@ -11,6 +11,7 @@ import {
   NOTIFICATION_KINDS,
   noticePrefsView,
   notificationCounts,
+  setAgentNotices,
   setNoticePref,
   snoozeNotification,
 } from "@contobot/engine";
@@ -192,6 +193,9 @@ const NoticeCategory = z.enum(NOTICE_CATEGORIES).openapi({
 });
 const NoticePrefs = z.object({
   categories: z.array(z.object({ id: NoticeCategory, on: z.boolean() })),
+  agents: z
+    .array(z.object({ id: z.string(), messages: z.boolean(), approvals: z.boolean() }))
+    .openapi({ description: "Agents I silenced, in whole or in part; one not here notifies of everything." }),
   phones: z.number().int().openapi({ description: "Your phones that get pushes (the phone app)." }),
 });
 
@@ -375,6 +379,27 @@ export function notificationRoutes(deps: AppDeps) {
       const { orgId } = c.req.valid("param");
       const { category, on } = c.req.valid("json");
       return c.json(await setNoticePref(db, orgId, c.get("user").id, category, on), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/notification-prefs/agents/{agentId}",
+      tags,
+      security,
+      summary: "Choose what one agent notifies me of in this workspace",
+      description:
+        "Pushes, banners and sounds: `approvals` is whatever waits on me, `messages` the rest. What is left out stays as it is, and the inbox keeps everything (doug-0232).",
+      request: {
+        params: OrgParams.extend({ agentId: z.uuid() }),
+        body: body(z.object({ messages: z.boolean().optional(), approvals: z.boolean().optional() })),
+      },
+      responses: { 200: json(NoticePrefs), ...errors },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      return c.json(await setAgentNotices(db, orgId, c.get("user").id, agentId, c.req.valid("json")), 200);
     },
   );
 

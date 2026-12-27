@@ -1,8 +1,9 @@
-import { and, type Database, eq, schema, sql } from "@contobot/db";
-import type { NotificationKind } from "./notifications";
+import { and, type Database, eq, inArray, isNull, schema, sql } from "@contobot/db";
+import { NotFoundError } from "./errors";
+import type { NotificationActor, NotificationKind } from "./notifications";
 import { requirePermission } from "./organizations";
 
-const { organizationMembers, pushDevices } = schema;
+const { agents, organizationMembers, pushDevices } = schema;
 
 /**
  * What reaches a person's devices as a notification (ADR 0071 §8): the phone's and the browser's pushes and the
@@ -62,7 +63,21 @@ export const NOTICE_DEFAULTS: Record<NoticeCategory, boolean> = {
   reactions: false,
 };
 
-export type NoticePrefs = Partial<Record<NoticeCategory, boolean>>;
+/**
+ * What a person chooses per agent (docs/adr/doug-0232-mute-an-agent.md): `approvals` is whatever stops on them (the
+ * `waiting` category: approvals, questions, secrets), `messages` everything else the agent does.
+ */
+export interface AgentNotices {
+  messages: boolean;
+  approvals: boolean;
+}
+
+export type NoticePrefs = Partial<Record<NoticeCategory, boolean>> & {
+  /** Agents whose messages notify none of the person's devices. */
+  mutedMessages?: string[];
+  /** Agents whose requests notify none of the person's devices. */
+  mutedApprovals?: string[];
+};
 
 const isCategory = (value: unknown): value is NoticeCategory =>
   typeof value === "string" && (NOTICE_CATEGORIES as readonly string[]).includes(value);
@@ -79,11 +94,31 @@ export function noticeOn(prefs: NoticePrefs, kind: string, waiting: boolean): bo
   return category !== null && (prefs[category] ?? NOTICE_DEFAULTS[category]);
 }
 
-/** Only known categories with a boolean: what a row holds is never trusted as is. */
+/**
+ * Whether everyone behind a notification is an agent the person silenced for what it is, a message or a request: one
+ * other actor in it and it notifies.
+ */
+export function agentsMuted(
+  prefs: NoticePrefs,
+  row: { kind: string; waiting: boolean },
+  actors: readonly NotificationActor[],
+): boolean {
+  const request = noticeCategoryOf(row.kind, row.waiting) === "waiting";
+  const muted = request ? prefs.mutedApprovals : prefs.mutedMessages;
+  return !!muted?.length && actors.length > 0 && actors.every((a) => a.type === "agent" && muted.includes(a.id));
+}
+
+/** Only known categories with a boolean and agents' ids: what a row holds is never trusted as is. */
 export function noticePrefsOf(raw: unknown): NoticePrefs {
   if (!raw || typeof raw !== "object") return {};
   const out: NoticePrefs = {};
-  for (const [key, value] of Object.entries(raw)) if (isCategory(key) && typeof value === "boolean") out[key] = value;
+  for (const [key, value] of Object.entries(raw)) {
+    if (isCategory(key) && typeof value === "boolean") out[key] = value;
+    if ((key === "mutedMessages" || key === "mutedApprovals") && Array.isArray(value)) {
+      const ids = value.filter((id): id is string => typeof id === "string");
+      if (ids.length > 0) out[key] = ids;
+    }
+  }
   return out;
 }
 
@@ -97,6 +132,8 @@ export async function readNoticePrefs(db: Database, orgId: string, userId: strin
 
 export interface NoticePrefsView {
   categories: { id: NoticeCategory; on: boolean }[];
+  /** The agents of the team they silenced, in whole or in part; one not here notifies of everything. */
+  agents: ({ id: string } & AgentNotices)[];
   /** The person's phones that get pushes (the phone app, any workspace): the settings say where they arrive. */
   phones: number;
 }
@@ -109,8 +146,22 @@ export async function noticePrefsView(db: Database, orgId: string, userId: strin
     .select({ n: sql<number>`count(*)::int` })
     .from(pushDevices)
     .where(and(eq(pushDevices.userId, userId), sql`${pushDevices.platform} <> 'web'`));
+  const { mutedMessages = [], mutedApprovals = [] } = prefs;
+  const silenced = [...new Set([...mutedMessages, ...mutedApprovals])];
+  const here = silenced.length
+    ? await db
+        .select({ id: agents.id })
+        .from(agents)
+        .where(and(eq(agents.orgId, orgId), inArray(agents.id, silenced), isNull(agents.archivedAt)))
+        .orderBy(agents.name)
+    : [];
   return {
     categories: NOTICE_CATEGORIES.map((id) => ({ id, on: prefs[id] ?? NOTICE_DEFAULTS[id] })),
+    agents: here.map(({ id }) => ({
+      id,
+      messages: !mutedMessages.includes(id),
+      approvals: !mutedApprovals.includes(id),
+    })),
     phones: phones?.n ?? 0,
   };
 }
@@ -129,6 +180,39 @@ export async function setNoticePref(
     .set({
       noticePrefs: sql`${organizationMembers.noticePrefs} || jsonb_build_object(${category}::text, ${on}::boolean)`,
     })
+    .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, userId)));
+  return noticePrefsView(db, orgId, userId);
+}
+
+/** Chooses what one agent notifies the person of in this workspace; what is left out stays as it is. */
+export async function setAgentNotices(
+  db: Database,
+  orgId: string,
+  userId: string,
+  agentId: string,
+  notices: Partial<AgentNotices>,
+): Promise<NoticePrefsView> {
+  await requirePermission(db, userId, orgId, "read");
+  const [agent] = await db
+    .select({ id: agents.id })
+    .from(agents)
+    .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId), isNull(agents.deletedAt)));
+  if (!agent) throw new NotFoundError("Agent not found");
+  // In one statement, so two devices at once don't undo each other.
+  const prefs = organizationMembers.noticePrefs;
+  let next = sql`${prefs}`;
+  for (const [key, on] of [
+    ["mutedMessages", notices.messages],
+    ["mutedApprovals", notices.approvals],
+  ] as const) {
+    if (on === undefined) continue;
+    const others = sql`(coalesce(${prefs} -> ${key}::text, '[]'::jsonb) - ${agentId}::text)`;
+    const ids = on ? others : sql`(${others} || to_jsonb(${agentId}::text))`;
+    next = sql`${next} || jsonb_build_object(${key}::text, ${ids})`;
+  }
+  await db
+    .update(organizationMembers)
+    .set({ noticePrefs: next })
     .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, userId)));
   return noticePrefsView(db, orgId, userId);
 }

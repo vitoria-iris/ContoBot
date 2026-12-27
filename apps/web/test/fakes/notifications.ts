@@ -5,6 +5,7 @@
  * done and snoozed ones are hidden, waiting ones first, then the newest.
  */
 import type { ApiClient, AppNotification, NoticePrefs, NotificationCounts, NotificationFilter } from "@contobot/client";
+import { withAgentNotices } from "@contobot/client/lib/agent-notices";
 import { compareNotifications, matchesFilter, NOTIFICATION_FILTERS } from "@contobot/client/lib/notifications";
 import { MockNotFoundError } from "./context";
 
@@ -25,6 +26,7 @@ const DEFAULT_PREFS: NoticePrefs = {
     { id: "computers", on: true },
     { id: "reactions", on: false },
   ],
+  agents: [],
   phones: 0,
 };
 
@@ -150,6 +152,12 @@ export function createFakeNotifications(
       log("notifications.setPref", orgId, category, on);
       inbox.prefs ??= structuredClone(DEFAULT_PREFS);
       inbox.prefs.categories = inbox.prefs.categories.map((c) => (c.id === category ? { ...c, on } : c));
+      return structuredClone(inbox.prefs);
+    },
+    setAgentNotices: async (orgId, agentId, notices) => {
+      log("notifications.setAgentNotices", orgId, agentId, notices);
+      inbox.prefs ??= structuredClone(DEFAULT_PREFS);
+      inbox.prefs.agents = withAgentNotices(inbox.prefs.agents ?? [], agentId, notices);
       return structuredClone(inbox.prefs);
     },
     askAdmins: async (orgId, ask) => {

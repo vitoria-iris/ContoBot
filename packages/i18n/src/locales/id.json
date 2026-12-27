@@ -4737,6 +4737,15 @@
       }
     }
   },
+  "accent": {
+    "title": "Warna sorotan",
+    "verde": "Hijau ContoBot",
+    "azul": "Biru",
+    "roxo": "Ungu",
+    "rosa": "Merah muda",
+    "laranja": "Jingga",
+    "grafite": "Grafit"
+  },
   "workPlace": {
     "title": "Tempat bekerja",
     "computer_first": {
@@ -27060,6 +27069,10 @@
     "markRead": "Tandai sudah dibaca",
     "muteChannel": "Bisukan saluran",
     "unmuteChannel": "Bunyikan saluran",
+    "muteMessages": "Bisukan pesan",
+    "unmuteMessages": "Bunyikan pesan",
+    "muteApprovals": "Bisukan persetujuan",
+    "unmuteApprovals": "Bunyikan persetujuan",
     "mention": "Sebut",
     "copyHandle": "Salin @{{handle}}",
     "handleCopied": "@ disalin.",
@@ -27385,6 +27398,21 @@
     "on": "Aktif",
     "failed": "Tidak bisa menyimpan. Coba lagi.",
     "loadFailed": "Tidak bisa memuat pilihanmu saat ini.",
+    "agents": {
+      "title": "Notifikasi per agen",
+      "help": "Pilih apa yang diberitahukan setiap agen ke perangkatmu. Persetujuan adalah semua hal yang membuatnya berhenti dan menunggumu: persetujuan, pertanyaan, dan kata sandi. Pesan adalah selebihnya. Semuanya tetap ada di daftar notifikasi aplikasi.",
+      "empty": "Tidak ada agen yang dibisukan.",
+      "add": "Bisukan agen",
+      "choose": "Notifikasi dari {{name}}",
+      "level": {
+        "all": "Semua",
+        "messages": "Hanya pesan",
+        "approvals": "Hanya persetujuan",
+        "none": "Tidak ada"
+      },
+      "messagesRow": "Beri tahu aku soal pesan",
+      "approvalsRow": "Beri tahu aku soal persetujuan"
+    },
     "category": {
       "waiting": {
         "title": "Menunggumu",

@@ -23,6 +23,7 @@ import { hintTouches } from "@/ui/hints";
 import { ToastHost } from "@/ui/Toast";
 import { TextScaleProvider } from "@/ui/text-scale";
 import { ThemeProvider } from "@/ui/theme";
+import { AccentSync } from "./accent";
 import { setupI18n } from "./i18n";
 import { OrgProvider, useOrgMaybe } from "./org";
 import { PushProvider } from "./push";
@@ -118,6 +119,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
                   <ApiProvider client={scope.api}>
                     <SessionProvider auth={scope.auth} server={server}>
                       <OrgProvider>
+                        <AccentSync />
                         <AppTextSize>
                           <RealtimeProvider>
                             <PushProvider>
