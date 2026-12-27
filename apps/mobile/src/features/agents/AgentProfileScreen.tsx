@@ -9,11 +9,14 @@ import {
   useLiveVoice,
   useMemory,
   useModels,
+  useNoticePrefs,
   usePlatformKey,
   useRoutines,
+  useSetAgentNotices,
   useTeam,
   useUsage,
 } from "@contobot/client";
+import { agentNoticesOf } from "@contobot/client/lib/agent-notices";
 import { editsAgent, listsAgent, managesAgent, seesDetails } from "@contobot/client/lib/audience";
 import { resolveBotState } from "@contobot/client/lib/bot-state";
 import { brainLine } from "@contobot/client/lib/brain";
@@ -109,6 +112,9 @@ function Profile({ id }: { id: string }) {
   const insets = useSafeAreaInsets();
   const agent = dir.agentById.get(id);
   const houseRow = useHouseRow(agent?.houseInstructions);
+  const silenced = useNoticePrefs(orgId).data?.agents;
+  const notices = silenced && agentNoticesOf(silenced, id);
+  const setNotices = useSetAgentNotices(orgId);
   const mailRow = useAgentMailRow(id, Boolean(agent) && managesAgent(agent));
   // Someone it doesn't answer (not its owner, not an admin) sees only its public card: no tools or month.
   const details = seesDetails(agent);
@@ -124,7 +130,7 @@ function Profile({ id }: { id: string }) {
   const team = useTeam(orgId).data?.agents ?? [];
   const work = useWorkingNow().filter((w) => w.agentId === id);
   const status = useAgentProfileStatus(id, agent?.name ?? "");
-  const held = usePlanHold(orgId, org) !== null;
+  const held = usePlanHold(org) !== null;
   const aiStatus = useAiStatus(orgId).data;
   const noAi = !held && aiStateOf(aiStatus, id) === "no_ai";
   const meId = useMeId();
@@ -364,6 +370,32 @@ function Profile({ id }: { id: string }) {
               },
             ],
           },
+          // Its notifications on my devices (doug-0232), once my choices are read.
+          ...(notices
+            ? [
+                {
+                  key: "notices",
+                  rows: [
+                    {
+                      key: "messages",
+                      icon: "bell" as const,
+                      label: t("noticePrefs.agents.messagesRow"),
+                      toggle: notices.messages,
+                      onPress: () =>
+                        setNotices.mutate({ agentId: id, messages: !notices.messages }, { onError: failed }),
+                    },
+                    {
+                      key: "approvals",
+                      icon: "shield" as const,
+                      label: t("noticePrefs.agents.approvalsRow"),
+                      toggle: notices.approvals,
+                      onPress: () =>
+                        setNotices.mutate({ agentId: id, approvals: !notices.approvals }, { onError: failed }),
+                    },
+                  ],
+                },
+              ]
+            : []),
           ...(!rightHand && managesAgent(agent)
             ? [
                 {

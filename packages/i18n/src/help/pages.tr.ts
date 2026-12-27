@@ -346,6 +346,8 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "export",
         heading: "Bir çalışma alanını dışa aktarın",
         blocks: [
+          "Dosya oluşturulmadan önce nelerin gideceğini seçersiniz: beceriler, gruplar, rutinler, hafıza ve hangi ajanlar. Başlangıçta hepsi seçilidir.",
+          "**Drive dosyaları** ayrı bir seçenektir ve başta kapalıdır: Drive'da gördüğünüz tüm dosyalar, klasörleriyle birlikte bir .zip olarak iner. İçe aktarma onları geri getirmez.",
           "**Ayarlar › İçe ve dışa aktarma › Dışa aktar**, ajanlarınızı başka bir çalışma alanına götürmek ya da bir kopyasını saklamak için bir .json dosyası indirir. Dosyada şunlar var:",
           {
             list: [
@@ -455,7 +457,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Birinin kendi posta kutusundaki bir işlem yalnızca o kişiyi bekler. Bir ajan için yeni erişim, ajanları yönetenleri bekler.",
-          "Sağ kolunuz Doug de diğer ajanların önerdiği yeni ajanları ve bir ajanın modeli, bütçesi ve kanallarındaki değişiklikleri, yalnızca siz istediyseniz, sizin yerinize onaylayabilir. Kimin sizin yerinize baktığını ve Doug’nin neyi onaylayacağını **Ayarlar\u00a0›\u00a0Hesabınız\u00a0›\u00a0Onaylar** bölümünden seçersiniz.",
+          "Sağ kolunuz ContoBot de diğer ajanların önerdiği yeni ajanları ve bir ajanın modeli, bütçesi ve kanallarındaki değişiklikleri, yalnızca siz istediyseniz, sizin yerinize onaylayabilir. Kimin sizin yerinize baktığını ve ContoBot’nin neyi onaylayacağını **Ayarlar\u00a0›\u00a0Hesabınız\u00a0›\u00a0Onaylar** bölümünden seçersiniz.",
         ],
       },
       {
@@ -741,7 +743,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "Ekip kurulumu",
         blocks: [
-          "Kurulumu bizim yapmamızı mı istersiniz? DougBot ekibi onu şirketinizde kurar. [contato@contobot.com.br](mailto:contato@contobot.com.br) adresine yazın.",
+          "Kurulumu bizim yapmamızı mı istersiniz? ContoBot ekibi onu şirketinizde kurar. [contato@contobot.com.br](mailto:contato@contobot.com.br) adresine yazın.",
         ],
       },
       {

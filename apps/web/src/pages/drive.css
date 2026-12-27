@@ -707,8 +707,8 @@ html:not([data-pointer]) .drive-row:has(.drive-hit:focus-visible) {
   --fold-ground: #fbfcfa;
   --fold-hair: rgba(13, 14, 12, 0.1);
   --fold-sky: linear-gradient(160deg, #f1f4ee, #dde2da);
-  --fold-lime: rgba(156, 250, 5, 0.55);
-  --fold-lime-2: rgba(190, 255, 70, 0.62);
+  --fold-lime: color-mix(in srgb, var(--cb-primaria) 55%, transparent);
+  --fold-lime-2: color-mix(in srgb, color-mix(in srgb, var(--cb-primaria) 55%, white) 62%, transparent);
   --fold-silver: rgba(255, 255, 255, 0.95);
   --fold-graphite: rgba(122, 128, 122, 0.42);
   --fold-vignette: linear-gradient(to top, rgba(13, 14, 12, 0.12), transparent 60%);

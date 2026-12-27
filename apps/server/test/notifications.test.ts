@@ -294,6 +294,16 @@ test("notification prefs: every category with its default, one switched per call
   expect(again.categories.find((c) => c.id === "threads")?.on).toBe(true);
   const bad = await api("/notification-prefs", { method: "PUT", json: { category: "everything", on: true } });
   expect(bad.status).toBe(400);
+  // One agent silenced for me (doug-0232); one of nowhere is not found.
+  const gone = `/notification-prefs/agents/${crypto.randomUUID()}`;
+  expect((await api(gone, { method: "PUT", json: { messages: false } })).status).toBe(404);
+  const { agents } = (await (await api("/agents")).json()) as { agents: { id: string }[] };
+  const agent = agents[0];
+  const muted = await api(`/notification-prefs/agents/${agent?.id}`, { method: "PUT", json: { messages: false } });
+  expect(muted.status).toBe(200);
+  expect(((await muted.json()) as { agents: unknown }).agents).toEqual([
+    { id: agent?.id, messages: false, approvals: true },
+  ]);
   // Not a member: refused, as for the inbox.
   await owner(`/api/app/organizations/${orgId}/invitations`, { json: { email: "other@example.com", role: "member" } });
   const other = browser(t);

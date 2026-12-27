@@ -11,6 +11,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { BotClockProvider } from "@/agent/bot-clock";
 import { frameClock } from "@/agent/clock";
 import { NeverAskReasonHost } from "@/features/approvals/NeverAskReason";
+import { ChooseComputerHost } from "@/features/computer/NewAgentComputer";
 import { PickerHost } from "@/features/shared/PickerSheet";
 import { createApi } from "@/lib/api";
 import { authClient } from "@/lib/auth";
@@ -22,6 +23,7 @@ import { hintTouches } from "@/ui/hints";
 import { ToastHost } from "@/ui/Toast";
 import { TextScaleProvider } from "@/ui/text-scale";
 import { ThemeProvider } from "@/ui/theme";
+import { AccentSync } from "./accent";
 import { setupI18n } from "./i18n";
 import { OrgProvider, useOrgMaybe } from "./org";
 import { PushProvider } from "./push";
@@ -117,6 +119,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
                   <ApiProvider client={scope.api}>
                     <SessionProvider auth={scope.auth} server={server}>
                       <OrgProvider>
+                        <AccentSync />
                         <AppTextSize>
                           <RealtimeProvider>
                             <PushProvider>
@@ -124,6 +127,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
                                 {children}
                                 {/* Every picker (`pickOne`) and Android's action menus, in the app's sheet, once for the whole app. */}
                                 <PickerHost />
+                                {/* "Em qual computador?" (`chooseComputer`), before anything that makes agents. */}
+                                <ChooseComputerHost />
                                 {/* "Nunca perguntar"'s written reason (`askNeverAskReason`, ADR doug-0152), after the level's picker. */}
                                 <NeverAskReasonHost />
                               </ToastHost>

@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Platform, Pressable, Text as RNText, StyleSheet, View } from "react-native";
 import { DB_FONTES } from "@/brand/tokens";
 import { Button, Icon, Text, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { glassInk } from "@/ui/glass-look";
 import { router } from "@/ui/navigation";
 import { ChoicesCard } from "../blocks/ChoicesCard";
@@ -470,9 +471,9 @@ function RowPicture({
       />
       {/* The pick's lime rim over the picture, never a change to the tile's own box: the picture under it keeps its
           place and never draws again when the pick arrives. */}
-      {chosen ? <View pointerEvents="none" style={styles.chosen} /> : null}
+      {chosen ? <View pointerEvents="none" style={[styles.chosen, { borderColor: accented("#33ACA2") }]} /> : null}
       {chosen ? (
-        <View style={styles.check}>
+        <View style={[styles.check, { backgroundColor: accented("#33ACA2") }]}>
           <Icon name="check" size={12} color="#0A0A0A" />
         </View>
       ) : null}
@@ -485,7 +486,7 @@ function SavedLine({ count }: { count: number }) {
   const { t } = useTranslation();
   const { scheme } = useTheme();
   const ink = glassInk(scheme);
-  const lime = scheme === "dark" ? "#33ACA2" : ink.green;
+  const lime = scheme === "dark" ? accented("#33ACA2") : ink.green;
   return (
     <View style={styles.saved}>
       <View style={[styles.savedDot, { borderColor: lime }]}>
@@ -656,7 +657,6 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     borderRadius: 13,
-    borderColor: "#33ACA2",
     borderWidth: 2,
   },
   check: {
@@ -666,7 +666,6 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: "#33ACA2",
     alignItems: "center",
     justifyContent: "center",
   },

@@ -4,6 +4,7 @@
  */
 import { ACCOUNT_KINDS, BRAIN_EFFORTS, BRAIN_SPEEDS } from "@contobot/adapters";
 import {
+  ACCENTS,
   AGENT_ACTION_KINDS,
   AGENT_FALLBACK_MODES,
   AGENT_STYLES,
@@ -226,6 +227,9 @@ export const ChatPrefs = z
       description:
         'What this person calls the sidebar\'s groups ("Clientes", "Projetos"); absent or empty: the app\'s own word.',
     }),
+    accent: z.enum(ACCENTS).optional().openapi({
+      description: "The system's highlight color; absent: ContoBot's green.",
+    }),
   })
   .openapi("ChatPrefs");
 
@@ -334,6 +338,10 @@ export const Member = z
     joinedAt: z.string(),
     handle: z.string(),
     timezone: z.string(),
+    suspended: z
+      .boolean()
+      .optional()
+      .openapi({ description: "Their access here is paused; only said to who has `manage_members`." }),
   })
   .openapi("Member");
 
@@ -762,6 +770,9 @@ export const Agent = z
       description:
         "Whether `approvalsLevel` is the agent's own choice. False: it follows the workspace's (`approvalsLevel` in the workspace's settings) and changes with it.",
     }),
+    workPlace: z.enum(["computer_first", "computer_only", "server", "auto"]).optional().openapi({
+      description: "Where it works (docs/adr/doug-0229-where-an-agent-works.md); absent from an older server (`auto`).",
+    }),
     busyMessageMode: BusyMessageMode.nullable().optional().openapi({
       description:
         "Per-agent busy-message mode override (docs/adr/doug-0091-steer-like-lab.md). Null follows the workspace's `busyMessageMode`.",
@@ -1049,6 +1060,9 @@ const MessageBase = z.object({
             .literal("no_ai")
             .optional()
             .openapi({ description: "It couldn't answer: the agent has no AI connected." }),
+          kept: z.literal(true).optional().openapi({
+            description: "With `no_ai`: a billing hold stopped it, and the message is answered once the hold lifts.",
+          }),
           outage: z
             .literal(true)
             .optional()

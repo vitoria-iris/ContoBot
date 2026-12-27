@@ -21,7 +21,7 @@ import { waitSinceIn } from "./agent-work";
 import { currentHandles } from "./agents";
 import { type AiStatusDeps, agentAiState } from "./ai-status";
 import { canTalkTo, onOwnersPlanOnly, speakerFor, unreachableWhy, viaAgent } from "./audience";
-import { runAuthorityById, UUID } from "./authority";
+import { authorityOfRun, runAuthorityById, UUID } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { type BrakeOutcome, brakeWakes, callableAgents, LATER_JOB, notCallableText } from "./brakes";
 import { canceledBy, stopRun } from "./cancel";
@@ -31,7 +31,7 @@ import { publishDelivery } from "./delivery";
 import { INBOX_JOB, startOrJoinRun } from "./dispatch";
 import { isAgentOnlyDm, openAgentDm } from "./dms";
 import { publishChannelEvent } from "./events";
-import { cutText } from "./format";
+import { cutMarked, cutText } from "./format";
 import { checkGuardrailPause, formatGuardrailPauseMessage } from "./guardrails";
 import type { Judge } from "./judge";
 import { agentMachines, machineWords, type TeamMachine } from "./machine-channels";
@@ -42,6 +42,7 @@ import { notifyAgentUnreached } from "./notification-producers";
 import { runReadOutsideById } from "./outside";
 import { actingRoutineOfCall, personBehindCall, routineCreatorOf } from "./requester";
 import { isRoutineRoomKey } from "./routine-brief";
+import { type Delivery, staleDeliveries } from "./run-delivery";
 import { stoppedToSend } from "./run-inbox";
 import { deliverNoticeToRun, resumeRunWithResult } from "./run-resume";
 import { inChannelRun } from "./run-scope";
@@ -255,6 +256,12 @@ export function createAskAgentToolSource(
       properties: {
         agent: { type: "string", minLength: 2, maxLength: 33, description: "The agent's handle, e.g. @infra." },
         question: { type: "string", minLength: 1, maxLength: 16000 },
+        optional_contribution: {
+          type: "string",
+          minLength: 1,
+          maxLength: 320,
+          description: "Only for optional advice, once per run: the evidence or check it adds. Omit for required work.",
+        },
         artifact_ids: { type: "array", items: { type: "string" }, maxItems: 10 },
       },
       required: ["agent", "question"],
@@ -265,7 +272,16 @@ export function createAskAgentToolSource(
       const rawQuestion = String(input.question).trim();
       if (!rawQuestion) return refuse("Write the question.");
       const { db } = ctx;
-      const question = await appendArtifacts(db, ctx.orgId, rawQuestion, input.artifact_ids);
+      const optional = typeof input.optional_contribution === "string";
+      const gain = optional ? String(input.optional_contribution).trim() : "";
+      if (optional && (!gain || gain === rawQuestion))
+        return refuse("Name a distinct contribution or proceed without the optional consultation.");
+      const question = await appendArtifacts(
+        db,
+        ctx.orgId,
+        optional ? rawQuestion + "\nRequested contribution: " + gain : rawQuestion,
+        input.artifact_ids,
+      );
       const reached = await reachableAgent(ctx, input.agent, deps.ai, deps.pubsub);
       if (reached.refused) return reached.refused;
       const { target, handle } = reached;
@@ -276,6 +292,8 @@ export function createAskAgentToolSource(
       if (same) return same;
       // This run may itself answer a consultation: the chain goes on from there.
       const parentChain = await chainInfoOf(db, ctx);
+      if (optional && parentChain.chain.length)
+        return refuse("Skip optional follow-ups while answering a consultation. Use your own evidence.");
       const chain = [...parentChain.chain, ctx.agentId];
       if (chain.includes(target.id)) {
         return refuse(`@${handle} is already part of this consultation (it asked you). Answer with what you know.`);
@@ -308,6 +326,30 @@ export function createAskAgentToolSource(
       const laneKey = `${ctx.channelId}:${ctx.threadRootId}`;
       const relays = await runReadOutsideById(db, ctx.orgId, ctx.runId);
       const created = await db.transaction(async (tx) => {
+        // Serialize the discretionary allowance with other asks from this run.
+        await tx
+          .select({ id: agentRuns.id })
+          .from(agentRuns)
+          .where(and(eq(agentRuns.orgId, ctx.orgId), eq(agentRuns.id, ctx.runId)))
+          .for("update");
+        const [prior] = await tx
+          .select({ id: agentConsultations.id })
+          .from(agentConsultations)
+          .where(
+            and(
+              eq(agentConsultations.orgId, ctx.orgId),
+              eq(agentConsultations.askerRunId, ctx.runId),
+              optional
+                ? undefined
+                : and(
+                    eq(agentConsultations.targetAgentId, target.id),
+                    eq(agentConsultations.question, question),
+                    eq(agentConsultations.status, "open"),
+                  ),
+            ),
+          )
+          .limit(1);
+        if (prior) return optional ? ("budget" as const) : ("duplicate" as const);
         const channel = await openAgentDm(tx, ctx.orgId, ctx.agentId, target.id);
         const message = await insertMessage(tx, {
           orgId: ctx.orgId,
@@ -340,6 +382,12 @@ export function createAskAgentToolSource(
           .returning();
         return row;
       });
+      if (created === "budget")
+        return refuse("This run already consulted a teammate. Finish without further optional advice.");
+      if (created === "duplicate")
+        return refuse(
+          "This question is already pending with that agent. Continue your part and use the reply when it arrives.",
+        );
       if (!created) return refuse(`Could not reach @${handle}. Go on without it.`);
       await publishChannelEvent(deps.pubsub, {
         type: "agent.consulting",
@@ -960,7 +1008,7 @@ async function sameRequestRun(
         .where(and(eq(messages.orgId, ctx.orgId), eq(messages.id, run.replyMessageId)))
     : [];
   return {
-    content: `@${run.handle} already answered this person's request here (run ${run.id})${reply?.body ? `:\n\n${cutText(reply.body, 4000)}` : "."}\n\nDon't ask it again; build on its answer.`,
+    content: `@${run.handle} already answered this person's request here (run ${run.id})${reply?.body ? `:\n\n${cutMarked(reply.body, 4000)}` : "."}\n\nDon't ask it again; build on its answer.`,
     data,
   };
 }
@@ -1440,10 +1488,11 @@ async function handBack(tx: Executor, asker: AgentRun, closed: AgentConsultation
         ? closed.answer
         : `couldn't: ${closed.status === "expired" ? "it never got to it" : (closed.answer ?? "its run failed")}`,
     );
+    const joined = sql`concat_ws(${"\n\n"}::text, ${agentConsultations.answer}, ${line}::text)`;
     await tx
       .update(agentConsultations)
       .set({
-        answer: sql`left(concat_ws(${"\n\n"}::text, ${agentConsultations.answer}, ${line}::text), ${ANSWER_MAX}::int)`,
+        answer: sql`case when length(${joined}) > ${ANSWER_MAX}::int then left(${joined}, ${ANSWER_MAX - 1}::int) || '…' else ${joined} end`,
       })
       .where(
         and(
@@ -1532,7 +1581,7 @@ async function settleOwed(
   // Read again: what came back meanwhile joined them.
   const { rows, reply } = await owed();
   for (const row of rows) {
-    const text = cutText([reply, row.answer].filter(Boolean).join("\n\n"), ANSWER_MAX) || null;
+    const text = cutMarked([reply, row.answer].filter(Boolean).join("\n\n"), ANSWER_MAX) || null;
     if (!text) {
       const c = await closeConsultation(deps, row, "failed", "no reply");
       if (c) closed.push(c);
@@ -1886,7 +1935,7 @@ async function noteReply(
   const delivered = await deps.db.transaction((tx) =>
     deliverNoticeToRun(tx, sender, {
       kind: "agent_note",
-      text: cutText(reply, 16_000),
+      text: cutMarked(reply, 16_000),
       from: `@${handle}`,
       refs: { runId: run.id },
     }),
@@ -2094,6 +2143,8 @@ export interface RunConsultation {
    * it moving: how many messages, the start of the latest, and when. Null when it posted nothing yet.
    */
   progress: { posts: number; latest: string; at: Date } | null;
+  /** Answered: how the consulted run's work was checked (`meta.delivery` of what it posted, doug-0231). */
+  delivery?: Delivery;
   createdAt: Date;
   answeredAt: Date | null;
   expiresAt: Date;
@@ -2148,7 +2199,7 @@ async function viewConsultations(db: Executor, orgId: string, rows: ListedRow[])
           waitingMachineId: agentRuns.waitingMachineId,
           handedOn: handedOnSql,
           outage: outageParkedSql,
-          since: waitSinceSql(),
+          since: heldSinceSql(),
         })
         .from(agentRuns)
         .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, held)))
@@ -2161,19 +2212,57 @@ async function viewConsultations(db: Executor, orgId: string, rows: ListedRow[])
       r.status === "open" && r.targetRunId ? [{ runId: r.targetRunId, dmId: r.dmId, since: r.createdAt }] : [],
     ),
   );
-  const hidden = new Set(
-    (
+  // Batch-load all unique target runs with their agents in one query instead of N+1 `answersAgentsOnly` calls,
+  // and skip authority checks for agents open to everyone (`audienceMode === "everyone"`).
+  const uniqueTargetIds = [...new Set(rows.flatMap((r) => (r.targetRunId ? [r.targetRunId] : [])))];
+  const hidden = new Set<string>();
+  if (uniqueTargetIds.length > 0) {
+    const targetAgents = await db
+      .select({
+        id: agentRuns.id,
+        orgId: agentRuns.orgId,
+        triggerMessageId: agentRuns.triggerMessageId,
+        background: agentRuns.background,
+        agent: agents,
+      })
+      .from(agentRuns)
+      .innerJoin(agents, eq(agents.id, agentRuns.agentId))
+      .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, uniqueTargetIds)));
+    const restricted = targetAgents.filter((t) => t.agent.audienceMode !== "everyone");
+    if (restricted.length > 0) {
+      const speakers = new Map<string, ReturnType<typeof speakerFor>>();
+      const speakerOf = (person: string) => {
+        let p = speakers.get(person);
+        if (!p) {
+          p = speakerFor(db, orgId, person);
+          speakers.set(person, p);
+        }
+        return p;
+      };
       await Promise.all(
-        [...new Set(rows.flatMap((r) => (r.targetRunId ? [r.targetRunId] : [])))].map(async (id) =>
-          (await answersAgentsOnly(db, orgId, id)) ? [id] : [],
-        ),
-      )
-    ).flat(),
+        restricted.map(async ({ agent, ...run }) => {
+          const authority = await authorityOfRun(db, run);
+          const person = authority.kind === "person" ? authority.personId : routineCreatorOf(authority);
+          if (person && !canTalkTo(agent, person, await speakerOf(person))) hidden.add(run.id);
+        }),
+      );
+    }
+  }
+  const delivered = await deliveriesIn(
+    db,
+    orgId,
+    rows.flatMap((r) =>
+      r.status === "answered" && r.targetRunId && !hidden.has(r.targetRunId)
+        ? [{ runId: r.targetRunId, dmId: r.dmId, since: r.createdAt }]
+        : [],
+    ),
   );
   return rows.map((r) => {
     const kept = !!r.targetRunId && hidden.has(r.targetRunId);
+    const delivery = r.status === "answered" && r.targetRunId ? delivered.get(r.targetRunId) : undefined;
     return {
       ...consultationView(r, waitOf, kept),
+      ...(delivery ? { delivery } : {}),
       progress: r.status === "open" && r.targetRunId && !kept ? (progressOf.get(r.targetRunId) ?? null) : null,
     };
   });
@@ -2281,6 +2370,30 @@ export async function agentExchangesIn(
   return kept.map((row) => consultationView(row, new Map()));
 }
 
+/** How each answered run's work was checked, from the latest message of it in the agents' DM that says so. */
+async function deliveriesIn(db: Executor, orgId: string, targets: { runId: string; dmId: string; since: Date }[]) {
+  if (targets.length === 0) return new Map<string, Delivery>();
+  const rows = await db
+    .select({ runId: messages.agentRunId, meta: messages.meta })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        inArray(messages.channelId, [...new Set(targets.map((t) => t.dmId))]),
+        gte(messages.createdAt, new Date(Math.min(...targets.map((t) => t.since.getTime())))),
+        inArray(
+          messages.agentRunId,
+          targets.map((t) => t.runId),
+        ),
+        isNull(messages.deletedAt),
+        sql`${messages.meta} ? 'delivery'`,
+      ),
+    )
+    .orderBy(messages.createdAt);
+  const checked = await staleDeliveries(db, orgId, rows);
+  return new Map(checked.flatMap((r) => (r.runId ? [[r.runId, r.meta.delivery as Delivery] as const] : [])));
+}
+
 /**
  * What each consulted run posted so far in its agents' DM since the consultation (its messages, not notices): how
  * many, and its latest's start and time. Bounded by DM and time, so `(channel_id, created_at)` and the partitions
@@ -2315,8 +2428,8 @@ type ConsultationRow = Pick<
   "id" | "kind" | "targetRunId" | "status" | "question" | "answer" | "createdAt" | "answeredAt" | "expiresAt"
 > & { runId: string; agentId: string; consultedAgentId: string };
 
-/** What a consulted run is held on, and since when (`waitSinceSql`, ms); null while it works. */
-const heldOn = (run: Parameters<typeof consultationWait>[0] & { since: string | number }) => {
+/** What a consulted run is held on, and since when (`heldSinceSql`, ms); null while it works. */
+const heldOn = (run: Parameters<typeof consultationWait>[0] & { since: string | number | null }) => {
   const waiting = consultationWait(run);
   return waiting ? { waiting, since: new Date(Number(run.since)) } : null;
 };
@@ -2412,7 +2525,7 @@ export async function consultationConversation(
           waitingMachineId: agentRuns.waitingMachineId,
           handedOn: handedOnSql,
           outage: outageParkedSql,
-          since: waitSinceSql(),
+          since: heldSinceSql(),
           createdAt: agentRuns.createdAt,
         })
         .from(agentRuns)
@@ -2628,6 +2741,13 @@ function stuckOn(
  * import this one, so it may not be loaded yet when this module is.
  */
 const waitSinceSql = () => sql<string>`(extract(epoch from ${waitSinceIn("agent_runs")}) * 1000)::bigint`;
+
+/**
+ * `waitSinceSql` for a select over `agent_runs`, only where `consultationWait` may say the run waits; null for one
+ * ended with nothing out. The wait unpacks the run's transcript, stored out of line, and most consulted runs ended.
+ */
+const heldSinceSql = () => sql<string | null>`case when ${agentRuns.status} not in ('done', 'failed', 'canceled')
+  or ${handedOnSql} then ${waitSinceSql()} end`;
 
 /**
  * The worker's sweep, every minute (ADR 0095). A colleague at it (queued, running, waiting on a person, or done but

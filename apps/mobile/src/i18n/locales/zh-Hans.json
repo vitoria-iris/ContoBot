@@ -51,6 +51,7 @@
       "certificate": "{{host}} 的证书无效。请联系服务器的管理者。",
       "notAgentes": "{{host}} 不是 agentes.chat 服务器。请检查地址。",
       "needsHttps": "{{host}} 没有 HTTPS，而手机应用需要它。请在服务器上重新运行安装程序，并选择 Tailscale 或域名。",
+      "localNoHttps": "无法通过 https 连接 {{host}}。应用只通过 https 连接：请在服务器上开启 HTTPS（安装程序会通过 Tailscale 完成），然后使用它显示的 https:// 地址。",
       "serverTooOld": "{{host}} 需要更新才能配合此应用使用。",
       "appTooOld": "请更新 ContoBot 应用以使用 {{host}}。",
       "down": {

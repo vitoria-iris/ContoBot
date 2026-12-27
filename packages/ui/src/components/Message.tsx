@@ -82,6 +82,8 @@ export interface MessageProps extends Omit<HTMLAttributes<HTMLElement>, "childre
    * (both stay for screen readers). A grouped row and my own keep theirs.
    */
   cardHead?: boolean;
+  /** No time under a row with no bubble: it isn't sent yet (a run at work), or what it holds says the time. */
+  undated?: boolean;
   /** The name's color in `bubbles`, on a light and on a dark surface. */
   nameColor?: readonly [string, string];
   /** Lays the body out as a column (approval cards). */
@@ -148,6 +150,7 @@ export function Message({
   quote,
   bare,
   cardHead: headOnCard = false,
+  undated = false,
   nameColor,
   stacked,
   aside,
@@ -173,7 +176,10 @@ export function Message({
   const tap = useRef({ x: 0, y: 0 });
   const [menuAt, setMenuAt] = useState<ReturnType<typeof menuPlace>>(null);
   const menuOpen = Boolean(menu) && menuAt !== null;
-  const footed = mine && !inBubble && (run === "end" || run === "solo");
+  // In `bubbles` every message says its time, at the end of its bubble; one with no bubble (a card, a picture, a voice
+  // note) says it on a line under what it holds. `undated`: not sent yet, or its card says the time itself.
+  const dated = drawn === "bubbles" && !inBubble && !undated && !headOnCard && !waiting && !streaming;
+  const footed = mine && !inBubble && (drawn === "bubbles" ? !undated : run === "end" || run === "solo");
   // A grouped row's receipt: in the gutter, or with no faces (so no gutter) on the line under the words.
   const groupedAside = Boolean(aside) && grouped && !mine && !inBubble;
   const gutterAside = groupedAside && look?.faces !== false;
@@ -231,7 +237,7 @@ export function Message({
     >
       <span className="ac-msg__author">{author}</span>
       {/* In a bubble the time is its last thing; my row's hidden head still reads it. */}
-      {(!inBubble || mine) && clock}
+      {(mine || (!inBubble && !dated)) && clock}
       {note && (
         // Focusable so the reason is reachable without a mouse.
         <Tip
@@ -257,16 +263,12 @@ export function Message({
   );
   // What a bubble ends with: the time, what the row is doing (a send in flight stands in the time's place, as under
   // a bubble of mine), and the receipt's mark.
-  // My row's line above its bubble (a group's "Você · 09:12"): on the run's first row; the time then leaves the bubble.
-  const headed = mine && inBubble && ownHead != null && !grouped;
-  // A headed row of mine keeps nothing at the bubble's end (its time and receipt are on the line above it), unless it
-  // is still sending or failed.
-  const stamped = inBubble && !(headed && !statusNode);
-  const stamp = stamped ? (
+  // My row's line above its bubble (a group's "Você"), on the run's first row.
+  const headed = mine && drawn === "bubbles" && ownHead != null && !grouped;
+  const stamp = inBubble ? (
     <span className="ac-msg__stamp">
       {mine ? (
-        (statusNode ??
-        (ownHead != null ? null : (
+        (statusNode ?? (
           <Tip
             className="ac-msg__time ac-msg__time--details"
             tip={meta}
@@ -276,7 +278,7 @@ export function Message({
           >
             {time}
           </Tip>
-        )))
+        ))
       ) : (
         <>
           {clock}
@@ -294,7 +296,7 @@ export function Message({
         ? time.props.children
         : undefined;
   const rowVars = {
-    ...(inBubble && timeWords && stamp ? { "--stamp-text": JSON.stringify(timeWords) } : {}),
+    ...(timeWords && stamp ? { "--stamp-text": JSON.stringify(timeWords) } : {}),
     ...(mine && drawn === "bubbles" ? { "--msg-mine": look?.mine } : {}),
     ...(nameColor && drawn === "bubbles" ? { "--msg-name": nameColor[0], "--msg-name-dark": nameColor[1] } : {}),
   };
@@ -365,7 +367,6 @@ export function Message({
         {headed && (
           <div className="ac-msg__own-head" aria-hidden="true">
             {ownHead}
-            {!statusNode && aside && <span className="ac-msg__aside">{aside}</span>}
           </div>
         )}
         <BubbleContext.Provider
@@ -404,6 +405,7 @@ export function Message({
             )}
           </div>
         )}
+        {dated && !mine && <div className="ac-msg__date">{clock}</div>}
         {(foot || footAside) && (
           <div className="ac-msg__foot">
             {footAside && <span className="ac-msg__aside">{aside}</span>}

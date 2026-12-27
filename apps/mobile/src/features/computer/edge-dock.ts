@@ -1,3 +1,4 @@
+import { accented } from "@/ui/accent";
 import { type GlassRim, glassLook } from "@/ui/glass-look";
 import type { Scheme } from "@/ui/palette";
 import { TOOL_H, TOUCH } from "@/ui/rhythm";
@@ -44,26 +45,26 @@ export function dockDoneLook(scheme: Scheme): DockDoneLook {
   const green = glassLook(scheme, "green");
   if (scheme === "dark") {
     return {
-      tint: "rgba(51, 172, 162, 0.24)",
-      opaque: "rgba(51, 172, 162, 0.22)",
+      tint: accented("rgba(51, 172, 162, 0.24)"),
+      opaque: accented("rgba(51, 172, 162, 0.22)"),
       rim: {
-        borderTopColor: "rgba(170, 231, 224, 0.62)",
-        borderLeftColor: "rgba(122, 219, 209, 0.36)",
-        borderRightColor: "rgba(51, 172, 162, 0.22)",
-        borderBottomColor: "rgba(51, 172, 162, 0.18)",
+        borderTopColor: accented("rgba(170, 231, 224, 0.62)"),
+        borderLeftColor: accented("rgba(122, 219, 209, 0.36)"),
+        borderRightColor: accented("rgba(51, 172, 162, 0.22)"),
+        borderBottomColor: accented("rgba(51, 172, 162, 0.18)"),
       },
       rimWidth: green.rimWidth,
-      ink: "#AAE7E0",
+      ink: accented("#AAE7E0"),
     };
   }
   return {
-    tint: "rgba(51, 172, 162, 0.28)",
-    opaque: "rgba(122, 219, 209, 0.42)",
+    tint: accented("rgba(51, 172, 162, 0.28)"),
+    opaque: accented("rgba(122, 219, 209, 0.42)"),
     rim: {
       borderTopColor: "rgba(255, 255, 255, 0.92)",
       borderLeftColor: "rgba(255, 255, 255, 0.72)",
-      borderRightColor: "rgba(14, 124, 123, 0.28)",
-      borderBottomColor: "rgba(11, 110, 109, 0.34)",
+      borderRightColor: accented("rgba(14, 124, 123, 0.28)"),
+      borderBottomColor: accented("rgba(11, 110, 109, 0.34)"),
     },
     rimWidth: green.rimWidth,
     ink: "#0B3B3C",

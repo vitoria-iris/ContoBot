@@ -2,6 +2,7 @@ import {
   type BrowserTraffic,
   type EgressUpstream,
   HEARTBEAT_MS,
+  isEgressHost,
   type MachineEgress,
   type MachineLoad,
   type MachineRequest,
@@ -142,6 +143,8 @@ export interface ConnectionOptions {
     egressUpstream: EgressUpstream | null;
     /** The bundle the server hands out (docs/adr/doug-0164-runner-updates-itself.md), when it says. */
     runnerSha256: string | undefined;
+    /** The host of the server's public address; null: an older server, or not a host. */
+    publicHost: string | null;
   }) => void;
   /** Protocol 9: the server's `agents` frame (the agents that use this machine). */
   onAgents?: (agents: unknown, deleted: unknown) => void;
@@ -376,6 +379,7 @@ export class RunnerConnection {
                 typeof frame.runner?.sha256 === "string" && /^[0-9a-f]{64}$/.test(frame.runner.sha256)
                   ? frame.runner.sha256
                   : undefined,
+              publicHost: isEgressHost(frame.publicHost) ? frame.publicHost : null,
             });
             // First: a supervisor passes what this server does with a repeated call on to its workers' welcome.
             opts.mcp?.attach(send, { mcpOnce: frame.mcpOnce === true });

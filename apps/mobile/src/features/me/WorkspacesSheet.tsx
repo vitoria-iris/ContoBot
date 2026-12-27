@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Text as RNText, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Count, SheetScreen, Text, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { GlassMenu, GlassMenuRow } from "@/ui/GlassMenu";
 import { glassLook } from "@/ui/glass-look";
 import { router } from "@/ui/navigation";
@@ -121,7 +122,7 @@ function WorkspaceTile({
 /** The open workspace: a lime circle with its check (`.wsck`). */
 function HereMark() {
   return (
-    <View style={styles.here}>
+    <View style={[styles.here, { backgroundColor: accented("#7ADBD1") }]}>
       <RNText style={styles.hereText}>✓</RNText>
     </View>
   );
@@ -143,7 +144,6 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: "#7ADBD1",
     alignItems: "center",
     justifyContent: "center",
   },

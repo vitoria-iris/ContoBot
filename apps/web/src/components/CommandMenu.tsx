@@ -121,15 +121,7 @@ export function CommandMenu({ initialOpen = false }: { initialOpen?: boolean } =
     // The lab's shape (docs/adr/doug-0045-simple-mode.md, addendum 2026-11-26): the pages it has no place for stay
     // out of the palette too (their addresses still open them), and a note opens in Memória.
     const lab = labShape(org);
-    const LAB_OUT: readonly string[] = [
-      "waiting",
-      "approvals",
-      "proposals",
-      "task-manager",
-      "dashboards",
-      "ai",
-      "members",
-    ];
+    const LAB_OUT: readonly string[] = ["waiting", "approvals", "proposals", "task-manager", "dashboards", "members"];
     const toolAllowed = (k: string) => !hiddenTools.includes(k);
     const pages = [
       { key: "home", to: "/org/$orgId/home", icon: "home" as const, label: t("shell.home") },
@@ -210,7 +202,6 @@ export function CommandMenu({ initialOpen = false }: { initialOpen?: boolean } =
       ...(toolAllowed("team")
         ? [{ key: "team", to: "/org/$orgId/team", icon: "agent" as const, label: t("shell.team") }]
         : []),
-      { key: "ai", to: "/org/$orgId/ai", icon: "bolt" as const, label: t("aiPanel.title") },
       { key: "members", to: "/org/$orgId/members", icon: "members" as const, label: t("shell.members") },
       { key: "search", to: "/org/$orgId/search", icon: "search" as const, label: t("shell.searchWorkspace") },
     ];
@@ -301,8 +292,13 @@ export function CommandMenu({ initialOpen = false }: { initialOpen?: boolean } =
           keywords: [keywords, t("palette.changeModelKeywords")].join(" "),
           mark,
           searchOnly: true,
-          // The Painel de IA, with this agent's "Trocar a IA" open (docs/adr/doug-0017-agents-lean.md).
-          onSelect: () => void navigate({ to: "/org/$orgId/ai", params: { orgId }, search: { agent: a.id } }),
+          // IA e uso, with this agent's "Trocar a IA" open (docs/adr/doug-0017-agents-lean.md).
+          onSelect: () =>
+            void navigate({
+              to: "/org/$orgId/settings/$section",
+              params: { orgId, section: "usage" },
+              search: { agent: a.id },
+            }),
         });
       for (const tab of tabs)
         list.push({

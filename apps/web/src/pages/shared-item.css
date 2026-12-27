@@ -1,13 +1,13 @@
 /*
  * A shared bot's or skill's page (docs/adr/doug-0114-marketplace-bots-skills.md, addendum 2026-12-10): a page of the
- * site, on the landing's dark stage between its bar and its foot (`.cl`, companies-landing.css), with one glass card:
+ * site, on a dark stage between a bar and a foot (`.cl`, site-frame.css), with one glass card:
  * a cover in the bot's own colour, the bot big over it, what it does, and the way in, the person's own server first.
  */
 .share-page {
   display: flex;
   flex-direction: column;
 }
-/* Over the landing's own `.cl main` (its sections' gap and foot room). */
+/* Over the frame's own `.cl main` (its gap and foot room). */
 .cl .share-page__main {
   position: relative;
   flex: 1;
@@ -17,7 +17,7 @@
   gap: var(--space-4);
   padding: calc(var(--space-8) * 3) var(--cl-x) calc(var(--space-8) * 2);
 }
-/* The bot's glow behind the card, as the landing's join section has the Doug's. */
+/* The bot's glow behind the card, soft. */
 .share-page__main::before {
   content: "";
   position: absolute;

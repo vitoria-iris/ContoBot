@@ -1,4 +1,4 @@
-import type { SharedMarketplaceItem } from "@contobot/client";
+import type { ChosenComputer, SharedMarketplaceItem } from "@contobot/client";
 import {
   useAuthConfig,
   useImportSharedMarketplace,
@@ -14,9 +14,10 @@ import type { ReactNode } from "react";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { useChooseComputer } from "@/components/ChooseComputer";
 import { coverOf, MoreInMarketplace } from "@/components/marketplace/PublicCard";
 import { categoryName, useMarketplaceError, useMarketplaceWords } from "@/components/marketplace/words";
-import { LandingBar, LandingFoot } from "./CompaniesLanding";
+import { SiteBar, SiteFoot } from "./SiteFrame";
 import "./shared-item.css";
 
 /** Instructions longer than this open folded, "Ler mais" showing the rest. */
@@ -99,15 +100,14 @@ export function SharedItemPage({ shareId }: { shareId: string }) {
   );
 }
 
-/** The site's frame for a public Marketplace page: the landing's bar and foot, the dark stage between. */
+/** The site's frame for a public Marketplace page: a bar and a foot, the dark stage between. */
 export function ItemPageFrame({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
-  const config = useAuthConfig();
   const me = useMe();
   return (
     <div className="cl share-page" data-theme="dark">
-      <LandingBar away sections={config.data?.landingPage === true} signIn={!me.data} marketplace={Boolean(me.data)} />
+      <SiteBar signIn={!me.data} marketplace={Boolean(me.data)} />
       <main className={wide ? "share-page__main share-page__main--wide" : "share-page__main"}>{children}</main>
-      <LandingFoot marketplace={Boolean(me.data)} />
+      <SiteFoot marketplace={Boolean(me.data)} />
     </div>
   );
 }
@@ -118,7 +118,7 @@ export type PageItem = Omit<SharedMarketplaceItem, "shareId">;
 /** Adding the item on this server: to a workspace the person picks, then where it landed. */
 export interface ItemAdder {
   pending: boolean;
-  add(orgId: string, done: (href: string) => void, fail: (error: unknown) => void): void;
+  add(orgId: string, on: ChosenComputer, done: (href: string) => void, fail: (error: unknown) => void): void;
 }
 
 /** Where an added bot or skill opens: the bot's conversation, or the workspace's skills. */
@@ -130,9 +130,9 @@ function useSharedAdder(shareId: string): ItemAdder {
   const add = useImportSharedMarketplace();
   return {
     pending: add.isPending,
-    add: (orgId, done, fail) =>
+    add: (orgId, on, done, fail) =>
       add.mutate(
-        { orgId, shareId, input: { locale: i18n.language } },
+        { orgId, shareId, input: { locale: i18n.language, ...on } },
         { onSuccess: (result) => done(addedHref(orgId, result)), onError: fail },
       ),
   };
@@ -301,6 +301,7 @@ function AddHere({ kind, path, adder }: { kind: PageItem["kind"]; path: string; 
   const [orgId, setOrgId] = useState<string | undefined>(undefined);
   const chosen = places.find((o) => o.id === orgId) ?? places[0];
   const [error, setError] = useState<string | null>(null);
+  const chooseComputer = useChooseComputer();
 
   if (me.isPending) return null;
   if (!me.data) {
@@ -323,10 +324,14 @@ function AddHere({ kind, path, adder }: { kind: PageItem["kind"]; path: string; 
   }
   if (!chosen) return <p className="share-card__note">{w.noWorkspace}</p>;
 
-  const submit = () => {
+  const submit = async () => {
     setError(null);
+    // A bot becomes an agent there: it needs a computer of that workspace.
+    const on = kind === "bot" ? await chooseComputer(chosen.id) : {};
+    if (!on) return;
     adder.add(
       chosen.id,
+      on,
       (href) => void navigate({ href }),
       (e) => setError(say(e)),
     );

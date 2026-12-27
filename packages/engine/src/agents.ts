@@ -54,6 +54,7 @@ import { modelInfoFor, usableCredentialRow } from "./credentials";
 import { ConflictError, ForbiddenError, isUniqueViolation, NotFoundError, ValidationError } from "./errors";
 import { publishAgentsChanged } from "./events";
 import type { CommandApproval } from "./missions";
+import { agentComputerSettled, newAgentComputer } from "./new-agent-computer";
 import { recordOperatorEvent } from "./operator-events";
 import { can, getMembership, type Membership, requireActiveMembership, requirePermission } from "./organizations";
 import { wakeParkedOnAiChange } from "./outage-wake";
@@ -69,8 +70,9 @@ import {
   grantScopes,
   PERSONAL_AGENT_SCOPES,
 } from "./tools/scopes";
-import { orgDefaultAgentBudget, resyncBudgetCounter } from "./usage";
+import { ensureBudgetCounter, orgDefaultAgentBudget } from "./usage";
 import { resumeBudgetWaits, wakeAgentsBrainWaits } from "./usage-pause";
+import { type AgentWorkPlace, isWorkPlace, WORK_PLACES } from "./work-place";
 import { workspaceApprovalsLevel } from "./workspace-approvals";
 import { isPersonalWorkspace } from "./workspace-mode";
 
@@ -154,6 +156,8 @@ export interface AgentInput {
   neverAskReason?: string | null;
   /** How messages arriving mid-turn are handled (docs/adr/doug-0091-steer-like-lab.md); null follows the workspace's. */
   busyMessageMode?: BusyMessageMode | null;
+  /** Where it works (docs/adr/doug-0229-where-an-agent-works.md); null or `auto`: it chooses, as before. */
+  workPlace?: AgentWorkPlace | null;
   /** What it is for and when its work is done (docs/adr/doug-0162-agent-goal.md), from the card that proposed it. */
   goal?: RunGoal | null;
 }
@@ -219,6 +223,9 @@ export async function validateAgentFields(db: Database, orgId: string, input: Pa
   if (input.busyMessageMode != null && !isBusyMessageMode(input.busyMessageMode)) {
     throw new ValidationError(`busyMessageMode must be one of: ${BUSY_MESSAGE_MODES.join(", ")}`);
   }
+  if (input.workPlace != null && !isWorkPlace(input.workPlace)) {
+    throw new ValidationError(`workPlace must be one of: ${WORK_PLACES.join(", ")}`);
+  }
   if (
     input.mediaMonthlyCredits !== undefined &&
     !(
@@ -265,6 +272,13 @@ export async function validateAgentFields(db: Database, orgId: string, input: Pa
 
 /** What a person's new agent thinks with when nobody picks a model: "Automático". */
 export const NEW_AGENT_DEFAULTS = { model: AUTO_MODEL } as const;
+
+/** A new agent's media limits and where it draws when nobody says (the columns' own defaults). */
+const NEW_AGENT_MEDIA = {
+  monthlyCredits: agents.mediaMonthlyCredits.default as number,
+  askAbove: agents.mediaAskAbove.default as number,
+  imageVia: agents.mediaImageVia.default as string,
+};
 
 /**
  * An agent's "Quem pensa" and its Autonomia as new agents take them (ADR 0094). Who it answers stays out: a new agent
@@ -374,6 +388,21 @@ export async function createAgent(
   ) {
     throw new ForbiddenError("Only an admin can give an agent more than the workspace's default budget");
   }
+  // So is what it may spend on pictures and videos and where it draws (ADR doug-0011): as an edit, with the default or
+  // less open to whoever creates one.
+  if (!can(membership, "manage_agents")) {
+    const { mediaMonthlyCredits: credits, mediaAskAbove: askAbove, mediaImageVia: via } = input;
+    if (
+      (credits !== undefined && credits > NEW_AGENT_MEDIA.monthlyCredits) ||
+      askAbove === null ||
+      (askAbove !== undefined && askAbove > NEW_AGENT_MEDIA.askAbove)
+    ) {
+      throw new ForbiddenError("Only who manages agents can raise an agent's media limits over the default");
+    }
+    if (via !== undefined && via !== NEW_AGENT_MEDIA.imageVia) {
+      throw new ForbiddenError("Only who manages agents can choose where an agent draws its pictures");
+    }
+  }
   // "Nunca perguntar" says why (docs/adr/doug-0152-auditable-ai-governance.md, part 2).
   if (approvalsLevel === "never") requireNeverAskReason(reason, null);
   const values = await endpointModel(db, orgId, {
@@ -399,8 +428,8 @@ export async function createAgent(
   // An agent born on "Automático" is automatic on every brain: switched to Claude Code or Codex later, it
   // starts with the model and effort picked per run (written here, so agents made before Automático keep theirs).
   const brainAuto = isAutoModel(values.model) ? { brainModel: AUTO_MODEL, brainEffort: AUTO_MODEL } : {};
-  // One still being prepared gives itself to the agents with none when it is ready.
-  const home = await workspaceHomeId(db, orgId);
+  // The computer the person chose; one still being prepared gives itself to the agents with none when it is ready.
+  const home = await newAgentComputer(db, actorId, membership);
   // A personal workspace's agent starts with broad access (ADR 0159 §3a): every app connected there and its
   // calendar. Only from someone who may give access, so a family member's own agent starts as a team's does.
   // Sensitive tools still ask a person on every call; mail, databases and the computer keep their own switches.
@@ -530,7 +559,7 @@ export async function createAgent(
       }
       // Every agent has a budget (its own or the org's default): the month's counter exists
       // from the start, so the first call reserves in one statement.
-      await resyncBudgetCounter(tx, orgId, made.id);
+      await ensureBudgetCounter(tx, orgId, made.id);
       await recordOperatorEvent(tx, { type: "agent.created", orgId, userId: actorId, data: { agentId: made.id } });
       // A model or key the creator picked is their latest choice; "Automático" with the default key is no choice.
       if (options.remember && (!isAutoModel(made.model) || made.credentialId)) {
@@ -544,6 +573,11 @@ export async function createAgent(
   }
   caches.agents.delete(`${orgId}:team`);
   await publishAgentsChanged(options.pubsub, orgId);
+  // The computer it was given lists its agents again, whichever way it was made.
+  if (agent.machineId && agentComputerSettled()) {
+    const { publishMachineAgentsChanged } = await import("./machines");
+    await publishMachineAgentsChanged(options.pubsub, orgId);
+  }
   return agent;
 }
 
@@ -572,8 +606,8 @@ function refuseRightHandFields(agent: Pick<Agent, "builtin">, patch: Partial<Age
   if (fixed.length > 0 && isRightHand(agent)) throw rightHandPermanent(`changed this way (${fixed.join(", ")})`);
 }
 
-/** What an agent's owner may change besides who manages it: its API model, among the keys the workspace connected. */
-const OWNER_MODEL_FIELDS: ReadonlySet<string> = new Set(["model", "credentialId"]);
+/** What an agent's owner may change besides who manages it: its API model, among the keys the workspace connected, and where it works. */
+const OWNER_MODEL_FIELDS: ReadonlySet<string> = new Set(["model", "credentialId", "workPlace"]);
 
 /** What whoever edits an agent changes (`editsAgent`, ADR 0085 addendum of 2026-11-17): how it works, not its reach. */
 const EDITOR_FIELDS: ReadonlySet<string> = new Set(["instructions", "role", "skipCommonInstructions"]);
@@ -792,6 +826,10 @@ export async function updateAgent(
     });
     await wakeAgentsBrainWaits({ db, pubsub: options.pubsub }, orgId, [agentId]);
   }
+  // A run parked waiting for its computer is tried again where the agent now works.
+  if (stored.workPlace !== undefined && stored.workPlace !== current.workPlace) {
+    await wakeAgentsBrainWaits({ db, pubsub: options.pubsub }, orgId, [agentId]);
+  }
   // Which fields changed, not the instructions' text (they can be long and say anything); the rest as set.
   const changed = Object.keys(input).filter((k) => input[k as keyof typeof input] !== undefined);
   if (changed.length) {
@@ -805,7 +843,7 @@ export async function updateAgent(
     });
   }
   if (input.monthlyBudgetNanoUsd !== undefined) {
-    await resyncBudgetCounter(db, orgId, agentId);
+    await ensureBudgetCounter(db, orgId, agentId);
     // Its runs that wait for the budget look again now: one that still doesn't fit parks again quietly.
     await resumeBudgetWaits(db, orgId, agentId);
   }
@@ -1160,6 +1198,8 @@ export const agentView = (a: Agent) => ({
   neverAskReasonSet: !!a.neverAskReason?.trim(),
   /** Per-agent busy-message override (`steer` | `queue`), or null to inherit the workspace default. */
   busyMessageMode: isBusyMessageMode(a.busyMessageMode) ? a.busyMessageMode : null,
+  /** Where it works (docs/adr/doug-0229-where-an-agent-works.md). */
+  workPlace: isWorkPlace(a.workPlace) ? a.workPlace : ("auto" as const),
   createdAt: a.createdAt,
 });
 

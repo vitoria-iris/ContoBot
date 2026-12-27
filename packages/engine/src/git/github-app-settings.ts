@@ -243,10 +243,12 @@ export async function missingGitHubAppEvents(app: GitHubAppConfig, http: GitHubH
 
 /**
  * The app a server's owner creates on GitHub: the permissions, events and addresses ContoBot's own app is
- * registered with, at this server's `PUBLIC_URL`. A webhook GitHub can't deliver to (no https) is left off: reading the
- * GitHub panel reconciles installations instead.
+ * registered with, at this server's `PUBLIC_URL`. Without `webhook` (GitHub can't reach that address:
+ * `reachableFromInternet`) it asks for no webhook and no events: GitHub refuses the whole app over a local webhook
+ * address, even an inactive one, and events without a webhook address. Reading the GitHub panel reconciles
+ * installations instead.
  */
-export function githubAppManifest(publicUrl: string) {
+export function githubAppManifest(publicUrl: string, webhook = true) {
   const base = publicUrl.replace(/\/$/, "");
   const host = new URL(base).host;
   const room = APP_NAME_MAX - "ContoBot ()".length;
@@ -258,9 +260,11 @@ export function githubAppManifest(publicUrl: string) {
     request_oauth_on_install: true,
     setup_on_update: true,
     public: true,
-    hook_attributes: { url: `${base}/api/github-app/webhook`, active: base.startsWith("https://") },
     default_permissions: APP_PERMISSIONS,
-    default_events: [...GITHUB_APP_EVENTS],
+    ...(webhook && {
+      hook_attributes: { url: `${base}/api/github-app/webhook`, active: true },
+      default_events: [...GITHUB_APP_EVENTS],
+    }),
   };
 }
 

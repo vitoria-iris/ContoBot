@@ -30,7 +30,7 @@ import {
   splitUsage,
 } from "@contobot/client/lib/plan-usage";
 import { planName } from "@contobot/client/lib/plans";
-import { parseAmount } from "@contobot/client/lib/text";
+import { amountText, parseAmount } from "@contobot/client/lib/text";
 import { isPersonal } from "@contobot/client/lib/workspace-mode";
 import { gradientOf } from "@contobot/ui/agent/engine";
 import { PLAN_ALMOST, planLevel, planLine } from "@contobot/ui/plan-state";
@@ -54,6 +54,7 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { accented } from "@/ui/accent";
 import { router } from "@/ui/navigation";
 import { LOGO_SIZES } from "@/ui/provider-marks";
 import { Note, PlanHoldNote, usePlanHold } from "../ai/parts";
@@ -92,7 +93,7 @@ export function UsageScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const usage = usePlanUsage(orgId);
-  const hold = usePlanHold(orgId, org);
+  const hold = usePlanHold(org);
   const allowed = can(org, "view_usage");
   const usesApi = useWorkspaceUsesApi(orgId);
   const report = useUsageReport(orgId, allowed && usesApi);
@@ -611,7 +612,7 @@ function DefaultBudgetCard() {
   const saved = settings.data?.defaultAgentBudgetUsd;
   const [value, setValue] = useState("");
   useEffect(() => {
-    if (saved !== undefined) setValue(new Intl.NumberFormat(i18n.language).format(saved));
+    if (saved !== undefined) setValue(amountText(saved, i18n.language));
   }, [saved, i18n.language]);
   const amount = parseAmount(value);
   const invalid = value.trim() !== "" && !(amount > 0);
@@ -629,7 +630,7 @@ function DefaultBudgetCard() {
           editable={editable && saved !== undefined}
           accessibilityLabel={t("settings.defaultBudget")}
           keyboardAppearance={scheme}
-          selectionColor={scheme === "dark" ? "#7ADBD1" : "#0B6E6D"}
+          selectionColor={scheme === "dark" ? accented("#7ADBD1") : accented("#0B6E6D")}
           style={[styles.input, { color: c.ink }, field]}
         />
         <Text variant="small" tone={invalid ? "danger" : "muted"}>

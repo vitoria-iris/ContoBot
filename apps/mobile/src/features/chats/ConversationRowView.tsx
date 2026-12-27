@@ -35,6 +35,7 @@ import { type PauseReason, rowStatus, stoppedByLimit } from "./row-status";
 
 export { ChannelFace };
 
+import { accented } from "@/ui/accent";
 import type { AgentRowState } from "./now";
 
 /** The orbit before what an agent does: the preview line's own height, so it reads as a word of it. */
@@ -721,13 +722,13 @@ export function UnreadPill({ value, mention }: { value: number; mention: boolean
           ? { backgroundColor: TAB_BADGE.background }
           : light
             ? pillStyles.lightRim
-            : { backgroundColor: "#33ACA2" },
+            : { backgroundColor: accented("#33ACA2") },
       ]}
     >
       {light ? (
         <LinearGradient
           pointerEvents="none"
-          colors={LIGHT_PILL}
+          colors={accented(LIGHT_PILL)}
           locations={[0, 0.55, 1]}
           start={{ x: 0.1, y: 0 }}
           end={{ x: 0.9, y: 1 }}
@@ -736,7 +737,7 @@ export function UnreadPill({ value, mention }: { value: number; mention: boolean
       ) : null}
       <RNText
         maxFontSizeMultiplier={CHROME_MAX_SCALE}
-        style={[pillStyles.figure, { color: mention ? TAB_BADGE.text : light ? "#143634" : "#0A0A0A" }]}
+        style={[pillStyles.figure, { color: mention ? TAB_BADGE.text : light ? accented("#143634") : "#0A0A0A" }]}
       >
         {label}
       </RNText>

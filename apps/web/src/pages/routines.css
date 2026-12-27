@@ -713,6 +713,10 @@ html:not([data-pointer]) .routine-row__title:focus-visible {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.routine-runs__model-time {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
 .routine-runs__node {
   position: relative;
   z-index: 1;
