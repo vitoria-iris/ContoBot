@@ -61,6 +61,7 @@ import {
   busyOnComputer,
   eventWebhook,
   healthWords,
+  isInLine,
   isRunAtWork,
   isStoppable,
   pausedFix,
@@ -655,13 +656,16 @@ function useAgentNames(): string[] {
   return dir.agents.map((a) => a.name);
 }
 
+/** A run of it is working, not just in line: only then does anything show it running. */
+const isWorking = (r: Routine) => isRunning(r) && !isInLine(r);
+
 /** The runs as words, for the strip's label and the horizon's tooltips. */
 function useRunWords() {
   const { t, i18n } = useTranslation();
   return {
     status: (s: RunStatus) => t(`routines.statusWord.${s}`),
     caption: (r: Routine, now: Date) => {
-      if (isRunning(r)) return t("routines.runningNow");
+      if (isRunning(r)) return isInLine(r) ? t("routines.outcome.queued") : t("routines.runningNow");
       // The finished runs (one at work is the strip's own "running").
       const runs = runPixels(r.recentRuns.length > 0 ? r.recentRuns : r.lastRun ? [r.lastRun] : []);
       const last = runs[0];
@@ -691,7 +695,7 @@ function useRunWords() {
 function useNextText() {
   const { t, i18n } = useTranslation();
   return (r: Routine, now: Date) => {
-    if (isRunning(r)) return t("routines.runningNow");
+    if (isRunning(r)) return isInLine(r) ? t("routines.outcome.queued") : t("routines.runningNow");
     if (hasFired(r))
       return r.lastRun
         ? t("routines.firedAt", { when: whenAt(t, i18n.language, r.lastRun.at) })
@@ -732,7 +736,7 @@ function RoutineStateChip({ routine: r, className }: { routine: Routine; classNa
       icon={state.icon}
       tone={state.tone}
       className={className}
-      lead={r.state === "running" ? <AgentSpinner agentId={r.agentId} /> : undefined}
+      lead={isWorking(r) ? <AgentSpinner agentId={r.agentId} /> : undefined}
     >
       {say(state)}
     </Chip>
@@ -828,7 +832,7 @@ function RoutineRow({
   const done = isDoneOnce(r);
   const fired = hasFired(r);
   const paused = isPaused(r);
-  const running = isRunning(r);
+  const running = isWorking(r);
   const stoppable = isStoppable(r);
   const more = t("routines.more", { name: title });
   // Something needs a look (a reason it paused, failures, waiting for a computer or a person): a chip says it.
@@ -1161,7 +1165,7 @@ function RoutineHorizon({
       agentId,
       mine,
       nexts,
-      running: mine.some(isRunning),
+      running: mine.some(isWorking),
       future: mine.flatMap(futureOf).sort((x, y) => time(x) - time(y)),
       // Runs in the same minute share a column: a failed one is drawn last, so it shows.
       past: mine
@@ -1497,7 +1501,7 @@ function RoutineDetails({ routine: r, now, onClose }: { routine: Routine; now: D
           )}
           <RoutineName routine={r} onSaved={flashSaved} />
           <span className="routine-page__line">
-            <AgentAvatar agentId={r.agentId} name={name} size="xs" running={isRunning(r)} />
+            <AgentAvatar agentId={r.agentId} name={name} size="xs" running={isWorking(r)} />
             <b>{name}</b>
             <span className="routine-page__dot" aria-hidden="true">
               ·
@@ -2272,8 +2276,14 @@ function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) 
   const words = r.canSeeDetails && (x.status === "reported" || x.status === "silent") ? x.summary.trim() : "";
   return (
     <li className="routine-runs__item">
-      <span className={`routine-runs__node routine-runs__node--${pixel ?? "running"}`}>
-        <Icon name={pixel ? RUN_NODE_ICON[pixel] : isRunAtWork(x.status) ? "play" : "dash"} size={14} />
+      {/* A run in line is drawn as waiting: only one at work gets the running mark. */}
+      <span
+        className={`routine-runs__node routine-runs__node--${pixel ?? (x.status === "queued" ? "waiting" : "running")}`}
+      >
+        <Icon
+          name={pixel ? RUN_NODE_ICON[pixel] : isRunAtWork(x.status) && x.status !== "queued" ? "play" : "dash"}
+          size={14}
+        />
       </span>
       <div>
         {x.status === "waiting" && x.approvalId ? (

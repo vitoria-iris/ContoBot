@@ -517,6 +517,24 @@ describe("Rotinas: a routine's details", () => {
     expect(panel.textContent).not.toContain("Roda 24 vezes");
   });
 
+  test("its run still in line: 'Na fila' on its line and state, never running, and its agent's face at rest", async () => {
+    const run = routineRun({ at: ago(3), status: "queued", finishedAt: null });
+    await open([{ ...busy, recentRuns: [run] }], { "rt-run": [run] });
+    const row = card("Revisar PRs");
+    expect(row.textContent).toContain("Na fila");
+    expect(row.textContent).not.toContain("Rodando");
+    expect(row.querySelector(".ac-avatar--running, .ac-avatar--thinking, .ac-aura")).toBeNull();
+    const panel = await details("Revisar PRs");
+    expect(panel.textContent).toContain("Na fila");
+    expect(panel.textContent).not.toContain("Rodando");
+    // Still stoppable while it waits its turn.
+    expect(within(panel).getByRole("button", { name: "Parar" })).toBeTruthy();
+    await runsTab(panel);
+    expect(panel.querySelector(".ac-avatar--running, .ac-avatar--thinking, .ac-aura")).toBeNull();
+    expect(panel.querySelector(".routine-runs__node--running")).toBeNull();
+    expect(panel.querySelector(".routine-runs__node--waiting")).not.toBeNull();
+  });
+
   test("running: Parar stops it quietly", async () => {
     const { calls } = await open([busy], runs);
     await click(within(card("Revisar PRs")).getByRole("button", { name: "Parar Revisar PRs" }));

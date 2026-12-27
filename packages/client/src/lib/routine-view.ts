@@ -169,6 +169,16 @@ export function runOutcome(
   return { key: fallback, values: {} };
 }
 
+/** The run it has in line while none of its runs is working; undefined once one is. */
+function runInLine(runs: readonly RoutineRun[]) {
+  if (runs.some((x) => x.status === "running")) return undefined;
+  return runs.find((x) => x.status === "queued");
+}
+
+/** Its state is "running", but what it has is still in line: no words or motion may say it is working. */
+export const isInLine = (r: Pick<Routine, "state"> & Partial<Pick<Routine, "recentRuns">>) =>
+  r.state === "running" && Boolean(runInLine(r.recentRuns ?? []));
+
 /** "Abrir na conversa": the agent's message for this run (a thread opens as a thread). */
 export function runMessageLink(run: Pick<RoutineRun, "link">) {
   const l = run.link;
@@ -279,18 +289,21 @@ const PAUSED_REASONS = [
 
 /**
  * The state chip: "Ativa", "Pausada: o agente saiu do canal" (`routines.pausedReason.<reason>`), "Falhando
- * (3 seguidas)", "Esperando o MacBook do Walter desde 09:12", "Esperando alguém", "Rodando". `since` is
+ * (3 seguidas)", "Esperando o MacBook do Walter desde 09:12", "Esperando alguém", "Rodando", "Na fila". `since` is
  * said by the page (`whenAt`), so it comes in as a word. The computer goes by its name only where that tells
  * it apart (`namesComputer`, from `namesComputers`): else "Esperando o computador desde 09:12".
  */
 export function routineStateWords(
-  r: Pick<Routine, "state" | "active" | "pausedReason" | "failuresInRow" | "waitingFor" | "trigger" | "usagePause">,
+  r: Pick<Routine, "state" | "active" | "pausedReason" | "failuresInRow" | "waitingFor" | "trigger" | "usagePause"> &
+    Partial<Pick<Routine, "recentRuns">>,
   since = "",
   namesComputer = false,
 ): Words & { icon: "repeat" | "pause" | "alert" | "computer" | "waiting" | "spinner"; tone: "neutral" | "waiting" } {
   switch (r.state) {
     case "running":
-      return { key: "routines.state.running", values: {}, icon: "spinner", tone: "neutral" };
+      return isInLine(r)
+        ? { key: "routines.outcome.queued", values: {}, icon: "waiting", tone: "neutral" }
+        : { key: "routines.state.running", values: {}, icon: "spinner", tone: "neutral" };
     case "waiting_computer": {
       const machine = namesComputer ? r.waitingFor?.machineName : "";
       if (machine)
