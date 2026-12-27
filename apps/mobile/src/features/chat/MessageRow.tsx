@@ -713,7 +713,7 @@ function RowBody({
     // Tom forte keeps the brand's green bubble; any other tone is the redesign's glass.
     const strongMine = look.tone === "strong";
     const myGlass = bubbleGlass(scheme, true);
-    // In a group, "Você · 09:12" over the first of a run of my rows, as anyone's name over theirs (rule 12); a DM's two
+    // In a group, "Você" over the first of a run of my rows, as anyone's name over theirs (rule 12); a DM's two
     // sides already say who spoke.
     const meLine = bubbled && look.names && (run === "start" || run === "solo") && !m.local;
     // The time and marks inside my bubble: the green's own ink on Tom forte, else the glass's (`bubbleGlass` stamp).
@@ -729,9 +729,8 @@ function RowBody({
     );
     // A voice message and a choice's answer lead with their own player or line, so their time stays under them.
     const myBubble = bubbled && Boolean(body) && !voiceOf(meta) && !choiceReply;
-    // A one-to-one conversation shows no times in its bubbles (the redesign's DM); a group says "Você · 09:12" over the
-    // first of a run and the time at the end of the others.
-    const myStamp = myBubble && !m.local && !meLine && look.names;
+    // Every message says its time: at the end of its bubble, or under what it holds where there is none.
+    const myStamp = myBubble && !m.local;
     const player = voiceOf(meta) ? (
       <View style={styles.meFiles}>
         <VoiceMessage message={m} mine />
@@ -816,10 +815,6 @@ function RowBody({
                 <Text variant="footnote" tone="ink" style={[styles.youName, nameSize]} numberOfLines={1}>
                   {t("mobile.vidro.chat.you")}
                 </Text>
-                <Text variant="caption" tone="faint" style={timeSize}>
-                  {when.time(m.createdAt)}
-                </Text>
-                <ReceiptMark message={m} mine receipt={receipt} seenBy={seenBy} />
               </View>
             ) : null}
             {/* With no words there is no bubble to hold it. */}
@@ -846,9 +841,9 @@ function RowBody({
             {foot}
           </View>
         </RowPartContext.Provider>
-        {/* One time per run of my rows (they group a few minutes apart), under its last, the receipt's mark ending
-            its line; a send in flight says so. */}
-        {!m.local && (run === "end" || run === "solo") && !myBubble ? (
+        {/* With no bubble (a voice note, a picture, a file, a card) the time goes under it, the receipt's mark ending
+            its line; a send in flight says so instead. */}
+        {!m.local && !myBubble ? (
           <View style={[styles.meTime, { marginTop: rhythm.part / 2 }]}>
             <Text variant="caption" tone="faint">
               {when.time(m.createdAt)}
@@ -956,14 +951,11 @@ function RowBody({
       {helping ? <HelpingTag consultation={helping} channelId={m.channelId} inBubble={inBubble} /> : null}
       {!reminder && !routine && !talker && !helping && agent?.role && !inBubble && !compact ? (
         <Text variant="caption" tone="faint" numberOfLines={1} style={styles.shrink}>
-          {bubbled && !askOnly ? `${agent.role} · ${when.time(m.createdAt)}` : agent.role}
+          {agent.role}
         </Text>
       ) : null}
-      {/* A message that is only a request dates itself on its card (`askOnly`). */}
-      {inBubble ||
-      compact ||
-      askOnly ||
-      (bubbled && !reminder && !routine && !talker && !helping && agent?.role) ? null : (
+      {/* In bubbles the time is at the message's end; a message that is only a request dates itself on its card. */}
+      {bubbled || compact || askOnly ? null : (
         <Text
           variant="footnote"
           tone="faint"
@@ -1048,6 +1040,8 @@ function RowBody({
   // included (an approval, a question, a wait): from where its words start to the column's end, so its cards stand
   // outside the bubble at the mockups' width; the bubble itself keeps the room a person's keeps on the other side.
   const agentFrame = bubbled && isAgent && !mentionsMe;
+  // Someone else's row with no bubble of words says its time under what it holds; a request's card dates itself.
+  const dateUnder = bubbled && !inBubble && !askOnly;
   const askAlone = bubbled && askOnly;
   const bubbleHead = askOnly && !compact ? { who: askAlone ? who(true) : null, time: when.time(m.createdAt) } : null;
   const opener = opened?.said ? <MessageText body={opened.said} selectable={false} accent={accent} /> : null;
@@ -1337,6 +1331,11 @@ function RowBody({
               {secret ? <SecretCard key={secret.id} request={secret} /> : null}
             </BubbleHeadContext.Provider>
             {missionDecision}
+            {dateUnder ? (
+              <Text variant="caption" tone="muted">
+                {when.time(m.createdAt)}
+              </Text>
+            ) : null}
             {foot}
           </RowPartContext.Provider>
         </View>

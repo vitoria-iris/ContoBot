@@ -2008,14 +2008,6 @@ button.vd-fold {
     padding-bottom: 20px;
   }
 }
-/* A message's time at its end shows when the pointer rests on it or it has focus, as the mock's clean lines (a name
-   over a message keeps its time: "Rosa · Design · 09:19", "Você · 09:12"). Screen readers still read it. */
-@media (min-width: 761px) and (hover: hover) {
-  [data-theme] .shell__main--chat .channel__messages .ac-msg:not(:hover, :focus-within) .ac-msg__stamp .ac-msg__time {
-    opacity: 0;
-  }
-}
-
 /* ════ Decisões ════ */
 [data-theme] .tabs-bar .ac-tabs__list,
 [data-theme] .tabs-bar [role="tablist"] {
@@ -4165,10 +4157,6 @@ html:not([data-pointer]) .vd-tabbar.ac-tabbar .ac-tabbar__item:focus-visible {
   color: var(--vd-ink-3);
   white-space: nowrap;
 }
-[data-theme] .ac-msg--agent:has(.vd-who) :is(.ac-msg__stamp > .ac-msg__time, .ac-msg__head > .ac-msg__time) {
-  display: none;
-}
-
 /* The conversation starts at the top, as the mock: a short one doesn't sink to the composer. */
 [data-theme] .channel__messages > .channel__spacer {
   flex: 0 0 0;
@@ -4624,8 +4612,7 @@ html[data-theme="light"]
 
 /*
  * A conversation at a phone's width, as phone.html's chat and grupo: what decides is a wide lime button ("Pode
- * postar", "Usar a 1ª") with the other choice beside it, the working line's "ver" at the row's right end, an agent's
- * reply with no clock row of its own under it (its time stays in its details and for screen readers), and the covers
+ * postar", "Usar a 1ª") with the other choice beside it, the working line's "ver" at the row's right end, and the covers
  * keep their left edge, where the words are.
  */
 @media (max-width: 760px) {
@@ -4635,16 +4622,6 @@ html[data-theme="light"]
   [data-theme] .pick-acts__use.ac-btn {
     flex: 1 1 auto;
     justify-content: center;
-  }
-  [data-theme] .ac-msg:not(.ac-msg--own) .ac-msg__stamp {
-    display: none;
-  }
-  /* With no time drawn, the last line keeps no room for one: its unseen spacer (looks.css) wrapped onto a line of its
-     own after a full last line, 20 px of nothing over the working line (the mock's "Montando a planilha" sits right
-     under the words). */
-  [data-theme] .ac-msg[data-look]:not(.ac-msg--own) .ac-msg__text .md > p:last-child::after,
-  [data-theme] .ac-msg[data-look]:not(.ac-msg--own) .ac-msg__text .md > :is(ul, ol):last-child > li:last-child::after {
-    content: none;
   }
   [data-theme] .artifact-cards[data-options] .artifact-tile img {
     object-position: left center;
