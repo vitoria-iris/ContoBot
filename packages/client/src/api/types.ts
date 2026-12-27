@@ -9612,9 +9612,17 @@ export type NoticeCategory =
   | "computers"
   | "reactions";
 
+/** What one agent notifies me of: its requests (whatever waits on me) and everything else it does. */
+export interface AgentNotices {
+  messages: boolean;
+  approvals: boolean;
+}
+
 export interface NoticePrefs {
   /** Every category, in the order the settings show them. */
   categories: { id: NoticeCategory; on: boolean }[];
+  /** Agents I silenced, in whole or in part (doug-0232); absent from a server that doesn't know how to. */
+  agents?: ({ id: string } & AgentNotices)[];
   /** My phones that get pushes (the phone app). */
   phones: number;
 }

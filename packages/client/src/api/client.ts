@@ -129,6 +129,7 @@ import type {
   AgentLineChange,
   AgentMailbox,
   AgentMailboxInput,
+  AgentNotices,
   AgentPauseInput,
   AgentPicture,
   AgentPictureStudio,
@@ -3051,6 +3052,8 @@ export interface ApiClient {
     /** What reaches my devices as a notification in this workspace (ADR 0071 §8). */
     prefs(orgId: string): Promise<NoticePrefs>;
     setPref(orgId: string, category: NoticeCategory, on: boolean): Promise<NoticePrefs>;
+    /** What one agent notifies me of; what is left out stays as it is. */
+    setAgentNotices(orgId: string, agentId: string, notices: Partial<AgentNotices>): Promise<NoticePrefs>;
     /** "Pedir a um admin": an inbox row for whoever may do it (`admin_ask`); how many it reached. */
     askAdmins(orgId: string, ask: AdminAsk): Promise<{ sent: number }>;
   };

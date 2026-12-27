@@ -1,15 +1,23 @@
 import {
   type NoticeCategory,
+  type NoticePrefs,
   type StartPage as StartPageId,
   useApi,
   useChannels,
   useDms,
   useNoticePrefs,
+  useSetAgentNotices,
   useSetAgentStyle,
   useSetNoticePref,
   useSetShowActivity,
   useSetStart,
 } from "@contobot/client";
+import {
+  AGENT_NOTICE_LEVELS,
+  type AgentNoticeLevel,
+  noticeLevelOf,
+  noticesAt,
+} from "@contobot/client/lib/agent-notices";
 import { type AppLocale, readyLocales } from "@contobot/i18n/locale";
 import { SOUND_STYLES, type SoundStyle } from "@contobot/ui/sfx";
 import { useFocusEffect } from "expo-router";
@@ -35,6 +43,9 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { AgentFace } from "../shared/Face";
+import { useDirectory } from "../shared/hooks";
+import { pickOne } from "../shared/PickerSheet";
 import { RetryLine } from "../shared/TeamSkyEmpty";
 import { Page } from "./parts";
 
@@ -184,9 +195,79 @@ export function NotificationsPage() {
               ))}
             </GroupedList>
           </View>
+          {prefs.data.agents ? <NoticesByAgent chosen={prefs.data.agents} /> : null}
         </>
       ) : null}
     </Page>
+  );
+}
+
+/** The agents I silenced (docs/adr/doug-0232-mute-an-agent.md), what each still notifies me of, and one more to silence. */
+function NoticesByAgent({ chosen }: { chosen: NonNullable<NoticePrefs["agents"]> }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const { orgId } = useOrg();
+  const dir = useDirectory();
+  const setNotices = useSetAgentNotices(orgId);
+  const others = dir.agents.filter((a) => !chosen.some((c) => c.id === a.id));
+  const set = (agentId: string, level: AgentNoticeLevel) =>
+    setNotices.mutate(
+      { agentId, ...noticesAt(level) },
+      { onError: () => toast({ title: t("noticePrefs.failed"), icon: "x" }) },
+    );
+  const choose = async (agentId: string, name: string, now: AgentNoticeLevel) => {
+    const picked = await pickOne({
+      title: t("noticePrefs.agents.choose", { name }),
+      options: AGENT_NOTICE_LEVELS.map((level) => ({ key: level, label: t(`noticePrefs.agents.level.${level}`) })),
+      value: now,
+    });
+    const level = AGENT_NOTICE_LEVELS.find((l) => l === picked);
+    if (level) set(agentId, level);
+  };
+  const add = async () => {
+    const id = await pickOne({
+      title: t("noticePrefs.agents.add"),
+      options: others.map((a) => ({
+        key: a.id,
+        label: a.name,
+        sub: a.role,
+        leading: { kind: "agent", agentId: a.id },
+      })),
+    });
+    // Its requests stay on: silenced, they would leave it stopped until the app is opened. The row turns them off.
+    if (id) set(id, "approvals");
+  };
+  return (
+    <>
+      <GroupedHeader
+        hint={{
+          name: t("common.about", { label: t("noticePrefs.agents.title") }),
+          text: t("noticePrefs.agents.help"),
+        }}
+      >
+        {t("noticePrefs.agents.title")}
+      </GroupedHeader>
+      <GroupedList>
+        {chosen.flatMap((c) => {
+          const agent = dir.agentById.get(c.id);
+          const level = noticeLevelOf(c);
+          return agent
+            ? [
+                <GroupedRow
+                  key={c.id}
+                  leading={<AgentFace agentId={c.id} size={28} live={false} />}
+                  label={agent.name}
+                  value={t(`noticePrefs.agents.level.${level}`)}
+                  onPress={() => void choose(c.id, agent.name, level)}
+                />,
+              ]
+            : [];
+        })}
+        {others.length > 0 ? (
+          <GroupedRow key="add" icon="plus" label={t("noticePrefs.agents.add")} onPress={() => void add()} />
+        ) : null}
+      </GroupedList>
+    </>
   );
 }
 
