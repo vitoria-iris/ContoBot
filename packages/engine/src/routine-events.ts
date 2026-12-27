@@ -1,4 +1,17 @@
-import { and, type Database, desc, type Executor, eq, inArray, isNotNull, isNull, or, schema, sql } from "@contobot/db";
+import {
+  and,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  rowsOf,
+  schema,
+  sql,
+} from "@contobot/db";
 import { cutText } from "./format";
 import { enqueue } from "./outbox";
 import { routineJobAlive } from "./routine-state";
@@ -164,8 +177,15 @@ async function insertRun(
   return null;
 }
 
-/** What became of an event: a new run, joined to a queued one, gathered for later, or a repeat. */
-export type EventOutcome = "queued" | "merged" | "gathered" | "duplicate";
+/**
+ * What became of an event: a new run, joined to a queued one, gathered for later, a repeat, or dropped since its routine
+ * had its day's runs from other routines (`dailyCap`).
+ */
+export type EventOutcome = "queued" | "merged" | "gathered" | "duplicate" | "capped";
+
+/** A run holds an event no person made (its `origin`, said by who fires it): another routine's work, alone or gathered. */
+const chainedSql = sql<boolean>`(${routineRuns.event} @@ '$.origin != "person"'
+  or ${routineRuns.event} @@ 'exists($.events[*].origin ? (@ != "person"))')`;
 
 /**
  * An event for a routine (§6.3, §6.5): a repeat of an event it already got is dropped; else it joins
@@ -183,6 +203,11 @@ export async function queueEventRun(
     merge?: EventMerge;
     at?: Date;
     immediate?: boolean;
+    /**
+     * The event is another routine's work: with this many runs from such events in the last day, one that needs a run
+     * of its own is dropped. It still joins a run already waiting, and people's own events never count.
+     */
+    dailyCap?: number;
   },
 ): Promise<{ outcome: EventOutcome; runId: string | null }> {
   const merge = input.merge ?? mergeEvents;
@@ -234,6 +259,19 @@ export async function queueEventRun(
       await enqueueRoutineJob(tx, { id: pending.id, orgId: routine.orgId });
       return { outcome: "queued" as const, runId: pending.id };
     }
+    if (input.dailyCap !== undefined) {
+      const [chained] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(routineRuns)
+        .where(
+          and(
+            eq(routineRuns.routineId, routine.id),
+            sql`${routineRuns.createdAt} > now() - interval '1 day'`,
+            chainedSql,
+          ),
+        );
+      if (Number(chained?.n ?? 0) >= input.dailyCap) return { outcome: "capped" as const, runId: null };
+    }
     const row = await insertRun(tx, routine, {
       at: input.at ?? new Date(),
       trigger: "event",
@@ -245,6 +283,44 @@ export async function queueEventRun(
     await enqueueRoutineJob(tx, row);
     return { outcome: "queued" as const, runId: row.id };
   });
+}
+
+/**
+ * Which of these events have nothing left to fire, read in one statement: the keys that EVERY active routine listening
+ * to that event in that workspace already got, by `queueEventRun`'s own rule (the run's key, or one its event gathered,
+ * in any status). A sweep that finds the same things on every tick skips these. One routine without the key (made
+ * later, or whose creator can't see the thing) keeps it out, and `queueEventRun` still decides what fires.
+ */
+export async function seenEventKeys(
+  db: Database,
+  candidates: { orgId: string; event: string; key: string }[],
+): Promise<Set<string>> {
+  if (candidates.length === 0) return new Set();
+  const rows = rowsOf<{ key: string }>(
+    await db.execute(sql`with listening as (
+        select w.key, r.id as routine_id
+        from jsonb_to_recordset(${JSON.stringify(candidates)}::jsonb) as w("orgId" uuid, event text, key text)
+        join routines r on r.org_id = w."orgId" and r.event = w.event
+        where r.active and r.deleted_at is null and r.trigger_type = 'event'
+      ), got as (
+        select rr.routine_id, rr.dedupe_key as key
+        from routine_runs rr
+        where rr.routine_id in (select routine_id from listening) and rr.dedupe_key is not null
+        union
+        select rr.routine_id, k.key
+        from routine_runs rr
+        cross join lateral jsonb_array_elements_text(
+          case when jsonb_typeof(rr.event->'dedupeKeys') = 'array' then rr.event->'dedupeKeys' else '[]'::jsonb end
+        ) as k(key)
+        where rr.routine_id in (select routine_id from listening)
+      )
+      select l.key
+      from listening l
+      left join got g on g.routine_id = l.routine_id and g.key = l.key
+      group by l.key
+      having bool_and(g.key is not null)`),
+  );
+  return new Set(rows.map((r) => r.key));
 }
 
 /**

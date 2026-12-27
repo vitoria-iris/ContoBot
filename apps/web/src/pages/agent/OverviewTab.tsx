@@ -1,4 +1,4 @@
-import { useAgentDetail, useChannels, useProposals, useRuns } from "@contobot/client";
+import { useAgentDetail, useChannels, useOpenProposals, useRuns } from "@contobot/client";
 import { whenAt } from "@contobot/client/lib/format";
 import { pendingOnAgent, proposalTitle } from "@contobot/client/lib/proposals";
 import { excerpt } from "@contobot/client/lib/text";
@@ -32,7 +32,7 @@ export function OverviewTab() {
   const dir = useDirectory(org.id);
   const { agent, g, viewer, goTo, can, ownerFirst } = useAgentEdit();
   const detail = useAgentDetail(org.id, agent.id);
-  const proposals = useProposals(org.id);
+  const proposals = useOpenProposals(org.id);
   const runs = useRuns(org.id, agent.id, ownsOrManages(viewer));
   const channels = useChannels(org.id);
   const pending = pendingOnAgent(proposals.data ?? [], agent.id);

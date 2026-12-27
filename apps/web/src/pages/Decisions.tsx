@@ -1,5 +1,5 @@
 import type { Proposal } from "@contobot/client";
-import { ApiError, useApi, useDecideProposal, useProposals } from "@contobot/client";
+import { ApiError, useApi, useDecideProposal, useOpenProposals } from "@contobot/client";
 import { DECISION_FILTERS, type DecisionFilter, matchesQuery } from "@contobot/client/lib/decisions";
 import { errorText } from "@contobot/client/lib/errors";
 import { relativeTime } from "@contobot/client/lib/format";
@@ -122,7 +122,7 @@ export function TeamIdeas({ query = "" }: { query?: string }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  const proposals = useProposals(org.id);
+  const proposals = useOpenProposals(org.id);
   const agentName = (id: string) => shownName(dir.agentById.get(id)?.name ?? t("channel.unknownAgent"));
   const list = sortProposals((proposals.data ?? []).filter((p) => isOpen(p) && p.canDecide)).filter((p) =>
     matchesQuery(query, [proposalTitle(t, p, org, agentName), agentName(proposerOf(p)), p.why]),

@@ -29,6 +29,7 @@ import {
   pausedFix,
   routineChannelOf,
   runMessageLink,
+  runModels,
   runOutcome,
   runPixelStatus,
   runPixels,
@@ -40,7 +41,7 @@ import {
 import { routineBrainSummary } from "@contobot/client/lib/routines";
 import { catalogLabel } from "@contobot/client/lib/tool-labels";
 import { toolLabel } from "@contobot/client/lib/work";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
@@ -992,6 +993,8 @@ function RunItem({ run: x, routine: r, last }: { run: RoutineRun; routine: Routi
   const dir = useDirectory();
   const say = useSay();
   const node = useNode(x);
+  const [open, setOpen] = useState(false);
+  const models = r.canSeeDetails ? runModels(x) : "";
   const outcome = say(runOutcome(x, (id) => dir.memberById.get(id)?.name ?? null));
   const link = runMessageLink(x);
   const words = r.canSeeDetails && (x.status === "reported" || x.status === "silent") ? x.summary.trim() : "";
@@ -1024,6 +1027,11 @@ function RunItem({ run: x, routine: r, last }: { run: RoutineRun; routine: Routi
             {outcome}
           </Text>
         </Pressable>
+        {open && models ? (
+          <Text variant="footnote" tone="muted">
+            {models}
+          </Text>
+        ) : null}
         {x.script ? (
           <Text variant="footnote" tone="muted">
             {x.script.fallback
@@ -1041,9 +1049,25 @@ function RunItem({ run: x, routine: r, last }: { run: RoutineRun; routine: Routi
           </Pressable>
         ) : null}
       </View>
-      <Text variant="caption" tone="faint" style={styles.when}>
-        {when}
-      </Text>
+      {models ? (
+        <Pressable
+          onPress={() => setOpen(!open)}
+          accessibilityRole="button"
+          accessibilityLabel={`${t("common.details")}, ${when}`}
+          accessibilityState={{ expanded: open }}
+          hitSlop={12}
+          style={({ pressed }) => [styles.when, styles.runTime, pressed ? styles.pressed : null]}
+        >
+          <Icon name={open ? "chev" : "right"} size={12} color={c.faint} />
+          <Text variant="caption" tone="faint">
+            {when}
+          </Text>
+        </Pressable>
+      ) : (
+        <Text variant="caption" tone="faint" style={styles.when}>
+          {when}
+        </Text>
+      )}
     </View>
   );
 }
@@ -1082,6 +1106,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   open: { marginTop: 2 },
   when: { paddingTop: 2 },
+  runTime: { flexDirection: "row", alignItems: "center", gap: 4 },
   // The "x" glyph sits 10 px inside its 40 px button: 4 px more on the right reads as the left's 14.
   ahead: {
     flexDirection: "row",

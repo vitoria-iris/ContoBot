@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, RefreshControl, Text as RNText, StyleSheet, View } from "react-native";
 import { DB_FONTES } from "@/brand/tokens";
 import { Button, EmptyState, Icon, PULL_TINT, PullOrbit, SkeletonList, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { ContoLogo } from "@/ui/ContoLogo";
 import { GlassCard } from "@/ui/GlassCard";
 import { glassInk } from "@/ui/glass-look";
@@ -251,7 +252,9 @@ function PortalSoon({ title }: { title: string }) {
             <RNText maxFontSizeMultiplier={1.4} style={[styles.soonLine, { color: ink.ink }]}>
               {line}
             </RNText>
-            <View style={[styles.soonTag, { backgroundColor: SOON_TINT[scheme === "dark" ? "dark" : "light"] }]}>
+            <View
+              style={[styles.soonTag, { backgroundColor: accented(SOON_TINT)[scheme === "dark" ? "dark" : "light"] }]}
+            >
               <RNText maxFontSizeMultiplier={1.3} style={[styles.soonWord, { color: ink.green }]}>
                 {soon}
               </RNText>
@@ -363,10 +366,10 @@ const ClientTile = memo(function ClientTile({ client, logo }: { client: string; 
 export function GreenCount({ count }: { count: number }) {
   const { scheme } = useTheme();
   return (
-    <View style={[styles.n, scheme === "dark" ? styles.nDark : styles.nLight]}>
+    <View style={[styles.n, accented(scheme === "dark" ? N_DARK : N_LIGHT)]}>
       <RNText
         maxFontSizeMultiplier={CHROME_MAX_SCALE}
-        style={[styles.nWord, { color: scheme === "dark" ? "#0A0A0A" : "#143634" }]}
+        style={[styles.nWord, { color: scheme === "dark" ? "#0A0A0A" : accented("#143634") }]}
       >
         {count > 99 ? "99+" : String(count)}
       </RNText>
@@ -433,6 +436,10 @@ const EntryCard = memo(function EntryCard({ entry, when }: { entry: PortalPipeli
   );
 });
 
+/** A tile's count, on each stage. */
+const N_DARK = { backgroundColor: "#7ADBD1" } as const;
+const N_LIGHT = { backgroundColor: "rgba(51, 172, 162, 0.55)", borderWidth: 1, borderColor: "#FFFFFF" } as const;
+
 const styles = StyleSheet.create({
   in: { paddingHorizontal: 16, gap: 10 },
   seeAll: { alignSelf: "flex-start", paddingHorizontal: 6, paddingBottom: 2 },
@@ -454,8 +461,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  nDark: { backgroundColor: "#7ADBD1" },
-  nLight: { backgroundColor: "rgba(51, 172, 162, 0.55)", borderWidth: 1, borderColor: "#FFFFFF" },
   nWord: { fontFamily: DB_FONTES.texto700, fontSize: 11 },
   answer: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12 },
   thumb: { width: 52, height: 52, alignItems: "center", justifyContent: "center" },

@@ -647,11 +647,11 @@ export function ConnectAiDialog({
   // Over a draft a Settings page opens in a new tab: the draft behind this dialog stays.
   const toSettings = (section: "usage") => {
     if (request.forNewAgent || request.overDraft) {
-      window.open(`/org/${org.id}/settings/${section}`, "_blank", "noopener");
+      window.open(`/org/${org.id}/settings/${section}#keys`, "_blank", "noopener");
       return;
     }
     onClose();
-    void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section } });
+    void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section }, hash: "keys" });
   };
   // On the onboarding the pairing opens over this dialog too (and leaves for no page there, `stay`), for whoever may
   // pair a computer; the panel then says the step goes on by itself once it is in (`pairsHere`).

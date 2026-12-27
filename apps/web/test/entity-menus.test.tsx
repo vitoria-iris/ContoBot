@@ -143,6 +143,8 @@ describe("an agent", () => {
       "Ver perfil",
       "Fixar no topo",
       "Copiar @ada",
+      "Silenciar mensagens",
+      "Silenciar autorizações",
       "Ocultar da barra",
       "Novo setor com Ada",
       "Editar agente",
@@ -151,6 +153,44 @@ describe("an agent", () => {
     ]);
     await pick("Copiar @ada");
     expect(copied.at(-1)).toBe("@ada");
+  });
+
+  test("Silenciar mensagens and autorizações, each apart, and Configurações says and changes both", async () => {
+    const { state, router } = await go(undefined, withDms());
+    const row = () => within(nav()).getByRole("link", { name: /^Ada/ });
+    const last = () => state.calls.findLast((c) => c.method === "notifications.setAgentNotices")?.args;
+    await rightClick(row());
+    await pick("Silenciar mensagens");
+    expect(last()).toEqual([ORG_ID, ADA_ID, { messages: false }]);
+    await rightClick(row());
+    expect(items()).toContain("Reativar mensagens");
+    await pick("Silenciar autorizações");
+    expect(last()).toEqual([ORG_ID, ADA_ID, { approvals: false }]);
+
+    await act(async () =>
+      router.navigate({ to: "/org/$orgId/settings/$section", params: { orgId: ORG_ID, section: "notifications" } }),
+    );
+    await settle(8);
+    const card = screen().getByRole("region", { name: "Notificações por agente" });
+    const level = (name: string) => within(card).getByRole("combobox", { name: `Notificações de ${name}` });
+    const choose = async (name: string, option: string) => {
+      await act(async () => fireEvent.keyDown(level(name), { key: "ArrowDown" }));
+      await act(async () => fireEvent.keyDown(screen().getByRole("option", { name: option }), { key: "Enter" }));
+      await settle(4);
+    };
+    expect(level("Ada").textContent).toContain("Nada");
+    await choose("Ada", "Só mensagens");
+    expect(last()).toEqual([ORG_ID, ADA_ID, { messages: true, approvals: false }]);
+    await choose("Ada", "Tudo");
+    expect(card.textContent).toContain("Nenhum agente silenciado.");
+
+    // One more silenced from here keeps its requests on.
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Silenciar um agente" })));
+    await settle(4);
+    const dialog = screen().getByRole("dialog", { name: "Silenciar um agente" });
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: /Atlas/ })));
+    await settle(4);
+    expect(level("Atlas").textContent).toContain("Só autorizações");
   });
 
   test("the menu key opens it too; Editar agente goes to its settings", async () => {
@@ -175,6 +215,8 @@ describe("a person", () => {
       "Fixar no topo",
       "Copiar @joao",
       "Bloquear",
+      "Suspender",
+      "Encerrar sessões",
       "Remover do workspace",
       "Copiar ID",
     ]);

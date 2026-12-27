@@ -45,11 +45,10 @@ import {
   type ConnectorConnection,
   checkLabel,
   composioAccountInUse,
-  connectionHeaders,
   freeLabel,
   freeToolPrefix,
   grantToEveryAgent,
-  noteRefusedSignIn,
+  markToReconnect,
   OAUTH_STATE_TTL_MS,
   oauthRedirectUri,
   openConnectionSecret,
@@ -57,11 +56,14 @@ import {
   secretHeaders,
   toolPrefixOf,
   toolPrefixOfConnection,
+  withConnectionHeaders,
 } from "./connections";
 import type { McpCallResult, McpConnect, McpSession, McpTool } from "./mcp";
+import { offersSignIn, onlySignedIn, SIGN_IN_DECLARED } from "./mcp-auth";
 import { onFreshSession, relists } from "./mcp-recovery";
 import {
   authServerMetadata,
+  discoverMcpOAuth,
   ensureOAuthClient,
   type McpOAuthDeps,
   oauthScope,
@@ -467,6 +469,26 @@ async function providerAccount(
   }
 }
 
+/**
+ * Whether a server that answered with no credential lists tools that need a sign-in: all of them on a first connect,
+ * any of them on a Reconectar (a call of one was refused, or the person asks to sign in). False when it can't be
+ * listed: it is connected as before, and says why in `toolsError`.
+ */
+async function toolsAskSignIn(deps: CustomDeps, connection: Parameters<McpConnect>[0], reconnecting: boolean) {
+  if (!deps.connect) return false;
+  try {
+    const session = await deps.connect(connection, {});
+    try {
+      const tools = await session.listTools();
+      return reconnecting ? offersSignIn(tools) : onlySignedIn(tools);
+    } finally {
+      await session.close().catch(() => {});
+    }
+  } catch {
+    return false;
+  }
+}
+
 /** "Stripe (Acme)": the service and the account, within the 80 characters of a name. */
 const accountName = (service: string, account: string) =>
   `${service} (${oneLine(account, Math.max(8, 77 - service.length))})`;
@@ -708,9 +730,10 @@ async function liveAccounts(db: Executor, orgId: string, key: string, owner: str
 /** Asks the provider which account a stored connection is (its own credentials) and keeps the answer. */
 async function fillAccount(deps: CustomDeps, c: ConnectorConnection) {
   const spec = presetForServer(c.serverUrl)?.account;
-  if (!spec || !deps.connect) return null;
-  try {
-    const session = await deps.connect(c, await connectionHeaders(deps, c));
+  const { connect } = deps;
+  if (!spec || !connect) return null;
+  return withConnectionHeaders(deps, c, async (headers) => {
+    const session = await connect(c, headers);
     try {
       const account = await askAccount(session, spec);
       if (account) await keepAccount(deps.db, c, account);
@@ -718,10 +741,7 @@ async function fillAccount(deps: CustomDeps, c: ConnectorConnection) {
     } finally {
       await session.close().catch(() => {});
     }
-  } catch (error) {
-    await noteRefusedSignIn(deps.db, c, error);
-    return null;
-  }
+  }).catch(() => null);
 }
 
 /** The provider's name for the account, refreshed; its id only when none was known (a sign-in never changes it). */
@@ -760,20 +780,21 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection, 
     try {
       const { connect } = deps;
       if (!connect) throw new Error("no MCP connect configured");
-      const headers = await connectionHeaders(deps, c);
       // Tried once more on a fresh session when the failure may pass, or when the list comes back empty: taken at its
       // word, an empty one removes every tool from the agents (docs/adr/doug-0132-mcp-mid-turn-recovery.md).
-      const all = await onFreshSession(
-        () => connect(c, headers),
-        async (session) => {
-          const tools = await session.listTools();
-          info = session.serverInfo?.() ?? null;
-          if (tools.some((t) => t.name === preset?.account?.tool)) {
-            account = await askAccount(session, preset?.account).catch(() => null);
-          }
-          return tools;
-        },
-        { again: relists, unsatisfied: (tools) => tools.length === 0 },
+      const all = await withConnectionHeaders(deps, c, (headers) =>
+        onFreshSession(
+          () => connect(c, headers),
+          async (session) => {
+            const tools = await session.listTools();
+            info = session.serverInfo?.() ?? null;
+            if (tools.some((t) => t.name === preset?.account?.tool)) {
+              account = await askAccount(session, preset?.account).catch(() => null);
+            }
+            return tools;
+          },
+          { again: relists, unsatisfied: (tools) => tools.length === 0 },
+        ),
       );
       listed = usableTools(all, (tool, reason) =>
         deps.log?.warn("connector tool skipped: unusable schema", { orgId: c.orgId, connectionId: c.id, tool, reason }),
@@ -781,12 +802,18 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection, 
     } catch (error) {
       const reason = oneLine(error instanceof Error ? error.message : String(error), 200) || "failed";
       deps.log?.warn("custom connector tools unreadable", { orgId: c.orgId, connectionId: c.id, reason });
-      await noteRefusedSignIn(deps.db, c, error);
-      // A connection marked to reconnect keeps its own reason.
+      // A connection marked to reconnect keeps its own reason, and one signed in again meanwhile has none: a Reconnect
+      // changes `updatedAt`, a token refresh doesn't. In milliseconds, as `c` has it: the column keeps microseconds.
       await deps.db
         .update(connectorConnections)
         .set({ lastError: reason })
-        .where(and(eq(connectorConnections.id, c.id), eq(connectorConnections.status, "active")));
+        .where(
+          and(
+            eq(connectorConnections.id, c.id),
+            eq(connectorConnections.status, "active"),
+            sql`date_trunc('milliseconds', ${connectorConnections.updatedAt}) = ${c.updatedAt.toISOString()}::timestamptz`,
+          ),
+        );
       throw new ToolsUnreadable(reason, { cause: error });
     }
   }
@@ -882,6 +909,10 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection, 
       .set({ updatedAt: new Date(), ...(c.status === "needs_reconnect" ? {} : { lastError: null }) })
       .where(eq(connectorConnections.id, c.id));
   });
+  // Dialed with no credential, and every tool needs one (docs/adr/doug-0240-mcp-sign-in-inside-the-tool.md).
+  if (c.authType === "none" && !composio && onlySignedIn(listed)) {
+    await markToReconnect(deps.db, c, SIGN_IN_DECLARED, null);
+  }
   caches.connections.delete(`${c.orgId}:active`);
   if (!prefetched) await refreshServerIcon(deps, c, info).catch(() => {});
 }
@@ -982,9 +1013,15 @@ export async function connectCustomServer(
     throw signInOnly();
   }
   if (apiKey) return stored("api_key", { apiKey, ...(headers ? { headers } : {}) });
-  const probe = await probeMcpServer(deps, serverUrl, secretHeaders({ headers }, serverUrl));
+  let probe = await probeMcpServer(deps, serverUrl, secretHeaders({ headers }, serverUrl));
   // Headers a person typed are a secret of theirs, as a key is.
-  if (probe.kind === "open") return headers ? stored("api_key", { headers }) : stored("none", null);
+  if (probe.kind === "open") {
+    if (headers) return stored("api_key", { headers });
+    // Open to anyone who asks, and yet its tools want a sign-in: it says so inside MCP, not with a 401.
+    const reached = { serverUrl, orgId, ownerUserId: owner };
+    if (!(await toolsAskSignIn(deps, reached, target !== null))) return stored("none", null);
+    probe = await discoverMcpOAuth(deps, serverUrl);
+  }
   if (probe.kind === "needs_key") return { status: "needs_key" };
   if (headers) {
     // A sign-in's token would replace them without a word.
@@ -1249,20 +1286,30 @@ export async function classifiedTools(db: Database, connectionId: string) {
 }
 
 /** Of a connection's rows (`connectionToolRows`), the tools in use with a level: `classifiedTools`. */
-const classifiedOf = (rows: readonly ToolRow[]) =>
+const classifiedOf = <T extends Pick<ToolRow, "access" | "removedAt">>(rows: readonly T[]) =>
   rows.filter((t) => t.removedAt === null && ACCESS.includes(t.access as ToolAccess));
+
+/** The columns a run's listing uses. The description isn't one: it is most of a row, and the server's listing has it. */
+type ListedToolRow = Pick<ToolRow, "connectionId" | "name" | "label" | "access" | "sensitive" | "removedAt">;
 
 /**
  * What listing a run's tools reads of each of its connections' tools (`classifiedTools`, `knownToolNames`,
  * `undecidedTools`), for all of them in one read: removed tools too, by name like `toolRows`.
  */
 export async function connectionToolRows(db: Database, connectionIds: string[]) {
-  const byConnection = new Map<string, ToolRow[]>(connectionIds.map((id) => [id, []]));
+  const byConnection = new Map<string, ListedToolRow[]>(connectionIds.map((id) => [id, []]));
   const rows =
     connectionIds.length === 0
       ? []
       : await db
-          .select()
+          .select({
+            connectionId: customTools.connectionId,
+            name: customTools.name,
+            label: customTools.label,
+            access: customTools.access,
+            sensitive: customTools.sensitive,
+            removedAt: customTools.removedAt,
+          })
           .from(customTools)
           .where(inArray(customTools.connectionId, connectionIds))
           .orderBy(asc(customTools.name));

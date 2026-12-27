@@ -94,7 +94,7 @@ import { RUNNER_VERSION } from "./errors";
 import { defaultHostState, HostComputer, readTokenFile, runnerChild } from "./host";
 import { writeJson } from "./json-file";
 import { hasBunTerminal, runningCompiled, thisRunner } from "./launch";
-import { acquireLock, lockedMessage, pidAlive, readLock } from "./lock";
+import { acquireLock, lockedMessage, readLock, stillHeld } from "./lock";
 import { RotatingFile } from "./logfile";
 import { adoptLoginPath } from "./login-path";
 import { LoopbackGuard, loopbackEndpoints, runnerEndpoints } from "./loopback-guard";
@@ -936,7 +936,7 @@ async function standby(p: Parsed, on: boolean): Promise<number> {
   }
   const ask = askStandby(home, minutes);
   const holder = readLock(home);
-  if (!holder || !pidAlive(holder.pid)) {
+  if (!holder || !stillHeld(holder)) {
     console.log(on ? "No runner is running here: one that starts now stays in standby." : "No runner is running here.");
     return 0;
   }
@@ -963,7 +963,7 @@ const PARK_ANSWER_MS = 85_000;
 async function park(): Promise<number> {
   const home = runnerHome();
   const holder = readLock(home);
-  if (!holder || !pidAlive(holder.pid)) {
+  if (!holder || !stillHeld(holder)) {
     console.log(JSON.stringify({ desktops: 0, browsers: 0 }));
     return 0;
   }
@@ -1050,7 +1050,7 @@ function status(): number {
   // in its `hello`. This command may be another install's shim: its own constant is only the answer when no runner
   // reports one, and then the line says whose version it is.
   const holder = readLock(home);
-  const running = holder && pidAlive(holder.pid) ? holder : null;
+  const running = holder && stillHeld(holder) ? holder : null;
   const version = running?.version ?? RUNNER_VERSION;
   const protocol = running?.protocol ?? MACHINE_PROTOCOL_VERSION;
   const here = `${RUNNER_COMMAND} ${version} (protocol ${protocol})`;

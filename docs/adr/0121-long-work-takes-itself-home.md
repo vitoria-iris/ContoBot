@@ -36,7 +36,7 @@ The same tools everywhere (`work_in_background`, `post_update`, `steer_work`, `s
 - A work's turn end drops the check-ins it never read (agent-only `work_check_in` notices, `dropWorkNotices`): the turn's text is the report. A work still in line at a turn's end parks there (`workStartsNote` when its turn comes), never ends `done`.
 - `mayFallBack`: a work waits for its computer instead of switching brains. (Removed since: no run switches brains, ADR 0032's 2026-11-15 addendum.)
 - No runner change and no protocol bump.
-- An API-model work yields its job after `WORK_JOB_YIELD_MS` (1 h) at the loop top: it saves its transcript and queues its own `agent_run.execute` 10 s later. A single computer turn longer than the outbox's 6 h lease stays the known ceiling.
+- An API-model work yields its job after `WORK_JOB_YIELD_MS` (1 h) at the loop top: it saves its transcript and queues its own `agent_run.execute` 10 s later. A single computer turn longer than the outbox's 6 h lease stays the known ceiling. (Raised since: the addendum of 2026-12-22 on long computer turns.)
 
 ### 3. Progress updates
 
@@ -188,7 +188,7 @@ When a computer brain dropped repeatedly (`machine_offline` / `brain_dropped` / 
 
 - **Continuation controller (`packages/engine/src/continuation.ts`, ADR 0097):** `hasUnrecoveredFailure` inspects recent run steps in order; when `!t.judged` follows unrecovered error steps (or `priorFailure`), `decideTurnEnd` returns `{ outcome: "interrupted", rule: "failed_after_error" }` instead of `done` (`nothing_to_judge` / `no_judge`).
 - **Executor and `endWork` guards (`executor.ts`, `works.ts`):** system wait/outage notices track `transcript.waitNoteCount` so they never count as real replies; `interruptedTurn` and `lastBrainError` are only cleared once a turn produces text or executes tools; background work hitting drop limits or `failed_after_error` pauses cleanly via `pauseWorkForComputerDrop` (`waiting_input` / `waiting_computer`, bounded by `WORK_RECOVERY_MAX_RETRIES = 5`, `WORK_RECOVERY_STALE_MS = 6 h`, and `WORK_RECOVERY_BACKOFF_MS`) instead of closing as `done`. As a belt-and-suspenders guard, `endWork` refuses to close a work as `done` (`work_end_done`) when no report message was posted after unrecovered failures.
-- **General "revisit what's open" sweep (`packages/engine/src/work-recovery.ts`):** `revisitOpenWork` runs on every connected computer reconnect (`createMissionHooks().online` in `mission-mcp.ts`, scoped to all agents and orgs on that computer) AND on server boot/recovery (`apps/server/src/workers.ts`). Within the 6 h window it sweeps four categories: (1) runs that ended or stalled with `machine_offline` / `brain_dropped` / `brain_unavailable` / `RUNNER_RESTARTING` without a result; (2) background works still open or wrongly closed (including `status = 'done'` without a real result message, reopening them); (3) live works whose `next_update_at` passed long ago (`WORK_STALE_UPDATE_MS = 20 min`) with no active progress; and (4) parked machine waits and parked wakes (`kickParkedWakes`). Each recovery is serialized by a transaction-scoped Postgres advisory lock + `recoveredByRunId` idempotency guard so concurrent sweeps/replicas never double-start, rate-limited per agent (`SWEEP_IMMEDIATE_PER_AGENT = 1`) and per computer (`SWEEP_IMMEDIATE_PER_MACHINE = 2`) by staggering excess jobs via `outbox.runAt`, bounded by retry limits, skips person-canceled and stale works, passes a progress brief (original request, executed tools, last update, files produced), and records run steps (`workRecovered`), linked task history (`work_update`), and audit entries (`run.recovered`).
+- **General "revisit what's open" sweep (`packages/engine/src/work-recovery.ts`):** `revisitOpenWork` runs on every connected computer reconnect (`createMissionHooks().online` in `mission-mcp.ts`, scoped to all agents and orgs on that computer) AND on server boot/recovery (`apps/server/src/workers.ts`). Within the 6 h window it sweeps four categories: (1) runs that ended or stalled with `machine_offline` / `brain_dropped` / `brain_unavailable` / `RUNNER_RESTARTING` without a result; (2) background works still open or wrongly closed (including `status = 'done'` without a real result message, reopening them); (3) live works whose `next_update_at` passed long ago (`WORK_STALE_UPDATE_MS = 20 min`) with no active progress; and (4) parked machine waits. Parked wakes are not its business: `kickParkedWakes` runs when a run ends or pauses, and each parked wake looks again by itself every `INBOX_LOOK_MS`. Each recovery is serialized by a transaction-scoped Postgres advisory lock + `recoveredByRunId` idempotency guard so concurrent sweeps/replicas never double-start, rate-limited per agent (`SWEEP_IMMEDIATE_PER_AGENT = 1`) and per computer (`SWEEP_IMMEDIATE_PER_MACHINE = 2`) by staggering excess jobs via `outbox.runAt`, bounded by retry limits, skips person-canceled and stale works, passes a progress brief (original request, executed tools, last update, files produced), and records run steps (`workRecovered`), linked task history (`work_update`), and audit entries (`run.recovered`).
 - **Honest chat notices and paused card state (ADR doug-0101):** the person sees one honest notice in the origin conversation when a computer drop pauses the work (`work_computer_dropped`) and one when it resumes (`work_computer_resumed`), with no spam across reconnect flaps. `WorkView.retrying` surfaces the paused/retrying state in `workLine` and `workChatLine` (`packages/client/src/lib/long-work.ts`) across web and mobile, never displaying `"Concluído"` / `"Pronto"`.
 
 ## Addendum 2026-12-11: in calm chat the work says what it is on, and a new ask has its own tab
@@ -230,3 +230,44 @@ Several turns of one agent then did the same reads and posted the same result, e
   and leaves alone what it already did. A person's message there still gets a reply turn at once, and a Continuar never
   waits.
 - Tests: `delivery.test.ts`, `works.test.ts`.
+
+## Addendum 2026-12-22: a turn on a computer goes on for as long as it works
+
+A turn on a computer was canceled 3 hours after it started, however busy it was, and what it was doing was lost with
+"did not answer within 10800 s". That is one more cap on work a person asked for, like the ones the latest addenda of
+ADR 0089 and ADR 0015 removed.
+
+- **Silence ends a stuck turn, not its age.** `BRAIN_IDLE_TIMEOUT_MS` (15 minutes with no event and no tool call) is
+  unchanged, and so are a person's stop, budgets, plan limits and stuck detection.
+- **The outer bound of one request for a turn is its tool token's life** (`RUN_TOOL_TOKEN_TTL_MS`, 24 h,
+  `requestTimeoutMs`): past it every tool of the turn would be refused.
+- **Two shorter limits stood behind the 3 hours and moved with it.** The run's job keeps renewing its lease past that
+  bound (`MAX_RUN_RENEWED_MS`; other jobs keep `MAX_RENEWED_MS`, 6 h), so a second job of the run still sees the first
+  at work. And a turn asked from another process keeps its `machine_rpc` row for an hour past its answer: the row was
+  deleted an hour after the ask, so that process never read the answer of a longer turn.
+- **A turn no process took is over in 15 minutes.** When the signal that hands a turn to the process holding the
+  computer is lost, nothing works on it, so the one that asked doesn't wait for the outer bound.
+- **Still shorter:** the computer's git credential lives 6 hours (ADR 0024). A turn that pushes later than that renews it
+  with `git_clone`; commits stay in the checkout meanwhile.
+
+## Addendum 2026-12-11: a work is its thread's (#1870)
+
+"# Your background work here" counted every work of the agent in the run's conversation as the run's own, whatever
+thread it was asked in: thread B answered about a work asked in thread A, passed messages on to it and could stop it,
+and `stop_work` (`workRunId`) checked neither the conversation nor the thread.
+
+- **A work is its thread's.** It talks in the thread it was asked in (`homeThreadId`, null for the main timeline) and in
+  its anchor's thread, the card's replies (`anchorMessageId`). `worksHereSql` (`works.ts`) holds that against where the
+  run answers (`replyThreadOf`). Nothing new is stored.
+- **The person still reaches theirs.** The run's person reaches the works they asked for in any thread of the same
+  conversation (`worksReachedSql`), told with where they are: "in a separate thread", or "in the main conversation
+  outside this thread". Anyone else's work in another thread is neither in the brief nor reached.
+- **One reach for every reader.** The brief, the tools listed, the follow-through judge, `steerWork` and `workRunId`
+  (`stop_work`) read the same works. Who may stop one is still `cancelRun`'s.
+
+## Addendum 2026-12-25: a work's tool called after it left the list answers
+
+`steer_work` and `stop_work` are listed while a live work is there, so a work that ended while the agent thought, or the
+run's own move to the background, took away tools its prompt had just named: the call came back as an unknown tool. A
+call now finds the four tools whatever is listed (`ListedFor.calling`), on every brain, and each says why it doesn't
+apply and what to do instead. `withdraw_request`, listed only while a request is open, does the same.

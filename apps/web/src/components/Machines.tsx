@@ -51,6 +51,7 @@ import {
   MenuItem,
   MenuSeparator,
   ProviderLogo,
+  Select,
 } from "@contobot/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -477,12 +478,33 @@ function FoldersCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r:
     agents.data?.find((a) => a.id === id)?.name ?? m.agents.find((a) => a.id === id)?.name ?? "";
   const access = m.access;
   const shared = sharedFolderOf(access);
-  const folders = allowedFolders(access);
+  const [agentId, setAgentId] = useState<string>();
+  const folders = allowedFolders(access).filter((f) => !agentId || f.agents.includes(agentId));
   // This very Mac with an app too old to report: update it from here (agentes for Mac, ADR 0036).
   const here = useIsThisMac(org.id, m.id);
   return (
     <Card aria-labelledby="sec-machine-folders">
       <CardHeader id="sec-machine-folders" icon="drive" title={t("machines.access.folders")} />
+      {m.canManage && (m.agents.length > 0 || agentId) && (
+        <Field label={t("machines.page.agents")}>
+          <Select
+            value={agentId ?? ""}
+            onValueChange={(id) => setAgentId(id || undefined)}
+            options={[
+              { value: "", label: t("vault.access.allAgents") },
+              // The one picked no longer works here: it stays named, so the list never widens on its own.
+              ...(agentId && !m.agents.some((a) => a.id === agentId)
+                ? [{ value: agentId, label: nameOf(agentId), disabled: true }]
+                : []),
+              ...m.agents.map((a) => ({
+                value: a.id,
+                label: a.name,
+                leading: <AgentAvatar agentId={a.id} name={a.name} size="sm" />,
+              })),
+            ]}
+          />
+        </Field>
+      )}
       {!access && m.canManage && here ? (
         <div className="row" style={{ gap: 12, alignItems: "center", flexWrap: "wrap" }}>
           <p className="small muted" style={{ margin: 0, flex: 1, minWidth: 200 }}>
@@ -557,11 +579,13 @@ function FoldersCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r:
                       label={label}
                       trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={label} />}
                     >
-                      <MenuItem icon="trash" danger onSelect={() => onReduce({ kind: "folder", path: f.path })}>
-                        {t("machines.access.removeAll")}
-                      </MenuItem>
-                      {f.agents.length > 0 && <MenuSeparator />}
-                      {f.agents.map((id) => (
+                      {!agentId && (
+                        <MenuItem icon="trash" danger onSelect={() => onReduce({ kind: "folder", path: f.path })}>
+                          {t("machines.access.removeAll")}
+                        </MenuItem>
+                      )}
+                      {!agentId && f.agents.length > 0 && <MenuSeparator />}
+                      {(agentId ? [agentId] : f.agents).map((id) => (
                         <MenuItem
                           key={id}
                           icon="close"

@@ -9,6 +9,7 @@ import {
   useSetAgentStyle,
   useSetShowActivity,
 } from "@contobot/client";
+import { accentOf } from "@contobot/client/lib/accent";
 import { formatTimeLeft } from "@contobot/client/lib/actions";
 import { authErrorText, emailChangeRefusal, errorCode, errorText, REAUTH_SIGN_IN } from "@contobot/client/lib/errors";
 import { CODE_LENGTH, typedCode } from "@contobot/client/lib/join-requests";
@@ -44,6 +45,7 @@ import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import type { AuthResult } from "@/auth/client";
 import { useAuth } from "@/auth/context";
+import { AccentRow } from "@/components/AccentPicker";
 import { AppIconDialog, AppIconPicture, useAppIcon, useAppIconName } from "@/components/AppIconPicker";
 import { ChangeAvatarDialog } from "@/components/AvatarBuilder";
 import { ChatLookSettings } from "@/components/ChatLookSettings";
@@ -243,6 +245,8 @@ export function AccountSection() {
               />
             }
           />
+          {/* A server from before the choice sends no `chatPrefs` and can't keep one. */}
+          {org.chatPrefs !== undefined && <AccentRow orgId={org.id} chosen={accentOf(org.chatPrefs)} />}
           {picksAppIcon() && (
             <PrefRow
               id="account-app-icon"

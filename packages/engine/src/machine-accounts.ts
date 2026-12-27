@@ -101,6 +101,7 @@ import { recordAccountFailure } from "./operator-events";
 import { can, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { ownSignInServesSql } from "./plan-access";
+import { resumeRunsWaitingForMachine } from "./run-resume";
 import { runnerUpdateWay } from "./runner-update";
 import { scrubSignIns } from "./tool-detail";
 import { agentsMovedOnto, usageWaitKey, wakeAgentsBrainWaits, wakeOnRoom, wakePlanWaits } from "./usage-pause";
@@ -1066,6 +1067,7 @@ export async function syncMachineAccounts(
     let changed = false;
     const released: string[] = [];
     const remove: MachineAccountRef[] = [];
+    const signedIn: MachineAccountRow[] = [];
     if (accounts.length < MAX_MACHINE_ACCOUNTS) {
       const left = existing.filter(
         (r) =>
@@ -1106,6 +1108,7 @@ export async function syncMachineAccounts(
       if (row) {
         const settled = await settleAccount(tx, orgId, machine, a, false, now);
         if (settled.changed) changed = true;
+        if (settled.row && cameBack(row, settled.row)) signedIn.push(settled.row);
         released.push(...settled.released);
         remove.push(...(settled.cleared ?? []));
         continue;
@@ -1191,7 +1194,7 @@ export async function syncMachineAccounts(
     remove.push(...same.folded.filter((d) => !remove.some((r) => r.id === d.id)));
     released.push(...same.moved);
     changed ||= same.folded.length > 0;
-    return { changed, released, remove };
+    return { changed, released, remove, signedIn };
   });
   if (!out) return [];
   forgetAgents(orgId, out.released);
@@ -1199,9 +1202,19 @@ export async function syncMachineAccounts(
   // A reading at its plan's limit opens its alert, one with room ends it (ADR doug-0003, addendum 2026-11-27).
   const read = [...reported.values()].filter((a) => a.usage).map((a) => a.id);
   if (read.length) await reviewAiLimitReadings(deps, orgId, read).catch(() => {});
+  for (const row of out.signedIn) await resumeSignedInWaits(deps, row);
   if (out.changed) await publishAccountsChanged(deps.pubsub, orgId, machineId);
   return out.remove;
 }
+
+const cameBack = (was: MachineAccountRow, now: MachineAccountRow) => was.status !== "active" && now.status === "active";
+
+/** The account signed in: the runs that waited for it on its computer go on, a turn cut after it ran tools included. */
+const resumeSignedInWaits = (deps: MachineAccountDeps, row: MachineAccountRow) =>
+  resumeRunsWaitingForMachine(deps.db, row.machineId, {
+    pubsub: deps.pubsub,
+    ai: { kind: kindOf(row), accountId: row.id },
+  }).catch(() => []);
 
 const missingLongEnough = (r: Pick<MachineAccountRow, "missingSince">, now: Date) =>
   r.missingSince !== null && now.getTime() - r.missingSince.getTime() >= ACCOUNT_MISSING_GRACE_MS;
@@ -2072,6 +2085,7 @@ export async function accountLoginStatus(
   if (settled.cleared?.length) await removeOnComputer(deps, orgId, machine.id, settled.cleared);
   forgetAgents(orgId, settled.released);
   await wakeAgentsBrainWaits(deps, orgId, settled.released);
+  if (settled.row && cameBack(row, settled.row)) await resumeSignedInWaits(deps, settled.row);
   if (settled.other) {
     if (settled.changed) await publishAccountsChanged(deps.pubsub, orgId, machine.id);
     const { email, duplicate } = settled.other;

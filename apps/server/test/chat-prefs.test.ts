@@ -84,3 +84,20 @@ test("where the unread starts is in the channel list, and reading moves it", asy
   const after = (await list()).find((c) => c.id === before.id);
   expect(Date.parse(after?.lastReadAt ?? "")).toBeGreaterThan(Date.parse(before.lastReadAt));
 });
+
+test("the highlight color is each person's own in each workspace, and only a known one is kept", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId } = await seedOrg(owner);
+  const member = await joinByInvitation(t, owner, orgId, "member@example.com");
+  const accentOfPerson = async (b: typeof owner) =>
+    ((await (await b("/api/app/me")).json()) as Me).organizations.find((o) => o.id === orgId)?.chatPrefs?.accent;
+  const put = (accent: string) => owner(`/api/app/organizations/${orgId}/me/chat`, { method: "PUT", json: { accent } });
+
+  expect((await put("lime")).status).toBe(400);
+  expect((await put("azul")).status).toBe(200);
+  expect(await accentOfPerson(owner)).toBe("azul");
+  expect(await accentOfPerson(member)).toBeUndefined();
+  expect((await put("verde")).status).toBe(200);
+  expect(await accentOfPerson(owner)).toBe("verde");
+});

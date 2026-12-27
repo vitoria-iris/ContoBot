@@ -1,7 +1,23 @@
-import { type NoticeCategory, useNoticePrefs, useSetNoticePref } from "@contobot/client";
-import { Button, Card, CardHeader, Chip, Icon, type IconName, InfoHint, Switch } from "@contobot/ui";
+import {
+  type NoticeCategory,
+  type NoticePrefs,
+  useAgents,
+  useNoticePrefs,
+  useSetAgentNotices,
+  useSetNoticePref,
+} from "@contobot/client";
+import {
+  AGENT_NOTICE_LEVELS,
+  type AgentNoticeLevel,
+  agentNoticesOf,
+  noticeLevelOf,
+  noticesAt,
+} from "@contobot/client/lib/agent-notices";
+import { Button, Card, CardHeader, Chip, Icon, type IconName, InfoHint, Select, Switch } from "@contobot/ui";
 import { cloneElement, isValidElement, type ReactElement, type ReactNode, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { AgentAvatar } from "@/components/AgentAvatar";
+import { AgentPickerDialog } from "@/components/agents/AgentPickerDialog";
 import { LoadingLine } from "@/components/Loading";
 import { OpenOnPhoneDialog } from "@/components/OpenOnPhone";
 import { useOrg } from "@/components/org-context";
@@ -132,7 +148,82 @@ export function NoticePrefsSection() {
           <LoadingLine width={320} />
         )}
       </Card>
+      {prefs.data?.agents && <NoticesByAgent chosen={prefs.data.agents} />}
     </>
+  );
+}
+
+/** The agents I silenced (docs/adr/doug-0232-mute-an-agent.md), what each still notifies me of, and one more to silence. */
+function NoticesByAgent({ chosen }: { chosen: NonNullable<NoticePrefs["agents"]> }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const agents = useAgents(org.id).data ?? [];
+  const setNotices = useSetAgentNotices(org.id);
+  const [picking, setPicking] = useState(false);
+  const isChosen = (id: string) => chosen.some((c) => c.id === id);
+  const silenced = agents.filter((a) => isChosen(a.id));
+  const others = agents.filter((a) => !isChosen(a.id) && a.listed !== false);
+  const set = (agentId: string, level: AgentNoticeLevel) =>
+    setNotices.mutate(
+      { agentId, ...noticesAt(level) },
+      { onError: () => toast.show(t("noticePrefs.failed"), "error") },
+    );
+  return (
+    <Card aria-labelledby="notice-agents">
+      <CardHeader
+        id="notice-agents"
+        icon="bellOff"
+        title={t("noticePrefs.agents.title")}
+        hint={{
+          name: t("common.about", { label: t("noticePrefs.agents.title") }),
+          text: t("noticePrefs.agents.help"),
+        }}
+        action={
+          others.length > 0 && (
+            <Button size="sm" icon="plus" onClick={() => setPicking(true)}>
+              {t("noticePrefs.agents.add")}
+            </Button>
+          )
+        }
+      />
+      {silenced.length > 0 ? (
+        <div className="settings-rows">
+          {silenced.map((a) => (
+            <PrefRow
+              key={a.id}
+              id={`notice-agent-${a.id}`}
+              lead={<AgentAvatar agentId={a.id} name={a.name} size="sm" />}
+              label={a.name}
+              control={
+                <Select
+                  size="sm"
+                  align="end"
+                  value={noticeLevelOf(agentNoticesOf(chosen, a.id))}
+                  onValueChange={(level) => set(a.id, level)}
+                  options={AGENT_NOTICE_LEVELS.map((level) => ({
+                    value: level,
+                    label: t(`noticePrefs.agents.level.${level}`),
+                  }))}
+                  aria-label={t("noticePrefs.agents.choose", { name: a.name })}
+                />
+              }
+            />
+          ))}
+        </div>
+      ) : (
+        <p className="muted">{t("noticePrefs.agents.empty")}</p>
+      )}
+      <AgentPickerDialog
+        open={picking}
+        onClose={() => setPicking(false)}
+        agents={others}
+        value={undefined}
+        // Its requests stay on: silenced, they would leave it stopped until the app is opened. The row turns them off.
+        onPick={(id) => set(id, "approvals")}
+        title={t("noticePrefs.agents.add")}
+      />
+    </Card>
   );
 }
 

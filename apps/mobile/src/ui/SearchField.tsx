@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import Animated from "react-native-reanimated";
+import { accented } from "./accent";
 import { focusRim, glassLook } from "./glass-look";
 import { Icon } from "./Icon";
 import { useOpenMotion } from "./motion/light";
@@ -99,8 +100,8 @@ export function SearchField({
           placeholderTextColor={colors.faint}
           keyboardAppearance={scheme}
           // The caret and the selection in the brand's lime (a deeper one on the light stage, AA).
-          selectionColor={scheme === "dark" ? "#7ADBD1" : "#0B6E6D"}
-          cursorColor={scheme === "dark" ? "#7ADBD1" : "#0B6E6D"}
+          selectionColor={scheme === "dark" ? accented("#7ADBD1") : accented("#0B6E6D")}
+          cursorColor={scheme === "dark" ? accented("#7ADBD1") : accented("#0B6E6D")}
           returnKeyType="search"
           autoCorrect={false}
           style={{ flex: 1, fontSize: systemText("body").fontSize, color: colors.ink, paddingVertical: 8 }}

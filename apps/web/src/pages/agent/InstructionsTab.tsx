@@ -1,4 +1,4 @@
-import { useAgentGroups, useCommonInstructions, useProposals } from "@contobot/client";
+import { useAgentGroups, useCommonInstructions, useOpenProposals } from "@contobot/client";
 import { groupOf } from "@contobot/client/lib/agent-groups";
 import { FIELD_LIMITS } from "@contobot/client/lib/field-limits";
 import { modeKey } from "@contobot/client/lib/workspace-mode";
@@ -25,7 +25,7 @@ export function InstructionsTab() {
   const common = useCommonInstructions(org.id);
   const groups = useAgentGroups(org.id);
   const group = groupOf(groups.data, agent.id);
-  const proposals = useProposals(org.id);
+  const proposals = useOpenProposals(org.id);
   const [showDiff, setShowDiff] = useState(false);
   const [editCommon, setEditCommon] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);

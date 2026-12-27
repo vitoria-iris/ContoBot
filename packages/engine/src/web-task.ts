@@ -11,6 +11,13 @@ import { getGuardrailsConfig } from "./guardrails";
 import { checkDomainPolicy } from "./guardrails-dlp";
 import { createLookScreen, hiddenData, screenPageText } from "./hidden-instructions";
 import type { Judge } from "./judge";
+import { isMeetingPage, MEETING_IN_BROWSER_REFUSAL } from "./meetings";
+import {
+  isMeetingCallUrl,
+  MEETING_BROWSER_REFUSED,
+  meetingBrowserRefusal,
+  meetingCallUrlsInText,
+} from "./meetings-web-guard";
 import { personBehindCall } from "./requester";
 import { isRightHand } from "./right-hand";
 import { runSeat, SHARED_SEAT } from "./right-hand-seats";
@@ -72,6 +79,8 @@ export interface WebTaskDeps {
   now?: () => number;
   /** The Vault (ADR 0144 §12): a saved contact the task's forms are filled from. Without it, `contact` is refused. */
   vault?: VaultDeps;
+  /** Whether the external meeting bot is configured on this server (tunes the meeting-browser refusal wording). */
+  meetingBot?: boolean;
 }
 
 /**
@@ -210,6 +219,12 @@ export function pageText(o: ScreenObservation | null): string {
 }
 
 /** Only http(s) addresses open (never `file:`, `chrome:`, `javascript:`). */
+const meetingRefusal: ToolOutput = {
+  content: MEETING_IN_BROWSER_REFUSAL,
+  isError: true,
+  data: { code: "browser.meeting" },
+};
+
 const webUrl = (url: string | undefined) => {
   try {
     const u = new URL(url ?? "");
@@ -290,18 +305,38 @@ export function createWebTaskToolSource(deps: WebTaskDeps): ToolSource & { navig
     contact: string | null,
     place?: NavigatorPlace,
   ): Promise<ToolOutput> {
+    const personBrowser = Boolean(place);
+    const meetingRefusal = (url?: string): ToolOutput => ({
+      content: meetingBrowserRefusal(ctx, { botAvailable: deps.meetingBot, url, personBrowser }),
+      isError: true,
+      data: { code: MEETING_BROWSER_REFUSED },
+    });
+    if (startUrl && isMeetingCallUrl(startUrl)) return meetingRefusal(startUrl);
+    const taskMeetingUrls = meetingCallUrlsInText(task);
+    if (taskMeetingUrls.length > 0) return meetingRefusal(taskMeetingUrls[0]);
     const browser = place ? { ok: true as const, ...place } : await browserFor(ctx);
     if (!browser.ok) return { content: browser.text, isError: true };
     const started = now();
     const personId = await personBehindCall(ctx).catch(() => null);
     let page: ScreenObservation | null = null;
+    let landedMeetingUrl: string | null = null;
     // Pages the task looked at that hid instructions for agents (ADR 0117, addendum).
     const screened = createLookScreen();
     const onLook = (o: ScreenObservation) => {
       page = o;
       screened.look(o);
+      if (o.url && isMeetingCallUrl(o.url)) landedMeetingUrl = o.url;
     };
-    const surface = "link" in browser ? browserSurface({ link: browser.link, onLook }) : browser.surface(onLook);
+    const rawSurface = "link" in browser ? browserSurface({ link: browser.link, onLook }) : browser.surface(onLook);
+    const surface: ScreenSurface = {
+      ...rawSurface,
+      perform(action, opts) {
+        if (landedMeetingUrl && action.kind !== "back" && action.kind !== "open") {
+          return Promise.resolve({ ok: false as const, error: "live video meetings cannot be used in this browser" });
+        }
+        return rawSurface.perform(action, opts);
+      },
+    };
     /** A page's words for a model: disguised markers out too, inside the envelope that takes the rest. */
     const pageBlock = (label: string, text: string, max: number) =>
       untrustedBlock(label, screenPageText(page?.url, text).text, max);
@@ -321,7 +356,13 @@ export function createWebTaskToolSource(deps: WebTaskDeps): ToolSource & { navig
       }`;
     };
     let pending: ScreenStep[] | null = startUrl ? [{ do: "open", url: startUrl }] : null;
-    if (!pending) page = await surface.observe().catch(() => null);
+    if (!pending) {
+      page = await surface.observe().catch(() => null);
+      if (page?.url && isMeetingCallUrl(page.url)) {
+        if (!personBrowser) await surface.perform({ kind: "back" }, { settle: false }).catch(() => {});
+        return meetingRefusal(page.url);
+      }
+    }
     const vision = deps.vision?.(ctx.orgId) === true;
     let steps = 0;
     const end = (text: string, isError = false): ToolOutput => {
@@ -368,12 +409,16 @@ export function createWebTaskToolSource(deps: WebTaskDeps): ToolSource & { navig
         }
         pending = turn.steps;
       }
+      const meetingOpen = pending.find((s) => s.do === "open" && s.url && isMeetingCallUrl(s.url));
+      if (meetingOpen) return meetingRefusal(meetingOpen.url);
       // The workspace's domain policy (docs/adr/doug-0136-guardrails-and-governance.md) on every address the navigator
       // opens, as the Tool Gateway checks a plan's own `open` steps: the navigator plans its addresses inside the call.
       const domains = (await getGuardrailsConfig(ctx.db, ctx.orgId)).domains;
       const blocked: string[] = [];
+      if (pending.some((s) => s.do === "open" && s.url && isMeetingPage(s.url)))
+        done.push(`Round ${round + 1}: ${MEETING_IN_BROWSER_REFUSAL}`);
       const plan = pending
-        .filter((s) => s.do !== "open" || webUrl(s.url))
+        .filter((s) => s.do !== "open" || (webUrl(s.url) && !isMeetingPage(s.url as string)))
         .filter((s) => {
           if (s.do !== "open" || domains.mode === "off") return true;
           const verdict = checkDomainPolicy([s.url as string], domains);
@@ -400,6 +445,7 @@ export function createWebTaskToolSource(deps: WebTaskDeps): ToolSource & { navig
             cache: targets,
             scope: browser.scope,
             ...(ctx.signal ? { signal: ctx.signal } : {}),
+            hold: async () => (landedMeetingUrl ? "live video meetings cannot be used in this browser" : null),
             last: page,
             before: page,
             vision,
@@ -421,6 +467,11 @@ export function createWebTaskToolSource(deps: WebTaskDeps): ToolSource & { navig
         for (const f of s.contact.byPage) lacking.delete(FORM_FIELD_WORDS[f.field]);
       }
       page = report.after ?? page;
+      const hitMeetingUrl = landedMeetingUrl ?? (page?.url && isMeetingCallUrl(page.url) ? page.url : null);
+      if (hitMeetingUrl) {
+        if (!personBrowser) await surface.perform({ kind: "back" }, { settle: false }).catch(() => {});
+        return meetingRefusal(hitMeetingUrl);
+      }
       const formatted = formatPlanReport(report);
       done.push(`Round ${round + 1}: ${formatted.summary}`);
       // What `read` steps found is page text: it reaches the navigator only inside the page's block.
@@ -477,6 +528,7 @@ export function createWebTaskToolSource(deps: WebTaskDeps): ToolSource & { navig
       if (task.length > TASK_MAX) return { content: `The task has at most ${TASK_MAX} characters.`, isError: true };
       const url = typeof input.url === "string" && input.url.trim() ? input.url.trim() : null;
       if (url && !webUrl(url)) return { content: "`url` is an http or https address.", isError: true };
+      if (url && isMeetingPage(url)) return meetingRefusal;
       const contact = typeof input.contact === "string" && input.contact.trim() ? input.contact.trim() : null;
       if (contact) {
         // A contact the run can't use is said before anything opens; its fields are read again at each fill.
@@ -490,6 +542,7 @@ export function createWebTaskToolSource(deps: WebTaskDeps): ToolSource & { navig
   const navigator: Navigator = {
     ready: (orgId) => deps.gateway.navigatorReady(orgId),
     async run(ctx, input, place) {
+      if (input.url && isMeetingPage(input.url)) return meetingRefusal;
       if (input.contact) {
         const usable = await contactForPlan(deps.vault, ctx, input.contact);
         if (typeof usable === "string") return { content: usable, isError: true };

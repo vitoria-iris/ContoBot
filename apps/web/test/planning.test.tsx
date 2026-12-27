@@ -792,6 +792,22 @@ describe("Issue detail", () => {
     expect(screen().getByText("Esta tarefa não existe ou você não tem acesso.")).toBeTruthy();
   });
 
+  test("a delegated task links to the review instead of asking to restart its parent", async () => {
+    const api = createFakeApi(seedState());
+    const get = api.issues.get;
+    api.issues.get = async (org, number) => ({
+      ...(await get(org, number)),
+      work: null,
+      downstream: [{ number: 49, title: "Review copy", state: "in_review", agentId: ADA_ID }],
+    });
+    await go("issues/129", api);
+    const link = document.querySelector(".issue-handoffs a");
+    expect(link?.getAttribute("href")).toBe(`/org/${ORG_ID}/issues/49`);
+    expect(link?.textContent).toContain("Em revisão");
+    expect(link?.textContent).toContain("Review copy");
+    expect(document.querySelector(".issue-work.is-stalled")).toBeNull();
+  });
+
   test("the agent's work: the same step in a row once with how many; a refused command says so", async () => {
     const api = createFakeApi(seedState());
     const get = api.issues.get;

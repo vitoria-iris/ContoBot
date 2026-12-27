@@ -1,3 +1,4 @@
+import { accented } from "@/ui/accent";
 import type { GlassRim } from "../../ui/glass-look";
 import type { Scheme } from "../../ui/palette";
 
@@ -95,5 +96,5 @@ const SURFACES: Record<Scheme, PinnedContoSurface> = {
 };
 
 export function pinnedContoSurface(scheme: Scheme): PinnedContoSurface {
-  return SURFACES[scheme];
+  return accented(SURFACES)[scheme];
 }

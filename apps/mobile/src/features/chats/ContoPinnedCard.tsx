@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Defs, Mask, Pattern, RadialGradient, Rect, Stop, SvgXml } from "react-native-svg";
 import { Button, IconButton, Text, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { CONTO_LOGO_XML } from "@/ui/ContoLogo";
 
 /** This fork's own words, in Portuguese and English (any other language reads English). */
@@ -146,7 +147,7 @@ export function ContoIcon({ size = CONTO_FACE }: { size?: number }) {
  */
 function ContoTexture({ dark }: { dark: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const lime = dark ? "#33ACA2" : "#0E7C7B";
+  const lime = dark ? accented("#33ACA2") : accented("#0E7C7B");
   return (
     <View
       style={StyleSheet.absoluteFill}

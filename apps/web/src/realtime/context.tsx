@@ -8,6 +8,7 @@ import type {
   ChannelEvent,
   IssueColumn,
   MachineTask,
+  Member,
   Message,
   NotificationCount,
   SecretRequest,
@@ -36,6 +37,7 @@ import {
   type BrowserInputEvent,
   type BrowserLiveStatus,
   type BrowserLiveUnavailable,
+  type BrowserRefusal,
   type CountedPointer,
   cacheActionCard,
   cacheAgentProposal,
@@ -88,6 +90,7 @@ import {
   type SocketFactory,
   type StreamsState,
   seedReceipt,
+  seedReceipts,
   sessionKeys,
   staleProvisional,
   startThreadCache,
@@ -303,12 +306,9 @@ export function createStreamsStore(
      * read as it is.
      */
     seed: (messages: Message[], before?: ReceiptsState) => {
-      let receipts = state.receipts;
+      const receipts = seedReceipts(state.receipts, messages, before);
       let memory = state.memory;
-      for (const m of messages) {
-        receipts = seedReceipt(receipts, m, before !== undefined && receipts[m.id] === before[m.id]);
-        memory = dropMemoryCards(memory, m.channelId, m);
-      }
+      for (const m of messages) memory = dropMemoryCards(memory, m.channelId, m);
       set({ ...state, receipts, memory });
     },
     /** Right after sending: provisional "pensando…" rows and receipts for the agents we mentioned. */
@@ -487,7 +487,9 @@ function useRealtimeRuntime(orgId: string, createSocket: SocketFactory, streams:
       ) {
         const agentOf = (id: string) => qc.getQueryData<Agent[]>(keys.agents(orgId))?.find((a) => a.id === id);
         const agentName = (id: string) => agentOf(id)?.name;
-        const notice = desktopNotice(tRef.current, orgId, event.notification, agentName);
+        const personName = (id: string) =>
+          qc.getQueryData<Member[]>(keys.members(orgId))?.find((m) => m.userId === id)?.name;
+        const notice = desktopNotice(tRef.current, orgId, event.notification, agentName, personName);
         // The notch's island on a Mac (the app picks what it shows): a new one from an agent, unread.
         const n = event.notification;
         const actor = n.actors.find((a) => a.type === "agent");
@@ -569,7 +571,9 @@ function useRealtimeRuntime(orgId: string, createSocket: SocketFactory, streams:
     });
     // Taken out of the workspace: `me` without it shows "Você não faz mais parte" (routes/org.$orgId.tsx) at once.
     const offError = conn.onError((code) => {
-      if (code === "membership_revoked") void qc.invalidateQueries({ queryKey: keys.me });
+      if (code === "membership_revoked" || code === "membership_suspended" || code === "session_ended") {
+        void qc.invalidateQueries({ queryKey: keys.me });
+      }
     });
     conn.start();
     setConnection(conn);
@@ -1034,6 +1038,11 @@ export interface BrowserLiveState {
   status: BrowserLiveStatus | null;
   /** Why nothing is shown now (cleared by the next frame or status). */
   unavailable: { reason: BrowserLiveUnavailable; message?: string } | null;
+  /**
+   * What the computer last said with `unavailable`, kept until a page comes or the person tries again: every watch
+   * that retries gets a status before it is refused again.
+   */
+  refusal: BrowserRefusal | null;
   ended: boolean;
   /** How it ended (cleared with `ended`): Parar says who and when. */
   endedBy: { reason: "stopped" | "closed" | "error"; userId?: string; at?: string } | null;
@@ -1049,6 +1058,7 @@ const EMPTY_LIVE: BrowserLiveState = {
   frame: null,
   status: null,
   unavailable: null,
+  refusal: null,
   ended: false,
   endedBy: null,
   error: null,
@@ -1081,12 +1091,33 @@ export function useBrowserLive(agentId: string, enabled = true, maxFps?: number)
       maxFps: fps.current,
       // An answer means the watch went through: an earlier refusal (too many browsers) no longer holds.
       onFrame: (frame) =>
-        setState((s) => ({ ...s, frame, unavailable: null, ended: false, endedBy: null, error: null })),
+        setState((s) => ({
+          ...s,
+          frame,
+          unavailable: null,
+          refusal: null,
+          ended: false,
+          endedBy: null,
+          error: null,
+        })),
       onStatus: (status) =>
-        setState((s) => ({ ...s, status, unavailable: null, ended: false, endedBy: null, error: null })),
+        setState((s) => ({
+          ...s,
+          status,
+          unavailable: null,
+          // Hidden: a person holds the page, so it opened, and no frame comes here to say so.
+          refusal: status.hidden ? null : s.refusal,
+          ended: false,
+          endedBy: null,
+          error: null,
+        })),
       onPointer: (pointer) => setState((s) => ({ ...s, pointer: nextPointer(s.pointer, pointer) })),
-      onUnavailable: (reason, message) =>
-        setState((s) => ({ ...s, unavailable: { reason, ...(message ? { message } : {}) } })),
+      onUnavailable: (reason, refusal) =>
+        setState((s) => ({
+          ...s,
+          unavailable: { reason, ...(refusal.message ? { message: refusal.message } : {}) },
+          refusal,
+        })),
       onEnded: (reason, _message, by) =>
         setState((s) => ({
           ...s,
@@ -1118,7 +1149,10 @@ export function useBrowserLive(agentId: string, enabled = true, maxFps?: number)
     liveRef.current?.setMaxFps(maxFps);
   }, [maxFps]);
   const sendInput = useCallback((events: BrowserInputEvent[]) => liveRef.current?.sendInput(events) ?? false, []);
-  const retry = useCallback(() => liveRef.current?.retry(), []);
+  const retry = useCallback(() => {
+    setState((s) => ({ ...s, refusal: null }));
+    liveRef.current?.retry();
+  }, []);
   return { ...state, sendInput, retry };
 }
 

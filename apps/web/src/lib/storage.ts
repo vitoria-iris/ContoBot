@@ -41,6 +41,8 @@ export function storedStrings(key: string): string[] {
 
 export const STORAGE_KEYS = {
   theme: "agentes.theme",
+  /** The highlight color last shown here, for the first paint (`chatPrefs.accent` is the choice itself). */
+  accent: "agentes.accent",
   lastOrg: "dougbot.lastOrg",
   /** "1" after "Agora não" on "Suas rotinas param quando este computador dorme" (docs/adr/doug-0154-start-here.md). */
   sleepsNotice: "dougbot.sleepsNotice",

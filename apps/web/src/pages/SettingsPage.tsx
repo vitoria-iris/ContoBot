@@ -7,6 +7,7 @@ import {
   useComputerSetup,
   useCredentials,
   useJoinRequests,
+  usePlanUsage,
   usePlatformKey,
   useRemoveCredential,
   useRemoveCredentialCopies,
@@ -45,7 +46,7 @@ import type { RoleTab } from "@contobot/client/lib/roles";
 import { settingsNav, settingsTabs } from "@contobot/client/lib/settings-nav";
 import { DEV_SETTINGS, LIST_ENTRIES, SIMPLE_SETTINGS, showsAdvanced } from "@contobot/client/lib/simple-mode";
 import { setSupportCameFrom } from "@contobot/client/lib/support";
-import { parseAmount } from "@contobot/client/lib/text";
+import { amountText, parseAmount } from "@contobot/client/lib/text";
 import { isPersonal, modeKey } from "@contobot/client/lib/workspace-mode";
 import {
   Alert,
@@ -76,7 +77,7 @@ import {
   useScrollSides,
 } from "@contobot/ui";
 import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
-import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AboutSection } from "@/components/AboutSettings";
 import { AccessMatrixSection } from "@/components/AccessLevels";
@@ -89,10 +90,12 @@ import { AppsDownloadSection } from "@/components/AppsDownload";
 import { AuditSection } from "@/components/Audit";
 import { AutoModelsRow } from "@/components/AutoModels";
 import { AutoUpdateCard } from "@/components/AutoUpdateCard";
+import { AgentAiCard } from "@/components/ai/AgentAiCard";
 import { EndpointForm } from "@/components/ai/EndpointForm";
 import { FixedIpCard } from "@/components/ai/FixedIpCard";
 import { HouseAiCard } from "@/components/ai/HouseAiCard";
 import { WhoPicksSection } from "@/components/ai/Jev";
+import { NoQuota } from "@/components/ai/NoQuota";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { BringOver } from "@/components/BringOver";
@@ -227,8 +230,8 @@ function Settings({
   const parts = settingsParts(org, advancedOn);
   const nav = settingsNav(visible, short, parts);
   // A section a link names that this person can't open: their first one, their account, saying why. Opening the
-  // settings with no section named has nothing to explain. Billing where no billing service runs, or Sobre and Voz on
-  // agentes.chat Cloud, isn't about their role. With no section named: Geral for who opens it, in simple mode the first
+  // settings with no section named has nothing to explain. Billing where no billing service runs, or Sobre before
+  // the server's config arrives, isn't about their role. With no section named: Geral for who opens it, in simple mode the first
   // entry, so the settings don't open inside Advanced.
   const wanted = section ?? (personal ? "general" : "start");
   // Desenvolvedor with Modo Dev off isn't about the role either: it opens Geral, where the switch is.
@@ -236,7 +239,7 @@ function Settings({
     (section === "billing" && !server?.billingUrl) ||
     (section === "about" && !showsAbout(server)) ||
     (section === "developer" && !advancedOn);
-  // What this server lacks (Sobre on the Cloud, a part of Sua conta in docs/adr/doug-0055-redesign-vidro.md) lands on
+  // What this server lacks (Billing with no billing service, a part of Sua conta in docs/adr/doug-0055-redesign-vidro.md) lands on
   // their account; what their role doesn't open, on their first section, which says why.
   const lacksHere = (section === "billing" || section === "about") && serverLacks;
   const current = visible.some((s) => s.id === wanted)
@@ -247,7 +250,6 @@ function Settings({
   const refused = section && current !== section && !serverLacks ? section : null;
   const setup = useComputerSetup(org.id);
   const edition = computerEdition(setup.data);
-  const opens = (id: SettingsSection) => visible.some((s) => s.id === id);
   const open = visible.map((s) => s.id);
   // A team's list is the five sections and Desenvolvedor (docs/adr/doug-0055-redesign-vidro.md): a section none of them
   // lists (a technical one without Modo Dev) still opens by its address, under Geral.
@@ -369,16 +371,7 @@ function Settings({
       {current === "storage" && <StorageSection />}
       {current === "mcps" && <CliMcpsSection machineId={machine} />}
       {current === "devices" && (device ? <DevicePage path={device} /> : <DevicesSection start={connect} />)}
-      {current === "usage" && (
-        <>
-          <UsageTabs person={person} summary={<UsageSection />} />
-          {opens("billing") && (
-            <SettingsPart id="billing">
-              <BillingSection />
-            </SettingsPart>
-          )}
-        </>
-      )}
+      {current === "usage" && <UsageTabs person={person} summary={<UsageSection agentId={agent} />} />}
       {current === "import" && <ImportExportSection />}
       {current === "billing" && <BillingSection />}
       {current === "companies" && <CompanyRequestsSection />}
@@ -470,26 +463,11 @@ function Settings({
   );
 }
 
-const isPlaceEntry = (id: string): id is Exclude<(typeof SIMPLE_SETTINGS)[number], "devices"> | typeof DEV_SETTINGS =>
-  // Dispositivos keeps the section's own name (`settings.section.devices`), already translated.
-  ((SIMPLE_SETTINGS as readonly string[]).includes(id) && id !== "devices") || id === DEV_SETTINGS;
-
-/** A section that stands on another one's page under its own heading: Plan and billing on AI and usage. */
-function SettingsPart({ id, children }: { id: "billing"; children: ReactNode }) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  return (
-    <section className="settings__section" aria-labelledby={`settings-part-${id}`}>
-      <PageHeader
-        level={2}
-        titleId={`settings-part-${id}`}
-        title={t(settingsSectionNameKey(org, id))}
-        meta={t(settingsSectionTextKey(org, id))}
-      />
-      {children}
-    </section>
-  );
-}
+const isPlaceEntry = (
+  id: string,
+): id is Exclude<(typeof SIMPLE_SETTINGS)[number], "billing" | "devices"> | typeof DEV_SETTINGS =>
+  // Plano e cobrança and Dispositivos keep the section's own name (`settings.section.*`), already translated.
+  ((SIMPLE_SETTINGS as readonly string[]).includes(id) && id !== "billing" && id !== "devices") || id === DEV_SETTINGS;
 
 /**
  * Plano e cobrança (ADR 0079): people and files against the plan's limits; the plan, card and invoices live on the
@@ -928,7 +906,7 @@ function KeysSection() {
   >(null);
   const look = useRightHandLook();
   const hold = usePlanHold();
-  const plans = useAiAccounts(org.id).data?.accounts.length ?? 0;
+  const plans = useAiAccounts(org.id).data?.accounts?.length ?? 0;
   if (!allowed) return null;
   const all = (credentials.data ?? []).filter((c) => !c.revokedAt);
   const live = shownKeys(credentials.data ?? []);
@@ -1341,7 +1319,7 @@ export function KeyDialog({
  * (the API per agent, its spend by kind, the default budget) shows only once the workspace uses the API
  * (`workspaceUsesApi`): on plans alone there is no budget to show.
  */
-function UsageSection() {
+function UsageSection({ agentId }: { agentId?: string | undefined }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const usesApi = useWorkspaceUsesApi(org.id);
@@ -1349,64 +1327,85 @@ function UsageSection() {
   const report = useUsageReport(org.id, allowed);
   // Calls, not money: every member sees them.
   const composio = useComposioUsage(org.id);
+  const navigate = useNavigate();
+  const hash = useRouterState({ select: (s) => s.location.hash });
+  const plans = usePlanUsage(org.id).data;
+  // A link into one of the cards below (`#jev`) opens them. So does a workspace that only uses keys: they are its AI.
+  const apiOnly = usesApi && plans?.accounts.length === 0;
+  const [picked, setPicked] = useState<boolean>();
+  const open = picked ?? (Boolean(hash) || apiOnly);
+  const moreId = useId();
   return (
     <>
-      <Card padded>
-        <CardHeader
-          title={t("aiCockpit.title")}
-          subtitle={t("aiCockpit.subtitle")}
-          action={
-            <Button asChild size="sm">
-              <Link to="/org/$orgId/ai" params={{ orgId: org.id }}>
-                {t("aiCockpit.openCockpit")}
-              </Link>
-            </Button>
-          }
-        />
-      </Card>
-      <WalletEntryCard />
+      <NoQuota />
       <PlanUsageCards />
-      <WorkspaceUsageCapsCard />
+      <AgentAiCard
+        agentId={agentId}
+        onDone={() =>
+          void navigate({
+            to: "/org/$orgId/settings/$section",
+            params: { orgId: org.id, section: "usage" },
+            search: {},
+            replace: true,
+          })
+        }
+      />
+      <WalletEntryCard />
       {composio.data && showsComposioUsage(composio.data) && (
         <Card>
           <span className="small">{composioUsageText(t, i18n.language, composio.data)}</span>
         </Card>
       )}
-      <KeysSection />
-      <HouseAiCard />
-      <FixedIpCard />
-      {usesApi && <ApiCard />}
-      <PromptCacheUsage />
-      {allowed && (
-        <Card aria-labelledby="sec-usage">
-          <CardHeader id="sec-usage" icon="chart" title={t("settings.usageTitle")} />
-          {report.isLoading && <LoadingList count={4} avatar={false} trailing />}
-          {report.isError && !report.data && <ErrorState error={report.error} onRetry={() => void report.refetch()} />}
-          {report.data && (
-            <>
-              <span className="small muted">
-                {t("settings.usageTotal", {
-                  amount: formatUsd(i18n.language, report.data.totalUsd),
-                  since: formatShortDate(i18n.language, report.data.since),
-                })}
-              </span>
-              <div>
-                {report.data.byKind.map((k) => (
-                  <div key={k.kind} className="connector-row">
-                    <span className="connector-row__name">{t(`settings.kinds.${k.kind}`)}</span>
-                    <span className="connector-row__granted tabular">
-                      {t("settings.usageCalls", { count: k.calls })}
-                    </span>
-                    <span className="tabular">{formatUsd(i18n.language, k.costUsd)}</span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </Card>
-      )}
-      {allowed && <DefaultBudgetCard />}
-      <WhoPicksSection />
+      <Button
+        variant="ghost"
+        className="ai-more"
+        icon={open ? "chevronDown" : "chevronRight"}
+        aria-expanded={open}
+        aria-controls={moreId}
+        onClick={() => setPicked(!open)}
+      >
+        {t("settings.advanced")}
+      </Button>
+      <div id={moreId} className="ac-groups" hidden={!open}>
+        <WorkspaceUsageCapsCard />
+        <KeysSection />
+        <HouseAiCard />
+        <FixedIpCard />
+        {usesApi && <ApiCard />}
+        <PromptCacheUsage />
+        {allowed && (
+          <Card aria-labelledby="sec-usage">
+            <CardHeader id="sec-usage" icon="chart" title={t("settings.usageTitle")} />
+            {report.isLoading && <LoadingList count={4} avatar={false} trailing />}
+            {report.isError && !report.data && (
+              <ErrorState error={report.error} onRetry={() => void report.refetch()} />
+            )}
+            {report.data && (
+              <>
+                <span className="small muted">
+                  {t("settings.usageTotal", {
+                    amount: formatUsd(i18n.language, report.data.totalUsd),
+                    since: formatShortDate(i18n.language, report.data.since),
+                  })}
+                </span>
+                <div>
+                  {report.data.byKind.map((k) => (
+                    <div key={k.kind} className="connector-row">
+                      <span className="connector-row__name">{t(`settings.kinds.${k.kind}`)}</span>
+                      <span className="connector-row__granted tabular">
+                        {t("settings.usageCalls", { count: k.calls })}
+                      </span>
+                      <span className="tabular">{formatUsd(i18n.language, k.costUsd)}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </Card>
+        )}
+        {allowed && <DefaultBudgetCard />}
+        <WhoPicksSection />
+      </div>
     </>
   );
 }
@@ -1422,7 +1421,7 @@ function DefaultBudgetCard() {
   const saved = settings.data?.defaultAgentBudgetUsd;
   const [value, setValue] = useState("");
   useEffect(() => {
-    if (saved !== undefined) setValue(new Intl.NumberFormat(i18n.language).format(saved));
+    if (saved !== undefined) setValue(amountText(saved, i18n.language));
   }, [saved, i18n.language]);
   const amount = parseAmount(value);
   const invalid = value.trim() !== "" && !(amount > 0);

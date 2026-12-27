@@ -151,16 +151,18 @@ sentence of 5 above, and the Consequences where they differ.
     - `never`: a command the computer holds (a merge, a deploy, a push to the default branch) is refused by the
       brain's own shell with what it is and where it runs (`run_code`, which runs it without asking), never with a
       wait for a person. A push the git proxy never allows and a secret read keep their own refusals. Codex's
-      approvals read the same. Claude Code's own deny rules still refuse a merge or a deploy in its shell with the
-      CLI's words, so the level's prompt line says to run the same command with `run_code` then. A background
-      task's executor has no `run_code`: there the refusal stays "stop and say so".
+      approvals read the same. An older runner's Claude Code still refuses a merge or a deploy in the CLI's own
+      words (ADR 0053 §3, amended 2026-12-24), so the level's prompt line says to run the same command with
+      `run_code` then. A background task's executor has no `run_code`: there the refusal stays "stop and say so".
 11. **"Aprovar sempre" is absolute too** (`rememberKinds`). At `risky` every approval card offers it: merge,
     deploy, rollback, a tool that runs whatever its input says, a call on a routine's run, a call the run policy
     sends to approval, a tool an admin set to ask. A kept rule is the agent's and holds on every kind of run: a
     person's, the agent's own, a routine's and one a routine's reading feeds. What is kept: the tool by the
     server's own name, and each action for a tool that runs others. A command on the computer is kept by its kind
     (`gh pr merge`, a held one too), and one with no kind (a script, a pipeline) by the tool itself, which then
-    covers only commands with no kind of their own: a merge or a deploy needs its own rule. SQL proven read-only
+    covers only commands with no kind of their own: a merge or a deploy needs its own rule. So once the computer
+    holds a command, only a rule of that command's kind covers it, also after `cd <folder> &&`; a script, a pipeline
+    or a longer list that holds one asks each time and offers no "Aprovar sempre" (`heldKinds`). SQL proven read-only
     is kept as that project's reads, anything else as the tool. A held command of a kept kind runs again the
     approved way, with the merge receipt when it is one. Not offered: on a mailbox's tools (whether a send asks is
     the mailbox's setting, and a card that names who decides is kept for good by them alone), on the agent's own

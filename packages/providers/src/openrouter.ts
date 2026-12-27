@@ -1,15 +1,16 @@
 import OpenAI from "openai";
 import type { ChatCompletionCreateParamsStreaming } from "openai/resources/chat/completions";
 import {
-  isCustomModel,
+  isOpenRouterModel,
   type ModelInfo,
   type ModelTier,
   modelInfo,
+  modelProvider,
   setListedModels,
   type TokenPrices,
   usdToNanoUsd,
 } from "./catalog";
-import { brokenOff, cachesAtBreakpoints, openAIError, saidIn } from "./openai";
+import { brokenOff, cachesAtBreakpoints, NO_CREDIT_CODES, openAIError, saidIn } from "./openai";
 import {
   type ContentBlock,
   deniedError,
@@ -51,18 +52,7 @@ export const openRouterApiFor = (region?: keyof typeof OPENROUTER_REGIONS) =>
 /** OpenRouter's app attribution: the product's name and site, never a self-hosted server's own address. */
 export const ATTRIBUTION = { "HTTP-Referer": "https://contobot.com.br", "X-OpenRouter-Title": "ContoBot" };
 
-/** An OpenRouter model id (`z-ai/glm-5.3`, `~z-ai/glm-latest`): the catalog's ids have a slash only on Command Code's. */
-export const isOpenRouterModel = (model: string) =>
-  model.includes("/") && !isCustomModel(model) && !model.startsWith("commandcode:");
-
-/**
- * A model's provider: a workspace endpoint's by its id, the catalog's or the list's, else OpenRouter's by the id's
- * shape (its list not read yet).
- */
-export const modelProvider = (model: string) =>
-  isCustomModel(model)
-    ? "custom"
-    : (modelInfo(model)?.provider ?? (isOpenRouterModel(model) ? "openrouter" : undefined));
+export { isOpenRouterModel, modelProvider };
 
 /**
  * The good picks, shown first: capable with tools and cheap. Each is a family's `~…-latest` alias, which follows the
@@ -638,6 +628,8 @@ function routerError(error: unknown, compatible: boolean): ProviderError {
   if (error instanceof OpenAI.APIConnectionError || error instanceof OpenAI.APIUserAbortError)
     return openAIError(error);
   if (error instanceof OpenAI.APIError) {
+    // An endpoint that answers with OpenAI's own codes: on a 429, or in the stream with no status, never a wait.
+    if (error.code && NO_CREDIT_CODES.has(error.code)) return openAIError(error);
     const status = error.status ?? (Number(error.code) || undefined);
     const said = saidIn(error);
     // A workspace's own endpoint: its admin reads the server's words to fix it (a model name, a missing feature).
@@ -689,7 +681,7 @@ export function createOpenRouterProvider(
   const compatible = options.compatible;
   return {
     id: compatible?.id ?? "openrouter",
-    async stream(input, { apiKey, endpoint, region, session, onDelta, onOutput }): Promise<ModelResult> {
+    async stream(input, { apiKey, endpoint, region, session, onDelta, onOutput, onStart }): Promise<ModelResult> {
       const request = laidOut(input);
       // A workspace's route (docs/adr/doug-0198-ai-route-privacy.md): OpenRouter's own calls go to the regional
       // address. A relay can't promise where it calls from, so a routed call through one is never made.
@@ -759,6 +751,7 @@ export function createOpenRouterProvider(
         }
         reading = true;
         for await (const raw of stream) {
+          onStart?.();
           const chunk = raw as unknown as Chunk;
           if (typeof chunk.model === "string" && chunk.model) model = chunk.model;
           if (chunk.usage) usage = chunk.usage;

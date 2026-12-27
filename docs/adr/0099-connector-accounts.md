@@ -47,3 +47,10 @@ Connecting a second account of an MCP server replaced the first one's sign-in: t
 - Only Stripe names its accounts for now: other presets get numbered names until their account tool is checked.
 - A connection made before this keeps the label it was given, in the language of whoever connected it.
 - No prompt rule asks agents which account a person means. Add one if agents act on the wrong account.
+## Addendum (2026-12-25): one name for a tool, in the access tree too
+
+The access tree listed the tools of our own connectors (ADR 0170) by the catalog's bare name (`send_message`), while the agent calls them with their connection's prefix (`telegram_send_message`). A tool turned off from the tree was stored as `deny:send_message`, which denied nothing; one given alone gave nothing; a denial stored under the name the agent calls read as on, and the next save of any app dropped it; and every run was told that none of the app's tools had reached it.
+
+- **`catalogToolName`** (`connectors/catalog.ts`) is a catalog tool's one name: its connection's prefix and the catalog's name, but for the git tools, served under the catalog's name (ADR 0227).
+- **Grants stored under a bare name hold as they are.** `grantRows` (`tools/scopes.ts`), which every comparison of a grant's tool reads, gives each row its full name (`fullToolScope`) by the connection it is on, so it never reaches another connection's tool of the same name. `setAgentAccess` stores the full name whatever it is sent, so the next save of that agent rewrites its rows, and an app opened before the update still saves a denial that holds.
+- **No migration.** A deploy migrates while the previous version still serves, and a rollback runs it on the migrated database: that version reads a renamed denial as a tool that is on, and drops it with the next save.
