@@ -6,6 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-na
 import { DB_DARK, DB_FONTES } from "@/brand/tokens";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
 import { haptics, Icon, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { GlassCard } from "@/ui/GlassCard";
 import { glassInk, glassLook, headerCarbonLook } from "@/ui/glass-look";
 import { OPEN_SPRING, useLightMotion, useOpenMotion } from "@/ui/motion/light";
@@ -106,7 +107,7 @@ export function TodayStrip() {
           >
             <View style={styles.line}>
               {/* Amber while something stopped or waits on the person (the only waiting color), else the green. */}
-              <View style={[styles.dot, { backgroundColor: summary.calls ? DB_DARK.atencao : "#33ACA2" }]} />
+              <View style={[styles.dot, { backgroundColor: summary.calls ? DB_DARK.atencao : accented("#33ACA2") }]} />
               <RNText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.words, { color: ink.ink }]}>
                 {words}
               </RNText>

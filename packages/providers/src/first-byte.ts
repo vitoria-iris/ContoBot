@@ -1,12 +1,24 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { type ModelProvider, ProviderError } from "./types";
 
+/** A route's deadline for the first event of a reply, and how its one resend goes (docs/adr/doug-0229-first-byte-deadline.md). */
+export interface FirstBytePolicy {
+  firstMs: number;
+  /** The pause before the resend; absent: it goes at once. */
+  retryWaitMs?: number;
+  /** The resend's own deadline, when longer than the first's. */
+  retryFirstMs?: number;
+}
+
 /**
- * How long a provider has to send the first event of its reply (docs/adr/doug-0229-first-byte-deadline.md):
- * `quick` for OpenAI's Responses and Gemini, which say they started within seconds; `slow` for the rest, which may
- * think in silence.
+ * OpenAI's Responses say they started within seconds. Gemini may stay quiet for longer, and a call sent again at once
+ * joins the same busy queue: it waits, then gives the second one more room. The rest may think in silence.
  */
-export const FIRST_BYTE_MS = { quick: 30_000, slow: 180_000 } as const;
+export const FIRST_BYTE = {
+  openai: { firstMs: 30_000 },
+  gemini: { firstMs: 65_000, retryWaitMs: 5_000, retryFirstMs: 120_000 },
+  other: { firstMs: 180_000 },
+} as const satisfies Record<string, FirstBytePolicy>;
 /** A large request takes longer to be read: one more second per this many bytes of it. */
 const BYTES_PER_EXTRA_SECOND = 32 * 1024;
 
@@ -24,6 +36,21 @@ const attempts = new AsyncLocalStorage<Attempt>();
 
 const sizeOf = (body: RequestInit["body"]) =>
   typeof body === "string" ? Buffer.byteLength(body) : body instanceof Uint8Array ? body.byteLength : 0;
+
+/** Waits `ms`, or fails as a stopped call the moment the run stops it. */
+const pause = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const stopped = () => {
+      clearTimeout(timer);
+      reject(new ProviderError("request aborted", false));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", stopped);
+      resolve();
+    }, ms);
+    if (signal?.aborted) stopped();
+    else signal?.addEventListener("abort", stopped, { once: true });
+  });
 
 /** `http` that runs the deadline of the attempt it is called in; outside one it is `http` itself. */
 export function watchedFetch(http: typeof fetch = fetch): typeof fetch {
@@ -44,10 +71,10 @@ export function watchedFetch(http: typeof fetch = fetch): typeof fetch {
 
 /**
  * A provider whose call, when nothing of a reply arrives by its deadline, is dropped and sent once more on a new
- * connection. A reply that started (`StreamOptions.onStart`) is never cut nor sent again. The adapter's HTTP goes
+ * connection, after the route's pause. A reply that started (`StreamOptions.onStart`) is never cut nor sent again. The adapter's HTTP goes
  * through `watchedFetch`, which starts the clock.
  */
-export function withFirstByteDeadline(inner: ModelProvider, baseMs: number): ModelProvider {
+export function withFirstByteDeadline(inner: ModelProvider, policy: FirstBytePolicy): ModelProvider {
   return {
     ...inner,
     async stream(request, options) {
@@ -62,7 +89,9 @@ export function withFirstByteDeadline(inner: ModelProvider, baseMs: number): Mod
             idle();
             if (started) return;
             const extra = Math.floor(bytes / BYTES_PER_EXTRA_SECOND) * 1000;
-            timer = setTimeout(() => late.abort(), baseMs + extra);
+            const first = policy.firstMs + extra;
+            const window = fresh ? Math.max(first, policy.retryFirstMs ?? 0) : first;
+            timer = setTimeout(() => late.abort(), window);
           },
           idle,
         };
@@ -84,6 +113,7 @@ export function withFirstByteDeadline(inner: ModelProvider, baseMs: number): Mod
         } catch (error) {
           if (!late.signal.aborted || started || request.signal?.aborted) throw error;
           if (fresh) throw new ProviderError("the model sent nothing before its deadline, sent twice", true, 408);
+          if (policy.retryWaitMs) await pause(policy.retryWaitMs, request.signal);
         } finally {
           idle();
         }

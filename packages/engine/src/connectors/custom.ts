@@ -48,6 +48,7 @@ import {
   freeLabel,
   freeToolPrefix,
   grantToEveryAgent,
+  markToReconnect,
   OAUTH_STATE_TTL_MS,
   oauthRedirectUri,
   openConnectionSecret,
@@ -58,9 +59,11 @@ import {
   withConnectionHeaders,
 } from "./connections";
 import type { McpCallResult, McpConnect, McpSession, McpTool } from "./mcp";
+import { offersSignIn, onlySignedIn, SIGN_IN_DECLARED } from "./mcp-auth";
 import { onFreshSession, relists } from "./mcp-recovery";
 import {
   authServerMetadata,
+  discoverMcpOAuth,
   ensureOAuthClient,
   type McpOAuthDeps,
   oauthScope,
@@ -463,6 +466,26 @@ async function providerAccount(
     }
   } catch {
     return null;
+  }
+}
+
+/**
+ * Whether a server that answered with no credential lists tools that need a sign-in: all of them on a first connect,
+ * any of them on a Reconectar (a call of one was refused, or the person asks to sign in). False when it can't be
+ * listed: it is connected as before, and says why in `toolsError`.
+ */
+async function toolsAskSignIn(deps: CustomDeps, connection: Parameters<McpConnect>[0], reconnecting: boolean) {
+  if (!deps.connect) return false;
+  try {
+    const session = await deps.connect(connection, {});
+    try {
+      const tools = await session.listTools();
+      return reconnecting ? offersSignIn(tools) : onlySignedIn(tools);
+    } finally {
+      await session.close().catch(() => {});
+    }
+  } catch {
+    return false;
   }
 }
 
@@ -886,6 +909,10 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection, 
       .set({ updatedAt: new Date(), ...(c.status === "needs_reconnect" ? {} : { lastError: null }) })
       .where(eq(connectorConnections.id, c.id));
   });
+  // Dialed with no credential, and every tool needs one (docs/adr/doug-0240-mcp-sign-in-inside-the-tool.md).
+  if (c.authType === "none" && !composio && onlySignedIn(listed)) {
+    await markToReconnect(deps.db, c, SIGN_IN_DECLARED, null);
+  }
   caches.connections.delete(`${c.orgId}:active`);
   if (!prefetched) await refreshServerIcon(deps, c, info).catch(() => {});
 }
@@ -986,9 +1013,15 @@ export async function connectCustomServer(
     throw signInOnly();
   }
   if (apiKey) return stored("api_key", { apiKey, ...(headers ? { headers } : {}) });
-  const probe = await probeMcpServer(deps, serverUrl, secretHeaders({ headers }, serverUrl));
+  let probe = await probeMcpServer(deps, serverUrl, secretHeaders({ headers }, serverUrl));
   // Headers a person typed are a secret of theirs, as a key is.
-  if (probe.kind === "open") return headers ? stored("api_key", { headers }) : stored("none", null);
+  if (probe.kind === "open") {
+    if (headers) return stored("api_key", { headers });
+    // Open to anyone who asks, and yet its tools want a sign-in: it says so inside MCP, not with a 401.
+    const reached = { serverUrl, orgId, ownerUserId: owner };
+    if (!(await toolsAskSignIn(deps, reached, target !== null))) return stored("none", null);
+    probe = await discoverMcpOAuth(deps, serverUrl);
+  }
   if (probe.kind === "needs_key") return { status: "needs_key" };
   if (headers) {
     // A sign-in's token would replace them without a word.

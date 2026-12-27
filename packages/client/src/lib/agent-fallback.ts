@@ -1,4 +1,4 @@
-import { AUTO_MODEL, isAutoModel, modelProvider } from "@contobot/providers";
+import { AUTO_MODEL, isAutoModel, modelProvider } from "@contobot/providers/catalog";
 import type { TFunction } from "i18next";
 import type {
   AgentBrain,

@@ -12580,6 +12580,27 @@
   "settings.media.giphy.jevLink": {
     "value": "Set up Jev"
   },
+  "accent.title": {
+    "value": "Highlight color"
+  },
+  "accent.verde": {
+    "value": "ContoBot green"
+  },
+  "accent.azul": {
+    "value": "Blue"
+  },
+  "accent.roxo": {
+    "value": "Purple"
+  },
+  "accent.rosa": {
+    "value": "Pink"
+  },
+  "accent.laranja": {
+    "value": "Orange"
+  },
+  "accent.grafite": {
+    "value": "Graphite"
+  },
   "workPlace.title": {
     "value": "Where it works"
   },

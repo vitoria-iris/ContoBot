@@ -3,6 +3,7 @@ import { Pressable, Text as RNText, ScrollView, StyleSheet, View } from "react-n
 import Svg, { Circle } from "react-native-svg";
 import { DB_FONTES } from "@/brand/tokens";
 import { haptics, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { GlassFill } from "@/ui/GlassFill";
 import { glassInk, glassLook } from "@/ui/glass-look";
 import { SCREEN_X } from "@/ui/rhythm";
@@ -155,7 +156,7 @@ export const ProgressRing = memo(function ProgressRing({ share, size = 46 }: { s
             cx={size / 2}
             cy={size / 2}
             r={r}
-            stroke={scheme === "dark" ? "#33ACA2" : "#33ACA2"}
+            stroke={scheme === "dark" ? accented("#33ACA2") : accented("#33ACA2")}
             strokeWidth={stroke}
             strokeLinecap="round"
             fill="none"

@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DB_FONTES } from "@/brand/tokens";
 import { Button, EmptyState, IconButton, SkeletonList, Text, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { GlassFill } from "@/ui/GlassFill";
 import { glassBox, glassLook } from "@/ui/glass-look";
 import { goBack, router } from "@/ui/navigation";
@@ -307,8 +308,11 @@ const ChatRow = memo(function ChatRow({
   w: WhatsAppWords;
 }) {
   const { colors, scheme } = useTheme();
-  const count = scheme === "dark" ? { backgroundColor: "#33ACA2" } : { backgroundColor: "rgba(51, 172, 162, 0.55)" };
-  const countInk = scheme === "dark" ? "#0A0A0A" : "#143634";
+  const count =
+    scheme === "dark"
+      ? { backgroundColor: accented("#33ACA2") }
+      : { backgroundColor: accented("rgba(51, 172, 162, 0.55)") };
+  const countInk = scheme === "dark" ? "#0A0A0A" : accented("#143634");
   const orgId = useOrgId();
   const when = useWhen();
   const title = chatTitle(chat, w);

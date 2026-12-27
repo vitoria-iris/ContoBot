@@ -4728,6 +4728,15 @@
       }
     }
   },
+  "accent": {
+    "title": "强调色",
+    "verde": "ContoBot 绿",
+    "azul": "蓝色",
+    "roxo": "紫色",
+    "rosa": "粉色",
+    "laranja": "橙色",
+    "grafite": "石墨色"
+  },
   "workPlace": {
     "title": "工作位置",
     "computer_first": {

@@ -1181,3 +1181,16 @@ export function outputTokensWithin(model: string, promptTokens: number, nanoUsd:
 
 export const nanoUsdToUsd = (nano: number) => nano / 1e9;
 export const usdToNanoUsd = (usd: number) => Math.round(usd * 1e9);
+
+/** An OpenRouter model id (`z-ai/glm-5.3`, `~z-ai/glm-latest`): the catalog's ids have a slash only on Command Code's. */
+export const isOpenRouterModel = (model: string) =>
+  model.includes("/") && !isCustomModel(model) && !model.startsWith("commandcode:");
+
+/**
+ * A model's provider: a workspace endpoint's by its id, the catalog's or the list's, else OpenRouter's by the id's
+ * shape (its list not read yet).
+ */
+export const modelProvider = (model: string) =>
+  isCustomModel(model)
+    ? "custom"
+    : (modelInfo(model)?.provider ?? (isOpenRouterModel(model) ? "openrouter" : undefined));

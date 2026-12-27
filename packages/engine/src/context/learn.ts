@@ -1,10 +1,11 @@
-import type { ErrorTags } from "@contobot/adapters";
+import { type ErrorTags, ROUTE_LIMITS } from "@contobot/adapters";
 import { and, type Database, desc, type Executor, eq, inArray, isNull, lt, ne, or, schema, sql } from "@contobot/db";
 import { modelInfo } from "@contobot/providers";
 import { recordAgentActions } from "../agent-actions";
-import { steeredByOthers } from "../authority";
+import { runAuthorityById, steeredByOthers } from "../authority";
 import { isChannelIsolated } from "../channel-policies";
 import { callLine, type LearnSignal, type RunCall, runCalls } from "../continuation";
+import { MissingCredentialError } from "../errors";
 import { cutText, cutTextEnd } from "../format";
 import { agentBudgetState } from "../gateway";
 import { enqueueLearnedLine } from "../learned-words";
@@ -13,6 +14,7 @@ import { enqueue } from "../outbox";
 import { runReadOutsideById } from "../outside";
 import { lineLocale, typedPersonBehindCall } from "../requester";
 import { isRightHand } from "../right-hand";
+import { answerOnPlan } from "../router-plan";
 import { addRunStep } from "../runs";
 import type { ToolContext } from "../tools/types";
 import { isPersonalWorkspace } from "../workspace-mode";
@@ -30,7 +32,14 @@ import {
 import { changeSkillAsAgent } from "./learned-skills";
 import { memoryReviewSettingsOf } from "./memory-review";
 import { heldByPersonRuleSkill, holdsPersonRules } from "./skill-rules";
-import { type ContextDeps, isTrustedMessage, judgeOf, memoryJudging, resolveSummaryModel } from "./summaries";
+import {
+  type ContextDeps,
+  isTrustedMessage,
+  judgeOf,
+  memoryJudging,
+  resolveSummaryModel,
+  summaryModelReady,
+} from "./summaries";
 
 const {
   agentQuestions,
@@ -433,6 +442,7 @@ export interface LearnResult {
 /** Earlier messages of the conversation a learning job reads, at most. */
 const LEARN_MESSAGES = 20;
 const LEARN_INPUT_CHARS = 30_000;
+const LEARN_PLAN_WAIT_MS = 20 * 60_000;
 const ACTIVE = ["queued", "running", "waiting_approval", "waiting_input"] as const;
 
 /**
@@ -568,41 +578,81 @@ export async function learnRun(
     `Already in memory: ${known.map((k) => k.title || k.subject).join("; ") || "nothing"}.`,
   ].join("\n");
 
-  let model: string;
-  try {
-    model = await resolveSummaryModel(deps, run.orgId);
-  } catch {
-    return { ...out, skipped: "no_model" };
+  const system = (await isPersonalWorkspace(deps.db, run.orgId)) ? LEARN_SYSTEM_PERSONAL : LEARN_SYSTEM;
+  let rawText: string | null = null;
+  if (await summaryModelReady(deps, run.orgId)) {
+    let model: string;
+    try {
+      model = await resolveSummaryModel(deps, run.orgId);
+    } catch {
+      return { ...out, skipped: "no_model" };
+    }
+    try {
+      const result = await deps.gateway.complete({
+        orgId: run.orgId,
+        agentId: agent.id,
+        runId: run.id,
+        kind: "summary",
+        model,
+        system,
+        messages: [{ role: "user", content: `<turn>\n${cutTextEnd(text, LEARN_INPUT_CHARS)}\n</turn>` }],
+        maxTokens: 3000,
+        effort: "low",
+        outputSchema: LEARN_SCHEMA,
+      });
+      rawText = result.text;
+    } catch (error) {
+      // A rate limit or an overload: the outbox tries again later.
+      if ((error as { retryable?: unknown } | null)?.retryable === true) throw error;
+      // A key gone since it was checked: a plan answers below.
+      if (!(error instanceof MissingCredentialError)) {
+        const provider = modelInfo(model)?.provider ?? "unknown";
+        reportLearnFailure(deps, "learn_call", error, {
+          org_id: run.orgId,
+          agent_id: agent.id,
+          run_id: run.id,
+          provider,
+          model,
+          account: "api_key",
+        });
+        return { ...out, skipped: "model_failed" };
+      }
+    }
   }
-  let result: Awaited<ReturnType<typeof deps.gateway.complete>>;
-  try {
-    result = await deps.gateway.complete({
-      orgId: run.orgId,
-      agentId: agent.id,
-      runId: run.id,
-      kind: "summary",
-      model,
-      system: (await isPersonalWorkspace(deps.db, run.orgId)) ? LEARN_SYSTEM_PERSONAL : LEARN_SYSTEM,
-      messages: [{ role: "user", content: `<turn>\n${cutTextEnd(text, LEARN_INPUT_CHARS)}\n</turn>` }],
-      maxTokens: 3000,
-      effort: "low",
-      outputSchema: LEARN_SCHEMA,
-    });
-  } catch (error) {
-    // A rate limit or an overload: the outbox tries again later.
-    if ((error as { retryable?: unknown } | null)?.retryable === true) throw error;
-    const provider = modelInfo(model)?.provider ?? "unknown";
-    reportLearnFailure(deps, "learn_call", error, {
-      org_id: run.orgId,
-      agent_id: agent.id,
-      run_id: run.id,
-      provider,
-      model,
-      account: "api_key",
-    });
-    return { ...out, skipped: "model_failed" };
+  if (rawText === null) {
+    if (!deps.plans) return { ...out, skipped: "no_model" };
+    const person = runTrust.person ?? (await runAuthorityById(db, run.orgId, run.id)).personId ?? agent.ownerUserId;
+    if (!person) return { ...out, skipped: "no_model" };
+    const prompt = `<turn>\n${cutTextEnd(text, Math.min(LEARN_INPUT_CHARS, ROUTE_LIMITS.prompt - 20))}\n</turn>`;
+    const answer = await answerOnPlan(
+      { db, hub: deps.plans },
+      run.orgId,
+      { userId: person, agentIds: [], thinkingAgentId: agent.id },
+      { system, prompt, schema: LEARN_SCHEMA },
+    ).catch(() => "failed" as const);
+    if (answer === "busy") {
+      const since = (run.finishedAt ?? run.updatedAt ?? run.createdAt).getTime();
+      if (Date.now() - since < LEARN_PLAN_WAIT_MS) {
+        // Queued again in a minute. The wait for a free plan doesn't count against the day's cap.
+        await db
+          .update(agentLearningDays)
+          .set({ jobs: sql`greatest(${agentLearningDays.jobs} - 1, 0)` })
+          .where(and(eq(agentLearningDays.agentId, agent.id), eq(agentLearningDays.day, today())));
+        await enqueue(db, {
+          orgId: run.orgId,
+          kind: LEARN_JOB,
+          payload: { runId: run.id, signal: input.signal || "code" },
+          dedupeKey: `${LEARN_JOB}:${run.id}:plan:${Date.now()}`,
+          runAt: new Date(Date.now() + 60_000),
+        });
+      }
+      return { ...out, skipped: "busy" };
+    }
+    if (answer === "none") return { ...out, skipped: "no_model" };
+    if (answer === "failed") return { ...out, skipped: "model_failed" };
+    rawText = JSON.stringify(answer.json);
   }
-  const parsed = parseLearnOutput(result.text);
+  const parsed = parseLearnOutput(rawText);
   const now = new Date().toISOString();
   // Who holds what reaches every channel from a public one; from a DM, a private channel or a task it stays there.
   const [where] = parsed.items.some((i) => i.kind === "access" || i.kind === "how_to")

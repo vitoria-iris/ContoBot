@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import { DB_FONTES } from "@/brand/tokens";
 import { useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { GlassCard } from "@/ui/GlassCard";
 import { glassInk, headerCarbonLook } from "@/ui/glass-look";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
@@ -86,7 +87,11 @@ export const WidgetFrame = memo(function WidgetFrame({
         style={[styles.mini, { backgroundColor: headerCarbonLook(scheme).miniCardFill }]}
       >
         <View style={styles.head}>
-          {hot ? <View style={[styles.hot, { backgroundColor: scheme === "dark" ? "#33ACA2" : "#33ACA2" }]} /> : null}
+          {hot ? (
+            <View
+              style={[styles.hot, { backgroundColor: scheme === "dark" ? accented("#33ACA2") : accented("#33ACA2") }]}
+            />
+          ) : null}
           <RNText numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.miniLabel, { color: ink.label }]}>
             {label.toUpperCase()}
           </RNText>
@@ -100,7 +105,11 @@ export const WidgetFrame = memo(function WidgetFrame({
   return (
     <GlassCard radius={24} lit={lit} style={styles.card}>
       <View style={styles.head}>
-        {hot ? <View style={[styles.hot, { backgroundColor: scheme === "dark" ? "#33ACA2" : "#33ACA2" }]} /> : null}
+        {hot ? (
+          <View
+            style={[styles.hot, { backgroundColor: scheme === "dark" ? accented("#33ACA2") : accented("#33ACA2") }]}
+          />
+        ) : null}
         <RNText numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.label, { color: ink.label }]}>
           {label.toUpperCase()}
         </RNText>
@@ -169,7 +178,7 @@ function Progress({ share }: { share: number }) {
       ]}
     >
       <LinearGradient
-        colors={LIME}
+        colors={accented(LIME)}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={[styles.fill, { width: `${Math.round(Math.max(0.04, Math.min(1, share)) * 100)}%` }]}
@@ -369,7 +378,7 @@ function Deliveries({ lit }: { lit: boolean }) {
             n > 0 ? (
               <LinearGradient
                 key={key}
-                colors={LIME}
+                colors={accented(LIME)}
                 style={[styles.bar, { height: `${Math.round((n / top) * 100)}%` }]}
               />
             ) : (

@@ -215,6 +215,18 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* The time of a row with no bubble (a card, a picture, a voice note), under what it holds. */
+.ac-msg__date {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.ac-msg__date .ac-msg__time {
+  font-size: inherit;
+  color: inherit;
+}
 /* A row with no words of its own keeps its line above its card, in the name's size. */
 .ac-msg[data-look="bubbles"] .ac-msg__head {
   font-size: calc(var(--msg-text) - 1px);

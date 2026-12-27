@@ -79,8 +79,8 @@ describe("my own messages sit on the right", () => {
     expect(head?.className).toBe("ac-visually-hidden");
     expect(head?.textContent).toContain("Walter");
     expect(within(row("w1")).getByRole("toolbar", { name: "Ações da mensagem de Walter" })).toBeTruthy();
-    // The time once per run, on a group's line over its first bubble ("Você · 09:12", never read twice); the later
-    // bubbles keep only their receipt's slot at their end. Nothing under a bubble.
+    // "Você" once per run, on a group's line over its first bubble (never read twice); every bubble of the run says
+    // its time at its end, as anyone's. Nothing under a bubble.
     expect(["w1", "w2", "w3", "w4"].map((id) => Boolean(row(id).querySelector(".ac-msg__own-head")))).toEqual([
       true,
       false,
@@ -88,8 +88,9 @@ describe("my own messages sit on the right", () => {
       true,
     ]);
     expect(row("w1").querySelector(".ac-msg__own-head")?.getAttribute("aria-hidden")).toBe("true");
-    expect(row("w1").querySelector(".ac-msg__own-head time")?.textContent).toMatch(/\d/);
-    for (const id of ["w2", "w3"]) expect(row(id).querySelector(".ac-msg__text .ac-msg__time")).toBeNull();
+    expect(row("w1").querySelector(".ac-msg__own-head time")).toBeNull();
+    for (const id of ["w1", "w2", "w3", "w4"])
+      expect(row(id).querySelector(".ac-msg__text .ac-msg__stamp .ac-msg__time")?.textContent).toMatch(/\d:\d/);
     for (const id of ["w1", "w2", "w3", "w4"]) expect(row(id).querySelector(".ac-msg__own-foot")).toBeNull();
   });
 
@@ -102,10 +103,12 @@ describe("my own messages sit on the right", () => {
         receipts: { seenBy: [ADA_ID], pickedBy: [], handled: [] },
       }),
     ]);
-    // The check at the end of the turn's last bubble (its time is on the group's line); nothing left of the bubble or
-    // under it.
+    // The check after the time at the end of the turn's last bubble; nothing left of the bubble or under it.
     const stamp = row("w3").querySelector(".ac-msg__text .ac-msg__stamp") as HTMLElement;
-    expect([...stamp.children].map((part) => part.className)).toEqual(["ac-msg__aside"]);
+    expect([...stamp.children].map((part) => part.className)).toEqual([
+      "ac-msg__time ac-msg__time--details",
+      "ac-msg__aside",
+    ]);
     expect(stamp.querySelector(".ac-msg__aside .ac-receipt__check")?.tagName).toBe("BUTTON");
     expect(row("w3").querySelector(".ac-msg__gutter--aside")).toBeNull();
     // The rows before a run's last: no hover time in the far-left column, where everyone else's grouped rows have it.
@@ -342,7 +345,7 @@ describe("the bar hugs my message, a GIF or a picture too", () => {
     }
     expect(taking(row("w1"))).toEqual(["ac-msg__own-head", "ac-msg__text"]);
     // A GIF is no bubble: its time goes under it.
-    expect(taking(row("w2"))).toEqual(["ac-gif", "ac-msg__own-foot"]);
+    expect(taking(row("w2"))).toEqual(["ac-msg__own-head", "ac-gif", "ac-msg__own-foot"]);
     expect((row("w2").querySelector(".ac-gif") as HTMLElement).style.getPropertyValue("--gif-w")).toBe("300px");
     // Someone else's GIF: their face and the bar on the row's right, as before.
     expect(row("j1").classList.contains("ac-msg--own")).toBe(false);
@@ -433,7 +436,8 @@ describe("a message I send keeps its size when the server has it", () => {
     expect([shape(first), shape(last)]).toEqual(before);
     // Sent: the sending state leaves the bubbles' end, the time is the group line's.
     for (const row of [first, last]) expect(row.querySelector(".ac-msg__text .ac-msg__status")).toBeNull();
-    expect(first.querySelector(".ac-msg__own-head time")?.textContent).toMatch(/\d/);
+    for (const row of [first, last])
+      expect(row.querySelector(".ac-msg__text .ac-msg__stamp .ac-msg__time")?.textContent).toMatch(/\d:\d/);
     expect(scrolled).toEqual([]);
     expect(list.scrollTop).toBe(top);
   });

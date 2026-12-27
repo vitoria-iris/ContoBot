@@ -29,6 +29,7 @@ import { TAB_BADGE } from "@/lib/nav";
 import { uiThreadCaught } from "@/lib/ui-thread-errors";
 import { useOrg } from "@/providers/org";
 import { Count, type HeaderAction, Icon, PersonAvatar, TabFoot, useReducedMotion, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { ContoLogo } from "@/ui/ContoLogo";
 import { Glass, liquidHere } from "@/ui/Glass";
 import { androidGlassBarTint, barTint, focusRim, glassInk, glassLook } from "@/ui/glass-look";
@@ -432,7 +433,7 @@ function SearchInPlace({
     input.current?.blur();
     setOpen(false);
   };
-  const lime = scheme === "dark" ? "#7ADBD1" : ink.green;
+  const lime = scheme === "dark" ? accented("#7ADBD1") : ink.green;
   return (
     <View>
       <View
@@ -557,7 +558,7 @@ export function SmallSearchField({
         autoCorrect={false}
         maxFontSizeMultiplier={CHROME_MAX_SCALE}
         keyboardAppearance={scheme}
-        selectionColor={scheme === "dark" ? "#7ADBD1" : ink.green}
+        selectionColor={scheme === "dark" ? accented("#7ADBD1") : ink.green}
         style={[styles.searchText, styles.searchInput, { color: ink.ink }]}
       />
     </View>

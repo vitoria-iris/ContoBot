@@ -66,6 +66,7 @@ import { type PostDraft, postDrafts } from "./post-drafts";
 import { keysOfCall, routineOwnsActions } from "./routine-keys";
 import { memberInUse } from "./standing";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
+import { redactCredentials } from "./tool-detail";
 import {
   AHEAD_GRACE_MS,
   APPROVAL_DETAIL_CHARS,
@@ -342,12 +343,13 @@ async function approvalContexts(db: Database, rows: Approval[]): Promise<Map<str
   };
   const issueOfRun = new Map(runs.map((r) => [r.id, issueRows.find((i) => i.id === r.issueId) ?? null]));
   for (const row of rows) {
-    // The narration of every turn before this approval's step.
+    // The narration of every turn before this approval's step, without credentials.
     const trail: ApprovalContext["trail"] = [];
     for (const s of steps) {
       if (s.runId !== row.runId) continue;
       if (s.kind === "approval" && s.approvalId === row.id) break;
-      if (s.kind === "model_call" && s.narration) trail.push({ text: s.narration, at: s.createdAt.toISOString() });
+      if (s.kind === "model_call" && s.narration)
+        trail.push({ text: redactCredentials(s.narration), at: s.createdAt.toISOString() });
     }
     const connection = row.connectionId ? connectionOf.get(row.connectionId) : undefined;
     const mailbox = row.connectionId ? mailboxOf.get(row.connectionId) : undefined;

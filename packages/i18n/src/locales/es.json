@@ -5129,6 +5129,15 @@
       }
     }
   },
+  "accent": {
+    "title": "Color de acento",
+    "verde": "Verde ContoBot",
+    "azul": "Azul",
+    "roxo": "Morado",
+    "rosa": "Rosa",
+    "laranja": "Naranja",
+    "grafite": "Grafito"
+  },
   "workPlace": {
     "title": "Dónde trabaja",
     "computer_first": {

@@ -18,6 +18,7 @@ import { useTabPlaces } from "@/features/shell/useTabPlaces";
 import { recordAction } from "@/lib/breadcrumbs";
 import { TAB_BADGE } from "@/lib/nav";
 import { haptics, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { liquidHere } from "@/ui/Glass";
 import { stageLook } from "@/ui/glass-look";
 import type { SFSymbolName } from "@/ui/headerActions";
@@ -55,9 +56,14 @@ export default function TabsLayout() {
       : iosSize !== undefined
         ? { fontSize: iosSize, fontWeight: "500" as const }
         : null;
-  const lime = TAB_LIME[scheme];
+  const lime = accented(TAB_LIME)[scheme];
   const stage = stageLook(scheme).base;
-  const { backgroundColor, indicatorColor } = nativeTabBarChrome(Platform.OS, liquidHere, stage, TAB_INDICATOR[scheme]);
+  const { backgroundColor, indicatorColor } = nativeTabBarChrome(
+    Platform.OS,
+    liquidHere,
+    stage,
+    accented(TAB_INDICATOR)[scheme],
+  );
   return (
     <NativeTabs
       tintColor={lime}

@@ -79,3 +79,18 @@ describe("the password field", () => {
     expect(src("ui/auth/PasswordField.tsx")).toContain("placeholder={label}");
   });
 });
+
+describe("every message says its time (the phone)", () => {
+  const row = src("features/chat/MessageRow.tsx");
+
+  test("mine in every conversation, a DM and a run's first row included: in its bubble, or under it", () => {
+    expect(row).toContain("const myStamp = myBubble && !m.local;");
+    expect(row).toContain("{!m.local && !myBubble ? (");
+  });
+
+  test("someone else's, an agent's too: in its bubble, or under its card, picture or voice note", () => {
+    expect(row).toContain("const theirStamp = bubbled && Boolean(body) && !brainWait");
+    expect(row).toContain("const dateUnder = bubbled && !inBubble && !askOnly;");
+    expect(row).toContain("{dateUnder ? (");
+  });
+});

@@ -4709,6 +4709,15 @@
       }
     }
   },
+  "accent": {
+    "title": "강조 색상",
+    "verde": "ContoBot 그린",
+    "azul": "파랑",
+    "roxo": "보라",
+    "rosa": "분홍",
+    "laranja": "주황",
+    "grafite": "그래파이트"
+  },
   "workPlace": {
     "title": "작업 위치",
     "computer_first": {
