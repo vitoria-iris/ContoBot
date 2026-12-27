@@ -249,3 +249,28 @@ calls with what was kept.
 Measured the same day from the server whose guests were all refused, in new rooms with the host admitting by hand: the
 signed-in bot got in on every try, in 5 to 13 seconds, and what was said came back as text. Leaving now waits for the
 page to be out of the call, since a browser closed on the click stays on everyone's screen for a minute more.
+
+## Addendum 2026-12-24: No browser fallback for live meetings & Meet driver hardening
+
+When the automatic note-taker failed with `platform_changed`, an agent acting in a person's personal seat fell back to
+opening the Google Meet link in its own Chrome browser — where the person's personal Google account was signed in —
+entering the call and posting in the meeting chat under the person's own name.
+
+- **Hard browser guard (`meetings-web-guard.ts`).** Live meeting URLs (`meet.google.com`, `g.co/meet/*`, Teams live call
+  URLs, Zoom live call URLs) are mechanically refused (`browser.meeting_bot_only`) across the Tool Gateway,
+  `browser_*`, `web_task` (both upfront and mid-loop on indirect navigation, navigating back immediately),
+  `browser_ask_person`/`desktop_ask_person`, and interactive `person_browser_*` actions (`person_browser_do`,
+  `person_browser_task`, `person_browser_open_sessions`, `person_browser_hand_over`). The refusal is in
+  `continuation.ts`'s `SAFETY_CODES` (alongside `browser.whatsapp_page`), and bot failure notices / `meeting_join`
+  failures prevent `continuationVerdict` from escalating to `untried`.
+- **Complete failure facts & `session_id` retry (`meetings.ts`).** Every `MeetingFailureReason` carries a plain-language
+  explanation (`MEETING_FAILURE_FACTS`) and forbids browser/script fallbacks (this fork has no browser recording to
+  point to).
+  `meeting_join` accepts an optional `session_id` to retry a failed/ended session in the same conversation by unsealing
+  its original link server-side (preserving `asksByChoice` and blocking immediate retry after `bot_blocked`).
+- **Google Meet driver & CDP hardening (`deploy/meeting-bot/`).** CDP `Fetch.*` listeners register before
+  `Fetch.enable`; transient Google auth/consent bounces (`consent.google.com`, `gds.google.com`, `accounts.youtube.com`)
+  and `chrome-error://` pages are distinguished from `platform_changed` with bounded grace windows; pre-join overlays
+  ("Continue without microphone and camera", localized recording/notes modals) are dismissed while loading; `"Switch
+  here"` / `"Join here too"` re-entry, in-page sign-in gates, and invalid-code errors are classified accurately; and
+  failure logs include safe stage/screen/host-only metadata (zero links, codes, names, or speech).

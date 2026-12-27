@@ -51,6 +51,7 @@
       "certificate": "Le certificat de {{host}} n'est pas valide. Contactez la personne qui gère le serveur.",
       "notAgentes": "{{host}} n'est pas un serveur agentes.chat. Vérifiez l'adresse.",
       "needsHttps": "{{host}} n'a pas de HTTPS, et l'application mobile en a besoin. Relancez l'installateur sur le serveur et choisissez Tailscale ou un domaine.",
+      "localNoHttps": "Impossible de joindre {{host}} en https. L'app se connecte uniquement en https : activez HTTPS sur le serveur (l'installation le fait avec Tailscale), puis utilisez l'adresse https:// qu'elle affiche.",
       "serverTooOld": "{{host}} doit être mis à jour pour fonctionner avec cette app.",
       "appTooOld": "Mettez à jour l'app ContoBot pour utiliser {{host}}.",
       "down": {

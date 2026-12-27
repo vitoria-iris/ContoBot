@@ -9,8 +9,8 @@ import { execFileSync } from "./spawn";
  * One runner per home (ADR 0036 §4): `<home>/runner.lock` holds the PID of
  * the runner that took it (`start` or `app`). A second runner on the same
  * home finds a live PID and stops with a clear message; a lock whose PID is
- * gone (a crash) or that an earlier boot left (its PID may be another
- * process's now) is stale and taken over. A native server's data folder is
+ * gone (a crash), is another process's now, or that an earlier boot left is
+ * stale and taken over. A native server's data folder is
  * locked the same way, in its own file (`server.lock`).
  *
  * A boxed runner (docs/adr/doug-0108-contained-runner-everywhere.md) has a PID namespace of its own, and each new
@@ -27,6 +27,8 @@ export interface LockInfo {
   startedAt: string;
   /** The boot of the computer it was taken in (`bootId`); absent in locks from older versions. */
   boot?: string;
+  /** When its process started, as the system counts it (`processStart`); absent where it doesn't say, and in older locks. */
+  started?: string;
   /**
    * What the runner holding it is: the `version` and `protocol` it puts in its `hello`. `status` reports these,
    * never this command's own constants, so a shim from another install can't pass for the runner serving here.
@@ -106,6 +108,7 @@ function staleWhy(
   here: { boot: string; ns: string; startedAt: (pid: number) => number | null },
 ): string | null {
   if (beforeThisBoot(holder, here.boot)) return "an earlier boot's lock";
+  if (pidReused(holder)) return `pid ${holder.pid} is now another process`;
   if (holder.pidNs && here.ns && holder.pidNs !== here.ns) return "lock of an earlier box (another PID namespace)";
   const written = Date.parse(holder.startedAt);
   const started = here.startedAt(holder.pid);
@@ -113,6 +116,29 @@ function staleWhy(
     return `pid ${holder.pid} is now another process, started after the lock was written`;
   }
   return null;
+}
+
+/**
+ * When a process started, in the kernel's ticks since the computer booted; "" where it doesn't say (not Linux). A server
+ * that is itself a container (LXC, OpenVZ) keeps its host's boot id when it restarts, so only this tells the runner
+ * that held a lock from another process that got its PID since.
+ */
+export function processStart(pid: number): string {
+  if (process.platform !== "linux") return "";
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    // The name, in parentheses, may hold spaces and parentheses: the fields count from after it (starttime is the 22nd).
+    return stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19] ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** Whether the lock's PID is another process's now. */
+function pidReused(holder: LockInfo): boolean {
+  if (!holder.started) return false;
+  const now = processStart(holder.pid);
+  return now !== "" && now !== holder.started;
 }
 
 /**
@@ -137,6 +163,9 @@ export function pidAlive(pid: number): boolean {
   }
 }
 
+/** Whether the runner that took this lock still runs. */
+export const stillHeld = (holder: LockInfo): boolean => pidAlive(holder.pid) && !pidReused(holder);
+
 function parseLock(text: string): LockInfo | null {
   try {
     const v = JSON.parse(text) as Partial<LockInfo>;
@@ -146,6 +175,7 @@ function parseLock(text: string): LockInfo | null {
       mode: typeof v.mode === "string" ? v.mode : "",
       startedAt: typeof v.startedAt === "string" ? v.startedAt : "",
       ...(typeof v.boot === "string" ? { boot: v.boot } : {}),
+      ...(typeof v.started === "string" && v.started ? { started: v.started } : {}),
       ...(typeof v.version === "string" && v.version ? { version: v.version } : {}),
       ...(typeof v.protocol === "number" ? { protocol: v.protocol } : {}),
       ...(v.boxed === true ? { boxed: true as const } : {}),
@@ -202,11 +232,13 @@ export function acquireLock(
   const name = opts.file ?? LOCK_FILE;
   const file = path.join(home, name);
   mkdirSync(home, { recursive: true, mode: 0o700 });
+  const started = processStart(pid);
   const info: LockInfo = {
     pid,
     mode,
     startedAt: new Date().toISOString(),
     ...(boot ? { boot } : {}),
+    ...(started ? { started } : {}),
     ...(opts.version ? { version: opts.version } : {}),
     ...(opts.protocol === undefined ? {} : { protocol: opts.protocol }),
     ...(opts.boxed ? { boxed: true as const } : {}),
@@ -238,7 +270,7 @@ export function acquireLock(
         if (why === null) return { ok: false, holder };
         opts.log?.(`${name}: ${why} (pid ${holder.pid}, ${holder.startedAt || "no date"}), taken`);
       }
-      // Stale (its process is gone, or an earlier boot's), unreadable, or our own PID from before a restart.
+      // Stale (its process is gone, its PID another's, or an earlier boot's), unreadable, or our own PID from before a restart.
       const aside = `${draft}.stale`;
       try {
         renameSync(file, aside);

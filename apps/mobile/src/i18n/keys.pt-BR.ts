@@ -68,6 +68,9 @@ export const mobilePtBR = {
       notAgentes: "{{host}} não é um servidor ContoBot. Confira o endereço.",
       needsHttps:
         "{{host}} não tem HTTPS, e o app do celular precisa dele. Rode o instalador no servidor de novo e escolha Tailscale ou um domínio.",
+      /** Um endereço digitado na rede local que nenhum https respondeu. */
+      localNoHttps:
+        "Não conseguimos falar com {{host}} por https. O app só conecta por https: ligue o HTTPS no servidor (a instalação faz isso com o Tailscale) e use o endereço https:// que ela mostra.",
       serverTooOld: "{{host}} precisa de uma atualização para funcionar com este app.",
       appTooOld: "Atualize o app ContoBot para usar {{host}}.",
       down: {

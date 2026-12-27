@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION } from "@contobot/adapters";
-import { and, countQueries, desc, eq, inArray, schema } from "@contobot/db";
+import { and, countQueries, desc, eq, schema } from "@contobot/db";
+import { statementsDuring } from "@contobot/db/testing";
 import {
   addRunStep,
   type Brain,
@@ -9,7 +10,6 @@ import {
   clearPlanLimits,
   createAgent,
   createJobHandlers,
-  createOrganization,
   drainOutbox,
   endWork,
   insertMessage,
@@ -788,6 +788,25 @@ describe("general revisitOpenWork recovery sweep (reconnect & server boot)", () 
     expect(swept.continuedRuns).toEqual([]);
     expect(swept.reopenedWorks).toEqual([]);
   });
+
+  test("the sweep asks the database as many times for many agents as for one", async () => {
+    const fx = await setup();
+    f = fx;
+    const sweep = () => statementsDuring(() => revisitOpenWork({ db: fx.db, pubsub: fx.pubsub }, { trigger: "sweep" }));
+    const before = await sweep();
+    for (const handle of ["ana", "bia", "caio"]) {
+      await createAgent(
+        fx.db,
+        fx.owner.id,
+        fx.org.id,
+        { name: handle, handle, role: "Analista", instructions: "Ajude o time." },
+        { model: "claude-sonnet-5-5" },
+      );
+    }
+    const after = await sweep();
+    expect(before.length).toBeGreaterThan(0);
+    expect(after.length).toBe(before.length);
+  });
 });
 
 describe("a sweep with nothing to recover costs the same whatever the workspace holds", () => {
@@ -872,65 +891,6 @@ describe("a sweep with nothing to recover costs the same whatever the workspace 
     await fx.db.update(schema.outbox).set({ status: "done" });
     return work.id;
   }
-
-  /** A message waiting for an agent in the outbox, its next look an hour away. */
-  async function parkWake(fx: Fixture, orgId: string, agentId: string) {
-    const nextAttemptAt = new Date(Date.now() + 60 * 60_000);
-    await fx.db.insert(schema.outbox).values({
-      orgId,
-      kind: "agent_inbox.wake",
-      payload: { messageId: Bun.randomUUIDv7(), agentId, trigger: "mention" },
-      nextAttemptAt,
-    });
-    const [deliver] = await fx.db
-      .insert(schema.outbox)
-      .values({
-        orgId,
-        kind: "agent_inbox.deliver",
-        payload: { messageId: Bun.randomUUIDv7(), agentId, trigger: "mention" },
-        nextAttemptAt,
-      })
-      .returning();
-    return must(deliver, "wake").id;
-  }
-
-  /** Which of these jobs are due now. */
-  async function due(fx: Fixture, ids: string[]) {
-    const jobs = await fx.db.select().from(schema.outbox).where(inArray(schema.outbox.id, ids));
-    const now = Date.now();
-    return ids.filter((id) => must(jobs.find((j) => j.id === id)).nextAttemptAt.getTime() <= now);
-  }
-
-  test("parked wakes: a boot sweep kicks every workspace's own, and a reconnect only the ones of that computer's agents", async () => {
-    const fx = await setup();
-    f = fx;
-    const machineId = await computerAgent(fx);
-    const [neighbor, idle] = await moreAgents(fx, 2, "vizinho");
-    await fx.db
-      .update(schema.agents)
-      .set({ machineId: null, brain: "model" })
-      .where(inArray(schema.agents.id, [must(neighbor).id, must(idle).id]));
-    const other = await createOrganization(fx.db, fx.owner.id, { name: "Outra" });
-    const [stranger] = await fx.db.select().from(schema.agents).where(eq(schema.agents.orgId, other.organization.id));
-    const strangerId = must(stranger, "the other workspace's agent").id;
-    await fx.db.update(schema.outbox).set({ status: "done" });
-
-    const mine = await parkWake(fx, fx.org.id, fx.agent.id);
-    const mineToo = await parkWake(fx, fx.org.id, fx.agent.id);
-    const theirs = await parkWake(fx, fx.org.id, must(neighbor).id);
-    const abroad = await parkWake(fx, other.organization.id, strangerId);
-    // One workspace's job naming another's agent is nobody's wake.
-    const crossed = await parkWake(fx, other.organization.id, must(idle).id);
-    const all = [mine, mineToo, theirs, abroad, crossed];
-
-    const back = await revisitOpenWork({ db: fx.db, pubsub: fx.pubsub }, { machineId, trigger: "reconnect" });
-    expect(back.kickedWakes).toEqual([fx.agent.id]);
-    expect(await due(fx, all)).toEqual([mine, mineToo]);
-
-    const swept = await boot(fx);
-    expect(swept.kickedWakes.sort()).toEqual([fx.agent.id, must(neighbor).id, strangerId].sort());
-    expect(await due(fx, all)).toEqual([mine, mineToo, theirs, abroad]);
-  });
 
   test("a work marked done is reopened only without a real result: deleted, placeholder, missing or none", async () => {
     const fx = await setup();

@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION, type ServerFrame } from "@contobot/adapters";
 import {
+  createDesktopReleases,
   DESKTOP_TAG_PREFIX,
   electronBuildVersion,
   parseReleaseBody,
@@ -106,6 +107,128 @@ test("without a token the desktop endpoints answer 404", async () => {
   expect((await server().app.request("/api/desktop/latest?target=darwin&arch=arm64")).status).toBe(404);
   expect((await server().app.request("/api/desktop/download/0.2.0/agentes_0.2.0_universal.dmg")).status).toBe(404);
   expect(github.calls).toEqual([]);
+});
+
+const MINUTE = 60_000;
+
+/**
+ * GitHub on a clock of the test's own. Every file names its version, so a mix of two reads shows; `hold()` keeps every
+ * request open until the function it returns is called, so an answer given meanwhile waited on none.
+ */
+function clockedGithub(versions: string[]) {
+  const build = (v: string) => {
+    const mac = [`DougBot_${v}_universal.dmg`, `DougBot_${v}_universal.app.tar.gz`];
+    const names = [...mac, `${mac[0]}.sha256`, `${mac[1]}.sig`, "latest-mac.yml"];
+    return release(v, { assets: names.map((name) => ({ name, url: `${ASSETS}/${v}/${name}` })) });
+  };
+  const hub = {
+    time: 0,
+    list: versions.map(build),
+    calls: [] as string[],
+    /** What the requests a pattern names answer in place of the file. */
+    fail: null as { match: RegExp; answer: () => Response } | null,
+    gate: Promise.resolve(),
+    build,
+    hold() {
+      let open = () => {};
+      hub.gate = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      return () => open();
+    },
+    lists: () => hub.calls.filter((url) => url.endsWith("/releases?per_page=30")).length,
+  };
+  const source = {
+    token: "t",
+    repo: "owner/desktop",
+    now: () => hub.time,
+    fetch: (async (input) => {
+      const url = String(input);
+      hub.calls.push(url);
+      await hub.gate;
+      if (hub.fail?.match.test(url)) return hub.fail.answer();
+      if (url.endsWith("/releases?per_page=30")) return Response.json(hub.list);
+      const version = url.match(/assets\/(\d+\.\d+\.\d+)\//)?.[1] ?? "";
+      if (url.endsWith(".sha256")) return new Response(shaOf(version));
+      return new Response(url.endsWith(".sig") ? `SIG-${version}` : `version: ${version}\n`);
+    }) as typeof fetch,
+  };
+  return Object.assign(hub, { source });
+}
+const shaOf = (version: string) => version.replaceAll(".", "").padStart(64, "0");
+/** Lets a refresh nobody waits on run to its end. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+/** The whole answer for a Mac, every part of it of one version. */
+const macBuild = (v: string) => ({
+  version: v,
+  url: `/api/desktop/download/${v}/DougBot_${v}_universal.dmg`,
+  sha256: shaOf(v),
+  updater: { url: `/api/desktop/download/${v}/DougBot_${v}_universal.app.tar.gz`, signature: `SIG-${v}` },
+});
+
+test("an answer past 5 minutes is given at once, and one refresh behind it brings the next", async () => {
+  const hub = clockedGithub(["1.0.0"]);
+  const desktop = createDesktopReleases(hub.source);
+  expect(await desktop.latest("darwin")).toMatchObject(macBuild("1.0.0"));
+
+  hub.time = 6 * MINUTE;
+  hub.list = [hub.build("1.1.0"), hub.build("1.0.0")];
+  hub.calls.length = 0;
+  const open = hub.hold();
+  // GitHub answers nothing yet: these would never come if they waited on it.
+  const answers = await Promise.all([desktop.latest("darwin"), desktop.latest("darwin")]);
+  for (const answer of answers) expect(answer).toMatchObject(macBuild("1.0.0"));
+  open();
+  await settle();
+  expect(hub.lists()).toBe(1);
+  expect(await desktop.latest("darwin")).toMatchObject(macBuild("1.1.0"));
+});
+
+test("an answer past an hour is not given: the caller waits for the new one", async () => {
+  const hub = clockedGithub(["1.0.0"]);
+  const desktop = createDesktopReleases(hub.source);
+  await desktop.latest("darwin");
+  hub.time = 61 * MINUTE;
+  hub.list = [hub.build("1.1.0")];
+  expect(await desktop.latest("darwin")).toMatchObject(macBuild("1.1.0"));
+});
+
+for (const match of [/per_page/, /\.sha256$/]) {
+  test(`a 503 on ${match.source} keeps the last good answer for an hour, asking again after a minute`, async () => {
+    const hub = clockedGithub(["1.0.0"]);
+    const desktop = createDesktopReleases(hub.source);
+    await desktop.latest("darwin");
+    hub.fail = { match, answer: () => new Response(null, { status: 503 }) };
+    const tries = () => hub.calls.filter((url) => match.test(url)).length;
+    hub.time = 6 * MINUTE;
+    expect((await desktop.latest("darwin"))?.version).toBe("1.0.0");
+    await settle();
+    const first = tries();
+    hub.time += MINUTE - 1;
+    expect((await desktop.latest("darwin"))?.version).toBe("1.0.0");
+    await settle();
+    expect(tries()).toBe(first);
+    hub.time += 1;
+    expect((await desktop.latest("darwin"))?.version).toBe("1.0.0");
+    await settle();
+    expect(tries()).toBe(first + 1);
+    hub.time = 60 * MINUTE;
+    await expect(desktop.latest("darwin")).rejects.toThrow();
+    hub.fail = null;
+    hub.time += MINUTE;
+    expect((await desktop.latest("darwin"))?.version).toBe("1.0.0");
+  });
+}
+
+test("a withdrawn release disappears with the refresh that finds it gone", async () => {
+  const hub = clockedGithub(["1.0.0"]);
+  const desktop = createDesktopReleases(hub.source);
+  await desktop.latest("darwin");
+  hub.list = [];
+  hub.time = 6 * MINUTE;
+  expect((await desktop.latest("darwin"))?.version).toBe("1.0.0");
+  await settle();
+  expect(await desktop.latest("darwin")).toBeNull();
 });
 
 test("latest: the newest desktop-v* release with its dmg and checksum, cached, open to the web view", async () => {

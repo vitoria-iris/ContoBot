@@ -642,8 +642,11 @@ export const CHROME_ARGS = [
   "--disable-features=SigninPromoOnAvatarPill,MacAppCodeSignClone",
   "--restore-last-session",
 ];
-/** `--screen-info`: without it a headless page's `screen` is 800x600, smaller than its own window. */
-const HEADLESS_ARGS = ["--headless=new", "--window-size=1280,800", "--screen-info={1280x800}"];
+/**
+ * `--screen-info`: without it a headless page's `screen` is 800x600, smaller than its own window. `--mute-audio`: a
+ * headless Chrome still plays its pages' sound on the computer's speakers, and people watch it in pictures only.
+ */
+const HEADLESS_ARGS = ["--headless=new", "--window-size=1280,800", "--screen-info={1280x800}", "--mute-audio"];
 /**
  * On the agent's desktop: maximized; X11 even when the runner itself runs in a
  * Wayland session. A headed Chrome shows a bar about the automation flag above
@@ -782,6 +785,9 @@ const OLD_START_PAGE_ID = "mbgkclemiokgppkieijlfaoehgdjlhbl";
  *   check and its address and card autofill are off (ADR 0144): passwords
  *   reach an agent's pages only through the runner's typing, which checks
  *   where it types, and nothing an agent typed is saved in its profile.
+ * - Chrome's offer to translate a page is off: its bubble would cover part of
+ *   the page for people watching the agent's screen. The setting does it, and
+ *   `--disable-features=Translate` doesn't (Chrome 159).
  * A Preferences file that isn't JSON is Chrome's to deal with, and neither is
  * worth failing a start for.
  */
@@ -795,6 +801,7 @@ export function prepareProfile(profile: string) {
     const ntp = isRecord(prefs.NewTabPage) ? prefs.NewTabPage : {};
     const profilePrefs = isRecord(prefs.profile) ? prefs.profile : {};
     const autofill = isRecord(prefs.autofill) ? prefs.autofill : {};
+    const translate = isRecord(prefs.translate) ? prefs.translate : {};
     const next: Record<string, unknown> = {
       ...prefs,
       browser: { ...browser, custom_chrome_frame: true },
@@ -804,6 +811,7 @@ export function prepareProfile(profile: string) {
       credentials_enable_autosignin: false,
       profile: { ...profilePrefs, password_manager_enabled: false, password_manager_leak_detection: false },
       autofill: { ...autofill, profile_enabled: false, credit_card_enabled: false },
+      translate: { ...translate, enabled: false },
     };
     const extensions = isRecord(prefs.extensions) ? prefs.extensions : null;
     const overrides = isRecord(extensions?.chrome_url_overrides) ? extensions.chrome_url_overrides : null;
@@ -1323,6 +1331,19 @@ const BROWSER_HUNG: BrowserAnswer = {
   error:
     "The browser stopped answering on that page for 30 seconds or more, so it was closed (its sign-ins stay). That step may or may not have happened. Your next browser command opens it again: open the page again and read it before going on. If the same page hangs again, tell the person it doesn't load in your browser.",
 };
+/**
+ * `agent-browser` couldn't connect to Chrome: it does so before it runs the command, so nothing reached the page
+ * (checked in 0.42.0's source). A connection lost under a command is worded otherwise, and is never one of these.
+ */
+const NOT_CONNECTED = /^CDP connection failed: /;
+/** The answer to a command that needs a page when no browser is open. */
+const NOT_OPEN: BrowserAnswer = {
+  success: false,
+  data: null,
+  error: "The browser isn't open: open a page first",
+};
+/** It answered that no Chrome was there to run it: nothing happened. */
+const neverRan = (a: BrowserAnswer) => a.error === NOT_OPEN.error || NOT_CONNECTED.test(a.error ?? "");
 /** The answer to a command a person's taking control cut short (`stopInput`). */
 const TOOK_OVER: BrowserAnswer = {
   success: false,
@@ -3053,6 +3074,20 @@ export class BrowserManager {
     );
   }
 
+  /**
+   * The session's Chrome is gone, or on its way out: its debugging port closes before its process ends (which took
+   * from 50 ms to 2 s after its signal, measured on Chrome 159), and only that end clears `session.chrome`. One that
+   * takes the connection and doesn't answer in time is still there.
+   */
+  private async chromeLeft(session: Session, signal?: AbortSignal): Promise<boolean> {
+    if (!session.chrome) return true;
+    const soon = AbortSignal.timeout(CHROME_QUIT_MS);
+    return this.chromeCall(session.chrome, "version", signal ? AbortSignal.any([signal, soon]) : soon).then(
+      () => false,
+      () => !soon.aborted && !signal?.aborted,
+    );
+  }
+
   /** One command checked before it runs: known, no flag the runner sets, paths in the folder, URLs allowed. */
   private checkCommand(
     rawCommand: unknown,
@@ -3176,7 +3211,7 @@ export class BrowserManager {
     }
     if (READS.has(command)) {
       if (!(await this.browserOpen(session, signal))) {
-        return [{ success: false, data: null, error: "The browser isn't open: open a page first" }];
+        return [NOT_OPEN];
       }
       // A page can move off the allowed sites by itself (a script redirect): checked before it is read.
       if (allowed.length > 0) {
@@ -3201,9 +3236,19 @@ export class BrowserManager {
       (group.length === 1 && quickOpen(command, args)
         ? await this.openQuick(session, args[0] as string, timeoutMs, stops)
         : null);
-    const ran = (first ? [first] : await this.runTogether(session, group, stops)).map((answer) =>
-      taken?.aborted && !answer.success ? TOOK_OVER : answer,
-    );
+    let ran = first ? [first] : await this.runTogether(session, group, stops);
+    // Its Chrome closed (a crash, a program that ended it) and nothing of the group ran. A page opens in a new one,
+    // once; anything else was meant for the page that is gone. A gesture may have begun: its own answer stands.
+    if (!human && !stops?.aborted && ran.every(neverRan) && (await this.chromeLeft(session, stops))) {
+      this.opts.log(`the browser of ${agent.handle} had closed before "${command}"`);
+      await this.stopChrome(session);
+      if (NAVIGATIONS.has(command) || (command === "tab" && args[0] === "new")) {
+        await this.ensureOwnChrome(agent, session, desktop, allowed, false, setup);
+        if (session.deadline) session.deadline.step = command;
+        ran = await this.runTogether(session, group, stops);
+      } else ran = ran.map(() => NOT_OPEN);
+    }
+    ran = ran.map((answer) => (taken?.aborted && !answer.success ? TOOK_OVER : answer));
     session.holding = false;
     const last = ran.length - 1;
     const held = ran[last] as BrowserAnswer;
@@ -4477,7 +4522,7 @@ export class BrowserManager {
     if (!opts.notUse) session.lastUsed = this.now();
     // Never without our Chrome: `agent-browser` would launch its own, with the automation markers.
     const chrome = session.chrome;
-    if (!chrome) return { success: false, data: null, error: "The browser isn't open: open a page first" };
+    if (!chrome) return NOT_OPEN;
     session.commandAt = this.now();
     session.running = (session.running ?? 0) + 1;
     const out = await this.spawn(command, [...this.sessionFlags(session, chrome), ...args], {

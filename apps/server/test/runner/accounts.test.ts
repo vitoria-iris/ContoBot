@@ -452,6 +452,56 @@ test.if(posix)(
 );
 
 test.if(posix)(
+  "a code Claude Code won't take fails the sign-in at once, though its CLI goes on waiting for another",
+  async () => {
+    const { m, root } = setup({ lending: { chown: async () => {} } });
+    let n = 0;
+    // One agent's sign-in (`auth login`, pipes) and the one for all agents (`setup-token`, a terminal).
+    for (const forAll of [false, true]) {
+      for (const code of ["half-code", "old-code"]) {
+        const id = LOGIN(300 + n++);
+        const begun = await m.begin("claude_code", id, false, undefined, undefined, forAll);
+        const { aad, box } = await sealed(begun.publicKey as string, id, code);
+        await m.code(id, aad, box);
+        // Well inside the time a silent CLI gets: the refusal ends it.
+        await waitFor(() => m.status(id).state !== "waiting", 8000);
+        expect(m.status(id)).toMatchObject({ state: "failed", code: "bad_code" });
+        await waitFor(() => !existsSync(path.join(root, "claude_code", id)));
+      }
+    }
+    // Signing in again, the account's folder stays.
+    const kept = LOGIN(310);
+    await m.begin("claude_code", kept);
+    await m.localCode(kept, "good-code");
+    await waitFor(() => m.status(kept).state !== "waiting", 5000);
+    await m.begin("claude_code", kept, true);
+    await m.localCode(kept, "half-code");
+    await waitFor(() => m.status(kept).state !== "waiting", 5000);
+    expect(m.status(kept).state).toBe("failed");
+    expect(existsSync(path.join(root, "claude_code", kept))).toBe(true);
+  },
+  30_000,
+);
+
+test.if(posix)(
+  "a code the CLI never answers fails the sign-in after a while, for the person to start over",
+  async () => {
+    const { m, root } = setup({ lending: { chown: async () => {} }, codeAnswerMs: 500 });
+    for (const [n, forAll] of [false, true].entries()) {
+      const id = LOGIN(320 + n);
+      const begun = await m.begin("claude_code", id, false, undefined, undefined, forAll);
+      const { aad, box } = await sealed(begun.publicKey as string, id, "mute-code");
+      await m.code(id, aad, box);
+      await waitFor(() => m.status(id).state !== "waiting", 8000);
+      // No code: nothing says the provider refused it, so the apps show their plain line.
+      expect(m.status(id)).toEqual({ state: "failed", error: "Claude Code didn't answer the code. Start again." });
+      await waitFor(() => !existsSync(path.join(root, "claude_code", id)));
+    }
+  },
+  20_000,
+);
+
+test.if(posix)(
   "Codex: begin gives the device link and code; it finishes by itself and is listed (no email from Codex)",
   async () => {
     const { m, root, runs } = setup();
@@ -562,6 +612,47 @@ test.if(posix)("a CLI that prints no link, or isn't installed, fails the begin a
   expect((err3 as { code?: string } | null)?.code).toBe("not_installed");
   // A CLI that is there but prints no link stays `internal`: installing it again wouldn't help.
   expect((err as { code?: string } | null)?.code).toBe("internal");
+});
+
+test.if(posix)("a lend that comes while a sign-in starts over is refused, and one still queued then too", async () => {
+  let chowned = Promise.resolve();
+  const uids: number[] = [];
+  const { m, root } = setup({
+    lending: {
+      chown: async (_path, uid) => {
+        uids.push(uid);
+        await chowned;
+      },
+    },
+  });
+  const id = LOGIN(57);
+  await m.begin("codex", id);
+  await waitFor(() => m.status(id).state !== "waiting", 5000);
+  expect(await m.lendTo("codex", id, 21001)).toBe(true);
+  // The folder goes back to root slowly: the sign-in has begun, and isn't registered yet.
+  const held = Promise.withResolvers<void>();
+  chowned = held.promise;
+  uids.length = 0;
+  // Asked just before the sign-in, for another agent: it takes the folder's turn first.
+  const { folderOps } = m as unknown as { folderOps: Map<string, Promise<unknown>> };
+  const before = Promise.withResolvers<void>();
+  folderOps.set(id, before.promise);
+  const queued = m.lendTo("codex", id, 21002);
+  await Bun.sleep(20);
+  const again = m.begin("codex", id, true);
+  const { starting } = m as unknown as { starting: Set<string> };
+  await waitFor(() => starting.has(id));
+  const late = m.lendTo("codex", id, 21002);
+  setTimeout(held.resolve, 300);
+  before.resolve();
+  expect(await late).toBe(false);
+  expect(await queued).toBe(false);
+  expect((await again).url).toStartWith("https://");
+  expect(uids).not.toContain(21002);
+  expect(existsSync(path.join(root, "codex", `${id}.lent`))).toBe(false);
+  // Once it ended the folder is lent again.
+  await waitFor(() => m.status(id).state !== "waiting", 5000);
+  expect(await m.lendTo("codex", id, 21002)).toBe(true);
 });
 
 test.if(posix)("a sign-in nobody finishes expires: the CLI is killed and the folder removed", async () => {

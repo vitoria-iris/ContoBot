@@ -91,7 +91,7 @@ describe("every buy credits leads to the wallet", () => {
     const api = createFakeApi(seedState({ authConfig }));
     withWallet(api);
     api.fixedIp = { get: async () => fixedIp, set: async () => fixedIp };
-    await renderApp(`/org/${ORG_ID}/settings/usage`, { api });
+    await renderApp(`/org/${ORG_ID}/settings/usage#advanced`, { api });
     await settle(8);
   };
 

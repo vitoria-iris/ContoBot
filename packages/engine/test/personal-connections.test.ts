@@ -41,6 +41,7 @@ import {
   getAgentAccess,
   getAgentMail,
   getRun,
+  grantScopes,
   insertMessage,
   insertMessageWithRuns,
   listAgentScopes,
@@ -82,7 +83,7 @@ import {
   ValidationError,
 } from "../src";
 import { dispatchMentions } from "../src/dispatch";
-import { creatorMayUse } from "../src/personal-use";
+import { creatorMayUse, personalLostNote } from "../src/personal-use";
 import { AGENT_GOAL, addMember, type Fixture, SECRET, setup } from "./fixtures";
 import { routineDeps } from "./routine-fixtures";
 
@@ -382,6 +383,21 @@ describe("a personal connection serves only its own person, as a personal Vault 
       output: { isError: true, content: expect.stringContaining("stopped being available in this run") },
     });
     expect(linear.calls).toEqual(["list_issues"]);
+    // A connector of ours whose id has a hyphen: its tools' names have none.
+    const [ads] = await f.db
+      .insert(schema.connectorConnections)
+      .values({
+        orgId: f.org.id,
+        connector: "meta-ads",
+        toolPrefix: "meta-ads",
+        label: "Meta Ads",
+        serverUrl: "https://graph.facebook.com",
+        authType: "oauth",
+        ownerUserId: walter.id,
+      })
+      .returning();
+    await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: ads?.id ?? "", scope: "connector:*" }]);
+    expect(await personalLostNote(ctx, "meta_ads_list_campaigns")).toStartWith("Meta Ads is the own connection");
   });
 
   /** Walter asks `@dev` in #general, which answers everyone; Bia is there too. */

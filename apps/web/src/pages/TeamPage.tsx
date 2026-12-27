@@ -10,6 +10,7 @@ import {
 import { errorText } from "@contobot/client/lib/errors";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { can, makesAgents } from "@contobot/client/lib/permissions";
+import { settingsSectionNameKey } from "@contobot/client/lib/personal-view";
 import { isRightHand } from "@contobot/client/lib/right-hand";
 import { modeKey } from "@contobot/client/lib/workspace-mode";
 import { Button, Card, EmptyState, Icon, PageHeader, Segmented } from "@contobot/ui";
@@ -118,8 +119,8 @@ export function TeamPage({ view, onView }: { view: TeamView; onView: (view: Team
             )}
             {!noAgents && makes}
             <Button asChild icon="bolt">
-              <Link to="/org/$orgId/ai" params={{ orgId: org.id }}>
-                {t("aiPanel.title")}
+              <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "usage" }}>
+                {t(settingsSectionNameKey(org, "usage"))}
               </Link>
             </Button>
           </>

@@ -359,8 +359,8 @@ describe("Composio client", () => {
       g({ query: 'in:inbox subject:"sign in: code"' }),
       g({ labelIds: "Label_42" }),
       g({ labelIds: "Label_42" }),
-      g({ query: "-in:spam -in:trash" }),
-      g({ query: "from:a@x.com" }),
+      g({ query: "-in:sent -in:drafts -in:spam -in:trash" }),
+      g({ query: "from:a@x.com -in:sent -in:drafts -in:spam -in:trash" }),
       { connected_account_id: "ca_o", user_id: "org_1", trigger_config: {} },
     ]);
     expect(upserts.at(-1)?.url).toBe(`${BASE}/trigger_instances/OUTLOOK_MESSAGE_TRIGGER/upsert`);
@@ -417,6 +417,32 @@ describe("Composio client", () => {
     const error = await run(offline);
     expect(error).toBeInstanceOf(MailError);
     expect((error as MailError).retryable).toBe(true);
+  });
+
+  test("a provider's status decides: only 401 is the account's; any other answer is the action's, as it came", async () => {
+    const run = (body: unknown) =>
+      createComposioClient({ apiKey: "k", fetch: (async () => Response.json(body)) as unknown as typeof fetch })
+        .executeTool("ONE_DRIVE_GET_ITEM", { connectedAccountId: "ca_1", userId: "org_1", toolkit: "one_drive" }, {})
+        .catch((e: unknown) => e as Error);
+    const failed = (error: string | null, data: Record<string, unknown>) => run({ successful: false, error, data });
+
+    expect(await failed("Forbidden", { status_code: 401 })).toBeInstanceOf(MailAuthError);
+    for (const [status, said] of [
+      [403, "The connected account is not active for this document"],
+      [400, "The page token has expired"],
+      [404, "Mailbox is inactive: connected account not found"],
+      [403, "Error validating access token: unauthorized"],
+    ] as const) {
+      const error = await failed(said, { status_code: status });
+      expect(error).toBeInstanceOf(ComposioActionError);
+      expect((error as Error).message).toContain(said);
+    }
+    // No `error` of Composio's: the provider's own words, from `data`.
+    const bare = await failed(null, { status_code: 403, message: "You are not a member of this team" });
+    expect((bare as Error).message).toContain("You are not a member of this team");
+    // With no status the words are all there is.
+    expect(await failed("No connected account found", {})).toBeInstanceOf(MailAuthError);
+    expect(await failed("Invalid id value", {})).toBeInstanceOf(ComposioActionError);
   });
 
   test("onExecute: each execution Composio answered, failed ones too, never one that didn't reach it", async () => {

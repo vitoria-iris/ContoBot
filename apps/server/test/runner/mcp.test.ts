@@ -14,6 +14,7 @@ import {
 import { createServer } from "node:net";
 import path from "node:path";
 import { PassThrough } from "node:stream";
+import { toolCallTimeoutMs } from "@contobot/adapters/call-time";
 import {
   BRIDGE_PROTOCOL,
   MCP_ARGS_MAX_CHARS,
@@ -30,6 +31,8 @@ import { agySessionScratchDirs } from "../../runner/brain-antigravity";
 import { codexSessionScratchDirs } from "../../runner/brain-codex";
 import {
   ALWAYS_LOADED,
+  CLAUDE_TOOL_TIMEOUT_ENV,
+  CLI_TOOL_TIMEOUT_MS,
   claudeMcpConfig,
   claudePermissionSettings,
   cleanRules,
@@ -40,9 +43,11 @@ import {
   type IpcReply,
   ipcCall,
   MCP_CUT_OFF,
+  MCP_NAME_MAX_ENV,
   McpBridge,
   type McpTaskInfo,
   McpToolCache,
+  mcpContextFromEnv,
   mcpImageContent,
   missionExecutorArgs,
   missionFolderRules,
@@ -53,7 +58,7 @@ import {
 } from "../../runner/mcp";
 import { agentWorkspace } from "../../runner/paths";
 import { AGENT_TOOLS_LINE, TaskManager } from "../../runner/tasks";
-import { removeDirs, tempDir, waitFor } from "./helpers";
+import { LONG_INSTRUCTIONS, longestArgument, removeDirs, tempDir, waitFor } from "./helpers";
 
 const dirs: string[] = [];
 const closers: (() => unknown)[] = [];
@@ -537,6 +542,62 @@ test("a call that waited out its timeout without a connection says so (transient
   expect(frames).toHaveLength(0);
 });
 
+test("a command is waited for as long as it may run; any other call, or one with no connection, is not", async () => {
+  const frames: Extract<RunnerFrame, { type: "mcp.call" }>[] = [];
+  const b = new McpBridge({
+    socketPath: "unused",
+    task: (id) =>
+      id === TASK
+        ? {
+            token: "secret-token-1",
+            missionId: "",
+            running: true,
+            runId: "0193aaaa-0000-7000-8000-0000000000aa",
+            serverToken: SERVER_TOKEN,
+          }
+        : null,
+    callTimeoutMs: 60,
+  });
+  closers.push(() => b.close());
+  const call = (tool: string, args: Record<string, unknown>) =>
+    b.handle({ taskId: TASK, token: "secret-token-1", tool, args });
+  // Never sent: the command isn't running anywhere, so its own time isn't waited.
+  expect(await call("run_code", { timeout_seconds: 700 })).toMatchObject({ ok: false, transient: true });
+
+  b.attach((f) => frames.push(f as (typeof frames)[number]));
+  const direct = call("run_code", { timeout_seconds: 700 });
+  const throughDirectory = call("use_tool", { tool: "run_code", arguments: { timeout_seconds: 700 } });
+  const short = call("run_code", { timeout_seconds: 0.1 });
+  const other = call("post_message", { text: "oi" });
+  await waitFor(() => frames.length === 4);
+  const asked = Date.now();
+  expect(await other).toMatchObject({ ok: false, error: "ContoBot did not answer in time." });
+  // Its own time over with no answer: it ends then, not never.
+  expect(await short).toMatchObject({ ok: false, error: "ContoBot did not answer in time." });
+  expect(Date.now() - asked).toBeGreaterThanOrEqual(140);
+  // Both long ones are far past a call's usual limit, asked once each, and still get their result.
+  for (const f of frames) b.result({ type: "mcp.result", callId: f.callId, ok: true, text: `ran ${f.tool}` });
+  expect(await direct).toEqual({ ok: true, text: "ran run_code" });
+  expect(await throughDirectory).toEqual({ ok: true, text: "ran use_tool" });
+  expect(frames).toHaveLength(4);
+});
+
+test("a call's limit: its command's own time on top, an hour at most, and a CLI's limit is past them all", () => {
+  const minutes = (tool: string, args: unknown) => toolCallTimeoutMs(tool, args) / 60_000;
+  expect(minutes("post_message", { text: "oi" })).toBe(6);
+  expect(minutes("run_code", { timeout_seconds: 720 })).toBe(18);
+  // No time given: the longest default a workspace may have.
+  expect(minutes("run_code", {})).toBe(16);
+  expect(minutes("run_code", { timeout_seconds: 99_999 })).toBe(66);
+  expect(minutes("run_code", { timeout_seconds: "720" })).toBe(16);
+  expect(minutes("use_tool", { tool: "run_code", arguments: { timeout_seconds: 720 } })).toBe(18);
+  expect(minutes("use_tool", { ToolName: "run_code", Arguments: '{"timeout_seconds":720}' })).toBe(18);
+  expect(minutes("use_tool", { tool: "post_message", arguments: {} })).toBe(6);
+  expect(minutes("use_tool", null)).toBe(6);
+  expect(CLI_TOOL_TIMEOUT_MS / 60_000).toBe(67);
+  expect(new Set(Object.values(CLAUDE_TOOL_TIMEOUT_ENV))).toEqual(new Set([String(CLI_TOOL_TIMEOUT_MS)]));
+});
+
 test("an ended task has no tools any more", async () => {
   const { b } = bridge({ token: "secret-token-1", missionId: "m1", running: false });
   b.attach(() => {});
@@ -580,6 +641,53 @@ test.skipIf(!posix)("stdio MCP server → local socket → bridge → server, en
   expect(parsed.find((m) => m.id === null)?.error).toMatchObject({ code: -32700 });
   expect(parsed.find((m) => m.id === 2)?.result?.content?.[0]?.text).toBe("ran update_plan");
   expect(frames.filter((f) => f.type === "mcp.call")).toHaveLength(1);
+});
+
+test("a CLI with less room for a tool's name gets the long ones shortened, and a call by either name reaches the tool", async () => {
+  const schema = { type: "object", properties: { text: { type: "string" } }, required: ["text"] };
+  const tool = (name: string) => ({ name, description: `${name}.`, inputSchema: schema });
+  const [fits, over, twin, longest] = ["a".repeat(61), `${"b".repeat(61)}1`, `${"b".repeat(61)}2`, "c".repeat(64)];
+  let tools = ["get_context", fits, over, twin, longest].map(tool);
+  const called: string[] = [];
+  const call = async (name: string) => {
+    called.push(name);
+    return { ok: true as const, text: "ran" };
+  };
+  const context = mcpContextFromEnv({ [MCP_NAME_MAX_ENV]: "61" });
+  const ask = (method: string, params: object = {}, ctx = context) =>
+    handleMcpMessage({ jsonrpc: "2.0", id: 1, method, params }, call, undefined, async () => tools, "work", ctx);
+  const listed = async (ctx = context) =>
+    ((await ask("tools/list", {}, ctx)) as { result: { tools: { name: string; description: string }[] } }).result.tools;
+
+  const shown = await listed();
+  const names = shown.map((t) => t.name);
+  expect(names.slice(0, 2)).toEqual(["get_context", fits]);
+  expect(names.every((n) => /^[a-zA-Z0-9_-]{1,61}$/.test(n))).toBe(true);
+  expect(new Set(names).size).toBe(5);
+  expect(names[2]).toStartWith("b".repeat(52));
+  expect(shown[2]).toMatchObject({ description: `${over}.`, inputSchema: schema });
+  // The same in another process: a resumed session finds the names it had.
+  expect((await listed(mcpContextFromEnv({ [MCP_NAME_MAX_ENV]: "61" }))).map((t) => t.name)).toEqual(names);
+
+  const args = { arguments: { text: "hi" } };
+  for (const name of names) await ask("tools/call", { name, ...args });
+  await ask("tools/call", { name: longest, ...args });
+  expect(called).toEqual(["get_context", fits, over, twin, longest, longest]);
+  // What a tool requires is read from the tool, and the error names it as the CLI does.
+  expect(await ask("tools/call", { name: names[4], arguments: {} })).toMatchObject({
+    result: { isError: true, content: [{ text: expect.stringContaining(`${names[4]} arrived with no arguments`) }] },
+  });
+  // Gone from the list since: the server still says why not, by its own name.
+  tools = [tool("get_context")];
+  await ask("tools/call", { name: names[2], ...args });
+  expect(called.slice(6)).toEqual([over]);
+
+  // Any other CLI gets the names as they are.
+  tools = [tool(longest)];
+  for (const env of [{}, { [MCP_NAME_MAX_ENV]: "64" }, { [MCP_NAME_MAX_ENV]: "3" }, { [MCP_NAME_MAX_ENV]: "x" }]) {
+    expect(mcpContextFromEnv(env)).toEqual({});
+  }
+  expect((await listed({})).map((t) => t.name)).toEqual([longest]);
 });
 
 test("a request whose handling fails is still answered: Claude Code never waits on it for good", async () => {
@@ -1167,7 +1275,8 @@ test("MCP JSON-RPC with the bridge's list: tools/list is the run's; a name it la
     "update_issue",
   ])
     expect(ALWAYS_LOADED.has(name)).toBe(true);
-  for (const name of ["send_sticker", "set_status", "github_get_pr"]) expect(ALWAYS_LOADED.has(name)).toBe(false);
+  for (const name of ["send_sticker", "set_status", "github_get_pr", "image_search", "request_approval"])
+    expect(ALWAYS_LOADED.has(name)).toBe(false);
   const ran = await handleMcpMessage(
     { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "github_get_pr", arguments: {} } },
     call,
@@ -1613,3 +1722,15 @@ test.skipIf(!posix)(
     ]);
   },
 );
+
+test("200 KB of rules: a task's command line keeps only the 4,000 characters it always did", () => {
+  for (const executor of ["claude", "codex"] as const) {
+    const args = missionExecutorArgs(
+      executor,
+      { configFile: "/m.json", command: ["node", "/r.mjs"], taskId: TASK, socketPath: "/s", rules: LONG_INSTRUCTIONS },
+      "linux",
+    );
+    expect(args.join(" ")).toContain("Rule 0: every order");
+    expect(longestArgument(args)).toBeLessThan(5_000);
+  }
+});

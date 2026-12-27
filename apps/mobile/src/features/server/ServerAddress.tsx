@@ -45,7 +45,7 @@ export function ServerAddress({ onDone, scan = true }: { onDone: () => void; sca
     if (check.ok) return switchTo(check.server);
     haptics.warning();
     const host = serverHost(check.server);
-    setError(t(problemText(check.problem, check.server), { host }));
+    setError(t(problemText(check.problem, check.server, true), { host }));
     setBusy(false);
   };
 

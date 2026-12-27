@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "DougBot",
-    "tabTitle": "DougBot · Je team en je agents, in hetzelfde gesprek"
+    "name": "ContoBot",
+    "tabTitle": "ContoBot · Je team en je agents, in hetzelfde gesprek"
   },
   "common": {
     "close": "Sluiten",
@@ -29,7 +29,7 @@
     "overLimit": "De tekst heeft {{length}} tekens en de limiet is {{max}}. Maak hem korter.",
     "ourSide": "Er ging iets mis aan onze kant. Probeer het over een poosje opnieuw.",
     "signedOut": "Je sessie is verlopen. Log opnieuw in om verder te gaan.",
-    "newVersion": "Er is een nieuwe versie van DougBot.",
+    "newVersion": "Er is een nieuwe versie van ContoBot.",
     "reload": "Herladen",
     "downloadedIn": "Opgeslagen in {{folder}}",
     "showInFolder": "Tonen in map",
@@ -38,12 +38,12 @@
     "updateShowAll": "Alle {{count}} tonen",
     "updateShowLess": "Minder tonen",
     "updateLater": "Straks",
-    "appUpdateTitle": "DougBot {{version}} is er",
+    "appUpdateTitle": "ContoBot {{version}} is er",
     "appUpdateBody": "Werkt in seconden bij en opent weer waar je was.",
     "appUpdateNow": "Nu bijwerken",
     "appUpdateProgress": "Downloaden · {{percent}}%",
     "appUpdateProgressSize": "Downloaden · {{size}} MB",
-    "appUpdateReopening": "DougBot wordt opnieuw geopend…",
+    "appUpdateReopening": "ContoBot wordt opnieuw geopend…",
     "appUpdateFailed": "De update is niet gedownload. Controleer je internet en probeer het opnieuw.",
     "appUpdateInstallFailed": "De update kon hier niet worden geïnstalleerd. Download de nieuwe versie van de site.",
     "appUpdateDownload": "Downloaden van de site",
@@ -73,7 +73,7 @@
     "notAllowed": "Je hebt hier geen toestemming voor.",
     "tooMany": "Te veel pogingen. Probeer het later opnieuw.",
     "offline": "Je bent offline. Controleer je verbinding en probeer het opnieuw.",
-    "unreachable": "DougBot is nu niet bereikbaar. Probeer het zo opnieuw."
+    "unreachable": "ContoBot is nu niet bereikbaar. Probeer het zo opnieuw."
   },
   "auth": {
     "email": "E-mail",
@@ -146,18 +146,18 @@
       "newPassword": "Nu een wachtwoord.",
       "newPasswordNamed": "Mooi, {{name}}. Nu een wachtwoord.",
       "closed": "Ik heb dit e-mailadres hier niet gevonden.",
-      "closedLead": "Vraag een uitnodiging aan iemand die DougBot al met je gebruikt.",
+      "closedLead": "Vraag een uitnodiging aan iemand die ContoBot al met je gebruikt.",
       "closedOn": "Ik heb dit e-mailadres niet gevonden op {{server}}.",
-      "closedOnDevice": "Ik heb dit e-mailadres niet gevonden in de DougBot op deze {{device}}.",
-      "closedOnLead": "Staat je DougBot op een ander adres, log daar dan in. Zo niet, vraag dan een uitnodiging aan iemand die hem al met je gebruikt.",
-      "otherServer": "Mijn DougBot staat op een ander adres",
+      "closedOnDevice": "Ik heb dit e-mailadres niet gevonden in de ContoBot op deze {{device}}.",
+      "closedOnLead": "Staat je ContoBot op een ander adres, log daar dan in. Zo niet, vraag dan een uitnodiging aan iemand die hem al met je gebruikt.",
+      "otherServer": "Mijn ContoBot staat op een ander adres",
       "fixEmail": "E-mailadres verbeteren",
       "emailLeadSignIn": "Om in te loggen op je account op {{server}}.",
-      "closedInvite": "Registreren op {{server}} kan alleen op uitnodiging. Op je eigen server is DougBot gratis.",
-      "closedNoSignUp": "Deze app maakt geen accounts aan op {{server}}. Op je eigen server is DougBot gratis.",
+      "closedInvite": "Registreren op {{server}} kan alleen op uitnodiging. Op je eigen server is ContoBot gratis.",
+      "closedNoSignUp": "Deze app maakt geen accounts aan op {{server}}. Op je eigen server is ContoBot gratis.",
       "ownServer": "Inloggen op mijn server",
       "getServer": "De mijne gratis installeren",
-      "closedRefused": "Dit e-mailadres heeft hier nog geen account. Staat je DougBot op een ander adres, log daar dan in. Zo niet, vraag dan iemand die DougBot al met je gebruikt om een uitnodiging.",
+      "closedRefused": "Dit e-mailadres heeft hier nog geen account. Staat je ContoBot op een ander adres, log daar dan in. Zo niet, vraag dan iemand die ContoBot al met je gebruikt om een uitnodiging.",
       "expired": "Deze uitnodiging is verlopen.",
       "expiredLead": "Vraag een nieuwe aan via {{email}}.",
       "expiredLeadAsk": "Vraag wie je uitnodigde om een nieuwe.",
@@ -171,11 +171,11 @@
       "openMail": "{{app}} openen",
       "ownerWaits": "Deze server wacht op zijn eigenaar.",
       "ownerWaitsLead": "Open de eigenaarslink van deze server (die eindigt op /owner#claim=…), op deze computer of op je telefoon.",
-      "noPassword": "Dit account logt in via de DougBot-app.",
+      "noPassword": "Dit account logt in via de ContoBot-app.",
       "noPasswordLead": "Open op de computer waarop deze server draait de app en kies Wachtwoord toevoegen in Instellingen › Je account.",
       "backToSignIn": "Terug naar inloggen",
       "backToAccount": "Terug naar {{name}}",
-      "toAuthorizeApp": "Om een app aan DougBot te koppelen."
+      "toAuthorizeApp": "Om een app aan ContoBot te koppelen."
     },
     "desktop": {
       "browser": "Ga verder in je browser",
@@ -186,7 +186,7 @@
       "otherServer": "Andere server gebruiken",
       "opening": "{{provider}} openen…",
       "confirm": "Is dit jouw app?",
-      "confirmLead": "Deze code hoort overeen te komen met die in de DougBot-app op je computer.",
+      "confirmLead": "Deze code hoort overeen te komen met die in de ContoBot-app op je computer.",
       "confirmYes": "Ja, log de app in",
       "confirmNo": "Dit was ik niet",
       "done": "Helemaal klaar.",
@@ -199,7 +199,7 @@
       "connecting": "Verbinding afronden…",
       "refused": "Inloggen is niet afgerond.",
       "refusedLead": "Ga terug naar de app om het opnieuw te proberen.",
-      "backToApp": "Terug naar de DougBot-app"
+      "backToApp": "Terug naar de ContoBot-app"
     },
     "refused": {
       "cancelled": "Inloggen is geannuleerd.",
@@ -211,25 +211,25 @@
     },
     "desktopOwner": {
       "continue": "Doorgaan op deze {{device}}",
-      "text": "Je hebt DougBot op deze {{device}} ingericht: geen wachtwoord nodig.",
+      "text": "Je hebt ContoBot op deze {{device}} ingericht: geen wachtwoord nodig.",
       "gone": "De eigenaar van deze server heeft zijn account verwijderd, dus ‘Doorgaan op deze {{device}}’ kan niemand aanmelden. Meld je in plaats daarvan aan met je eigen e-mail.",
-      "none": "Op DougBot op deze {{device}} is geen account meer over. Maak de nieuwe eigenaar aan in het venster dat openging."
+      "none": "Op ContoBot op deze {{device}} is geen account meer over. Maak de nieuwe eigenaar aan in het venster dat openging."
     },
     "server": {
       "into": "Aanmelden bij <b>{{server}}</b>",
-      "intoHere": "Aanmelden bij DougBot <b>op deze {{device}}</b>",
-      "intoCloud": "Inloggen bij <b>DougBot</b>",
+      "intoHere": "Aanmelden bij ContoBot <b>op deze {{device}}</b>",
+      "intoCloud": "Inloggen bij <b>ContoBot</b>",
       "change": "Andere server"
     },
     "forgotHere": {
       "ownerTitle": "Hier heb je geen wachtwoord nodig.",
-      "ownerLead": "Je hebt DougBot op deze {{device}} geïnstalleerd. Meld je hier aan en maak daarna een nieuw wachtwoord.",
+      "ownerLead": "Je hebt ContoBot op deze {{device}} geïnstalleerd. Meld je hier aan en maak daarna een nieuw wachtwoord.",
       "notOwner": "Niet het account van wie het installeerde? Vraag een eigenaar van je workspace om een link voor een nieuw wachtwoord.",
       "title": "Deze server verstuurt geen e-mail.",
       "lead": "Vraag een eigenaar van je workspace om een link voor een nieuw wachtwoord. Die maakt hem bij Leden, en de link werkt 1 uur.",
       "server": "Is deze server van jou? Voer er in de installatiemap dit uit:",
       "sudo": "Antwoordt hij met ‘permission denied’, zet dan sudo voor de opdracht.",
-      "which": "Gebruik de opdracht met de naam die in je docker-compose.yml staat: {{current}} bij installaties van nu, {{old}} bij die van vóór de naam DougBot.",
+      "which": "Gebruik de opdracht met de naam die in je docker-compose.yml staat: {{current}} bij installaties van nu, {{old}} bij die van vóór de naam ContoBot.",
       "back": "Terug naar het wachtwoord"
     },
     "reset": {
@@ -378,7 +378,7 @@
     "addAccount": "Account toevoegen",
     "addAccountHint": "Een ander account, zonder dit te verlaten",
     "yourServer": "Je server",
-    "serverHere": "DougBot op deze {{device}}",
+    "serverHere": "ContoBot op deze {{device}}",
     "serverStopped": "gestopt",
     "serverOffline": "offline sinds {{time}}",
     "serverSignedOut": "niet aangemeld",
@@ -834,7 +834,7 @@
     },
     "unreadDivider": "Nieuw",
     "offline": "Geen verbinding. Wat je verstuurt, gaat vanzelf weg zodra de verbinding terug is.",
-    "serverReconnecting": "Opnieuw verbinden met DougBot. Wat je verstuurt, gaat vanzelf weg zodra de verbinding terug is.",
+    "serverReconnecting": "Opnieuw verbinden met ContoBot. Wat je verstuurt, gaat vanzelf weg zodra de verbinding terug is.",
     "backOnline": "Weer verbonden",
     "sendingOffline": "gaat weg zodra de verbinding terug is",
     "endOfReply": "Einde van het antwoord",
@@ -842,7 +842,7 @@
   },
   "home": {
     "apps": {
-      "title": "Gebruik DougBot op je Mac, Windows-pc en iPhone",
+      "title": "Gebruik ContoBot op je Mac, Windows-pc en iPhone",
       "action": "Apps bekijken"
     },
     "greeting": {
@@ -1151,7 +1151,7 @@
     "crashTitle": "Er ging iets mis",
     "crashText": "Herlaad de pagina om verder te gaan.",
     "crashCode": "Vraag je om hulp, geef dan de code {{id}} door.",
-    "unreachableTitle": "DougBot is niet bereikbaar",
+    "unreachableTitle": "ContoBot is niet bereikbaar",
     "unreachableText": "Misschien wordt het opnieuw opgestart. Deze pagina opent vanzelf zodra het weer werkt.",
     "offlineTitle": "Je bent offline",
     "offlineText": "Deze pagina opent vanzelf zodra je weer online bent."
@@ -1323,11 +1323,11 @@
       "me": "Bel mij",
       "other": "Iemand bellen",
       "you": "jij",
-      "noLineTitle": "Doug heeft nog geen telefoonlijn",
-      "noLineOwner": "Koppel je beldienst één keer in Instellingen › AI en abonnement › Spraak en Doug kan bellen.",
+      "noLineTitle": "ContoBot heeft nog geen telefoonlijn",
+      "noLineOwner": "Koppel je beldienst één keer in Instellingen › AI en abonnement › Spraak en ContoBot kan bellen.",
       "noLineMember": "Een eigenaar van de werkruimte koppelt de telefoonlijn. Vraag het hem.",
-      "notAllowed": "Alleen eigenaren en beheerders vragen Doug om te bellen.",
-      "toMine": "Doug belt je op {{number}}.",
+      "notAllowed": "Alleen eigenaren en beheerders vragen ContoBot om te bellen.",
+      "toMine": "ContoBot belt je op {{number}}.",
       "myNumber": "Je nummer",
       "myNumberHint": "Met de landcode. Bewaard voor de volgende keer.",
       "number": "Nummer",
@@ -1380,7 +1380,7 @@
       "media": "GIFs en stickers",
       "mediaSub": "Wat agents in de chat sturen",
       "voice": "Stem en gesprekken",
-      "voiceSub": "Live stem en de telefoonlijn van Doug",
+      "voiceSub": "Live stem en de telefoonlijn van ContoBot",
       "portal": "Klantenportaal",
       "portalSub": "Je klanten en hun links",
       "valueSee": "Bekijken",
@@ -1388,7 +1388,7 @@
       "brandSub": "Kleuren, tone of voice en gids",
       "privacy": "Privacy",
       "privacySub": "Waar AI-aanroepen heen gaan en wat het beslismodel leest",
-      "brandEmpty": "Nog geen merk. Doug vraagt ernaar in jullie gesprek.",
+      "brandEmpty": "Nog geen merk. ContoBot vraagt ernaar in jullie gesprek.",
       "brandTone": "Toon",
       "brandSite": "Website",
       "brandAudience": "Voor wie",
@@ -1696,14 +1696,14 @@
       "devin": "Devin",
       "opencode": "OpenCode",
       "needs": {
-        "keys": "Werk DougBot bij op de computer om de sleutel van een abonnement te gebruiken"
+        "keys": "Werk ContoBot bij op de computer om de sleutel van een abonnement te gebruiken"
       },
       "noComputer": "Accounts blijven op een gekoppelde computer. Koppel eerst een van jouw computers.",
       "addComputer": "Computer koppelen",
       "needsCloud": {
         "online": "{{computer}} start opnieuw op of maakt opnieuw verbinding. Dit verandert vanzelf zodra hij terug is.",
         "installing": "{{program}} wordt geïnstalleerd op {{computer}}. Dit verandert vanzelf als het klaar is.",
-        "runnerOld": "Het DougBot-programma op {{computer}} is verouderd en een update is onderweg. Dit verandert vanzelf als het klaar is.",
+        "runnerOld": "Het ContoBot-programma op {{computer}} is verouderd en een update is onderweg. Dit verandert vanzelf als het klaar is.",
         "execOff": "{{computer}} kan {{program}} nog niet uitvoeren. We zijn ermee bezig, en dit verandert vanzelf.",
         "toolOff": "{{program}} is nog niet toegestaan op {{computer}}. Dat ligt aan ons: probeer het later opnieuw.",
         "preparing": "{{computer}} wordt klaargemaakt. Dit verandert vanzelf als het klaar is.",
@@ -1717,7 +1717,7 @@
     },
     "page": {
       "title": "Je abonnementen",
-      "hint": "Elk abonnement blijft op de computer waarop het gekoppeld is, en wie die computer beheert, kan erbij. DougBot bewaart alleen de naam, het e-mailadres en het gebruik.",
+      "hint": "Elk abonnement blijft op de computer waarop het gekoppeld is, en wie die computer beheert, kan erbij. ContoBot bewaart alleen de naam, het e-mailadres en het gebruik.",
       "emptyTitle": "Gebruik het AI-abonnement dat je al betaalt",
       "emptyViewer": "Wie de AI van de werkruimte beheert, verbindt een abonnement, en het verschijnt hier.",
       "connect": "AI koppelen",
@@ -2511,6 +2511,12 @@
       "keyAsk": "Vraag wie de werkruimte beheert om hem toe te voegen.",
       "needsKeyTitle": "Om {{name}} te bellen is een GPT-Live-sleutel nodig"
     },
+    "solo": {
+      "greeting": "Hoi, ik zit in het gesprek. Waar werken we aan?",
+      "inChat": "Klaar, ik heb het in de chat gezet.",
+      "busy": "Dit duurt langer. Het staat in de chat zodra het klaar is.",
+      "failed": "Ik kon dat nu niet starten. Vraag het me in de chat."
+    },
     "you": "Jij",
     "invite": {
       "title": "Iemand erbij bellen",
@@ -2568,7 +2574,7 @@
       "inviteAgent": "Agent uitnodigen",
       "removeAgent": "{{name}} uit het gesprek verwijderen",
       "endTitle": "Oproep voor iedereen beëindigen?",
-      "endText": "De notities van de oproep gaan naar het gesprek en Doug BOSS stuurt het verslag met wat is besloten en de volgende stappen.",
+      "endText": "De notities van de oproep gaan naar het gesprek en ContoBot BOSS stuurt het verslag met wat is besloten en de volgende stappen.",
       "hasWord": "{{name}} heeft het woord",
       "agentsListen": "De agents luisteren",
       "working": "Zoekt…",
@@ -2579,7 +2585,7 @@
       "voiceFailed": "Stem mislukt",
       "ended": "De oproep is beëindigd",
       "failed": "De oproep kon niet starten",
-      "report": "De notities staan in het gesprek. Doug BOSS stuurt het verslag daarheen.",
+      "report": "De notities staan in het gesprek. ContoBot BOSS stuurt het verslag daarheen.",
       "noNotes": "Er is te weinig gezegd voor notities."
     },
     "listen": {
@@ -2626,25 +2632,13 @@
       "engine": "Stem van de gesprekken",
       "house": "Huisstem (Qwen)",
       "gptLive": "ChatGPT (GPT-Live)",
-      "houseCredits": "Betaald met de credits van deze workspace: {{perMinute}} credits per minuut. Saldo: {{balance}} credits, ongeveer {{minutes}} min.",
-      "houseNoWallet": "Betaald met credits, {{perMinute}} per minuut. Het saldo is nu niet te lezen.",
-      "gptLiveHint": "De stem van OpenAI, met de eigen sleutel van deze workspace. Ongeveer US$ 0,05 per minuut per agent.",
-      "addCredits": "Credits kopen",
-      "monthly": "Maandlimiet in credits",
-      "monthlyNone": "Geen limiet",
-      "spent": "Deze maand gebruikt: {{spent}} van {{limit}} credits.",
-      "spentNoLimit": "Deze maand gebruikt: {{spent}} credits. Gesprekken stoppen pas als het saldo op is.",
-      "pickerLeadHouse": "Luister naar elke stem als {{name}} en kies. Elk fragment kost een of twee credits.",
-      "gemini": "Gemini Live",
-      "geminiOwn": "De stem van Google, met de Gemini-sleutel van deze workspace. Per token betaald uit het budget van elke agent.",
-      "geminiPlatform": "De stem van Google, met de eigen Gemini-sleutel van de installatie. Per token betaald uit het budget van elke agent.",
-      "geminiWallet": "De stem van Google via DougBot, betaald met credits uit de Doug Wallet.",
-      "geminiNoKey": "Gemini Live heeft een Gemini-sleutel nodig. Voeg er een toe of kies een andere stem.",
-      "geminiAddKey": "Gemini-sleutel toevoegen",
-      "geminiPhone": "Gemini Live belt vanaf de website en de desktopapp. Vanaf de telefoon gaan gesprekken via GPT-Live als daar een sleutel voor is.",
-      "pickerLeadGemini": "Hoor elke stem als {{name}} en kies er een. Elk voorbeeld is een korte Gemini Live-sessie.",
       "elevenLabs": "ElevenLabs",
       "elevenLabsHint": "ElevenLabs spreekt de antwoorden uit. Kies hieronder wie luistert en antwoordt. Elk account rekent het eigen gebruik.",
+      "elevenEar": "Wie luistert en antwoordt",
+      "elevenEarGpt": "ChatGPT",
+      "elevenEarSolo": "Alleen ElevenLabs",
+      "elevenEarGptHint": "ChatGPT (GPT-Live) luistert en schrijft elk antwoord en ElevenLabs spreekt het uit. Vereist een OpenAI-sleutel of tegoed.",
+      "elevenEarSoloHint": "Zonder OpenAI-sleutel: ElevenLabs schrijft op wat je zegt en elke agent antwoordt met zijn eigen AI, dus het duurt langer.",
       "elevenKey": "ElevenLabs-verbinding",
       "elevenNone": "Niet verbonden",
       "elevenOk": "Verbonden",
@@ -2663,18 +2657,30 @@
       "elevenAuto": "Automatisch",
       "elevenAutoHint": "Een stem van het account, bij elk gesprek dezelfde",
       "elevenPickerLead": "De stemmen van je ElevenLabs-account. Een voorbeeld beluisteren kost geen tekens.",
-      "elevenEar": "Wie luistert en antwoordt",
-      "elevenEarGpt": "ChatGPT",
-      "elevenEarSolo": "Alleen ElevenLabs",
-      "elevenEarGptHint": "ChatGPT (GPT-Live) luistert en schrijft elk antwoord en ElevenLabs spreekt het uit. Vereist een OpenAI-sleutel of tegoed.",
-      "elevenEarSoloHint": "Zonder OpenAI-sleutel: ElevenLabs schrijft op wat je zegt en elke agent antwoordt met zijn eigen AI, dus het duurt langer."
+      "houseCredits": "Betaald met de credits van deze workspace: {{perMinute}} credits per minuut. Saldo: {{balance}} credits, ongeveer {{minutes}} min.",
+      "houseNoWallet": "Betaald met credits, {{perMinute}} per minuut. Het saldo is nu niet te lezen.",
+      "gptLiveHint": "De stem van OpenAI, met de eigen sleutel van deze workspace. Ongeveer US$ 0,05 per minuut per agent.",
+      "addCredits": "Credits kopen",
+      "monthly": "Maandlimiet in credits",
+      "monthlyNone": "Geen limiet",
+      "spent": "Deze maand gebruikt: {{spent}} van {{limit}} credits.",
+      "spentNoLimit": "Deze maand gebruikt: {{spent}} credits. Gesprekken stoppen pas als het saldo op is.",
+      "pickerLeadHouse": "Luister naar elke stem als {{name}} en kies. Elk fragment kost een of twee credits.",
+      "gemini": "Gemini Live",
+      "geminiOwn": "De stem van Google, met de Gemini-sleutel van deze workspace. Per token betaald uit het budget van elke agent.",
+      "geminiPlatform": "De stem van Google, met de eigen Gemini-sleutel van de installatie. Per token betaald uit het budget van elke agent.",
+      "geminiWallet": "De stem van Google via ContoBot, betaald met credits uit de ContoBot Wallet.",
+      "geminiNoKey": "Gemini Live heeft een Gemini-sleutel nodig. Voeg er een toe of kies een andere stem.",
+      "geminiAddKey": "Gemini-sleutel toevoegen",
+      "geminiPhone": "Gemini Live belt vanaf de website en de desktopapp. Vanaf de telefoon gaan gesprekken via GPT-Live als daar een sleutel voor is.",
+      "pickerLeadGemini": "Hoor elke stem als {{name}} en kies er een. Elk voorbeeld is een korte Gemini Live-sessie."
     },
     "phoneLine": {
       "title": "Telefoongesprekken",
-      "lead": "Je Doug belt mensen op hun telefoon als een eigenaar of een beheerder daarom vraagt, nadat iemand elk gesprek heeft goedgekeurd.",
+      "lead": "Je ContoBot belt mensen op hun telefoon als een eigenaar of een beheerder daarom vraagt, nadat iemand elk gesprek heeft goedgekeurd.",
       "on": "Aan",
       "off": "Uit",
-      "without": "Koppel je beldienst zodat de Doug van elke workspace die van jou is telefoons kan bellen.",
+      "without": "Koppel je beldienst zodat de ContoBot van elke workspace die van jou is telefoons kan bellen.",
       "ownerOnly": "Een eigenaar van deze workspace koppelt de telefoonlijn.",
       "fromHere": "Gesprekken vanaf hier gaan uit vanaf {{number}}.",
       "setUp": "Lijn koppelen",
@@ -2686,7 +2692,7 @@
       "save": "Koppelen",
       "footer": "De lijn is van jou, niet van deze workspace: hij geldt voor elke workspace die van jou is. Elk gesprek wordt door je dienst gefactureerd.",
       "removeTitle": "Je telefoonlijn ontkoppelen?",
-      "removeText": "De Doug van de workspaces die van jou zijn belt er niet meer mee.",
+      "removeText": "De ContoBot van de workspaces die van jou zijn belt er niet meer mee.",
       "voice": "Stem van de gesprekken",
       "gptLive": "GPT-Live 1",
       "qwen": "Qwen Audio 3.1 Flash",
@@ -2694,17 +2700,17 @@
       "qwenCredits": "Betaald met de credits van deze workspace: {{perMinute}} credits per minuut, per seconde. Saldo: {{balance}} credits, ongeveer {{minutes}} min.",
       "qwenNoWallet": "Betaald met credits, die deze server nu niet kan lezen.",
       "addCredits": "Credits kopen",
-      "houseReady": "Klaar om te bellen met de ingebouwde lijn van DougBot.",
+      "houseReady": "Klaar om te bellen met de ingebouwde lijn van ContoBot.",
       "useOwn": "Mijn eigen lijn gebruiken",
       "ownLineHint": "Wil je bellen via je eigen provider? Koppel je eigen beldienst.",
       "callerIdTitle": "Bellen met je eigen nummer",
-      "callerIdLead": "Verifieer je telefoon één keer zodat mensen je nummer zien wanneer Doug belt.",
+      "callerIdLead": "Verifieer je telefoon één keer zodat mensen je nummer zien wanneer ContoBot belt.",
       "callerIdVerify": "Bel mij met de code",
       "callerIdPending": "Neem de oproep op {{number}} aan en toets deze code in:",
       "callerIdRetry": "Nieuwe code sturen",
       "callerIdVerified": "Geverifieerd",
       "callerIdUse": "Mijn nummer tonen bij uitgaande gesprekken",
-      "callerIdBrazilNote": "Gesprekken naar Brazilië (+55) gaan via Dougs lijn omdat providers externe nummers blokkeren.",
+      "callerIdBrazilNote": "Gesprekken naar Brazilië (+55) gaan via ContoBots lijn omdat providers externe nummers blokkeren.",
       "callerIdChange": "Ander nummer verifiëren"
     },
     "voices": {
@@ -2743,16 +2749,13 @@
       "notHost": "Alleen wie de oproep leidt, opent de stemmen van de agents.",
       "ended": "Deze oproep is beëindigd.",
       "notIn": "Je zit niet meer in deze oproep.",
-      "noCredits": "Niet genoeg credits voor een minuut bellen. Voeg credits toe in Doug Wallet.",
+      "noCredits": "Niet genoeg credits voor een minuut bellen. Voeg credits toe in ContoBot Wallet.",
       "monthLimit": "De gesprekken hebben de creditlimiet van deze maand bereikt. Wie de workspace instelt, kan die verhogen in Instellingen › AI en abonnement › Spraak.",
       "updateApp": "Gesprekken hier gebruiken de huisstem. Werk de app bij om te bellen.",
       "noHouse": "De huisstem is hier niet beschikbaar.",
       "noGemini": "Gemini Live is hier niet beschikbaar.",
       "noGeminiKey": "Gemini Live heeft een Gemini-sleutel nodig in deze workspace.",
       "geminiApp": "Gesprekken hier gaan via Gemini Live. Bel vanaf de website of de desktopapp.",
-      "badLimit": "Een limiet is een heel aantal credits.",
-      "agentForbidden": "Je kunt hier niet met deze agent praten.",
-      "tooManyAgents": "Een gesprek kan hoogstens 5 agents hebben.",
       "elevenlabsOff": "Deze workspace heeft geen ElevenLabs-sleutel. Verbind er een in Instellingen › Stem of kies een andere stem.",
       "elevenlabsKeyInvalid": "ElevenLabs heeft de sleutel geweigerd. Voeg een geldige toe in Instellingen › Stem.",
       "elevenlabsNoAccess": "De ElevenLabs-sleutel mist een recht: sta stemmen, tekst-naar-spraak en spraak-naar-tekst toe en sla hem opnieuw op.",
@@ -2762,13 +2765,10 @@
       "elevenlabsNoVoice": "Die stem zit niet in het ElevenLabs-account. Kies een andere in Instellingen › Stem.",
       "elevenlabsNoSample": "Deze stem heeft geen voorbeeld.",
       "elevenlabsApp": "De ElevenLabs-stem werkt op het web en in de desktopapp. Bel van daar of kies een andere stem in Instellingen › Stem.",
-      "elevenlabsLimit": "Dit gesprek heeft de limiet voor ElevenLabs-spraak bereikt. Bel opnieuw om verder te gaan."
-    },
-    "solo": {
-      "greeting": "Hoi, ik zit in het gesprek. Waar werken we aan?",
-      "inChat": "Klaar, ik heb het in de chat gezet.",
-      "busy": "Dit duurt langer. Het staat in de chat zodra het klaar is.",
-      "failed": "Ik kon dat nu niet starten. Vraag het me in de chat."
+      "elevenlabsLimit": "Dit gesprek heeft de limiet voor ElevenLabs-spraak bereikt. Bel opnieuw om verder te gaan.",
+      "badLimit": "Een limiet is een heel aantal credits.",
+      "agentForbidden": "Je kunt hier niet met deze agent praten.",
+      "tooManyAgents": "Een gesprek kan hoogstens 5 agents hebben."
     }
   },
   "missions": {
@@ -3194,7 +3194,7 @@
       "title": "Bestanden van de missie",
       "folder": "map",
       "tabs": "Bestand",
-      "missionSub": "Plan en regels · bijgewerkt door DougBot",
+      "missionSub": "Plan en regels · bijgewerkt door ContoBot",
       "decisionsSub": "Goedgekeurde besluiten",
       "notesSub": "Notities van {{executor}}",
       "notesSub_female": "Notities van {{executor}}",
@@ -3272,7 +3272,7 @@
       "title": "Nieuwe missie",
       "text": "Een lang project voor een agent. Hij stelt een plan voor, werkt op zijn computer en vraagt in de thread om besluiten en reviews.",
       "goal": "Doel",
-      "goalPlaceholder": "Bijv. bouw de mobiele app van DougBot in Expo, op basis van de huidige web-app.",
+      "goalPlaceholder": "Bijv. bouw de mobiele app van ContoBot in Expo, op basis van de huidige web-app.",
       "agent": "Agent",
       "computer": "Computer",
       "noMachine": "Geen gekoppeld",
@@ -3696,6 +3696,7 @@
     "audienceRoles": "Rollen",
     "audienceRoleDetail": "Rol",
     "audienceAgentDetail": "Agent",
+    "audienceWriter": "Heeft de meeste van deze pagina's geschreven",
     "audiencePeople": "Mensen",
     "audienceNoMatch": "Niemand met die naam.",
     "audienceSaved": "Klaar. De toegang is bijgewerkt.",
@@ -3979,6 +3980,7 @@
     },
     "locked": "Wie de AI van {{name}} koppelt: {{owner}} of een beheerder.",
     "lockedAdmins": "Alleen een beheerder kan een AI koppelen.",
+    "useOwn": "{{plan}} op {{computer}} gebruiken",
     "cheapest": {
       "action": "OpenCode gratis gebruiken",
       "hint": "De goedkoopste manier: de gratis modellen van OpenCode, zonder account."
@@ -4001,7 +4003,8 @@
       "plans_not_yours": "De {{plan}} hier is alleen van {{owner}}. Koppel je eigen en ik antwoord.",
       "plan_unattended": "{{name}} heeft niet geantwoord: het verzoek kwam niet van een persoon, en het abonnement van de workspace antwoordt alleen de eigenaar.",
       "runner_outdated": "{{name}} kan nu niet antwoorden: het programma op de computer van het abonnement heeft een update nodig.",
-      "plan_tools": "{{name}} stopte voordat het antwoordde: de AI van het abonnement op die computer bleef niet binnen de tools van DougBot.",
+      "plan_tools": "{{name}} stopte voordat het antwoordde: de AI van het abonnement op die computer bleef niet binnen de tools van ContoBot.",
+      "plan_toolsWhy": "{{name}} stopte: de AI van het abonnement probeerde een tool buiten agentes.chat te gebruiken ({{why}}).",
       "model_limit": "{{name}} kan nu niet antwoorden: {{model}} heeft zijn eigen limiet in het abonnement bereikt. De andere modellen van het abonnement werken nog.",
       "model_region": "{{name}} kan niet antwoorden: {{model}} heeft de regio Global nodig, aangezet in OpenCode (Settings › Privacy).",
       "model_off": "{{name}} kan niet antwoorden: OpenCode heeft {{model}} met deze sleutel geweigerd. Zet het model of het account aan in OpenCode, of kies een ander model.",
@@ -4015,16 +4018,16 @@
     "kept": {
       "title": "Ik heb je bericht bewaard",
       "wait": {
-        "payment": "Ik antwoord hier zodra de workspace een DougBot-abonnement heeft.",
-        "unpaid": "Ik antwoord hier zodra de betaling van het DougBot-abonnement is gelukt.",
-        "ended": "Ik antwoord hier zodra de workspace zich opnieuw op DougBot abonneert."
+        "payment": "Ik antwoord hier zodra de workspace een ContoBot-abonnement heeft.",
+        "unpaid": "Ik antwoord hier zodra de betaling van het ContoBot-abonnement is gelukt.",
+        "ended": "Ik antwoord hier zodra de workspace zich opnieuw op ContoBot abonneert."
       },
-      "askAdmin": "Ik antwoord hier zodra een beheerder het DougBot-abonnement heeft geregeld.",
+      "askAdmin": "Ik antwoord hier zodra een beheerder het ContoBot-abonnement heeft geregeld.",
       "plan": "Het abonnement brengt de computer van de agents, altijd aan. De AI is die waarvoor je al betaalt: Claude, ChatGPT en andere, of een API-sleutel.",
       "activeTitle": "Abonnement actief",
       "activeLine": "Koppel een AI en {{name}} antwoordt hier.",
       "receipt": "Bewaard",
-      "channel": "Bewaard. De agents antwoorden zodra de workspace een DougBot-abonnement heeft."
+      "channel": "Bewaard. De agents antwoorden zodra de workspace een ContoBot-abonnement heeft."
     },
     "notYours": {
       "receipt": "Niemand antwoordt: de {{plan}} is alleen van {{owner}}"
@@ -4032,8 +4035,7 @@
     "chip": "Geen AI",
     "accountOnHold": "{{name}} antwoordt niet: het AI-account is geblokkeerd.",
     "heldAccount": "{{name}} kan niet denken: {{account}} is geblokkeerd.",
-    "heldVia": "{{account}} is geblokkeerd: {{name}} denkt voorlopig met {{via}}.",
-    "useOwn": "{{plan}} op {{computer}} gebruiken"
+    "heldVia": "{{account}} is geblokkeerd: {{name}} denkt voorlopig met {{via}}."
   },
   "searchPage": {
     "label": "Zoeken",
@@ -4376,6 +4378,7 @@
       "stoppedForF": "{{time}} gestopt",
       "stoppedForM": "{{time}} gestopt",
       "openThread": "Het gesprek openen",
+      "whole": "Het hele bericht bekijken",
       "approval": "vraagt om goedkeuring",
       "decide": "Beslissen bij Goedkeuringen",
       "wants": "<b>{{name}}</b> wil <b>{{action}}</b>",
@@ -4396,8 +4399,7 @@
         "draft": "een concept opslaan"
       },
       "resolved": "{{name}} heeft je antwoord gekregen en is weer aan het werk",
-      "resolved_female": "{{name}} heeft je antwoord gekregen en is weer aan het werk",
-      "whole": "Het hele bericht bekijken"
+      "resolved_female": "{{name}} heeft je antwoord gekregen en is weer aan het werk"
     },
     "what": {
       "mention": "<b>{{name}}</b> heeft je vermeld",
@@ -4436,7 +4438,10 @@
       "planLent": "<b>{{name}}</b> heeft je {{plan}}-abonnement aan <b>{{agent}}</b> gekoppeld",
       "planServes": "Je {{plan}} bedient nu de hele workspace",
       "planModelDropped": "{{model}} is uit {{plan}} gehaald. <b>{{name}}</b> gebruikt {{runs}} tot je een ander model kiest.",
+      "audienceNarrowed": "Alleen jij kunt nu met <b>{{name}}</b> praten: het abonnement van iemand anders is weg, en dat van jou antwoordt alleen jou.",
       "routineWaitingPlan": "<b>{{name}}</b> wacht tot zijn abonnement wordt gereset om een routine uit te voeren",
+      "routineWaitingPlanAt_one": "{{count}} routine wacht tot {{plan}} {{when}} terug is",
+      "routineWaitingPlanAt_other": "{{count}} routines wachten tot {{plan}} {{when}} terug is",
       "planResetUnknown": "{{plan}} heeft niet gezegd wanneer de limiet wordt gereset. Het werk van <b>{{name}}</b> wacht nog.",
       "aiLimit": "Je account <b>{{name}}</b> heeft zijn limiet bereikt. De agents erop zijn gestopt.",
       "whatsappNeedsPerson": "<b>{{name}}</b> heeft het WhatsApp-gesprek met <b>{{chat}}</b> aan jou overgedragen",
@@ -4469,7 +4474,7 @@
       "adminAskWebhook": "<b>{{name}}</b> vraagt je de {{service}}-webhook voor routines in te stellen",
       "adminAskConnector": "<b>{{name}}</b> vraagt je {{service}} te verbinden",
       "invitationAccepted": "<b>{{name}}</b> heeft je uitnodiging geaccepteerd en doet mee in {{org}}",
-      "companyRequest": "<b>{{company}}</b> vroeg DougBot aan: een verzoek van <b>{{name}}</b>",
+      "companyRequest": "<b>{{company}}</b> vroeg ContoBot aan: een verzoek van <b>{{name}}</b>",
       "invitationAcceptedAny": "<b>{{name}}</b> heeft je uitnodiging geaccepteerd",
       "reaction_one": "<b>{{names}}</b> heeft op je bericht gereageerd",
       "reaction_other": "<b>{{names}}</b> hebben op je bericht gereageerd",
@@ -4478,8 +4483,7 @@
       "usageLimitReached": "<b>{{name}}</b> heeft de limiet van {{amount}} bereikt",
       "usageLimitRequest": "<b>{{name}}</b> heeft de limiet van {{amount}} bereikt en vraagt om meer",
       "usageLimitRaised": "<b>{{name}}</b> heeft je limiet voor deze maand verhoogd",
-      "usageLimitRefused": "<b>{{name}}</b> heeft je verzoek om meer gebruik afgewezen",
-      "audienceNarrowed": "Alleen jij kunt nu met <b>{{name}}</b> praten: het abonnement van iemand anders is weg, en dat van jou antwoordt alleen jou."
+      "usageLimitRefused": "<b>{{name}}</b> heeft je verzoek om meer gebruik afgewezen"
     },
     "usageLimit": {
       "runs_one": "{{count}} verzoek deze maand",
@@ -4601,7 +4605,7 @@
       "start": "Algemeen",
       "developer": "Ontwikkelaar",
       "account": "Je account",
-      "download": "Apps van DougBot",
+      "download": "Apps van ContoBot",
       "general": "Algemeen",
       "right_hand": "Rechterhand",
       "members": "Leden",
@@ -4627,7 +4631,7 @@
       "portal": "Portaalcliënten",
       "companies": "Bedrijfsverzoeken",
       "support": "Support",
-      "about": "Over DougBot",
+      "about": "Over ContoBot",
       "generalPersonal": "Over jou",
       "keysPersonal": "AI en apps",
       "membersPersonal": "Mensen",
@@ -4644,7 +4648,7 @@
       "account": "Profiel"
     },
     "sectionText": {
-      "start": "De basis van het bedrijf. Vraag Doug om de rest.",
+      "start": "De basis van het bedrijf. Vraag ContoBot om de rest.",
       "developer": "De technische instellingen: MCP-connectors, sleutels, webhooks, computers, hulpmiddelen per agent en de technische geschiedenis.",
       "account": "Je profiel en hoe de app er voor jou uitziet.",
       "notifications": "Wat je hier als melding bereikt. De inbox bewaart alles.",
@@ -4670,16 +4674,16 @@
       "apps": "Geef de agents taken vanuit Claude, Cursor en andere apps.",
       "approvals": "Wie voor je beslist als een agent om je goedkeuring vraagt.",
       "portal": "De klanten die je berichten goedkeuren, en de link die elk opent.",
-      "companies": "Bedrijven die DougBot via de pagina hebben aangevraagd.",
+      "companies": "Bedrijven die ContoBot via de pagina hebben aangevraagd.",
       "support": "Wie deze installatie beheert en hoe je hen bereikt.",
       "about": "Wie het maakt, de licentie en waar de broncode staat.",
       "generalPersonal": "Wat je agents over je weten, en hoe deze werkruimte werkt.",
-      "usagePersonal": "Hoeveel AI je agents gebruiken, en je abonnement.",
+      "usagePersonal": "Je AI's, en hoeveel je agents gebruiken.",
       "connectorsPersonal": "Je apps en MCP-servers, één keer verbonden voor je agents.",
       "membersPersonal": "Wie hier met je is.",
       "rolesPersonal": "Wat ieder hier kan doen. Eigenaren kunnen alles.",
       "governance": "Wat agents mogen doen, één knop om ze te stoppen en wat ze probeerden.",
-      "mcps": "De MCP-servers die elke CLI op een computer laadt, en waar ze vandaan komen. Hier uitzetten geldt alleen voor de beurten van DougBot."
+      "mcps": "De MCP-servers die elke CLI op een computer laadt, en waar ze vandaan komen. Hier uitzetten geldt alleen voor de beurten van ContoBot."
     },
     "support": {
       "title": "Support bereiken",
@@ -4805,11 +4809,11 @@
     },
     "telemetry": {
       "title": "Gebruiksstatistieken",
-      "label": "Anonieme gebruiksstatistieken naar DougBot sturen",
+      "label": "Anonieme gebruiksstatistieken naar ContoBot sturen",
       "help": "Aantallen zoals mensen, agents, machinegroottes, gebruikte AI-tokens en hoeveel data de browsers van de agents versturen en ontvangen. Nooit berichten, bestanden, namen of sites.",
       "envOff": "Uitgezet in de instellingen van deze server (TELEMETRY=off).",
-      "envOffDesktop": "Uitgezet in de DougBot-app op de computer van deze server (Voorkeuren › Servers).",
-      "envOffHere": "Uitgezet in de DougBot-app op deze computer.",
+      "envOffDesktop": "Uitgezet in de ContoBot-app op de computer van deze server (Voorkeuren › Servers).",
+      "envOffHere": "Uitgezet in de ContoBot-app op deze computer.",
       "see": "Bekijk wat er wordt verstuurd",
       "dialogTitle": "Wat er wordt verstuurd",
       "dialogText": "Eén keer per dag. Dit is precies het volgende rapport."
@@ -4823,7 +4827,12 @@
       "exportTitle": "Exporteren",
       "download": "Het bestand downloaden",
       "neverLine": "Bevat nooit sleutels, wachtwoorden, logins of gesprekken.",
-      "whatsIn": "Wat er in het bestand zit"
+      "whatsIn": "Wat er in het bestand zit",
+      "chooseTitle": "Kies wat je exporteert",
+      "chooseHint": "Een terugkerende taak die in een kanaal plaatst, gaat alleen samen met dat kanaal mee.",
+      "driveFiles": "Drive-bestanden",
+      "driveLine": "{{size}} · alles wat je daar ziet, in een apart .zip-bestand",
+      "driveTooLarge": "Te groot om in één keer te downloaden ({{size}})"
     },
     "readOnly": "Alleen beheerders wijzigen instellingen.",
     "default": "Standaard van de werkruimte",
@@ -4961,33 +4970,52 @@
       }
     }
   },
+  "workPlace": {
+    "title": "Waar hij werkt",
+    "computer_first": {
+      "title": "Eerst jouw computer",
+      "text": "De server neemt het over als jouw computer niet verbonden is, en het antwoord zegt wat ontbreekt."
+    },
+    "computer_only": {
+      "title": "Alleen jouw computer",
+      "text": "Is die losgekoppeld, dan zegt hij dat en stopt."
+    },
+    "server": {
+      "title": "Op de server",
+      "text": "Hij gebruikt nooit jouw computer, scherm, aanmeldingen of bestanden."
+    },
+    "auto": {
+      "title": "Hij kiest",
+      "text": "Hij gebruikt de verbonden computer als dat nodig is."
+    }
+  },
   "dougTeam": {
     "away": {
-      "title": "Doug-team zonder het materiaal van het huis",
-      "row": "Van het Doug-team, nu niet beschikbaar",
+      "title": "ContoBot-team zonder het materiaal van het huis",
+      "row": "Van het ContoBot-team, nu niet beschikbaar",
       "reply": "Beantwoord zonder het materiaal van het huis, dat deze server nu niet kan openen.",
-      "opening": "Het Doug-team mist de instructies en vaardigheden van het huis terwijl deze server het team opent.",
-      "relayUnreachable": "Het Doug-team mist de instructies en vaardigheden van het huis omdat deze server dougbot.app niet bereikt. Hij blijft proberen.",
-      "relayRefused": "Het Doug-team mist de instructies en vaardigheden van het huis omdat dougbot.app het team niet aan deze server vrijgaf. De reden staat in het logboek van de server.",
-      "relayRefusedRetrying": "Het Doug-team mist de instructies en vaardigheden van het huis omdat dougbot.app het team niet aan deze server vrijgaf. Hij blijft proberen.",
-      "relayOff": "Het Doug-team mist de instructies en vaardigheden van het huis omdat de verbinding met dougbot.app op deze server uit staat.",
-      "unreadable": "Het Doug-team mist de instructies en vaardigheden van het huis omdat deze server de teksten van het team niet kon lezen. De reden staat in het logboek van de server."
+      "opening": "Het ContoBot-team mist de instructies en vaardigheden van het huis terwijl deze server het team opent.",
+      "relayUnreachable": "Het ContoBot-team mist de instructies en vaardigheden van het huis omdat deze server dougbot.app niet bereikt. Hij blijft proberen.",
+      "relayRefused": "Het ContoBot-team mist de instructies en vaardigheden van het huis omdat dougbot.app het team niet aan deze server vrijgaf. De reden staat in het logboek van de server.",
+      "relayRefusedRetrying": "Het ContoBot-team mist de instructies en vaardigheden van het huis omdat dougbot.app het team niet aan deze server vrijgaf. Hij blijft proberen.",
+      "relayOff": "Het ContoBot-team mist de instructies en vaardigheden van het huis omdat de verbinding met dougbot.app op deze server uit staat.",
+      "unreadable": "Het ContoBot-team mist de instructies en vaardigheden van het huis omdat deze server de teksten van het team niet kon lezen. De reden staat in het logboek van de server."
     },
     "unavailable": {
-      "title": "Het Doug-team is nu niet beschikbaar",
-      "waiting": "Het Doug-team is er nog niet",
+      "title": "Het ContoBot-team is nu niet beschikbaar",
+      "waiting": "Het ContoBot-team is er nog niet",
       "relayRefusedRetrying": "dougbot.app gaf het team niet vrij aan deze server. Hij blijft proberen.",
-      "basic": "Basisversie, zonder het Doug-team",
+      "basic": "Basisversie, zonder het ContoBot-team",
       "opening": "Deze server opent het team nog. Hij blijft proberen.",
       "relayUnreachable": "Deze server kon dougbot.app niet bereiken. Hij blijft proberen.",
       "relayRefused": "dougbot.app heeft het team niet vrijgegeven voor deze server. De reden staat in het logboek van de server.",
       "relayOff": "Het team heeft dougbot.app nodig, en die verbinding staat uit op deze server.",
       "unreadable": "Deze server kon de teksten van het team niet lezen. De reden staat in het logboek van de server."
     },
-    "name": "Doug-team",
+    "name": "ContoBot-team",
     "sub": "Design, video, advertenties, strategie, sociale media, code en financiën",
     "desc": "Het hele team van het huis, elke agent met zijn vak, zijn routines en zijn skills, met een kanaal voor elk hoofdkwartier.",
-    "lead": "Het Doug-team voor {{org}}, elk hoofdkwartier in een eigen kanaal. Alle routines starten gepauzeerd.",
+    "lead": "Het ContoBot-team voor {{org}}, elk hoofdkwartier in een eigen kanaal. Alle routines starten gepauzeerd.",
     "approvals": "Uitgaven, publicaties en alles wat naar buiten gaat wachten op je akkoord.",
     "channels": {
       "design": "hk-ontwerp",
@@ -5379,7 +5407,7 @@
     }
   },
   "wallet": {
-    "title": "Doug Wallet",
+    "title": "ContoBot Wallet",
     "unreached": {
       "title": "De portemonnee is nog niet beschikbaar",
       "text": "Deze server heeft dougbot.app niet bereikt. Hij blijft het proberen."
@@ -5408,7 +5436,7 @@
       "priceValue": "kosten + {{percent}}%"
     },
     "empty": {
-      "lead": "Voeg credits toe om aan te zetten wat bij DougBot hoort.",
+      "lead": "Voeg credits toe om aan te zetten wat bij ContoBot hoort.",
       "text": "{{list}}, zonder een sleutel te plakken.",
       "textNone": "Zonder een sleutel te plakken."
     },
@@ -5494,7 +5522,7 @@
       },
       "navigator": {
         "name": "Navigator",
-        "line": "plant de taken van de Doug op het web"
+        "line": "plant de taken van de ContoBot op het web"
       },
       "speech": {
         "name": "Transcriptie",
@@ -5522,7 +5550,7 @@
       },
       "phone-call": {
         "name": "Telefoongesprekken",
-        "line": "de Doug die de telefoon van mensen belt"
+        "line": "de ContoBot die de telefoon van mensen belt"
       },
       "other": {
         "name": "Overig",
@@ -5565,30 +5593,30 @@
     "entry": {
       "text": "Betaalt wat niet het brein van de agents is: {{list}}.",
       "textNone": "Betaalt diensten die niet het brein van de agents zijn.",
-      "open": "Doug Wallet openen"
+      "open": "ContoBot Wallet openen"
     },
-    "rail": "Doug Wallet · {{credits}} credits",
+    "rail": "ContoBot Wallet · {{credits}} credits",
     "alert": {
       "low": "De credits raken op",
       "empty": "De credits zijn op",
       "topUp": "Opwaarderen",
-      "lowNotice": "Je Doug Wallet-credits raken op (nog {{credits}})",
-      "emptyNotice": "Je Doug Wallet-credits zijn op"
+      "lowNotice": "Je ContoBot Wallet-credits raken op (nog {{credits}})",
+      "emptyNotice": "Je ContoBot Wallet-credits zijn op"
     },
     "card": {
-      "pays": "Doug Wallet betaalt dit hier.",
-      "paysPrice": "Doug Wallet betaalt dit hier: {{price}}.",
-      "open": "Doug Wallet openen",
+      "pays": "ContoBot Wallet betaalt dit hier.",
+      "paysPrice": "ContoBot Wallet betaalt dit hier: {{price}}.",
+      "open": "ContoBot Wallet openen",
       "ownKey": "Mijn eigen sleutel gebruiken",
-      "ownKeyUsed": "Je eigen sleutel wordt gebruikt. Er wordt niets van Doug Wallet afgeschreven."
+      "ownKeyUsed": "Je eigen sleutel wordt gebruikt. Er wordt niets van ContoBot Wallet afgeschreven."
     }
   },
   "standing": {
-    "updating": "DougBot wordt bijgewerkt. Nieuwe verzoeken starten over een minuut of twee, en er gaat niets verloren.",
+    "updating": "ContoBot wordt bijgewerkt. Nieuwe verzoeken starten over een minuut of twee, en er gaat niets verloren.",
     "paused": "De agents in deze werkruimte zijn gepauzeerd voor controle.",
     "suspended": "Deze werkruimte is voorlopig niet beschikbaar.",
     "createRefused": "Je kunt nu geen werkruimte maken.",
-    "createUnpaid": "Je hebt al een werkruimte die wacht op een DougBot-abonnement. Kies daar een abonnement voordat je er nog een maakt.",
+    "createUnpaid": "Je hebt al een werkruimte die wacht op een ContoBot-abonnement. Kies daar een abonnement voordat je er nog een maakt.",
     "createUnpaidOpen": "{{name}} openen",
     "createInactive": "Je hebt al een werkruimte die nog niet actief is, dus je kunt voorlopig geen nieuwe maken.",
     "agentPaused": "Deze agent is voorlopig gepauzeerd.",
@@ -5609,25 +5637,25 @@
       "active": "De werkruimte werkt weer",
       "agentHold": "{{name}} is gepauzeerd",
       "billing": {
-        "payment": "De werkruimte heeft een DougBot-abonnement nodig",
-        "unpaid": "De betaling van het DougBot-abonnement is niet gelukt",
-        "ended": "Het DougBot-abonnement van de werkruimte is beëindigd"
+        "payment": "De werkruimte heeft een ContoBot-abonnement nodig",
+        "unpaid": "De betaling van het ContoBot-abonnement is niet gelukt",
+        "ended": "Het ContoBot-abonnement van de werkruimte is beëindigd"
       }
     },
     "billing": {
-      "payment": "Deze werkruimte heeft nog geen DougBot-abonnement. De agents gaan aan het werk zodra dat er is.",
-      "unpaid": "De betaling van het DougBot-abonnement van deze werkruimte is niet gelukt, en de agents zijn gestopt.",
-      "ended": "Het DougBot-abonnement van deze werkruimte is beëindigd, en de agents zijn gestopt. De gesprekken en bestanden zijn er nog om te lezen en te downloaden.",
-      "sub": "Je kunt hier nog lezen en schrijven. De agents komen terug zodra het DougBot-abonnement in orde is.",
+      "payment": "Deze werkruimte heeft nog geen ContoBot-abonnement. De agents gaan aan het werk zodra dat er is.",
+      "unpaid": "De betaling van het ContoBot-abonnement van deze werkruimte is niet gelukt, en de agents zijn gestopt.",
+      "ended": "Het ContoBot-abonnement van deze werkruimte is beëindigd, en de agents zijn gestopt. De gesprekken en bestanden zijn er nog om te lezen en te downloaden.",
+      "sub": "Je kunt hier nog lezen en schrijven. De agents komen terug zodra het ContoBot-abonnement in orde is.",
       "cta": {
-        "payment": "DougBot-abonnementen bekijken",
+        "payment": "ContoBot-abonnementen bekijken",
         "unpaid": "Betaling bijwerken",
         "ended": "Opnieuw abonneren"
       },
       "askAdmin": "Wie deze werkruimte beheert, kan dit oplossen.",
-      "paid": "Betaling ontvangen. Het DougBot-abonnement begint zo.",
-      "teamReady": "Je team is klaar. Er ontbreekt een DougBot-abonnement om te beginnen.",
-      "invites": "Uitnodigingen gaan open met het DougBot-abonnement."
+      "paid": "Betaling ontvangen. Het ContoBot-abonnement begint zo.",
+      "teamReady": "Je team is klaar. Er ontbreekt een ContoBot-abonnement om te beginnen.",
+      "invites": "Uitnodigingen gaan open met het ContoBot-abonnement."
     },
     "cloud": {
       "review": "Gepauzeerd voor een veiligheidscontrole, tot ons team ernaar kijkt. Onze automatische controles zagen activiteit die mogelijk in strijd is met onze Voorwaarden (artikel 5). Bezwaar maken? Schrijf naar {{email}}.",
@@ -5717,7 +5745,11 @@
       "hintOne": "Eén antwoord was genoeg voor iedereen, dus alleen {{name}} antwoordde. De andere agents lazen het bericht.",
       "hintNone": "Het bericht vroeg niets van de agents, dus niemand antwoordde. Ze hebben het allemaal gelezen."
     },
+    "why": {
+      "provider_plan_no_access": "het {{provider}}-account is voorlopig geweigerd"
+    },
     "retry": "Opnieuw proberen",
+    "openProviderLink": "Link openen",
     "retrying": "Opnieuw proberen…",
     "platformCap": "Noem een agent met @ om hem te laten antwoorden.",
     "mentionNeeded": "Zonder @ antwoordt geen agent",
@@ -5729,11 +5761,7 @@
       "follow_up": "Volgt het gesprek met {{name}}",
       "default": "Niemand werd geroepen, dus {{name}} antwoordde",
       "lead": "{{name}} nam hier de leiding"
-    },
-    "why": {
-      "provider_plan_no_access": "het {{provider}}-account is voorlopig geweigerd"
-    },
-    "openProviderLink": "Link openen"
+    }
   },
   "teamPlan": {
     "start": {
@@ -5792,7 +5820,7 @@
       "createdYouPersonal": "Agents gemaakt door jou",
       "skillsWait": "De skills wachten op een admin.",
       "weeklyWait": "Mijn weekoverzicht wacht op wie mijn routines beheert.",
-      "rightHandWait": "De rol van de DOUG als manager wacht op een admin.",
+      "rightHandWait": "De rol van de ContoBot als manager wacht op een admin.",
       "undone": "Team ongedaan gemaakt",
       "dismissed": "Team weggegooid",
       "undonePersonal": "Agents ongedaan gemaakt",
@@ -6174,8 +6202,8 @@
       "greetingPersonal": "Hoi, ik ben {{name}}. Ik richt je agents samen met jou in.",
       "lead": "Ik maak de agents, koppel de apps en nodig de mensen uit. Niets verandert als jij het niet vraagt, en ik doe alleen wat jij mag doen.",
       "leadPersonal": "Ik maak je agents en koppel je apps. Niets verandert als jij het niet vraagt.",
-      "heldLead": "Kies wat je bedrijf doet en het team verschijnt hier. De agents gaan aan het werk zodra de workspace een DougBot-abonnement heeft.",
-      "heldLeadPersonal": "Kies waarbij je hulp wilt en je agents verschijnen hier. Ze gaan aan het werk zodra je een DougBot-abonnement hebt.",
+      "heldLead": "Kies wat je bedrijf doet en het team verschijnt hier. De agents gaan aan het werk zodra de workspace een ContoBot-abonnement heeft.",
+      "heldLeadPersonal": "Kies waarbij je hulp wilt en je agents verschijnen hier. Ze gaan aan het werk zodra je een ContoBot-abonnement hebt.",
       "connect": {
         "title": "Een AI voor het team koppelen",
         "titlePersonal": "Een AI voor je agents koppelen",
@@ -6277,8 +6305,8 @@
       "pickWorkspace": "Wie geen eigen plan heeft",
       "noComputer": "Een plan heeft een computer nodig die aan staat, met het programma geïnstalleerd en aangemeld. De hoofdagent heeft geen eigen computer.",
       "noComputerAdmin": "Een plan heeft een computer nodig die aan staat, met het programma geïnstalleerd en aangemeld. Zonder computer gebruik je een API-sleutel.",
-      "noComputerPhone": "Open DougBot op de computer, verbind hem en kom hier terug. Het plan heeft die computer nodig met het programma en de aanmelding.",
-      "noComputerPhoneAdmin": "Open DougBot op de computer, verbind hem en kom hier terug. Zonder computer kan een admin een API-sleutel toevoegen.",
+      "noComputerPhone": "Open ContoBot op de computer, verbind hem en kom hier terug. Het plan heeft die computer nodig met het programma en de aanmelding.",
+      "noComputerPhoneAdmin": "Open ContoBot op de computer, verbind hem en kom hier terug. Zonder computer kan een admin een API-sleutel toevoegen.",
       "locked": "Alleen {{name}} meldt het plan aan op {{computer}}. Vraag het aan {{name}}, of verbind een eigen computer.",
       "offline": "{{computer}} staat uit. Zet hem aan, dan gaat deze stap hier verder."
     },
@@ -6938,365 +6966,29 @@
   },
   "companies": {
     "page": {
-      "title": "Haal DougBot naar je bedrijf",
-      "lead": "Vertel ons over je bedrijf en wat je wilt automatiseren. Het team leest elk verzoek en spreekt met elk bedrijf via WhatsApp.",
-      "formTitle": "Je bedrijf",
-      "name": "Je naam",
-      "nameExample": "Ana Souza",
-      "email": "E-mail",
-      "emailExample": "ana@bedrijf.nl",
-      "whatsapp": "WhatsApp",
-      "whatsappExample": "+55 11 91234-5678",
-      "company": "Bedrijf",
-      "companyExample": "Bakkerij Aurora",
-      "teamSize": "Teamgrootte",
-      "interests": "Wat je wilt automatiseren",
-      "interestsHint": "Vink alles aan wat van toepassing is.",
-      "message": "Nog iets",
-      "messageExample": "Wij posten twee video’s per week handmatig.",
-      "messageOptional": "Optioneel",
-      "messageTooLong": "Dit is langer dan het formulier aanneemt. Maak het korter.",
-      "invalidField": "Controleer dit deel van het formulier en probeer het opnieuw.",
-      "invalidEmail": "Gebruik een e-mailadres zoals ana@bedrijf.nl.",
-      "consent": "Ik ga ermee akkoord dat DougBot deze antwoorden bewaart om contact met mij op te nemen, zoals beschreven in het <link>Privacybeleid</link>.",
-      "consentRequired": "Accepteer het Privacybeleid om verder te gaan.",
-      "submit": "Verzoek versturen",
-      "sending": "Versturen…",
-      "doneTitle": "Je verzoek is bij ons",
-      "doneLead": "Het team leest elk verzoek en praat met elk bedrijf via WhatsApp. Je krijgt ook een e-mail.",
-      "again": "Nog een verzoek versturen",
       "confirmTitle": "Je e-mailadres wordt bevestigd…",
       "confirmLead": "Een moment.",
       "confirmFailedTitle": "Deze link is onbekend of verlopen",
-      "confirmFailedLead": "Stuur het formulier opnieuw om een nieuwe link te krijgen.",
-      "confirmAgain": "Formulier opnieuw sturen",
       "deleteTitle": "Je aanvraag verwijderen?",
-      "deleteLead": "Dit verwijdert de aanvraag en alles wat erin staat, de toestemming inbegrepen, en het kan niet ongedaan worden gemaakt. Wilde je alleen iets wijzigen, stuur het formulier dan opnieuw vanuit je e-mail.",
+      "deleteLead": "Dit verwijdert de aanvraag en alles wat erin staat, de toestemming inbegrepen, en het kan niet ongedaan worden gemaakt.",
       "deleteConfirm": "Mijn aanvraag verwijderen",
       "deletedTitle": "Aanvraag verwijderd",
       "deletedLead": "Alles wat erin stond is weg. Er wordt niets anders bewaard.",
       "deleteFailedTitle": "Deze link is onbekend of al gebruikt",
       "deleteFailedLead": "Er valt niets meer mee te verwijderen, of hij is verlopen.",
-      "failed": "Het verzoek kon niet worden verstuurd. Probeer het opnieuw.",
       "privacy": "Privacybeleid",
       "terms": "Gebruiksvoorwaarden"
     },
     "landing": {
-      "docTitle": "DougBot · Je rechterhand, met een AI-team",
-      "home": "DougBot-startpagina",
-      "navLabel": "Paginasecties",
+      "home": "ContoBot-startpagina",
       "nav": {
-        "difference": "Het verschil",
-        "team": "Het team",
-        "how": "Hoe het werkt",
-        "join": "Implementatie",
-        "signIn": "Inloggen",
-        "screens": "Schermen",
-        "connections": "Koppelingen",
-        "install": "Installeren"
+        "signIn": "Inloggen"
       },
-      "github": "DougBot op GitHub (opent in een nieuw tabblad)",
-      "appStore": {
-        "small": "Download in de",
-        "label": "Download DougBot voor iPhone in de App Store (opent in een nieuw tabblad)"
-      },
+      "github": "ContoBot op GitHub (opent in een nieuw tabblad)",
       "self": {
-        "title": "Liever op je eigen server?",
-        "lead": "Het is gratis. Plak dit op een Linux-server in de terminal:",
-        "guide": "Installatiegids",
-        "apps": "Apps downloaden",
         "jump": "Draai het op je eigen server"
       },
-      "hero": {
-        "eyebrow": "Opensource · Gratis zelf hosten",
-        "title": "Je rechterhand, met een heel AI-team.",
-        "lead": "Doug is je CEO. Hij runt de operatie en leidt een team van specialisten, van management tot bureau. Installeer het gratis op je eigen server, of laat ons team het in je bedrijf implementeren.",
-        "join": "Implementeren in mijn bedrijf",
-        "compare": "Bekijk hoe het werkt",
-        "install": "Gratis installeren",
-        "note": "Geïmplementeerd door ons team, op een server die alleen van jou is."
-      },
-      "chat": {
-        "label": "Voorbeeldgesprek: Ana vraagt om de campagne, Doug verdeelt het werk, Rosa levert de beelden en Mark vraagt akkoord om te publiceren.",
-        "channel": "lancering",
-        "ask": "@Doug Ik heb de campagne van vrijdag morgen al nodig.",
-        "plan": "Komt goed. Rosa maakt de beelden, Sony monteert de video en Mark zet de advertenties klaar.",
-        "delivered": "Drie uitingen klaar, in de stijl van het merk.",
-        "askApproval": "De advertenties staan klaar. Mag ik publiceren?",
-        "approval": "3 advertenties publiceren, € 60 per dag",
-        "approve": "Goedkeuren",
-        "notNow": "Nu niet"
-      },
-      "screens": {
-        "eyebrow": "Een kijkje binnen",
-        "title": "De echte app, geen mock-up.",
-        "lead": "Groepen, taken, reviews en goedkeuringen op één plek, op het web, op de computer en op je telefoon.",
-        "label": "Schermen van de app",
-        "items": {
-          "channel": {
-            "tab": "Groepen",
-            "caption": "Een groep: jij verdeelt het werk, de agents melden wat ze deden en vragen akkoord voordat ze publiceren."
-          },
-          "doug": {
-            "tab": "Doug",
-            "caption": "Doug, je rechterhand: de samenvatting van de dag en wat jou nodig heeft."
-          },
-          "team": {
-            "tab": "Je team",
-            "caption": "Je team nu: wie er werkt, waaraan, en wie op je wacht."
-          },
-          "video": {
-            "tab": "Videoreview",
-            "caption": "Videoreview: notities op de seconde, van mensen en agents."
-          },
-          "portal": {
-            "tab": "Projectbeheer",
-            "caption": "Projectbeheer: de content van elke klant per fase, goedgekeurd door de klant via een link."
-          },
-          "whatsapp": {
-            "tab": "WhatsApp",
-            "caption": "WhatsApp: je nummer in de werkruimte, beantwoord door een agent of door jou."
-          }
-        }
-      },
-      "connections": {
-        "eyebrow": "Koppelingen",
-        "title": "Gekoppeld aan de tools die je al gebruikt.",
-        "lead": "De werkruimte koppelt elke app één keer, en elke agent krijgt alleen wat hij nodig heeft. Elke MCP-server werkt ook.",
-        "label": "Apps waarmee DougBot koppelt",
-        "more": "Elke MCP-server",
-        "models": "Met de AI waar je al voor betaalt, via een abonnement of een API-sleutel:"
-      },
-      "start": {
-        "eyebrow": "Opensource",
-        "title": "Installeer het zelf, gratis.",
-        "lead": "DougBot is opensource (AGPL-3.0). Draai het op je eigen server, met je eigen data, en zet de app op elke computer.",
-        "label": "Waar installeren",
-        "server": "Eigen server",
-        "serverTitle": "Op je server of VPS",
-        "serverNote": "Je hebt Git, Docker met Compose en systemd nodig. Zet in .env PUBLIC_URL op het adres dat mensen openen. De server werkt zichzelf bij als er een nieuwe versie is.",
-        "desktopTitle": "De app voor {{system}}",
-        "docs": "Documentatie"
-      },
-      "manifesto": "Jij praat met Doug. Hij verdeelt het werk, houdt het team scherp en roept je alleen voor wat telt.",
-      "compare": {
-        "eyebrow": "Het verschil",
-        "title": "Een gehuurde bot, of een eigen team?",
-        "lead": "Grok Bot en anderen verhuren catalogusbots in hun cloud. DougBot wordt ingericht voor jouw bedrijf.",
-        "them": "Grok Bot",
-        "themNote": "en andere cloudbots",
-        "rows": {
-          "where": {
-            "label": "Waar het draait",
-            "them": "In hun cloud",
-            "us": "Op een server die alleen van jou is"
-          },
-          "talk": {
-            "label": "Waar je praat",
-            "them": "Slack, Teams en hun apps",
-            "us": "App, telefoon en WhatsApp"
-          },
-          "setup": {
-            "label": "Wie het inricht",
-            "them": "Jij, uit een catalogus",
-            "us": "Ons team, voor jouw bedrijf"
-          },
-          "price": {
-            "label": "Hoe je betaalt",
-            "them": "Een maandabonnement",
-            "us": "Een implementatie met support"
-          }
-        }
-      },
-      "pillars": {
-        "ops": {
-          "title": "Doug runt de operatie",
-          "text": "Verdeelt de taken, bewaakt deadlines en zorgt voor meerdere bedrijven tegelijk."
-        },
-        "agency": {
-          "title": "Een ingebouwd bureau",
-          "text": "Design, video, ads en social media, door je team gecontroleerd voordat ze live gaan."
-        },
-        "whatsapp": {
-          "title": "Antwoordt op WhatsApp",
-          "text": "Beantwoordt je klanten op het nummer van het bedrijf, op jouw manier."
-        },
-        "portal": {
-          "title": "Klanten keuren goed via een link",
-          "text": "Zonder account. Ze zien alleen wat je team heeft goedgekeurd."
-        }
-      },
-      "why": {
-        "eyebrow": "Waarom DougBot",
-        "title": "Alles wat een bedrijf nodig heeft, in één team."
-      },
-      "scenes": {
-        "ops": {
-          "a": "Bakkerij Aurora",
-          "b": "Studio Licht",
-          "c": "Kliniek Vita",
-          "todo": "Te doen",
-          "doing": "Bezig",
-          "done": "Klaar",
-          "t1": "3 klanten factureren",
-          "t2": "Post voor vrijdag",
-          "t3": "Kerstcampagne",
-          "t4": "Nieuwe website",
-          "t5": "Maandrapport",
-          "t6": "Reviews beantwoorden",
-          "brief": "12 taken bij 3 bedrijven"
-        },
-        "video": {
-          "file": "lancering-reel.mp4",
-          "review": "Beoordeling",
-          "caption": "Gemaakt om te blijven",
-          "note1": "Knip de ademhaling voor de zin weg",
-          "note2": "Ondertitel hier iets groter",
-          "by": "Gemonteerd door Sony",
-          "askChanges": "Vraag om wijzigingen"
-        },
-        "whatsapp": {
-          "contact": "Klant",
-          "online": "online",
-          "ask": "Hoi, bezorgen jullie morgen?",
-          "answer": "Zeker, tot 18.00 uur. Zal ik de jouwe meteen reserveren?",
-          "via": "beantwoord door de agent",
-          "agent": "Mark beantwoordt je nummer"
-        },
-        "portal": {
-          "url": "Klantlink",
-          "title": "Posts van deze week",
-          "status": "Wacht op jou",
-          "team": "Goedgekeurd door het team",
-          "adjust": "Vraag om wijzigingen",
-          "by": "Gemaakt door Rosa"
-        }
-      },
-      "stage": {
-        "team": "Team",
-        "channels": {
-          "money": "financiën",
-          "support": "klantenservice"
-        },
-        "composer": "Schrijf naar het team…",
-        "done": "klaar",
-        "working": "bezig",
-        "waiting": "wacht op akkoord"
-      },
-      "activity": {
-        "label": "Waar het team mee bezig is",
-        "items": {
-          "a": "Rosa leverde 3 uitingen voor Studio Licht",
-          "b": "Sony monteert de video van Bakkerij Aurora",
-          "c": "Mark wil 3 advertenties publiceren",
-          "d": "Kiara factureerde de klanten van Kliniek Vita",
-          "e": "Junin koppelde de webshop aan WhatsApp",
-          "f": "Chess rondde de concurrentieanalyse af",
-          "g": "Doug verdeelde 12 taken over 3 bedrijven"
-        }
-      },
-      "team": {
-        "eyebrow": "Het team van Doug",
-        "title": "Een rechterhand en zes specialisten.",
-        "lead": "Jij praat met Doug. Hij leidt de rest.",
-        "chief": "Leidt het team",
-        "members": {
-          "doug": {
-            "role": "Je rechterhand",
-            "text": "Runt de operatie, leidt het team en roept je alleen om te beslissen."
-          },
-          "rosa": {
-            "role": "Design",
-            "text": "Posts, carrousels en covers in de huisstijl van de klant."
-          },
-          "sony": {
-            "role": "Video",
-            "text": "Monteert Reels en advertentievideo's."
-          },
-          "mark": {
-            "role": "Advertenties",
-            "text": "Betaalde advertenties, met een budgetplafond en jouw akkoord."
-          },
-          "chess": {
-            "role": "Strategie",
-            "text": "Onderzoekt de niche en schrijft de copy."
-          },
-          "kiara": {
-            "role": "Financiën",
-            "text": "Facturatie, rekeningen en verkooprapporten."
-          },
-          "junin": {
-            "role": "Sites en automatisering",
-            "text": "Sites, integraties en automatiseringen."
-          }
-        },
-        "demo": {
-          "doug": {
-            "title": "Ochtendupdate van de operatie",
-            "one": "3 leveringen vandaag",
-            "two": "2 wachten op de klant",
-            "three": "1 zit vast: het logo ontbreekt"
-          },
-          "rosa": {
-            "label": "Carrousel, 5 slides"
-          },
-          "mark": {
-            "cpa": "Kosten per verkoop",
-            "cpaValue": "€ 18,40",
-            "roas": "Rendement",
-            "roasValue": "3,2x"
-          },
-          "chess": {
-            "hooks": "Openers",
-            "one": "De fout die het meest kost",
-            "two": "3 tekenen dat het tijd is",
-            "three": "Voor en na in 30 s"
-          },
-          "kiara": {
-            "first": "Factuur #1042",
-            "second": "Factuur #1043",
-            "amount": "€ 4.800",
-            "due": "vervalt morgen",
-            "approve": "Verzending goedkeuren"
-          },
-          "junin": {
-            "deploy": "Site gepubliceerd",
-            "tests": "12 tests geslaagd"
-          }
-        }
-      },
-      "how": {
-        "eyebrow": "Implementatie",
-        "title": "Van je e-mail naar een team aan het werk.",
-        "steps": {
-          "join": {
-            "title": "Laat je e-mail achter",
-            "text": "Op de implementatielijst."
-          },
-          "talk": {
-            "title": "We gaan in gesprek",
-            "text": "Over je bedrijf en wat de agents gaan doen."
-          },
-          "install": {
-            "title": "Je team gaat live",
-            "text": "Geïnstalleerd door ons team, op een server die alleen van jou is."
-          }
-        }
-      },
       "join": {
-        "eyebrow": "Implementatie",
-        "title": "Wil je dat ons team het in je bedrijf implementeert?",
-        "lead": "DougBot is geen SaaS. Ons team installeert het op een server die alleen van je bedrijf is, richt de agents in voor jouw onderneming en begeleidt je. Laat je e-mail achter en we nemen contact op.",
-        "points": {
-          "one": "Op een server die alleen van je bedrijf is",
-          "two": "Agents ingericht voor jouw onderneming",
-          "three": "Support van het DougBot-team"
-        },
-        "emailLabel": "Je e-mail",
-        "submit": "Implementatie aanvragen",
-        "privacy": "We gebruiken je e-mail alleen om over de implementatie te praten. <link>Privacy</link>",
-        "doneTitle": "Je staat op de lijst.",
-        "doneLead": "Bevestig via de link die we je net hebben gemaild, en ons team neemt contact op.",
         "confirmedTitle": "E-mail bevestigd.",
         "confirmedLead": "Je staat op de implementatielijst. Ons team neemt per e-mail contact op."
       },
@@ -7325,7 +7017,7 @@
     },
     "list": {
       "title": "Bedrijfsverzoeken",
-      "lead": "Bedrijven die DougBot via de pagina hebben aangevraagd.",
+      "lead": "Bedrijven die ContoBot via de pagina hebben aangevraagd.",
       "empty": "Nog geen verzoek.",
       "search": "Zoek bedrijf, persoon of e-mail",
       "none": "Geen verzoek gevonden.",
@@ -7373,7 +7065,7 @@
       "notesTooLong": "De notities zijn langer dan hier past. Maak ze korter."
     },
     "notice": {
-      "title": "{{company}} vroeg DougBot aan",
+      "title": "{{company}} vroeg ContoBot aan",
       "text": "{{name}} stuurde een verzoek via de pagina."
     }
   },
@@ -7529,11 +7221,11 @@
       "title": "Stel je AI-team samen.",
       "lead": "Voor wie is deze ruimte?",
       "personal": "Persoonlijk",
-      "personalText": "Alleen jij en Doug.",
+      "personalText": "Alleen jij en ContoBot.",
       "pro": "Zakelijk",
       "proText": "Je bedrijf, je mensen en de agents.",
       "companyTitle": "Je bedrijf.",
-      "companyLead": "Doug leest dit voordat hij het team samenstelt.",
+      "companyLead": "ContoBot leest dit voordat hij het team samenstelt.",
       "name": "Naam van het bedrijf",
       "templateTitle": "Kies een kant-en-klaar team.",
       "templateLead": "Agents die het vak al kennen. Je kunt later alles wijzigen.",
@@ -7542,8 +7234,8 @@
       "agents_other": "{{count}} agents",
       "allTeams": "Alle teams bekijken",
       "pickTitle": "Stel je team samen.",
-      "pickLead": "De agents van het Doug-team. Die voor jouw bedrijf zijn al aangevinkt.",
-      "pickGroup": "Agents van het Doug-team",
+      "pickLead": "De agents van het ContoBot-team. Die voor jouw bedrijf zijn al aangevinkt.",
+      "pickGroup": "Agents van het ContoBot-team",
       "pickCreate_one": "Maken met {{count}} agent",
       "pickCreate_other": "Maken met {{count}} agents",
       "pickAll": "Alles aanvinken",
@@ -7555,7 +7247,7 @@
       "aiTitle": "Koppel je abonnement.",
       "aiLead": "Gebruik een abonnement, begin gratis of koppel een API-sleutel.",
       "next": "Volgende",
-      "opening": "DougBot wordt geopend…"
+      "opening": "ContoBot wordt geopend…"
     },
     "stepsLabel": "Stappen om te beginnen",
     "deleteLink": "Deze werkruimte verwijderen",
@@ -7622,7 +7314,7 @@
         "team": "Dit is het team dat ik zou samenstellen. Je kunt later alles veranderen.",
         "teamMade": "Het team staat al. We gaan verder wanneer je wilt.",
         "teamMadePersonal": "Je agents zijn er al. We gaan verder wanneer je wilt.",
-        "who": "Het Doug-team kent het vak al. Kies wie er nu bij komt, de rest kan later.",
+        "who": "Het ContoBot-team kent het vak al. Kies wie er nu bij komt, de rest kan later.",
         "brand": "Voor ik ze aan het werk zet: leer ze jouw merk. ROSA en SONY lezen het voor elk stuk.",
         "plan": "Na het abonnement hoef je alleen nog een AI te koppelen. Ik laat je zien waar.",
         "planThen": "Zodra het abonnement aanstaat, koppel je op het volgende scherm je AI.",
@@ -7654,7 +7346,7 @@
         "edit": "Avatar bewerken",
         "upload": "Foto uploaden",
         "area": "Waar werk je aan?",
-        "areaHint": "Optioneel. Alleen zodat we weten wie DougBot gebruikt."
+        "areaHint": "Optioneel. Alleen zodat we weten wie ContoBot gebruikt."
       },
       "area": {
         "options": {
@@ -7687,9 +7379,9 @@
           "scratchWho": "{{name}} en wie je zelf maakt",
           "see": "Het kant-en-klare team bekijken",
           "scratchGo": "Verder met alleen {{name}}",
-          "doug": "Begin met het Doug-team",
+          "doug": "Begin met het ContoBot-team",
           "dougBadge": "Aanbevolen",
-          "dougText": "Het team dat Dougs operatie draait: design, video, advertenties, strategie, social media, code en financiën. Ze komen zonder enige herinnering, klaar om jouw bedrijf te leren.",
+          "dougText": "Het team dat ContoBots operatie draait: design, video, advertenties, strategie, social media, code en financiën. Ze komen zonder enige herinnering, klaar om jouw bedrijf te leren.",
           "dougWho_one": "{{count}} agent in het team",
           "dougWho_other": "{{count}} agenten in het team",
           "dougGo": "Kies wie erbij komt"
@@ -7786,7 +7478,7 @@
         "asleep": "Slaapt tot het abonnement",
         "price": "<b>Abonnement {{name}}</b> · {{price}} per maand",
         "name": "<b>Abonnement {{name}}</b>",
-        "generic": "Een DougBot-abonnement",
+        "generic": "Een ContoBot-abonnement",
         "cancel": "Altijd opzegbaar",
         "cta": "Team aanzetten",
         "all": "Alle abonnementen bekijken",
@@ -7845,7 +7537,7 @@
     },
     "yourCompany": "je bedrijf",
     "purpose": {
-      "title": "Waarvoor ga je DougBot gebruiken?",
+      "title": "Waarvoor ga je ContoBot gebruiken?",
       "lead": "Je kunt dit later wijzigen, er gaat niets verloren.",
       "personal": "Voor mezelf",
       "personalText": "Agents voor je agenda, rekeningen, training en alles wat je vraagt.",
@@ -7928,7 +7620,7 @@
         "leadDots": "Met MCP kan je dot via een plugin die je in ChatGPT toevoegt bij deze werkruimte, zodat hij de agents hier zelf aanmaakt.",
         "howTo": "Zo koppel je het, per app",
         "paste": "Plak dit verzoek in de app:",
-        "prompt": "Gebruik de MCP-server van DougBot die je net hebt gekoppeld ({{url}}) om wat je hebt naar DougBot over te zetten. Roep eerst import_summary aan om te zien wat er al is, zodat niets dubbel wordt. Maak daarna voor elke agent, instructie, skill en routine die je hebt het equivalent met create_agent, create_skill en create_routine, en sla met add_memory op wat elke agent moet onthouden.",
+        "prompt": "Gebruik de MCP-server van ContoBot die je net hebt gekoppeld ({{url}}) om wat je hebt naar ContoBot over te zetten. Roep eerst import_summary aan om te zien wat er al is, zodat niets dubbel wordt. Maak daarna voor elke agent, instructie, skill en routine die je hebt het equivalent met create_agent, create_skill en create_routine, en sla met add_memory op wat elke agent moet onthouden.",
         "promptLabel": "Verzoek voor je AI-app",
         "copy": "Het verzoek kopiëren",
         "copied": "Plak het nu in je AI-app.",
@@ -7941,7 +7633,7 @@
         "paused": "Verbinden met MCP staat uit zolang deze werkruimte gepauzeerd is. Haal de agents voorlopig op deze manier op."
       },
       "otherName": "Een andere app",
-      "agenteschatName": "DougBot",
+      "agenteschatName": "ContoBot",
       "where": {
         "openbotrun": "Sleep openbot-import.json (van Migrator by OpenBot) of openbot-transfer.json (van de instance-overdracht) hierheen, of de .zip waarin het kwam.",
         "openmausbot": "In OpenMausBot: klik met rechts op het team → Share team… → Save file.",
@@ -8203,8 +7895,8 @@
     "keyStep": {
       "title": "Welke AI gaan ze gebruiken?",
       "lead": "Log in met je AI-abonnement: geen API-sleutel nodig.",
-      "paid": "Je DougBot-abonnement is actief. Hun computer komt eraan.",
-      "confirming": "De betaling voor het DougBot-abonnement van deze werkruimte wordt bevestigd.",
+      "paid": "Je ContoBot-abonnement is actief. Hun computer komt eraan.",
+      "confirming": "De betaling voor het ContoBot-abonnement van deze werkruimte wordt bevestigd.",
       "leadNoComputer": "Je agents denken met een API-sleutel, of met je AI-abonnement op een computer die je koppelt."
     },
     "jev": {
@@ -8215,7 +7907,7 @@
       "title": "Uitgavenlimiet per agent",
       "label": "Maandlimiet per agent, in dollars",
       "perMonth": "/maand",
-      "noteKey": "Alleen voor API-gebruik, in rekening gebracht door de aanbieder van de sleutel, niet door DougBot. Bereikt een agent de limiet, dan stopt hij en laat hij het je weten. Abonnementen tellen hier niet mee.",
+      "noteKey": "Alleen voor API-gebruik, in rekening gebracht door de aanbieder van de sleutel, niet door ContoBot. Bereikt een agent de limiet, dan stopt hij en laat hij het je weten. Abonnementen tellen hier niet mee.",
       "notePlatform": "Alleen voor API-gebruik. Bereikt een agent de limiet, dan stopt hij en laat hij het je weten."
     },
     "keySite": "Maak de sleutel aan op {{site}}.",
@@ -8271,7 +7963,7 @@
     },
     "team": {
       "title": "Wie werkt er nog meer met je?",
-      "payment": "Je kunt je team uitnodigen zodra je een DougBot-abonnement kiest.",
+      "payment": "Je kunt je team uitnodigen zodra je een ContoBot-abonnement kiest.",
       "lead": "Nodig ze uit per e-mail, of deel de link.",
       "leadLink": "Deel de uitnodigingslink met ze.",
       "emails": "E-mailadressen",
@@ -8332,8 +8024,8 @@
     "copied": "Gekopieerd. Plak het in de terminal.",
     "mac": {
       "why": "<b>De app is in beta.</b> Daarom vraagt je Mac de eerste keer om een bevestiging:",
-      "drag": "Sleep DougBot naar Apps.",
-      "dragLong": "Open het gedownloade bestand en sleep DougBot naar Apps.",
+      "drag": "Sleep ContoBot naar Apps.",
+      "dragLong": "Open het gedownloade bestand en sleep ContoBot naar Apps.",
       "blocked": "Open de app en klik op Gereed.",
       "blockedSub": "Klik niet op Verplaats naar prullenmand.",
       "settings": "Klik in Systeeminstellingen › Privacy en beveiliging op Open toch.",
@@ -8350,8 +8042,8 @@
       "oldText": "De nieuwste versie heeft macOS 13 of nieuwer nodig. Dit is de laatste die opent op macOS 11 en 12.",
       "oldDownload": "{{version}} downloaden",
       "whyChecked": "<b>Ondertekend en gecontroleerd door Apple.</b> De eerste keer stelt je Mac de gewone vraag bij een download:",
-      "open": "Open DougBot en klik op Open.",
-      "openLong": "Open DougBot vanuit Apps. Als je Mac meldt dat het van internet is gedownload, klik je op Open."
+      "open": "Open ContoBot en klik op Open.",
+      "openLong": "Open ContoBot vanuit Apps. Als je Mac meldt dat het van internet is gedownload, klik je op Open."
     },
     "windows": {
       "why": "<b>De app is in beta.</b> Daarom vraagt Windows de eerste keer om een bevestiging:",
@@ -8367,17 +8059,17 @@
       "why": "Voor Ubuntu, Debian en vergelijkbare systemen (x64). Linux vraagt niets extra:",
       "apt": "Installeer de .deb met een dubbelklik, of via de terminal.",
       "aptLong": "Dubbelklik op het gedownloade bestand en klik op Installeren, of plak dit in de terminal:",
-      "open": "Open DougBot vanuit je apps.",
+      "open": "Open ContoBot vanuit je apps.",
       "otherTitle": "Gebruik je Arch, Fedora of een ander systeem dat geen .deb accepteert?",
       "otherText": "Download de AppImage: die werkt op elke distributie en werkt zichzelf bij. Plak daarna dit in de terminal, in de map waar je het hebt opgeslagen:",
       "appImage": "AppImage downloaden"
     },
     "page": {
-      "docTitle": "Download de app · DougBot",
-      "title": "Download de DougBot-app",
+      "docTitle": "Download de app · ContoBot",
+      "title": "Download de ContoBot-app",
       "beta": "Beta",
       "text": "Je workspace in een eigen venster, met de meldingen van je systeem. Met één klik werken agents op deze computer, in hun eigen mappen.",
-      "open": "DougBot openen",
+      "open": "ContoBot openen",
       "version": "Versie {{version}}",
       "versionSize": "Versie {{version}} · {{size}}",
       "soon": "Er is nog geen versie voor {{system}}.",
@@ -8385,23 +8077,23 @@
       "useX64": "Download de x64-versie",
       "unavailable": "De app kan nu niet van hier worden gedownload. Probeer het zo opnieuw.",
       "installOn": "Installeren op {{system}}",
-      "phoneTitle": "DougBot op je telefoon",
+      "phoneTitle": "ContoBot op je telefoon",
       "phoneText": "Je workspace op zak, met meldingen.",
       "phoneApkHow": "Open het bestand zodra de download klaar is en geef je browser toestemming om het te installeren.",
       "phoneTestflightHow": "Installeer TestFlight, de app van Apple voor bètaversies, uit de App Store. Open daarna de uitnodiging, of vul daar de code {{code}} in.",
-      "phoneNoAndroid": "Deze server biedt nog geen Android-app aan. Gebruik DougBot hier in je browser.",
-      "phoneNoIos": "Deze server biedt nog geen iPhone-app aan. Gebruik DougBot hier in je browser.",
-      "phoneServer": "Open daarna DougBot, tik op ‘Ik heb mijn eigen server’ en typ <0>{{host}}</0>.",
+      "phoneNoAndroid": "Deze server biedt nog geen Android-app aan. Gebruik ContoBot hier in je browser.",
+      "phoneNoIos": "Deze server biedt nog geen iPhone-app aan. Gebruik ContoBot hier in je browser.",
+      "phoneServer": "Open daarna ContoBot, tik op ‘Ik heb mijn eigen server’ en typ <0>{{host}}</0>.",
       "phoneNeedsHttps": "De telefoon-app maakt alleen verbinding via HTTPS, en deze server heeft nog geen HTTPS-adres. Vraag degene die hem beheert om het installatieprogramma opnieuw uit te voeren en Tailscale of een domein te kiezen.",
       "phoneBrowser": "Gebruik in de browser",
       "phoneComputer": "Op zoek naar de computer-app? Open deze pagina op je computer.",
       "system": "Systeem",
       "whyTitle": "Waarom vraagt mijn computer om een bevestiging?",
-      "whyText": "DougBot is in beta: de Mac-versie is nog niet door Apple genotariseerd, en het Windows-installatieprogramma heeft nog geen Microsoft-certificaat. Zonder die twee vraagt je computer één keer om bevestiging voordat hij een app van internet opent. Daarna opent hij meteen en werkt hij zichzelf bij. Voordat de beta afloopt, verdwijnt deze stap.",
+      "whyText": "ContoBot is in beta: de Mac-versie is nog niet door Apple genotariseerd, en het Windows-installatieprogramma heeft nog geen Microsoft-certificaat. Zonder die twee vraagt je computer één keer om bevestiging voordat hij een app van internet opent. Daarna opent hij meteen en werkt hij zichzelf bij. Voordat de beta afloopt, verdwijnt deze stap.",
       "openSource": "Opensource",
       "onlyHere": "Alleen hier gepubliceerd",
       "signedUpdates": "Ondertekende updates",
-      "whyTextChecked": "De Mac-app is door Apple ondertekend en genotariseerd: je Mac vraagt alleen te bevestigen dat je een download wilt openen. DougBot is in bèta en het Windows-installatieprogramma heeft nog geen Microsoft-certificaat, dus Windows vraagt één keer om bevestiging. Daarna opent de app meteen en werkt hij zichzelf bij."
+      "whyTextChecked": "De Mac-app is door Apple ondertekend en genotariseerd: je Mac vraagt alleen te bevestigen dat je een download wilt openen. ContoBot is in bèta en het Windows-installatieprogramma heeft nog geen Microsoft-certificaat, dus Windows vraagt één keer om bevestiging. Daarna opent de app meteen en werkt hij zichzelf bij."
     },
     "scene": {
       "finder": "Finder",
@@ -8502,7 +8194,7 @@
     },
     "ready": "Kant-en-klare iconen",
     "names": {
-      "night": "Doug",
+      "night": "ContoBot",
       "moon": "Welterusten",
       "sky": "Wit",
       "peekNight": "Van voren",
@@ -8568,11 +8260,11 @@
   "contobotUpdate": {
     "building": "Bijwerken…",
     "buildingPercent": "Bijwerken… {{percent}}%",
-    "title": "Nieuwe DougBot-versie: {{version}}"
+    "title": "Nieuwe ContoBot-versie: {{version}}"
   },
   "autoUpdate": {
     "title": "Automatische update",
-    "help": "Elke dag op het gekozen tijdstip controleert DougBot of er een nieuwe versie is. Zo ja, dan wacht het tot de agents klaar zijn met hun huidige stap en werkt het zichzelf bij. Dit geldt voor de server en voor de desktopapps die ermee verbonden zijn.",
+    "help": "Elke dag op het gekozen tijdstip controleert ContoBot of er een nieuwe versie is. Zo ja, dan wacht het tot de agents klaar zijn met hun huidige stap en werkt het zichzelf bij. Dit geldt voor de server en voor de desktopapps die ermee verbonden zijn.",
     "switch": "Elke dag bijwerken",
     "at": "Tijdstip",
     "atHelp": "Tijd in Brasilia, ook op een computer in een andere tijdzone.",
@@ -8580,22 +8272,22 @@
   },
   "serverUpdate": {
     "label": "Bijwerken",
-    "title": "DougBot bijwerken",
+    "title": "ContoBot bijwerken",
     "from": "Van versie {{from}} naar {{to}}",
     "to": "Nieuwe versie: {{to}}",
     "what": "Eerst maakt het een back-up van de database en wacht het tot de agenten hun huidige stap af hebben.",
     "changes": "Wat er veranderd is",
     "now": "Nu bijwerken",
     "requested": "Gevraagd. De server begint binnen een minuut.",
-    "updating": "Bezig met bijwerken. DougBot is over een paar minuten terug.",
-    "done": "DougBot is bijgewerkt.",
+    "updating": "Bezig met bijwerken. ContoBot is over een paar minuten terug.",
+    "done": "ContoBot is bijgewerkt.",
     "failed": "De update kwam niet op, en de server is teruggegaan naar de vorige versie.",
-    "setup": "Om hier bij te werken, voer dit één keer uit in de map van DougBot op de server:",
+    "setup": "Om hier bij te werken, voer dit één keer uit in de map van ContoBot op de server:",
     "held": "De update staat in de wacht: de database heeft de integriteitscontrole niet doorstaan. Er is niets gewijzigd.",
     "repair": "Database herstellen",
     "repairWhat": "Het slaat een back-up op in een bestand, bouwt de database opnieuw op uit die back-up en start opnieuw. De huidige database blijft ernaast bewaard onder een andere naam en er wordt niets verwijderd.",
-    "repairing": "De database wordt hersteld. DougBot is over een paar minuten terug.",
-    "repairFailed": "Het herstel is niet voltooid en de database is zoals hij was. De back-up en het logboek (update.log) blijven in de DougBot-map op de server."
+    "repairing": "De database wordt hersteld. ContoBot is over een paar minuten terug.",
+    "repairFailed": "Het herstel is niet voltooid en de database is zoals hij was. De back-up en het logboek (update.log) blijven in de ContoBot-map op de server."
   },
   "agentGroups": {
     "group": "Afdeling",
@@ -8633,8 +8325,8 @@
     "iphone": "iPhone",
     "iphoneText": "Via TestFlight, de app van Apple voor bètaversies.",
     "stepTestflight": "Installeer <0>TestFlight</0> uit de App Store.",
-    "stepInvite": "Open de uitnodiging op de iPhone, of typ de code <0>{{code}}</0> in TestFlight, en installeer DougBot.",
-    "stepServer": "Tik in DougBot op Wijzigen, kies Op je eigen server en typ <0>{{host}}</0>.",
+    "stepInvite": "Open de uitnodiging op de iPhone, of typ de code <0>{{code}}</0> in TestFlight, en installeer ContoBot.",
+    "stepServer": "Tik in ContoBot op Wijzigen, kies Op je eigen server en typ <0>{{host}}</0>.",
     "openInvite": "Uitnodiging openen",
     "android": "Android",
     "androidText": "Rechtstreeks geïnstalleerd vanuit het APK-bestand.",
@@ -8645,7 +8337,7 @@
     "qr": "QR-code om in te loggen in de agentes-app",
     "making": "Code maken…",
     "stepApp": "Installeer de agentes-app op je telefoon.",
-    "stepAppTestflight": "Installeer DougBot op een iPhone via TestFlight (code {{code}}).",
+    "stepAppTestflight": "Installeer ContoBot op een iPhone via TestFlight (code {{code}}).",
     "stepAndroidApk": "Open op Android <0>{{page}}</0> in de browser van de telefoon en installeer het APK-bestand.",
     "stepIphoneSoon": "Op een iPhone is de app nog niet beschikbaar.",
     "stepAndroidSoon": "Op Android is de app nog niet beschikbaar.",
@@ -8657,10 +8349,10 @@
     "private": "Wie deze code scant, logt in als jou.",
     "failed": "Wie deze code scant, logt in als jij.",
     "localOnly": "Deze server opent alleen op de computer waarop hij draait, dus je telefoon kan hem niet bereiken.",
-    "localOnlyHow": "Op een server geïnstalleerd? Voer het installatieprogramma opnieuw uit en kies Tailscale of een domein. Draait hij in de DougBot-app? Zet in Voorkeuren › Servers toegang vanaf de telefoon en door het team aan. Kom daarna hier terug.",
+    "localOnlyHow": "Op een server geïnstalleerd? Voer het installatieprogramma opnieuw uit en kies Tailscale of een domein. Draait hij in de ContoBot-app? Zet in Voorkeuren › Servers toegang vanaf de telefoon en door het team aan. Kom daarna hier terug.",
     "localOnlyHere": "Zet Bereik het vanaf je telefoon en je teamgenoten aan. Kom daarna hier terug.",
     "needsHttps": "Je telefoon heeft een HTTPS-adres nodig, en deze server staat op {{host}} zonder HTTPS.",
-    "needsHttpsHow": "Voer op de server het installatieprogramma opnieuw uit en kies Tailscale (privé, geen domein nodig) of je eigen domein. Open DougBot daarna op het nieuwe adres en kom hier terug."
+    "needsHttpsHow": "Voer op de server het installatieprogramma opnieuw uit en kies Tailscale (privé, geen domein nodig) of je eigen domein. Open ContoBot daarna op het nieuwe adres en kom hier terug."
   },
   "team": {
     "title": "Team",
@@ -9000,7 +8692,7 @@
       "gitMissing": "{{program}} heeft Git for Windows nodig op {{computer}}.",
       "getGit": "Git for Windows downloaden",
       "cantStart": "{{program}} staat op {{computer}}, maar start niet: {{message}}",
-      "outdated": "Werk de DougBot-app op {{computer}} bij om hiervandaan te installeren.",
+      "outdated": "Werk de ContoBot-app op {{computer}} bij om hiervandaan te installeren.",
       "serverCommand": "Voer dit uit in de terminal van {{computer}}. Op Linux als root:",
       "asked": "Verzoek verstuurd. {{name}} krijgt een knop om het te installeren."
     },
@@ -9069,8 +8761,8 @@
         "unshare": "Alleen ik"
       }
     },
-    "billing": "Een abonnement meldt zich aan op de computer van de workspace, en die computer hoort bij een actief DougBot-abonnement.",
-    "billingWeb": "Kies er een op het web, op DougBot.",
+    "billing": "Een abonnement meldt zich aan op de computer van de workspace, en die computer hoort bij een actief ContoBot-abonnement.",
+    "billingWeb": "Kies er een op het web, op ContoBot.",
     "orPayGo": "Of betaal per gebruik",
     "pay": {
       "label": "Hoe betaal je?",
@@ -9145,7 +8837,7 @@
       "untested": "Nog geen model van {{name}} is door een test gekomen.",
       "testModels": "Modellen testen",
       "savedUnchecked": "Opgeslagen, maar {{provider}} gaf geen antwoord, dus de sleutel kon niet worden gecontroleerd. Als hij faalt, staat de reden in het gesprek.",
-      "closed": "API-sleutels gaan open met het DougBot-abonnement van de workspace.",
+      "closed": "API-sleutels gaan open met het ContoBot-abonnement van de workspace.",
       "notPlan": "De sleutel van een codeerabonnement hoort bij die eigen optie hierboven.",
       "billing": "Zet facturering aan voor het project van de sleutel. Zonder facturering mag Google gebruiken wat je agents versturen.",
       "privacy": "{{provider}} geeft wat je agents sturen door aan het bedrijf dat het model maakt of host, volgens de privacyvoorwaarden en -instellingen van {{provider}}."
@@ -9245,6 +8937,28 @@
       "always": "{{name}} zei altijd hiervoor",
       "not_now": "{{name}} zei nu niet",
       "never": "{{name}} zei nooit hiervoor"
+    }
+  },
+  "approvalSkip": {
+    "title": "Goedkeuringen overslaan",
+    "lead": "{{name}} handelt in dit gesprek zonder je eerst te vragen, tot je het uitschakelt. Het geldt alleen voor wat je hier vraagt.",
+    "passesTitle": "Gaat direct door:",
+    "passes": "berichten en posts versturen, en items maken of bewerken in gekoppelde apps.",
+    "staysTitle": "Vraagt nog steeds:",
+    "stays": "verwijderen, betalen, inloggegevens, beveiligingsinstellingen, merges en deploys, tools die altijd moeten vragen en wat de regels van je werkruimte aan een persoon voorbehouden.",
+    "turnOn": "Goedkeuringen overslaan",
+    "turnOff": "Uitschakelen",
+    "on": "Goedkeuringen worden in dit gesprek overgeslagen.",
+    "allowed": "Toegestaan: goedkeuringen zijn overgeslagen",
+    "failed": "Wijzigen is niet gelukt. Probeer het opnieuw.",
+    "admin": {
+      "label": "Goedkeuringen overslaan",
+      "help": "Wie over de goedkeuringen van een agent beslist, kan ze in het eigen gesprek met die agent overslaan. Verwijderen, betalen, inloggegevens en beveiligingsinstellingen worden nog steeds gevraagd."
+    },
+    "audit": {
+      "on": "Goedkeuringen in een gesprek overgeslagen",
+      "off": "Goedkeuringen in een gesprek weer ingeschakeld",
+      "setting": "Gewijzigd of goedkeuringen mogen worden overgeslagen"
     }
   },
   "approvalsLevel": {
@@ -9376,7 +9090,7 @@
     "modeLabel": "Leidermodus",
     "modeOff": "Uit",
     "modeExplicit": "Alleen gekozen kanalen",
-    "modeDougDefault": "Doug standaard in gedeelde kanalen",
+    "modeDougDefault": "ContoBot standaard in gedeelde kanalen",
     "adminsOnly": "Alleen wie de workspace instelt kan dit wijzigen.",
     "failed": "Opslaan mislukt. Probeer het opnieuw.",
     "channelLeadLabel": "Kanaalleider",
@@ -9667,6 +9381,20 @@
     "group": "Wat het opleverde",
     "screenshot": "Schermafbeelding",
     "showAll": "Alles tonen"
+  },
+  "deliveryCheck": {
+    "verified": "Gecontroleerd",
+    "unchecked": "Niet gecontroleerd",
+    "error": "Geëindigd met een fout",
+    "stale": "Na de controle gewijzigd: controleer opnieuw",
+    "stopped": "Halverwege gestopt",
+    "needs": "Voor jou over: {{what}}",
+    "ran": "Uitgevoerd: {{step}} → {{result}}",
+    "ranOnly": "Uitgevoerd: {{step}}",
+    "open": "Openen",
+    "before": "Voor",
+    "after": "Nu",
+    "group": "Hoe het is gecontroleerd"
   },
   "hiddenInstructions": {
     "line_one": "{{sites}} bevatte verborgen instructies voor AI-agenten. Ze zijn genegeerd.",
@@ -10314,7 +10042,7 @@
       "removeText_other": "De {{count}} items verdwijnen uit de Vault en je agenten gebruiken ze niet meer. In {{name}} verandert niets.",
       "removed": "{{name}} ontkoppeld",
       "listOf": "Koppelingen met {{name}}",
-      "note": "Je agenten lezen wat daar staat als ze het nodig hebben. Naar DougBot wordt niets gekopieerd behalve namen en adressen.",
+      "note": "Je agenten lezen wat daar staat als ze het nodig hebben. Naar ContoBot wordt niets gekopieerd behalve namen en adressen.",
       "leftOut": {
         "organization_one": "{{count}} login hier hoort bij een {{name}}-organisatie die dit account nog niet heeft bevestigd, dus agents zien hem niet. Vraag de beheerder van de organisatie het account te bevestigen en synchroniseer daarna.",
         "organization_other": "{{count}} logins hier horen bij een {{name}}-organisatie die dit account nog niet heeft bevestigd, dus agents zien ze niet. Vraag de beheerder van de organisatie het account te bevestigen en synchroniseer daarna.",
@@ -10836,7 +10564,7 @@
       "eyebrow": "Goedkeuringsverzoek",
       "close": "Sluiten",
       "exact": "De exacte actie",
-      "builtIn": "Tool van DougBot",
+      "builtIn": "Tool van ContoBot",
       "orgConnector": "Connector van je werkruimte",
       "bound": "Alleen voor deze waarden: elke wijziging vraagt een nieuwe goedkeuring.",
       "why": "Waarom",
@@ -10990,8 +10718,6 @@
     }
   },
   "aiCockpit": {
-    "title": "AI-plannen en controle",
-    "subtitle": "Exacte accountvolgorde, verbruiksplafonds per account en contextregels per agent.",
     "computerLogin": "Inloggen op de VPS",
     "pickComputer": "Kies de VPS-computer",
     "hostComputer": "Server · {{name}}",
@@ -11000,7 +10726,6 @@
     "loginDone": "Account gekoppeld op {{name}}.",
     "connectAccount": "Account koppelen",
     "assignment": {
-      "emptyHere": "Er zijn geen accounts gekoppeld op {{computer}}.",
       "connectFirst": "Meld je aan bij je account. Kies daarna welke agenten het gebruiken.",
       "chooseComputer": "Kies een werkstation",
       "missingComputer": "Het gekozen werkstation is niet meer beschikbaar. Vernieuw de lijst of kies een ander werkstation.",
@@ -11026,16 +10751,12 @@
       "assignCount_other": "Aan {{count}} agenten toewijzen",
       "assigned_one": "Account toegewezen aan {{count}} agent.",
       "assigned_other": "Account toegewezen aan {{count}} agenten.",
-      "assignFailed": "Het account kon niet worden toegewezen aan {{names}}. Probeer het opnieuw.",
-      "usedBy": "In gebruik door {{names}}",
-      "unassigned": "Geen agenten"
+      "assignFailed": "Het account kon niet worden toegewezen aan {{names}}. Probeer het opnieuw."
     },
     "advancedDialog": "Configuratiewizard",
-    "slotsTitle": "Jouw accounts en reservewachtrij",
     "computerFilter": "Werkstation",
     "allComputers": "Alle computers",
     "primaryBadge": "Account #1 · Primair",
-    "primaryShort": "Primair",
     "reserveBadge": "Reserveaccount #{{n}}",
     "isolatedBadge": "Geïsoleerd · Toegewijd",
     "pausedBadge": "Gepauzeerd",
@@ -11051,11 +10772,7 @@
     "signInNeeded": "Meld je opnieuw aan om dit account te gebruiken.",
     "antigravityQuota": "Antigravity heeft aparte quota per modelgroep, onafhankelijk van de Gemini-app.",
     "queueState": {
-      "active": "Volgende in de rij",
-      "ceiling": "Plafond bereikt",
-      "near": "Bijna aan de limiet",
-      "limited": "Op limiet",
-      "signed_out": "Afgemeld"
+      "ceiling": "Plafond bereikt"
     },
     "roleIsolated": "Alleen geïsoleerd",
     "rolePaused": "Hier gepauzeerd",
@@ -11073,12 +10790,7 @@
     "onlyOriginsPill": "Alleen {{list}}",
     "allAgentsLabel": "Toegestane agenten",
     "allAgentsValue": "Alle agenten",
-    "ladderLabel": "Actieve terugvalketen",
-    "ladderStep": "{{pos}} {{slot}} · {{label}}",
-    "ladderEndStop": "Einde wachtrij: wacht op reset",
-    "ladderEmpty": "Koppel je eerste account. Je kunt later een reserveaccount toevoegen.",
     "policySaved": "Accountregels opgeslagen",
-    "matrixTitle": "Agent × Context-matrix",
     "selectAll": "Alle bewerkbare agenten selecteren",
     "selectedCount": "{{count}} geselecteerd",
     "batchApply": "Toepassen op {{count}}",
@@ -11107,8 +10819,9 @@
     "routinesOverridesNote": "{{count}} aangepast",
     "contextMax": "Maximumvenster",
     "contextLimitValue": "Limiet {{k}}k",
-    "noComputerShort": "Geen computer verbonden",
-    "openCockpit": "Controlepaneel openen"
+    "agentsTitle": "Agents",
+    "moreOptions": "Meer opties",
+    "changeMany": "Meerdere wijzigen"
   },
   "agentPage": {
     "work": {
@@ -11351,6 +11064,7 @@
           "grokCode": "Code voor Grok",
           "deviceCodeText": "Typ deze code op de pagina die opent.",
           "starting": "{{computer}} vragen…",
+          "startingBack": "De computer wordt bijgewerkt… een moment",
           "waiting": "Wachten",
           "reconnecting": "Opnieuw verbinden…",
           "failed": "Inloggen op dat account lukte niet. Probeer het opnieuw.",
@@ -11379,8 +11093,7 @@
           },
           "startFailed": "Geen antwoord van {{computer}}. Probeer het zo opnieuw.",
           "sendFailed": "Kon de code niet versturen. Controleer hem en probeer het opnieuw.",
-          "done": "Het account {{account}} is weer ingelogd op {{computer}}. Het is nu in gebruik.",
-          "startingBack": "De computer wordt bijgewerkt… een moment"
+          "done": "Het account {{account}} is weer ingelogd op {{computer}}. Het is nu in gebruik."
         },
         "offCloud": "{{computer}} reageert niet",
         "v2": {
@@ -11453,11 +11166,11 @@
       "steps": {
         "title": "Nog één stap, op {{computer}} zelf",
         "waiting": "Wachten",
-        "one": "Klik op het DougBot-icoon bij de klok",
+        "one": "Klik op het ContoBot-icoon bij de klok",
         "two": "Voorkeuren",
         "three": "Zet Browser aan",
         "done": "Dat was het. Deze pagina merkt het vanzelf op, opnieuw laden is niet nodig.",
-        "menuOpen": "DougBot openen",
+        "menuOpen": "ContoBot openen",
         "menuPrefs": "Voorkeuren…",
         "menuPause": "Pauzeren",
         "menuQuit": "Stoppen",
@@ -11649,7 +11362,7 @@
       "setAll": "Alles wijzigen",
       "connectors": "Connectors van {{org}}",
       "connectorsPersonal": "Je connectors",
-      "builtin": "Ingebouwd in DougBot",
+      "builtin": "Ingebouwd in ContoBot",
       "noMatch": "Niets gevonden voor “{{q}}”",
       "noneHere": "Niets in dit filter",
       "library": "Skillbibliotheek",
@@ -11774,6 +11487,7 @@
         "provider_no_credit": "Geen tegoed meer bij {{provider}}. Voeg daar tegoed toe of gebruik een andere sleutel.",
         "provider_invalid_key": "De sleutel is geweigerd door {{provider}}: die is ongeldig of ingetrokken. Gebruik een andere sleutel.",
         "provider_no_access": "Geweigerd door {{provider}}: {{detail}}",
+        "provider_plan_no_access": "{{provider}} heeft dit account voorlopig geweigerd: {{detail}}",
         "provider_model_unavailable": "Dit model is nu niet beschikbaar bij {{provider}}. Kies een ander model.",
         "provider_rate_limit": "Te veel verzoeken aan {{provider}} op dit moment. Vraag het over een poosje opnieuw.",
         "provider_daily_quota": "De daglimiet van dit model bij {{provider}} is op. Kies een ander model of koppel een abonnement.",
@@ -11782,6 +11496,7 @@
         "provider_unreachable": "De verbinding van onze server met {{provider}} is mislukt. Vraag het over een poosje opnieuw.",
         "provider_failed": "{{provider}} antwoordde met een fout. Vraag het over een poosje opnieuw.",
         "provider_said": "Het antwoord van {{provider}}: {{detail}}",
+        "provider_said_small_context": "De modelserver op {{provider}} geeft dit model te weinig context voor een agent. Vergroot daar de contextgrootte (we raden minstens 32.000 tokens aan) of kies een ander model.",
         "canceled": "Iemand heeft de taak gestopt.",
         "interrupted": "Onderbroken door een herstart van de server.",
         "missing_credential": "De werkruimte heeft geen sleutel voor {{provider}}.",
@@ -11804,11 +11519,11 @@
         "cli_stopped": "Het programma {{brain}} is gestopt met een fout.",
         "cli_closed": "Het programma {{brain}} werd onverwacht afgesloten.",
         "cli_sandbox": "Het programma {{brain}} kan zijn sandbox niet starten op deze computer. Kies een andere AI in de instellingen van de agent.",
+        "cli_full": "Wat de agent las, was te groot voor {{brain}}: een bestand, een pagina of een resultaat. Vraag het opnieuw in delen, of zeg welk deel belangrijk is.",
         "account_missing": "Het account dat voor deze agent gekozen is staat niet meer op zijn computer. Kies een ander in de instellingen van de agent of voeg het opnieuw toe.",
         "windows_sandbox": "Deze Windows-computer kan de opdrachten van Codex niet isoleren: hij heeft Windows 11 24H2 of nieuwer nodig.",
         "our_error": "Er ging iets mis aan onze kant en de taak is gestopt. Vraag het over een poosje opnieuw.",
-        "unknown": "Mislukt.",
-        "provider_plan_no_access": "{{provider}} heeft dit account voorlopig geweigerd: {{detail}}"
+        "unknown": "Mislukt."
       }
     },
     "computer": {
@@ -12252,10 +11967,10 @@
       "afterPlanNext": "Dat is de stap na het abonnement.",
       "plan": {
         "todo": "Zet het team aan.",
-        "todoDesc": "Met een DougBot-abonnement gaan de agents aan de slag.",
+        "todoDesc": "Met een ContoBot-abonnement gaan de agents aan de slag.",
         "action": "Abonnementen bekijken",
         "todoPersonal": "Zet je agents aan.",
-        "todoDescPersonal": "Met een DougBot-abonnement gaan je agents aan de slag."
+        "todoDescPersonal": "Met een ContoBot-abonnement gaan je agents aan de slag."
       },
       "about": {
         "action": "Vertellen",
@@ -12334,6 +12049,17 @@
     }
   },
   "newAgent": {
+    "computer": {
+      "label": "Computer",
+      "title": "Op welke computer?",
+      "lead": "Nieuwe agenten werken daarop. Je kunt dit later wijzigen.",
+      "placeholder": "Kies een computer",
+      "choose": "Kies de computer waarop de agent gaat werken.",
+      "none": "Elke agent werkt op een computer. Verbind er een om de agent te maken.",
+      "connect": "Computer verbinden",
+      "failed": "De computers konden niet worden geladen.",
+      "onItsWay": "wordt voorbereid"
+    },
     "title": "Agent maken",
     "railOrg": "{{org}} · je bent {{role}}",
     "stepsLabel": "Stappen om de agent te maken",
@@ -12905,6 +12631,27 @@
     }
   },
   "members": {
+    "hold": {
+      "suspended": "Geschorst",
+      "suspend": "Schorsen",
+      "reactivate": "Heractiveren",
+      "signOut": "Sessies beëindigen",
+      "suspendTitle": "{{name}} schorsen?",
+      "suspendText": "{{name}} verliest de toegang tot deze werkruimte totdat iemand die heractiveert. Er wordt niets verwijderd en de andere werkruimtes van {{name}} blijven zoals ze zijn.",
+      "signOutTitle": "Sessies van {{name}} beëindigen?",
+      "signOutText": "{{name}} moet opnieuw inloggen om deze werkruimte te openen in de browser, op de telefoon en op de computer, en gekoppelde AI-apps worden ontkoppeld. Wie ook in een andere werkruimte zit, blijft daar ingelogd.",
+      "suspendedToast": "Toegang van {{name}} geschorst",
+      "reactivatedToast": "Toegang van {{name}} hersteld",
+      "signedOutToast": "Sessies van {{name}} beëindigd",
+      "pausedTitle": "Je toegang tot {{org}} is geschorst",
+      "pausedText": "Er is niets verwijderd. Wie de werkruimte beheert, kan je heractiveren.",
+      "endedTitle": "Je sessie in {{org}} is beëindigd",
+      "endedText": "Log opnieuw in om terug te komen.",
+      "signIn": "Opnieuw inloggen",
+      "errorSuspended": "Je toegang tot deze werkruimte is geschorst.",
+      "errorSignedOut": "Je sessie in deze werkruimte is beëindigd. Log opnieuw in.",
+      "errorSelf": "Dit kun je niet met je eigen account doen."
+    },
     "column": {
       "label": "Leden van #{{channel}}",
       "group": "{{name}} — {{count}}",
@@ -13767,6 +13514,7 @@
       "waitingTitle_female": "{{name}} wacht op jou",
       "stalledTitle": "{{name}} is gestopt {{when}}",
       "stalledTitle_female": "{{name}} is gestopt {{when}}",
+      "downstream": "Gedelegeerd werk",
       "stalledText": "De taak ligt nog bij {{name}}, maar er loopt geen run.",
       "stalledText_female": "De taak ligt nog bij {{name}}, maar er loopt geen run.",
       "started": "begonnen {{when}}",
@@ -13892,6 +13640,8 @@
     "activity": "Activiteit",
     "noActivity": "Nog niets.",
     "discussion": "Gesprek",
+    "unreadElsewhere_one": "{{count}} taak met ongelezen berichten staat hier niet.",
+    "unreadElsewhere_other": "{{count}} taken met ongelezen berichten staan hier niet.",
     "conversation": {
       "button": "Gesprek",
       "toggle_one": "Gesprek, {{count}} bericht",
@@ -14563,7 +14313,7 @@
         "open": "Open in Frame.io Settings › Webhooks en klik op Create Webhook (accounteigenaar of content-beheerder).",
         "openLink": "Openen in Frame.io",
         "url": "Webhook URL",
-        "events": "Geef hem de naam DougBot, kies de workspace waar je klanten naartoe uploaden, vink comment.created en file.upload.completed aan en klik op Save.",
+        "events": "Geef hem de naam ContoBot, kies de workspace waar je klanten naartoe uploaden, vink comment.created en file.upload.completed aan en klik op Save.",
         "secret": "Het signing secret van de webhook (als Frame.io er een toont)",
         "secretPlaceholder": "Plak het signing secret",
         "secretSaved": "Opgeslagen. Plak een nieuw om het te vervangen",
@@ -14992,11 +14742,11 @@
         "pr_opened": "PR geopend op GitHub"
       },
       "issue": {
-        "created": "Taak gemaakt in DougBot",
+        "created": "Taak gemaakt in ContoBot",
+        "updated": "Taak gewijzigd in agentes",
         "status_changed": "Taakstatus gewijzigd",
         "assigned": "Taak toegewezen",
-        "overdue": "Taak is over tijd",
-        "updated": "Taak gewijzigd in agentes"
+        "overdue": "Taak is over tijd"
       },
       "deploy": {
         "succeeded": "Deploy voltooid"
@@ -15154,6 +14904,7 @@
     "pausedReason": {
       "completed": "Afgerond: het doel is bereikt",
       "creator_left": "Gepauzeerd: wie hem maakte, heeft de werkruimte verlaten",
+      "creator_suspended": "Gepauzeerd: de maker is geschorst",
       "creator_no_access": "Gepauzeerd: wie hem maakte, kan niet meer in dat gesprek posten",
       "agent_archived": "Gepauzeerd: de agent is gearchiveerd",
       "agent_not_in_channel": "Gepauzeerd: de agent zit niet meer in het kanaal",
@@ -15227,12 +14978,14 @@
       "stopped": "Door iemand gestopt",
       "stoppedBy": "Gestopt door {{name}}",
       "stalled": "Vrijgegeven: er bewoog 20 minuten niets",
+      "ahead_lapsed": "Een actie die voor dit tijdstip was goedgekeurd, is niet uitgevoerd",
       "no_report": "Klaar zonder het resultaat te melden",
       "handoff_blocked": "Kon het niet melden: de routine is gepauzeerd of wie hem maakte, kan daar niet meer posten",
       "deleted": "Gestopt: de routine is verwijderd",
       "paused": "Gestopt: de routine is gepauzeerd",
       "lost": "Onderweg kwijtgeraakt en niet afgemaakt",
       "creator_left": "Gestopt: wie hem maakte, heeft de werkruimte verlaten",
+      "creator_suspended": "Gestopt: de maker is geschorst",
       "creator_no_access": "Kon het niet melden: wie hem maakte, kan daar niet meer posten",
       "audience": "Niet gedraaid: wie hem maakte, kan niet meer met de agent praten",
       "agent_not_in_channel": "Niet gedraaid: de agent zit niet meer in het kanaal",
@@ -15252,6 +15005,7 @@
       "agent_archived": "De agent is gearchiveerd",
       "interrupted": "Onderbroken door een herstart van de server",
       "no_ai": "De agent had geen AI beschikbaar",
+      "computer_offline": "Niet uitgevoerd: de computer is niet verbonden",
       "person_limit": "Niet uitgevoerd: wie hem maakte, heeft de gebruikslimiet voor deze maand bereikt",
       "usage_cap": "Overgeslagen: gebruikslimiet bereikt",
       "org_paused": "Niet gedraaid: de agents van de werkruimte waren gepauzeerd",
@@ -15466,6 +15220,8 @@
       "lastBusiness": "{{every}} op de laatste werkdag",
       "yearly_one": "Elk jaar op {{date}}",
       "yearly_other": "Elke {{count}} jaar op {{date}}",
+      "yearlyIn_one": "Elk jaar in {{months}}",
+      "yearlyIn_other": "Elke {{count}} jaar in {{months}}",
       "at": "om {{times}}",
       "from": "vanaf {{time}}",
       "until": "tot {{date}}",
@@ -15647,7 +15403,7 @@
       "url": "Link",
       "upload": "Geüpload",
       "manual": "Hier gemaakt",
-      "house": "Van het team van Doug"
+      "house": "Van het team van ContoBot"
     },
     "defaultChip": "Aan voor nieuwe agents",
     "defaultForNew": "Aanzetten voor nieuwe agents",
@@ -15717,7 +15473,7 @@
     "descriptionHelp": "Eén zin: de agent leest hem om te beslissen of hij de skill opent.",
     "body": "Instructies (Markdown)",
     "bodyHelp": "De body van SKILL.md.",
-    "house": "Een skill van het Doug-team: de tekst blijft beschermd en alleen de agents gebruiken hem. Wat je hier schrijft, komt erbij.",
+    "house": "Een skill van het ContoBot-team: de tekst blijft beschermd en alleen de agents gebruiken hem. Wat je hier schrijft, komt erbij.",
     "writeMissing": "Vul de naam, wanneer te gebruiken en de instructies in.",
     "files": "Bestanden",
     "needsSandbox": "niet bewaard",
@@ -15819,6 +15575,7 @@
     "removeAgents_other": "{{names}} gebruiken deze skill en verliezen de toegang ertoe.",
     "removeNone": "Geen agent gebruikt deze skill.",
     "removeGone": "Hij verlaat de werkruimte en dit kan niet ongedaan worden gemaakt.",
+    "removeLeaves": "Hij verlaat de werkruimte.",
     "removed": "{{name}} verwijderd.",
     "agentTitle": "Skills",
     "agentSubtitle": "Wat {{name}} kan openen als het nodig is.",
@@ -15856,7 +15613,7 @@
   },
   "jev": {
     "title": "Jev",
-    "about": "Een snel model van TypeSafe, gemaakt voor snelle beslissingen. DougBot stelt het kleine vragen, zoals wie moet antwoorden. Je betaalt TypeSafe rechtstreeks, of via OpenRouter voor dezelfde prijs.",
+    "about": "Een snel model van TypeSafe, gemaakt voor snelle beslissingen. ContoBot stelt het kleine vragen, zoals wie moet antwoorden. Je betaalt TypeSafe rechtstreeks, of via OpenRouter voor dezelfde prijs.",
     "lead": "Helpt je agents samen te werken als team.",
     "how": "Hoe Jev werkt",
     "why": {
@@ -15928,10 +15685,10 @@
       "text": "Agents blijven ook zonder werken."
     },
     "courtesy": {
-      "offer": "Probeer Jev van DougBot 7 dagen gratis",
-      "offerText": "Log in met je DougBot-account. Koppel je eigen sleutel voordat de week voorbij is.",
+      "offer": "Probeer Jev van ContoBot 7 dagen gratis",
+      "offerText": "Log in met je ContoBot-account. Koppel je eigen sleutel voordat de week voorbij is.",
       "start": "7 dagen gratis gebruiken",
-      "keyName": "Jev van DougBot, kennismakingsweek",
+      "keyName": "Jev van ContoBot, kennismakingsweek",
       "account": "Account: {{email}}",
       "daysLeft_one": "Nog {{count}} dag",
       "daysLeft_other": "Nog {{count}} dagen",
@@ -15944,21 +15701,21 @@
       "failed": "De kennismakingsweek is niet gestart. Probeer het opnieuw.",
       "banner": {
         "label": "Kennismakingsweek van Jev",
-        "title_one": "Nog {{count}} dag Jev van DougBot",
-        "title_other": "Nog {{count}} dagen Jev van DougBot",
-        "today": "Jev van DougBot eindigt vandaag",
+        "title_one": "Nog {{count}} dag Jev van ContoBot",
+        "title_other": "Nog {{count}} dagen Jev van ContoBot",
+        "today": "Jev van ContoBot eindigt vandaag",
         "sub": "Koppel je eigen Jev-sleutel zodat je agenten als team blijven werken.",
-        "endedTitle": "Jev van DougBot is afgelopen",
+        "endedTitle": "Jev van ContoBot is afgelopen",
         "endedSub": "Jev staat hier uit. Koppel je sleutel om hem weer aan te zetten.",
         "connect": "Jev koppelen",
         "hide": "Verberg tot morgen"
       }
     },
     "consent": {
-      "title": "Jev van DougBot 7 dagen gebruiken",
+      "title": "Jev van ContoBot 7 dagen gebruiken",
       "for": "Voor de server op {{origin}}",
       "text": "Jev kiest welke agent op elk bericht antwoordt. Het is 7 dagen gratis, één keer per account. Koppel daarna je eigen sleutel op die server.",
-      "privacy": "Tijdens de week lopen de berichten die Jev leest via DougBot. Er wordt niets opgeslagen.",
+      "privacy": "Tijdens de week lopen de berichten die Jev leest via ContoBot. Er wordt niets opgeslagen.",
       "confirm": "De 7 dagen starten",
       "useHere": "Gebruiken op deze server",
       "running": "Je week eindigt op {{date}}.",
@@ -16432,9 +16189,9 @@
     "reasons": {
       "no_computer": "Kies een gekoppelde computer bij Computer om dit te gebruiken.",
       "exec_off": "De computer is gekoppeld zonder toestemming om programma's uit te voeren.",
-      "runner_old": "Werk het DougBot-programma op de computer bij om dit te gebruiken.",
-      "tool_off": "{{program}} staat uit op {{computer}}. Zet het daar aan, in de DougBot-app: Voorkeuren → Tools.",
-      "tool_offLinux": "{{program}} staat uit op {{computer}}. Zet het daar aan, in de DougBot-app of met {{command}}.",
+      "runner_old": "Werk het ContoBot-programma op de computer bij om dit te gebruiken.",
+      "tool_off": "{{program}} staat uit op {{computer}}. Zet het daar aan, in de ContoBot-app: Voorkeuren → Tools.",
+      "tool_offLinux": "{{program}} staat uit op {{computer}}. Zet het daar aan, in de ContoBot-app of met {{command}}.",
       "tool_offOne": "{{program}} staat uit op {{computer}}.",
       "not_installed": "{{program}} is niet geïnstalleerd op {{computer}}.",
       "cant_start": "{{program}} staat op {{computer}}, maar start niet.",
@@ -16935,7 +16692,7 @@
   "storage": {
     "title": "Opslag",
     "options": "Waar bestanden te bewaren",
-    "agentes": "DougBot-opslag",
+    "agentes": "ContoBot-opslag",
     "agentesText": "Je bestanden blijven in onze opslag, gescheiden per werkruimte.",
     "server": "Deze server",
     "serverText": {
@@ -16946,7 +16703,7 @@
     },
     "showFolder": "De map tonen",
     "place": {
-      "agentes": "DougBot-opslag",
+      "agentes": "ContoBot-opslag",
       "server": "deze server"
     },
     "s3": "Je eigen opslag",
@@ -17064,7 +16821,7 @@
       "step": {
         "bucketTitle": "Maak een bucket",
         "keyTitle": "Maak de toegangssleutel",
-        "userTitle": "Maak een gebruiker alleen voor DougBot",
+        "userTitle": "Maak een gebruiker alleen voor ContoBot",
         "r2Bucket": "Open <b>R2</b> in het Cloudflare-dashboard en klik op <b>Create bucket</b>. Elke naam is goed.",
         "r2Key": "Klik op de R2-pagina onder <b>API Tokens</b> op <b>Manage</b> en daarna op <b>Create API Token</b>. Kies de machtiging <b>Object Read & Write</b> en je bucket. Aan het eind toont Cloudflare de drie waarden hieronder maar één keer.",
         "s3Bucket": "Open <b>S3</b> in de AWS-console en klik op <b>Create bucket</b>. Noteer de regio die je kiest.",
@@ -17142,11 +16899,11 @@
   },
   "githubApp": {
     "title": "GitHub-repository's",
-    "text": "Waar de DougBot-app is geïnstalleerd, openen agents pull requests, issues, opmerkingen en commits als de app, met de naam van de agent en van wie het vroeg.",
-    "install": "De DougBot-app installeren",
+    "text": "Waar de ContoBot-app is geïnstalleerd, openen agents pull requests, issues, opmerkingen en commits als de app, met de naam van de agent en van wie het vroeg.",
+    "install": "De ContoBot-app installeren",
     "installMore": "Op een ander account installeren",
     "none": "Nog geen GitHub-account.",
-    "usingAccount": "Nu verschijnen agents op GitHub als {{account}}. Installeer de app zodat ze verschijnen als de DougBot-app.",
+    "usingAccount": "Nu verschijnen agents op GitHub als {{account}}. Installeer de app zodat ze verschijnen als de ContoBot-app.",
     "allRepos": "Alle repository's",
     "someRepos": "Gekozen repository's",
     "suspended": "Opgeschort op GitHub",
@@ -17155,27 +16912,27 @@
     "remove": "Verwijderen",
     "removeName": "{{account}} verwijderen",
     "removeTitle": "De app van {{account}} verwijderen?",
-    "removeText": "De DougBot-app wordt op GitHub van {{account}} gedeïnstalleerd, en agents gebruiken de repository's van dat account er niet meer via.",
+    "removeText": "De ContoBot-app wordt op GitHub van {{account}} gedeïnstalleerd, en agents gebruiken de repository's van dat account er niet meer via.",
     "removeLast": "Het is het laatste, dus agents verliezen GitHub tot iemand de app installeert of een account koppelt.",
     "removed": "App van {{account}} verwijderd en op GitHub gedeïnstalleerd.",
     "notUninstalled": "App hier verwijderd, maar GitHub heeft het deïnstalleren van {{account}} niet bevestigd. Deïnstalleer hem daar.",
     "openPage": "Openen",
-    "installed": "DougBot-app geïnstalleerd.",
+    "installed": "ContoBot-app geïnstalleerd.",
     "requested": "Alleen de eigenaar van het GitHub-account kan de app installeren. Vraag die persoon de app te installeren via Connectors › GitHub in deze werkruimte.",
     "notVisible": "Je GitHub-account kan die installatie niet zien. Installeer hem met een account dat er toegang toe heeft.",
     "otherWorkspace": "Dat GitHub-account is al gekoppeld aan een andere werkruimte. Verwijder de app daar voordat je hem hier installeert.",
-    "installedOutside": "De app is buiten DougBot op dat GitHub-account geïnstalleerd. Verwijder hem op GitHub en installeer hem opnieuw via Connectors › GitHub.",
+    "installedOutside": "De app is buiten ContoBot op dat GitHub-account geïnstalleerd. Verwijder hem op GitHub en installeer hem opnieuw via Connectors › GitHub.",
     "ownerUnknown": "GitHub zei niet wie eigenaar is van die organisatie. Wie de server beheert, moet de organisatiemachtiging Members (alleen lezen) aan de GitHub-app toevoegen, daarna installeer je hem opnieuw.",
     "misconfigured": "De GitHub-app heeft op de server de verkeerde geheime sleutel, dus de installatie kan niet worden afgerond. Wie de server beheert, moet de sleutel vervangen in de instellingen van de app.",
     "connectAccount": "Een GitHub-account koppelen",
     "ownerHint": "De eigenaar van deze server kan de GitHub-app hier bij Connectors maken.",
-    "viaApp": "Via de DougBot-app op {{accounts}}",
-    "disconnectApp": "De DougBot-app wordt op GitHub ook van {{accounts}} gedeïnstalleerd.",
-    "disconnectKeepsApp": "Agents blijven op GitHub via de DougBot-app op {{accounts}}.",
-    "keptApp": "GitHub-account ontkoppeld. Agents blijven op GitHub via de DougBot-app.",
+    "viaApp": "Via de ContoBot-app op {{accounts}}",
+    "disconnectApp": "De ContoBot-app wordt op GitHub ook van {{accounts}} gedeïnstalleerd.",
+    "disconnectKeepsApp": "Agents blijven op GitHub via de ContoBot-app op {{accounts}}.",
+    "keptApp": "GitHub-account ontkoppeld. Agents blijven op GitHub via de ContoBot-app.",
     "signature": {
-      "forPerson": "{{agent}}, agent van {{person}} op DougBot",
-      "alone": "{{agent}}, een agent op DougBot"
+      "forPerson": "{{agent}}, agent van {{person}} op ContoBot",
+      "alone": "{{agent}}, een agent op ContoBot"
     },
     "manifestPage": {
       "title": "GitHub-app wordt gemaakt",
@@ -17209,7 +16966,7 @@
     "cancelled": "Het koppelen is geannuleerd. Er is niets veranderd.",
     "expired": "Die link is verlopen. Begin opnieuw bij Connectors.",
     "used": "Die link is al gebruikt. Is er niets gekoppeld, begin dan opnieuw bij Connectors.",
-    "otherAccount": "Rond het af met het account waarmee je begon. Deze browser is ingelogd met een ander account.",
+    "otherAccount": "Begin opnieuw met het account waarmee je begon. Deze browser is ingelogd met een ander account.",
     "failed": "Kon niet koppelen. Probeer het zo opnieuw."
   },
   "repos": {
@@ -17374,8 +17131,8 @@
       "activePill": "Native actief · 0 credits",
       "tileAria": "{{name}}, ingebouwd en gratis",
       "detailCan": "Wat native is inbegrepen",
-      "detail": "Al native actief in DougBot met 0 credits en zonder API-sleutel. Schone Markdown-weergave (`web_fetch`), URL-mapping (`web_map`), crawlen van meerdere pagina’s (`web_crawl`), JavaScript-rendering en lokaal lezen van PDF en Office.",
-      "tip": "Plak gewoon een link in de chat of vraag Doug een site te lezen, in kaart te brengen of te crawlen. Geen installatie nodig."
+      "detail": "Al native actief in ContoBot met 0 credits en zonder API-sleutel. Schone Markdown-weergave (`web_fetch`), URL-mapping (`web_map`), crawlen van meerdere pagina’s (`web_crawl`), JavaScript-rendering en lokaal lezen van PDF en Office.",
+      "tip": "Plak gewoon een link in de chat of vraag ContoBot een site te lezen, in kaart te brengen of te crawlen. Geen installatie nodig."
     },
     "xReplies": {
       "name": "Reacties op X",
@@ -17383,21 +17140,21 @@
       "howTitle": "Hoe het werkt",
       "how": {
         "1": "Reageer op X. Reageer op elk bericht met @{{handle}} en wat je wilt, zoals “@{{handle}} vat dit samen”.",
-        "2": "De extensie verstuurt het. DougBot voor Chrome leest het bericht en de berichten erboven en stuurt ze naar de X-agent. X plaatst je reactie zoals altijd.",
-        "3": "De agent doet het werk. Het antwoord wacht in de chat van de X-agent, in het zijpaneel van DougBot. Er verschijnt niets van DougBot op X."
+        "2": "De extensie verstuurt het. ContoBot voor Chrome leest het bericht en de berichten erboven en stuurt ze naar de X-agent. X plaatst je reactie zoals altijd.",
+        "3": "De agent doet het werk. Het antwoord wacht in de chat van de X-agent, in het zijpaneel van ContoBot. Er verschijnt niets van ContoBot op X."
       },
-      "after": "Werkt voor iedereen met de Chrome-extensie van DougBot, ingelogd bij DougBot. Er wordt geen X-account gekoppeld.",
-      "step1Title": "Voeg DougBot toe aan Chrome",
+      "after": "Werkt voor iedereen met de Chrome-extensie van ContoBot, ingelogd bij ContoBot. Er wordt geen X-account gekoppeld.",
+      "step1Title": "Voeg ContoBot toe aan Chrome",
       "step1Lead": "De extensie leest een bericht op X wanneer je reageert met @{{handle}} en stuurt het naar je X-agent.",
       "step1": {
-        "1": "Open de pagina van DougBot in de Chrome Web Store",
+        "1": "Open de pagina van ContoBot in de Chrome Web Store",
         "2": "Klik op Toevoegen aan Chrome",
-        "3": "Open het zijpaneel van DougBot, log in en sta X toe als erom gevraagd wordt"
+        "3": "Open het zijpaneel van ContoBot, log in en sta X toe als erom gevraagd wordt"
       },
       "getExtension": "Extensie downloaden",
       "next": "Volgende",
       "step2Title": "Voeg de X-agent toe",
-      "step2Lead": "X krijgt de berichten die je vanaf X stuurt. DougBot voegt hem toe aan deze werkruimte.",
+      "step2Lead": "X krijgt de berichten die je vanaf X stuurt. ContoBot voegt hem toe aan deze werkruimte.",
       "agentLine": "Doet wat je vraagt in een reactie op X met @{{handle}}",
       "check": {
         "1": "Krijgt elk bericht waarop je reageert op X met @{{handle}}",
@@ -17439,7 +17196,7 @@
       "key": "Heeft een API-sleutel nodig",
       "appPassword": "Heeft een app-wachtwoord nodig",
       "addressPassword": "Heeft het adres van de database en een wachtwoord nodig",
-      "extension": "Via de Chrome-extensie van DougBot",
+      "extension": "Via de Chrome-extensie van ContoBot",
       "composio": "Via Composio: je logt in op hun pagina"
     },
     "can": {
@@ -19107,7 +18864,7 @@
     },
     "github": {
       "how": "Hoe agents GitHub bereiken",
-      "app": "De DougBot-app",
+      "app": "De ContoBot-app",
       "recommended": "Aanbevolen",
       "appText": "Agents verschijnen als de app, en je kiest de repository's op GitHub.",
       "account": "Een GitHub-account",
@@ -19129,7 +18886,7 @@
     "or": "of",
     "withKey": "Koppelen met een API-sleutel",
     "needsKey": "Deze server ondersteunt geen OAuth. Koppel met een API-sleutel.",
-    "notApproved": "{{name}} laat alleen goedgekeurde apps inloggen, en DougBot is nog niet goedgekeurd. Krijg je er een API-sleutel, dan kun je daarmee koppelen.",
+    "notApproved": "{{name}} laat alleen goedgekeurde apps inloggen, en ContoBot is nog niet goedgekeurd. Krijg je er een API-sleutel, dan kun je daarmee koppelen.",
     "serverSaid": "De server antwoordde: {{detail}}",
     "headers": {
       "title": "Headers van het verzoek",
@@ -19689,6 +19446,8 @@
       "alreadyDone": "Dit is al beantwoord of afgerond. Vernieuw om te zien hoe het ervoor staat.",
       "changed": "Dit is intussen veranderd. Vernieuw en probeer het opnieuw.",
       "tooLateUndo": "Dit kan niet meer ongedaan worden gemaakt. Wijzig het met de hand.",
+      "versionOthers": "Iemand anders heeft na dit bericht geschreven, dus het blijft zoals het is.",
+      "versionSession": "Na dit bericht is een nieuwe sessie begonnen, dus het blijft zoals het is.",
       "futureTime": "Kies een tijd in de toekomst.",
       "tooFar": "Kies een datum binnen een jaar.",
       "checkDate": "Controleer de datum en tijd.",
@@ -19724,7 +19483,7 @@
       "permissionBoth": "Een recht kan toegestaan of geweigerd zijn, niet allebei.",
       "overridesMax": "Een kanaal kan hoogstens {{max}} uitzonderingen hebben. Verwijder er eerst een.",
       "mcpUnreachable": "Kon geen verbinding maken met de MCP-server. Controleer het adres en probeer het opnieuw.",
-      "notApproved": "Deze dienst heeft DougBot nog niet goedgekeurd.",
+      "notApproved": "Deze dienst heeft ContoBot nog niet goedgekeurd.",
       "alreadyInvited": "Deze persoon heeft al een uitnodiging.",
       "alreadyAsked": "Iemand heeft deze persoon al aangevraagd.",
       "mailboxConnected": "Deze mailbox is al verbonden.",
@@ -19743,10 +19502,9 @@
       "sendAgain": "Het bestand is niet heel aangekomen. Stuur het opnieuw.",
       "serverKey": "Deze sleutel staat in de instellingen van de server.",
       "input": "Dat lukte niet. Controleer wat je hebt ingevuld en probeer het opnieuw.",
+      "card": "Deze kaart kan zo niet worden toegepast. Vraag de agent om een nieuwe.",
       "conflict": "Dat kan nu niet. Vernieuw en probeer het opnieuw.",
-      "computer": "De computer kon dit nu niet doen. Controleer of hij aanstaat en probeer het opnieuw.",
-      "versionOthers": "Iemand anders heeft na dit bericht geschreven, dus het blijft zoals het is.",
-      "versionSession": "Na dit bericht is een nieuwe sessie begonnen, dus het blijft zoals het is."
+      "computer": "De computer kon dit nu niet doen. Controleer of hij aanstaat en probeer het opnieuw."
     },
     "webhook": {
       "githubNoAccess": "De GitHub van deze workspace kan geen webhooks maken in {{repo}}. Volg de stappen hieronder om hem met de hand te maken.",
@@ -19810,9 +19568,9 @@
     "attachmentGone": "Een hier bijgevoegd bestand staat niet meer in de Drive. Verwijder het en voeg het opnieuw toe.",
     "searchTimeout": "Het zoeken duurde te lang. Probeer specifiekere woorden.",
     "wallet": {
-      "off": "Doug Wallet is hier niet beschikbaar. Eigen sleutels, waar die er zijn, blijven werken.",
-      "unavailable": "Doug Wallet antwoordde nu niet. Probeer het zo opnieuw.",
-      "noCredits": "Er zijn niet genoeg credits hiervoor. Voeg credits toe in Doug Wallet en probeer het opnieuw.",
+      "off": "ContoBot Wallet is hier niet beschikbaar. Eigen sleutels, waar die er zijn, blijven werken.",
+      "unavailable": "ContoBot Wallet antwoordde nu niet. Probeer het zo opnieuw.",
+      "noCredits": "Er zijn niet genoeg credits hiervoor. Voeg credits toe in ContoBot Wallet en probeer het opnieuw.",
       "refused": "De dienst weigerde het verzoek. Controleer wat er gevraagd werd en probeer het opnieuw.",
       "serviceUnavailable": "De creditdienst antwoordde nu niet. Probeer het zo opnieuw.",
       "unknownService": "Dat is geen dienst die de portemonnee betaalt."
@@ -19854,7 +19612,7 @@
       "noCredits": "De huisstem wordt betaald met credits, en die zijn hier niet beschikbaar.",
       "aboutLong": "Dat is te lang. Zeg in een paar woorden waar het gesprek over gaat.",
       "aboutNeeded": "Zeg waar het gesprek over gaat.",
-      "noDoug": "Deze workspace heeft geen Doug om te bellen.",
+      "noDoug": "Deze workspace heeft geen ContoBot om te bellen.",
       "noLine": "Deze workspace heeft nog geen telefoonlijn gekoppeld.",
       "notAllowed": "Alleen eigenaren en beheerders van de workspace kunnen om gesprekken vragen.",
       "numberInvalid": "Schrijf het nummer met de landcode, zoals +31 6 12345678.",
@@ -19901,7 +19659,7 @@
       "whatsappNotFound": "Dat WhatsApp-gesprek staat hier niet meer."
     },
     "marketplace": {
-      "protectedHouse": "De eigen agents en skills van het Doug-team kunnen niet worden gepubliceerd.",
+      "protectedHouse": "De eigen agents en skills van het ContoBot-team kunnen niet worden gepubliceerd.",
       "personalSkill": "Dit is een persoonlijke skill van iemand anders. Alleen die persoon kan hem publiceren.",
       "reservedAuthor": "Deze auteursnaam is gereserveerd. Kies een andere."
     },
@@ -19923,7 +19681,7 @@
       "messageNotFound": "Deze e-mail is er niet meer.",
       "attachmentNotFound": "Deze bijlage is er niet meer.",
       "addressLimit": "Hier kunnen voorlopig geen agentadressen meer worden gemaakt.",
-      "relayBlocked": "De e-maildienst van DougBot neemt op dit moment geen nieuwe adressen van hier aan."
+      "relayBlocked": "De e-maildienst van ContoBot neemt op dit moment geen nieuwe adressen van hier aan."
     },
     "bugReport": {
       "inviteInvalid": "Deze uitnodigingslink werkt niet meer. Vraag een nieuwe aan.",
@@ -19953,12 +19711,12 @@
       "undoExpired": "Er is meer dan een dag verstreken sinds dit team is gemaakt, dus het kan hier niet ongedaan worden gemaakt. Archiveer de agents op hun pagina's."
     },
     "dougTeam": {
-      "made": "Deze werkruimte heeft het Doug-team al.",
+      "made": "Deze werkruimte heeft het ContoBot-team al.",
       "none": "Vink minstens één agent aan om in het team te komen.",
-      "unknown": "Het Doug-team heeft geen {{handles}}.",
-      "unavailable": "Het Doug-team is hier niet beschikbaar.",
-      "ownPath": "Het Doug-team wordt gemaakt via zijn eigen kaart, in de onboarding, niet via deze.",
-      "away": "Het Doug-team is er nog niet. Probeer het zo opnieuw of kies een basisversie."
+      "unknown": "Het ContoBot-team heeft geen {{handles}}.",
+      "unavailable": "Het ContoBot-team is hier niet beschikbaar.",
+      "ownPath": "Het ContoBot-team wordt gemaakt via zijn eigen kaart, in de onboarding, niet via deze.",
+      "away": "Het ContoBot-team is er nog niet. Probeer het zo opnieuw of kies een basisversie."
     },
     "brand": {
       "pending": "Leer het team voor het einde jouw merk: de bedrijfsnaam en de toon van stem.",
@@ -19992,7 +19750,7 @@
       "fromNotAllowed": "Deze agent kan niet vanaf dat adres versturen."
     },
     "mail": {
-      "relayUnreachable": "De connectordienst van DougBot gaf geen antwoord, dus deze app kan nu niet worden verbonden. Probeer het over een paar minuten opnieuw.",
+      "relayUnreachable": "De connectordienst van ContoBot gaf geen antwoord, dus deze app kan nu niet worden verbonden. Probeer het over een paar minuten opnieuw.",
       "addressMismatch": "Dat Google-account heeft een ander adres dan deze mailbox. Log in met het juiste account.",
       "googleDisabled": "Gmail rechtstreeks koppelen is hier niet ingesteld.",
       "googleScopeMissing": "Koppel Google Workspace opnieuw en geef eerst toegang tot Gmail.",
@@ -20047,7 +19805,7 @@
       "noComputer": "Deze agent heeft nog geen computer voor missies.",
       "computerOffline": "De computer van de agent is offline.",
       "execDisabled": "Opdrachten staan uit op die computer.",
-      "runnerOutdated": "Het programma op de computer is te oud voor missies: werk daar de DougBot-app bij, of voer de installatieopdracht opnieuw uit.",
+      "runnerOutdated": "Het programma op de computer is te oud voor missies: werk daar de ContoBot-app bij, of voer de installatieopdracht opnieuw uit.",
       "exists": "Deze thread heeft al een missie.",
       "closed": "Deze missie is afgesloten.",
       "wrongStatus": "De missie staat niet in een status die dit toestaat.",
@@ -20200,6 +19958,9 @@
       "shareConnectedOnly": "Alleen een computer die iemand heeft verbonden, kan zijn internet met de agents delen.",
       "notHome": "Agents wonen op de computer van de workspace en gebruiken deze als ze hem bij naam noemen."
     },
+    "brain": {
+      "workspaceNoAi": "De AI van de werkruimte kan je nog niet antwoorden: er is geen API-sleutel en geen abonnement dat jou bedient. Houd je eigen AI, of voeg eerst een sleutel of abonnement toe."
+    },
     "machine": {
       "forbidden": "Alleen een beheerder, of wie de computer heeft gekoppeld, kan dat doen.",
       "notFound": "Deze computer is niet meer gekoppeld.",
@@ -20215,7 +19976,7 @@
       "askSelf": "Het is jouw computer: zet het aan met de knop.",
       "aiNeedsComputer": "Deze AI heeft een verbonden computer nodig. Verbind er een en probeer het opnieuw.",
       "adminAskSelf": "Dat kun je hier zelf doen.",
-      "accountMethodUnsupported": "Deze computer kan Claude nog niet op deze manier koppelen. Werk het DougBot-programma erop bij, of gebruik een API-sleutel.",
+      "accountMethodUnsupported": "Deze computer kan Claude nog niet op deze manier koppelen. Werk het ContoBot-programma erop bij, of gebruik een API-sleutel.",
       "accountCliMissing": "{{program}} is nog niet geïnstalleerd op {{name}}. Installeer het daar om in te loggen.",
       "offline": "{{name}} is nu offline. Probeer het opnieuw zodra hij terug is.",
       "paused": "{{name}} is gepauzeerd: er start niets nieuws op tot hij wordt hervat.",
@@ -20267,6 +20028,7 @@
     "rightHand": {
       "permanent": "De rechterhand hoort bij de werkruimte en blijft buiten de kanalen. Een @vermelding bereikt hem in elk kanaal.",
       "updateApp": "Deze app is te oud om deze kaart toe te passen. Werk de app bij of maak de wijziging in Instellingen.",
+      "browserAccess": "De toegang tot de browser kon niet worden gewijzigd. Controleer de machtigingen in de toegangsinstellingen van de agent.",
       "nobodyNew": "Iedereen op deze kaart is er al of is al uitgenodigd. Negeer de kaart of stuur een uitnodiging opnieuw in Leden en uitnodigingen."
     },
     "agent": {
@@ -20286,7 +20048,7 @@
     },
     "channel": {
       "membersForbidden": "Alleen wie het kanaal maakte of een beheerder kan mensen toevoegen of verwijderen.",
-      "invalidLeadMode": "Kies uit, alleen gekozen kanalen of standaard Doug."
+      "invalidLeadMode": "Kies uit, alleen gekozen kanalen of standaard ContoBot."
     },
     "handle": {
       "invalid": "Een @ heeft {{min}} tot {{max}} kleine letters, cijfers, - of _.",
@@ -20340,9 +20102,6 @@
     "feedback": {
       "filesGone": "Een bestand dat je hebt toegevoegd is weg. Voeg het opnieuw toe.",
       "filesPending": "Er wachten te veel bestanden om verstuurd te worden. Verstuur of verwijder er een paar en probeer het opnieuw."
-    },
-    "brain": {
-      "workspaceNoAi": "De AI van de werkruimte kan je nog niet antwoorden: er is geen API-sleutel en geen abonnement dat jou bedient. Houd je eigen AI, of voeg eerst een sleutel of abonnement toe."
     }
   },
   "machines": {
@@ -20393,7 +20152,7 @@
       "ask": "{{name}} vragen",
       "asked": "Gevraagd. {{name}} krijgt een knop om het aan te zetten.",
       "done": "Aan op {{machine}}.",
-      "outdated": "Werk de DougBot-app op {{machine}} bij om het hier aan te zetten.",
+      "outdated": "Werk de ContoBot-app op {{machine}} bij om het hier aan te zetten.",
       "offline": "{{machine}} is offline. Zodra het terug is, zet de knop {{tool}} aan."
     },
     "remotePause": {
@@ -20407,7 +20166,7 @@
       "byYouUntil": "Door jou gepauzeerd tot {{time}}.",
       "byName": "Door {{name}} gepauzeerd.",
       "byNameUntil": "Door {{name}} gepauzeerd tot {{time}}.",
-      "outdated": "Werk de DougBot-app op deze computer bij om hem hiervandaan te pauzeren.",
+      "outdated": "Werk de ContoBot-app op deze computer bij om hem hiervandaan te pauzeren.",
       "paused": "{{name}} is gepauzeerd",
       "resumed": "{{name}} werkt weer"
     },
@@ -20462,13 +20221,13 @@
       "toolsOff": "Uit op deze {{device}}. Zet het aan in de Voorkeuren van de app, onder Tools.",
       "noReport": "Deze {{device}} heeft nog niet doorgegeven wat hij toestaat. Werk de app bij.",
       "update": "App bijwerken",
-      "outdated": "Werk de DougBot-app op deze {{device}} bij om dit hiervandaan te openen."
+      "outdated": "Werk de ContoBot-app op deze {{device}} bij om dit hiervandaan te openen."
     },
     "host": {
       "label": "De computer van deze server",
-      "desc": "Waar DougBot is geïnstalleerd.",
-      "descUsers": "Waar DougBot is geïnstalleerd, één gebruiker per agent.",
-      "descShared": "De computer waarop DougBot is geïnstalleerd. Agents werken als de persoon die het heeft geïnstalleerd.",
+      "desc": "Waar ContoBot is geïnstalleerd.",
+      "descUsers": "Waar ContoBot is geïnstalleerd, één gebruiker per agent.",
+      "descShared": "De computer waarop ContoBot is geïnstalleerd. Agents werken als de persoon die het heeft geïnstalleerd.",
       "stop": "Niet meer gebruiken in deze werkruimte",
       "stopTitle": "De computer van deze server niet meer gebruiken?",
       "stopText": "De agents van deze werkruimte stoppen nu met deze computer. Je kunt hem weer gebruiken wanneer je wilt.",
@@ -20479,7 +20238,7 @@
     },
     "download": {
       "title": "Nog een computer koppelen",
-      "text": "Installeer de DougBot-app op de computer.",
+      "text": "Installeer de ContoBot-app op de computer.",
       "mac": "Download de app voor {{system}}",
       "version": "Versie {{version}}",
       "versionSize": "Versie {{version}} · {{size}}",
@@ -20490,7 +20249,7 @@
       "unavailable": "De app is nog niet beschikbaar.",
       "unavailableCommand": "De app is nog niet beschikbaar. Gebruik voorlopig de opdracht hieronder.",
       "firstTime": "De eerste keer",
-      "step1": "Open het gedownloade bestand en sleep DougBot naar Apps.",
+      "step1": "Open het gedownloade bestand en sleep ContoBot naar Apps.",
       "step1Install": "Open het gedownloade bestand om het te installeren.",
       "otherText": "Voer dit uit in de terminal van de computer en bevestig dan de code die hij toont.",
       "waiting": "Wachten tot de computer verbinding maakt…"
@@ -20521,7 +20280,7 @@
       "ownFolder": "De map van elke agent",
       "ownFolderText": "Altijd. Een agent ziet die van een ander niet.",
       "noFolders": "Geen extra mappen. Elke agent gebruikt alleen zijn eigen map.",
-      "noReport": "Deze computer heeft nog niet doorgegeven wat hij toestaat. Werk DougBot erop bij.",
+      "noReport": "Deze computer heeft nog niet doorgegeven wat hij toestaat. Werk ContoBot erop bij.",
       "hidden": "Alleen beheerders en degene die hem heeft gekoppeld zien de mappen en tools van deze computer.",
       "nobody": "Nog geen agent gebruikt hem",
       "usedBy": "Wie {{folder}} gebruikt",
@@ -20568,7 +20327,7 @@
       "disableText": "Agents gebruiken {{tool}} niet meer op deze computer. Weer aanzetten: op de computer zelf, of hier door wie hem heeft gekoppeld.",
       "disabled": "{{tool}} uitgezet.",
       "grantTitle": "Om meer toe te staan",
-      "grantText": "Toestaan gebeurt op de computer zelf: open daar de DougBot-app (Voorkeuren → Mappen).",
+      "grantText": "Toestaan gebeurt op de computer zelf: open daar de ContoBot-app (Voorkeuren → Mappen).",
       "grantTextTerminal": "Toestaan gebeurt op de computer zelf, in de Terminal:",
       "grantTextAdmin": "Toestaan gebeurt op de computer zelf, in de Terminal, als beheerder van die computer:",
       "grantTerminal": "Geen app? In de terminal van de computer:",
@@ -20579,9 +20338,15 @@
     }
   },
   "devices": {
+    "workFailed": {
+      "title_one": "{{count}} agent kan niets uitvoeren op {{computer}}",
+      "title_other": "{{count}} agents kunnen niets uitvoeren op {{computer}}",
+      "next": "Opdrachten, taken en de browser starten daar niet. Start de computer opnieuw op en werk ContoBot erop bij als het blijft gebeuren.",
+      "said": "Dit meldde de computer: {{error}}"
+    },
     "permission": {
       "title": "Wacht op {{permission}} op {{computer}}",
-      "next": "Sta het toe in de DougBot-app op die computer.",
+      "next": "Sta het toe in de ContoBot-app op die computer.",
       "askedBy": "Gevraagd door {{agent}} om {{trigger}} uit te voeren",
       "asked": "Nodig om {{trigger}} uit te voeren",
       "names": {
@@ -20698,7 +20463,7 @@
       "forbidden": "Je kunt dit scherm niet zien",
       "forbiddenText": "De eigenaar kiest wie {{name}} mag gebruiken.",
       "outdated": "De app op {{host}} is hier te oud voor",
-      "outdatedText": "Werk DougBot bij op {{host}} en probeer het dan opnieuw.",
+      "outdatedText": "Werk ContoBot bij op {{host}} en probeer het dan opnieuw.",
       "unavailable": "Dit scherm kan niet worden getoond",
       "unavailableText": "Controleer of adb of Xcode op {{host}} is geïnstalleerd en probeer het dan opnieuw.",
       "needsHelper": "Rond de iPhone-instelling op de Mac af om de testhelper toe te voegen die nodig is.",
@@ -20708,7 +20473,8 @@
       "paused": "{{host}} is gepauzeerd, dus de controle wacht tot het verdergaat.",
       "held": "Deze werkruimte is gepauzeerd, dus de bediening wacht tot hij weer actief is.",
       "lost": "De controle is voorbij. Je kijkt weer mee met {{name}}.",
-      "typeLabel": "Typen op {{name}}"
+      "typeLabel": "Typen op {{name}}",
+      "plainOnly": "Vanaf hier komen alleen de letters A–Z, cijfers en gewone symbolen aan op {{name}}. Typ al het andere op de telefoon zelf."
     },
     "status": {
       "ready": "Klaar",
@@ -20769,7 +20535,8 @@
       "tunnel_down": "De wifiverbinding met de iPhone is weggevallen",
       "wifi_untrusted": "De iPhone vertrouwt deze Mac niet",
       "other": "Er is iets nodig op het apparaat",
-      "iosTooOld": "Hij draait iOS {{version}}, agents hebben iOS 17 of nieuwer nodig"
+      "iosTooOld": "Hij draait iOS {{version}}, agents hebben iOS 17 of nieuwer nodig",
+      "work_failed": "Agents kunnen daar niets uitvoeren"
     },
     "fix": {
       "locked": "Ontgrendel hem",
@@ -20797,6 +20564,7 @@
       "wifi_asleep": "Maak de iPhone wakker en ontgrendel hem",
       "tunnel_down": "Houd hem bij de Mac of sluit hem aan",
       "wifi_untrusted": "Sluit hem één keer aan en tik op Vertrouw",
+      "work_failed": "Start de computer opnieuw op",
       "other": "Bekijk wat er nodig is"
     },
     "facts": {
@@ -20860,7 +20628,7 @@
       "thisMac": "Deze Mac",
       "thisPc": "Deze pc",
       "thisComputer": "Deze computer",
-      "thisLine": "Via de app van DougBot",
+      "thisLine": "Via de app van ContoBot",
       "openApp": "Open de app",
       "server": "Een server of VPS",
       "serverLine": "Eén regel om in de terminal te plakken",
@@ -20875,7 +20643,7 @@
     },
     "computer": {
       "title": "Nog een computer koppelen",
-      "step1": "Zet de DougBot-app erop:",
+      "step1": "Zet de ContoBot-app erop:",
       "step2": "Open hem en log in met je eigen account.",
       "step3": "Klik op Toestaan als hij vraagt of de agents van {{org}} hem mogen gebruiken.",
       "shows": "Hij verschijnt hier vanzelf, alleen voor jou tot je hem deelt.",
@@ -20885,17 +20653,17 @@
       "noApp": "Kun je de app er niet op zetten? Gebruik een regel in de terminal"
     },
     "thisApp": {
-      "text": "De DougBot-app koppelt hem met één klik, en vraagt het je eerst.",
-      "open": "Open de DougBot-app",
+      "already": "Al gekoppeld: {{name}}.",
+      "text": "De ContoBot-app koppelt hem met één klik, en vraagt het je eerst.",
+      "open": "Open de ContoBot-app",
       "browserAsks": "Je browser vraagt of hij hem mag openen: kies Openen, en Altijd toestaan als hij dat aanbiedt.",
       "noApp": "Heb je de app nog niet?",
-      "afterInstall": "Klik na het installeren nog een keer op Open de DougBot-app. De link werkt één keer, 10 minuten lang.",
+      "afterInstall": "Klik na het installeren nog een keer op Open de ContoBot-app. De link werkt één keer, 10 minuten lang.",
       "waiting": "Wachten op de app op deze computer…",
       "expired": "Deze link is verlopen.",
       "again": "Nieuwe link maken",
       "failed": "Kon de link niet maken. Probeer het zo opnieuw.",
-      "server": "Een server? Gebruik een regel in de terminal",
-      "already": "Al gekoppeld: {{name}}."
+      "server": "Een server? Gebruik een regel in de terminal"
     },
     "link": {
       "serverTitle": "Server koppelen",
@@ -20968,7 +20736,7 @@
       },
       "qrLabel": "QR-code die deze stappen op de telefoon opent",
       "qrLine": "Doe het vanaf je telefoon",
-      "qrCaption": "Scan om deze stappen te openen in de app van DougBot, met knoppen voor elke instelling.",
+      "qrCaption": "Scan om deze stappen te openen in de app van ContoBot, met knoppen voor elke instelling.",
       "buildNumber": "Buildnummer",
       "buildNumberSub": "BP2A.250605.031",
       "usbRow": "USB-foutopsporing",
@@ -21012,23 +20780,23 @@
       "qrCaption": "Die biedt een wifinetwerk aan met de naam agentes-…, dat niet bestaat. Houd de telefoon op de wifi van de computer.",
       "fail": {
         "mdns_off": "{{computer}} kan geen telefoons zoeken op de wifi. Werk daar Android platform-tools bij, of gebruik een kabel.",
-        "mdns_offMac": "{{computer}} kan geen telefoons zoeken op de wifi. Zet op die Mac DougBot aan in Systeeminstellingen › Privacy en beveiliging › Lokaal netwerk en probeer het opnieuw.",
+        "mdns_offMac": "{{computer}} kan geen telefoons zoeken op de wifi. Zet op die Mac ContoBot aan in Systeeminstellingen › Privacy en beveiliging › Lokaal netwerk en probeer het opnieuw.",
         "same_wifi": "De telefoon was niet bereikbaar. Hij zit niet op hetzelfde netwerk als {{computer}}. Zet hem op dezelfde wifi en probeer het opnieuw.",
-        "same_wifiMac": "De telefoon was niet bereikbaar. Zet hem op dezelfde wifi als {{computer}}. Zet op die Mac ook DougBot aan in Systeeminstellingen › Privacy en beveiliging › Lokaal netwerk.",
+        "same_wifiMac": "De telefoon was niet bereikbaar. Zet hem op dezelfde wifi als {{computer}}. Zet op die Mac ook ContoBot aan in Systeeminstellingen › Privacy en beveiliging › Lokaal netwerk.",
         "refused": "De telefoon stopte het koppelen. Laat het koppelscherm open en probeer het opnieuw.",
         "refusedCode": "De telefoon nam die code niet aan. Controleer de code en het adres, en koppel opnieuw.",
         "timed_out": "Binnen 2 minuten is geen telefoon gekoppeld. Als de camera de code scande of de telefoon de wifi verliet, zet hem op dezelfde wifi als {{computer}} en scan via Draadloze foutopsporing.",
-        "timed_outMac": "Binnen 2 minuten is geen telefoon gekoppeld. Als de camera de code scande of de telefoon de wifi verliet, zet hem op dezelfde wifi als {{computer}} en scan via Draadloze foutopsporing. Zet op die Mac ook DougBot aan in Systeeminstellingen › Privacy en beveiliging › Lokaal netwerk.",
+        "timed_outMac": "Binnen 2 minuten is geen telefoon gekoppeld. Als de camera de code scande of de telefoon de wifi verliet, zet hem op dezelfde wifi als {{computer}} en scan via Draadloze foutopsporing. Zet op die Mac ook ContoBot aan in Systeeminstellingen › Privacy en beveiliging › Lokaal netwerk.",
         "outdated": "Koppelen via wifi vraagt Android 14 of nieuwer met de beveiligingsupdate van mei 2026. Werk de telefoon bij, of gebruik een kabel.",
         "adb_missing": "{{computer}} heeft geen Android platform-tools. Installeer daar Android Studio en probeer het opnieuw.",
-        "update": "Koppelen via wifi vraagt een nieuwere DougBot op {{computer}}. Werk hem bij en probeer het opnieuw.",
+        "update": "Koppelen via wifi vraagt een nieuwere ContoBot op {{computer}}. Werk hem bij en probeer het opnieuw.",
         "canceled": "Het koppelen is gestopt. Probeer het opnieuw.",
         "failed": "Het koppelen lukte niet. Probeer het opnieuw, of gebruik een kabel."
       }
     },
     "iphone": {
       "title": "iPhone koppelen",
-      "lead": "iPhones verbinden via een Mac, waar de app van DougBot alles instelt.",
+      "lead": "iPhones verbinden via een Mac, waar de app van ContoBot alles instelt.",
       "mac": "Mac",
       "noMac": "Agents kunnen een iPhone alleen via een Mac gebruiken, en er is er nog geen gekoppeld.",
       "noMacNote": "Geen Mac? Vraag een teamgenoot de zijne te koppelen.",
@@ -21067,9 +20835,9 @@
         "failedAny": "Herstellen lukte niet op {{mac}}.",
         "stillCommandLineTools": "Het herstel is uitgevoerd, maar de Mac gebruikt nog de Command Line Tools. Probeer het opnieuw, of voer dit uit in Terminal, het vraagt om het wachtwoord van de Mac.",
         "stillLicense": "Het herstel is uitgevoerd, maar Xcode op {{mac}} wacht nog tot de licentie is geaccepteerd. Probeer het opnieuw, of voer dit uit in Terminal, het vraagt om het wachtwoord van de Mac.",
-        "outdated": "Werk de DougBot-app op {{mac}} bij om het met één klik te herstellen. Of voer dit uit in de Terminal ervan, die vraagt het wachtwoord van de Mac.",
+        "outdated": "Werk de ContoBot-app op {{mac}} bij om het met één klik te herstellen. Of voer dit uit in de Terminal ervan, die vraagt het wachtwoord van de Mac.",
         "follows": "Dit venster gaat vanzelf verder zodra de Mac klaar is.",
-        "window": "DougBot wil Xcode in gebruik nemen om iPhones te verbinden.",
+        "window": "ContoBot wil Xcode in gebruik nemen om iPhones te verbinden.",
         "ok": "OK"
       },
       "getXcode": "Xcode downloaden",
@@ -21095,7 +20863,7 @@
         "openXcode": "Xcode openen",
         "opened": "Xcode is geopend op {{mac}}. Kijk opnieuw in de Instellingen van de iPhone en sluit Xcode daarna.",
         "unlock": "Aangezet en de iPhone herstartte? Ontgrendel hem. De melding met Zet aan verschijnt pas daarna.",
-        "outdated": "De DougBot-app op {{mac}} is verouderd. Werk de app bij, of voer dit uit in Terminal als je hem daar hebt geïnstalleerd."
+        "outdated": "De ContoBot-app op {{mac}} is verouderd. Werk de app bij, of voer dit uit in Terminal als je hem daar hebt geïnstalleerd."
       },
       "uiAutomationText": "In Instellingen › Ontwikkelaar, na het herstarten.",
       "helperText": "De Mac bouwt en vernieuwt hem elke 7 dagen. Een gratis Apple Account in Xcode is genoeg.",
@@ -21262,14 +21030,14 @@
     "reconnectDoneText": "{{name}} is terug in {{org}}.",
     "deniedTitle": "Niet gekoppeld",
     "denied": "De computer is niet gekoppeld. Als jij hem niet hebt geopend, heeft niemand toegang gekregen.",
-    "home": "Naar DougBot"
+    "home": "Naar ContoBot"
   },
   "integrations": {
     "badge": "App",
     "unknownApp": "Een app",
     "appTip": "{{name}} is een app die met deze werkruimte is verbonden. Hij post als zichzelf, nooit als een persoon.",
     "sender": "van {{sender}}",
-    "senderTip": "Geschreven door {{sender}} buiten DougBot. {{name}} heeft het doorgegeven.",
+    "senderTip": "Geschreven door {{sender}} buiten ContoBot. {{name}} heeft het doorgegeven.",
     "connect": "App verbinden",
     "emptyTitle": "Nog geen apps",
     "empty": "Een supportbot, een formulier of een monitor post hier als zichzelf, met een eigen token.",
@@ -21364,7 +21132,7 @@
     "useIn": {
       "row": "Gebruiken in Claude of Gemini",
       "title": "{{name}} gebruiken in Claude of Gemini",
-      "text": "Verbind DougBot één keer met je AI-app. Vraag daarna vanuit die app taken aan @{{handle}}, en het antwoord komt bij je terug.",
+      "text": "Verbind ContoBot één keer met je AI-app. Vraag daarna vanuit die app taken aan @{{handle}}, en het antwoord komt bij je terug.",
       "all": "Alle AI-apps",
       "mcpLabel": "MCP",
       "mcpValue": "Claude, Gemini…"
@@ -21435,13 +21203,13 @@
       "featured": "Aanbevolen",
       "starter": {
         "title": "Probeer na het verbinden te vragen:",
-        "prompt": "Gebruik DougBot om @{{handle}} te vragen om een samenvatting van wat er loopt, en wacht op het antwoord.",
-        "anyAgent": "Gebruik DougBot om mijn agents op te sommen en de juiste om een samenvatting van wat er loopt te vragen."
+        "prompt": "Gebruik ContoBot om @{{handle}} te vragen om een samenvatting van wat er loopt, en wacht op het antwoord.",
+        "anyAgent": "Gebruik ContoBot om mijn agents op te sommen en de juiste om een samenvatting van wat er loopt te vragen."
       },
       "claude": {
         "lead": "claude.ai, Claude Desktop en telefoon: één connector werkt overal.",
         "step1": "Open Customize › Connectors op claude.ai of in Claude Desktop.",
-        "step2": "Klik op + Add, dan op Add custom connector, noem hem DougBot, plak het adres en klik op Continue.",
+        "step2": "Klik op + Add, dan op Add custom connector, noem hem ContoBot, plak het adres en klik op Continue.",
         "step3": "Kies Sign in now, klik op Add en geef toestemming op de pagina die opent.",
         "phone": "Hij verschijnt op je telefoon zodra hij op de computer is toegevoegd.",
         "team": "Bij Team- en Enterprise-abonnementen voegt de Owner van de Claude-organisatie de connector toe in Organization settings › Connectors. Daarna klikt iedereen op Connect in Customize › Connectors.",
@@ -21466,11 +21234,11 @@
         "step": "Voer uit in de terminal. Codex opent de pagina waar je inlogt:"
       },
       "t3code": {
-        "lead": "T3 Code gebruikt de MCP-servers van Claude Code en Codex op de computer waarop het draait. Voeg DougBot daaraan toe in de terminal van die computer.",
+        "lead": "T3 Code gebruikt de MCP-servers van Claude Code en Codex op de computer waarop het draait. Voeg ContoBot daaraan toe in de terminal van die computer.",
         "claude": "Voor threads met Claude, voer uit:",
         "signIn": "Open daarna <code>claude</code>, typ <code>/mcp</code>, kies doug en Authenticate.",
         "codex": "Voor threads met Codex, voer dit uit. Codex opent de pagina waar je inlogt:",
-        "thread": "Begin een nieuwe thread in T3 Code. De tools van DougBot zitten er al in."
+        "thread": "Begin een nieuwe thread in T3 Code. De tools van ContoBot zitten er al in."
       },
       "copilotIdes": {
         "config": "Open in de GitHub Copilot-instellingen van de IDE <code>mcp.json</code> en plak:"
@@ -21484,9 +21252,9 @@
         "open": "Open {{place}}.",
         "click": "Klik op {{button}}.",
         "clickThen": "Klik op {{button}} en daarna op {{next}}.",
-        "name": "Noem hem DougBot en plak het adres.",
-        "nameDescribe": "Noem hem DougBot en voeg een beschrijving toe.",
-        "nameConnect": "Noem hem DougBot en klik op {{button}}.",
+        "name": "Noem hem ContoBot en plak het adres.",
+        "nameDescribe": "Noem hem ContoBot en voeg een beschrijving toe.",
+        "nameConnect": "Noem hem ContoBot en klik op {{button}}.",
         "paste": "Plak het adres.",
         "pasteIn": "Plak het adres in {{field}}.",
         "choosePaste": "Kies {{option}} en plak het adres.",
@@ -21507,8 +21275,8 @@
         "reload": "Typ daarna <code>{{command}}</code> in de chat.",
         "loginRun": "Voer <code>{{command}}</code> uit om in te loggen.",
         "loginType": "Typ <code>{{command}}</code> in de app om in te loggen.",
-        "signIn": "Log in met je DougBot-account op de pagina die opent.",
-        "signInManage": "Log in met je DougBot-account op de pagina die opent en kies {{access}}.",
+        "signIn": "Log in met je ContoBot-account op de pagina die opent.",
+        "signInManage": "Log in met je ContoBot-account op de pagina die opent en kies {{access}}.",
         "mention": "Typ in de chat <code>@</code> en kies <code>{{name}}</code>.",
         "signInFirst": "De app vraagt je in te loggen als je hem voor het eerst gebruikt.",
         "token": "Maak een persoonlijk token en zet het op de plek van {{placeholder}}.",
@@ -21561,7 +21329,7 @@
       "canRead": "De antwoorden lezen en zien wat agents doen.",
       "canManage": "Agents, routines en skills maken en bewerken namens jou. Je krijgt een melding van wat het maakt.",
       "never": "Nooit",
-      "neverApprove": "Acties van agents goedkeuren. Goedkeuringen blijven bij mensen in DougBot.",
+      "neverApprove": "Acties van agents goedkeuren. Goedkeuringen blijven bij mensen in ContoBot.",
       "neverSettings": "Instellingen, leden of rechten wijzigen.",
       "neverHidden": "Zien wat jij niet kunt zien.",
       "loopbackWarning": "Elk programma op deze computer kan deze toegang krijgen. Ga alleen door als je dit net in Claude Code of een andere app op deze computer hebt gestart.",
@@ -21575,7 +21343,7 @@
       "done": "Je kunt terug naar {{app}}.",
       "cancelledTitle": "Koppeling geannuleerd",
       "cancelled": "Er is niets gedeeld.",
-      "goHome": "Naar DougBot",
+      "goHome": "Naar ContoBot",
       "language": "Taal",
       "error": {
         "app_desconhecido": "We herkennen deze app niet",
@@ -21670,6 +21438,9 @@
         "joined": "Lid geworden van de werkruimte",
         "left": "De werkruimte verlaten",
         "role_changed": "De rol van een lid gewijzigd",
+        "suspended": "Heeft een lid geschorst",
+        "reactivated": "Heeft een lid geheractiveerd",
+        "signed_out": "Heeft de sessies van een lid beëindigd",
         "password_link": "Maakte een link voor een nieuw wachtwoord voor een lid"
       },
       "role": {
@@ -21764,7 +21535,7 @@
         "credential": "een AI-sleutel",
         "vault": "de Vault",
         "video_review": "een beoordeling",
-        "wallet": "een Doug Wallet-dienst",
+        "wallet": "een ContoBot Wallet-dienst",
         "other": "de werkruimte"
       },
       "guardrails": {
@@ -21981,7 +21752,7 @@
       "resume": "Sessie hervat",
       "route": {
         "limit": "Gewisseld bij planlimiet",
-        "ceiling": "Gewisseld bij DougBot-plafond",
+        "ceiling": "Gewisseld bij ContoBot-plafond",
         "near": "Gewisseld nabij de limiet",
         "extra": "Gewisseld om betaald extra gebruik te voorkomen",
         "provider": "Gewisseld na een providerfout",
@@ -22314,7 +22085,7 @@
     },
     "product_help": {
       "label": "Helppagina's lezen",
-      "description": "Zoekt in de helppagina's op hoe DougBot werkt, om vragen over de app te beantwoorden."
+      "description": "Zoekt in de helppagina's op hoe ContoBot werkt, om vragen over de app te beantwoorden."
     },
     "remember": {
       "label": "Onthouden",
@@ -22730,6 +22501,7 @@
       "addSiteHint": "example.com of *.example.com",
       "removeSite": "{{site}} verwijderen",
       "badSite": "Dat lijkt geen site. Gebruik example.com of *.example.com.",
+      "sitesEmpty": "Voeg minstens één site toe.",
       "saveFailed": "Opslaan lukte niet. Probeer het opnieuw.",
       "signedIn": "{{name}} blijft ingelogd op de sites waar hij inlogt, op deze computer.",
       "signedIn_female": "{{name}} blijft ingelogd op de sites waar zij inlogt, op deze computer."
@@ -22807,7 +22579,7 @@
     "machine": {
       "ready": "Klaar",
       "off": "Uit",
-      "offHelp": "Wie de computer heeft gekoppeld zet het hier aan of in de DougBot-app daarop: Voorkeuren → Tools.",
+      "offHelp": "Wie de computer heeft gekoppeld zet het hier aan of in de ContoBot-app daarop: Voorkeuren → Tools.",
       "needsCommand": "Heeft een opdracht nodig",
       "notReady": "Nog niet klaar",
       "turnOff": "Uitzetten",
@@ -23040,6 +22812,10 @@
       "goNotAllowed_female": "Dat valt buiten de sites die {{name}} mag openen.",
       "goBadAddress": "Dat lijkt geen adres. Probeer example.com.",
       "goFailed": "De site ging niet open. Controleer het adres.",
+      "chromeMissing": "{{computer}} heeft geen Google Chrome, waar de browser op draait. Installeer het daar en probeer het opnieuw.",
+      "chromeMissingAdmin": "{{computer}} heeft geen Google Chrome, waar de browser op draait. De beheerder moet het installatieprogramma van ContoBot daar opnieuw uitvoeren.",
+      "chromeMissingCloud": "Op {{computer}} ontbreekt Google Chrome, en ContoBot lost dat op. Probeer het later opnieuw.",
+      "chromeOutdated": "Google Chrome op {{computer}} is ouder dan de versie waarop deze browser het laatst draaide. Werk het daar bij en probeer het opnieuw.",
       "backTitle": "Teruggeven aan {{name}}",
       "backTitle_female": "Teruggeven aan {{name}}",
       "backLabel": "Notitie voor {{name}}",
@@ -23106,9 +22882,9 @@
       "title": "Werkruimte resetten",
       "text": "Wist alles wat erin is gemaakt en begint opnieuw, met dezelfde mensen."
     },
-    "goes": "Agents, gesprekken, privéberichten, bestanden, taken, routines en geheugen",
+    "goes": "Conti en de andere agents, gesprekken, privéberichten, bestanden, taken, routines en geheugen",
     "stays": "Mensen, rollen, uitnodigingen, AI-accounts, computers en connectors",
-    "fresh": "Daarna opent hij als een nieuwe werkruimte, met de eerste inrichting",
+    "fresh": "Daarna opent de eerste inrichting. Een nieuwe Conti, zonder geschiedenis, verschijnt als je die afrondt",
     "plan": "Het abonnement blijft hetzelfde, zonder nieuwe afschrijving",
     "now": "Dit gebeurt meteen en kan niet ongedaan worden gemaakt.",
     "title": "{{name}} resetten?",
@@ -23201,7 +22977,7 @@
     "open": "Abonnement en facturatie openen",
     "opening": "Openen…",
     "failed": "Kon het nu niet openen. Probeer het zo opnieuw.",
-    "adminsOnly": "Alleen de eigenaren en beheerders van de werkruimte beheren het DougBot-abonnement.",
+    "adminsOnly": "Alleen de eigenaren en beheerders van de werkruimte beheren het ContoBot-abonnement.",
     "seeOptions": "Opties bekijken",
     "people": "Mensen",
     "files": "Bestanden",
@@ -23315,8 +23091,8 @@
       "screensOff": "Schermen staan uit op {{computer}}. Zet ze daar aan:",
       "screensOffOne": "De schermen staan uit op {{computer}}.",
       "screensMissing": "{{computer}} kan nog geen schermen tonen. Doe daar dit:",
-      "outdated": "Werk DougBot bij op {{computer}} om het scherm van {{name}} te zien.",
-      "outdated_female": "Werk DougBot bij op {{computer}} om het scherm van {{name}} te zien.",
+      "outdated": "Werk ContoBot bij op {{computer}} om het scherm van {{name}} te zien.",
+      "outdated_female": "Werk ContoBot bij op {{computer}} om het scherm van {{name}} te zien.",
       "noScreen": "{{name}} heeft hier geen scherm om te tonen",
       "noScreen_female": "{{name}} heeft hier geen scherm om te tonen",
       "noScreenHelp": "Sta het scherm of de browser toe bij Tools en toegang.",
@@ -23454,7 +23230,7 @@
       "browser": "Browser",
       "screen": "Computerscherm",
       "terminal": "Terminal",
-      "agentes": "DougBot",
+      "agentes": "ContoBot",
       "thinking": "Denkt na",
       "inside": "{{program}} · {{detail}}"
     },
@@ -23647,7 +23423,7 @@
     },
     "action": {
       "signIn": "Inloggen",
-      "open": "DougBot openen",
+      "open": "ContoBot openen",
       "latest": "Nieuwste versie openen",
       "file": "Bestand openen",
       "retry": "Opnieuw proberen"
@@ -23949,7 +23725,7 @@
     },
     "inviteChecking": "Je uitnodiging wordt gecontroleerd…",
     "inviteOnlyTitle": "Alleen op uitnodiging",
-    "inviteOnlyText": "Deze pagina is voor uitgenodigde partnerontwikkelaars. Vraag degene die DougBot beheert om een uitnodigingslink.",
+    "inviteOnlyText": "Deze pagina is voor uitgenodigde partnerontwikkelaars. Vraag degene die ContoBot beheert om een uitnodigingslink.",
     "inviteUsed": "Deze uitnodiging is al gebruikt",
     "inviteInvalid": "Deze uitnodiging is niet meer geldig",
     "signedInAs": "Je bent ingelogd als {{email}}.",
@@ -23970,10 +23746,10 @@
       "step": "Stap {{n}} van {{total}}",
       "welcome": {
         "title": "Welkom in het team, partnerontwikkelaar",
-        "text": "Hier vertel je een probleem in DougBot en {{name}}, een programmeeragent, lost het op in de officiële repository terwijl je meekijkt.",
+        "text": "Hier vertel je een probleem in ContoBot en {{name}}, een programmeeragent, lost het op in de officiële repository terwijl je meekijkt.",
         "p1": "Hij maakt een branch, lost het op, draait de tests en opent de pull request op jouw naam.",
         "p2": "Je hoeft niets te clonen en hebt geen toegang tot de code nodig.",
-        "p3": "Mergen doet de eigenaar van DougBot, na een review."
+        "p3": "Mergen doet de eigenaar van ContoBot, na een review."
       },
       "tell": {
         "title": "Vertel het zo snel mogelijk",
@@ -24009,7 +23785,7 @@
     "mark": "Beta",
     "open": "Feedback sturen",
     "ask": "Wat ontbrak er, ging er stuk of zat in de weg?",
-    "goesCloud": "Wat je schrijft gaat per e-mail naar het team van DougBot.",
+    "goesCloud": "Wat je schrijft gaat per e-mail naar het team van ContoBot.",
     "goesServer": "Wat je schrijft gaat per e-mail naar degene die deze server beheert.",
     "placeholder": "Schrijf het op jouw manier",
     "report": "Hier een probleem melden",
@@ -24037,14 +23813,14 @@
     "offer": {
       "group": "Melding over de app",
       "ready": "<b>Melding klaar</b>: {{summary}}",
-      "goesCloud": "Gaat op jouw naam naar het team van DougBot",
+      "goesCloud": "Gaat op jouw naam naar het team van ContoBot",
       "goesServer": "Gaat op jouw naam naar degene die deze server beheert",
       "see": "Melding bekijken",
       "hide": "Melding sluiten",
       "send": "Versturen",
       "notNow": "Nu niet",
       "answer": "Het antwoord komt in je e-mail.",
-      "sentCloud": "<b>Melding verstuurd</b> naar het team van DougBot",
+      "sentCloud": "<b>Melding verstuurd</b> naar het team van ContoBot",
       "sentServer": "<b>Melding verstuurd</b> naar degene die deze server beheert",
       "sentAuto": "<b>Melding verstuurd zonder te vragen</b>: {{summary}}",
       "view": "Bekijken",
@@ -26369,7 +26145,7 @@
   "meetings": {
     "join": {
       "title": "Aan een externe vergadering deelnemen",
-      "description": "DougBot Notes komt zichtbaar binnen en luistert alleen. Dat meldt het met <code>notes stop</code> in de chat van het gesprek voordat het transcribeert, en aan het eind staan de notulen en het volledige transcript in de Drive.",
+      "description": "ContoBot Notes komt zichtbaar binnen en luistert alleen. Dat meldt het met <code>notes stop</code> in de chat van het gesprek voordat het transcribeert, en aan het eind staan de notulen en het volledige transcript in de Drive.",
       "url": "Vergaderlink (Google Meet of Microsoft Teams)",
       "name": "Titel van de vergadering (optioneel)",
       "namePlaceholder": "Bijv. productoverleg",
@@ -26432,8 +26208,8 @@
       "join": "Aan een vergadering deelnemen",
       "displayName": "Naam die in de vergadering staat",
       "displayNameHint": "Zonder haakjes, zodat het met Teams werkt.",
-      "logo": "Officieel DougBot-logo op de camera (1 FPS)",
-      "logoHint": "Toont het officiële DougBot-pictogram op de tegel van het gesprek, ook als het als gast binnenkomt.",
+      "logo": "Officieel ContoBot-logo op de camera (1 FPS)",
+      "logoHint": "Toont het officiële ContoBot-pictogram op de tegel van het gesprek, ook als het als gast binnenkomt.",
       "on": "Aan",
       "off": "Uit",
       "speech": "Transcriptie (STT)",
@@ -26458,7 +26234,7 @@
         "agents": "Agents in de vergadering"
       },
       "title": "Vergaderingen",
-      "meta": "Planning, transcripties en notulen van je gesprekken met de Doug",
+      "meta": "Planning, transcripties en notulen van je gesprekken met de ContoBot",
       "tabs": {
         "upcoming": "Komend",
         "library": "Transcripties & notulen",
@@ -26471,7 +26247,7 @@
       "due": "Deadline: {{when}}",
       "today": "Vandaag",
       "tomorrow": "Morgen",
-      "internalCalendar": "DougBot-agenda",
+      "internalCalendar": "ContoBot-agenda",
       "autoJoinMode": {
         "manual": "Alleen als ik het vraag",
         "ask_before": "Eerst vragen",
@@ -26516,17 +26292,17 @@
         "sync": "Synchroniseren",
         "syncFailed": "Kon {{name}} niet synchroniseren.",
         "newMeeting": "Nieuwe vergadering",
-        "rules": "Wanneer de Doug deelneemt",
-        "joinsIn": "De Doug neemt deel aan",
+        "rules": "Wanneer de ContoBot deelneemt",
+        "joinsIn": "De ContoBot neemt deel aan",
         "skipPrivate": "Privé overslaan",
         "skipOneOnOne": "Een-op-eens overslaan",
         "noBridge": "De vergaderbot staat hier nog niet aan.",
         "emptyTitle": "Geen vergaderingen in de komende 14 dagen",
-        "emptyBody": "Plan er hier een of koppel je Google Calendar zodat de Doug je gesprekken volgt.",
+        "emptyBody": "Plan er hier een of koppel je Google Calendar zodat de ContoBot je gesprekken volgt.",
         "private": "Privé",
         "people_one": "{{count}} persoon",
         "people_other": "{{count}} personen",
-        "dougJoins": "Doug neemt deel",
+        "dougJoins": "ContoBot neemt deel",
         "joinNow": "Nu deelnemen",
         "briefing": "Briefing vooraf",
         "actions": "Acties voor {{title}}",
@@ -26546,7 +26322,7 @@
         "nothingFound": "Niets gevonden",
         "clearFilters": "Filters wissen",
         "emptyTitle": "Nog geen getranscribeerde vergaderingen",
-        "emptyBody": "Als de Doug aan een vergadering deelneemt, komen de transcriptie en notulen hier.",
+        "emptyBody": "Als de ContoBot aan een vergadering deelneemt, komen de transcriptie en notulen hier.",
         "lines_one": "{{count}} uitspraak",
         "lines_other": "{{count}} uitspraken",
         "meeting": "Vergadering",
@@ -26626,7 +26402,7 @@
         "digest": "Samenvatting van de periode",
         "period": "Periode",
         "emptyTitle": "Geen vergaderingen in deze periode",
-        "emptyBody": "Als de Doug aan een vergadering deelneemt, verschijnen hier de onderwerpen, besluiten en afspraken.",
+        "emptyBody": "Als de ContoBot aan een vergadering deelneemt, verschijnen hier de onderwerpen, besluiten en afspraken.",
         "recorded": "Opgenomen vergaderingen",
         "hours": "Uren in gesprek",
         "decisions": "Vastgelegde besluiten",
@@ -26677,7 +26453,7 @@
     "clearsAt": "Wordt gewist om {{time}}",
     "clearsOn": "Wordt gewist {{when}}",
     "help": {
-      "auto": "Online zolang DougBot open is.",
+      "auto": "Online zolang ContoBot open is.",
       "away": "Even weg: mensen weten dat antwoorden wat langer kunnen duren.",
       "busy": "Iedereen ziet dat je nu liever niet gestoord wordt.",
       "out": "Niet aan het werk (vakantie, vrije dag): iedereen ziet het tot je status verdwijnt.",
@@ -27058,6 +26834,7 @@
     "blockedWeb": "De microfoon is geblokkeerd. Sta hem toe via het slotje naast het adres van de site.",
     "noMic": "Geen microfoon gevonden.",
     "failed": "Kon de microfoon niet openen. Probeer het opnieuw.",
+    "asking": "Je browser vraagt om de microfoon. Sta hem toe naast het adres van de site om te beginnen met opnemen.",
     "noPlayback": "Kan nu niet afspelen. Je kunt het nog steeds versturen of verder opnemen.",
     "cantPlay": "Kon de audio niet afspelen.",
     "settings": {
@@ -27065,8 +26842,8 @@
       "on": "Spraakberichten",
       "onHelp": "Mensen in deze werkruimte kunnen audio sturen in gesprekken.",
       "noEngine": "Spraakberichten zijn hier nog niet beschikbaar.",
-      "noCredits": "Doug Wallet heeft geen tegoed meer om audio in tekst om te zetten.",
-      "noCreditsTitle": "Geen tegoed in Doug Wallet",
+      "noCredits": "ContoBot Wallet heeft geen tegoed meer om audio in tekst om te zetten.",
+      "noCreditsTitle": "Geen tegoed in ContoBot Wallet",
       "noCreditsBody": "Audio heeft tegoed nodig om tekst te worden.",
       "balance": "Saldo: {{credits}}.",
       "engineTitle": "Wat spraak omzet in tekst",
@@ -27080,8 +26857,7 @@
       "sealed": "Versleuteld bewaard op je server en nooit meer getoond.",
       "leaves": "Audio van spraakberichten gaat naar {{name}} om tekst te worden.",
       "invalid": "De opgeslagen sleutel opent niet op deze server. Plak hem opnieuw."
-    },
-    "asking": "Je browser vraagt om de microfoon. Sta hem toe naast het adres van de site om te beginnen met opnemen."
+    }
   },
   "look": {
     "mascot": {
@@ -27497,7 +27273,7 @@
         "comment": "{{who}} reageerde op PR #{{number}} ({{repo}}) op GitHub",
         "commentIssue": "{{who}} reageerde op issue #{{number}} ({{repo}}) op GitHub",
         "commentDiscussion": "{{who}} reageerde op discussie #{{number}} ({{repo}}) op GitHub",
-        "opened": "{{who}} riep de DougBot-app aan in #{{number}} ({{repo}}) op GitHub",
+        "opened": "{{who}} riep de ContoBot-app aan in #{{number}} ({{repo}}) op GitHub",
         "reviewed": "{{who}} reviewde PR #{{number}} ({{repo}}) op GitHub",
         "approved": "{{who}} keurde PR #{{number}} ({{repo}}) goed op GitHub",
         "changes": "{{who}} vroeg om wijzigingen in PR #{{number}} ({{repo}}) op GitHub",
@@ -27951,6 +27727,9 @@
       "brain_unavailable_paused": "De computer waarop {{brain}} draait is gepauzeerd. Ik antwoord zodra die wordt hervat.",
       "brain_unavailable_commands_off": "{{brain}} staat uit op mijn computer. Ik antwoord zodra wie die beheert het aanzet.",
       "brain_unavailable_outdated": "Het programma op mijn computer heeft een update nodig voordat {{brain}} kan antwoorden. Ik antwoord zodra het bijgewerkt is.",
+      "brain_update_app": "De nieuwe versie van de agentes.chat-app lost dit op. Open op {{computer}} de instellingen van de app en ga naar Updates om hem bij te werken.",
+      "brain_update_command": "De nieuwe versie van het agentes.chat-programma lost dit op. Voer op {{computer}} `dougbot-runner update` uit om het bij te werken.",
+      "brain_update_installer": "De nieuwe versie van het agentes.chat-programma lost dit op. Voer op {{computer}} de installatieopdracht opnieuw uit als root om het bij te werken.",
       "brain_unavailable_plan_owner": "{{brain}} gebruikt een account dat alleen werkt voor de agents van wie het heeft gekoppeld. Kies een ander account op mijn pagina.",
       "provider_unavailable": "Mijn AI-aanbieder reageert nu niet. Ik antwoord zodra die terug is.",
       "provider_wait_rate_limit": "{{provider}} beperkt nu de verzoeken van deze sleutel. Ik antwoord zodra dat weer kan.",
@@ -27971,12 +27750,14 @@
       "brain_interrupted": "{{brain}} stopte voordat het klaar was. Al gedaan, niet herhaald: {{tools}}.",
       "plan_limit_cut": "Ik ben gestopt bij de limiet van het {{plan}}-abonnement. Ik ga {{when}} verder waar ik was, als de limiet reset.",
       "plan_limit_cut_unknown": "Ik ben gestopt bij de limiet van het {{plan}}-abonnement. Ik ga verder waar ik was zodra de limiet reset.",
-      "plan_ceiling_wait": "Het account {{plan}} heeft het in DougBot ingestelde plafond van {{percent}}% {{window}} bereikt. Ik probeer het {{when}} opnieuw.",
-      "plan_ceiling_wait_unknown": "Het account {{plan}} heeft het in DougBot ingestelde plafond van {{percent}}% {{window}} bereikt. Er is nog geen bevestigde resettijd.",
+      "plan_ceiling_wait": "Het account {{plan}} heeft het in ContoBot ingestelde plafond van {{percent}}% {{window}} bereikt. Ik probeer het {{when}} opnieuw.",
+      "plan_ceiling_wait_unknown": "Het account {{plan}} heeft het in ContoBot ingestelde plafond van {{percent}}% {{window}} bereikt. Er is nog geen bevestigde resettijd.",
       "plan_limit_wait": "Het abonnement {{plan}} heeft zijn limiet bereikt. Ik probeer het {{when}} opnieuw of eerder als er weer ruimte vrijkomt.",
       "plan_limit_wait_unknown": "Het {{plan}}-abonnement heeft de limiet bereikt. Ik antwoord zodra de limiet reset.",
+      "plan_limit_week_wait_unknown": "Weeklimiet van {{plan}} bereikt. Ik antwoord zodra die is gereset.",
+      "plan_limit_week_cut_unknown": "Weeklimiet van {{plan}} bereikt. Ik ga verder waar ik was gebleven zodra die is gereset.",
       "plan_account_moved": "Het account {{from}} heeft de limiet bereikt. Ik ga verder met het account {{to}}.",
-      "plan_account_moved_ceiling": "Het account {{from}} heeft het in DougBot ingestelde plafond bereikt. Ik ga verder op {{to}}.",
+      "plan_account_moved_ceiling": "Het account {{from}} heeft het in ContoBot ingestelde plafond bereikt. Ik ga verder op {{to}}.",
       "plan_account_moved_line": "Het account {{from}} zit bijna aan zijn limiet. Ik ga verder met het account {{to}}.",
       "plan_account_moved_extra": "Het account {{from}} zou betaald extra gebruik aanspreken. Ik ga verder met het account {{to}}.",
       "plan_limit_all_wait": "Alle {{accounts}} accounts hebben hun limieten bereikt. De volgende poging staat gepland voor {{plan}} {{when}}.",
@@ -28010,6 +27791,9 @@
       "work_end_canceled": "Gestopt na {{minutes}} min.",
       "work_end_canceledBy": "Gestopt door {{name}} na {{minutes}} min.",
       "work_computer_dropped": "Mijn computer viel midden in het werk weg. ik ga verder zodra hij weer terug is.",
+      "computer_only_offline": "Ik heb dit niet gedaan: de computer {{computer}} is niet verbonden en ik werk alleen daarop. Vraag het opnieuw als hij terug is, of verander waar ik werk.",
+      "computer_only_none": "Ik heb dit niet gedaan: ik werk alleen op jouw computer en er is er geen verbonden. Verbind er een, of verander waar ik werk.",
+      "computer_only_dropped": "Ik ben gestopt: de computer {{computer}} is losgekoppeld en ik werk alleen daarop. Al gedaan en niet herhaald: {{done}}.",
       "work_computer_resumed": "Ik ben weer terug. ik pak op waar ik gebleven was.",
       "no_ai": "Ik kan nog niet antwoorden: ik heb geen AI gekoppeld.",
       "person_limit": "Wie het vroeg, heeft de gebruikslimiet voor deze maand bereikt.",
@@ -28025,7 +27809,8 @@
       "no_ai_plans_not_yours": "De {{plan}} hier is alleen van {{owner}}. Koppel je eigen en ik antwoord.",
       "no_ai_plan_unattended": "Ik heb niet geantwoord: het verzoek kwam niet van een persoon, en het abonnement van de workspace antwoordt alleen de eigenaar.",
       "no_ai_runner_outdated": "Ik kan nu niet antwoorden: het programma op de computer van mijn abonnement heeft een update nodig.",
-      "no_ai_plan_tools": "Ik stopte voordat ik antwoordde: de AI van mijn abonnement op die computer bleef niet binnen de tools van DougBot.",
+      "no_ai_plan_tools": "Ik stopte voordat ik antwoordde: de AI van mijn abonnement op die computer bleef niet binnen de tools van ContoBot.",
+      "no_ai_plan_toolsWhy": "Ik stopte: de AI van mijn abonnement probeerde een tool buiten agentes.chat te gebruiken ({{why}}).",
       "no_ai_model_limit": "Ik kan nu niet antwoorden: {{model}} heeft zijn eigen limiet in mijn abonnement bereikt.",
       "no_ai_model_region": "Ik kan niet antwoorden: {{model}} heeft de regio Global nodig, aangezet in OpenCode (Settings › Privacy).",
       "no_ai_model_off": "Ik kan niet antwoorden: OpenCode heeft {{model}} met mijn sleutel geweigerd. Zet het model of het account aan in OpenCode, of wijzig mijn model.",
@@ -28035,7 +27820,7 @@
       "no_ai_plan_inactive": "Ik kan niet antwoorden: OpenCode Go is niet actief op het OpenCode-account van mijn sleutel. Controleer het Go-abonnement in OpenCode, of koppel een sleutel van het account dat Go heeft.",
       "no_ai_commands_off": "Ik kan nu niet antwoorden: opdrachten staan uit op de computer van mijn abonnement.",
       "no_ai_cli_missing": "Ik kan nog niet antwoorden: het programma van mijn AI is niet geïnstalleerd op mijn computer.",
-      "no_ai_plan_hold": "Ik heb je bericht bewaard. Ik antwoord hier zodra de workspace een DougBot-abonnement en een gekoppelde AI heeft.",
+      "no_ai_plan_hold": "Ik heb je bericht bewaard. Ik antwoord hier zodra de workspace een ContoBot-abonnement en een gekoppelde AI heeft.",
       "no_ai_no_computer": "Ik kan nog niet antwoorden: mijn AI heeft een computer nodig en ik heb er geen.",
       "redacted": "[verwijderd: leek op inloggegevens of een sleutel]",
       "action_connect_ai": "AI koppelen",
@@ -28087,6 +27872,13 @@
     }
   },
   "contextMenu": {
+    "editResend": "Bewerken en opnieuw sturen",
+    "editField": "Je bericht",
+    "editSend": "Sturen",
+    "editNote": "Opnieuw sturen begint vanaf hier. Wat al gedaan is, blijft gedaan.",
+    "versionPrevious": "Vorige versie",
+    "versionNext": "Volgende versie",
+    "versionOf": "Versie {{number}} van {{count}}",
     "label": "Acties",
     "react": "Reageren",
     "reply": "Beantwoorden",
@@ -28119,7 +27911,7 @@
     "reload": "Herladen",
     "search": "Zoek of vraag…",
     "look": "Rechtsklik",
-    "lookOurs": "DougBot",
+    "lookOurs": "ContoBot",
     "lookSystem": "Systeem",
     "markRead": "Markeren als gelezen",
     "muteChannel": "Kanaal dempen",
@@ -28133,14 +27925,7 @@
     "openPage": "Volledige pagina openen",
     "moveUp": "Omhoog",
     "moveDown": "Omlaag",
-    "restoreOrder": "Standaardvolgorde herstellen",
-    "editResend": "Bewerken en opnieuw sturen",
-    "editField": "Je bericht",
-    "editSend": "Sturen",
-    "editNote": "Opnieuw sturen begint vanaf hier. Wat al gedaan is, blijft gedaan.",
-    "versionPrevious": "Vorige versie",
-    "versionNext": "Volgende versie",
-    "versionOf": "Versie {{number}} van {{count}}"
+    "restoreOrder": "Standaardvolgorde herstellen"
   },
   "widgets": {
     "tab": "Widgets",
@@ -28206,6 +27991,7 @@
       "waiting_plan": "Het abonnement van {{name}} zit aan de limiet.",
       "waiting_budget": "Het budget van {{name}} zit aan de limiet.",
       "creator_left": "Wie hem heeft ingesteld, heeft de werkruimte verlaten.",
+      "creator_suspended": "Wie dit heeft ingesteld, is geschorst.",
       "creator_no_access": "Wie hem heeft ingesteld, kan hem niet meer gebruiken.",
       "agent_archived": "{{name}} is gearchiveerd.",
       "audience": "Wie hem heeft ingesteld, kan niet meer met {{name}} praten.",
@@ -28383,7 +28169,7 @@
       "address": "Serveradres",
       "connect": "Verbinden",
       "invalid": "Dat is geen adres. Schrijf het zoals in de browser, bijvoorbeeld agentes.example.com.",
-      "unreachable": "We hebben DougBot niet gevonden op {{host}}. Controleer het adres en of de server aan staat.",
+      "unreachable": "We hebben ContoBot niet gevonden op {{host}}. Controleer het adres en of de server aan staat.",
       "none": "Heb je er nog geen?",
       "noneLink": "Zie hoe je er een krijgt, gratis"
     },
@@ -28509,21 +28295,21 @@
   },
   "serverOutdated": {
     "label": "Nieuwe serverversie",
-    "title": "Er is een nieuwe versie van DougBot voor deze server: {{version}}.",
+    "title": "Er is een nieuwe versie van ContoBot voor deze server: {{version}}.",
     "sub": "Werk hem bij om de nieuwe functies te krijgen.",
     "howTo": "Zo werk je bij",
     "hide": "Voorlopig verbergen",
     "dialogTitle": "Deze server bijwerken",
     "fromTo": "Van {{from}} naar {{to}}",
-    "run": "Voer op de server, in de map van DougBot (die met docker-compose.yml en .env), de opdracht hieronder uit. Zegt hij “permission denied”, zet dan `sudo` voor elke `docker compose`.",
-    "runPinned": "Deze server staat vast op een versie (`DOUGBOT_IMAGE` in .env). Zegt hij “permission denied”, zet dan `sudo` voor `sed` en voor elke `docker compose`. In de map van DougBot haalt dit die regel weg en werkt bij:",
+    "run": "Voer op de server, in de map van ContoBot (die met docker-compose.yml en .env), de opdracht hieronder uit. Zegt hij “permission denied”, zet dan `sudo` voor elke `docker compose`.",
+    "runPinned": "Deze server staat vast op een versie (`DOUGBOT_IMAGE` in .env). Zegt hij “permission denied”, zet dan `sudo` voor `sed` en voor elke `docker compose`. In de map van ContoBot haalt dit die regel weg en werkt bij:",
     "kept": "Je instellingen blijven in .env, er gaat niets verloren.",
     "news": "Nieuw",
     "guide": "Volledige handleiding"
   },
   "macAppOutdated": {
-    "label": "Nieuwe DougBot-app",
-    "title": "Er is een nieuwe DougBot-app voor je Mac: {{version}}.",
+    "label": "Nieuwe ContoBot-app",
+    "title": "Er is een nieuwe ContoBot-app voor je Mac: {{version}}.",
     "sub": "Die heeft macOS 13 of nieuwer nodig. Deze blijft op je Mac gewoon werken zoals hij is.",
     "download": "Download bekijken",
     "hide": "Voorlopig verbergen"
@@ -28632,10 +28418,10 @@
     "ownKey": "eigen sleutel",
     "noInstructions": "{{name}} heeft nog geen instructies. Vertel hoe hij moet werken.",
     "noInstructions_female": "{{name}} heeft nog geen instructies. Vertel hoe zij moet werken.",
-    "houseInstructions": "Werkt met de instructies van het Doug-team, die beschermd blijven. Wat je hier schrijft, komt erbij.",
+    "houseInstructions": "Werkt met de instructies van het ContoBot-team, die beschermd blijven. Wat je hier schrijft, komt erbij.",
     "savedToast": "Wijzigingen van {{name}} opgeslagen.",
     "savedToast_female": "Wijzigingen van {{name}} opgeslagen.",
-    "builtinName": "DougBot",
+    "builtinName": "ContoBot",
     "builtinNote": "ingebouwde rechten",
     "connectHint": "Diensten koppelen",
     "subtitle": "{{role}} · eigendom van <b>{{owner}}</b> · {{model}} {{key}}",
@@ -28739,9 +28525,9 @@
   },
   "houseAi": {
     "title": "Reserve-AI",
-    "lead": "Als hier elke AI uitvalt, blijven de Doug en WhatsApp antwoorden met DeepSeek, betaald met credits.",
+    "lead": "Als hier elke AI uitvalt, blijven de ContoBot en WhatsApp antwoorden met DeepSeek, betaald met credits.",
     "on": "Reserve-AI gebruiken",
-    "price": "Per gebruik betaald met de credits van Doug Wallet.",
+    "price": "Per gebruik betaald met de credits van ContoBot Wallet.",
     "buy": "Credits kopen",
     "monthly": "Maandlimiet in credits",
     "monthlyNone": "Geen limiet",
@@ -28754,7 +28540,7 @@
       "limit": "De limiet van deze maand is bereikt."
     },
     "unavailable": "De reserve-AI is hier niet beschikbaar.",
-    "via": "de reserve-AI van DougBot"
+    "via": "de reserve-AI van ContoBot"
   },
   "reactions": {
     "react": "Reageren",
@@ -28767,17 +28553,17 @@
   "photo": {
     "agent": {
       "title": "Foto",
-      "help": "Een echte foto in plaats van de getekende bot. Zonder foto blijft de DougBot-avatar staan.",
+      "help": "Een echte foto in plaats van de getekende bot. Zonder foto blijft de ContoBot-avatar staan.",
       "dialogTitle": "Foto van de agent",
       "send": "Foto uploaden",
-      "useBot": "De DougBot-avatar gebruiken",
+      "useBot": "De ContoBot-avatar gebruiken",
       "saved": "Foto van de agent bijgewerkt.",
-      "removed": "De agent heeft weer de DougBot-avatar."
+      "removed": "De agent heeft weer de ContoBot-avatar."
     },
     "studio": {
       "open": "Maken met AI",
       "title": "Foto gemaakt met AI",
-      "description": "Kies een stijl en het portret komt uit de naam en de taak van de agent. Breng het daarna tot leven. Betaald met Doug Wallet-credits.",
+      "description": "Kies een stijl en het portret komt uit de naam en de taak van de agent. Breng het daarna tot leven. Betaald met ContoBot Wallet-credits.",
       "off": "Genereren met credits is niet beschikbaar.",
       "portrait": "Portret",
       "noModel": "Muse Images 1.0 is nu niet beschikbaar.",
@@ -28854,8 +28640,8 @@
   "limits": {
     "members": {
       "full": "Deze werkruimte heeft {{members}} van de {{limit}} mensen.",
-      "fullOne": "Het DougBot-abonnement van deze werkruimte is voor 1 persoon.",
-      "fullAdmin": "Bekijk de opties van het DougBot-abonnement om meer mensen toe te voegen.",
+      "fullOne": "Het ContoBot-abonnement van deze werkruimte is voor 1 persoon.",
+      "fullAdmin": "Bekijk de opties van het ContoBot-abonnement om meer mensen toe te voegen.",
       "fullMember": "Vraag degene die de werkruimte beheert om ruimte te maken.",
       "fullAddSeat": "Alle betaalde plekken zijn bezet. Voeg een plek toe in Abonnement en facturatie.",
       "fullTop": "Dit abonnement heeft geen ruimte voor meer mensen. Kies een ander abonnement in Abonnement en facturatie.",
@@ -28871,7 +28657,7 @@
       "meter": "Je hebt {{used}} van {{limit}} gebruikt.",
       "near": "Je hebt {{used}} van {{limit}} gebruikt. Bij de limiet pauzeren uploads, en er wordt niets verwijderd.",
       "full": "Uploads gepauzeerd bij {{limit}}. Er is niets verwijderd.",
-      "fullAdmin": "Wijzig het DougBot-abonnement, verwijder bestanden die je niet meer gebruikt of koppel je eigen bucket.",
+      "fullAdmin": "Wijzig het ContoBot-abonnement, verwijder bestanden die je niet meer gebruikt of koppel je eigen bucket.",
       "dailyFull": "De uploads van vandaag hebben {{limit}} bereikt. Over een paar uur kun je weer uploaden.",
       "connectBucket": "Bucket koppelen"
     }
@@ -28916,7 +28702,7 @@
     "beta": {
       "word": "BETA",
       "title": "Je bent er vroeg bij. Fijn dat je er bent.",
-      "text": "DougBot is in bèta: je kunt er al echt mee werken, en we schaven er nog aan.",
+      "text": "ContoBot is in bèta: je kunt er al echt mee werken, en we schaven er nog aan.",
       "weekly": {
         "title": "Het wordt elke week beter",
         "text": "Nieuwe dingen en verbeteringen komen voortdurend uit."
@@ -28972,8 +28758,8 @@
       "computer": "Van deze computer",
       "project": "Uit het project",
       "empty": "Geen server in {{file}}.",
-      "builtIn": "Van DougBot",
-      "builtInNote": "De eigen tools, de browser en de computer doen mee in elke beurt van DougBot, zonder bestand."
+      "builtIn": "Van ContoBot",
+      "builtInNote": "De eigen tools, de browser en de computer doen mee in elke beurt van ContoBot, zonder bestand."
     },
     "status": {
       "connected": "Verbonden",
@@ -28985,14 +28771,14 @@
     },
     "signIn": "Aanmelden",
     "seeError": "Fout bekijken",
-    "toggle": "{{name}} gebruiken in de beurten van DougBot",
+    "toggle": "{{name}} gebruiken in de beurten van ContoBot",
     "onOwnerOnly": "Alleen wie deze computer verbond, zet hem weer aan.",
     "state": {
       "none": "Er is nog geen computer met deze werkruimte verbonden.",
       "connect": "Computers bekijken",
       "offline": "{{name}} is offline. Dit is de laatste lijst die hij stuurde.",
       "offlineEmpty": "{{name}} is offline. De lijst verschijnt hier zodra hij terug is.",
-      "outdated": "Werk de DougBot-app op {{name}} bij om de servers van de CLI's te zien.",
+      "outdated": "Werk de ContoBot-app op {{name}} bij om de servers van de CLI's te zien.",
       "systemMode": "{{name}} draait elke agent als eigen gebruiker, dus de CLI-servers van elke agent blijven op de computer.",
       "error": "De lijst van {{name}} kon niet worden gelezen.",
       "readOnly": "Alleen wie {{name}} verbond, voegt servers toe of verwijdert ze.",
@@ -29045,7 +28831,7 @@
     },
     "removeDialog": {
       "title": "{{name}} verwijderen?",
-      "description": "Hij verdwijnt uit het bestand van elke gekozen CLI op {{computer}}. De CLI laadt hem nergens meer, niet alleen in DougBot.",
+      "description": "Hij verdwijnt uit het bestand van elke gekozen CLI op {{computer}}. De CLI laadt hem nergens meer, niet alleen in ContoBot.",
       "engines": "Verwijderen uit",
       "removing": "Bezig met verwijderen…",
       "someFailed": "Niet overal verwijderd. Bekijk elke CLI hieronder.",
@@ -29077,7 +28863,7 @@
       "valueGroup": "{{name}}: versie {{group}}",
       "argsGroup": "Verborgen argumenten: versie {{group}}",
       "queryGroup": "Adresparameters: versie {{group}}",
-      "turnMixed": "In DougBot-beurten: aan bij {{on}}, uit bij {{off}}.",
+      "turnMixed": "In ContoBot-beurten: aan bij {{on}}, uit bij {{off}}.",
       "copyFrom": "Instelling gebruiken van",
       "localOnly": "Geheimen worden rechtstreeks op {{computer}} gekopieerd en gaan nooit via de server.",
       "sync": "Gelijkzetten in andere CLI’s",
@@ -29088,7 +28874,7 @@
       "failed": "Niet gelijkgezet"
     },
     "fromComputer": "MCP-servers van de CLI's",
-    "fromComputerSub": "Wat de code-CLI's laden, en wat DougBot gebruikt"
+    "fromComputerSub": "Wat de code-CLI's laden, en wat ContoBot gebruikt"
   },
   "aiGov": {
     "errors": {
@@ -29363,32 +29149,10 @@
     "less": "Minder tonen",
     "connect": "{{name}} koppelen",
     "authorize": "Geef agents in {{org}} toestemming om deze computer te gebruiken. De verbinding met {{source}} blijft actief.",
-    "open": "Open de DougBot-app op {{name}} met hetzelfde account. Kies {{org}} en sta het gebruik van deze computer toe.",
+    "open": "Open de ContoBot-app op {{name}} met hetzelfde account. Kies {{org}} en sta het gebruik van deze computer toe.",
     "here": "Ik gebruik deze computer",
     "linksFrom": "Uit {{workspace}}",
     "linksFailed": "Kon het niet wijzigen. Probeer het opnieuw.",
     "sameWorkspace": "Deze computer hoort al bij deze werkruimte."
-  },
-  "approvalSkip": {
-    "title": "Goedkeuringen overslaan",
-    "lead": "{{name}} handelt in dit gesprek zonder je eerst te vragen, tot je het uitschakelt. Het geldt alleen voor wat je hier vraagt.",
-    "passesTitle": "Gaat direct door:",
-    "passes": "berichten en posts versturen, en items maken of bewerken in gekoppelde apps.",
-    "staysTitle": "Vraagt nog steeds:",
-    "stays": "verwijderen, betalen, inloggegevens, beveiligingsinstellingen, merges en deploys, tools die altijd moeten vragen en wat de regels van je werkruimte aan een persoon voorbehouden.",
-    "turnOn": "Goedkeuringen overslaan",
-    "turnOff": "Uitschakelen",
-    "on": "Goedkeuringen worden in dit gesprek overgeslagen.",
-    "allowed": "Toegestaan: goedkeuringen zijn overgeslagen",
-    "failed": "Wijzigen is niet gelukt. Probeer het opnieuw.",
-    "admin": {
-      "label": "Goedkeuringen overslaan",
-      "help": "Wie over de goedkeuringen van een agent beslist, kan ze in het eigen gesprek met die agent overslaan. Verwijderen, betalen, inloggegevens en beveiligingsinstellingen worden nog steeds gevraagd."
-    },
-    "audit": {
-      "on": "Goedkeuringen in een gesprek overgeslagen",
-      "off": "Goedkeuringen in een gesprek weer ingeschakeld",
-      "setting": "Gewijzigd of goedkeuringen mogen worden overgeslagen"
-    }
   }
 }
