@@ -6229,8 +6229,14 @@ async function executeRunInner(
       ...(quietUntil !== null ? { quiet: true } : {}),
     };
     if (AI_WAIT_CODES.has(u.code)) t.aiWait = u.code;
+    // Waiting its turn for room is how a busy computer works, and a blip or a wake ends by itself: no failure, on the
+    // trail as in the chat. Still away past the grace, the next look writes the `error`.
     if (!stillBusy)
-      await addRunStep(db, run, "error", { reason: "brain_unavailable", code: u.code, message: u.message });
+      await addRunStep(db, run, busy || quietUntil !== null ? "context" : "error", {
+        reason: "brain_unavailable",
+        code: u.code,
+        message: u.message,
+      });
     // Online and full, it sends no "back" signal: ask again soon. Just gone: look again when the grace is over (back
     // before that, `resumeRunsWaitingForMachine` resumes it and this job finds another wait). Queued before the wait
     // is stored, so a crash in between leaves at worst a job that finds another wait and does nothing.
