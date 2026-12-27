@@ -6770,11 +6770,7 @@ const TimelineRow = memo(function TimelineRow({
         {/* A person's written status: its emoji, its words on hover (ADR 0084). An agent's row has none
           (docs/adr/doug-0055-redesign-vidro.md): its role and the time. */}
         {m.author.type === "person" && m.author.id && <AuthorStatus actor={{ type: "person", id: m.author.id }} />}
-        {agent && namesShown && !live && (!askOnly || roleLine) && (
-          <span className="vd-who">
-            {askOnly ? roleLine : [roleLine, formatTime(i18n.language, m.createdAt)].filter(Boolean).join(" · ")}
-          </span>
-        )}
+        {agent && namesShown && !live && roleLine && <span className="vd-who">{roleLine}</span>}
         {reminder && (
           <span className="msg-reminder">
             <Icon name="bell" size={14} />
@@ -6827,14 +6823,8 @@ const TimelineRow = memo(function TimelineRow({
         own={own}
         run={run}
         // Where the conversation names who speaks (a group), mine too, as the mock: "Você · 09:12" over my bubble.
-        ownHead={
-          own && namesShown && !live ? (
-            <>
-              <b>{t("shell.you")}</b>
-              <time dateTime={m.createdAt}>{formatTime(i18n.language, m.createdAt)}</time>
-            </>
-          ) : undefined
-        }
+        ownHead={own && namesShown && !live ? <b>{t("shell.you")}</b> : undefined}
+        undated={Boolean(live) || askOnly}
         bare={waiting || !bodyShown}
         cardHead={askOnly && bubbled}
         quote={
