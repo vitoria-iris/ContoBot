@@ -1,4 +1,5 @@
 import { type ComposioClient, composioFile, FileTooLargeError } from "@contobot/adapters";
+import { CONNECTOR_CALL_TIMEOUT_MS } from "@contobot/adapters/call-time";
 import { and, eq, schema } from "@contobot/db";
 import { BRAND_NAME } from "@contobot/i18n/brand";
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
@@ -13,6 +14,7 @@ import { ARTIFACT_LIMITS, type ArtifactDeps, createFileArtifact, fileReach } fro
 import { recordAudit } from "../audit";
 import { runAuthorityById } from "../authority";
 import { caches } from "../cache";
+import { isShutdown } from "../cancel";
 import { connectorKeyOf } from "../connector-usage";
 import { sha256, signJwtHs256 } from "../crypto";
 import { driveFileFor } from "../drive-file";
@@ -121,11 +123,24 @@ export interface McpCallResult {
   files?: { name: string | null; contentType: string | null; base64: string }[];
 }
 
+export interface McpCallWait {
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
 /** An open MCP client session. Only the connector tool source uses it, behind the Tool Gateway. */
 export interface McpSession {
   listTools(): Promise<McpTool[]>;
-  /** `meta`: what the request carries in `params._meta`, beside the tool's arguments. */
-  callTool(name: string, args: Record<string, unknown>, meta?: Record<string, unknown>): Promise<McpCallResult>;
+  /**
+   * `meta`: what the request carries in `params._meta`, beside the tool's arguments. `wait`: how long the server has
+   * to answer (none: the SDK's minute) and the signal that cancels the request, telling the server.
+   */
+  callTool(
+    name: string,
+    args: Record<string, unknown>,
+    meta?: Record<string, unknown>,
+    wait?: McpCallWait,
+  ): Promise<McpCallResult>;
   /** Who the server said it is in `initialize` (name, title, icons); null when it said nothing. */
   serverInfo?(): McpServerInfo | null;
   /** A tool's view read from the server (`resources/read`); null when it can't be shown. Never throws. */
@@ -204,6 +219,17 @@ export async function mcpSessionOver(transport: Transport, opts?: { mcpApps?: bo
       ...(opts?.mcpApps === true ? { capabilities: MCP_APP_CLIENT_CAPABILITIES } : {}),
     },
   );
+  // A cancel notice still on its way: closing the session would cut it before the server reads it.
+  const cancelling = new Set<Promise<unknown>>();
+  const send = transport.send.bind(transport);
+  transport.send = (message, options) => {
+    const sent = send(message, options);
+    if ("method" in message && message.method === "notifications/cancelled") {
+      const settled = sent.catch(() => {}).finally(() => cancelling.delete(settled));
+      cancelling.add(settled);
+    }
+    return sent;
+  };
   await client.connect(transport);
   return {
     async listTools() {
@@ -220,8 +246,11 @@ export async function mcpSessionOver(transport: Transport, opts?: { mcpApps?: bo
       }
       return tools;
     },
-    async callTool(name, args, meta) {
-      const res = (await client.callTool({ name, arguments: args, ...(meta ? { _meta: meta } : {}) })) as {
+    async callTool(name, args, meta, wait) {
+      const res = (await client.callTool({ name, arguments: args, ...(meta ? { _meta: meta } : {}) }, undefined, {
+        ...(wait?.timeoutMs ? { timeout: wait.timeoutMs } : {}),
+        ...(wait?.signal ? { signal: wait.signal } : {}),
+      })) as {
         content?: {
           type: string;
           text?: string;
@@ -272,9 +301,10 @@ export async function mcpSessionOver(transport: Transport, opts?: { mcpApps?: bo
       // it, like a bridge's process or SSH connection) until it times out, or forever. End it on the server first
       // (streamable HTTP's DELETE), in the background and for at most `END_SESSION_MS`, so no caller waits on it.
       const end = (transport as { terminateSession?: () => Promise<void> }).terminateSession;
-      const ended = end
-        ? Promise.race([end.call(transport).catch(() => {}), pause(END_SESSION_MS)])
-        : Promise.resolve();
+      const told = cancelling.size > 0 ? Promise.race([Promise.all(cancelling), pause(END_SESSION_MS)]) : null;
+      const endSession = () =>
+        end ? Promise.race([end.call(transport).catch(() => {}), pause(END_SESSION_MS)]) : Promise.resolve();
+      const ended = told ? told.then(endSession) : endSession();
       void ended.then(() => client.close()).catch(() => {});
       return Promise.resolve();
     },
@@ -343,7 +373,7 @@ async function openOverHttp(
       throw error;
     });
   const url = new URL(connection.serverUrl);
-  const fetchFn = tolerantMcpFetch(opts?.fetch ?? outboundFetch({ ownRedirects: true }));
+  const fetchFn = tolerantMcpFetch(withoutIdleCut(opts?.fetch ?? outboundFetch({ ownRedirects: true })));
   const open = async () => {
     const streamable = new StreamableHTTPClientTransport(url, { requestInit: { headers }, fetch: fetchFn });
     try {
@@ -377,6 +407,15 @@ async function openOverHttp(
     },
   };
 }
+
+/**
+ * Bun's `fetch` gives up on a connection silent for about five minutes, before a tool call's own time is over. Each
+ * request of a session already has its deadline (the SDK's, or `McpCallWait.timeoutMs`), and closing it aborts them.
+ */
+const withoutIdleCut =
+  (base: FetchLike): FetchLike =>
+  (url, init) =>
+    base(url, { ...init, timeout: false } as RequestInit);
 
 const JSONRPC_MEMBERS = ["jsonrpc", "id", "method", "params", "result", "error"];
 
@@ -624,6 +663,40 @@ const STALE_MAX_MS = 10 * LIST_TTL_MS;
  */
 export const SERVE_STALE_MS = 60 * LIST_TTL_MS;
 
+/** A person stopped the run while the server still had the call. */
+export class ConnectorCallStopped extends Error {
+  constructor() {
+    super(
+      "Stopped by a person before the server answered. The call may have reached the server: check whether it took effect before doing it again.",
+    );
+    this.name = "ConnectorCallStopped";
+  }
+}
+
+/**
+ * `work`, given up on the moment a person stops the run: `signal` cancels its request at the server, and whatever it
+ * answers afterwards is read by nobody (nothing is kept, shown or written from it). A server shutting down isn't a
+ * stop: the call goes on, as the run's step does.
+ */
+async function untilStopped<T>(run: AbortSignal | undefined, work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const call = new AbortController();
+  let onStop = () => {};
+  const stopped = new Promise<never>((_, reject) => {
+    onStop = () => {
+      if (isShutdown(run?.reason)) return;
+      reject(new ConnectorCallStopped());
+      call.abort(run?.reason);
+    };
+  });
+  run?.addEventListener("abort", onStop, { once: true });
+  try {
+    if (run?.aborted && !isShutdown(run.reason)) throw new ConnectorCallStopped();
+    return await Promise.race([work(call.signal), stopped]);
+  } finally {
+    run?.removeEventListener("abort", onStop);
+  }
+}
+
 /** Where a tool call's signed caller statement goes in the request's `params._meta` (ADR 0181). */
 export const CALLER_META_KEY = "chat.agentes/caller";
 const CALLER_STATEMENT_SECONDS = 60;
@@ -678,6 +751,8 @@ export function createConnectorToolSource(
     githubApp?: GitHubAppAccess;
     /** Tests: `LIST_TIMEOUT_MS`. */
     listTimeoutMs?: number;
+    /** Tests: `CONNECTOR_CALL_TIMEOUT_MS`, how long a server has to answer a tool call. */
+    callTimeoutMs?: number;
     /** `MCP_CALLER_IDENTITY`, secret by host: a server by address there is told who calls its tools (ADR 0181). */
     callerIdentity?: ReadonlyMap<string, string>;
     /**
@@ -697,6 +772,7 @@ export function createConnectorToolSource(
   const listTimeoutMs = deps.listTimeoutMs ?? LIST_TIMEOUT_MS;
   const firstListTimeoutMs = deps.listTimeoutMs ?? FIRST_LIST_TIMEOUT_MS;
   const backgroundListTimeoutMs = listTimeoutMs * 4;
+  const callTimeoutMs = deps.callTimeoutMs ?? CONNECTOR_CALL_TIMEOUT_MS;
   const connect = deps.connect ?? connectOverHttpWith({ mcpApps: deps.mcpApps === true });
   /**
    * `at` is the last try, `listed` the last listing that worked, `misses` the listings since that failed or came back
@@ -1117,9 +1193,10 @@ export function createConnectorToolSource(
     s: McpSession,
     tool: McpTool,
     args: Record<string, unknown>,
+    signal: AbortSignal,
     meta?: Record<string, unknown>,
   ): Promise<McpCallResult & Pick<McpSession, "redact">> {
-    const result = await s.callTool(tool.name, args, meta);
+    const result = await s.callTool(tool.name, args, meta, { timeoutMs: callTimeoutMs, signal });
     // With `MCP_APPS` off no view is read, and one sent with the answer is dropped: nothing is kept of either.
     if (deps.mcpApps !== true || result.isError) return { ...result, app: undefined };
     let app = result.app;
@@ -1340,21 +1417,28 @@ export function createConnectorToolSource(
               if ("refused" in linked) return { content: linked.refused, isError: true };
               args = linked.input;
             }
-            result = await heard(
-              connection,
-              withSession(
+            result = await untilStopped(ctx.signal, (signal) =>
+              heard(
                 connection,
-                // Never through Composio: no server at its address ever reads a request of ours. A statement is signed
-                // for each try: a server may take each one once.
-                async (s) => callWithView(s, tool, args, composio ? undefined : await callerStatement(connection, ctx)),
-                // Composio's executions aren't ours to send again: its session isn't a connection that drops.
-                composio
-                  ? { again: () => false }
-                  : { again: (f) => recalls(f, readOnly), call: { label: named, readOnly } },
+                withSession(
+                  connection,
+                  // Never through Composio: no server at its address ever reads a request of ours. A statement is signed
+                  // for each try: a server may take each one once.
+                  async (s) =>
+                    callWithView(s, tool, args, signal, composio ? undefined : await callerStatement(connection, ctx)),
+                  // Composio's executions aren't ours to send again: its session isn't a connection that drops.
+                  composio
+                    ? { again: () => false }
+                    : {
+                        again: (f) => recalls(f, readOnly),
+                        abandoned: () => signal.aborted,
+                        call: { label: named, readOnly },
+                      },
+                ),
               ),
             );
           } catch (error) {
-            if (!composio) throw error;
+            if (!composio || error instanceof ConnectorCallStopped) throw error;
             return composioFailure(deps, connection, error);
           }
           if (!composio && result.files) {
@@ -1651,13 +1735,16 @@ export function createConnectorToolSource(
             auth = how.headers;
             args = await signed(input, mapped.sign, { ...ctx, token: how.token });
           }
-          const result = await heard(
-            connection,
-            withSession(connection, (s) => callWithView(s, tool, args), {
-              auth,
-              again: (f) => recalls(f, readOnly),
-              call: { label: named, readOnly },
-            }),
+          const result = await untilStopped(ctx.signal, (signal) =>
+            heard(
+              connection,
+              withSession(connection, (s) => callWithView(s, tool, args, signal), {
+                auth,
+                again: (f) => recalls(f, readOnly),
+                abandoned: () => signal.aborted,
+                call: { label: named, readOnly },
+              }),
+            ),
           );
           // Where the agent's words went on GitHub: what people answer there comes back to it here.
           const item =
