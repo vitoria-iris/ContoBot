@@ -38,6 +38,19 @@ export interface McpFailure {
   status?: number;
   /** The address didn't resolve. */
   unresolved?: boolean;
+  /** The refusal came inside a tool's result, over HTTP 200. */
+  challenged?: boolean;
+}
+
+/**
+ * A tool's result that asked for a sign-in (`signInChallengeOf`): the server refused the call without running it, so
+ * it counts as a 401 (docs/adr/doug-0232-mcp-sign-in-inside-the-tool.md).
+ */
+export class McpSignInAsked extends Error {
+  constructor(said: string) {
+    super(`the server asked for a sign-in: ${said.slice(0, 500)}`);
+    this.name = "McpSignInAsked";
+  }
 }
 
 /** A server that took too long to list its tools. */
@@ -80,6 +93,7 @@ function httpStatusFailure(status: number, message: string, phase: McpPhase): Mc
 export function mcpFailure(error: unknown, phase: McpPhase): McpFailure {
   const of = (kind: McpFailureKind, more: Partial<McpFailure> = {}): McpFailure => ({ kind, phase, ...more });
   if (error instanceof UnauthorizedError) return of("auth", { status: 401 });
+  if (error instanceof McpSignInAsked) return of("auth", { status: 401, challenged: true });
   if (error instanceof StreamableHTTPError) return httpStatusFailure(error.code ?? -1, error.message, phase);
   if (error instanceof SseError && typeof error.code === "number") {
     return httpStatusFailure(error.code, error.message, phase);
@@ -125,9 +139,10 @@ export function recalls(failure: McpFailure, readOnly: boolean) {
 }
 
 /** The likely cause in our own words: nothing of the server's, so no secret it repeats. */
-export function likelyCause({ kind, status, unresolved }: McpFailure): string | null {
+export function likelyCause({ kind, status, unresolved, challenged }: McpFailure): string | null {
   switch (kind) {
     case "auth":
+      if (challenged) return "the server asked for a new sign-in, so this connection needs to be reconnected";
       return status === 403
         ? "the server refused access with this connection's credentials (HTTP 403)"
         : "the server rejected this connection's credentials (HTTP 401), so it needs to be reconnected";

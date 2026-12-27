@@ -73,12 +73,20 @@ import {
   readAppResource,
   toolUiMeta,
 } from "./mcp-apps";
+import {
+  type McpSecurityScheme,
+  onlySignedIn,
+  SIGN_IN_DECLARED,
+  securitySchemesOf,
+  signInChallengeOf,
+} from "./mcp-auth";
 import { DRIVE_LINK_NOTE, takesFileUrl, withFileLinks, withOffsets } from "./mcp-files";
 import {
   diagnosed,
   likelyCause,
   type McpFailure,
   McpListTimeout,
+  McpSignInAsked,
   mcpFailure,
   onFreshSession,
   recalls,
@@ -106,6 +114,8 @@ export interface McpTool {
   uiResourceUri?: string;
   /** For its view alone (`_meta.ui.visibility` without `model`): never offered to a model. */
   appOnly?: true;
+  /** How the server says it may be called (`securitySchemes`), when it says. */
+  securitySchemes?: McpSecurityScheme[];
 }
 
 export interface McpCallResult {
@@ -189,6 +199,7 @@ function listedTool(raw: unknown): McpTool {
     destructiveHint: hint(hints.destructiveHint),
     ...(title ? { title } : {}),
     ...toolUiMeta(tool),
+    ...securitySchemesOf(tool),
   };
 }
 
@@ -233,7 +244,10 @@ export async function mcpSessionOver(transport: Transport, opts?: { mcpApps?: bo
         }[];
         isError?: boolean;
         structuredContent?: unknown;
+        _meta?: unknown;
       };
+      const challenge = signInChallengeOf(res);
+      if (challenge) throw new McpSignInAsked(challenge);
       // An app's page is the person's view of the answer, never words the model reads, kept or too large to keep.
       const views = (res.content ?? []).filter((c) => c.type === "resource" && isAppResource(c.resource));
       const app = views.map((c) => appResourceOf(c.resource)).find((found) => found !== null) ?? undefined;
@@ -1007,7 +1021,18 @@ export function createConnectorToolSource(
     if (isCloudflare(connection) && (cloudflareAccounts.get(connection.id)?.until ?? 0) <= Date.now()) {
       await probeCloudflareAccounts(connection, deadline, timeoutMs);
     }
+    await refuseUnsigned(connection, listed);
     return applyToolPins({ ...deps, reclassify }, connection, usable, pinnedTool(connection));
+  }
+
+  /**
+   * A connection dialed with no credential to a server whose tools all need a sign-in waits for one: marked to
+   * reconnect, and its listing fails as a refused one (docs/adr/doug-0232-mcp-sign-in-inside-the-tool.md).
+   */
+  async function refuseUnsigned(connection: ConnectorConnection, listed: McpTool[]) {
+    if (connection.authType !== "none" || connection.composioAccountId || !onlySignedIn(listed)) return;
+    await markToReconnect(deps.db, connection, SIGN_IN_DECLARED, null);
+    throw new McpSignInAsked(SIGN_IN_DECLARED);
   }
 
   async function listNow(
