@@ -1,5 +1,6 @@
 import type { Ref } from "react";
 import { TextInput, type TextInputInstance, type TextInputProps } from "react-native";
+import { accented } from "./accent";
 import { useTheme } from "./theme";
 
 /** The brand's caret: the lime on the night, a deeper green on the light stage (5.6:1 on stage, 6.5:1 on white). */
@@ -15,8 +16,8 @@ export function LimeInput({ ref, ...props }: TextInputProps & { ref?: Ref<TextIn
     <TextInput
       ref={ref}
       keyboardAppearance={scheme}
-      selectionColor={CARET[scheme]}
-      cursorColor={CARET[scheme]}
+      selectionColor={accented(CARET)[scheme]}
+      cursorColor={accented(CARET)[scheme]}
       {...props}
     />
   );

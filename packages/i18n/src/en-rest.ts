@@ -2,6 +2,16 @@ import { agentFallbackEn } from "./agent-fallback";
 import { aiGovEn, type LooseWords } from "./ai-gov";
 
 export const enRest = {
+  /** The system's highlight color, each person's choice (packages/client/src/lib/accent.ts). */
+  accent: {
+    title: "Highlight color",
+    verde: "ContoBot green",
+    azul: "Blue",
+    roxo: "Purple",
+    rosa: "Pink",
+    laranja: "Orange",
+    grafite: "Graphite",
+  },
   /** The Doug team template (docs/adr/doug-0030-time-doug.md): the gallery's first card, its channels, each agent's words and hello, and the brand step's tones. */
   workPlace: {
     title: "Where it works",

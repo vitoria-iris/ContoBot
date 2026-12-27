@@ -2419,7 +2419,7 @@ html:not([data-pointer]) .portal-tile:focus-visible {
   border-radius: 50%;
   background:
     radial-gradient(closest-side, var(--vd-base) 78%, transparent 80% 100%),
-    conic-gradient(#9cfa05 calc(var(--p) * 1%), color-mix(in srgb, var(--vd-ink) 16%, transparent) 0);
+    conic-gradient(var(--cb-primaria) calc(var(--p) * 1%), color-mix(in srgb, var(--vd-ink) 16%, transparent) 0);
   font-family: var(--db-f-titulo);
   font-weight: 800;
   font-size: 11px;

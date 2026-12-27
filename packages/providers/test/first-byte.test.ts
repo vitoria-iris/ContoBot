@@ -1,7 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, jest, test } from "bun:test";
 import {
   createModelProviders,
-  FIRST_BYTE_MS,
+  FIRST_BYTE,
   type ModelProvider,
   type ModelRequest,
   ProviderError,
@@ -50,7 +50,9 @@ function transport(...turns: ("silent" | "ok" | "slow" | 500)[]) {
     });
     return new Response(body);
   }) as unknown as typeof fetch;
-  const provider = withFirstByteDeadline(createGeminiProvider({ fetch: tolerantFetch(fetcher) }), DEADLINE);
+  const provider = withFirstByteDeadline(createGeminiProvider({ fetch: tolerantFetch(fetcher) }), {
+    firstMs: DEADLINE,
+  });
   return { provider, calls };
 }
 
@@ -102,8 +104,12 @@ describe("first-byte deadline", () => {
     expect(calls).toHaveLength(2);
   });
 
-  test("30 s for OpenAI's Responses and Gemini, 180 s for the rest", () => {
-    expect(FIRST_BYTE_MS).toEqual({ quick: 30_000, slow: 180_000 });
+  test("each route's numbers", () => {
+    expect(FIRST_BYTE).toEqual({
+      openai: { firstMs: 30_000 },
+      gemini: { firstMs: 65_000, retryWaitMs: 5_000, retryFirstMs: 120_000 },
+      other: { firstMs: 180_000 },
+    });
   });
 
   // The server's own adapters, so one added to the registry without the deadline, or without `onStart`, is seen.
@@ -111,7 +117,7 @@ describe("first-byte deadline", () => {
   const chunk = line({ id: "c", choices: [{ index: 0, delta: { role: "assistant" } }] });
   const adapters = [
     ["openai", "gpt-5.5", 30_000, sse({ type: "response.created", response: { id: "r", output: [] } })],
-    ["gemini", "gemini-3.8-flash", 30_000, CREATED],
+    ["gemini", "gemini-3.8-flash", 65_000, CREATED],
     [
       "anthropic",
       "claude-sonnet-5-5",
@@ -146,7 +152,9 @@ describe("first-byte deadline", () => {
     const real = globalThis.setTimeout;
     // The adapters' real deadlines, run in milliseconds.
     globalThis.setTimeout = ((fn: () => void, delay?: number) => {
-      if (delay !== 30_000 && delay !== 180_000) return real(fn, delay);
+      // Gemini's pause before its resend, and its longer second deadline.
+      if (delay === 5_000) return real(fn, 1);
+      if (delay !== 30_000 && delay !== 65_000 && delay !== 120_000 && delay !== 180_000) return real(fn, delay);
       deadlines.push(delay);
       return real(fn, 20);
     }) as typeof setTimeout;
@@ -172,7 +180,7 @@ describe("first-byte deadline", () => {
     const { error, sent, deadlines } = await quietCall(id, model, undefined);
     expect(error).toMatchObject({ status: 408 });
     expect(sent).toBe(2);
-    expect(deadlines).toEqual([ms, ms]);
+    expect(deadlines).toEqual([ms, id === "gemini" ? 120_000 : ms]);
   });
 
   test.each(adapters)("%s doesn't send again a reply whose first event arrived", async (id, model, _ms, first) => {
@@ -180,4 +188,141 @@ describe("first-byte deadline", () => {
     expect(error).toBeInstanceOf(ProviderError);
     expect(sent).toBe(1);
   });
+});
+
+/** The server's Gemini adapter on a simulated clock: what is sent when, and how each call ends. */
+describe("Gemini's deadlines", () => {
+  /** Lets the adapter's promises and streams run without moving the clock. */
+  const settle = async () => {
+    for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+  };
+  const pass = async (ms: number) => {
+    jest.advanceTimersByTime(ms);
+    await settle();
+  };
+
+  /** Each send answers only when the test says so, by `reply`. */
+  async function onClock(
+    run: (call: {
+      sends: { init: RequestInit; reply(...events: string[]): void; end(): void }[];
+      outcome(): unknown;
+      stop(): void;
+    }) => Promise<void>,
+    over: Partial<ModelRequest> = {},
+  ) {
+    jest.useFakeTimers();
+    try {
+      const sends: { init: RequestInit; reply(...events: string[]): void; end(): void }[] = [];
+      const fetcher = ((_url: string, init: RequestInit) =>
+        new Promise<Response>((resolve, reject) => {
+          const signal = init.signal as AbortSignal;
+          let body: ReadableStreamDefaultController<Uint8Array> | undefined;
+          signal.addEventListener("abort", () => (body ? body.error(signal.reason) : reject(signal.reason)));
+          sends.push({
+            init,
+            reply(...events) {
+              if (!body) {
+                const stream = new ReadableStream<Uint8Array>({
+                  start(controller) {
+                    body = controller;
+                  },
+                });
+                resolve(new Response(stream));
+              }
+              for (const event of events) body?.enqueue(new TextEncoder().encode(event));
+            },
+            end: () => body?.close(),
+          });
+        })) as unknown as typeof fetch;
+      const provider = createModelProviders({ fetch: fetcher }).gemini as ModelProvider;
+      const stop = new AbortController();
+      let outcome: unknown;
+      void provider.stream(request({ signal: stop.signal, ...over }), options()).then(
+        (result) => {
+          outcome = result.text;
+        },
+        (error: unknown) => {
+          outcome = error;
+        },
+      );
+      await settle();
+      await run({ sends, outcome: () => outcome, stop: () => stop.abort() });
+    } finally {
+      jest.useRealTimers();
+    }
+  }
+
+  test("silent for 65 s: cut, 5 s of pause, one resend on a new connection that answers", () =>
+    onClock(async ({ sends, outcome }) => {
+      await pass(64_999);
+      expect(sends[0]?.init.signal?.aborted).toBe(false);
+      await pass(1);
+      expect(sends[0]?.init.signal?.aborted).toBe(true);
+      await pass(4_999);
+      expect(sends).toHaveLength(1);
+      await pass(1);
+      expect(sends).toHaveLength(2);
+      expect(sends[1]?.init.keepalive).toBe(false);
+      // Past the first window: the second one is its own.
+      await pass(119_000);
+      sends[1]?.reply(CREATED, DONE);
+      sends[1]?.end();
+      await settle();
+      expect(outcome()).toBe("ok");
+      await pass(600_000);
+      expect(sends).toHaveLength(2);
+    }));
+
+  test("silent again for 120 s: it fails saying why, and nothing else is sent", () =>
+    onClock(async ({ sends, outcome }) => {
+      await pass(65_000);
+      await pass(5_000);
+      await pass(119_999);
+      expect(outcome()).toBeUndefined();
+      await pass(1);
+      expect(outcome()).toMatchObject({
+        retryable: true,
+        status: 408,
+        message: "the model sent nothing before its deadline, sent twice",
+      });
+      await pass(600_000);
+      expect(sends).toHaveLength(2);
+    }));
+
+  test("a reply that started is left alone, however long it takes", () =>
+    onClock(async ({ sends, outcome }) => {
+      sends[0]?.reply(CREATED);
+      await settle();
+      await pass(600_000);
+      sends[0]?.reply(DONE);
+      sends[0]?.end();
+      await settle();
+      expect(outcome()).toBe("ok");
+      expect(sends).toHaveLength(1);
+    }));
+
+  test("stopped during the pause: no resend", () =>
+    onClock(async ({ sends, outcome, stop }) => {
+      await pass(65_000);
+      stop();
+      await settle();
+      expect(outcome()).toMatchObject({ message: "request aborted", retryable: false });
+      await pass(600_000);
+      expect(sends).toHaveLength(1);
+    }));
+
+  test("a request so large its first window passes 120 s never gets a shorter second one", () =>
+    onClock(
+      async ({ sends, outcome }) => {
+        // 64 s for its size on top of 65 s.
+        await pass(129_000);
+        await pass(5_000);
+        expect(sends).toHaveLength(2);
+        await pass(128_999);
+        expect(outcome()).toBeUndefined();
+        await pass(1);
+        expect(outcome()).toMatchObject({ status: 408 });
+      },
+      { system: "x".repeat(64 * 32 * 1024) },
+    ));
 });

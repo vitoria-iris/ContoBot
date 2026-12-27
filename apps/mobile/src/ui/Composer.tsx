@@ -38,6 +38,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { PixelStop } from "@/agent/PixelMarks";
 import { showCaught } from "@/lib/caught";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
+import { accented } from "./accent";
 import type { FloatingMenuGroup } from "./FloatingMenu";
 import { Glass } from "./Glass";
 import { glassLook } from "./glass-look";
@@ -961,7 +962,9 @@ function SendButton({
                   style="stroke"
                   strokeWidth={5.5}
                   strokeCap="round"
-                  color={scheme === "dark" ? "rgba(51, 172, 162, 0.30)" : "rgba(14, 124, 123, 0.25)"}
+                  color={
+                    scheme === "dark" ? accented("rgba(51, 172, 162, 0.30)") : accented("rgba(14, 124, 123, 0.25)")
+                  }
                   start={0}
                   end={ring}
                   opacity={trackOpacity}
@@ -979,7 +982,7 @@ function SendButton({
                   cx={tipX}
                   cy={tipY}
                   r={3}
-                  color={scheme === "dark" ? "#AAE7E0" : "#0E7C7B"}
+                  color={scheme === "dark" ? accented("#AAE7E0") : accented("#0E7C7B")}
                   opacity={tipOpacity}
                 />
               </Group>

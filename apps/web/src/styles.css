@@ -30,6 +30,8 @@
 @import "./lab.css";
 /* ContoBot's design system (design/contobot.pen), over everything above. */
 @import "../../../packages/ui/src/styles/contobot-flat.css";
+/* The person's highlight color, over the palette (`data-accent` on <html>). */
+@import "../../../packages/ui/src/styles/accents.css";
 
 :root {
   /* Inter for the app and UI, JetBrains Mono for code. */

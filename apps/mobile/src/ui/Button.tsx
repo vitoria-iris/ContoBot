@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, Text as RNText, StyleSheet, View } from "react-native";
+import { accented } from "./accent";
 import { GlassFill } from "./GlassFill";
 import { glassLook } from "./glass-look";
 import type { IconName } from "./Icon";
@@ -79,10 +80,11 @@ export function primaryLook(theme: Pick<Theme, "colors">) {
     gradient: [theme.colors.green, theme.colors.green] as const,
     locations: [0, 1] as const,
     // The site's primary button: its own rim and a soft glow under it (`.ac-btn--primary`).
-    shadow:
+    shadow: accented(
       "0px 0px 0px 1px rgba(51, 172, 162, 0.5), 0px 10px 30px -8px rgba(51, 172, 162, 0.55), 0px 0px 22px -6px rgba(51, 172, 162, 0.45)",
+    ),
     highlight: "rgba(255, 255, 255, 0.35)",
-    lowlight: "rgba(14, 124, 123, 0.35)",
+    lowlight: accented("rgba(14, 124, 123, 0.35)"),
     text: theme.colors.greenInk,
   };
 }
@@ -129,7 +131,7 @@ export function Button({
           alignSelf: wide ? "stretch" : "flex-start",
           opacity: disabled ? 0.5 : 1,
         },
-        glow && primary && !disabled ? { boxShadow: GLOW[scheme] } : null,
+        glow && primary && !disabled ? { boxShadow: accented(GLOW)[scheme] } : null,
       ]}
     >
       <View

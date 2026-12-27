@@ -11,6 +11,7 @@ import Animated, {
   withDelay,
   withTiming,
 } from "react-native-reanimated";
+import { accented } from "@/ui/accent";
 import { CALM } from "../calm";
 import { useTheme } from "../theme";
 import { SEND_SHOCKWAVE_SHADER, shockwaveEnvelope } from "./vidro-lima";
@@ -156,7 +157,7 @@ export function SendPop({
     };
   });
 
-  const ringColor = dark ? "#7ADBD1" : "#0E7C7B";
+  const ringColor = dark ? accented("#7ADBD1") : accented("#0E7C7B");
 
   return (
     <View style={{ width: size, height: size }}>
@@ -193,7 +194,7 @@ export function SendPop({
               pointerEvents="none"
               style={[
                 styles.ring,
-                { width: size, height: size, borderRadius: radius, borderColor: "#33ACA2" },
+                { width: size, height: size, borderRadius: radius, borderColor: accented("#33ACA2") },
                 wave2Style,
               ]}
             />

@@ -3,6 +3,7 @@ import { and, type Database, desc, eq, gte, inArray, isNull, lt, schema } from "
 import { cutText, cutTextEnd } from "../format";
 import type { ModelGateway } from "../gateway";
 import { createLlmJudge, type Judge } from "../judge";
+import type { MachineCaller } from "../machine-hub";
 import { ownTyped } from "../message-origin";
 import type { Message } from "../messages";
 import { enqueue } from "../outbox";
@@ -32,6 +33,8 @@ export interface ContextDeps {
   schedules?: ScheduleReader;
   /** Where learning's failures are reported (ADR 0104, `reportLearnFailure`); absent: not reported. */
   errors?: ErrorReporter;
+  /** Connected computers' plans: learning asks one where the workspace has no key for the summary model. */
+  plans?: Pick<MachineCaller, "call" | "status">;
 }
 
 /** How memory writes are judged: by meaning, in every organization (ADR 0028). */

@@ -4737,6 +4737,15 @@
       }
     }
   },
+  "accent": {
+    "title": "Warna sorotan",
+    "verde": "Hijau ContoBot",
+    "azul": "Biru",
+    "roxo": "Ungu",
+    "rosa": "Merah muda",
+    "laranja": "Jingga",
+    "grafite": "Grafit"
+  },
   "workPlace": {
     "title": "Tempat bekerja",
     "computer_first": {

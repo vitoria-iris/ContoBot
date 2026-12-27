@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { accented } from "@/ui/accent";
 import { VideoPlayer } from "../files/VideoPlayer";
 import { clockOf } from "./logic";
 import { WA_FONT, WaGlyph } from "./look";
@@ -136,7 +137,7 @@ export function MediaPreview({
                   accessibilityRole="button"
                   accessibilityState={{ selected: i === at }}
                   accessibilityLabel={f.name}
-                  style={[styles.thumb, i === at ? { borderColor: LIME } : null]}
+                  style={[styles.thumb, i === at ? { borderColor: accented(LIME) } : null]}
                 >
                   {f.kind === "image" ? (
                     <Image source={{ uri: f.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -159,7 +160,12 @@ export function MediaPreview({
               accessibilityState={{ checked: asDocument }}
               style={styles.toggle}
             >
-              <View style={[styles.box, asDocument ? { backgroundColor: LIME, borderColor: LIME } : null]}>
+              <View
+                style={[
+                  styles.box,
+                  asDocument ? { backgroundColor: accented(LIME), borderColor: accented(LIME) } : null,
+                ]}
+              >
                 {asDocument ? <WaGlyph name="check" size={14} color={INK} weight={2.6} /> : null}
               </View>
               <View style={styles.flex}>
@@ -184,7 +190,11 @@ export function MediaPreview({
               disabled={blocked || list.length === 0}
               accessibilityRole="button"
               accessibilityLabel={w.preview.send(list.length)}
-              style={({ pressed }) => [styles.send, { opacity: blocked ? 0.4 : pressed ? 0.85 : 1 }]}
+              style={({ pressed }) => [
+                styles.send,
+                { backgroundColor: accented(LIME) },
+                { opacity: blocked ? 0.4 : pressed ? 0.85 : 1 },
+              ]}
             >
               <WaGlyph name="send" size={21} weight={2} color={INK} />
             </Pressable>
@@ -258,6 +268,5 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: LIME,
   },
 });

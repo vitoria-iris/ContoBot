@@ -23,6 +23,8 @@ was asked for `thinking_summaries: "none"`, and with it the Interactions API say
    [Interactions API](https://ai.google.dev/api/interactions-api), read 2026-12-26). The summaries stay inside the
    thought steps, which are already replayed as received, and are shown to nobody.
 
+See the addendum below for Gemini's numbers, which replace those of items 1 and 2.
+
 The deadlines of "Automático" (`GatewayCall.firstOutputMs`) and the model fallback are unchanged.
 
 ## Consequences
@@ -32,3 +34,24 @@ The deadlines of "Automático" (`GatewayCall.firstOutputMs`) and the model fallb
   two tries instead of answering late.
 - A provider a module adds or replaces gets no deadline unless it wraps itself with `withFirstByteDeadline`.
 - Gemini transcripts keep the summaries, and they go back to Google with the history.
+
+## Addendum 2026-12-27: Gemini waits longer, and pauses before its resend
+
+With 30 s and an immediate resend, OpenBot measured on 2026-12-26 that 91 calls were cut in 45 minutes and sent
+again into the same queue: 4 answered, 42 stayed silent, about 37 were refused as busy, and `gemini-3.8-flash` 504s
+rose from 9.5% to 21.7%. Its [v1.4.2](https://github.com/CopilotKit/OpenBot/releases/tag/v1.4.2)
+([#4524](https://github.com/CopilotKit/OpenBot/pull/4524)) changes Gemini's row only. These are OpenBot's figures,
+not measured here.
+
+| Route | First window | Pause before the resend | Second window |
+| --- | --- | --- | --- |
+| Gemini | 65 s (was 30 s) | 5 s | 120 s |
+| OpenAI Responses | 30 s | none | 30 s |
+| Every other | 180 s | none | 180 s |
+
+Every window adds 1 s per full 32 KB of request. Gemini's second window is the longer of 120 s and its first one, so a
+very large request never gets less time on the resend. A run stopped during the pause ends there, with no resend.
+
+A Gemini call that never answers now fails after about 190 s (65 + 5 + 120). Under "Automático", whose own deadline
+(90 s for a stand-in, 180 s for its pick) is unchanged and still rules, a silent stand-in is cut at 90 s with about
+20 s of its resend run, and a silent pick at 180 s with 110 s of it.

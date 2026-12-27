@@ -114,6 +114,20 @@ async function blockFor(deps: ArtifactDeps, userId: string, orgId: string, artif
   return { ...a, channelId: a.channelId };
 }
 
+/** Reads a block's stored state for a caller that already loaded and authorized the artifact. */
+export async function loadBlockState(
+  db: Database,
+  orgId: string,
+  artifactId: string,
+  version: number,
+): Promise<BlockStateView> {
+  const [row] = await db
+    .select()
+    .from(blockStates)
+    .where(and(eq(blockStates.artifactId, artifactId), eq(blockStates.version, version), eq(blockStates.orgId, orgId)));
+  return viewOf(db, artifactId, version, row);
+}
+
 /** A block's state now, for someone who can see its conversation. */
 export async function getBlockState(
   deps: ArtifactDeps,
@@ -124,11 +138,7 @@ export async function getBlockState(
 ): Promise<BlockStateView> {
   const a = await artifactRef(deps, { type: "person", userId }, orgId, artifactId, version);
   if (a.kind !== "block" || !a.channelId) throw new NotFoundError("Block not found");
-  const [row] = await deps.db
-    .select()
-    .from(blockStates)
-    .where(and(eq(blockStates.artifactId, artifactId), eq(blockStates.version, version), eq(blockStates.orgId, orgId)));
-  return viewOf(deps.db, artifactId, version, row);
+  return loadBlockState(deps.db, orgId, artifactId, version);
 }
 
 /** Merges `values` into the block's state as `userId`'s change, and tells everyone looking. */

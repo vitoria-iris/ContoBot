@@ -4934,6 +4934,15 @@
       }
     }
   },
+  "accent": {
+    "title": "Vurgu rengi",
+    "verde": "ContoBot yeşili",
+    "azul": "Mavi",
+    "roxo": "Mor",
+    "rosa": "Pembe",
+    "laranja": "Turuncu",
+    "grafite": "Grafit"
+  },
   "workPlace": {
     "title": "Nerede çalışır",
     "computer_first": {

@@ -14,7 +14,7 @@ import {
   updateArtifact,
 } from "./artifacts";
 import { type RunAuthority, runAuthorityById } from "./authority";
-import { type BlockStateView, getBlockState, refuseAppView } from "./block-state";
+import { type BlockStateView, loadBlockState, refuseAppView } from "./block-state";
 import { requireChannelAccess } from "./channels";
 import { getChannelCached } from "./context";
 import { publishDelivery } from "./delivery";
@@ -818,9 +818,10 @@ export async function messageCards(
     const a = await getArtifact(deps, { type: "person", userId }, orgId, id, version);
     return {
       artifact: a,
-      poll: a.kind === "poll" ? await getPoll(deps, userId, orgId, id) : null,
-      choices: a.kind === "choices" ? await getChoices(deps, userId, orgId, id) : null,
-      block: a.kind === "block" ? await getBlockState(deps, userId, orgId, id, a.shownVersion) : null,
+      // `getArtifact` already authorized this person: the card's state is read without asking again.
+      poll: a.kind === "poll" && a.channelId ? await loadPollView(deps.db, orgId, id, a.channelId) : null,
+      choices: a.kind === "choices" ? await loadChoicesView(deps.db, orgId, id) : null,
+      block: a.kind === "block" && a.channelId ? await loadBlockState(deps.db, orgId, id, a.shownVersion) : null,
     };
   };
   // The conversation never waits on the storage of its files: a card it doesn't give in time, or can't, is left out

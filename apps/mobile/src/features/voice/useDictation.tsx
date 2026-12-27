@@ -29,6 +29,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import { caught, showCaught } from "@/lib/caught";
 import { haptics, Icon, PressScale, Text, useReducedMotion, useTheme, useToast } from "@/ui";
+import { accented } from "@/ui/accent";
 import { COMPOSER_FIELD } from "@/ui/Composer";
 import { GlassFill } from "@/ui/GlassFill";
 import { glassBox, glassLook } from "@/ui/glass-look";
@@ -822,7 +823,7 @@ function MicKey({
           </Fill>
         </Canvas>
       ) : null}
-      <Animated.View pointerEvents="none" style={[styles.sendRing, pulseStyle]} />
+      <Animated.View pointerEvents="none" style={[styles.sendRing, { borderColor: accented("#33ACA2") }, pulseStyle]} />
       {lock}
       <GestureDetector gesture={gesture}>
         <Animated.View
@@ -847,13 +848,15 @@ export function LockPill({ dy }: { dy: SharedValue<number> }) {
   const { scheme, colors } = useTheme();
   const look = glassLook(scheme, "clear");
   const restBottomRim = look.rim.borderBottomColor;
+  // Read out here: a worklet can't call `accented`.
+  const pulledRim = accented("#33ACA2");
   const { t } = useTranslation();
   const style = useAnimatedStyle(() => {
     const pullY = clamp01W(-dy.value / SLIDE_LOCK);
     return {
       transform: [{ translateY: Math.max(dy.value * 0.5, -SLIDE_LOCK / 2) }, { scale: 1 + 0.08 * pullY }],
       opacity: Math.max(0.18, 1 - pullY * 0.82),
-      borderBottomColor: pullY > 0.12 ? "#33ACA2" : restBottomRim,
+      borderBottomColor: pullY > 0.12 ? pulledRim : restBottomRim,
     };
   });
   return (
@@ -892,7 +895,6 @@ const styles = StyleSheet.create({
     height: BUTTON,
     borderRadius: BUTTON / 2,
     borderWidth: 2,
-    borderColor: "#33ACA2",
   },
   // Over the field's words and its other buttons, leaving the microphone's place (the field's end) free. No surface of
   // its own: the field hides what is under it and its glass shows through, the same look on each platform.

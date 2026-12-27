@@ -3,6 +3,16 @@ import { aiGovPtBR } from "./ai-gov";
 import type { LocaleStrings } from "./plurals";
 
 export const ptBRRest = {
+  /** The system's highlight color, each person's choice (packages/client/src/lib/accent.ts). */
+  accent: {
+    title: "Cor de destaque",
+    verde: "Verde ContoBot",
+    azul: "Azul",
+    roxo: "Roxo",
+    rosa: "Rosa",
+    laranja: "Laranja",
+    grafite: "Grafite",
+  },
   /** The Doug team template (docs/adr/doug-0030-time-doug.md): the gallery's first card, its channels, each agent's words and hello, and the brand step's tones. */
   workPlace: {
     title: "Onde trabalha",

@@ -19,6 +19,7 @@ import {
   createAgent,
   createAgentRuns,
   createArtifact,
+  createChannel,
   createIssue,
   decideApproval,
   deleteAgent,
@@ -44,6 +45,7 @@ import {
   releaseInbox,
   reportHandOffs,
   runAuthority,
+  runAuthorityById,
   STRETCH,
   sendNote,
   setAgentComputerTarget,
@@ -3332,4 +3334,79 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
       );
     });
   });
+});
+
+test("who wrote into the run that asked isn't who the consulted run works for", async () => {
+  f = await setup();
+  const infra = await addInfra();
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  await f.db
+    .update(schema.agents)
+    .set({ audienceMode: "people", audienceUserIds: [], consultable: false })
+    .where(eq(schema.agents.id, infra.id));
+  const dm = await createChannel(f.db, f.owner.id, f.org.id, { name: "between", visibility: "private" });
+  const said = (channelId: string, runId: string | null) =>
+    insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId,
+      author: { type: "agent", agentId: f.agent.id, runId, hop: 0, stretchId: null },
+      body: "How is staging deployed?",
+    });
+  const run = async (agentId: string, channelId: string, trigger: string, transcript: Record<string, unknown>) => {
+    const [row] = await f.db
+      .insert(schema.agentRuns)
+      .values({
+        orgId: f.org.id,
+        agentId,
+        channelId,
+        threadRootId: trigger,
+        triggerMessageId: trigger,
+        trigger: "mention",
+        hop: 1,
+        status: "done",
+        transcript,
+      })
+      .returning({ id: schema.agentRuns.id });
+    return row?.id ?? "";
+  };
+  // Nobody is behind the run that asks until Bia, who may not talk to @infra, writes into it.
+  const nobodys = await run(f.agent.id, f.general.id, (await said(f.general.id, null)).id, { steeredBy: bia.id });
+  const asked = async (steeredBy?: string, asker = nobodys) => {
+    const question = await said(dm.id, asker);
+    const targetRunId = await run(infra.id, dm.id, question.id, steeredBy ? { steeredBy } : {});
+    await f.db.insert(schema.agentConsultations).values({
+      orgId: f.org.id,
+      askerRunId: asker,
+      askerAgentId: f.agent.id,
+      targetAgentId: infra.id,
+      channelId: dm.id,
+      messageId: question.id,
+      targetRunId,
+      waitId: crypto.randomUUID(),
+      question: "How is staging deployed?",
+      chain: [f.agent.id],
+      status: "answered",
+      answer: "With deploy.sh",
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    return targetRunId;
+  };
+  const shown = await asked();
+  const hidden = await asked(bia.id);
+  // Bia asked for it herself.
+  const hers = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    author: { type: "person", userId: bia.id },
+    body: "@dev how do we deploy?",
+  });
+  const herRun = await run(f.agent.id, f.general.id, hers.id, {});
+  const herFirst = await asked(undefined, herRun);
+  const herSecond = await asked(undefined, herRun);
+  expect(await runAuthorityById(f.db, f.org.id, shown)).toMatchObject({ kind: "unattended" });
+  const answers = new Map(
+    (await consultationsIn(f.db, f.org.id, f.general.id)).map((c) => [c.consultedRunId, c.answer]),
+  );
+  expect(answers.get(shown)).toBe("With deploy.sh");
+  for (const id of [hidden, herFirst, herSecond]) expect(answers.get(id)).toBeNull();
 });
