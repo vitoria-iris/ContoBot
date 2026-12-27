@@ -392,6 +392,13 @@ A tool's error is written for the agent, in English: what it may do next ("Nobod
 3. **Said up front too.** Both tools' descriptions say it: something you couldn't do goes in your own words with the one step that fixes it, never a tool's error as-is.
 4. **Unchanged.** Server-written lines already carry a `bodyCode` the apps word in the reader's language; tool errors stay English and agent-facing.
 
+## Addendum 2026-12-25: a routine waits for its agent to have room (§10)
+
+A routine that fires while its agent is at its limit of tasks at once keeps its run in line (`AgentBusyError`): the run
+stays `queued`, is looked at again every 30 seconds with no attempt spent, and starts once a task ends. The rules of a
+run in line are the ones it already had: events join it, a later slot of the schedule is skipped, stopping or pausing
+the routine cancels it, and a slot more than 12 hours late is missed.
+
 ## Addendum (2026-12-25): a run started by hand always answers (§7)
 
 Whoever presses Run now waits to see what comes of it. Only a routine's first run by hand had to speak (ADR 0242); after that, one with nothing new ended without a word where the routine reports.
