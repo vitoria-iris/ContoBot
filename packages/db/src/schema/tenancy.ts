@@ -172,8 +172,9 @@ export const organizationMembers = pgTable(
     /**
      * What reaches this person's devices as a notification, by category (ADR 0071 §8): `{ "threads": true }`;
      * a category not here keeps its default (`NOTICE_DEFAULTS` in packages/engine/src/notice-prefs.ts).
+     * `mutedMessages` and `mutedApprovals`: the agents they silenced (docs/adr/doug-0232-mute-an-agent.md).
      */
-    noticePrefs: jsonb().$type<Record<string, boolean>>().notNull().default({}),
+    noticePrefs: jsonb().$type<Record<string, boolean | string[]>>().notNull().default({}),
     /**
      * What opens when the app starts in this workspace (ADR 0108): `home` (Início, Conversas on the phone), `last`
      * (where the person was, which each device keeps) or `channel` (`start_channel_id`).

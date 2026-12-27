@@ -27147,6 +27147,10 @@
     "markRead": "标为已读",
     "muteChannel": "将频道设为静音",
     "unmuteChannel": "取消频道静音",
+    "muteMessages": "将消息设为静音",
+    "unmuteMessages": "取消消息静音",
+    "muteApprovals": "将审批设为静音",
+    "unmuteApprovals": "取消审批静音",
     "mention": "提及",
     "copyHandle": "复制 @{{handle}}",
     "handleCopied": "@ 已复制。",
@@ -27472,6 +27476,21 @@
     "on": "开启",
     "failed": "无法保存。请重试。",
     "loadFailed": "暂时无法加载你的选择。",
+    "agents": {
+      "title": "按智能体设置通知",
+      "help": "选择每个智能体在你的设备上通知哪些内容。审批是指它停下来等你处理的一切：审批、提问和密码。消息是其他所有内容。所有内容仍会保留在应用的通知列表中。",
+      "empty": "没有静音的智能体。",
+      "add": "将智能体设为静音",
+      "choose": "{{name}}的通知",
+      "level": {
+        "all": "全部",
+        "messages": "仅消息",
+        "approvals": "仅审批",
+        "none": "无"
+      },
+      "messagesRow": "通知我消息",
+      "approvalsRow": "通知我审批"
+    },
     "category": {
       "waiting": {
         "title": "等你处理",

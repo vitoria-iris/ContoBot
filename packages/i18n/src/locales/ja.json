@@ -26969,6 +26969,10 @@
     "markRead": "既読にする",
     "muteChannel": "チャンネルをミュート",
     "unmuteChannel": "ミュートを解除",
+    "muteMessages": "メッセージをミュート",
+    "unmuteMessages": "メッセージのミュートを解除",
+    "muteApprovals": "承認をミュート",
+    "unmuteApprovals": "承認のミュートを解除",
     "mention": "メンション",
     "copyHandle": "@{{handle}}をコピー",
     "handleCopied": "@をコピーしました。",
@@ -27294,6 +27298,21 @@
     "on": "オン",
     "failed": "保存できませんでした。もう一度お試しください。",
     "loadFailed": "今は設定を読み込めませんでした。",
+    "agents": {
+      "title": "エージェントごとの通知",
+      "help": "各エージェントがデバイスに通知する内容を選べます。「承認」は、エージェントが止まってあなたを待つものすべて（承認、質問、パスワード）です。「メッセージ」はそれ以外のすべてです。どちらもアプリの通知一覧には残ります。",
+      "empty": "ミュート中のエージェントはいません。",
+      "add": "エージェントをミュート",
+      "choose": "{{name}}の通知",
+      "level": {
+        "all": "すべて",
+        "messages": "メッセージのみ",
+        "approvals": "承認のみ",
+        "none": "なし"
+      },
+      "messagesRow": "メッセージを通知",
+      "approvalsRow": "承認を通知"
+    },
     "category": {
       "waiting": {
         "title": "あなたの対応待ち",

@@ -24,7 +24,7 @@ import { blockersOf } from "./block-checks";
 import { NotFoundError, ValidationError } from "./errors";
 import { publishUserEvent } from "./events";
 import type { PreviewMediaKind, PreviewMeta } from "./message-preview";
-import { noticeOn, noticePrefsOf, readNoticePrefs } from "./notice-prefs";
+import { agentsMuted, noticeOn, noticePrefsOf, readNoticePrefs } from "./notice-prefs";
 import { listMemberships, requirePermission } from "./organizations";
 import { enqueuePush, planResetAhead } from "./push";
 import { routinePlanWaits } from "./routine-plan-waits";
@@ -731,17 +731,20 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
     // Whether it reaches their devices as a notification (ADR 0071 §8): the desktop app's banner reads `alert`.
     const prefs = noticePrefsOf(member.prefs);
     const resetAhead = planResetAhead(row, nowOf(deps));
+    // An agent they silenced (doug-0232) rings nothing; someone else joining a row only it was in does.
+    const quiet = agentsMuted(prefs, row, input.actor ? [input.actor] : row.actors);
+    const firstHeard = row.count === 1 || (!quiet && agentsMuted(prefs, row, row.actors.slice(1)));
     if (!snoozed)
       await publishUserEvent(deps.pubsub, input.orgId, userId, {
         type: "notification.upserted",
         notification: view,
-        alert: !resetAhead && noticeOn(prefs, row.kind, row.waiting),
+        alert: !resetAhead && !quiet && noticeOn(prefs, row.kind, row.waiting),
       });
     await publishCounts(deps, input.orgId, userId);
     // Their phone and browsers too (ADR 0035, 0071), through the outbox; never undoes the notification. A group pushes
     // once while unread: only the event that opened its row. A routine's alert comes back only with new words
     // (`notifyRoutineAlerts`) and its banner rings again then, so its phone does too (doug-0165, addendum 2026-12-11).
-    if (row.count === 1) await enqueuePush(deps.db, row, nowOf(deps), prefs).catch(() => false);
+    if (firstHeard) await enqueuePush(deps.db, row, nowOf(deps), prefs).catch(() => false);
     else if (row.kind === "routine_alert")
       await enqueuePush(deps.db, row, nowOf(deps), prefs, `push.send:${row.id}:${row.updatedAt.getTime()}`).catch(
         () => false,
@@ -1368,7 +1371,7 @@ export async function remindNotifications(
       await publishUserEvent(deps.pubsub, orgId, row.userId, {
         type: "notification.upserted",
         notification: notificationView(row),
-        alert: noticeOn(prefs, row.kind, row.waiting),
+        alert: noticeOn(prefs, row.kind, row.waiting) && !agentsMuted(prefs, row, row.actors),
       });
     await publishCounts(deps, orgId, row.userId);
     await enqueuePush(deps.db, row, now, prefs, `push.send:${row.id}:${key}`).catch(() => false);
@@ -1428,7 +1431,7 @@ export async function wakeSnoozedNotifications(deps: NotificationDeps): Promise<
     await publishUserEvent(deps.pubsub, r.orgId, r.userId, {
       type: "notification.upserted",
       notification: notificationView(r),
-      alert: noticeOn(prefs, r.kind, r.waiting),
+      alert: noticeOn(prefs, r.kind, r.waiting) && !agentsMuted(prefs, r, r.actors),
     });
     await enqueuePush(deps.db, r, now, prefs, `push.send:${r.id}:woke:${now.getTime()}`).catch(() => false);
   }

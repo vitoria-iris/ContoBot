@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { cardSendsMail } from "../lib/action-card-mail";
 import { moveInGroups } from "../lib/agent-groups";
+import { withAgentNotices } from "../lib/agent-notices";
 import { type LevelsBefore, levelsBefore, undoNeedsReason } from "../lib/approvals-level";
 import { artifactRefs } from "../lib/artifacts";
 import { newerBlockState, stateChanges, stateForPage } from "../lib/blocks";
@@ -102,6 +103,7 @@ import type {
   AgentGroupPatch,
   AgentInput,
   AgentLineChange,
+  AgentNotices,
   AgentPauseInput,
   AgentProposalDecision,
   AgentStyle,
@@ -5850,6 +5852,27 @@ export function useSetNoticePref(orgId: string) {
       const before = qc.getQueryData<NoticePrefs>(keys.noticePrefs(orgId));
       qc.setQueryData<NoticePrefs>(keys.noticePrefs(orgId), (prefs) =>
         prefs ? { ...prefs, categories: prefs.categories.map((c) => (c.id === category ? { ...c, on } : c)) } : prefs,
+      );
+      return { before };
+    },
+    onError: (_error, _input, context) => qc.setQueryData(keys.noticePrefs(orgId), context?.before),
+    onSuccess: (prefs) => qc.setQueryData(keys.noticePrefs(orgId), prefs),
+  });
+}
+
+/** Chooses what one agent notifies me of (doug-0232): shown at once, undone if refused. */
+export function useSetAgentNotices(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ agentId, ...notices }: { agentId: string } & Partial<AgentNotices>) =>
+      api.notifications.setAgentNotices(orgId, agentId, notices),
+    onMutate: async ({ agentId, ...notices }) => {
+      await qc.cancelQueries({ queryKey: keys.noticePrefs(orgId) });
+      const before = qc.getQueryData<NoticePrefs>(keys.noticePrefs(orgId));
+      qc.setQueryData<NoticePrefs>(
+        keys.noticePrefs(orgId),
+        (prefs) => prefs && { ...prefs, agents: withAgentNotices(prefs.agents ?? [], agentId, notices) },
       );
       return { before };
     },

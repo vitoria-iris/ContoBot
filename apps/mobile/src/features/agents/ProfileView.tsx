@@ -108,6 +108,8 @@ export interface ProfileMenuRow {
   value?: string;
   danger?: boolean;
   disabled?: boolean;
+  /** A switch at the row's end instead of the chevron. */
+  toggle?: boolean;
   onPress?: () => void;
 }
 
@@ -246,6 +248,7 @@ export function ProfileView(p: ProfileViewProps) {
                           label={r.label}
                           {...(r.sub ? { sub: r.sub } : {})}
                           {...(r.value ? { value: r.value } : {})}
+                          {...(r.toggle !== undefined ? { toggle: r.toggle } : {})}
                           {...(r.danger ? { danger: true } : {})}
                           {...(r.disabled ? { disabled: true } : {})}
                           {...(r.onPress ? { onPress: r.onPress } : {})}

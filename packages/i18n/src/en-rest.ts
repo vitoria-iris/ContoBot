@@ -27178,6 +27178,10 @@ export const enRest = {
     markRead: "Mark as read",
     muteChannel: "Mute group",
     unmuteChannel: "Unmute group",
+    muteMessages: "Mute messages",
+    unmuteMessages: "Unmute messages",
+    muteApprovals: "Mute approval requests",
+    unmuteApprovals: "Unmute approval requests",
     mention: "Mention",
     copyHandle: "Copy @{{handle}}",
     handleCopied: "@ copied.",
@@ -27507,6 +27511,22 @@ export const enRest = {
     on: "On",
     failed: "Couldn't save that. Try again.",
     loadFailed: "Couldn't load your choices right now.",
+    agents: {
+      title: "Notifications by agent",
+      help: "Choose what each agent notifies your devices of. Approval requests are whatever it stops on and waits for you: approvals, questions and passwords. Messages are everything else. It all stays in the app's list of notifications.",
+      empty: "No muted agents.",
+      add: "Mute an agent",
+      choose: "Notifications from {{name}}",
+      level: {
+        all: "Everything",
+        messages: "Messages only",
+        approvals: "Approval requests only",
+        none: "Nothing",
+      },
+      /** The switches on an agent's profile on the phone: on, it notifies. */
+      messagesRow: "Notify me of messages",
+      approvalsRow: "Notify me of approval requests",
+    },
     category: {
       waiting: {
         title: "Waiting for you",
