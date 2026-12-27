@@ -610,6 +610,7 @@ export * from "./run-skill-draft";
 export { STOP_REASON_MAX, setStopReason, stoppedText, tellAgentStopped } from "./run-stopped";
 export * from "./run-tool-tokens";
 export * from "./run-tools";
+export * from "./run-transcript-prune";
 export * from "./run-usage";
 export * from "./runs";
 export * from "./safety";

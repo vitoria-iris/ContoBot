@@ -10,11 +10,12 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { useStillMotion } from "@/ui/motion/still";
 import { BAR_FLOOR, BAR_GAP, BAR_W, LIVE_BARS } from "./player-rules";
 
 /** The lime that is ours: the brand's in dark, its deep green in light (4.5:1 on the ice). */
-export const playedLime = (scheme: "dark" | "light") => (scheme === "dark" ? "#33ACA2" : "#0B6E6D");
+export const playedLime = (scheme: "dark" | "light") => (scheme === "dark" ? accented("#33ACA2") : accented("#0B6E6D"));
 
 /**
  * The microphone's level as it records (docs/adr/doug-0057-redesign-vidro-celular.md, the recording strip): rounded

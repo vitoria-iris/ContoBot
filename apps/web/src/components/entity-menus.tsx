@@ -1,4 +1,4 @@
-import type { Agent, Channel } from "@contobot/client";
+import type { Agent, AgentNotices, Channel } from "@contobot/client";
 import {
   keys,
   useArchiveChannel,
@@ -7,9 +7,12 @@ import {
   useDms,
   useMarkChannelRead,
   useMuteChannel,
+  useNoticePrefs,
   usePeople,
   useRoles,
+  useSetAgentNotices,
 } from "@contobot/client";
+import { agentNoticesOf } from "@contobot/client/lib/agent-notices";
 import { editsAgent, managesAgent, opensDm } from "@contobot/client/lib/audience";
 import { channelTitle } from "@contobot/client/lib/channel-name";
 import { errorText } from "@contobot/client/lib/errors";
@@ -244,7 +247,7 @@ export function useChannelMenu() {
 /**
  * An agent (sidebar row, its face or name in a message, its card's ⋯): talk (where its DM opens for me, `opensDm`), its
  * profile, its computer (`openComputer`, where the caller knows this person may open it), mention, copy @, mark its DM
- * read, edit (who edits it), its link, stop while it works, its id.
+ * read, silence its messages or its requests, edit (who edits it), its link, stop while it works, its id.
  */
 export function useAgentMenu() {
   const { t } = useTranslation();
@@ -260,6 +263,31 @@ export function useAgentMenu() {
   const copyId = useCopyId();
   const mention = useMention();
   const pins = useSidebarPins();
+  const silenced = useNoticePrefs(org.id).data?.agents;
+  const setNotices = useSetAgentNotices(org.id);
+  /** Its messages and its requests on my devices, each on or off (doug-0232); nothing until my choices are read. */
+  const silence = (agentId: string): MenuEntry[] => {
+    if (!silenced) return [];
+    const { messages, approvals } = agentNoticesOf(silenced, agentId);
+    const set = (notices: Partial<AgentNotices>) =>
+      setNotices.mutate({ agentId, ...notices }, { onError: () => toast.show(t("noticePrefs.failed"), "error") });
+    return [
+      {
+        kind: "item",
+        id: "messages",
+        label: messages ? t("contextMenu.muteMessages") : t("contextMenu.unmuteMessages"),
+        icon: messages ? "bellOff" : "bell",
+        run: () => set({ messages: !messages }),
+      },
+      {
+        kind: "item",
+        id: "approvals",
+        label: approvals ? t("contextMenu.muteApprovals") : t("contextMenu.unmuteApprovals"),
+        icon: approvals ? "bellOff" : "bell",
+        run: () => set({ approvals: !approvals }),
+      },
+    ];
+  };
   /** `extra`: the sidebar row's own items (Mudar de grupo), after Fixar no topo. */
   return (
     a: Pick<Agent, "id" | "name" | "handle" | "ownerUserId" | "builtin" | "canTalk" | "canManage" | "canEdit">,
@@ -319,6 +347,7 @@ export function useAgentMenu() {
       ...mention(a.handle),
       ...copyHandle(a.handle),
       ...markRead(dm?.channelId, dm?.unread ?? 0),
+      ...silence(a.id),
       ...extra,
       { kind: "separator" },
       ...(edits

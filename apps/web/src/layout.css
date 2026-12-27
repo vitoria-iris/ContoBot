@@ -6175,7 +6175,11 @@ html:not([data-pointer]) .catalog-tile:focus-visible {
   inset: -10px;
   z-index: -1;
   border-radius: 22px;
-  background: radial-gradient(closest-side, rgba(156, 250, 5, 0.6), rgba(156, 250, 5, 0));
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--cb-primaria) 60%, transparent),
+    color-mix(in srgb, var(--cb-primaria) 0%, transparent)
+  );
   opacity: 0;
 }
 @keyframes cflow-plug {
@@ -9985,7 +9989,7 @@ a.machine-row__name:hover {
     flex-basis: 100%;
   }
   .machine-page__agent-row > .machine-page__screen {
-    margin: -9px 0 3px calc(14px + 32px + var(--space-3) - var(--ghost-plate));
+    margin: -9px 0 10px calc(14px + 32px + var(--space-3) - var(--ghost-plate));
   }
 }
 .machine-page__agent:hover {

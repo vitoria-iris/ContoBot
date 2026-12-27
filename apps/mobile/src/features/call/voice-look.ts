@@ -1,4 +1,4 @@
-/**
+import { accented } from "@/ui/accent"; /**
  * The live voice screen's states and how each one looks (pure, so it is unit-tested; the waveform's math is also a
  * worklet, run on the UI thread every frame). One state at a time: ringing, the agent speaking, listening to you, your
  * microphone off, or the call failed. Listening is the redesign's `voz` screen: a soft lime glow behind dark glass, the
@@ -53,34 +53,36 @@ const DEEP = "14, 124, 123";
 
 export function orbLook(state: VoiceState, scheme: "dark" | "light"): OrbLook {
   const dark = scheme === "dark";
-  const limeWave: readonly [string, string] = dark ? ["#E6F4F1", "#33ACA2"] : ["#33ACA2", "#0E7C7B"];
+  const limeWave: readonly [string, string] = dark
+    ? [accented("#E6F4F1"), accented("#33ACA2")]
+    : [accented("#33ACA2"), accented("#0E7C7B")];
   const silverWave: readonly [string, string] = dark ? ["#F4F6F8", "#9AA1A9"] : ["#6B7076", "#2A2D30"];
   switch (state) {
     case "speaking":
       return {
-        glow: dark ? LIME : DEEP,
+        glow: dark ? accented(LIME) : accented(DEEP),
         glowAlpha: dark ? [0.22, 0.42] : [0.16, 0.3],
         breathMs: 1100,
         swell: 0.09,
-        ring: dark ? "#7ADBD1" : "#0E7C7B",
+        ring: dark ? accented("#7ADBD1") : accented("#0E7C7B"),
         wave: limeWave,
         floor: 0.28,
         react: 0.72,
       };
     case "listening":
       return {
-        glow: LIME,
+        glow: accented(LIME),
         glowAlpha: dark ? [0.16, 0.28] : [0.12, 0.24],
         breathMs: 2600,
         swell: 0.05,
-        ring: dark ? "#33ACA2" : "#33ACA2",
-        wave: ["#AAE7E0", "#33ACA2"],
+        ring: dark ? accented("#33ACA2") : accented("#33ACA2"),
+        wave: [accented("#AAE7E0"), accented("#33ACA2")],
         floor: 0.18,
         react: 0.82,
       };
     case "connecting":
       return {
-        glow: dark ? LIME : DEEP,
+        glow: dark ? accented(LIME) : accented(DEEP),
         glowAlpha: [0.04, 0.14],
         breathMs: 1600,
         swell: 0,

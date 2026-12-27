@@ -4957,6 +4957,15 @@
       }
     }
   },
+  "accent": {
+    "title": "Akzentfarbe",
+    "verde": "ContoBot-Grün",
+    "azul": "Blau",
+    "roxo": "Violett",
+    "rosa": "Pink",
+    "laranja": "Orange",
+    "grafite": "Graphit"
+  },
   "workPlace": {
     "title": "Wo er arbeitet",
     "computer_first": {
@@ -27740,6 +27749,10 @@
     "markRead": "Als gelesen markieren",
     "muteChannel": "Kanal stummschalten",
     "unmuteChannel": "Stummschaltung aufheben",
+    "muteMessages": "Nachrichten stummschalten",
+    "unmuteMessages": "Nachrichten wieder einschalten",
+    "muteApprovals": "Freigaben stummschalten",
+    "unmuteApprovals": "Freigaben wieder einschalten",
     "mention": "Erwähnen",
     "copyHandle": "@{{handle}} kopieren",
     "handleCopied": "@ kopiert.",
@@ -28066,6 +28079,21 @@
     "on": "An",
     "failed": "Das konnte nicht gespeichert werden. Versuch es noch einmal.",
     "loadFailed": "Deine Auswahl konnte gerade nicht geladen werden.",
+    "agents": {
+      "title": "Benachrichtigungen pro Agent",
+      "help": "Wähle, worüber dich jeder Agent auf deinen Geräten benachrichtigt. Freigaben sind alles, wobei er anhält und auf dich wartet: Freigaben, Fragen und Passwörter. Nachrichten sind alles andere. Alles bleibt in der Benachrichtigungsliste der App.",
+      "empty": "Keine stummgeschalteten Agenten.",
+      "add": "Agenten stummschalten",
+      "choose": "Benachrichtigungen von {{name}}",
+      "level": {
+        "all": "Alles",
+        "messages": "Nur Nachrichten",
+        "approvals": "Nur Freigaben",
+        "none": "Nichts"
+      },
+      "messagesRow": "Über Nachrichten benachrichtigen",
+      "approvalsRow": "Über Freigaben benachrichtigen"
+    },
     "category": {
       "waiting": {
         "title": "Wartet auf dich",

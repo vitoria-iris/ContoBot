@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { router } from "@/ui/navigation";
 import { CellCanvas } from "../browser/TrailPixels";
 import { routineHref } from "../links/logic";
@@ -167,7 +168,7 @@ export function RoutineHorizon({ routines, now }: { routines: readonly Routine[]
  */
 function NowLine({ left, height, label }: { left: number; height: number; label: string }) {
   const { scheme } = useTheme();
-  const tag = NOW_TAG[scheme];
+  const tag = accented(NOW_TAG)[scheme];
   const n = Math.max(1, Math.floor(height / 4));
   const runs = useMemo(
     () => [{ color: tag.line, cells: Array.from({ length: n }, (_, i) => [0, i * 2]).flat() }],

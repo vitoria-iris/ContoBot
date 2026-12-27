@@ -1,3 +1,4 @@
+import { type Accent, accentFrom, DEFAULT_ACCENT } from "@contobot/client/lib/accent";
 import { durations, motion as motionCurves, type ShadowLayer, radius as tokenRadii } from "@contobot/tokens";
 import * as SystemUI from "expo-system-ui";
 import {
@@ -19,6 +20,7 @@ import {
 } from "react-native-reanimated";
 import { readValueSync, STORED, writeValue, writeValueSync } from "@/lib/storage";
 import { DB_FONTES, DB_RAIO } from "../brand/tokens";
+import { setCurrentAccent } from "./accent";
 import { CALM } from "./calm";
 import { type AppColors, appColors, appShadows, type Scheme } from "./palette";
 import {
@@ -116,9 +118,15 @@ export interface Theme {
   reducedMotion: boolean;
   preference: ThemePreference;
   setPreference(preference: ThemePreference): void;
+  /** The highlight color on screen (`./accent`); the workspace's choice reaches it through `AccentSync`. */
+  accent: Accent;
+  setAccent(accent: Accent): void;
 }
 
-export function makeTheme(scheme: Scheme, reducedMotion = CALM): Omit<Theme, "preference" | "setPreference"> {
+export function makeTheme(
+  scheme: Scheme,
+  reducedMotion = CALM,
+): Omit<Theme, "preference" | "setPreference" | "accent" | "setAccent"> {
   const s = appShadows(scheme);
   return {
     scheme,
@@ -149,6 +157,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const [preference, setPref] = useState<ThemePreference>(() => readThemePreference(readValueSync, STORED.theme));
   const reducedMotion = useReducedMotionSetting();
+  const [accent, setAccentState] = useState<Accent>(() => accentFrom(readValueSync(STORED.accent)));
+  // Before anything below draws: the colors written in the screens are read through it (`accented`).
+  setCurrentAccent(accent);
+  const setAccent = useCallback((next: Accent) => {
+    setAccentState(next);
+    writeValueSync(STORED.accent, next);
+  }, []);
   const startedReduced = useInitialReducedMotion();
 
   useLayoutEffect(() => {
@@ -163,8 +178,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const scheme: Scheme = resolveThemeScheme(preference, system);
   const value = useMemo<Theme>(
-    () => ({ ...makeTheme(scheme, reducedMotion), preference, setPreference }),
-    [scheme, reducedMotion, preference, setPreference],
+    () => ({ ...makeTheme(scheme, reducedMotion), preference, setPreference, accent, setAccent }),
+    [scheme, reducedMotion, preference, setPreference, accent, setAccent],
   );
 
   useEffect(() => {
@@ -194,7 +209,13 @@ export function ThemeColorsOverride({ colors, children }: { colors: AppColors; c
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
-const fallback: Theme = { ...makeTheme("light"), preference: "system", setPreference: () => {} };
+const fallback: Theme = {
+  ...makeTheme("light"),
+  preference: "system",
+  setPreference: () => {},
+  accent: DEFAULT_ACCENT,
+  setAccent: () => {},
+};
 
 /** The current theme (light outside a provider). */
 export function useTheme(): Theme {

@@ -19,6 +19,7 @@ import { DB_FONTES } from "@/brand/tokens";
 import { useAppActive } from "@/lib/useAppActive";
 import { useRealtime } from "@/providers/realtime";
 import { SCREEN_X, useReducedMotion, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { scopeSvgIds } from "@/ui/ContoLogo";
 import { specularGlassBox } from "@/ui/glass-look";
 import { type ContoDrive, ContoEyes, useContoEyes } from "@/ui/motion/ContoFace";
@@ -76,7 +77,7 @@ function ReconnectBanner({ visible, paused, onHidden }: { visible: boolean; paus
   const reduced = useReducedMotion();
   const still = useStillMotion(paused || !appActive);
   const w = headerStatusWords(i18n.language);
-  const palette = RECONNECT_BANNER_COLORS[scheme === "dark" ? "dark" : "light"];
+  const palette = accented(RECONNECT_BANNER_COLORS)[scheme === "dark" ? "dark" : "light"];
 
   const visibleRef = useRef(visible);
   visibleRef.current = visible;

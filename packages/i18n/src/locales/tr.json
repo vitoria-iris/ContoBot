@@ -4934,6 +4934,15 @@
       }
     }
   },
+  "accent": {
+    "title": "Vurgu rengi",
+    "verde": "ContoBot yeşili",
+    "azul": "Mavi",
+    "roxo": "Mor",
+    "rosa": "Pembe",
+    "laranja": "Turuncu",
+    "grafite": "Grafit"
+  },
   "workPlace": {
     "title": "Nerede çalışır",
     "computer_first": {
@@ -27668,6 +27677,10 @@
     "markRead": "Okundu olarak işaretle",
     "muteChannel": "Kanalı sessize al",
     "unmuteChannel": "Kanalın sesini aç",
+    "muteMessages": "Mesajları sessize al",
+    "unmuteMessages": "Mesajların sesini aç",
+    "muteApprovals": "Onayları sessize al",
+    "unmuteApprovals": "Onayların sesini aç",
     "mention": "Bahset",
     "copyHandle": "@{{handle}} kopyala",
     "handleCopied": "@ kopyalandı.",
@@ -27994,6 +28007,21 @@
     "on": "Açık",
     "failed": "Kaydedilemedi. Tekrar deneyin.",
     "loadFailed": "Seçimleriniz şu an yüklenemedi.",
+    "agents": {
+      "title": "Ajana göre bildirimler",
+      "help": "Her ajanın cihazlarınıza ne bildireceğini seçin. Onaylar, ajanın durup sizi beklediği her şeydir: onaylar, sorular ve parolalar. Mesajlar geri kalan her şeydir. Hepsi uygulamanın bildirim listesinde kalır.",
+      "empty": "Sessize alınmış ajan yok.",
+      "add": "Bir ajanı sessize al",
+      "choose": "Bildirimler: {{name}}",
+      "level": {
+        "all": "Her şey",
+        "messages": "Yalnızca mesajlar",
+        "approvals": "Yalnızca onaylar",
+        "none": "Hiçbiri"
+      },
+      "messagesRow": "Mesajları bildir",
+      "approvalsRow": "Onayları bildir"
+    },
     "category": {
       "waiting": {
         "title": "Sizi bekliyor",

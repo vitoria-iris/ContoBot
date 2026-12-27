@@ -5161,6 +5161,15 @@
       }
     }
   },
+  "accent": {
+    "title": "Colore in evidenza",
+    "verde": "Verde ContoBot",
+    "azul": "Blu",
+    "roxo": "Viola",
+    "rosa": "Rosa",
+    "laranja": "Arancione",
+    "grafite": "Grafite"
+  },
   "workPlace": {
     "title": "Dove lavora",
     "computer_first": {
@@ -28589,6 +28598,10 @@
     "markRead": "Segna come letto",
     "muteChannel": "Silenzia canale",
     "unmuteChannel": "Riattiva canale",
+    "muteMessages": "Silenzia messaggi",
+    "unmuteMessages": "Riattiva messaggi",
+    "muteApprovals": "Silenzia approvazioni",
+    "unmuteApprovals": "Riattiva approvazioni",
     "mention": "Menziona",
     "copyHandle": "Copia @{{handle}}",
     "handleCopied": "@ copiato.",
@@ -28916,6 +28929,21 @@
     "on": "Attive",
     "failed": "Impossibile salvare. Riprova.",
     "loadFailed": "Impossibile caricare le tue scelte adesso.",
+    "agents": {
+      "title": "Notifiche per agente",
+      "help": "Scegli cosa ti notifica ogni agente sui tuoi dispositivi. Le approvazioni sono tutto ciò su cui si ferma ad aspettarti: approvazioni, domande e password. I messaggi sono tutto il resto. Tutto resta nell'elenco delle notifiche dell'app.",
+      "empty": "Nessun agente silenziato.",
+      "add": "Silenzia un agente",
+      "choose": "Notifiche di {{name}}",
+      "level": {
+        "all": "Tutto",
+        "messages": "Solo messaggi",
+        "approvals": "Solo approvazioni",
+        "none": "Niente"
+      },
+      "messagesRow": "Notificami i messaggi",
+      "approvalsRow": "Notificami le approvazioni"
+    },
     "category": {
       "waiting": {
         "title": "Ti aspetta",
