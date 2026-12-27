@@ -217,10 +217,13 @@ export function AgentAiCard({ agentId, onDone }: { agentId?: string | undefined;
 
   const matrixHeadingId = useId();
   const selectAllId = useId();
+  const bodyId = useId();
 
   const [pickedAgentId, setPickedAgentId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [savingAgentId, setSavingAgentId] = useState<string | null>(null);
+  // Closed at first: a team's agents fill the whole screen.
+  const [open, setOpen] = useState(false);
   const [several, setSeveral] = useState(false);
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set());
   const [batchRule, setBatchRule] = useState<string>(KEEP);
@@ -351,9 +354,24 @@ export function AgentAiCard({ agentId, onDone }: { agentId?: string | undefined;
           <Card padded aria-labelledby={matrixHeadingId}>
             <CardHeader
               id={matrixHeadingId}
-              title={t("aiCockpit.agentsTitle")}
+              title={
+                <Button
+                  variant="ghost"
+                  className="aip-fold"
+                  icon={open ? "chevronDown" : "chevronRight"}
+                  aria-expanded={open}
+                  aria-controls={bodyId}
+                  onClick={() => {
+                    setOpen(!open);
+                    setSeveral(false);
+                    setSelectedIds(new Set());
+                  }}
+                >
+                  {t("aiCockpit.agentsTitle")}
+                </Button>
+              }
               action={
-                editableIds.length > 1 ? (
+                open && editableIds.length > 1 ? (
                   <Button
                     size="sm"
                     variant="ghost"
@@ -369,228 +387,238 @@ export function AgentAiCard({ agentId, onDone }: { agentId?: string | undefined;
               }
             />
 
-            {several && (
-              <label htmlFor={selectAllId} className="aip-selall">
-                <Checkbox
-                  id={selectAllId}
-                  checked={allSelected ? true : someSelected ? "indeterminate" : false}
-                  onCheckedChange={toggleAll}
-                />
-                <span>{t("aiCockpit.selectAll")}</span>
-              </label>
-            )}
+            <div id={bodyId} className="aip-body" hidden={!open}>
+              {several && (
+                <label htmlFor={selectAllId} className="aip-selall">
+                  <Checkbox
+                    id={selectAllId}
+                    checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                    onCheckedChange={toggleAll}
+                  />
+                  <span>{t("aiCockpit.selectAll")}</span>
+                </label>
+              )}
 
-            {selectedIds.size > 0 && (
-              <section className="aip-batch" aria-label={t("aiCockpit.selectedCount", { count: selectedIds.size })}>
-                <div className="aip-batch__top">
-                  <span className="aip-batch__count">{t("aiCockpit.selectedCount", { count: selectedIds.size })}</span>
-                  <div className="aip-batch__acts">
-                    <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>
-                      {t("aiCockpit.batchClear")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      disabled={!hasBatchPatch || batchMutation.isPending}
-                      onClick={() => void handleBatchApply()}
-                    >
-                      {t("aiCockpit.batchApply", { count: selectedIds.size })}
-                    </Button>
-                  </div>
-                </div>
-                <div className="aip-batch__fields">
-                  <Field label={t("aiCockpit.batchRuleLabel")}>
-                    <Select size="sm" value={batchRule} options={batchRuleOptions} onValueChange={setBatchRule} />
-                  </Field>
-                  <Field label={t("aiCockpit.batchRoutineLabel")}>
-                    <Select
-                      size="sm"
-                      value={batchRoutine}
-                      options={batchContextBrainOptions}
-                      onValueChange={setBatchRoutine}
-                    />
-                  </Field>
-                  <Field label={t("aiCockpit.batchHandoffLabel")}>
-                    <Select
-                      size="sm"
-                      value={batchHandoff}
-                      options={batchContextBrainOptions}
-                      onValueChange={setBatchHandoff}
-                    />
-                  </Field>
-                  <Field label={t("aiCockpit.batchContextLabel")}>
-                    <Select
-                      size="sm"
-                      value={batchContext}
-                      options={batchContextLimitOptions}
-                      onValueChange={setBatchContext}
-                    />
-                  </Field>
-                </div>
-              </section>
-            )}
-
-            <ul className="aip-matrix">
-              {agents.map((agent) => {
-                const saving = savingAgentId === agent.agentId;
-                const ruleVal = agentRuleValue(agent);
-                const ruleOpts = buildRuleOptions(t, myAccounts, primaryAccount, agent);
-                const showEndMode = agent.brain !== "model" && !ruleVal.startsWith("pinned:");
-                const endMode: "stop" | "api" = agent.brainChain?.end === "api" ? "api" : "stop";
-                const routineVal = contextBrainValue(agent.routineBrain);
-                const routineOpts = buildContextOptions(t, myAccounts, agent.apiModel, agent.routineBrain);
-                const handoffVal = contextBrainValue(agent.handoffBrain);
-                const handoffOpts = buildContextOptions(t, myAccounts, agent.apiModel, agent.handoffBrain);
-                const displayName = shownName(agent.name);
-                const open = openIds.has(agent.agentId);
-                const moreId = `${matrixHeadingId}-${agent.agentId}`;
-
-                return (
-                  <li key={agent.agentId} className="aip-agent" data-agent-id={agent.agentId}>
-                    <div className="aip-agent__head">
-                      <div className="aip-agent__id">
-                        {several && (
-                          <Checkbox
-                            aria-label={displayName}
-                            checked={selectedIds.has(agent.agentId)}
-                            disabled={!agent.canEdit}
-                            onCheckedChange={(checked) => toggleOne(agent.agentId, checked)}
-                          />
-                        )}
-                        {/* Face and name on one line, the role under them at the row's width: a long name never
-                            leaves the face a column of its own (ui-polish rule 4). */}
-                        <div className="ac-mediarow ac-mediarow--row aip-agent__who">
-                          <span className="ac-mediarow__face">
-                            <AgentAvatar agentId={agent.agentId} name={displayName} size="sm" />
-                          </span>
-                          <div className="ac-mediarow__head">
-                            <Link
-                              className="aip-who"
-                              to="/org/$orgId/agents/$agentId"
-                              params={{ orgId: org.id, agentId: agent.agentId }}
-                            >
-                              <b>{displayName}</b>
-                            </Link>
-                          </div>
-                          {agent.role && (
-                            <div className="ac-mediarow__body">
-                              <span className="aip-agent__role">{agent.role}</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <div className="aip-agent__pick">
-                        <Select
-                          size="sm"
-                          aria-label={`${displayName} · ${t("aiCockpit.colChain")}`}
-                          value={ruleVal}
-                          disabled={!agent.canEdit || saving}
-                          options={ruleOpts}
-                          onValueChange={(nextRule) => {
-                            const patch = buildRulePatch(nextRule, endMode, myAccounts, primaryAccount, agent.apiModel);
-                            void saveAgentUpdate(agent, {
-                              ...(patch.chat.brain !== undefined ? { brain: patch.chat.brain } : {}),
-                              ...(patch.chat.account !== undefined ? { account: patch.chat.account } : {}),
-                              brainChain: patch.brainChain,
-                            });
-                          }}
-                        />
-                      </div>
-
+              {selectedIds.size > 0 && (
+                <section className="aip-batch" aria-label={t("aiCockpit.selectedCount", { count: selectedIds.size })}>
+                  <div className="aip-batch__top">
+                    <span className="aip-batch__count">
+                      {t("aiCockpit.selectedCount", { count: selectedIds.size })}
+                    </span>
+                    <div className="aip-batch__acts">
+                      <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>
+                        {t("aiCockpit.batchClear")}
+                      </Button>
                       <Button
                         size="sm"
-                        variant="ghost"
-                        aria-expanded={open}
-                        aria-controls={moreId}
-                        aria-label={`${displayName} · ${t("aiCockpit.moreOptions")}`}
-                        onClick={() => toggleMore(agent.agentId)}
+                        variant="primary"
+                        disabled={!hasBatchPatch || batchMutation.isPending}
+                        onClick={() => void handleBatchApply()}
                       >
-                        {t("aiCockpit.moreOptions")}
+                        {t("aiCockpit.batchApply", { count: selectedIds.size })}
                       </Button>
                     </div>
+                  </div>
+                  <div className="aip-batch__fields">
+                    <Field label={t("aiCockpit.batchRuleLabel")}>
+                      <Select size="sm" value={batchRule} options={batchRuleOptions} onValueChange={setBatchRule} />
+                    </Field>
+                    <Field label={t("aiCockpit.batchRoutineLabel")}>
+                      <Select
+                        size="sm"
+                        value={batchRoutine}
+                        options={batchContextBrainOptions}
+                        onValueChange={setBatchRoutine}
+                      />
+                    </Field>
+                    <Field label={t("aiCockpit.batchHandoffLabel")}>
+                      <Select
+                        size="sm"
+                        value={batchHandoff}
+                        options={batchContextBrainOptions}
+                        onValueChange={setBatchHandoff}
+                      />
+                    </Field>
+                    <Field label={t("aiCockpit.batchContextLabel")}>
+                      <Select
+                        size="sm"
+                        value={batchContext}
+                        options={batchContextLimitOptions}
+                        onValueChange={setBatchContext}
+                      />
+                    </Field>
+                  </div>
+                </section>
+              )}
 
-                    {open && (
-                      <div id={moreId} className="aip-agent__more">
-                        <div className="aip-agent__grid">
-                          {showEndMode && (
-                            <Field label={t("aiCockpit.endModeLabel")}>
+              <ul className="aip-matrix">
+                {agents.map((agent) => {
+                  const saving = savingAgentId === agent.agentId;
+                  const ruleVal = agentRuleValue(agent);
+                  const ruleOpts = buildRuleOptions(t, myAccounts, primaryAccount, agent);
+                  const showEndMode = agent.brain !== "model" && !ruleVal.startsWith("pinned:");
+                  const endMode: "stop" | "api" = agent.brainChain?.end === "api" ? "api" : "stop";
+                  const routineVal = contextBrainValue(agent.routineBrain);
+                  const routineOpts = buildContextOptions(t, myAccounts, agent.apiModel, agent.routineBrain);
+                  const handoffVal = contextBrainValue(agent.handoffBrain);
+                  const handoffOpts = buildContextOptions(t, myAccounts, agent.apiModel, agent.handoffBrain);
+                  const displayName = shownName(agent.name);
+                  const open = openIds.has(agent.agentId);
+                  const moreId = `${matrixHeadingId}-${agent.agentId}`;
+
+                  return (
+                    <li key={agent.agentId} className="aip-agent" data-agent-id={agent.agentId}>
+                      <div className="aip-agent__head">
+                        <div className="aip-agent__id">
+                          {several && (
+                            <Checkbox
+                              aria-label={displayName}
+                              checked={selectedIds.has(agent.agentId)}
+                              disabled={!agent.canEdit}
+                              onCheckedChange={(checked) => toggleOne(agent.agentId, checked)}
+                            />
+                          )}
+                          {/* Face and name on one line, the role under them at the row's width: a long name never
+                              leaves the face a column of its own (ui-polish rule 4). */}
+                          <div className="ac-mediarow ac-mediarow--row aip-agent__who">
+                            <span className="ac-mediarow__face">
+                              <AgentAvatar agentId={agent.agentId} name={displayName} size="sm" />
+                            </span>
+                            <div className="ac-mediarow__head">
+                              <Link
+                                className="aip-who"
+                                to="/org/$orgId/agents/$agentId"
+                                params={{ orgId: org.id, agentId: agent.agentId }}
+                              >
+                                <b>{displayName}</b>
+                              </Link>
+                            </div>
+                            {agent.role && (
+                              <div className="ac-mediarow__body">
+                                <span className="aip-agent__role">{agent.role}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="aip-agent__pick">
+                          <Select
+                            size="sm"
+                            aria-label={`${displayName} · ${t("aiCockpit.colChain")}`}
+                            value={ruleVal}
+                            disabled={!agent.canEdit || saving}
+                            options={ruleOpts}
+                            onValueChange={(nextRule) => {
+                              const patch = buildRulePatch(
+                                nextRule,
+                                endMode,
+                                myAccounts,
+                                primaryAccount,
+                                agent.apiModel,
+                              );
+                              void saveAgentUpdate(agent, {
+                                ...(patch.chat.brain !== undefined ? { brain: patch.chat.brain } : {}),
+                                ...(patch.chat.account !== undefined ? { account: patch.chat.account } : {}),
+                                brainChain: patch.brainChain,
+                              });
+                            }}
+                          />
+                        </div>
+
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-expanded={open}
+                          aria-controls={moreId}
+                          aria-label={`${displayName} · ${t("aiCockpit.moreOptions")}`}
+                          onClick={() => toggleMore(agent.agentId)}
+                        >
+                          {t("aiCockpit.moreOptions")}
+                        </Button>
+                      </div>
+
+                      {open && (
+                        <div id={moreId} className="aip-agent__more">
+                          <div className="aip-agent__grid">
+                            {showEndMode && (
+                              <Field label={t("aiCockpit.endModeLabel")}>
+                                <Select
+                                  size="sm"
+                                  aria-label={`${displayName} · ${t("aiCockpit.endModeLabel")}`}
+                                  value={endMode}
+                                  disabled={!agent.canEdit || saving}
+                                  options={[
+                                    { value: "stop", label: t("aiCockpit.endModeStop") },
+                                    { value: "api", label: t("aiCockpit.endModeApi") },
+                                  ]}
+                                  onValueChange={(nextEnd) => {
+                                    const nextChain: AgentBrainChain = agent.brainChain ?? {
+                                      mode: "queue",
+                                      followPrimary: ruleVal === FOLLOW_PRIMARY,
+                                    };
+                                    void saveAgentUpdate(agent, {
+                                      brainChain: {
+                                        ...nextChain,
+                                        end: nextEnd as "stop" | "api",
+                                        ...(nextEnd === "api" ? { apiFallback: { model: agent.apiModel } } : {}),
+                                      },
+                                    });
+                                  }}
+                                />
+                              </Field>
+                            )}
+
+                            <Field label={t("aiCockpit.colRoutines")}>
                               <Select
                                 size="sm"
-                                aria-label={`${displayName} · ${t("aiCockpit.endModeLabel")}`}
-                                value={endMode}
+                                aria-label={`${displayName} · ${t("aiCockpit.colRoutines")}`}
+                                value={routineVal}
                                 disabled={!agent.canEdit || saving}
-                                options={[
-                                  { value: "stop", label: t("aiCockpit.endModeStop") },
-                                  { value: "api", label: t("aiCockpit.endModeApi") },
-                                ]}
-                                onValueChange={(nextEnd) => {
-                                  const nextChain: AgentBrainChain = agent.brainChain ?? {
-                                    mode: "queue",
-                                    followPrimary: ruleVal === FOLLOW_PRIMARY,
-                                  };
+                                options={routineOpts}
+                                onValueChange={(value) =>
                                   void saveAgentUpdate(agent, {
-                                    brainChain: {
-                                      ...nextChain,
-                                      end: nextEnd as "stop" | "api",
-                                      ...(nextEnd === "api" ? { apiFallback: { model: agent.apiModel } } : {}),
-                                    },
-                                  });
-                                }}
+                                    routineBrain: resolveContextSetting(value, myAccounts, agent.apiModel),
+                                  })
+                                }
                               />
                             </Field>
-                          )}
 
-                          <Field label={t("aiCockpit.colRoutines")}>
-                            <Select
-                              size="sm"
-                              aria-label={`${displayName} · ${t("aiCockpit.colRoutines")}`}
-                              value={routineVal}
-                              disabled={!agent.canEdit || saving}
-                              options={routineOpts}
-                              onValueChange={(value) =>
-                                void saveAgentUpdate(agent, {
-                                  routineBrain: resolveContextSetting(value, myAccounts, agent.apiModel),
-                                })
-                              }
-                            />
-                          </Field>
-
-                          <Field label={t("aiCockpit.colHandoffs")}>
-                            <Select
-                              size="sm"
-                              aria-label={`${displayName} · ${t("aiCockpit.colHandoffs")}`}
-                              value={handoffVal}
-                              disabled={!agent.canEdit || saving}
-                              options={handoffOpts}
-                              onValueChange={(value) =>
-                                void saveAgentUpdate(agent, {
-                                  handoffBrain: resolveContextSetting(value, myAccounts, agent.apiModel),
-                                })
-                              }
-                            />
-                          </Field>
-                        </div>
-                        <div className="aip-agent__badges">
-                          <span className="slots-tag">
-                            {t("aiCockpit.routinesBadge", { count: agent.routineCount })}
-                          </span>
-                          {agent.routineOverrideCount > 0 && (
+                            <Field label={t("aiCockpit.colHandoffs")}>
+                              <Select
+                                size="sm"
+                                aria-label={`${displayName} · ${t("aiCockpit.colHandoffs")}`}
+                                value={handoffVal}
+                                disabled={!agent.canEdit || saving}
+                                options={handoffOpts}
+                                onValueChange={(value) =>
+                                  void saveAgentUpdate(agent, {
+                                    handoffBrain: resolveContextSetting(value, myAccounts, agent.apiModel),
+                                  })
+                                }
+                              />
+                            </Field>
+                          </div>
+                          <div className="aip-agent__badges">
                             <span className="slots-tag">
-                              {t("aiCockpit.routinesOverridesNote", { count: agent.routineOverrideCount })}
+                              {t("aiCockpit.routinesBadge", { count: agent.routineCount })}
                             </span>
-                          )}
-                          {agent.canEdit && (
-                            <Button size="sm" onClick={() => setPickedAgentId(agent.agentId)}>
-                              {t("aiCockpit.advancedDialog")}
-                            </Button>
-                          )}
+                            {agent.routineOverrideCount > 0 && (
+                              <span className="slots-tag">
+                                {t("aiCockpit.routinesOverridesNote", { count: agent.routineOverrideCount })}
+                              </span>
+                            )}
+                            {agent.canEdit && (
+                              <Button size="sm" onClick={() => setPickedAgentId(agent.agentId)}>
+                                {t("aiCockpit.advancedDialog")}
+                              </Button>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </Card>
         )
       )}

@@ -27,10 +27,12 @@ export const PERSONAL_SETTINGS = [
 ] as const;
 
 /**
- * Sections a personal workspace shows on another one's page, by the page that holds them. None today: Plan and billing
- * has a line of its own.
+ * Sections a personal workspace shows on another one's page, by the page that holds them: the voice is an AI setting,
+ * so it goes with AI and usage. Plan and billing has a line of its own.
  */
-export const PERSONAL_SETTINGS_PARTS: Readonly<Record<string, (typeof PERSONAL_SETTINGS)[number]>> = {};
+export const PERSONAL_SETTINGS_PARTS: Readonly<Record<string, (typeof PERSONAL_SETTINGS)[number]>> = {
+  voice: "usage",
+};
 
 /** The section whose page also shows `id` in a personal workspace, when the person may open it; null otherwise. */
 export function personalSettingsHost(id: string, open: ReadonlySet<string>): string | null {

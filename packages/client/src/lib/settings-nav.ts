@@ -14,7 +14,8 @@ export const SETTINGS_PARTS: Readonly<Record<string, string>> = {
   support: "account",
   media: "general",
   privacy: "general",
-  voice: "general",
+  // The voice of calls and messages is an AI setting: a tab of AI and usage.
+  voice: "usage",
   skills: "connectors",
   vault: "connectors",
   access: "connectors",

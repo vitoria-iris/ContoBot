@@ -507,6 +507,10 @@ test("IA e uso renders slot badges, guardrail inspector, one field per agent, an
   // No second list of the accounts, and one field per agent until "Mais opções".
   expect(screen().queryByLabelText("Escada ativa da fila")).toBeNull();
   expect(screen().queryByRole("combobox", { name: /Rotinas e crons/ })).toBeNull();
+  // The agents start closed, so they don't take the page.
+  expect(screen().queryByRole("button", { name: "Ada · Mais opções" })).toBeNull();
+  expect(screen().queryByRole("button", { name: "Alterar vários" })).toBeNull();
+  await click(screen().getByRole("button", { name: "Agentes" }));
   await click(screen().getByRole("button", { name: "Ada · Mais opções" }));
   expect(screen().getByRole("combobox", { name: /Rotinas e crons/ })).toBeTruthy();
 
