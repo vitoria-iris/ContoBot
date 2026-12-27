@@ -342,6 +342,8 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "export",
         heading: "导出工作区",
         blocks: [
+          "生成文件前，先选择要包含的内容：技能、群组、例行任务、记忆以及哪些智能体。默认全部选中。",
+          "**云端硬盘文件** 是单独的选项，默认关闭：你在云端硬盘里能看到的全部文件会按文件夹打包成 .zip 下载。导入时不会带回它们。",
           "**设置 › 导入和导出 › 导出** 会下载一个 .json 文件，用来把智能体带到另一个工作区，或留一份备份。文件中包括：",
           {
             list: [
@@ -441,7 +443,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "某人自己邮箱里的操作只等那个人本人。给智能体的新权限要等管理智能体的人。",
-          "你的得力助手 Doug 也可以替你批准其他智能体提议的新智能体，以及对某个智能体的模型、预算和频道的更改，但仅限你自己提出的请求。谁替你审批、Doug 批准什么，都在 **设置\u00a0›\u00a0你的账号\u00a0›\u00a0审批** 中选择。",
+          "你的得力助手 ContoBot 也可以替你批准其他智能体提议的新智能体，以及对某个智能体的模型、预算和频道的更改，但仅限你自己提出的请求。谁替你审批、ContoBot 批准什么，都在 **设置\u00a0›\u00a0你的账号\u00a0›\u00a0审批** 中选择。",
         ],
       },
       {
@@ -723,7 +725,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "由团队部署",
         blocks: [
-          "想让我们来做？DougBot 团队可以为你的公司完成部署。请写信至 [contato@contobot.com.br](mailto:contato@contobot.com.br)。",
+          "想让我们来做？ContoBot 团队可以为你的公司完成部署。请写信至 [contato@contobot.com.br](mailto:contato@contobot.com.br)。",
         ],
       },
       {

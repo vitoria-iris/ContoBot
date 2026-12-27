@@ -30,12 +30,12 @@ import { inSessionSql, sessionWindowAt } from "../conversation-sessions";
 import { personAgentDmKey } from "../dms";
 import { assertNoHouseMaterialLeak } from "../doug-team/protected";
 import type { MemoryUpdate } from "../events";
-import { cutText } from "../format";
+import { cutExpandable, cutMarked, cutText } from "../format";
 import { type DescribedMessage, describeMessages, messageIdOf } from "../message-links";
 import { announceMessageMemories } from "../message-memories";
 import { ownTyped, ownTypedSql } from "../message-origin";
 import type { ReplyRef } from "../messages";
-import { quietNoticeSql } from "../notices";
+import { noticeAsRead, quietNoticeSql } from "../notices";
 import { can, getMembership } from "../organizations";
 import { personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
 import type { PartLoads } from "../part-loads";
@@ -82,6 +82,7 @@ import {
   isQuote,
   isTeamWide,
   learnedQuietly,
+  MAX_ITEM_CHARS,
   mayEditItem,
   personMayRead,
   personSaid,
@@ -680,7 +681,8 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         if (asker && place.channelId === asker.channelId) {
           rows = rows.map((m) => ({ ...m, where: privateFrom(asker.name) }));
         }
-        return rows.length ? { content: conversationText(rows, focus) } : { content: "No messages there." };
+        if (rows.length === 0) return { content: "No messages there." };
+        return { content: conversationText(rows, focus, pivot) };
       },
     },
     {
@@ -748,9 +750,11 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           // that read outside content, where only text the person wrote or agreed to is kept (`vouchedText`).
           const vouched =
             said && outside && person ? await vouchedText(ctx, person, author?.body ?? "", content) : null;
-          if (vouched === "neither") return { content: NOT_VOUCHED, isError: true };
-          const quote = vouched === "theirs" || vouched === "message";
-          const text = vouched === "message" ? quoteOf(author?.body ?? "") : content;
+          if (vouched?.verdict === "neither") return { content: NOT_VOUCHED, isError: true };
+          const quote = vouched?.verdict === "theirs" || vouched?.verdict === "message";
+          const text = vouched?.verdict === "message" ? quoteOf(author?.body ?? "") : content;
+          // The quote the person vouched with, when that is where the words are: it is the memory's source.
+          const sourceId = vouched?.sourceId ?? ctx.triggerMessageId;
           // Another agent's words carry no person's (ADR 0167): a copy kept here would hold only in this DM.
           if (!said && input.basis !== "found" && (await triggerFromAgent(ctx)))
             return { content: RELAYED_SAVE, isError: true };
@@ -765,6 +769,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               quoted: quote,
               everywhere: isolated ? false : input.everywhere !== false,
               isolated,
+              sourceId,
             });
           }
           const res = await consolidateItem(
@@ -780,7 +785,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               title: quote ? str(input.title) || cutText(content, 200) : str(input.title),
               subject: str(input.key).trim() || str(input.title) || content.slice(0, 120),
               content: text,
-              sourceIds: [ctx.triggerMessageId],
+              sourceIds: [sourceId],
               // Isolated channels force channelIds = [ctx.channelId] and reach = 'here' (doug-0097 §4).
               channelIds: isolated
                 ? [ctx.channelId]
@@ -792,7 +797,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                 ? [
                     {
                       type: "human",
-                      ref: ctx.triggerMessageId,
+                      ref: sourceId,
                       at: new Date().toISOString(),
                       ...(quote ? { quote: true } : {}),
                     },
@@ -877,16 +882,23 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             author && author.id === requester
               ? await vouchedText(ctx, requester, author.body, str(input.content))
               : null;
-          if (vouched === "neither") return { content: NOT_VOUCHED, isError: true };
-          const quote = vouched === "theirs" || vouched === "message";
+          if (vouched?.verdict === "neither") return { content: NOT_VOUCHED, isError: true };
+          const quote = vouched?.verdict === "theirs" || vouched?.verdict === "message";
+          // The quote the person vouched with, when that is where the words are: it is the change's source.
+          const sourceId = vouched?.sourceId ?? ctx.triggerMessageId;
           // Their whole message after the old text, when that was a person's words too: a change reads with what it
           // changes.
-          const said = author && vouched === "message" ? quoteOf(author.body) : null;
+          const said = author && vouched?.verdict === "message" ? quoteOf(author.body) : null;
           const text = said
             ? item.trust === "high" && personSaid(item)
               ? `${item.content}\n${said}`
               : said
             : str(input.content);
+          if (text.length > MAX_ITEM_CHARS)
+            return {
+              content: `Not changed: with their message added this memory would pass ${MAX_ITEM_CHARS} characters, and its end would be lost. Save their message as a memory of its own (remember).`,
+              isError: true,
+            };
           const isolated = await isChannelIsolated(ctx.db, ctx.orgId, ctx.channelId);
           const next = await ctx.db.transaction(async (tx) => {
             const row = await supersede(tx, item, {
@@ -899,7 +911,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               // A title describing the old text would be shown above the new one: none rather than a stale one.
               title: quote ? str(input.title).trim() || cutText(str(input.content), 200) : str(input.title).trim(),
               content: text,
-              sourceIds: [...item.sourceIds, ctx.triggerMessageId],
+              sourceIds: [...new Set([...item.sourceIds, sourceId])],
               channelIds: isolated
                 ? [ctx.channelId]
                 : item.kind === "rule"
@@ -911,7 +923,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                 ? [
                     {
                       type: "human",
-                      ref: ctx.triggerMessageId,
+                      ref: sourceId,
                       at: new Date().toISOString(),
                       ...(quote ? { quote: true } : {}),
                     },
@@ -939,7 +951,10 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           });
           await indexSource(deps, { orgId: ctx.orgId, kind: "context_item", sourceId: next.id }).catch(() => {});
           await announceMessageMemories({ db: ctx.db, pubsub: deps.pubsub }, ctx.orgId, next).catch(() => {});
-          return { content: `Updated (${next.id}).` };
+          const cut = said && author && author.body.trim().length > said.length;
+          return {
+            content: `Updated (${next.id}).${cut ? " Their message is long: only its first part was kept. Say so to them." : ""}`,
+          };
         } catch (error) {
           return { content: error instanceof Error ? error.message : "Could not update", isError: true };
         }
@@ -1247,28 +1262,35 @@ function cutConversationBody(body: string, messageId: string, limit = CONVERSATI
 }
 
 /** `read_conversation`'s lines: who, where, when and the link above each text; `focus` marked, bounded page size. */
-function conversationText(rows: DescribedMessage[], focus: string | null) {
+function conversationText(rows: DescribedMessage[], focus: string | null, pivot: Date | null = null) {
   const rendered = rows.map((m) => {
     const reply = m.threadId && m.threadId !== m.id ? ", in a thread" : "";
     const at = `${m.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+    const { who, body } = noticeAsRead(m.meta, m.who) ?? m;
     return {
       id: m.id,
-      text: `${m.id === focus ? "→ " : ""}${m.who} in ${m.where}${reply}, ${at} ${m.link}\n${cutConversationBody(m.body, m.id)}`,
+      text: `${m.id === focus ? "→ " : ""}${who} in ${m.where}${reply}, ${at} ${m.link}\n${cutConversationBody(body, m.id)}`,
     };
   });
-  const kept: string[] = [];
+  // Past the page's size the messages farthest from `pivot` (none: from the latest) are left out, and it says so.
+  const from = (pivot ?? rows.at(-1)?.createdAt ?? new Date()).getTime();
+  const near = rendered
+    .map((entry, i) => ({
+      i,
+      text: entry.text,
+      away: entry.id === focus ? -1 : Math.abs((rows[i]?.createdAt.getTime() ?? from) - from),
+    }))
+    .sort((a, b) => a.away - b.away || b.i - a.i);
   let used = 0;
-  for (let i = rendered.length - 1; i >= 0; i--) {
-    const entry = rendered[i];
-    if (!entry) continue;
-    const cost = entry.text.length + (kept.length > 0 ? 2 : 0);
-    if (kept.length > 0 && used + cost > CONVERSATION_PAGE_CHARS && entry.id !== focus) {
-      break;
-    }
-    kept.unshift(entry.text);
-    used += cost;
-  }
-  return untrustedBlock("workspace messages", kept.join("\n\n"), 16_000);
+  const over = near.findIndex(({ text }) => {
+    used += text.length + 2;
+    return used > CONVERSATION_PAGE_CHARS;
+  });
+  const kept = (over < 0 ? near : near.slice(0, Math.max(1, over))).sort((a, b) => a.i - b.i);
+  const [before, after] = [kept[0]?.i ?? 0, rows.length - 1 - (kept.at(-1)?.i ?? 0)];
+  const left = [before && `${before} earlier`, after && `${after} later`].filter(Boolean).join(" and ");
+  const note = left ? `\n[${left} left out for length: read them with \`around\` their time]` : "";
+  return `${untrustedBlock("workspace messages", kept.map((k) => k.text).join("\n\n"), 16_000)}${note}`;
 }
 
 /**
@@ -1366,9 +1388,13 @@ const notRequested = {
   isError: true,
 };
 
+/** A person's message without its Markdown quote lines ("Citar"): those are someone else's words, not theirs. */
+const ownLines = (body: string) => body.replace(/^[ \t]*>.*$/gm, "");
+
 /**
  * In a run that read outside content, what vouches for the text to keep (ADR 0167): `theirs` when the person's own
- * message says it in whole sentences (`saysSentences`), `agreed` when the message of this agent's they answered (the
+ * message says it in whole sentences (`saysSentences`), or when the same person's own message that this one quotes
+ * (`meta.replyTo`) does (`sourceId`: that quoted message), `agreed` when the message of this agent's they answered (the
  * one they quoted, else the one right before theirs) or a card of this run they said yes to (`agreedOnCard`) proposed
  * it, `theirs` too when one of their own recent messages here says it in whole sentences (`saidEarlier`: a rule they
  * wrote before asking why it wasn't kept), `message` when their whole message is to be kept as their words instead, and
@@ -1381,18 +1407,31 @@ async function vouchedText(
   person: string,
   words: string,
   text: string,
-): Promise<"theirs" | "agreed" | "message" | "neither"> {
-  if (saysSentences(words, text)) return "theirs";
-  const answered = await answeredProposal(ctx);
-  if (saysWords(answered.body, text)) return "agreed";
-  if (await agreedOnCard(ctx, person, text)) return "agreed";
-  if (await saidEarlier(ctx, person, text)) return "theirs";
+): Promise<{ verdict: "theirs" | "agreed" | "message" | "neither"; sourceId?: string }> {
+  if (saysSentences(words, text)) return { verdict: "theirs" };
+  const answered = await answeredProposal(ctx, person);
+  if (answered.sourceId && saysSentences(ownLines(answered.body), text))
+    return { verdict: "theirs", sourceId: answered.sourceId };
+  // A person's own quote is read like their own message, whole sentences only; never as an agent's proposal.
+  if (!answered.sourceId && saysWords(answered.body, text)) return { verdict: "agreed" };
+  if (await agreedOnCard(ctx, person, text)) return { verdict: "agreed" };
+  if (await saidEarlier(ctx, person, text)) return { verdict: "theirs" };
+  // Only an agent's quote is its proposal: the person's own quote was read above as theirs.
   // ponytail: word count tells a confirmation from a statement; a model judging the reply would catch more.
-  return answered.quoted || wordList(words).length < wordList(text).length ? "neither" : "message";
+  return {
+    verdict:
+      (answered.quoted && !answered.sourceId) || wordList(words).length < wordList(text).length ? "neither" : "message",
+  };
 }
 
-/** This agent's message that the person's message answers (`body` "" when none), and whether they quoted it. */
-async function answeredProposal(ctx: ToolContext): Promise<{ body: string; quoted: boolean }> {
+/**
+ * The message the trigger answers: this agent's (`body` "" when none) and whether they quoted it. With `person`, a
+ * message that person typed and quoted back in this conversation counts too, as their own words (`sourceId`).
+ */
+async function answeredProposal(
+  ctx: ToolContext,
+  person?: string,
+): Promise<{ body: string; quoted: boolean; sourceId?: string }> {
   const [m] = await ctx.db
     .select({
       channelId: messages.channelId,
@@ -1405,7 +1444,14 @@ async function answeredProposal(ctx: ToolContext): Promise<{ body: string; quote
   if (!m) return { body: "", quoted: false };
   const quoted = (m.meta.replyTo as ReplyRef | undefined)?.messageId;
   const [answered] = await ctx.db
-    .select({ body: messages.body, agentId: messages.authorAgentId })
+    .select({
+      id: messages.id,
+      body: messages.body,
+      agentId: messages.authorAgentId,
+      userId: messages.authorUserId,
+      threadId: messages.threadId,
+      own: ownTypedSql(),
+    })
     .from(messages)
     .where(
       and(
@@ -1425,8 +1471,13 @@ async function answeredProposal(ctx: ToolContext): Promise<{ body: string; quote
     )
     .orderBy(desc(messages.createdAt))
     .limit(1);
-  return answered?.agentId === ctx.agentId
-    ? { body: answered.body, quoted: Boolean(quoted) }
+  if (answered?.agentId === ctx.agentId) return { body: answered.body, quoted: Boolean(quoted) };
+  // Only a quote in the same conversation vouches, never a deleted or relayed message.
+  const sameThread =
+    answered &&
+    (m.threadId ? answered.threadId === m.threadId || answered.id === m.threadId : answered.threadId === null);
+  return person && quoted && answered?.userId === person && answered.own === true && sameThread
+    ? { body: answered.body, quoted: true, sourceId: answered.id }
     : { body: "", quoted: false };
 }
 
@@ -1505,15 +1556,14 @@ async function saidEarlier(ctx: ToolContext, person: string, text: string) {
     )
     .orderBy(desc(messages.createdAt))
     .limit(EARLIER_OWN_MESSAGES);
-  // Markdown quote lines ("Citar") are someone else's words, not theirs.
-  return rows.some((r) => saysSentences(r.body.replace(/^[ \t]*>.*$/gm, ""), text));
+  return rows.some((r) => saysSentences(ownLines(r.body), text));
 }
 
 /** A person's message as a memory's text (ADR 0167): their words as written, within an item's length. */
 const quoteOf = (body: string) => cutText(body.trim(), 2000);
 
 const NOT_VOUCHED =
-  "Not saved: this conversation read outside content, so a memory keeps only text the person wrote or agreed to, and this text is not in their message, in their own messages in this channel from the last day, or in the message of yours they answered. Copy whole sentences to keep exactly as they wrote them in one of their own messages here, or show them the exact text you would save and save it once they agree.";
+  "Not saved: this conversation read outside content, so a memory keeps only text the person wrote or agreed to, and this text is not in their message, in a message of theirs they quoted, in their own messages in this channel from the last day, or in the message of yours they answered. Copy whole sentences to keep exactly as they wrote them in one of their own messages here, or show them the exact text you would save and save it once they agree.";
 
 /** The message this run answers is another agent's (`tell_agent`, `ask_agent`, a mention). */
 async function triggerFromAgent(ctx: ToolContext) {
@@ -1576,6 +1626,8 @@ async function saveForTeam(
     quoted: boolean;
     everywhere: boolean;
     isolated?: boolean;
+    /** Their message the words are in: the trigger's, or the live one it quotes. */
+    sourceId: string;
   },
 ) {
   const membership = await getMembership(ctx.db, input.person, ctx.orgId);
@@ -1625,14 +1677,14 @@ async function saveForTeam(
       title: input.title,
       subject: input.subject,
       content: input.content,
-      sourceIds: [ctx.triggerMessageId],
+      sourceIds: [input.sourceId],
       channelIds: input.isolated ? [ctx.channelId] : input.everywhere ? [] : [ctx.channelId],
       ...(input.isolated ? { reach: "here" as const } : {}),
       trust: "high",
       evidence: [
         {
           type: "human",
-          ref: ctx.triggerMessageId,
+          ref: input.sourceId,
           at: new Date().toISOString(),
           ...(input.quoted ? { quote: true } : {}),
         },
@@ -1992,6 +2044,7 @@ export async function retrieveForRun(
   const budget = input.budgetChars ?? MEMORY_BUDGET_CHARS;
   // The fixed core first and never cut: what people said and pinned (plus essential memories when review is active).
   const essentialIds = new Set(essential.map((i) => i.id));
+  const saidIds = new Set(said.map((i) => i.id));
   const core = new Set([...team, ...essential, ...pinned, ...personal, ...said].map((i) => i.id));
   const candidates = [...team, ...essential, ...pinned, ...personal, ...said, ...searched, ...own, ...holders];
   const fromDm = dm ? await Promise.all(candidates.map((i) => dm.item(i))) : null;
@@ -2015,16 +2068,17 @@ export async function retrieveForRun(
       shown = content;
     } else {
       // Context on demand (ADR 0043): a long item goes in cut short; `expand` opens it in full by its id.
-      // A how-to's method is the point: it gets the room a pinned item does.
-      const room = item.pinned || isHowTo(item) ? 600 : MEMORY_ITEM_CHARS;
-      shown = content.length > room ? `${cutText(content, room)}… [more with expand]` : content;
+      // A how-to's method is the point, and so is all of what a person asked for: the room a pinned item gets.
+      const room = item.pinned || isHowTo(item) || saidIds.has(item.id) ? 600 : MEMORY_ITEM_CHARS;
+      shown = cutExpandable(content, room);
     }
     const line = `- ${itemLabel(item, speakers.get(item.id))}${item.pinned ? " (pinned)" : ""} ${itemText(item, shown)} (id ${item.id})`;
     if (used + line.length > budget && !core.has(item.id)) continue;
     seen.add(item.id);
     lines.push(line);
     if (isEssential) essentialUsed += content.length;
-    else used += line.length;
+    // What people asked for takes no room from what this request matched.
+    else if (!saidIds.has(item.id)) used += line.length;
   }
   const rest = (dm ? await filterAsync(often, (i) => dm.item(i)) : often)
     .filter((i) => !seen.has(i.id))
@@ -2069,7 +2123,7 @@ const orgHasMemory = async (db: Database, orgId: string) =>
 /**
  * "# Team memory" for every run's cached prompt, under the org's context (ADR 0167): the team's rules and preferences
  * for the whole workspace, in their givers' words with who and when, the oldest first so a new one only adds to the
- * end; past `TEAM_PROMPT_CHARS` the rest by title. "" when the team keeps none.
+ * end; past `TEAM_PROMPT_CHARS` the older ones by title. "" when the team keeps none.
  */
 export async function teamMemoryForPrompt(db: Database, orgId: string): Promise<string> {
   if (!(await orgHasMemory(db, orgId))) return "";
@@ -2084,7 +2138,7 @@ export async function teamMemoryForPrompt(db: Database, orgId: string): Promise<
         teamWideSql(),
       ),
     )
-    .orderBy(asc(contextItems.createdAt))
+    .orderBy(desc(contextItems.createdAt))
     .limit(60);
   if (items.length === 0) return "";
   const speakers = await speakersOf(db, items);
@@ -2092,10 +2146,10 @@ export async function teamMemoryForPrompt(db: Database, orgId: string): Promise<
   const rest: ContextItem[] = [];
   let used = 0;
   for (const item of items) {
-    const line = `- ${itemLabel(item, speakers.get(item.id))} ${itemText(item, cutText(item.content.replace(/\s+/g, " "), 600))} (id ${item.id})`;
-    if (used + line.length > TEAM_PROMPT_CHARS) rest.push(item);
+    const line = `- ${itemLabel(item, speakers.get(item.id))} ${itemText(item, cutExpandable(item.content.replace(/\s+/g, " "), 600))} (id ${item.id})`;
+    if (used + line.length > TEAM_PROMPT_CHARS) rest.unshift(item);
     else {
-      lines.push(line);
+      lines.unshift(line);
       used += line.length;
     }
   }
@@ -2112,7 +2166,7 @@ export async function teamMemoryForPrompt(db: Database, orgId: string): Promise<
 }
 
 /** The team's memory in the cached prompt, at most (characters); the rest is named by title. */
-const TEAM_PROMPT_CHARS = 1500;
+const TEAM_PROMPT_CHARS = 6000;
 
 /** An item named in one line: its title, or a quote's own words (`isQuote`: its title is the agent's, for people). */
 const nameOf = (i: ContextItem) => (isQuote(i) ? i.content : i.title || i.content).replace(/\s+/g, " ");
@@ -2123,7 +2177,7 @@ const filterAsync = async <T>(list: T[], keep: (item: T) => Promise<boolean>) =>
 };
 
 /** A person's preferences for the agent every run reads, the newest first. */
-const SAID_IN_PROMPT = 5;
+const SAID_IN_PROMPT = 12;
 /** Its own items named by title in the "Also in your memory" line, at most. */
 const ALSO_SHOWN = 5;
 
@@ -2131,7 +2185,7 @@ const ALSO_SHOWN = 5;
 const ACCESS_IN_PROMPT = 8;
 /** Memory in a run's prompt, at most (characters), pinned items aside. */
 export const MEMORY_BUDGET_CHARS = 3500;
-/** One item's content in the prompt, at most (pinned ones: 600). */
+/** One item's content in the prompt, at most (pinned ones, how-tos and people's preferences: 600). */
 const MEMORY_ITEM_CHARS = 240;
 
 /** Two items of the same family that share this much (`overlap`) say the same thing: only the newest goes in. */

@@ -6,8 +6,10 @@ import { managesAgent, REACH_COLUMNS } from "./audience";
 import { recordAudit } from "./audit";
 import { actingFor, byHand } from "./audit-chain";
 import { personOfMessage } from "./authority";
+import { requireChannelAccess } from "./channels";
 import { lineMachineOf, publishQueueChanged } from "./computer-queue";
 import { INBOX_JOB, kickParkedWakes } from "./dispatch";
+import { isAgentOnlyDm } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import type { MachineHub } from "./machine-hub";
@@ -15,6 +17,7 @@ import { cancelOrgTasks, type TaskCall } from "./machine-tasks";
 import { insertMessage, type Message, messageView } from "./messages";
 import { resolveQuestionNotifications } from "./notification-producers";
 import { can, type Membership, requireActiveMembership } from "./organizations";
+import { type OutboxPump, releaseJobs } from "./outbox";
 import { type AgentQuestionRow, publishQuestion, syncQuestionMessage } from "./questions";
 import { lineLocale } from "./requester";
 import { isRightHandId } from "./right-hand";
@@ -58,11 +61,32 @@ export function registerRunAbort(runId: string) {
 export function unregisterRunAbort(runId: string, controller: AbortController) {
   if (active.get(runId) !== controller) return;
   active.delete(runId);
+  turns.delete(runId);
   missedInterrupts.delete(runId);
 }
 
-/** Aborts the run if it executes here. */
+/** Tool calls served here for a run's computer brain (Claude Code, Codex), by run: canceling the run stops them too. */
+const calls = new Map<string, Set<AbortController>>();
+
+/**
+ * One such call, with the signal it stops by when a person cancels its run, wherever that run executes. A shutdown never
+ * aborts it: the command it waits for goes on, and the next process reads its end (`leftCommand` in machine-hub.ts).
+ */
+export async function withCallSignal<T>(runId: string, call: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  const mine = calls.get(runId) ?? new Set();
+  calls.set(runId, mine.add(controller));
+  try {
+    return await call(controller.signal);
+  } finally {
+    mine.delete(controller);
+    if (mine.size === 0 && calls.get(runId) === mine) calls.delete(runId);
+  }
+}
+
+/** Aborts the run if it executes here, and its computer brain's tool calls served here. */
 export function abortLocalRun(runId: string) {
+  for (const call of calls.get(runId) ?? []) call.abort(new Error("run canceled"));
   const controller = active.get(runId);
   if (!controller) return false;
   controller.abort(new Error("run canceled"));
@@ -127,6 +151,24 @@ export async function drainLocalRuns(ms: number, options: { graceMs?: number } =
   const grace = Date.now() + (options.graceMs ?? 5_000);
   while (active.size > 0 && Date.now() < grace) await Bun.sleep(50);
   return interrupted;
+}
+
+/** How long a stopping worker waits, after its runs let go, for their jobs to be written back to the queue. */
+export const HAND_BACK_MS = 2_000;
+
+/**
+ * A stopping worker's jobs: waits for them to finish, until `until` settles, then hands the rest back to the queue, due
+ * at once for the next instance (`releaseJobs`). Returns how many went back.
+ *
+ * A run stops executing here (`drainLocalRuns`) a few statements before its job is back in the queue. The database
+ * closes after this, so those jobs get up to `HAND_BACK_MS` more: one cut there stays claimed, and its run waits for
+ * the stale-run sweep. A run still executing isn't waited for: the sweep decides on it.
+ */
+export async function drainJobs(db: Database, pump: OutboxPump, workerId: string, until: Promise<unknown>) {
+  await Promise.race([pump.idle(), until]);
+  const deadline = Date.now() + HAND_BACK_MS;
+  while (pump.runs().some((runId) => !executesHere(runId)) && Date.now() < deadline) await Bun.sleep(10);
+  return releaseJobs(db, workerId);
 }
 
 /** Cross-instance: "stop and send" (`steer: "now"`) cuts the run's current model call short; the run goes on. */
@@ -230,15 +272,45 @@ interface StoppableRun {
 }
 
 /**
- * Who may stop a run, continue it, or start it again ("Responder agora"): who asked for it (`runRequester`), the
+ * Who may stop a run or start it again ("Responder agora"), and continue it (`mayContinueRun`): who asked for it (`runRequester`), the
  * person behind its work (a run another agent woke works for them too, ADR 0089), the agent's owner, or who manages
  * the agent (`managesRunAgent`). A caller checking many runs passes each one's `agent`: nothing is read for it then.
  */
 export async function mayStopRun(db: Executor, userId: string, membership: Membership, row: StoppableRun) {
   if (row.requester === userId || row.ownerUserId === userId) return true;
   if (await managesRunAgent(db, userId, membership, row)) return true;
-  return (await personOfMessage(db, row.run.orgId, row.run.triggerMessageId)) === userId;
+  return isBehindRun(db, userId, row);
 }
+
+/** Whether the person is the one behind the run's work, whichever agent woke it. */
+const isBehindRun = async (db: Executor, userId: string, { run }: Pick<StoppableRun, "run">) =>
+  (await personOfMessage(db, run.orgId, run.triggerMessageId)) === userId;
+
+/**
+ * Who may have a run go on: who may stop it, but whoever only asked for it must still read its conversation, as it
+ * goes on there in their name. A DM between agents has no reader: there, having asked is enough.
+ */
+export async function mayContinueRun(
+  db: Database,
+  userId: string,
+  membership: Membership,
+  row: StoppableRun & { run: { channelId: string } },
+) {
+  if (row.ownerUserId === userId || (await managesRunAgent(db, userId, membership, row))) return true;
+  return (row.requester === userId || (await isBehindRun(db, userId, row))) && stillReads(db, userId, row.run);
+}
+
+/** Whether the person reads the conversation a run works in; true in a DM between agents, which nobody reads. */
+export const stillReads = async (db: Database, userId: string, run: { orgId: string; channelId: string }) =>
+  (await db
+    .select({ kind: schema.channels.kind, dmKey: schema.channels.dmKey })
+    .from(schema.channels)
+    .where(and(eq(schema.channels.orgId, run.orgId), eq(schema.channels.id, run.channelId)))
+    .then(([c]) => Boolean(c && isAgentOnlyDm(c)))) ||
+  (await requireChannelAccess(db, userId, run.orgId, run.channelId).then(
+    () => true,
+    () => false,
+  ));
 
 /**
  * Whether the person decides for an agent's runs as an admin: who manages that agent (`managesAgent`, ADR 0085 addendum

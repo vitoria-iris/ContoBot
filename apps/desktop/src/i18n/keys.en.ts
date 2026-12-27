@@ -3,7 +3,7 @@ import type { Widen } from "@contobot/i18n/widen";
 /** The desktop app's own strings in English, the source: every other language follows this shape. */
 export const desktopEn = {
   permissionAsk: {
-    title: "DougBot needs {{permission}}",
+    title: "ContoBot needs {{permission}}",
     done: "I allowed it",
     later: "Not now",
     trayTitle: "Waiting for {{permission}}",
@@ -25,10 +25,10 @@ export const desktopEn = {
       /** macOS 11 and 12. */
       prefs:
         "Open System Preferences\u00a0›\u00a0Security & Privacy\u00a0›\u00a0Privacy\u00a0›\u00a0{{pane}}, and click the lock to make changes.",
-      turnOn: "Turn on DougBot.",
-      turnOnAdd: "Turn on DougBot. Not in the list? Click +, then choose DougBot in Applications.",
-      automation: "Under DougBot, turn on the app the agent wants to control.",
-      reopen: "When macOS asks, choose Quit & Reopen: DougBot opens again here, and the agent goes on by itself.",
+      turnOn: "Turn on ContoBot.",
+      turnOnAdd: "Turn on ContoBot. Not in the list? Click +, then choose ContoBot in Applications.",
+      automation: "Under ContoBot, turn on the app the agent wants to control.",
+      reopen: "When macOS asks, choose Quit & Reopen: ContoBot opens again here, and the agent goes on by itself.",
       back: "Come back here and click I allowed it.",
     },
     /** The panes as macOS names them in this language. */
@@ -112,7 +112,7 @@ export const desktopEn = {
         tabs: "switching tabs",
       },
     },
-    label: "DougBot",
+    label: "ContoBot",
     now: "Now",
     seeAll: "See all",
     background: "In the background",
@@ -151,10 +151,10 @@ export const desktopEn = {
       stop: "Stop",
       stopped: "{{agent}} stopped using your apps",
     },
-    open: "Open DougBot",
+    open: "Open ContoBot",
     newWindow: "New window",
     prefs: "Preferences…",
-    quit: "Quit DougBot",
+    quit: "Quit ContoBot",
     pausedFor1h: "Paused for 1 hour",
     pausedTomorrow: "Paused until tomorrow at 9 AM",
     pausedManual: "Paused until you resume",
@@ -178,8 +178,8 @@ export const desktopEn = {
     plusHour: "+1 hour",
     updateTitle: "Version {{version}} is available",
     updateSee: "See what's new",
-    updateNoticeTitle: "DougBot {{version}} is here",
-    updateNoticeBody: "Open DougBot to update in seconds.",
+    updateNoticeTitle: "ContoBot {{version}} is here",
+    updateNoticeBody: "Open ContoBot to update in seconds.",
     requiredTitle: "Update to keep going",
     requiredBody: "This version of the app is too old for the server.",
     refusedTitle: "{{org}} disconnected this {{device}}",
@@ -199,16 +199,16 @@ export const desktopEn = {
     allowedAll: "{{folder}} allowed for all agents",
     denied: "Declined. {{agent}} lets them know in the chat.",
     notifTitle: "{{agent}} wants to use the folder {{folder}}",
-    allowedTitle: "{{name}} turned on {{tool}} from DougBot",
+    allowedTitle: "{{name}} turned on {{tool}} from ContoBot",
     allowedBody: "If it wasn't you, undo it here.",
     allowedUndo: "Undo",
     allowedOk: "OK",
     allowedUndone: "Off again: {{tool}}",
-    quitTitle: "Quit DougBot?",
+    quitTitle: "Quit ContoBot?",
     quitBody:
       "Agents can't use this {{device}} while the app is closed. What is already running finishes and sends the result when you open it again.",
     quitHereBody:
-      "DougBot stops on this {{device}}: nobody can use it, here, on your phone or your teammates', until you open the app again.",
+      "ContoBot stops on this {{device}}: nobody can use it, here, on your phone or your teammates', until you open the app again.",
     quitConfirm: "Quit",
   },
   first: {
@@ -216,7 +216,7 @@ export const desktopEn = {
     addTitle: "Add a workspace",
     addLead: "The ones you have stay here, each with its own sign-in.",
     /** Adding a workspace with DougBot's own server signed in here: a new one there, as the quiet line. */
-    addCloud: "Create a workspace on DougBot",
+    addCloud: "Create a workspace on ContoBot",
   },
   /** The first screen where this build carries the server (docs/adr/doug-0154-start-here.md): a new team here. */
   start: {
@@ -230,7 +230,7 @@ export const desktopEn = {
    * installing one, free; a quiet line signs in on DougBot's own server, which takes invited people only.
    */
   place: {
-    title: "Where is your DougBot?",
+    title: "Where is your ContoBot?",
     lead: "Your agents work wherever it is. You can change it later.",
     /** One whose DougBot runs elsewhere already: its button is `haveOneLink`. */
     own: "My server",
@@ -259,7 +259,7 @@ export const desktopEn = {
     copy: "Copy the instructions",
     copied: "Instructions copied",
     /** What "Copy the instructions" puts on the clipboard, to send to whoever installs it. */
-    text: "To install DougBot on a computer that stays on (a Mac mini, an office computer or a server):\n\n1. On that computer, open the Terminal and paste this:\n{{command}}\n\n2. At the end a link shows up. Send it to me: it opens the workspace in the app.",
+    text: "To install ContoBot on a computer that stays on (a Mac mini, an office computer or a server):\n\n1. On that computer, open the Terminal and paste this:\n{{command}}\n\n2. At the end a link shows up. Send it to me: it opens the workspace in the app.",
   },
   connect: {
     title: "Sign in to a workspace that already exists",
@@ -271,7 +271,7 @@ export const desktopEn = {
     found: "Found",
     looking: "Looking for your server…",
     foundTailnet: "On your team's network",
-    foundHere: "DougBot is running here",
+    foundHere: "ContoBot is running here",
     /** A server found on this computer that still waits for its owner account (the app opens its owner page). */
     foundNoOwner: "Waiting for its owner account",
     use: "Use",
@@ -293,9 +293,9 @@ export const desktopEn = {
     /** The same, for a server on a Tailscale network (its address ends in .ts.net). */
     unreachableTailnet:
       "We can't reach {{host}}, which is on your Tailscale network. Open Tailscale on this {{device}}, connect and try again.",
-    unreachableHere: "Nothing answers at {{host}} on this {{device}}. Start DougBot here, then try again.",
+    unreachableHere: "Nothing answers at {{host}} on this {{device}}. Start ContoBot here, then try again.",
     certificate: "The certificate of {{host}} isn't valid. Talk to whoever runs the server.",
-    notAgentes: "{{host}} isn't a DougBot server. Check the address.",
+    notAgentes: "{{host}} isn't a ContoBot server. Check the address.",
     serverTooOld: "{{host}} needs an update to work with this app.",
     appTooOld: "Update the app to use {{host}}.",
   },
@@ -306,10 +306,10 @@ export const desktopEn = {
     ownerNone: "No account is left on it. Your name and email make you its new owner.",
     otherBuild: "Another app's database is in this folder",
     otherBuildText:
-      "{{path}} has a database another app made in the same folder, and DougBot can't open it. Nothing is deleted, whichever you choose.",
-    freshDb: "Start DougBot with a new database",
+      "{{path}} has a database another app made in the same folder, and ContoBot can't open it. Nothing is deleted, whichever you choose.",
+    freshDb: "Start ContoBot with a new database",
     keepOther: "Keep using the other app",
-    keptDb: "The other app's database is kept in {{path}}. Now set DougBot up.",
+    keptDb: "The other app's database is kept in {{path}}. Now set ContoBot up.",
     otherBuildHeld: "Another program is using the folder. Close it and try again.",
     otherBuildFailed: "That didn't work, and the database stays where it was. Copy the details for whoever helps you.",
     name: "Your name",
@@ -318,7 +318,7 @@ export const desktopEn = {
     emailNeeded: "Write your email, like ana@example.com.",
     reach: "Reach it from your phone and teammates",
     reachText:
-      "With Tailscale, a private network for your devices: your phone and the people you invite join it, and nobody else can reach DougBot.",
+      "With Tailscale, a private network for your devices: your phone and the people you invite join it, and nobody else can reach ContoBot.",
     reachOff: "Tailscale isn't connected.",
     reachOffTerminal: "Tailscale isn't connected. Connect it in the terminal:",
     reachTray: "Tailscale isn't connected. Connect it from its icon by the clock.",
@@ -329,14 +329,14 @@ export const desktopEn = {
       sharing: "Asking Tailscale to share it…",
       approve:
         "Tailscale asks for HTTPS to be turned on in your network. Turn it on in its page: the rest goes on by itself.",
-      restarting: "Restarting DougBot at its new address…",
+      restarting: "Restarting ContoBot at its new address…",
       signingIn: "Signing in again at the new address…",
     },
     approveOpen: "Open Tailscale's page",
     approveStop: "Stop waiting",
     openTailscale: "Open Tailscale",
     getTailscale: "Get Tailscale",
-    usage: "Send anonymous usage statistics to DougBot",
+    usage: "Send anonymous usage statistics to ContoBot",
     usageText:
       "Counts such as people, agents, machine sizes, AI tokens used and how much data the agents' browsers send and receive. Never messages, files, names or sites.",
     start: "Start",
@@ -346,7 +346,7 @@ export const desktopEn = {
     step: {
       database: "Making room for your data",
       databaseNote: "first time only",
-      start: "Turning DougBot on",
+      start: "Turning ContoBot on",
       account: "Creating your account",
       computer: "Calling your agents",
       reach: "Turning on access from your phone",
@@ -359,7 +359,7 @@ export const desktopEn = {
       warn: "needs your attention",
     },
     fail: {
-      start: "DougBot didn't start on this {{device}}.",
+      start: "ContoBot didn't start on this {{device}}.",
       database: "The database wasn't prepared.",
       account: "Your account wasn't created.",
       retry: "Try again in Preferences",
@@ -369,10 +369,10 @@ export const desktopEn = {
       serve: "Tailscale on this {{device}} can't share it",
       operator: "Tailscale needs your permission first",
       stopped: "you stopped waiting for HTTPS to be turned on",
-      start: "DougBot didn't answer again at its new address",
+      start: "ContoBot didn't answer again at its new address",
       notConnected: "Tailscale isn't connected on this {{device}}",
       /** Turning access off failed: a whole sentence (never after "didn't turn on"). */
-      back: "DougBot didn't answer again on this {{device}} after access from your devices was turned off.",
+      back: "ContoBot didn't answer again on this {{device}} after access from your devices was turned off.",
     },
     serveFix: "Install Tailscale from tailscale.com.",
     connectTray: "Connect it from its icon by the clock.",
@@ -380,18 +380,18 @@ export const desktopEn = {
     turnOn: "Turn it on",
     copyDetails: "Copy details",
     slow: "Taking a little longer than expected",
-    notifyFailed: "Setting up DougBot on this {{device}} didn't finish",
-    notifyFailedBody: "Open DougBot to see what happened.",
-    already: "DougBot is already installed on this {{device}}",
+    notifyFailed: "Setting up ContoBot on this {{device}} didn't finish",
+    notifyFailedBody: "Open ContoBot to see what happened.",
+    already: "ContoBot is already installed on this {{device}}",
     alreadyText: "It runs on its own, installed from the terminal. Use it in this app.",
     /** The same, for the Docker install answering on this computer. */
     alreadyDocker: "It runs on its own, installed with Docker. Use it in this app.",
     useIt: "Use it",
-    notRunning: "DougBot is installed on this {{device}}, but it isn't running",
+    notRunning: "ContoBot is installed on this {{device}}, but it isn't running",
     /** The command to copy follows. */
     notRunningText:
       "It was installed from the terminal, in {{path}}. To start it, run this in the terminal, then try again:",
-    running: "DougBot already runs on this {{device}}",
+    running: "ContoBot already runs on this {{device}}",
     runningText: "This app runs it. Open it to sign in.",
     openIt: "Open it",
   },
@@ -406,18 +406,18 @@ export const desktopEn = {
     open: "Open",
     continue: "Continue",
     checking: "Checking the server…",
-    notALink: "This link isn't from a DougBot server.",
+    notALink: "This link isn't from a ContoBot server.",
     chipTailnet: "Tailscale",
     chipHere: "This {{device}}",
     /** The DougBot this computer runs, named in large type instead of its address. */
-    thisServer: "DougBot on this {{device}}",
+    thisServer: "ContoBot on this {{device}}",
     /** Under a server on a Tailscale network. */
     tailnetHelp: "It's on a Tailscale network: it only opens on devices connected to Tailscale with the same account.",
   },
   servers: {
     title: "Servers",
-    lead: "Where this app opens DougBot.",
-    cloud: "DougBot",
+    lead: "Where this app opens ContoBot.",
+    cloud: "ContoBot",
     cloudSub: "Cloud",
     ownSub: "Your server",
     ownTailnet: "Your server · on your Tailscale network",
@@ -452,7 +452,7 @@ export const desktopEn = {
     newsMany: "{{n}} new notifications",
   },
   server: {
-    title: "DougBot on this {{device}}",
+    title: "ContoBot on this {{device}}",
     running: "Running",
     starting: "Starting",
     stopped: "Stopped",
@@ -467,7 +467,7 @@ export const desktopEn = {
     phone: "On your phone",
     phoneOff: "Turn on reach first.",
     showQr: "Show QR code",
-    usageRestart: "Changing it restarts DougBot for a moment.",
+    usageRestart: "Changing it restarts ContoBot for a moment.",
     jev: "Jev",
     jevText:
       "A fast model by TypeSafe that picks who answers, keeps memory tidy and lets agents see the screen. Optional, with your own key.",
@@ -480,7 +480,7 @@ export const desktopEn = {
     stop: "Stop",
     restart: "Restart",
     stopHere: "Stop running it here…",
-    stopHereTitle: "Stop DougBot on this {{device}}?",
+    stopHereTitle: "Stop ContoBot on this {{device}}?",
     stopHereBody: "It stops now and no longer starts with the app. Its data stays in {{path}}.",
     stopHereConfirm: "Stop it",
     /** Stop, with how long (ADR 0158): it no longer starts with the app until Start, or for an hour. */
@@ -489,11 +489,11 @@ export const desktopEn = {
     stopUntilStart: "Stop until I start it",
     stopForget: "Don't start it with the app…",
     stopNote: "Stopping cuts everyone off, the phone included.",
-    stopTitle: "Stop DougBot on this {{device}}?",
+    stopTitle: "Stop ContoBot on this {{device}}?",
     stopBody: "The phone and the team lose access until it's back.",
     stoppedUntil: "Stopped · back at {{time}}",
     stoppedHeld: "Stopped until you start it",
-    reachRestart: "Turning it on or off restarts DougBot for a moment.",
+    reachRestart: "Turning it on or off restarts ContoBot for a moment.",
     reachOffTitle: "Turn off access from your devices?",
     reachOffBody: "The phone and the team lose access. Only this {{device}} keeps using it.",
     reachOffConfirm: "Turn off",
@@ -503,21 +503,21 @@ export const desktopEn = {
     gotIt: "Got it",
     notHere: "Not running here. Its data is still in {{path}}.",
     startHere: "Start it here",
-    stoppedBanner: "DougBot stopped on this {{device}}",
+    stoppedBanner: "ContoBot stopped on this {{device}}",
     stoppedBody: "Nobody can use it until it starts again.",
-    failingBanner: "DougBot isn't starting on this {{device}}",
-    otherBuildBanner: "Another app's database is in DougBot's folder",
-    otherBuildWhy: "Choose whether DougBot starts with a new database or the other app keeps this one.",
+    failingBanner: "ContoBot isn't starting on this {{device}}",
+    otherBuildBanner: "Another app's database is in ContoBot's folder",
+    otherBuildWhy: "Choose whether ContoBot starts with a new database or the other app keeps this one.",
     otherBuildChoose: "Choose",
     /** The notification's body under "isn't starting"; clicking it opens the popover. */
     failingBody: "Open the app to see what happened and try again.",
     /** It restarted by itself 3 times in a few minutes (a notification). */
-    restartedBanner: "DougBot restarted 3 times on this {{device}}",
+    restartedBanner: "ContoBot restarted 3 times on this {{device}}",
     restartedBody: "It comes back by itself. If it keeps happening, open the app to see why.",
     installedVersion: "Installed package version",
     internalVersion: "Internal server version",
-    updatesWithApp: "Updating the app updates DougBot on this {{device}} too.",
-    updateBack: "The update didn't start. DougBot is back on {{version}}.",
+    updatesWithApp: "Updating the app updates ContoBot on this {{device}} too.",
+    updateBack: "The update didn't start. ContoBot is back on {{version}}.",
     updateBackBody: "The new version is tried again with the app's next update.",
     backups: "Backups",
     nightly: "Back up every night",
@@ -537,16 +537,16 @@ export const desktopEn = {
     restore: "Restore…",
     restoreTitle: "Restore a backup?",
     restoreBody:
-      "DougBot on this {{device}} goes back to that backup: messages, files and settings. It stops for a minute. What's there now is kept in the backups folder.",
+      "ContoBot on this {{device}} goes back to that backup: messages, files and settings. It stops for a minute. What's there now is kept in the backups folder.",
     restoreWhich: "Backup to restore",
     backupOf: "Backup from {{time}}",
     restoreConfirm: "Restore",
     restored: "Restored the backup from {{time}}",
-    restoreFailed: "That backup didn't start, so DougBot is back as it was. Try the other backup.",
+    restoreFailed: "That backup didn't start, so ContoBot is back as it was. Try the other backup.",
     restoreUnreadable: "That backup can't be opened. Try the other one.",
     /** Preferences › Servers: it stops, its folder moves whole to a dated folder in the home folder, its agents' homes here (browser profiles, sign-ins, machine tokens) are deleted, and a new setup starts. */
     erase: "Erase and start over…",
-    eraseTitle: "Erase DougBot on this {{device}}?",
+    eraseTitle: "Erase ContoBot on this {{device}}?",
     eraseBody:
       "Its workspaces go for everyone who uses them, on every device. Its data moves to {{path}} and stays there. What its agents kept on this {{device}}, such as their browsers and sign-ins, is deleted. The agents' files in ~/agentes are yours and stay where they are. Then you set it up again with a new owner.",
     eraseConfirm: "Erase it",
@@ -554,7 +554,7 @@ export const desktopEn = {
     eraseMoveFailed:
       "Its data couldn't be moved, so nothing was erased and it stays in {{path}}. It's stopped until you start it again.",
     /** Another agentes-server, started outside the app, holds the folder's lock, so the folder can't move. */
-    eraseHeld: "Another DougBot server is using its folder, so nothing was erased. Stop that server, then try again.",
+    eraseHeld: "Another ContoBot server is using its folder, so nothing was erased. Stop that server, then try again.",
     noPassword: "Add a password to sign in from your phone and other computers.",
     addPassword: "Add a password",
     keep: "Keep it running",
@@ -562,14 +562,14 @@ export const desktopEn = {
     keepLoginOn: "Turn on",
     keepAutoLogin: "Signs in by itself after a restart",
     keepAutoLoginText:
-      "After a restart, this {{device}} waits at its sign-in screen and DougBot doesn't open. Turn on automatic login in Users & Groups.",
+      "After a restart, this {{device}} waits at its sign-in screen and ContoBot doesn't open. Turn on automatic login in Users & Groups.",
     keepAutoLoginOpen: "Open Users & Groups",
     keepPower: "Starts after a power failure",
     keepPowerText:
       "After a power cut, this {{device}} stays off until someone presses its button. Energy settings can start it by itself.",
     keepPowerOpen: "Open Energy settings",
     keepAwake: "Doesn't sleep while serving",
-    keepAwakeText: "This {{device}} stays awake while DougBot runs here. Start DougBot to keep it awake.",
+    keepAwakeText: "This {{device}} stays awake while ContoBot runs here. Start ContoBot to keep it awake.",
     keepOn: "Done",
     keepOff: "Not yet",
   },
@@ -578,11 +578,11 @@ export const desktopEn = {
    * itself. Each line at most 120 characters in every language: the app's labels are refused past that.
    */
   moveToApps: {
-    title: "Move DougBot to Applications?",
-    body: "Outside Applications, macOS won't let DougBot update itself. Move it there and it opens again by itself.",
+    title: "Move ContoBot to Applications?",
+    body: "Outside Applications, macOS won't let ContoBot update itself. Move it there and it opens again by itself.",
     allow: "Move to Applications",
     notNow: "Not now",
-    failed: "Couldn't move it. In Finder, drag DougBot into Applications and open it from there.",
+    failed: "Couldn't move it. In Finder, drag ContoBot into Applications and open it from there.",
   },
   pair: {
     title: "Let agents of {{org}} work on this {{device}}?",
@@ -593,12 +593,8 @@ export const desktopEn = {
     body: "{{host}} asked. Agents get commands, the browser and coding tools here. Folders come later, in Preferences.",
     allow: "Allow",
     notNow: "Not now",
-    /** Shown once after sign-in, for a workspace this computer doesn't work for yet. */
-    offerTitle: "Let {{org}}'s agents use this {{device}}?",
-    keepReady: "Keep it ready: open DougBot at login",
-    /** The offer for a server elsewhere that this computer only opens: pairing lends it, it isn't needed to get in. */
-    offerOnlyIf:
-      "Only if you want this {{device}} to do agents' work too. With Not now you still use {{org}} here as usual.",
+    /** The notification once the app connected this computer by itself after sign-in, under "Connected to {{org}}". */
+    autoBody: "Your agents there can use this {{device}} now. Change it in Preferences.",
     /** Over the pairing's switches (Commands, Claude Code, Codex, Browser), on as they start. */
     canDo: "What agents can do here",
     foldersLater: "No folders of yours yet. Add them later in Preferences\u00a0›\u00a0Folders.",
@@ -637,7 +633,7 @@ export const desktopEn = {
     disk: "Full Disk Access",
     diskDesc: "Lets agents open your files without macOS asking for each folder.",
     /** No prompt can ask for Full Disk Access: the person turns the app on in its list, or adds it with the + button. */
-    diskHow: "In Settings, turn on DougBot in the list, or add it with +.",
+    diskHow: "In Settings, turn on ContoBot in the list, or add it with +.",
     /** macOS Accessibility permission, needed for native UI inspection and input. */
     accessibility: "Accessibility",
     accessibilityDesc: "Lets agents inspect windows and control the mouse and keyboard when you approve.",
@@ -657,8 +653,8 @@ export const desktopEn = {
     /** System Settings › Privacy & Security, where a refused permission is turned on. */
     openSettings: "Open Settings",
     /** Once Screen Recording or Full Disk Access was asked: macOS applies it only after the app opens again. */
-    reopen: "When macOS asks to Quit & Reopen, choose it. DougBot opens again right here.",
-    tookEffect: "DougBot opened again with your changes.",
+    reopen: "When macOS asks to Quit & Reopen, choose it. ContoBot opens again right here.",
+    tookEffect: "ContoBot opened again with your changes.",
     skip: "Skip for now",
     prefsTitle: "Permissions",
     prefsHint: "macOS may turn these off when the app updates. Turn them on again here.",
@@ -687,17 +683,17 @@ export const desktopEn = {
     commandsDesc: "Tests, builds and other Terminal commands. Each one shows in Activity.",
     commandsWarn: "Commands can reach the rest of this {{device}}, not only the allowed folders.",
     commandsWarnOrgs: "Commands can reach the rest of this {{device}}, other workspaces' folders included.",
-    commandsWarnHere: "Commands run as you and can reach the rest of this {{device}}, DougBot's own data included.",
+    commandsWarnHere: "Commands run as you and can reach the rest of this {{device}}, ContoBot's own data included.",
     commandsSome: "On only for {{orgs}}. Turn it on for every workspace here.",
     commandsAbout:
-      "Tests, builds and other Terminal commands. Each one shows in Activity. Commands run as you. They can read anything you can on this {{device}}, DougBot's database and keys included. Turn them on only for workspaces you trust with all of it.",
+      "Tests, builds and other Terminal commands. Each one shows in Activity. Commands run as you. They can read anything you can on this {{device}}, ContoBot's database and keys included. Turn them on only for workspaces you trust with all of it.",
     commandsReach:
-      "Commands run as you. They can read anything you can on this {{device}}, DougBot's database and keys included. Turn them on only for workspaces you trust with all of it.",
+      "Commands run as you. They can read anything you can on this {{device}}, ContoBot's database and keys included. Turn them on only for workspaces you trust with all of it.",
     commandsAsk: "Turn on Commands for {{org}}?",
     commandsTurnOn: "Turn on",
     checkAgain: "Check again",
-    lookPath: "DougBot looks in your login shell's PATH.",
-    lookPathWindows: "DougBot looks in PATH.",
+    lookPath: "ContoBot looks in your login shell's PATH.",
+    lookPathWindows: "ContoBot looks in PATH.",
     stillMissing: "{{tool}} still isn't found. Run the command above, then check again.",
     install: "Install for me",
     installing: "Installing {{tool}}. It takes about a minute.",
@@ -758,7 +754,7 @@ export const desktopEn = {
     pausedBody: "Nothing new starts here until you resume.",
     resume: "Resume",
     open: "Open",
-    openApp: "Open DougBot",
+    openApp: "Open ContoBot",
     someAgent: "An agent",
     pin: "Pin open",
     unpin: "Unpin",
@@ -810,7 +806,7 @@ export const desktopEn = {
       behavior: "Behavior",
       launchTitle: "Open at login",
       launchDesc: "Agents only use this {{device}} while the app is open.",
-      launchHere: "DougBot on this {{device}} runs only while the app is open.",
+      launchHere: "ContoBot on this {{device}} runs only while the app is open.",
       launchWork: "Agents work only while the app is open.",
       notifySiteTitle: "Let me know about messages and requests",
       notifySiteDesc: "Mentions, direct messages and what waits for you, while the app is in the background.",
@@ -839,7 +835,7 @@ export const desktopEn = {
       compatOwn:
         "WEBKIT_DISABLE_DMABUF_RENDERER decides this now. To choose here, quit the app and open it without that variable.",
       /** Asked before Reopen now while agents work on this computer or DougBot runs here. */
-      reopenTitle: "Reopen DougBot?",
+      reopenTitle: "Reopen ContoBot?",
       reopenBody: "Agents can't use this computer until the app opens again. What is already running finishes first.",
     },
     thisMac: {
@@ -870,11 +866,11 @@ export const desktopEn = {
       signedOut: "Sign in to {{server}} in the app to see who can use this {{device}}.",
       unreachable: "Couldn't reach {{server}}. Check the connection and try again.",
       placeHere: "On this {{device}}",
-      placeCloud: "DougBot Cloud",
+      placeCloud: "ContoBot Cloud",
       more: "More for {{org}}",
       otherWorkspace: "Another workspace",
       otherWorkspaceDesc:
-        "Let a workspace on DougBot Cloud or on another server use this {{device}} too. Each one keeps its own sign-in.",
+        "Let a workspace on ContoBot Cloud or on another server use this {{device}} too. Each one keeps its own sign-in.",
       addWorkspace: "Add a workspace…",
     },
     folders: {
@@ -964,9 +960,9 @@ export const desktopEn = {
         "The server and agents restart for a minute. If the new version doesn't start, it goes back by itself.",
       download: "Download version {{version}}",
       howTitle: "Update by hand",
-      step1: "Quit DougBot (⌘Q).",
-      step2: "Delete the old DougBot from the Applications folder.",
-      step3: "Open the downloaded file and drag the new DougBot into Applications.",
+      step1: "Quit ContoBot (⌘Q).",
+      step2: "Delete the old ContoBot from the Applications folder.",
+      step3: "Open the downloaded file and drag the new ContoBot into Applications.",
       installerNote: "Open the downloaded file: it installs the new version over the old one.",
       keepNote: "Your servers and settings stay.",
       whatsNew: "What's new in {{version}}",
@@ -1051,7 +1047,7 @@ export const desktopEn = {
     account: "Apple Account in Xcode",
     checking: "Looking at this {{device}}…",
     /** The app's own helper on this computer didn't answer for a while. */
-    checkingStall: "This {{device}} isn't answering yet. Quit DougBot from its menu bar icon and open it again.",
+    checkingStall: "This {{device}} isn't answering yet. Quit ContoBot from its menu bar icon and open it again.",
     xcodeText: "Install Xcode from the App Store. This step goes on by itself when it's there.",
     updateXcode: "Update Xcode",
     toolsStarting: "Starting the download…",
@@ -1079,32 +1075,32 @@ export const desktopEn = {
     offline: "No internet connection · trying again…",
     unreachable: "Can't reach {{host}} · trying again…",
     tailnet: "Is Tailscale connected on this {{device}}?",
-    starting: "Starting DougBot on this {{device}}…",
-    migrating: "Updating DougBot on this {{device}}. This can take a minute.",
-    stopped: "DougBot stopped on this {{device}}",
-    failing: "DougBot isn't starting on this {{device}}",
+    starting: "Starting ContoBot on this {{device}}…",
+    migrating: "Updating ContoBot on this {{device}}. This can take a minute.",
+    stopped: "ContoBot stopped on this {{device}}",
+    failing: "ContoBot isn't starting on this {{device}}",
     /** Why it isn't starting, from the server's last exit: one of these, never the server's own text. */
     reasons: {
       timed_out: "It didn't answer in 3 minutes.",
       port_taken: "Its port is taken by another program.",
-      locked: "Another DougBot server is using its folder.",
+      locked: "Another ContoBot server is using its folder.",
       database: "Its database didn't pass the integrity check. Nothing was changed.",
       repair_failed: "The database repair didn't finish. The database is as it was.",
-      damaged: "Some of its files are missing. Install DougBot again: your data stays.",
+      damaged: "Some of its files are missing. Install ContoBot again: your data stays.",
       disk_full: "The disk is full. Free some space, then try again.",
     },
     /** Where the server's log file is: {{path}}. */
     logsAt: "Logs: {{path}}",
     /** Rebuilds the database from a backup file the app makes first; the current database is kept. */
     repair: "Repair database",
-    otherBuild: "Another app's database is in DougBot's folder on this {{device}}",
+    otherBuild: "Another app's database is in ContoBot's folder on this {{device}}",
     choose: "Choose what to do",
-    tailnetOff: "Connect Tailscale on this {{device}} to open DougBot.",
+    tailnetOff: "Connect Tailscale on this {{device}} to open ContoBot.",
     tailnetUp: "In the terminal: sudo tailscale up",
     tailnetTray: "Open it from its icon by the clock.",
     /** Tailscale is connected here, and the server's Tailscale address still doesn't answer. */
     tailnetSilent:
-      "Tailscale is connected, but DougBot doesn't answer at its address on this {{device}} yet · trying again…",
+      "Tailscale is connected, but ContoBot doesn't answer at its address on this {{device}} yet · trying again…",
     tailnetDns: "Check that Tailscale's DNS setting is on in its preferences.",
     onlyHere: "Use only on this {{device}}",
     start: "Start it",
@@ -1113,12 +1109,12 @@ export const desktopEn = {
     retry: "Try again",
     openTailscale: "Open Tailscale",
     otherServer: "Use another server",
-    stuck: "DougBot didn't open. Try again, or see the page as it is.",
+    stuck: "ContoBot didn't open. Try again, or see the page as it is.",
     showAnyway: "Show it anyway",
     copyFailed: "Couldn't copy",
     /** Stopped by the person to stay stopped (until Start, or until a time). */
-    held: "DougBot is stopped on this {{device}} until you start it.",
-    heldUntil: "DougBot is stopped on this {{device}}. It comes back by itself at {{time}}.",
+    held: "ContoBot is stopped on this {{device}} until you start it.",
+    heldUntil: "ContoBot is stopped on this {{device}}. It comes back by itself at {{time}}.",
     startNow: "Start now",
     /** Another server of the app's list, by its name. */
     openOther: "Open {{server}}",
@@ -1126,15 +1122,15 @@ export const desktopEn = {
     onlyHereFailed: "Couldn't turn off access from your devices.",
   },
   menu: {
-    about: "About DougBot",
+    about: "About ContoBot",
     updates: "Check for updates…",
     prefs: "App preferences…",
     orgSettings: "Workspace settings",
     services: "Services",
-    hide: "Hide DougBot",
+    hide: "Hide ContoBot",
     hideOthers: "Hide others",
     showAll: "Show all",
-    quit: "Quit DougBot",
+    quit: "Quit ContoBot",
     servers: "Servers",
     file: "File",
     newWindow: "New window",

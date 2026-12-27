@@ -1,0 +1,610 @@
+import type {
+  AgentBrainChain,
+  AgentBrainInput,
+  AiCockpitAgent,
+  AiCockpitBatchInput,
+  ContextBrainSetting,
+  MachineAccount,
+} from "@contobot/client";
+import { keys, useAiCockpit, useApi, useBatchAiCockpit } from "@contobot/client";
+import { partitionAccountSlots } from "@contobot/client/lib/ai-cockpit";
+import { CONTEXT_LIMITS, contextSize } from "@contobot/client/lib/context-limits";
+import { errorText } from "@contobot/client/lib/errors";
+import { shownName } from "@contobot/client/lib/shown-name";
+import { Button, Card, CardHeader, Checkbox, Field, Select } from "@contobot/ui";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
+import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { AgentAvatar } from "@/components/AgentAvatar";
+import type { BrainModelChoiceList } from "@/components/ai/AccountSlots";
+import { ChangeAiDialog } from "@/components/ai/ChangeAiDialog";
+import { ErrorState, LoadingList } from "@/components/Loading";
+import { useOrg } from "@/components/org-context";
+import { useDirectory } from "@/hooks/useDirectory";
+import { accountName } from "@/lib/plan-usage";
+import { useToast } from "@/lib/toast";
+import "@/pages/ai-panel.css";
+
+const KEEP = "__keep__";
+const SAME = "__same__";
+const API_ONLY = "__api__";
+const FOLLOW_PRIMARY = "__follow_primary__";
+const CONTEXT_MAX = "__max__";
+
+type SlottedAccount = MachineAccount & { machineId: string; computer: string };
+
+const slotAccountName = (t: TFunction, a: SlottedAccount) => accountName(t, { ...a, machineName: a.computer });
+
+function contextBrainValue(setting: ContextBrainSetting | null | undefined): string {
+  if (!setting) return SAME;
+  if (setting.brain === "model") return API_ONLY;
+  if (setting.account) return `acct:${setting.account}`;
+  return SAME;
+}
+
+function buildContextOptions(
+  t: TFunction,
+  accounts: readonly SlottedAccount[],
+  apiModel: string,
+  current?: ContextBrainSetting | null,
+): { value: string; label: string }[] {
+  const opts: { value: string; label: string }[] = [{ value: SAME, label: t("aiCockpit.sameAsChat") }];
+  for (const a of accounts) {
+    if (a.accountRole === "paused") continue;
+    opts.push({ value: `acct:${a.id}`, label: slotAccountName(t, a) });
+  }
+  opts.push({ value: API_ONLY, label: t("aiCockpit.ruleApiOnly", { model: apiModel }) });
+  if (
+    current &&
+    current.brain !== "model" &&
+    current.account &&
+    !opts.some((o) => o.value === `acct:${current.account}`)
+  ) {
+    opts.push({
+      value: `acct:${current.account}`,
+      label: t("aiCockpit.ruleAccountPinned", { label: current.account }),
+    });
+  }
+  return opts;
+}
+
+function resolveContextSetting(
+  value: string,
+  accounts: readonly SlottedAccount[],
+  apiModel: string,
+): ContextBrainSetting | null {
+  if (value === SAME) return null;
+  if (value === API_ONLY) {
+    return { brain: "model", model: apiModel, account: null, effort: null };
+  }
+  if (value.startsWith("acct:")) {
+    const id = value.slice(5);
+    const acc = accounts.find((a) => a.id === id);
+    if (!acc) return null;
+    return { brain: acc.kind, model: null, account: acc.id, effort: null };
+  }
+  return null;
+}
+
+function agentRuleValue(agent: AiCockpitAgent): string {
+  if (agent.brain === "model") return API_ONLY;
+  if (agent.brainChain?.mode === "pinned" && agent.account) return `pinned:${agent.account}`;
+  if (agent.brainChain?.mode === "queue" && agent.brainChain.followPrimary) return FOLLOW_PRIMARY;
+  if (agent.account && agent.accountPinned) return `pinned:${agent.account}`;
+  if (agent.account) return `queue:${agent.account}`;
+  return FOLLOW_PRIMARY;
+}
+
+function buildRuleOptions(
+  t: TFunction,
+  accounts: readonly SlottedAccount[],
+  primaryAccount: SlottedAccount | undefined,
+  agent?: AiCockpitAgent,
+): { value: string; label: string }[] {
+  const opts: { value: string; label: string }[] = [];
+  // An account kept to its person ("Só eu") serves only the agents they own.
+  const serves = (a: SlottedAccount) =>
+    !agent || agent.canUsePlans || (agent.canConnectPlans === true && a.serves !== "owner");
+  if (primaryAccount && serves(primaryAccount)) {
+    opts.push({
+      value: FOLLOW_PRIMARY,
+      label:
+        agent?.brainChain?.end === "api" && agent.brainChain.apiFallback?.model
+          ? t("aiCockpit.ruleFollowWithApi", { model: agent.brainChain.apiFallback.model })
+          : t("aiCockpit.ruleFollowPrimary"),
+    });
+  }
+  for (const a of accounts) {
+    if ((a.accountRole ?? "queue") === "paused" || !serves(a)) continue;
+    const label = slotAccountName(t, a);
+    if ((a.accountRole ?? "queue") === "queue") {
+      opts.push({ value: `queue:${a.id}`, label: t("aiCockpit.ruleAccountQueue", { label }) });
+    }
+    opts.push({ value: `pinned:${a.id}`, label: t("aiCockpit.ruleAccountPinned", { label }) });
+  }
+  opts.push({
+    value: API_ONLY,
+    label: t("aiCockpit.ruleApiOnly", { model: agent?.apiModel ?? "API" }),
+  });
+  if (agent) {
+    const current = agentRuleValue(agent);
+    if (!opts.some((o) => o.value === current)) {
+      if (current === FOLLOW_PRIMARY) {
+        opts.unshift({ value: FOLLOW_PRIMARY, label: t("aiCockpit.ruleFollowPrimary") });
+      } else {
+        opts.unshift({
+          value: current,
+          label: accountName(t, {
+            kind: agent.brain === "model" ? "claude_code" : agent.brain,
+            label: agent.model ?? agent.brain,
+            mine: true,
+            machineName: agent.computer?.name ?? "",
+          }),
+        });
+      }
+    }
+  }
+  return opts;
+}
+
+function buildRulePatch(
+  value: string,
+  endMode: "stop" | "api",
+  accounts: readonly SlottedAccount[],
+  primaryAccount: SlottedAccount | undefined,
+  apiModel: string,
+): {
+  chat: NonNullable<AiCockpitBatchInput["patch"]["chat"]>;
+  brainChain: AgentBrainChain | null;
+} {
+  if (value === API_ONLY) {
+    return { chat: { brain: "model" }, brainChain: null };
+  }
+  if (value === FOLLOW_PRIMARY) {
+    const chain: AgentBrainChain = {
+      mode: "queue",
+      followPrimary: true,
+      end: endMode,
+      ...(endMode === "api" ? { apiFallback: { model: apiModel } } : {}),
+    };
+    return {
+      chat: primaryAccount ? { brain: primaryAccount.kind, account: primaryAccount.id } : {},
+      brainChain: chain,
+    };
+  }
+  if (value.startsWith("pinned:")) {
+    const accountId = value.slice(7);
+    const acc = accounts.find((a) => a.id === accountId);
+    if (!acc) return { chat: {}, brainChain: null };
+    return {
+      chat: { brain: acc.kind, account: acc.id },
+      brainChain: { mode: "pinned" },
+    };
+  }
+  if (value.startsWith("queue:")) {
+    const accountId = value.slice(6);
+    const acc = accounts.find((a) => a.id === accountId);
+    if (!acc) return { chat: {}, brainChain: null };
+    return {
+      chat: { brain: acc.kind, account: acc.id },
+      brainChain: {
+        mode: "queue",
+        followPrimary: false,
+        end: endMode,
+        ...(endMode === "api" ? { apiFallback: { model: apiModel } } : {}),
+      },
+    };
+  }
+  return { chat: {}, brainChain: null };
+}
+
+/**
+ * IA e uso › "Agentes" (`docs/adr/doug-0171-surgical-plan-control.md`): one line per agent with the account it thinks
+ * with. Routines, handoffs, the end of the queue and "Trocar a IA" open under "Mais opções"; "Alterar vários" picks
+ * several at once. `agentId` (a `?agent=` link) opens "Trocar a IA" for that agent.
+ */
+export function AgentAiCard({ agentId, onDone }: { agentId?: string | undefined; onDone: () => void }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const api = useApi();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const dir = useDirectory(org.id);
+  const cockpit = useAiCockpit(org.id);
+  const batchMutation = useBatchAiCockpit(org.id);
+
+  const matrixHeadingId = useId();
+  const selectAllId = useId();
+
+  const [pickedAgentId, setPickedAgentId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [savingAgentId, setSavingAgentId] = useState<string | null>(null);
+  const [several, setSeveral] = useState(false);
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [batchRule, setBatchRule] = useState<string>(KEEP);
+  const [batchRoutine, setBatchRoutine] = useState<string>(KEEP);
+  const [batchHandoff, setBatchHandoff] = useState<string>(KEEP);
+  const [batchContext, setBatchContext] = useState<string>(KEEP);
+
+  const modalAgentId = pickedAgentId ?? agentId ?? null;
+  const modalAgent = modalAgentId ? dir.agents.find((a) => a.id === modalAgentId) : undefined;
+
+  const accounts = cockpit.data?.accounts ?? [];
+  const myAccounts = accounts.filter((a) => a.mine);
+  const queueSlots = partitionAccountSlots(myAccounts).queue;
+  const primaryAccount = queueSlots[0]?.account;
+
+  const modelOptionsByKind: BrainModelChoiceList = {};
+  for (const ag of cockpit.data?.agents ?? []) {
+    for (const opt of ag.options) {
+      if (opt.kind !== "model" && opt.models.length > 0 && !modelOptionsByKind[opt.kind]) {
+        modelOptionsByKind[opt.kind] = opt.models.map((m) => ({ value: m.value, label: m.label }));
+      }
+    }
+  }
+
+  const agents = cockpit.data?.agents ?? [];
+  const editableIds = agents.filter((a) => a.canEdit).map((a) => a.agentId);
+  const allSelected = editableIds.length > 0 && editableIds.every((id) => selectedIds.has(id));
+  const someSelected = !allSelected && editableIds.some((id) => selectedIds.has(id));
+  const hasBatchPatch = batchRule !== KEEP || batchRoutine !== KEEP || batchHandoff !== KEEP || batchContext !== KEEP;
+
+  const invalidateCockpit = () => {
+    void qc.invalidateQueries({ queryKey: keys.aiCockpit(org.id) });
+    void qc.invalidateQueries({ queryKey: keys.agents(org.id) });
+    void qc.invalidateQueries({ queryKey: keys.aiStatus(org.id) });
+  };
+
+  const toggleAll = (checked: boolean) => {
+    setSelectedIds(checked ? new Set(editableIds) : new Set());
+  };
+
+  const toggleOne = (id: string, checked: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const saveAgentUpdate = async (agent: AiCockpitAgent, input: AgentBrainInput) => {
+    setSavingAgentId(agent.agentId);
+    try {
+      await api.agents.setBrain(org.id, agent.agentId, input);
+      invalidateCockpit();
+    } catch (err) {
+      toast.show(errorText(t, err));
+    } finally {
+      setSavingAgentId(null);
+    }
+  };
+
+  const handleBatchApply = async () => {
+    if (selectedIds.size === 0 || !hasBatchPatch) return;
+    const ids = [...selectedIds];
+    const firstAgent = agents.find((a) => selectedIds.has(a.agentId));
+    const fallbackApiModel = firstAgent?.apiModel ?? "claude-sonnet-5-5";
+    const patch: AiCockpitBatchInput["patch"] = {};
+    if (batchRule !== KEEP) {
+      const resolved = buildRulePatch(batchRule, "stop", myAccounts, primaryAccount, fallbackApiModel);
+      if (Object.keys(resolved.chat).length > 0) patch.chat = resolved.chat;
+      patch.brainChain = resolved.brainChain;
+    }
+    if (batchRoutine !== KEEP) {
+      patch.routineBrain = resolveContextSetting(batchRoutine, myAccounts, fallbackApiModel);
+    }
+    if (batchHandoff !== KEEP) {
+      patch.handoffBrain = resolveContextSetting(batchHandoff, myAccounts, fallbackApiModel);
+    }
+    if (batchContext !== KEEP) {
+      patch.contextTokens = batchContext === CONTEXT_MAX ? null : Number(batchContext);
+    }
+    try {
+      const result = await batchMutation.mutateAsync({ agentIds: ids, patch });
+      invalidateCockpit();
+      setBatchRule(KEEP);
+      setBatchRoutine(KEEP);
+      setBatchHandoff(KEEP);
+      setBatchContext(KEEP);
+      toast.show(t("aiCockpit.batchSaved", { count: result.updatedIds.length }));
+    } catch (err) {
+      toast.show(errorText(t, err));
+    }
+  };
+
+  const batchRuleOptions = [{ value: KEEP, label: "—" }, ...buildRuleOptions(t, myAccounts, primaryAccount)];
+  const batchContextBrainOptions = [
+    { value: KEEP, label: "—" },
+    ...buildContextOptions(t, myAccounts, agents[0]?.apiModel ?? "API"),
+  ];
+  const batchContextLimitOptions = [
+    { value: KEEP, label: "—" },
+    { value: CONTEXT_MAX, label: t("aiCockpit.contextMax") },
+    ...CONTEXT_LIMITS.map((tokens) => ({
+      value: String(tokens),
+      label: t("aiCockpit.contextLimitValue", { k: contextSize(tokens).replace(/K$/i, "") }),
+    })),
+  ];
+
+  const toggleMore = (id: string) =>
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  return (
+    <>
+      {cockpit.isPending ? (
+        <Card>
+          <LoadingList count={3} avatar={false} />
+        </Card>
+      ) : cockpit.error || !cockpit.data ? (
+        <Card>
+          <ErrorState onRetry={() => void cockpit.refetch()} />
+        </Card>
+      ) : (
+        agents.length > 0 && (
+          <Card padded aria-labelledby={matrixHeadingId}>
+            <CardHeader
+              id={matrixHeadingId}
+              title={t("aiCockpit.agentsTitle")}
+              action={
+                editableIds.length > 1 ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-pressed={several}
+                    onClick={() => {
+                      setSeveral(!several);
+                      setSelectedIds(new Set());
+                    }}
+                  >
+                    {t(several ? "devices.done" : "aiCockpit.changeMany")}
+                  </Button>
+                ) : undefined
+              }
+            />
+
+            {several && (
+              <label htmlFor={selectAllId} className="aip-selall">
+                <Checkbox
+                  id={selectAllId}
+                  checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                  onCheckedChange={toggleAll}
+                />
+                <span>{t("aiCockpit.selectAll")}</span>
+              </label>
+            )}
+
+            {selectedIds.size > 0 && (
+              <section className="aip-batch" aria-label={t("aiCockpit.selectedCount", { count: selectedIds.size })}>
+                <div className="aip-batch__top">
+                  <span className="aip-batch__count">{t("aiCockpit.selectedCount", { count: selectedIds.size })}</span>
+                  <div className="aip-batch__acts">
+                    <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>
+                      {t("aiCockpit.batchClear")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      disabled={!hasBatchPatch || batchMutation.isPending}
+                      onClick={() => void handleBatchApply()}
+                    >
+                      {t("aiCockpit.batchApply", { count: selectedIds.size })}
+                    </Button>
+                  </div>
+                </div>
+                <div className="aip-batch__fields">
+                  <Field label={t("aiCockpit.batchRuleLabel")}>
+                    <Select size="sm" value={batchRule} options={batchRuleOptions} onValueChange={setBatchRule} />
+                  </Field>
+                  <Field label={t("aiCockpit.batchRoutineLabel")}>
+                    <Select
+                      size="sm"
+                      value={batchRoutine}
+                      options={batchContextBrainOptions}
+                      onValueChange={setBatchRoutine}
+                    />
+                  </Field>
+                  <Field label={t("aiCockpit.batchHandoffLabel")}>
+                    <Select
+                      size="sm"
+                      value={batchHandoff}
+                      options={batchContextBrainOptions}
+                      onValueChange={setBatchHandoff}
+                    />
+                  </Field>
+                  <Field label={t("aiCockpit.batchContextLabel")}>
+                    <Select
+                      size="sm"
+                      value={batchContext}
+                      options={batchContextLimitOptions}
+                      onValueChange={setBatchContext}
+                    />
+                  </Field>
+                </div>
+              </section>
+            )}
+
+            <ul className="aip-matrix">
+              {agents.map((agent) => {
+                const saving = savingAgentId === agent.agentId;
+                const ruleVal = agentRuleValue(agent);
+                const ruleOpts = buildRuleOptions(t, myAccounts, primaryAccount, agent);
+                const showEndMode = agent.brain !== "model" && !ruleVal.startsWith("pinned:");
+                const endMode: "stop" | "api" = agent.brainChain?.end === "api" ? "api" : "stop";
+                const routineVal = contextBrainValue(agent.routineBrain);
+                const routineOpts = buildContextOptions(t, myAccounts, agent.apiModel, agent.routineBrain);
+                const handoffVal = contextBrainValue(agent.handoffBrain);
+                const handoffOpts = buildContextOptions(t, myAccounts, agent.apiModel, agent.handoffBrain);
+                const displayName = shownName(agent.name);
+                const open = openIds.has(agent.agentId);
+                const moreId = `${matrixHeadingId}-${agent.agentId}`;
+
+                return (
+                  <li key={agent.agentId} className="aip-agent" data-agent-id={agent.agentId}>
+                    <div className="aip-agent__head">
+                      <div className="aip-agent__id">
+                        {several && (
+                          <Checkbox
+                            aria-label={displayName}
+                            checked={selectedIds.has(agent.agentId)}
+                            disabled={!agent.canEdit}
+                            onCheckedChange={(checked) => toggleOne(agent.agentId, checked)}
+                          />
+                        )}
+                        {/* Face and name on one line, the role under them at the row's width: a long name never
+                            leaves the face a column of its own (ui-polish rule 4). */}
+                        <div className="ac-mediarow ac-mediarow--row aip-agent__who">
+                          <span className="ac-mediarow__face">
+                            <AgentAvatar agentId={agent.agentId} name={displayName} size="sm" />
+                          </span>
+                          <div className="ac-mediarow__head">
+                            <Link
+                              className="aip-who"
+                              to="/org/$orgId/agents/$agentId"
+                              params={{ orgId: org.id, agentId: agent.agentId }}
+                            >
+                              <b>{displayName}</b>
+                            </Link>
+                          </div>
+                          {agent.role && (
+                            <div className="ac-mediarow__body">
+                              <span className="aip-agent__role">{agent.role}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="aip-agent__pick">
+                        <Select
+                          size="sm"
+                          aria-label={`${displayName} · ${t("aiCockpit.colChain")}`}
+                          value={ruleVal}
+                          disabled={!agent.canEdit || saving}
+                          options={ruleOpts}
+                          onValueChange={(nextRule) => {
+                            const patch = buildRulePatch(nextRule, endMode, myAccounts, primaryAccount, agent.apiModel);
+                            void saveAgentUpdate(agent, {
+                              ...(patch.chat.brain !== undefined ? { brain: patch.chat.brain } : {}),
+                              ...(patch.chat.account !== undefined ? { account: patch.chat.account } : {}),
+                              brainChain: patch.brainChain,
+                            });
+                          }}
+                        />
+                      </div>
+
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-expanded={open}
+                        aria-controls={moreId}
+                        aria-label={`${displayName} · ${t("aiCockpit.moreOptions")}`}
+                        onClick={() => toggleMore(agent.agentId)}
+                      >
+                        {t("aiCockpit.moreOptions")}
+                      </Button>
+                    </div>
+
+                    {open && (
+                      <div id={moreId} className="aip-agent__more">
+                        <div className="aip-agent__grid">
+                          {showEndMode && (
+                            <Field label={t("aiCockpit.endModeLabel")}>
+                              <Select
+                                size="sm"
+                                aria-label={`${displayName} · ${t("aiCockpit.endModeLabel")}`}
+                                value={endMode}
+                                disabled={!agent.canEdit || saving}
+                                options={[
+                                  { value: "stop", label: t("aiCockpit.endModeStop") },
+                                  { value: "api", label: t("aiCockpit.endModeApi") },
+                                ]}
+                                onValueChange={(nextEnd) => {
+                                  const nextChain: AgentBrainChain = agent.brainChain ?? {
+                                    mode: "queue",
+                                    followPrimary: ruleVal === FOLLOW_PRIMARY,
+                                  };
+                                  void saveAgentUpdate(agent, {
+                                    brainChain: {
+                                      ...nextChain,
+                                      end: nextEnd as "stop" | "api",
+                                      ...(nextEnd === "api" ? { apiFallback: { model: agent.apiModel } } : {}),
+                                    },
+                                  });
+                                }}
+                              />
+                            </Field>
+                          )}
+
+                          <Field label={t("aiCockpit.colRoutines")}>
+                            <Select
+                              size="sm"
+                              aria-label={`${displayName} · ${t("aiCockpit.colRoutines")}`}
+                              value={routineVal}
+                              disabled={!agent.canEdit || saving}
+                              options={routineOpts}
+                              onValueChange={(value) =>
+                                void saveAgentUpdate(agent, {
+                                  routineBrain: resolveContextSetting(value, myAccounts, agent.apiModel),
+                                })
+                              }
+                            />
+                          </Field>
+
+                          <Field label={t("aiCockpit.colHandoffs")}>
+                            <Select
+                              size="sm"
+                              aria-label={`${displayName} · ${t("aiCockpit.colHandoffs")}`}
+                              value={handoffVal}
+                              disabled={!agent.canEdit || saving}
+                              options={handoffOpts}
+                              onValueChange={(value) =>
+                                void saveAgentUpdate(agent, {
+                                  handoffBrain: resolveContextSetting(value, myAccounts, agent.apiModel),
+                                })
+                              }
+                            />
+                          </Field>
+                        </div>
+                        <div className="aip-agent__badges">
+                          <span className="slots-tag">
+                            {t("aiCockpit.routinesBadge", { count: agent.routineCount })}
+                          </span>
+                          {agent.routineOverrideCount > 0 && (
+                            <span className="slots-tag">
+                              {t("aiCockpit.routinesOverridesNote", { count: agent.routineOverrideCount })}
+                            </span>
+                          )}
+                          {agent.canEdit && (
+                            <Button size="sm" onClick={() => setPickedAgentId(agent.agentId)}>
+                              {t("aiCockpit.advancedDialog")}
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        )
+      )}
+
+      {modalAgent && (
+        <ChangeAiDialog
+          agent={modalAgent}
+          onClose={() => {
+            setPickedAgentId(null);
+            if (agentId) onDone();
+            invalidateCockpit();
+          }}
+        />
+      )}
+    </>
+  );
+}

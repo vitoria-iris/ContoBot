@@ -3,8 +3,9 @@ import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
 
-import type { AccessInput } from "@contobot/client";
+import type { AccessInput, AccessTool } from "@contobot/client";
 import {
+  type AccessResource,
   asksAt,
   inputWithLevels,
   levelIn,
@@ -15,7 +16,10 @@ import {
   toolsAt,
 } from "@contobot/client/lib/access-levels";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { ADA_ID, ATLAS_ID, createFakeApi, ORG_ID, seedState } from "./fake-api";
+import type { TFunction } from "i18next";
+import { toolLabel } from "@/components/AccessLevels";
+import { createI18n } from "@/i18n";
+import { ADA_ID, ATLAS_ID, createFakeApiWithComputer, ORG_ID, seedState } from "./fake-api";
 import { fakeAccessTree } from "./fakes/access";
 import { proceed, startAs } from "./new-agent-flow";
 import { renderApp, screen, settle } from "./render";
@@ -46,6 +50,21 @@ const gh = (name: string) => ({ connectionId: "conn-gh", name });
 const builtin = (scope: string) => ({ connectionId: null, scope });
 
 describe("one level per connector and built-in area", () => {
+  test("a tool reads without its connection's name, a connector's whose id has a hyphen too", () => {
+    const i18n = createI18n("en");
+    const t = i18n.t.bind(i18n) as TFunction;
+    const words = (connector: string, name: string) =>
+      toolLabel(
+        t,
+        { kind: "connector", connector, custom: false } as AccessResource,
+        { name, label: "" } as AccessTool,
+      );
+    const bare = words("meta-ads", "list_campaigns");
+    expect(words("meta-ads", "meta_ads_list_campaigns")).toBe(bare);
+    expect(words("meta-ads", "meta_ads_2_list_campaigns")).toBe(bare);
+    expect(words("telegram", "telegram_send_message")).toBe(words("telegram", "send_message"));
+  });
+
   test("resources come from the tree: connectors first, then the built-in areas with the levels they offer", () => {
     const access = fakeAccessTree(input({ scopes: [builtin("context:read"), builtin("memory:write")] }), conns);
     const resources = resourcesOf(access);
@@ -163,7 +182,7 @@ describe("one level per connector and built-in area", () => {
 
 describe("Configurações → Agentes e acesso: the matrix", () => {
   const goAccess = async (state = seedState()) => {
-    await renderApp(`/org/${ORG_ID}/settings/access`, { api: createFakeApi(state) });
+    await renderApp(`/org/${ORG_ID}/settings/access`, { api: createFakeApiWithComputer(state) });
     await settle(8);
     return within(screen().getByRole("region", { name: "Acesso dos agentes" }));
   };
@@ -271,7 +290,7 @@ describe("Configurações → Agentes e acesso: the matrix", () => {
   test("members don't see it", async () => {
     const state = seedState();
     if (state.me?.organizations[0]) state.me.organizations[0].role = "member";
-    await renderApp(`/org/${ORG_ID}/settings/access`, { api: createFakeApi(state) });
+    await renderApp(`/org/${ORG_ID}/settings/access`, { api: createFakeApiWithComputer(state) });
     await settle(6);
     expect(screen().queryByRole("region", { name: "Acesso dos agentes" })).toBeNull();
   });
@@ -280,7 +299,7 @@ describe("Configurações → Agentes e acesso: the matrix", () => {
 describe("Criar agente → connector levels", () => {
   /** Opens "Criar agente" as QA (reads GitHub) and goes to "Ferramentas e acesso". */
   const toTools = async (state = seedState()) => {
-    const api = createFakeApi(state);
+    const api = createFakeApiWithComputer(state);
     await renderApp(`/org/${ORG_ID}/agents/new`, { api });
     await settle(8);
     await startAs("QA");

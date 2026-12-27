@@ -24,9 +24,8 @@ import { useToast } from "@/lib/toast";
 import "./account-slots.css";
 
 /*
- * An account's place in the backup queue and its rules (`docs/adr/doug-0171-surgical-plan-control.md`), in pieces: the
- * cockpit's list (`AccountSlotsCard`) and the accounts' rows in Configurações › IA e uso (`PlanUsageCards`) draw the
- * same ones, so neither screen needs a second list of the same accounts.
+ * An account's place in the backup queue and its rules (`docs/adr/doug-0171-surgical-plan-control.md`), in pieces the
+ * accounts' rows of Configurações › IA e uso (`PlanUsageCards`) draw.
  */
 
 export type SlottedMachineAccount = MachineAccount & { machineId: string; computer: string };

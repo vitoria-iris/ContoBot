@@ -1,22 +1,12 @@
-import { ApiError } from "@contobot/client";
-import { errorText } from "@contobot/client/lib/errors";
-import { withHumanCheck } from "@contobot/client/lib/human-check";
-import { isStrictEmail } from "@contobot/client/lib/text";
-import { Button, Input, Locked, Spinner } from "@contobot/ui";
+import { Button, Spinner } from "@contobot/ui";
 import { Link, useSearch } from "@tanstack/react-router";
-import type { TFunction } from "i18next";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AuthShell } from "@/components/AuthLayout";
-import { TYPED_VALUES } from "@/i18n";
 import { useDocumentTitle } from "@/lib/desktop";
-import { useHumanCheck } from "@/lib/human-check";
-import { CompaniesLanding, type JoinState } from "./CompaniesLanding";
 import "./companies.css";
 
 type State =
-  | { step: "form" }
-  | { step: "joined" }
   | { step: "confirmed" }
   | { step: "confirm" }
   | { step: "lista" }
@@ -25,11 +15,10 @@ type State =
   | { step: "deleteFailed" };
 
 /**
- * The landing (`/` signed out, and `/empresas`) with its waiting list: one email field, kept for the invitations.
- * `?lista=<token>`, the link the list's email carries, confirms the address here (POST from this page, so a scanner
- * that only fetches the link never does). The company requests the page took before keep their links:
- * `?confirm=<token>` confirms one, `?delete=<token>` is the person's own erasure, which this page asks about and erases
- * on a POST, never on the open.
+ * `/empresas`, only for the links already sent by email (the public form and its page are gone). `?lista=<token>`
+ * confirms an address of the waiting list here (POST from this page, so a scanner that only fetches the link never
+ * does). `?confirm=<token>` confirms a company request, `?delete=<token>` is the person's own erasure, which this page
+ * asks about and erases on a POST, never on the open.
  */
 export function CompaniesPage() {
   const { t } = useTranslation();
@@ -38,38 +27,21 @@ export function CompaniesPage() {
     lista,
     delete: deleteToken,
   } = useSearch({ strict: false }) as { confirm?: string; lista?: string; delete?: string };
-  useDocumentTitle(t("companies.landing.docTitle"));
+  useDocumentTitle(t("companies.page.privacy"));
   const [state, setState] = useState<State>(
-    lista ? { step: "lista" } : confirm ? { step: "confirm" } : deleteToken ? { step: "delete" } : { step: "form" },
+    lista ? { step: "lista" } : confirm ? { step: "confirm" } : { step: "delete" },
   );
-
-  // The confirmation and delete links keep the calm column of the sign-in: one question, nothing else to read.
-  if (state.step === "form" || state.step === "joined" || state.step === "confirmed") {
-    const join: JoinState = state.step === "form" ? "open" : state.step;
-    return (
-      <CompaniesLanding
-        join={join}
-        form={join === "open" ? <WaitlistForm onDone={() => setState({ step: "joined" })} /> : null}
-      />
-    );
-  }
 
   return (
     <AuthShell languages={false}>
       <div className="companies">
         {state.step === "lista" && lista ? (
-          <ConfirmRequest
-            token={lista}
-            path="/api/waitlist/confirm"
-            onDone={() => setState({ step: "confirmed" })}
-            onAgain={() => setState({ step: "form" })}
-          />
+          <ConfirmRequest token={lista} path="/api/waitlist/confirm" onDone={() => setState({ step: "confirmed" })} />
         ) : state.step === "confirm" && confirm ? (
           <ConfirmRequest
             token={confirm}
             path="/api/companies/confirm"
             onDone={() => setState({ step: "confirmed" })}
-            onAgain={() => setState({ step: "form" })}
           />
         ) : state.step === "delete" && deleteToken ? (
           <DeleteRequest
@@ -77,17 +49,34 @@ export function CompaniesPage() {
             onDeleted={() => setState({ step: "deleted" })}
             onFailed={() => setState({ step: "deleteFailed" })}
           />
+        ) : state.step === "confirmed" ? (
+          <header className="companies__head">
+            <h1 className="auth__title">{t("companies.landing.join.confirmedTitle")}</h1>
+            <p className="auth__lead">{t("companies.landing.join.confirmedLead")}</p>
+          </header>
         ) : (
-          <DeleteOutcome failed={state.step === "deleteFailed"} onAgain={() => setState({ step: "form" })} />
+          <DeleteOutcome failed={state.step === "deleteFailed"} />
         )}
       </div>
     </AuthShell>
   );
 }
 
+/** The way out once a link's answer is on screen. */
+function SignIn() {
+  const { t } = useTranslation();
+  return (
+    <div className="companies__done">
+      <Button asChild variant="primary">
+        <Link to="/login">{t("companies.landing.nav.signIn")}</Link>
+      </Button>
+    </div>
+  );
+}
+
 /**
  * The delete link's page: it asks first, then erases on a POST to `/api/companies/delete` (a scanner that only fetches
- * the link deletes nothing). An unknown or expired link says so, with a way back to the form.
+ * the link deletes nothing). An unknown or expired link says so.
  */
 function DeleteRequest({ token, onDeleted, onFailed }: { token: string; onDeleted: () => void; onFailed: () => void }) {
   const { t } = useTranslation();
@@ -126,8 +115,8 @@ function DeleteRequest({ token, onDeleted, onFailed }: { token: string; onDelete
   );
 }
 
-/** What the delete link answered: erased, or a link that no longer works, with a way back to the form. */
-function DeleteOutcome({ failed, onAgain }: { failed: boolean; onAgain: () => void }) {
+/** What the delete link answered: erased, or a link that no longer works. */
+function DeleteOutcome({ failed }: { failed: boolean }) {
   const { t } = useTranslation();
   return (
     <>
@@ -137,29 +126,23 @@ function DeleteOutcome({ failed, onAgain }: { failed: boolean; onAgain: () => vo
         </h1>
         <p className="auth__lead">{failed ? t("companies.page.deleteFailedLead") : t("companies.page.deletedLead")}</p>
       </header>
-      <div className="companies__done">
-        <Button variant="primary" onClick={onAgain}>
-          {t("companies.page.again")}
-        </Button>
-      </div>
+      <SignIn />
     </>
   );
 }
 
 /**
  * The confirmation link's page: it confirms the address on open (POST, so a scanner that only fetches the URL sends
- * nothing), then says it is with the team. An unknown or expired link says so, with a way back to the form.
+ * nothing), then says it is with the team. An unknown or expired link says so.
  */
 function ConfirmRequest({
   token,
   path,
   onDone,
-  onAgain,
 }: {
   token: string;
   path: "/api/waitlist/confirm" | "/api/companies/confirm";
   onDone: () => void;
-  onAgain: () => void;
 }) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
@@ -196,138 +179,9 @@ function ConfirmRequest({
         <h1 className="auth__title">
           {failed ? t("companies.page.confirmFailedTitle") : t("companies.page.confirmTitle")}
         </h1>
-        <p className="auth__lead">{failed ? t("companies.page.confirmFailedLead") : t("companies.page.confirmLead")}</p>
+        {!failed && <p className="auth__lead">{t("companies.page.confirmLead")}</p>}
       </header>
-      {failed ? (
-        <div className="companies__done">
-          <Button variant="primary" onClick={onAgain}>
-            {t("companies.page.confirmAgain")}
-          </Button>
-        </div>
-      ) : (
-        pending && <Spinner />
-      )}
+      {failed ? <SignIn /> : pending && <Spinner />}
     </>
   );
-}
-
-/**
- * The waiting list's one field (`POST /api/waitlist`): the email alone, kept in `waitlist_entries` for the invitations
- * (ADR 0078's waves), with the bot check a public form gets. The server emails a link that confirms the address; the
- * answer is the same whether the address was there or not, so the list can't be probed.
- */
-function WaitlistForm({ onDone }: { onDone: () => void }) {
-  const { t, i18n } = useTranslation();
-  const emailId = useId();
-  const [email, setEmail] = useState("");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const human = useHumanCheck("waitlist");
-  const field = useRef<HTMLInputElement>(null);
-  const ready = isStrictEmail(email);
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (pending) return;
-    if (!ready) {
-      setError(t("companies.page.invalidEmail"));
-      field.current?.focus();
-      return;
-    }
-    setPending(true);
-    setError(null);
-    try {
-      // The app's own resolved language, never the browser's raw tag: the invitation goes out in it.
-      await withHumanCheck(human.check, (token) => postWaitlist({ email: email.trim(), locale: i18n.language }, token));
-      onDone();
-    } catch (err) {
-      setError(waitlistErrorText(t, err));
-      field.current?.focus();
-    } finally {
-      setPending(false);
-    }
-  };
-
-  return (
-    <form className="companies__list" onSubmit={submit} noValidate>
-      <Locked when={pending}>
-        <label className="ac-visually-hidden" htmlFor={emailId}>
-          {t("companies.landing.join.emailLabel")}
-        </label>
-        <div className="companies__row">
-          <Input
-            ref={field}
-            id={emailId}
-            type="email"
-            inputMode="email"
-            value={email}
-            autoComplete="email"
-            placeholder={t("companies.page.emailExample")}
-            invalid={error ? true : undefined}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (error) setError(null);
-            }}
-          />
-          <Button type="submit" variant="primary" loading={pending}>
-            {t("companies.landing.join.submit")}
-          </Button>
-        </div>
-        {human.slot}
-        {error && (
-          <p className="ac-field__error" role="alert">
-            {error}
-          </p>
-        )}
-        <p className="companies__privacy">
-          <Trans
-            i18nKey="companies.landing.join.privacy"
-            components={{
-              link: (
-                <Link
-                  className="ac-link"
-                  to={i18n.language?.toLowerCase().startsWith("pt") ? "/privacidade" : "/privacy"}
-                  target="_blank"
-                  rel="noreferrer"
-                />
-              ),
-            }}
-            {...TYPED_VALUES}
-          />
-        </p>
-      </Locked>
-    </form>
-  );
-}
-
-/** Sends the address to the public route, with the bot check's token when the page made one. */
-async function postWaitlist(body: Record<string, unknown>, token: string | undefined) {
-  const res = await fetch("/api/waitlist", {
-    method: "POST",
-    headers: { "content-type": "application/json", ...(token ? { "x-captcha-response": token } : {}) },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
-    throw new ApiError(res.status, data?.error?.code ?? "request_failed", data?.error?.message ?? res.statusText);
-  }
-}
-
-/** The line under the field: the address where the server refused it, the check where it refused, else the page's own. */
-function waitlistErrorText(t: TFunction, error: unknown): string {
-  if (error instanceof ApiError) {
-    switch (error.code) {
-      case "invalid_email":
-        return t("companies.page.invalidEmail") as string;
-      case "human_check":
-      case "human_check_blocked":
-      case "rate_limited":
-      case "bad_origin":
-      case "invalid_request":
-        return errorText(t as never, error);
-      default:
-        return t("companies.page.failed") as string;
-    }
-  }
-  return t("companies.page.failed") as string;
 }

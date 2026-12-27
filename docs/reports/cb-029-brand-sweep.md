@@ -33,7 +33,7 @@ Já estavam certos: `favicon.svg`, `contbot.svg`, `icon-512.png`, ícone da Appl
 
 | Onde | Por que ficou |
 |---|---|
-| `apps/web/public/landing/*.webp` (12 capturas do produto) | Mostram o app antigo inteiro. Só aparecem na página para empresas, que o servidor libera com `landingPage`. Precisam ser refeitas com o app atual. |
+| `apps/web/public/landing/*.webp` (12 capturas do produto) | Mostravam o app antigo inteiro. Foram apagadas, junto com a página de apresentação que as usava. |
 | Extensão do Chrome (`apps/extension`: ícones, nome e selo na página) | Fora do escopo pedido (web, desktop e mobile). |
 | Logo do instalador no terminal (`packages/setup/src/term.ts`) | Fora das três telas; um teste o prende ao desenho original. |
 

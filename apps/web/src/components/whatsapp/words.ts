@@ -209,9 +209,9 @@ const en = {
   composer: { placeholder: "Message", send: "Send", attach: "Attach a file", offline: "This number isn't connected" },
   sentBy: (name: string) => `Sent by ${name}`,
   doug: {
-    title: "Talk with Doug on this number",
-    about: "About talking with Doug",
-    hint: "Team members who write to this number talk with Doug as they do in the app. Mark who is on the team in their conversation. Everyone else stays as it is.",
+    title: "Talk with ContoBot on this number",
+    about: "About talking with ContoBot",
+    hint: "Team members who write to this number talk with ContoBot as they do in the app. Mark who is on the team in their conversation. Everyone else stays as it is.",
   },
   who: {
     label: "Who this contact is",
@@ -364,7 +364,7 @@ const en = {
   errors: {
     unavailable: "WhatsApp isn't answering right now",
     newChatsLimit: "This number already started 20 conversations today. More than that risks a ban.",
-    noDoug: "There is no active Doug here, so no one would answer on this number.",
+    noDoug: "There is no active ContoBot here, so no one would answer on this number.",
     generic: "That didn't work. Try again.",
   },
   suggestion: {
@@ -597,9 +597,9 @@ const ptBR: typeof en = {
   },
   sentBy: (name: string) => `Enviada por ${name}`,
   doug: {
-    title: "Falar com o Doug por este número",
-    about: "Sobre falar com o Doug",
-    hint: "Quem é da equipe e escreve para este número conversa com o Doug como no app. Marque quem é da equipe na conversa dessa pessoa. Os outros contatos seguem como estão.",
+    title: "Falar com o ContoBot por este número",
+    about: "Sobre falar com o ContoBot",
+    hint: "Quem é da equipe e escreve para este número conversa com o ContoBot como no app. Marque quem é da equipe na conversa dessa pessoa. Os outros contatos seguem como estão.",
   },
   who: {
     label: "Quem é este contato",
@@ -753,7 +753,7 @@ const ptBR: typeof en = {
   errors: {
     unavailable: "O WhatsApp não está respondendo agora",
     newChatsLimit: "Este número já começou 20 conversas hoje. Mais que isso arrisca banimento.",
-    noDoug: "Não há um Doug ativo aqui, então ninguém responderia por este número.",
+    noDoug: "Não há um ContoBot ativo aqui, então ninguém responderia por este número.",
     generic: "Não deu certo. Tente de novo.",
   },
   suggestion: {

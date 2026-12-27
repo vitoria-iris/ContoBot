@@ -51,6 +51,7 @@
       "certificate": "{{host}}の証明書が無効です。サーバーの管理者に相談してください。",
       "notAgentes": "{{host}}はagentes.chatのサーバーではありません。アドレスを確認してください。",
       "needsHttps": "{{host}} は HTTPS に対応していません。スマホアプリには HTTPS が必要です。サーバーでインストーラーをもう一度実行し、Tailscale かドメインを選んでください。",
+      "localNoHttps": "httpsで{{host}}に接続できません。アプリはhttpsでのみ接続できます。サーバーでHTTPSを有効にし（セットアップがTailscaleで行います）、表示されるhttps://のアドレスを使ってください。",
       "serverTooOld": "このアプリで使うには、{{host}}の更新が必要です。",
       "appTooOld": "{{host}}を使うには、agentesアプリを更新してください。",
       "down": {

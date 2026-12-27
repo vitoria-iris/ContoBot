@@ -1,31 +1,4 @@
-/* Painel de IA e cockpit cirúrgico (`docs/adr/doug-0017-agents-lean.md`, `docs/adr/doug-0171-surgical-plan-control.md`). */
-.aip-head-acts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.aip-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.aip-list.ac-card {
-  padding-block: var(--space-1);
-}
-
-.aip-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  grid-template-areas: "who role model change";
-  align-items: center;
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
-  padding-block: var(--row-py);
-}
-
+/* IA e uso: os agentes e a IA de cada um (`docs/adr/doug-0017-agents-lean.md`, `docs/adr/doug-0171-surgical-plan-control.md`). */
 .aip-who {
   display: flex;
   align-items: center;
@@ -114,8 +87,22 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
+}
+
+.aip-agent__pick {
+  flex: 0 1 240px;
+  min-width: 0;
+}
+
+.aip-agent__more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ai-more.ac-btn {
+  align-self: flex-start;
 }
 
 .aip-agent__id {
@@ -123,12 +110,11 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-  flex: 1 1 220px;
+  flex: 1 1 160px;
 }
 
-.aip-agent__meta {
-  display: flex;
-  flex-direction: column;
+.aip-agent__who {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }

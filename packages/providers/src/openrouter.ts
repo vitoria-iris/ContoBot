@@ -9,7 +9,7 @@ import {
   type TokenPrices,
   usdToNanoUsd,
 } from "./catalog";
-import { brokenOff, cachesAtBreakpoints, openAIError, saidIn } from "./openai";
+import { brokenOff, cachesAtBreakpoints, NO_CREDIT_CODES, openAIError, saidIn } from "./openai";
 import {
   type ContentBlock,
   deniedError,
@@ -638,6 +638,8 @@ function routerError(error: unknown, compatible: boolean): ProviderError {
   if (error instanceof OpenAI.APIConnectionError || error instanceof OpenAI.APIUserAbortError)
     return openAIError(error);
   if (error instanceof OpenAI.APIError) {
+    // An endpoint that answers with OpenAI's own codes: on a 429, or in the stream with no status, never a wait.
+    if (error.code && NO_CREDIT_CODES.has(error.code)) return openAIError(error);
     const status = error.status ?? (Number(error.code) || undefined);
     const said = saidIn(error);
     // A workspace's own endpoint: its admin reads the server's words to fix it (a model name, a missing feature).
@@ -689,7 +691,7 @@ export function createOpenRouterProvider(
   const compatible = options.compatible;
   return {
     id: compatible?.id ?? "openrouter",
-    async stream(input, { apiKey, endpoint, region, session, onDelta, onOutput }): Promise<ModelResult> {
+    async stream(input, { apiKey, endpoint, region, session, onDelta, onOutput, onStart }): Promise<ModelResult> {
       const request = laidOut(input);
       // A workspace's route (docs/adr/doug-0198-ai-route-privacy.md): OpenRouter's own calls go to the regional
       // address. A relay can't promise where it calls from, so a routed call through one is never made.
@@ -759,6 +761,7 @@ export function createOpenRouterProvider(
         }
         reading = true;
         for await (const raw of stream) {
+          onStart?.();
           const chunk = raw as unknown as Chunk;
           if (typeof chunk.model === "string" && chunk.model) model = chunk.model;
           if (chunk.usage) usage = chunk.usage;

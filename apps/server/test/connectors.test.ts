@@ -190,7 +190,7 @@ test("connectors API: the phone app's OAuth hands the code back to the app, whic
   });
   const desktopLink = new URL(toDesktop.headers.get("location") ?? "");
   expect(`${desktopLink.protocol}//${desktopLink.host}${desktopLink.pathname}`).toBe(
-    "dougbot://desktop/connectors/oauth",
+    "contobot://desktop/connectors/oauth",
   );
   expect(desktopLink.searchParams.get("org")).toBe(orgId);
   expect(desktopLink.searchParams.get("state")).toBe(desktop);
@@ -210,7 +210,9 @@ test("connectors API: the phone app's OAuth hands the code back to the app, whic
     `/api/app/connectors/oauth/callback?state=${refusedDesktop}&error=access_denied`,
     { origin: null },
   );
-  expect(noDesktop.headers.get("location")).toBe(`dougbot://desktop/connectors/oauth?org=${orgId}&error=access_denied`);
+  expect(noDesktop.headers.get("location")).toBe(
+    `contobot://desktop/connectors/oauth?org=${orgId}&error=access_denied`,
+  );
 
   // A web callback without our session: the sign-in page first, which comes back to it to finish.
   const webAgain = await start("/settings");
@@ -681,7 +683,7 @@ test("through Composio (ADR 0107): Drive from the catalog, Composio's page with 
   composio.answer("GOOGLEDRIVE_GET_ABOUT", { user: { emailAddress: "ana@acme.com" } });
   t = await createTestServer({
     mail: { composio: { client: composio.client, connector: createFakeMailConnector().connector }, imap: null },
-    env: { COMPOSIO_CALLS_PER_MONTH: "5000" },
+    env: { ALLOW_SIGNUP: "true", COMPOSIO_CALLS_PER_MONTH: "5000" },
   });
   const owner = browser(t);
   await signUp(owner, "owner@example.com");
@@ -750,6 +752,24 @@ test("through Composio (ADR 0107): Drive from the catalog, Composio's page with 
     { origin: null },
   );
   expect(new URL(handed.headers.get("location") ?? "").searchParams.get("code")).toBe(other);
+
+  // Another person's app brings it back, open on a workspace of theirs: not found, and over for who started it too.
+  const bia = browser(t);
+  await signUp(bia, "bia@example.com");
+  const theirs = (await seedOrg(bia)).orgId;
+  const complete = (as: typeof owner, org: string) =>
+    as(`/api/app/organizations/${org}/connectors/oauth/complete`, { json: { state: phone, code: other } });
+  expect((await complete(bia, theirs)).status).toBe(404);
+  expect(composio.state.grantsKept).toContain(other);
+  expect((await complete(owner, orgId)).status).toBe(404);
+  // In their browser: refused by name, the account gone too.
+  const web = await start();
+  const opened = composio.state.links.at(-1)?.connectedAccountId ?? "";
+  const refused = await bia(
+    `/api/app/connectors/oauth/callback?state=${web}&status=success&connected_account_id=${opened}`,
+  );
+  expect(new URL(refused.headers.get("location") ?? "").searchParams.get("connector_error")).toBe("other_account");
+  expect(composio.state.grantsKept).toContain(opened);
 
   const usage = await owner(`/api/app/organizations/${orgId}/usage/composio`);
   expect(await usage.json()).toMatchObject({ calls: 0, limit: 5000 });
