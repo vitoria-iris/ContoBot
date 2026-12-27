@@ -17,6 +17,8 @@ export const Route = createFileRoute("/org/$orgId/settings_/$section")({
         to: "/org/$orgId/settings/$section",
         params: { ...params, section: moved },
         search,
+        // The old AI accounts address was about keys, which sit under "Avançado" on IA e uso.
+        ...(params.section === "keys" ? { hash: "keys" } : {}),
         replace: true,
       });
     if (params.section !== RIGHT_HAND_SECTION && !isSettingsSection(params.section)) {

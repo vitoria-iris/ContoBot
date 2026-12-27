@@ -24,6 +24,7 @@ import {
   VOICE_FIELD,
   voiceLabelOf as voiceLabel,
 } from "@contobot/client/lib/live-voices";
+import { parseAmount } from "@contobot/client/lib/text";
 import {
   Button,
   Card,
@@ -266,7 +267,12 @@ function GeminiKeyMissing() {
   return (
     <div className="ac-list__row jev__body">
       <span className="small muted">{t("liveVoice.settings.geminiNoKey")}</span>
-      <Link className="small" to="/org/$orgId/ai" params={{ orgId: org.id }} search={{}}>
+      <Link
+        className="small"
+        to="/org/$orgId/settings/$section"
+        params={{ orgId: org.id, section: "usage" }}
+        hash="keys"
+      >
         {t("liveVoice.settings.geminiAddKey")}
       </Link>
     </div>
@@ -343,7 +349,7 @@ function MonthlyLimitRow({ limit, spent, editable }: { limit: number | null; spe
   const [draft, setDraft] = useState(limit === null ? "" : String(limit));
   const [error, setError] = useState<string | null>(null);
   const id = useId();
-  const value = draft.trim() === "" ? null : Number(draft);
+  const value = draft.trim() === "" ? null : parseAmount(draft);
   const valid = value === null || (Number.isInteger(value) && value >= 0);
   const changed = value !== limit;
   return (

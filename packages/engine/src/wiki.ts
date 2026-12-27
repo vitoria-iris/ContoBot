@@ -15,7 +15,7 @@ import {
   schema,
   sql,
 } from "@contobot/db";
-import { plainLine } from "@contobot/ui/markdown";
+import { headingOf, plainLine } from "@contobot/ui/markdown";
 import { getAgent } from "./agents";
 import { ARTIFACT_TRASH_DAYS } from "./artifacts";
 import { recordAudit } from "./audit";
@@ -1439,11 +1439,11 @@ function findSection(body: string, section: string) {
   let level = 0;
   let contentStart = 0;
   for (const line of lines) {
-    const h = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    const h = headingOf(line, true);
     if (h) {
-      const hl = (h[1] as string).length;
+      const hl = h.level;
       if (start >= 0 && hl <= level) return { start, contentStart, end: offset };
-      if (start < 0 && (h[2] as string).trim().toLowerCase() === want) {
+      if (start < 0 && h.text.trim().toLowerCase() === want) {
         start = offset;
         level = hl;
         contentStart = offset + line.length;
@@ -2188,6 +2188,40 @@ export async function setWikiPageAudience(
   const view = await detail(db, actor, row);
   await announce(deps, orgId, view, "audience");
   return view;
+}
+
+/** The pages of `folder` and its subfolders; the root is every page. */
+const inFolder = (folder: string) =>
+  folder
+    ? or(eq(wikiPages.folder, folder), sql`${wikiPages.folder} like ${`${folder.replace(/[%_\\]/g, "\\$&")}/%`}`)
+    : undefined;
+
+/**
+ * The active agent that wrote text in more than half of the live pages `userId` sees in `folder` and its subfolders, if
+ * there is one. A rename, a move, new tags and the links another page's rename rewrites are versions too, but not text.
+ */
+export async function getWikiFolderWriter(db: Database, userId: string, orgId: string, folder: string) {
+  const live = and(
+    eq(wikiPages.orgId, orgId),
+    isNull(wikiPages.deletedAt),
+    inFolder(cleanFolder(folder)),
+    visibleTo({ type: "person", userId }),
+  );
+  const v = wikiPageVersions;
+  const wroteText = sql`${v.note} not like 'link updated: "%' and ${v.body} is distinct from (
+    select prev.body from wiki_page_versions prev where prev.page_id = ${v.pageId} and prev.version = ${v.version} - 1)`;
+  const pages = sql<number>`count(distinct ${v.pageId})`;
+  const [row] = await db
+    .select({ id: agents.id })
+    .from(v)
+    .innerJoin(wikiPages, eq(wikiPages.id, v.pageId))
+    .innerJoin(agents, eq(sql`${agents.id}::text`, v.authorId))
+    .where(and(live, eq(v.authorType, "agent"), eq(agents.orgId, orgId), isNull(agents.archivedAt), wroteText))
+    .groupBy(agents.id)
+    .having(sql`${pages} * 2 > (${db.select({ n: sql`count(*)` }).from(wikiPages).where(live)})`)
+    .orderBy(desc(pages), agents.id)
+    .limit(1);
+  return row?.id ?? null;
 }
 
 /** The audience set on `folder` itself, and the closest one above it (for the dialog). */

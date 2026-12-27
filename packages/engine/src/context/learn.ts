@@ -1,5 +1,5 @@
 import type { ErrorTags } from "@contobot/adapters";
-import { and, type Database, desc, type Executor, eq, inArray, isNull, lte, ne, or, schema, sql } from "@contobot/db";
+import { and, type Database, desc, type Executor, eq, inArray, isNull, lt, ne, or, schema, sql } from "@contobot/db";
 import { modelInfo } from "@contobot/providers";
 import { recordAgentActions } from "../agent-actions";
 import { steeredByOthers } from "../authority";
@@ -227,7 +227,18 @@ export async function afterTurnDone(
       await db
         .update(contextItems)
         .set({ recurrence: sql`${contextItems.recurrence} + 1`, updatedAt: new Date() })
-        .where(inArray(contextItems.id, usedHowTos));
+        .where(
+          inArray(
+            contextItems.id,
+            // Locked in one order: two turns that used the same how-tos would each wait for the other's.
+            db
+              .select({ id: contextItems.id })
+              .from(contextItems)
+              .where(inArray(contextItems.id, usedHowTos))
+              .orderBy(contextItems.id)
+              .for("update"),
+          ),
+        );
       await addRunStep(db, run, "context", { [HOW_TOS_COUNTED]: true });
     }
     // A skill made or changed in the turn: "Aprendi a fazer isso" may follow (ADR 0120, addendum 2026-11-20). Keyed by
@@ -786,7 +797,8 @@ async function conversationOf(db: Database, run: typeof agentRuns.$inferSelect) 
         eq(messages.orgId, run.orgId),
         eq(messages.channelId, run.channelId),
         threadId ? or(eq(messages.threadId, threadId), eq(messages.id, threadId)) : isNull(messages.threadId),
-        lte(messages.createdAt, until),
+        // A `Date` keeps milliseconds and the column microseconds: all of that millisecond is in.
+        lt(messages.createdAt, new Date(until.getTime() + 1)),
       ),
     )
     .orderBy(desc(messages.createdAt))

@@ -8,6 +8,7 @@ import { routineBriefOfRun } from "./background";
 import { sameSentence } from "./context/items";
 import { deliverNotice, publishDelivery } from "./delivery";
 import { houseAwayMark } from "./doug-team/protected";
+import { withOwnFileLinks } from "./file-links";
 import { cutText, stringsOf } from "./format";
 import { hiddenHostsOf, mergeHiddenHosts } from "./hidden-instructions";
 import type { Judge } from "./judge";
@@ -28,7 +29,9 @@ import { holdPastedError } from "./pasted-errors";
 import { isRightHandId } from "./right-hand";
 import type { RoutineBrief } from "./routine-brief";
 import { endedItsRoutine, personCanPost, tellRoutineFinished } from "./routine-state";
+import { runDelivery } from "./run-delivery";
 import { goalOf } from "./run-goal";
+import { runProof } from "./run-proof";
 import { type AgentRun, addRunStep } from "./runs";
 import { localDateTimeOf } from "./schedule-reader";
 import { enqueueIndex } from "./search";
@@ -558,7 +561,7 @@ export async function deliverRoutineReport(
 ): Promise<{ message: Message; runs: AgentRun[]; added?: true } | null> {
   const { run, brief } = input;
   // Its final text delivered for it (`auto_report`) never went through the Tool Gateway: no credential in it.
-  const text = maskCredentials(input.text);
+  const text = await withOwnFileLinks(tx, run.orgId, maskCredentials(input.text));
   const [open] = await tx
     .update(routineRuns)
     .set({ status: "reported", summary: text.slice(0, 4000), code: input.code ?? null })
@@ -576,6 +579,13 @@ export async function deliverRoutineReport(
   // A routine's report is what its people read of the run: it says which pages hid instructions from it.
   const hidden = await hiddenHostsOfRun(tx, run.orgId, run.id);
   const hiding = hidden.length > 0 ? { hiddenInstructions: hidden } : {};
+  // The report carries its proof and how it was checked, as a reply does (doug-0040, doug-0231): a routine speaks once.
+  const proved = await runProof(tx, { ...run, channelId: brief.deliverTo.channelId }).catch(() => null);
+  const delivery = await runDelivery(tx, run, proved?.items ?? []).catch(() => null);
+  const proven = {
+    ...(proved && proved.items.length > 0 ? { proof: proved.items } : {}),
+    ...(delivery ? { delivery } : {}),
+  };
   if (!input.wake) {
     // Agents and people it names outside that conversation: its mention reaches nobody, and the tool's result says so.
     const unreached = await unreachedAgents(tx, {
@@ -592,20 +602,28 @@ export async function deliverRoutineReport(
     // Said again in the same place the same day: added to its post of today, which notifies nobody and counts as
     // nothing unread (a routine's repeats were most of a busy channel's noise). One that mentions someone, carries a
     // GIF, or carries structured proposals/report is a message of its own.
+    // So is the answer of a run started by hand: who asked is waiting for it.
     const today =
-      input.gif || input.proposals?.length || input.report || parseMentionHandles(text).length > 0
+      input.gif ||
+      brief.trigger === "manual" ||
+      input.proposals?.length ||
+      input.report ||
+      parseMentionHandles(text).length > 0
         ? null
         : await postOfToday(tx, { orgId: run.orgId, agentId: run.agentId, brief, adding: text.length });
     if (today) {
       const before = Array.isArray(today.meta.artifacts) ? (today.meta.artifacts as { id: string }[]) : [];
       const artifacts = [...before, ...attached.filter((f) => !before.some((b) => b.id === f.id))];
+      // What an earlier run checked says nothing of these new words: only this run's check stays.
+      const { delivery: _earlier, ...kept } = today.meta;
       const [message] = await tx
         .update(messages)
         .set({
           body: `${today.body}\n\n${text.trim()}`,
           meta: {
-            ...today.meta,
+            ...kept,
             ...(artifacts.length > 0 ? { artifacts } : {}),
+            ...proven,
             ...(relays ? { readOutside: true } : {}),
           },
           editedAt: new Date(),
@@ -652,6 +670,7 @@ export async function deliverRoutineReport(
         ...(missed.length > 0 ? { unreachedPeople: missed } : {}),
         ...(relays ? { readOutside: true } : {}),
         ...hiding,
+        ...proven,
         ...withoutHouse,
       },
     });
@@ -667,8 +686,8 @@ export async function deliverRoutineReport(
     hop: 0,
     stretchId: null,
     readOutside: relays,
-    ...(input.report || hidden.length > 0
-      ? { meta: { ...(input.report ? { routineReport: input.report } : {}), ...hiding } }
+    ...(input.report || hidden.length > 0 || delivery
+      ? { meta: { ...(input.report ? { routineReport: input.report } : {}), ...hiding, ...proven } }
       : {}),
     notice: {
       kind: "routine_handoff",
@@ -1043,9 +1062,10 @@ async function holdUntried(deps: HandOffDeps, ctx: ToolContext, text: string): P
 
 /**
  * What a question to a person asks for (`askVerdict`): something the run could find, a secret, a person's own, or
- * nothing it needs to go on (`none`: a status note or an optional offer).
+ * nothing it needs to go on (`none`: a status note or an optional offer). `agent`: it isn't for a person at all, but for
+ * an agent its message mentions.
  */
-export type AskVerdict = "findable" | "secret" | "person" | "none" | "unposted";
+export type AskVerdict = "findable" | "secret" | "person" | "none" | "unposted" | "agent";
 
 /**
  * Says it needs nothing, with no question and no "nothing but your ok" in it: a card over this keeps a person from
@@ -1057,6 +1077,12 @@ const SAYS_NEEDS_NOTHING =
   /(?:n[ãa]o preciso de (?:mais )?nada|i (?:don'?t|do not) need anything|i need nothing|no necesito (?:nada|más nada)|je n'ai besoin de rien|ich brauche (?:gerade |jetzt |momentan )?nichts|non ho bisogno di nulla)(?![^.!\n]*[\s,](?:al[ée]m|exceto|salvo|s[óo]|apenas|but|except|besides|other than|just|only|excepto|s[óo]lo|m[áa]s|sauf|seulement|d'autre|au(?:ß|ss)er|nur|tranne|oltre)[\s,])/i;
 
 export const saysNeedsNothing = (text: string) => !/[?？]/.test(text) && SAYS_NEEDS_NOTHING.test(text);
+
+/** What `askVerdict` adds when the message mentions agents, who read it and answer by themselves. */
+const AGENTS_MENTIONED =
+  "`agents`: the other AI agents the message with `question` mentions, each with the words around its mention; each one reads that message and answers it.";
+const FOR_AN_AGENT =
+  "The question is put to an agent in `agents`: the message hands that agent work, a review or a decision, or talks to it, and `question` goes on with that, so the agent answers it and no person has to. Not when the message only names the agent in passing (what it did, said or will do) and the question is for the person who asked, nor when only a person can give the answer (a payment, a sign-in, their own approval or choice).";
 
 /**
  * One judge call on an `ask_user` question (kind `ask_check`, recorded like every judgment): `secret` at p ≥ 0.5
@@ -1077,8 +1103,11 @@ export async function askVerdict(
     reply?: string;
     /** Earlier messages where it asks, oldest first (`recentForJudge`). */
     recent?: string[];
+    /** The agents its message mentions, who read it (`mentionedHere`): only then may the question be for one of them. */
+    agents?: string[];
   },
 ): Promise<AskVerdict> {
+  const toAgents = Boolean(input.agents?.length);
   const answers = await judge.ask({
     orgId: input.orgId,
     agentId: input.agentId,
@@ -1089,6 +1118,7 @@ export async function askVerdict(
       request: cutText(input.request, 2000),
       ...(input.reply ? { reply: cutText(input.reply, 2000) } : {}),
       ...(input.recent?.length ? { recent: input.recent.map((m) => cutText(m, 600)).join("\n") } : {}),
+      ...(toAgents ? { agents: input.agents } : {}),
       means: input.means,
       tried: input.tried.slice(-20).map(neutralizeUntrusted),
     },
@@ -1096,7 +1126,9 @@ export async function askVerdict(
       verdict: {
         type: "choice",
         instructions:
-          "An AI agent in a team chat was asked `request` and now wants to ask a person `question`, then wait for the answer. `reply`, when given: what it already wrote to them in this turn. `recent`, when given: earlier messages there, oldest first. `means`: the general ways it has (web search, browser, terminal, tool directory, teammates). `tried`: each tool call it made in this run, with its argument and outcome. What does the question ask for?",
+          "An AI agent in a team chat was asked `request` and now wants to ask a person `question`, then wait for the answer. `reply`, when given: what it already wrote to them in this turn. `recent`, when given: earlier messages there, oldest first. `means`: the general ways it has (web search, browser, terminal, tool directory, teammates). `tried`: each tool call it made in this run, with its argument and outcome. " +
+          (toAgents ? `${AGENTS_MENTIONED} ` : "") +
+          "What does the question ask for?",
         criteria: {
           findable:
             "Information the agent could find itself with `means` and hasn't really looked for in `tried`: an API's address or endpoints, a product's or a service's docs, what a name or a term the person used refers to (search the workspace and the web first), a public fact, something written in the workspace's messages or files.",
@@ -1106,6 +1138,7 @@ export async function askVerdict(
           unposted:
             "An approval, a validation or a review of a plan, a text or a file the agent made, and neither `question`, `reply` nor `recent` holds that content (a message cut short here still holds it): it is only named, summed up, said to be above, or kept in the agent's own notes, and no call in `tried` sent it to them.",
           none: "Nothing the agent needs to go on: `question` is a status note or an update that needs no answer, says it needs nothing from them, or only offers optional extra work the request doesn't need ('only if you want…', 'I can also…'); or `reply` already settles the request and `question` merely offers more. A way to do the request itself, or the step it needs from them (a sign-in, a QR code, their consent to their own account), is never this, however it is worded. A note that describes something it still needs from them to finish the request (an access, a decision, a test) is not this, even when it asks no question.",
+          ...(toAgents ? { agent: FOR_AN_AGENT } : {}),
         },
       },
     },
@@ -1113,8 +1146,9 @@ export async function askVerdict(
   const a = answers.verdict;
   const p = (k: AskVerdict) => a?.probabilities?.[k] ?? (a?.choice === k ? 1 : 0);
   const wins = (k: AskVerdict) =>
-    p(k) >= 0.5 && (["secret", "none", "findable", "person", "unposted"] as const).every((o) => p(k) >= p(o));
+    p(k) >= 0.5 && (["secret", "none", "findable", "person", "unposted", "agent"] as const).every((o) => p(k) >= p(o));
   if (wins("secret")) return "secret";
+  if (toAgents && wins("agent")) return "agent";
   if (wins("unposted")) return "unposted";
   if (wins("none")) return "none";
   if (wins("findable")) return "findable";

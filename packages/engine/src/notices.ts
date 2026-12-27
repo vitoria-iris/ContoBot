@@ -363,6 +363,25 @@ export function noticeText(
 }
 
 /**
+ * A `consult_reply` notice as `read_conversation` prints it: the answer it carries, named as the app's notice to
+ * `author` (the agent it was written for), never as a message `author` wrote — the words are another agent's. Null
+ * for every other message and notice kind.
+ */
+export function noticeAsRead(
+  meta: Record<string, unknown> | null | undefined,
+  author: string,
+): { who: string; body: string } | null {
+  const n = noticeOf(meta);
+  if (n?.kind !== "consult_reply") return null;
+  const from = typeof n.from === "string" && n.from ? n.from : "another agent";
+  const kept = typeof n.refs?.answer === "string" ? n.refs.answer.trim() : "";
+  const answer = kept || n.text.trim();
+  const what =
+    n.refs?.kind === "note" ? `What ${from} did with the work ${author} handed it` : `${from}'s reply to ${author}`;
+  return { who: `App notice to ${author}`, body: `[${what}; not written by ${author}]:\n${answer}` };
+}
+
+/**
  * What happened on GitHub (`git/github-events.ts`): the server's line, the GitHub text inside the outside-content
  * envelope, and on the notice that woke the agent what to do, by who wrote it.
  */

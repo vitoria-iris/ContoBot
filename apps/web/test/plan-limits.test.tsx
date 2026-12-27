@@ -142,7 +142,7 @@ describe("IA e uso: budget only where the workspace uses the API", () => {
   const regions = () => BUDGET.filter((name) => screen().queryByRole("region", { name }));
 
   test("on plans alone: no budget anywhere on the screen, only the accounts and the keys", async () => {
-    await go("settings/usage", onPlans());
+    await go("settings/usage#advanced", onPlans());
     expect(screen().getByRole("region", { name: "Contas" })).toBeTruthy();
     expect(regions()).toEqual([]);
     const body = document.querySelector(".settings__body")?.textContent ?? "";
@@ -160,7 +160,7 @@ describe("IA e uso: budget only where the workspace uses the API", () => {
   test("on plans alone with no key: only the accounts, and the first key is added from Conectar uma IA", async () => {
     const state = onPlans();
     state.credentials = [];
-    await go("settings/usage", state);
+    await go("settings/usage#advanced", state);
     const accounts = screen().getByRole("region", { name: "Contas" });
     expect(screen().queryByRole("region", { name: "Chaves de provedor" })).toBeNull();
     expect(regions()).toEqual([]);
@@ -174,7 +174,7 @@ describe("IA e uso: budget only where the workspace uses the API", () => {
     // Ada stays on the API (her key is the workspace's); Atlas thinks with Claude Team.
     const atlas = state.agents.find((a) => a.id === ATLAS_ID);
     if (atlas) atlas.brain = { kind: "claude_code", model: "Sonnet", account: "Claude Team", usage: used(12, 40) };
-    await go("settings/usage", state);
+    await go("settings/usage#advanced", state);
     expect(regions()).toEqual(BUDGET);
     expect(screen().getByLabelText("Orçamento mensal por agente (US$)")).toBeTruthy();
   });
@@ -194,7 +194,7 @@ describe("IA e uso › Contas with many accounts and long names", () => {
   }));
 
   test("each is one row: whole name, plan, its own email and computer, and one meter; only those near a limit start open", async () => {
-    await go("settings/usage", onPlans(), MANY);
+    await go("settings/usage#advanced", onPlans(), MANY);
     const plans = screen().getByRole("region", { name: "Contas" });
     // The seeded computer's own sign-in comes first.
     const rows = ([...plans.querySelectorAll(".plan-row")] as HTMLElement[]).slice(1);
@@ -383,7 +383,7 @@ describe("IA e uso › Contas: the quota per model", () => {
   };
 
   test("one line per model at a limit of its own inside the account's row", async () => {
-    await go("settings/usage", onPlans(), [OPENCODE]);
+    await go("settings/usage#advanced", onPlans(), [OPENCODE]);
     const row = await openRow("OpenCode");
     const rows = [...row.querySelectorAll(".plan-model")].map((r) => [
       r.querySelector(".plan-model__name")?.textContent,
@@ -404,7 +404,7 @@ describe("IA e uso › Contas: the quota per model", () => {
       keyHint: "1b2c",
       usage: null,
     };
-    await go("settings/usage", onPlans(), [minimax]);
+    await go("settings/usage#advanced", onPlans(), [minimax]);
     const row = await openRow("MiniMax");
     expect(row.textContent).toContain("MiniMax não mostra o uso por aqui.");
     expect(row.textContent).not.toContain("%");

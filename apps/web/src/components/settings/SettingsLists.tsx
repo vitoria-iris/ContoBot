@@ -113,6 +113,8 @@ function MenuCard({ rows }: { rows: Row[] }) {
             to="/org/$orgId/settings/$section"
             params={{ orgId: org.id, section: r.section ?? r.id }}
             search={r.search}
+            // The keys are under "Avançado" on IA e uso: the link opens it.
+            hash={r.id === "keys" ? "keys" : undefined}
             className="vd-menu__row"
             data-row={r.id}
           >

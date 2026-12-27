@@ -223,6 +223,17 @@ test("a restart asked (ADR doug-0005): each runner is asked to restart when idle
   expect(lines.some((l) => l.includes("runner stopped to restart"))).toBe(true);
 });
 
+test("a new server: its first organization gets its runner in seconds, and then the syncs slow down", async () => {
+  const { host, server, children } = makeHost({ intervalMs: 60_000, firstOrgMs: 20 });
+  void host.run();
+  await waitFor(() => server.sent.length >= 3);
+  server.answer([org(A, MA, "agm_a")]);
+  await waitFor(() => children.started.length === 1);
+  const syncs = server.sent.length;
+  await Bun.sleep(150);
+  expect(server.sent).toHaveLength(syncs);
+});
+
 test("a refused token: the next sync comes at once, asks for a new one, and the runner starts with it", async () => {
   const { host, server, children, home } = makeHost({ intervalMs: 60_000 });
   server.answer([org(A, MA, "agm_old")]);

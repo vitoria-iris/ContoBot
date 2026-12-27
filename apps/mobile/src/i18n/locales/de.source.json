@@ -125,6 +125,9 @@
   "auth.server.needsHttps": {
     "value": "{{host}} has no HTTPS, and the phone app needs it. Run the installer on the server again and choose Tailscale or a domain."
   },
+  "auth.server.localNoHttps": {
+    "value": "We can't reach {{host}} over https. The app only connects over https: turn on HTTPS on the server (the setup does it with Tailscale), then use the https:// address it shows."
+  },
   "auth.server.serverTooOld": {
     "value": "{{host}} needs an update to work with this app."
   },

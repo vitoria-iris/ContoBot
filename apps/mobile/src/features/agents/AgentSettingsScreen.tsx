@@ -40,6 +40,8 @@ import { rolePicksInSight } from "@contobot/client/lib/personal-view";
 import { memoryLine } from "@contobot/client/lib/proposals";
 import { isRightHand, rightHandOf } from "@contobot/client/lib/right-hand";
 import { isEveryone, sortRoles } from "@contobot/client/lib/roles";
+import { amountText, parseAmount } from "@contobot/client/lib/text";
+import { WORK_PLACE_CHOICES } from "@contobot/client/lib/work-place";
 import { modeKey } from "@contobot/client/lib/workspace-mode";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -141,9 +143,9 @@ function AgentSettingsBody({ agent }: { agent: Agent }) {
   const edits = rightHand ? can(org, "manage_agents") : mine || manages || editsAgent(agent);
   const { removing, chooseRemove } = useRemoveAgent(id, name);
 
-  const [budget, setBudget] = useState(agent.monthlyBudgetUsd == null ? "" : String(agent.monthlyBudgetUsd));
+  const [budget, setBudget] = useState(agent.monthlyBudgetUsd == null ? "" : amountText(agent.monthlyBudgetUsd));
   useEffect(() => {
-    setBudget(agent.monthlyBudgetUsd == null ? "" : String(agent.monthlyBudgetUsd));
+    setBudget(agent.monthlyBudgetUsd == null ? "" : amountText(agent.monthlyBudgetUsd));
   }, [agent.monthlyBudgetUsd]);
 
   const [audienceOpen, setAudienceOpen] = useState(false);
@@ -156,8 +158,8 @@ function AgentSettingsBody({ agent }: { agent: Agent }) {
   const editorsLine = useEditorsSummary();
 
   const saveBudget = () => {
-    const typed = budget.trim().replace(",", ".");
-    const amount = typed === "" ? null : Number(typed);
+    const typed = budget.trim();
+    const amount = typed === "" ? null : parseAmount(typed);
     if (amount !== null && (!Number.isFinite(amount) || amount <= 0)) {
       toast({ title: t("agent.budgetInvalid"), icon: "x" });
       return;
@@ -170,6 +172,24 @@ function AgentSettingsBody({ agent }: { agent: Agent }) {
   const level = shownApprovalsLevel(agent, update);
   const approvalsLabel =
     followsWorkspace(agent) && !update.isPending ? t("approvalsLevel.follows") : t(`approvalsLevel.${level}.title`);
+
+  // Where it works (docs/adr/doug-0229); the right hand is on no computer.
+  const workPlace = (update.isPending ? update.variables?.workPlace : undefined) ?? agent.workPlace ?? "auto";
+  const chooseWorkPlace = async () => {
+    const picked = await pickOne({
+      title: t("workPlace.title"),
+      value: workPlace,
+      options: WORK_PLACE_CHOICES.map((value) => ({
+        key: value,
+        label: t(`workPlace.${value}.title`),
+        sub: t(`workPlace.${value}.text`),
+        subLines: 3,
+      })),
+    });
+    const next = WORK_PLACE_CHOICES.find((value) => value === picked);
+    if (!next || next === workPlace) return;
+    update.mutate({ workPlace: next }, { onSuccess: () => successHaptic(), onError: failed });
+  };
 
   const chooseApprovalsLevel = async () => {
     const currentValue = followsWorkspace(agent) ? WORKSPACE_DEFAULT : level;
@@ -320,6 +340,19 @@ function AgentSettingsBody({ agent }: { agent: Agent }) {
             </GroupedList>
             <GroupedFooter>{t("newAgent.budgetHelp", g)}</GroupedFooter>
           </>
+        ) : null}
+
+        {decides && !rightHand ? (
+          <GroupedList>
+            <GroupedRow
+              icon="laptop"
+              label={t("workPlace.title")}
+              value={t(`workPlace.${workPlace}.title`)}
+              menu
+              disabled={update.isPending}
+              onPress={() => void chooseWorkPlace()}
+            />
+          </GroupedList>
         ) : null}
 
         {details && agent && (manages || !rightHand) ? (

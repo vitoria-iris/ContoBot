@@ -55,7 +55,7 @@ import { killTree } from "./exec";
 import { isExecutable } from "./executors";
 import { parseIosFlow, runIosFlow } from "./ios-flow";
 import { readJson, writeJson } from "./json-file";
-import { acquireLock, pidAlive, readLock } from "./lock";
+import { acquireLock, readLock, stillHeld } from "./lock";
 import { usualDirs } from "./login-path";
 import { RUNNER_DIR } from "./names";
 import { isInside } from "./paths";
@@ -721,7 +721,7 @@ export class PhoneManager {
   /** Since when another process of this OS user (a runner of another workspace, or `start`) holds it; null if none. */
   heldElsewhere(p: { platform: string; serial: string }): string | null {
     const lock = readLock(this.lockDir, lockFileOf(keyOf(p)));
-    return lock && lock.pid !== process.pid && pidAlive(lock.pid) ? lock.startedAt || null : null;
+    return lock && lock.pid !== process.pid && stillHeld(lock) ? lock.startedAt || null : null;
   }
 
   /** What `hello` and `phones.changed` say. */

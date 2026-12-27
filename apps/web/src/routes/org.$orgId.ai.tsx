@@ -1,19 +1,16 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Main } from "@/components/Main";
-import { AiPanelPage } from "@/pages/AiPanelPage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-/** Painel de IA (docs/adr/doug-0017-agents-lean.md); `?agent=` opens "Trocar a IA" for that agent. */
+/** The old Painel de IA's address: its screen is Configurações › IA e uso; `?agent=` still opens "Trocar a IA". */
 export const Route = createFileRoute("/org/$orgId/ai")({
   validateSearch: (search: Record<string, unknown>): { agent?: string } => ({
     agent: typeof search.agent === "string" && search.agent ? search.agent : undefined,
   }),
-  component: function AiPanel() {
-    const { agent } = Route.useSearch();
-    const navigate = useNavigate({ from: Route.fullPath });
-    return (
-      <Main>
-        <AiPanelPage agentId={agent} onDone={() => void navigate({ search: {}, replace: true })} />
-      </Main>
-    );
+  beforeLoad: ({ params, search }) => {
+    throw redirect({
+      to: "/org/$orgId/settings/$section",
+      params: { orgId: params.orgId, section: "usage" },
+      search: { agent: search.agent },
+      replace: true,
+    });
   },
 });
