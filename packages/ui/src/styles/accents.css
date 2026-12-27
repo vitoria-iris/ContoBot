@@ -1,0 +1,139 @@
+/*
+ * The system's highlight color the person chose (`chatPrefs.accent`, `data-accent` on <html>). Each block renames the
+ * ContoBot palette's four `--cb-primaria*`, which every highlight of the kit reads (`contobot-tokens.css`). The
+ * default green sets no attribute, so nothing here applies to it. An agent's own color is another token and stays.
+ * The values are `ACCENT_TONES` in packages/client/src/lib/accent.ts (a test holds them equal).
+ */
+html[data-accent="azul"],
+html[data-accent="azul"] [data-theme="dark"] {
+  --cb-primaria: #6aa9f4;
+  --cb-primaria-forte: #a9ccfa;
+  --cb-primaria-tinta: #0e1114;
+  --cb-primaria-suave: #172c49;
+}
+
+html[data-accent="azul"][data-theme="light"],
+html[data-accent="azul"] [data-theme="light"] {
+  --cb-primaria: #1c5fbf;
+  --cb-primaria-forte: #174f9f;
+  --cb-primaria-tinta: #ffffff;
+  --cb-primaria-suave: #e7f0fc;
+}
+
+html[data-accent="roxo"],
+html[data-accent="roxo"] [data-theme="dark"] {
+  --cb-primaria: #ab8bea;
+  --cb-primaria-forte: #cdb9f5;
+  --cb-primaria-tinta: #0e1114;
+  --cb-primaria-suave: #2c2249;
+}
+
+html[data-accent="roxo"][data-theme="light"],
+html[data-accent="roxo"] [data-theme="light"] {
+  --cb-primaria: #6b3cc2;
+  --cb-primaria-forte: #58309f;
+  --cb-primaria-tinta: #ffffff;
+  --cb-primaria-suave: #f0eafb;
+}
+
+html[data-accent="rosa"],
+html[data-accent="rosa"] [data-theme="dark"] {
+  --cb-primaria: #f276a3;
+  --cb-primaria-forte: #f9adc8;
+  --cb-primaria-tinta: #0e1114;
+  --cb-primaria-suave: #451a2d;
+}
+
+html[data-accent="rosa"][data-theme="light"],
+html[data-accent="rosa"] [data-theme="light"] {
+  --cb-primaria: #b71f5a;
+  --cb-primaria-forte: #99194a;
+  --cb-primaria-tinta: #ffffff;
+  --cb-primaria-suave: #fcebf2;
+}
+
+html[data-accent="laranja"],
+html[data-accent="laranja"] [data-theme="dark"] {
+  --cb-primaria: #f08f52;
+  --cb-primaria-forte: #f7bd97;
+  --cb-primaria-tinta: #0e1114;
+  --cb-primaria-suave: #412515;
+}
+
+html[data-accent="laranja"][data-theme="light"],
+html[data-accent="laranja"] [data-theme="light"] {
+  --cb-primaria: #a84711;
+  --cb-primaria-forte: #8c3a0c;
+  --cb-primaria-tinta: #ffffff;
+  --cb-primaria-suave: #fceee4;
+}
+
+html[data-accent="grafite"],
+html[data-accent="grafite"] [data-theme="dark"] {
+  --cb-primaria: #a9b8c8;
+  --cb-primaria-forte: #d0dae4;
+  --cb-primaria-tinta: #0e1114;
+  --cb-primaria-suave: #2a3440;
+}
+
+html[data-accent="grafite"][data-theme="light"],
+html[data-accent="grafite"] [data-theme="light"] {
+  --cb-primaria: #3d4c5c;
+  --cb-primaria-forte: #2c3845;
+  --cb-primaria-tinta: #ffffff;
+  --cb-primaria-suave: #e9edf1;
+}
+
+.ac-accent-swatch[data-swatch="verde"],
+[data-theme="dark"] .ac-accent-swatch[data-swatch="verde"] {
+  background: #33aca2;
+}
+
+[data-theme="light"] .ac-accent-swatch[data-swatch="verde"] {
+  background: #0e7c7b;
+}
+
+.ac-accent-swatch[data-swatch="azul"],
+[data-theme="dark"] .ac-accent-swatch[data-swatch="azul"] {
+  background: #6aa9f4;
+}
+
+[data-theme="light"] .ac-accent-swatch[data-swatch="azul"] {
+  background: #1c5fbf;
+}
+
+.ac-accent-swatch[data-swatch="roxo"],
+[data-theme="dark"] .ac-accent-swatch[data-swatch="roxo"] {
+  background: #ab8bea;
+}
+
+[data-theme="light"] .ac-accent-swatch[data-swatch="roxo"] {
+  background: #6b3cc2;
+}
+
+.ac-accent-swatch[data-swatch="rosa"],
+[data-theme="dark"] .ac-accent-swatch[data-swatch="rosa"] {
+  background: #f276a3;
+}
+
+[data-theme="light"] .ac-accent-swatch[data-swatch="rosa"] {
+  background: #b71f5a;
+}
+
+.ac-accent-swatch[data-swatch="laranja"],
+[data-theme="dark"] .ac-accent-swatch[data-swatch="laranja"] {
+  background: #f08f52;
+}
+
+[data-theme="light"] .ac-accent-swatch[data-swatch="laranja"] {
+  background: #a84711;
+}
+
+.ac-accent-swatch[data-swatch="grafite"],
+[data-theme="dark"] .ac-accent-swatch[data-swatch="grafite"] {
+  background: #a9b8c8;
+}
+
+[data-theme="light"] .ac-accent-swatch[data-swatch="grafite"] {
+  background: #3d4c5c;
+}

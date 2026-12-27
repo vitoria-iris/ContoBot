@@ -15,6 +15,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { accented } from "./accent";
 import { BUTTON_LABEL, BUTTON_SIZES, type ButtonSize, primaryLook, slopOf } from "./Button";
 import { glassLook } from "./glass-look";
 import { haptics } from "./haptics";
@@ -65,7 +66,7 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   const holdEffect = getVidroEffect("hold-liquid", HOLD_LIQUID_SHADER);
   const useShaderFill = Boolean(holdEffect) && !theme.reducedMotion && box.w > 0 && box.h > 0;
   const darkFlag = theme.scheme === "dark" ? 1 : 0;
-  const restInk = theme.scheme === "dark" ? "#AAE7E0" : "#0b6e6d";
+  const restInk = theme.scheme === "dark" ? accented("#AAE7E0") : accented("#0b6e6d");
 
   useEffect(
     () => () => {

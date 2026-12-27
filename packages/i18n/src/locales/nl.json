@@ -4970,6 +4970,15 @@
       }
     }
   },
+  "accent": {
+    "title": "Accentkleur",
+    "verde": "ContoBot-groen",
+    "azul": "Blauw",
+    "roxo": "Paars",
+    "rosa": "Roze",
+    "laranja": "Oranje",
+    "grafite": "Grafiet"
+  },
   "workPlace": {
     "title": "Waar hij werkt",
     "computer_first": {

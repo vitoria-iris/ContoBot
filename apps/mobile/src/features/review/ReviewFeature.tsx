@@ -14,6 +14,7 @@ import { Alert, Pressable, Text as RNText, StyleSheet, View } from "react-native
 import Svg, { Path } from "react-native-svg";
 import { DB_FONTES } from "@/brand/tokens";
 import { Button, Icon, useTheme, useToast } from "@/ui";
+import { accented } from "@/ui/accent";
 import { GlassCard } from "@/ui/GlassCard";
 import { glassInk } from "@/ui/glass-look";
 import { useMeId, useOrgId } from "../shared/hooks";
@@ -138,7 +139,7 @@ export const FeaturedReview = memo(function FeaturedReview({
             style={[styles.track, { backgroundColor: dark ? "rgba(255, 255, 255, 0.1)" : "rgba(13, 14, 12, 0.1)" }]}
           />
           <LinearGradient
-            colors={["#AAE7E0", "#33ACA2"]}
+            colors={[accented("#AAE7E0"), accented("#33ACA2")]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={[styles.progress, { width: `${Math.round(lastHandled(pins) * 100)}%` }]}
@@ -222,8 +223,8 @@ function NoteRow({
   const who = note.fromClient ? fromClient : mine ? you : (note.author?.name ?? "");
   return (
     <View style={[styles.note, first ? null : { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: ink.hair }]}>
-      <View style={[styles.tc, dark ? styles.tcDark : styles.tcLight]}>
-        <RNText style={[styles.tcWord, { color: dark ? "#7ADBD1" : "#143634" }]}>
+      <View style={[styles.tc, accented(dark ? { backgroundColor: "rgba(51, 172, 162, 0.1)" } : TC_LIGHT)]}>
+        <RNText style={[styles.tcWord, { color: dark ? accented("#7ADBD1") : accented("#143634") }]}>
           {note.atMs === null ? whole : noteTime(note.atMs)}
         </RNText>
       </View>
@@ -243,6 +244,9 @@ function NoteRow({
     </View>
   );
 }
+
+/** A note's timecode on the light stage. */
+const TC_LIGHT = { backgroundColor: "rgba(51, 172, 162, 0.45)", borderWidth: 1, borderColor: "#FFFFFF" } as const;
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
@@ -273,8 +277,6 @@ const styles = StyleSheet.create({
   none: { paddingVertical: 12 },
   note: { flexDirection: "row", gap: 10, paddingVertical: 10 },
   tc: { borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, alignSelf: "flex-start" },
-  tcDark: { backgroundColor: "rgba(51, 172, 162, 0.1)" },
-  tcLight: { backgroundColor: "rgba(51, 172, 162, 0.45)", borderWidth: 1, borderColor: "#FFFFFF" },
   tcWord: { fontFamily: DB_FONTES.titulo800, fontSize: 12 },
   noteWords: { flex: 1, minWidth: 0, gap: 2 },
   noteBody: { fontFamily: DB_FONTES.texto400, fontSize: 14.5, lineHeight: 20 },

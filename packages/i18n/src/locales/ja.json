@@ -4714,6 +4714,15 @@
       }
     }
   },
+  "accent": {
+    "title": "アクセントカラー",
+    "verde": "ContoBotグリーン",
+    "azul": "ブルー",
+    "roxo": "パープル",
+    "rosa": "ピンク",
+    "laranja": "オレンジ",
+    "grafite": "グラファイト"
+  },
   "workPlace": {
     "title": "作業する場所",
     "computer_first": {

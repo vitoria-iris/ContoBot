@@ -1,4 +1,5 @@
 import type { ViewStyle } from "react-native";
+import { accented } from "./accent";
 import type { Scheme } from "./palette";
 
 /**
@@ -166,22 +167,23 @@ const LIGHT: Record<GlassKind, GlassLook> = {
   ),
 };
 
-export const glassLook = (scheme: Scheme, kind: GlassKind): GlassLook => (scheme === "dark" ? DARK : LIGHT)[kind];
+export const glassLook = (scheme: Scheme, kind: GlassKind): GlassLook =>
+  (scheme === "dark" ? accented(DARK) : accented(LIGHT))[kind];
 
 /** Directional lime focus rim for recessed input wells (`SearchField`, `TabScreen` inline search). */
 export const focusRim = (scheme: Scheme): GlassRim =>
   scheme === "dark"
     ? rim(
-        "rgba(122, 219, 209, 0.62)",
-        "rgba(122, 219, 209, 0.42)",
-        "rgba(122, 219, 209, 0.32)",
-        "rgba(122, 219, 209, 0.48)",
+        accented("rgba(122, 219, 209, 0.62)"),
+        accented("rgba(122, 219, 209, 0.42)"),
+        accented("rgba(122, 219, 209, 0.32)"),
+        accented("rgba(122, 219, 209, 0.48)"),
       )
     : rim(
-        "rgba(11, 110, 109, 0.42)",
-        "rgba(11, 110, 109, 0.32)",
-        "rgba(11, 110, 109, 0.28)",
-        "rgba(11, 110, 109, 0.36)",
+        accented("rgba(11, 110, 109, 0.42)"),
+        accented("rgba(11, 110, 109, 0.32)"),
+        accented("rgba(11, 110, 109, 0.28)"),
+        accented("rgba(11, 110, 109, 0.36)"),
       );
 
 /** A glass piece's own box: its rim as a per-side border, its corner, its fill clipped to it. */
@@ -208,7 +210,7 @@ export function specularGlassBox(scheme: Scheme, kind: GlassKind, radius: number
 export const litCorner = (scheme: Scheme): readonly [string, string] =>
   scheme === "dark"
     ? ["rgba(225, 230, 236, 0.14)", "rgba(225, 230, 236, 0)"]
-    : ["rgba(51, 172, 162, 0.16)", "rgba(51, 172, 162, 0)"];
+    : [accented("rgba(51, 172, 162, 0.16)"), accented("rgba(51, 172, 162, 0)")];
 
 /**
  * The stage behind every screen (rule 9): near black with an ambient lime-green focal glow at the top-left and a
@@ -244,11 +246,15 @@ export const stageLook = (scheme: Scheme): StageLook =>
         base: "#0E1114",
         baseRgb: [14 / 255, 17 / 255, 20 / 255],
         light: ["rgba(205, 212, 220, 0.11)", "rgba(205, 212, 220, 0.03)", "rgba(205, 212, 220, 0)"],
-        touch: ["rgba(51, 172, 162, 0.05)", "rgba(51, 172, 162, 0)"],
+        touch: [accented("rgba(51, 172, 162, 0.05)"), accented("rgba(51, 172, 162, 0)")],
         topLeftGreen: {
           rgba: [51 / 255, 172 / 255, 162 / 255, 0.17],
           radii: [0.78, 0.34],
-          fallback: ["rgba(51, 172, 162, 0.16)", "rgba(51, 172, 162, 0.05)", "rgba(51, 172, 162, 0)"],
+          fallback: [
+            accented("rgba(51, 172, 162, 0.16)"),
+            accented("rgba(51, 172, 162, 0.05)"),
+            accented("rgba(51, 172, 162, 0)"),
+          ],
         },
         bottomRightSilver: {
           rgba: [220 / 255, 226 / 255, 232 / 255, 0.12],
@@ -260,11 +266,15 @@ export const stageLook = (scheme: Scheme): StageLook =>
         base: "#EEF0F2",
         baseRgb: [238 / 255, 240 / 255, 242 / 255],
         light: ["rgba(255, 255, 255, 0.9)", "rgba(226, 230, 234, 0.45)", "rgba(226, 230, 234, 0)"],
-        touch: ["rgba(51, 172, 162, 0.07)", "rgba(51, 172, 162, 0)"],
+        touch: [accented("rgba(51, 172, 162, 0.07)"), accented("rgba(51, 172, 162, 0)")],
         topLeftGreen: {
           rgba: [51 / 255, 172 / 255, 162 / 255, 0.13],
           radii: [0.78, 0.34],
-          fallback: ["rgba(51, 172, 162, 0.12)", "rgba(51, 172, 162, 0.04)", "rgba(51, 172, 162, 0)"],
+          fallback: [
+            accented("rgba(51, 172, 162, 0.12)"),
+            accented("rgba(51, 172, 162, 0.04)"),
+            accented("rgba(51, 172, 162, 0)"),
+          ],
         },
         bottomRightSilver: {
           rgba: [252 / 255, 254 / 255, 255 / 255, 0.68],
@@ -364,7 +374,7 @@ export function stageBlobs(scheme: Scheme, w: number, h: number): StageBlob[] {
     opacity,
   });
   return [
-    blob("lime", -120, -90, 340, 300, "#33ACA2", dark ? 0.04 : 0.08),
+    blob("lime", -120, -90, 340, 300, accented("#33ACA2"), dark ? 0.04 : 0.08),
     blob("right", 250, 200, 260, 260, dark ? "#C8CED6" : "#CDD2D8", dark ? 0.16 : 0.5),
     blob("low", -60, 644, 300, 260, dark ? "#AAB0B8" : "#D7DCE0", dark ? 0.1 : 0.5),
     blob("sheen", -40, -60, 420, 160, dark ? "#EBF0F5" : "#FFFFFF", dark ? 0.1 : 0.9, 30),
@@ -393,7 +403,9 @@ export const sheetFill = (scheme: Scheme): readonly [string, string] =>
 
 /** A small count or dot that says something waits (`.n`, the tab's dot). */
 export const pendingDot = (scheme: Scheme) =>
-  scheme === "dark" ? { color: "#33ACA2", edge: "rgba(51, 172, 162, 0.45)" } : { color: "#33ACA2", edge: "#FFFFFF" };
+  scheme === "dark"
+    ? { color: accented("#33ACA2"), edge: accented("rgba(51, 172, 162, 0.45)") }
+    : { color: accented("#33ACA2"), edge: "#FFFFFF" };
 
 /**
  * The quiet words' colors of the redesign (`--t2`, `--t3`), and the green that reads as words (`--accT`). On the light
@@ -408,7 +420,7 @@ export const glassInk = (scheme: Scheme) =>
         ink2: "rgba(242, 243, 239, 0.62)",
         ink3: "rgba(242, 243, 239, 0.52)",
         label: "rgba(242, 243, 239, 0.62)",
-        green: "#7ADBD1",
+        green: accented("#7ADBD1"),
         hair: "rgba(255, 255, 255, 0.07)",
       }
     : {
@@ -416,7 +428,7 @@ export const glassInk = (scheme: Scheme) =>
         ink2: "rgba(13, 14, 12, 0.64)",
         ink3: "rgba(13, 14, 12, 0.62)",
         label: "rgba(13, 14, 12, 0.62)",
-        green: "#0B6E6D",
+        green: accented("#0B6E6D"),
         hair: "rgba(13, 14, 12, 0.08)",
       };
 
@@ -474,7 +486,7 @@ const HEADER_CARBON: Record<Scheme, HeaderCarbonLook> = {
   },
 };
 
-export const headerCarbonLook = (scheme: Scheme): HeaderCarbonLook => HEADER_CARBON[scheme];
+export const headerCarbonLook = (scheme: Scheme): HeaderCarbonLook => accented(HEADER_CARBON)[scheme];
 
 /**
  * Tokens for the travelling thin green gradient line + faint halo along the bottom edge of the daily card and
@@ -512,4 +524,4 @@ const BOTTOM_EDGE_GLOW: Record<Scheme, BottomEdgeGlowLook> = {
   },
 };
 
-export const bottomEdgeGlowLook = (scheme: Scheme): BottomEdgeGlowLook => BOTTOM_EDGE_GLOW[scheme];
+export const bottomEdgeGlowLook = (scheme: Scheme): BottomEdgeGlowLook => accented(BOTTOM_EDGE_GLOW)[scheme];

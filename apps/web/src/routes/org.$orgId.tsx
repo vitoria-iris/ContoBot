@@ -26,6 +26,7 @@ import { isPaletteShortcut } from "@/components/shell-events";
 import { useWebPushClear, useWebPushRefresh } from "@/components/web-push-hooks";
 import { DeferredHeaderSearchProvider } from "@/hooks/DeferredHeaderSearchProvider";
 import { useServerLocale } from "@/i18n";
+import { usePageAccent } from "@/lib/accent";
 import { useAfterBoot } from "@/lib/after-boot";
 import { inDesktopApp } from "@/lib/desktop-env";
 import { inExtension } from "@/lib/extension-env";
@@ -205,6 +206,7 @@ function OrgLayout() {
   // …and the ones it still shows for what was already read elsewhere close.
   useWebPushClear();
   usePageTextSize(membership?.chatPrefs);
+  usePageAccent(membership);
   useEffect(() => {
     if (!membership) {
       if (storage.get(STORAGE_KEYS.lastOrg) === orgId) storage.remove(STORAGE_KEYS.lastOrg);

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { accented } from "./accent";
 import { haptics } from "./haptics";
 import { Text } from "./Text";
 import { useTheme } from "./theme";
@@ -46,7 +47,12 @@ export function ToggleSwitch({ value }: { value: boolean }) {
   const off = scheme === "dark" ? "rgba(255, 255, 255, 0.16)" : "rgba(13, 14, 12, 0.12)";
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Switch value={value} trackColor={{ false: off, true: ON }} ios_backgroundColor={off} thumbColor="#FFFFFF" />
+      <Switch
+        value={value}
+        trackColor={{ false: off, true: accented(ON) }}
+        ios_backgroundColor={off}
+        thumbColor="#FFFFFF"
+      />
     </View>
   );
 }

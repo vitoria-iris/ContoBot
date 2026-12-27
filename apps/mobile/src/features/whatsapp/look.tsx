@@ -4,6 +4,7 @@ import { memo } from "react";
 import { Text as RNText, StyleSheet } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { DB_FONTES } from "@/brand/tokens";
+import { accented } from "@/ui/accent";
 import { useTheme } from "@/ui/theme";
 import { initialsOf, toneOf } from "./rules";
 
@@ -135,7 +136,7 @@ const LIGHT: WaColors = {
 
 /** The WhatsApp colors for the app's scheme. */
 export function useWa(): WaColors {
-  return useTheme().scheme === "dark" ? DARK : LIGHT;
+  return useTheme().scheme === "dark" ? accented(DARK) : accented(LIGHT);
 }
 
 /** The fonts the screens use, by weight. */
