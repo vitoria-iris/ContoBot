@@ -1,10 +1,11 @@
 import OpenAI from "openai";
 import type { ChatCompletionCreateParamsStreaming } from "openai/resources/chat/completions";
 import {
-  isCustomModel,
+  isOpenRouterModel,
   type ModelInfo,
   type ModelTier,
   modelInfo,
+  modelProvider,
   setListedModels,
   type TokenPrices,
   usdToNanoUsd,
@@ -51,18 +52,7 @@ export const openRouterApiFor = (region?: keyof typeof OPENROUTER_REGIONS) =>
 /** OpenRouter's app attribution: the product's name and site, never a self-hosted server's own address. */
 export const ATTRIBUTION = { "HTTP-Referer": "https://contobot.com.br", "X-OpenRouter-Title": "ContoBot" };
 
-/** An OpenRouter model id (`z-ai/glm-5.3`, `~z-ai/glm-latest`): the catalog's ids have a slash only on Command Code's. */
-export const isOpenRouterModel = (model: string) =>
-  model.includes("/") && !isCustomModel(model) && !model.startsWith("commandcode:");
-
-/**
- * A model's provider: a workspace endpoint's by its id, the catalog's or the list's, else OpenRouter's by the id's
- * shape (its list not read yet).
- */
-export const modelProvider = (model: string) =>
-  isCustomModel(model)
-    ? "custom"
-    : (modelInfo(model)?.provider ?? (isOpenRouterModel(model) ? "openrouter" : undefined));
+export { isOpenRouterModel, modelProvider };
 
 /**
  * The good picks, shown first: capable with tools and cheap. Each is a family's `~…-latest` alias, which follows the
