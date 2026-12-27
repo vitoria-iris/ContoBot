@@ -26,6 +26,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { haptics, Icon, Text, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { GlassCard } from "@/ui/GlassCard";
 import { GlassFill } from "@/ui/GlassFill";
 import { barTint, glassInk, glassLook } from "@/ui/glass-look";
@@ -278,8 +279,8 @@ function LevelDot({ call }: { call: ActiveCall }) {
   const halo = useAnimatedStyle(() => ({ opacity: 0.18 + 0.5 * lv.value, transform: [{ scale: 1 + 1.2 * lv.value }] }));
   return (
     <View style={styles.dotBox} accessibilityElementsHidden importantForAccessibility="no">
-      <Animated.View style={[styles.dotHalo, halo]} />
-      <Animated.View style={[styles.dot, dot]} />
+      <Animated.View style={[styles.dotHalo, { backgroundColor: accented("rgba(51, 172, 162, 0.35)") }, halo]} />
+      <Animated.View style={[styles.dot, { backgroundColor: accented("#33ACA2") }, dot]} />
     </View>
   );
 }
@@ -407,13 +408,12 @@ const styles = StyleSheet.create({
   barBackText: { fontWeight: "600" },
   down: { transform: [{ rotate: "135deg" }] },
   dotBox: { width: 14, height: 14, alignItems: "center", justifyContent: "center" },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#33ACA2" },
+  dot: { width: 7, height: 7, borderRadius: 4 },
   dotHalo: {
     position: "absolute",
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: "rgba(51, 172, 162, 0.35)",
   },
   ring: {
     position: "absolute",

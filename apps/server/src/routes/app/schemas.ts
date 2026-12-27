@@ -4,6 +4,7 @@
  */
 import { ACCOUNT_KINDS, BRAIN_EFFORTS, BRAIN_SPEEDS } from "@contobot/adapters";
 import {
+  ACCENTS,
   AGENT_ACTION_KINDS,
   AGENT_FALLBACK_MODES,
   AGENT_STYLES,
@@ -225,6 +226,9 @@ export const ChatPrefs = z
     groupsName: z.string().trim().max(GROUPS_NAME_MAX).optional().openapi({
       description:
         'What this person calls the sidebar\'s groups ("Clientes", "Projetos"); absent or empty: the app\'s own word.',
+    }),
+    accent: z.enum(ACCENTS).optional().openapi({
+      description: "The system's highlight color; absent: ContoBot's green.",
     }),
   })
   .openapi("ChatPrefs");

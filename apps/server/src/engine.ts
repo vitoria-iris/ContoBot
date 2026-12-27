@@ -730,6 +730,8 @@ export function buildEngine(o: EngineOptions) {
     egressUpstreamFailed: (orgId) => void fixedIp.failing(orgId).catch(() => undefined),
     runnerSha256: runnerBundleSha256(config.WEB_DIR),
   });
+  // Learning asks a connected computer's plan where the workspace has no key (ADR 0120 addendum).
+  context.plans = machineHub;
   // An agent's pictures drawn on a ChatGPT or Gemini plan go through the computers (docs/adr/doug-0159).
   media.machines = machineHub;
   // Live files (ADR 0196): the documents this process hosts, for people's sockets and for agents' tools, which may run

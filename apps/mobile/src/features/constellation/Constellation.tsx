@@ -33,6 +33,7 @@ import Animated, {
 import { useLivePaused } from "@/agent/live";
 import { DB_FONTES } from "@/brand/tokens";
 import { haptics, Icon } from "@/ui";
+import { accented } from "@/ui/accent";
 import { GlassCard } from "@/ui/GlassCard";
 import { glassInk } from "@/ui/glass-look";
 import { CONSTELLATION_LENS_FILTER_SHADER, shockwaveEnvelope } from "@/ui/motion/vidro-lima";
@@ -481,7 +482,7 @@ export function Constellation({ map, selected, height, onSelect, explore = true,
                 color={ink.hot}
                 opacity={0.5}
               />
-              <Path path={cometHeadsPath} color={scheme === "dark" ? "#AAE7E0" : "#33ACA2"} />
+              <Path path={cometHeadsPath} color={scheme === "dark" ? accented("#AAE7E0") : accented("#33ACA2")} />
               {lensEffect && !reduced ? (
                 <BackdropFilter filter={<RuntimeShader source={lensEffect} uniforms={lensUniforms} />} />
               ) : (

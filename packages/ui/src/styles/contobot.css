@@ -889,7 +889,7 @@ html[data-theme]:not([data-surface="extension"]) .channel__title-hash {
 :where([data-theme] :is(.ac-input, .ac-select__trigger, .ac-textarea)) {
   background: var(--db-palco-2);
 }
-/* Switch thumb: solid opaque fills across both themes so it never disappears on #9cfa05 or dark tracks. */
+/* Switch thumb: solid opaque fills across both themes so it never disappears on var(--cb-primaria) or dark tracks. */
 [data-theme="dark"] .ac-switch__thumb {
   background: #ededed;
 }

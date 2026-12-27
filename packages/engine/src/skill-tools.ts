@@ -521,10 +521,12 @@ export function createSkillToolSource(
             change.scripts.length > 0 &&
             change.proposalIds.length === change.scripts.length &&
             files.some((f) => runsCode(f.path));
-          const cardDecides = onlyScriptsProposed
-            ? canManageSkills
-            : canManageSkills ||
-              (!!target && target.origin === "agent" && target.ownerAgentId === ctx.agentId && canEditAgent);
+          const cardDecides = change.personal
+            ? true
+            : onlyScriptsProposed
+              ? canManageSkills
+              : canManageSkills ||
+                (!!target && target.origin === "agent" && target.ownerAgentId === ctx.agentId && canEditAgent);
           /** With a person behind the run its card sits under the reply; with nobody, the deciders' inbox row is the way in. */
           const carded = (content: string) => {
             const [first] = change.proposalIds;
@@ -542,6 +544,10 @@ export function createSkillToolSource(
           if (change.action === "updated")
             return carded(`Updated ${change.skill?.name} (v${change.skill?.version}).${waits}`);
           if (change.action === "unchanged") return { content: "Nothing changed: it is the same." };
+          if (change.personal) {
+            const because = change.why === "outside" ? "This turn read outside content, so the change" : "The change";
+            return carded(`${because} waits for the skill's owner to confirm on its card. Use your fix in this turn.`);
+          }
           const why =
             change.why === "outside"
               ? "This turn read outside content (the web, mail or a connected app), so the change is a proposal"

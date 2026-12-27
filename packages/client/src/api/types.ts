@@ -3439,7 +3439,7 @@ export interface GitHubAppSetup {
   canCreate: boolean;
   /**
    * The events agents hear that the app isn't subscribed to on GitHub (by GitHub's names), and its page there where
-   * they're ticked. Absent when it has them all, or GitHub didn't answer.
+   * they're ticked. Absent when it has them all, GitHub didn't answer, or GitHub can't reach the server.
    */
   events?: { missing: string[]; url: string };
 }
@@ -5991,6 +5991,8 @@ export interface RoutineRun {
   weight?: number;
   /** The brain that ran it (`claude_code`, `codex`, `model`). */
   brain: string | null;
+  /** Actual agent models recorded for this run, only with current model and record access. */
+  models?: string[];
   /** The agent's message people saw ("Abrir na conversa"). */
   link: { channelId: string; threadId: string | null; messageId: string } | null;
   /** Waiting for this approval ("Esperando sua aprovação"). */

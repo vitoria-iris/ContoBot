@@ -39,6 +39,7 @@ import {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import { accented } from "@/ui/accent";
 import { useReducedMotion, useTheme } from "../theme";
 import { ContoEyes, useContoEyes } from "./ContoFace";
 import { eyeInk, headArt } from "./conto-art";
@@ -73,7 +74,7 @@ export function useContoRefresh(control: ReactElement<RefreshControlProps> | und
   }, [refreshing]);
   const doneAgo = doneAt === null ? null : Date.now() - doneAt;
   const held = holdsOpen(refreshing, doneAgo, PULL_WITH_CONTO);
-  const wheel = WHEEL[scheme === "dark" ? "dark" : "light"];
+  const wheel = accented(WHEEL)[scheme === "dark" ? "dark" : "light"];
   const refreshControl = control
     ? cloneElement(control, {
         refreshing: held,
@@ -291,8 +292,8 @@ function PullContoCanvas({
 
   const pullDropEffect = getVidroEffect("pull-drop", PULL_DROP_SHADER);
   const dropColors = dark
-    ? ["rgba(170, 231, 224, 0.34)", "rgba(51, 172, 162, 0.24)", "rgba(51, 172, 162, 0)"]
-    : ["rgba(122, 219, 209, 0.42)", "rgba(14, 124, 123, 0.22)", "rgba(14, 124, 123, 0)"];
+    ? [accented("rgba(170, 231, 224, 0.34)"), accented("rgba(51, 172, 162, 0.24)"), accented("rgba(51, 172, 162, 0)")]
+    : [accented("rgba(122, 219, 209, 0.42)"), accented("rgba(14, 124, 123, 0.22)"), accented("rgba(14, 124, 123, 0)")];
   const dropUniforms = useDerivedValue(() => ({
     uSize: [Math.max(1, winW.value), CANVAS_H] as [number, number],
     uHeadCenter: [winW.value * 0.5, headTopY.value + PULL_HEAD * 0.5] as [number, number],
@@ -330,7 +331,7 @@ function PullContoCanvas({
                 r={catchRingR}
                 style="stroke"
                 strokeWidth={1.6}
-                color={dark ? "#7ADBD1" : "#0E7C7B"}
+                color={dark ? accented("#7ADBD1") : accented("#0E7C7B")}
                 opacity={catchRingOpacity}
               />
             </>

@@ -279,7 +279,7 @@ export function simpleCommands(line: string): Simple[] | null {
   if (cur.argv.length === 0) return out.length ? null : [];
   out.push(cur);
   // `FOO=1 cmd`: an env assignment in front; keep it simple and refuse.
-  if (out.some((s) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(s.argv[0] ?? ""))) return null;
+  if (out.some((s) => ASSIGNMENT.test(s.argv[0] ?? ""))) return null;
   return out;
 }
 
@@ -1286,9 +1286,9 @@ export function readOnlyCall(
 
 /**
  * What a person approves first, by kind, with the words a refusal names it by (ADR 0053 §3, amended
- * 2026-10-30). Never judged and never run alone: Claude Code checks deny before asking, and the runner's
- * prompt tool, its commands and background tasks, and the server refuse a match at once. Pushes aren't
- * here: where one goes depends on the repository, so the computer reads it with git (`gitPushes`).
+ * 2026-10-30). Never judged and never run alone: the runner's prompt tool, its commands and background tasks, and
+ * the server refuse a match at once. Pushes aren't here: where one goes depends on the repository, so the computer
+ * reads it with git (`gitPushes`).
  */
 const SENSITIVE_KINDS: ReadonlyArray<{ what: string; rules: readonly string[] }> = [
   {
@@ -1356,8 +1356,16 @@ const TOKEN_RULES: readonly string[] = [
   "Bash(gh auth status *-t*)",
 ];
 
-/** The deny list as Claude Code reads it (`--settings`): every kind above and the token rules. */
+/** The whole deny list, for a Claude Code turn that only reads: every kind above and the token rules. */
 export const MISSION_DENY_RULES: readonly string[] = [...SENSITIVE_KINDS.flatMap((k) => k.rules), ...TOKEN_RULES];
+
+/**
+ * What a person approves first, for Claude Code's `ask` rules where our prompt tool answers: it refuses a match with
+ * how to ask. A deny rule would refuse it with the CLI's own words ("denied"), which say neither why nor what to do.
+ */
+export const SENSITIVE_ASK_RULES: readonly string[] = SENSITIVE_KINDS.flatMap((k) => k.rules);
+/** What stays on its deny rules there: nobody can approve a printed token. */
+export const TOKEN_DENY_RULES: readonly string[] = TOKEN_RULES;
 
 /**
  * Every push, for Claude Code's `ask` rules, which outrank allow rules (the owner's own and a project's too): a
@@ -1465,10 +1473,31 @@ function ghWords(args: readonly string[]): string[] {
   }
   return out;
 }
-/** Wrappers that run the next word as the command (`nice -n 5 git push …`, `env -u X git push …`). */
-const WRAPPERS = new Set(["command", "builtin", "nice", "nohup", "time", "env", "caffeinate"]);
+/**
+ * An assignment in front of a command: `A=1`, `A+=x`, `a[0]=1`. The loose scan cuts a subscript where it runs
+ * something (`a[$(…)]=1`), so the end of one is an assignment too.
+ */
+const ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*(\[.*?\])?|\])\+?=/;
+/**
+ * Wrappers that run the next word as the command (`nice -n 5 git push …`, `env -u X git push …`). `noglob` and
+ * `nocorrect` are zsh's, the shell of a Mac.
+ */
+const WRAPPERS = new Set([
+  "command",
+  "builtin",
+  "exec",
+  "noglob",
+  "nocorrect",
+  "nice",
+  "nohup",
+  "time",
+  "env",
+  "caffeinate",
+]);
 /** Wrapper options that take the next word. */
 const WRAPPER_VALUE = new Set(["-n", "-u", "-C", "-S", "-P", "-w", "-t"]);
+/** `exec`'s one: the name it runs the command under (`exec -a name cmd`, `exec -cla name cmd`). */
+const EXEC_NAME = /^-[cl]*a$/;
 
 /**
  * A program as the system finds it: the last part of its path (either separator), in lower case (Windows' and macOS's
@@ -1479,15 +1508,18 @@ const baseName = (word: string) =>
 
 /** The words with their wrappers (and the wrappers' options and env assignments) left out. */
 function unwrapped(words: string[]): string[] {
-  let argv = words.filter(Boolean);
-  while (argv.length > 1 && WRAPPERS.has(baseName(argv[0] as string))) {
-    argv = argv.slice(1);
-    while (argv.length > 1 && /^-|^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0] as string)) {
-      const opt = argv[0] as string;
-      argv = argv.slice(WRAPPER_VALUE.has(opt) && argv.length > 2 ? 2 : 1);
+  const argv = words.filter(Boolean);
+  let i = 0;
+  while (argv.length - i > 1 && WRAPPERS.has(baseName(argv[i] as string))) {
+    const exec = baseName(argv[i] as string) === "exec";
+    i++;
+    while (argv.length - i > 1) {
+      const a = argv[i] as string;
+      if (!a.startsWith("-") && !ASSIGNMENT.test(a)) break;
+      i += (exec ? EXEC_NAME.test(a) : WRAPPER_VALUE.has(a)) && argv.length - i > 2 ? 2 : 1;
     }
   }
-  return argv;
+  return argv.slice(i);
 }
 
 /**
@@ -1523,14 +1555,39 @@ export function commandWords(command: string): string[][] {
 }
 
 /**
+ * The commands a shell text runs behind something else, each normalized: in `x=$(…)` or backticks, after `then` or
+ * `do`, in a function, behind an assignment or a launcher (`timeout 60 …`, `xargs …`, `find -exec …`), in a script
+ * handed to a shell (`bash -c '…'`). Comments go first, so an apostrophe in one opens no quote.
+ */
+function commandsRun(text: string): string[] {
+  const found: Loose[] = [];
+  looseScan(shellLines(text).join("\n"), false, 0, found);
+  return found.filter((s) => s.argv.length > 0).map((s) => normalizedCommand(s.argv));
+}
+
+/**
  * Why a call is on the deny list, as the refusal tells the agent (`how`: what it can do to ask a person);
  * null when it isn't. The rules match the command as written and each part normalized
- * (`normalizedCommand`), so options in front can't slip past them.
+ * (`normalizedCommand`), so options in front can't slip past them, and what a person approves first also behind
+ * whatever runs it (`commandsRun`).
  */
 export function deniedMessage(
   toolName: string,
   input: Record<string, unknown> | null | undefined,
   how: string = ASK_IN_CHAT,
+): string | null {
+  return deniedCall(toolName, input, how, commandsRun);
+}
+
+/**
+ * `deniedMessage`, with the commands the call runs behind something else (`behind`). Code (`approvalNeeded`) asks
+ * here for every program its lines name, each already read from its own first word, so it passes none.
+ */
+function deniedCall(
+  toolName: string,
+  input: Record<string, unknown> | null | undefined,
+  how: string,
+  behind: (command: string) => string[],
 ): string | null {
   const command = typeof input?.command === "string" ? input.command : "";
   const calls = [
@@ -1539,6 +1596,7 @@ export function deniedMessage(
   ];
   const hit = (rules: readonly string[]) => calls.some((c) => rules.some((rule) => ruleMatches(rule, toolName, c)));
   if (hit(TOKEN_RULES)) return SECRET_MESSAGE;
+  if (toolName === "Bash") calls.push(...behind(command).map((c) => ({ command: c })));
   const kind = SENSITIVE_KINDS.find((k) => hit(k.rules));
   return kind ? approvalMessage(kind.what, how) : null;
 }
@@ -2111,7 +2169,7 @@ export async function approvalNeeded(
     first ??= held;
   }
   for (const command of opts.code ? commandsInCode(text) : [text]) {
-    const denied = deniedMessage("Bash", { command }, how);
+    const denied = deniedCall("Bash", { command }, how, opts.code ? () => [] : commandsRun);
     if (denied) return { message: denied, never: false };
   }
   if (pushes === null) {
@@ -2543,11 +2601,10 @@ const CODE_RUNNERS = /^(python[\d.]*|node|nodejs|bun|deno|ruby|perl|php|g?awk|ma
 const WINDOWS_SHELLS = /^(cmd|powershell|pwsh)$/;
 /** Programs that run the rest of their words as a command, after options of their own (`taskset -c 0 cmd`). */
 const LAUNCHERS =
-  /^(setsid|nice|ionice|stdbuf|taskset|chrt|unbuffer|caffeinate|systemd-run|xvfb-run|dbus-run-session|parallel|screen|runuser|cgexec|numactl|prlimit|strace|ltrace|setpriv|chpst)$/;
+  /^(eval|setsid|nice|ionice|stdbuf|taskset|chrt|unbuffer|caffeinate|systemd-run|xvfb-run|dbus-run-session|parallel|screen|runuser|cgexec|numactl|prlimit|strace|ltrace|setpriv|chpst)$/;
 /** What runs the text piped into it as commands (`echo '…' | bash`, `… | crontab -`, `… | powershell -Command -`). */
 const FED_COMMANDS = /^(sh|bash|zsh|dash|ksh|fish|at|batch|crontab|cmd|powershell|pwsh)$/;
-const SHELL_KEYWORDS = new Set(["if", "then", "else", "elif", "do", "while", "until", "!", "exec", "time"]);
-const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
+const SHELL_KEYWORDS = new Set(["if", "then", "else", "elif", "do", "while", "until", "!", "coproc", "time"]);
 const HEREDOC = /(?<!<)<<-?\s*(['"]?)([A-Za-z_][\w.-]*)\1/g;
 
 function looseArgv(words: string[]): string[] {
@@ -2678,6 +2735,12 @@ function looseScan(text: string, code: boolean, depth: number, out: Loose[]): vo
     reads = [];
     target = null;
   };
+  // For each parenthesis still open, and an open backtick: whether it is in the value of an assignment in front of a
+  // command. The word goes on after it closes (`PATH=$(npm bin):$PATH npm publish`), and what is left of it is still
+  // that assignment, never the command.
+  const opened: boolean[] = [];
+  let ticked: boolean | null = null;
+  const inAssignment = () => !code && ASSIGNMENT.test(cur) && looseArgv(words).length === 0;
   for (let i = 0; i < shell.length; i++) {
     const c = shell[i] as string;
     if (c === "'" || c === '"') {
@@ -2707,6 +2770,7 @@ function looseScan(text: string, code: boolean, depth: number, out: Loose[]): vo
       continue;
     }
     if ((c === "$" || c === "<" || c === ">") && shell[i + 1] === "(") {
+      opened.push(inAssignment());
       endCommand();
       i++;
       continue;
@@ -2738,7 +2802,15 @@ function looseScan(text: string, code: boolean, depth: number, out: Loose[]): vo
       continue;
     }
     if (";&|\n(){}`".includes(c)) {
+      const closes: boolean = c === ")" || (c === "`" && ticked !== null);
+      const valueGoesOn = c === ")" ? opened.pop() : ticked;
+      if (c === "(") opened.push(false);
+      else if (c === "`") ticked = closes ? null : inAssignment();
       endCommand(c);
+      if (closes && valueGoesOn) {
+        cur = "_=";
+        has = true;
+      }
       continue;
     }
     if (c === " " || c === "\t" || c === "\r" || (code && (c === "," || c === "[" || c === "]"))) {
@@ -3648,6 +3720,10 @@ function argvKind(argv: readonly string[], command: string, held: boolean): stri
   if (!KIND_WORD.test(program) || WRAPPERS.has(program) || SHELL_NAMES.test(program) || PASS_THROUGH.has(program))
     return null;
   if (SYSTEM.has(program) || REMOTE.has(program) || INTERPRETERS.has(program) || WRITERS.has(program)) return null;
+  // What runs another command (`watch`, `find -exec`) names itself, not what is held.
+  const runsAnother =
+    LAUNCHERS.test(program) || program === "watch" || argv.some((a) => /^-(exec|execdir|ok|okdir)$/.test(a));
+  if (held && runsAnother) return null;
   const input = { command };
   if (secretRead("Bash", input) || inlineCode([...argv]) || outboundCallProblem("Bash", input)) return null;
   const denied = deniedMessage("Bash", input);

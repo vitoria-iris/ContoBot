@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, Text as RNText, StyleSheet, View } from "react-native";
 import { DB_FONTES } from "@/brand/tokens";
 import { haptics, Icon, type IconName, Sheet, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { GlassCard } from "@/ui/GlassCard";
 import { glassInk } from "@/ui/glass-look";
 import { HOME_WIDGETS, type HomeWidget, toggleWidget } from "./widgets";
@@ -108,7 +109,10 @@ const Option = memo(function Option({
     >
       <GlassCard
         radius={18}
-        style={[styles.option, on ? chosenRim(scheme === "dark" ? CHOSEN_DARK : CHOSEN_LIGHT) : null]}
+        style={[
+          styles.option,
+          on ? chosenRim(scheme === "dark" ? accented(CHOSEN_DARK) : accented(CHOSEN_LIGHT)) : null,
+        ]}
       >
         <GlassCard kind="clear" radius={10} style={styles.tile}>
           <Icon name={ICON[id]} size={16} color={ink.ink} />
@@ -120,7 +124,7 @@ const Option = memo(function Option({
           {line}
         </RNText>
         {on ? (
-          <View style={styles.check}>
+          <View style={[styles.check, { backgroundColor: accented("#33ACA2") }]}>
             <Icon name="check" size={11} color="#0A0A0A" />
           </View>
         ) : null}
@@ -169,7 +173,6 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: "#33ACA2",
     alignItems: "center",
     justifyContent: "center",
   },

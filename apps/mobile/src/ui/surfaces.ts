@@ -1,4 +1,5 @@
 import type { ViewStyle } from "react-native";
+import { accented } from "./accent";
 import type { GlassRim } from "./glass-look";
 import type { Scheme } from "./palette";
 
@@ -86,8 +87,9 @@ const LIGHT_CHOSEN: Surface = {
 };
 
 export const panelSurface = (scheme: Scheme): Surface => (scheme === "dark" ? DARK_PANEL : LIGHT_PANEL);
-export const pillSurface = (scheme: Scheme): Surface => (scheme === "dark" ? DARK_PILL : LIGHT_PILL);
-export const chosenSurface = (scheme: Scheme): Surface => (scheme === "dark" ? DARK_CHOSEN : LIGHT_CHOSEN);
+export const pillSurface = (scheme: Scheme): Surface => (scheme === "dark" ? DARK_PILL : accented(LIGHT_PILL));
+export const chosenSurface = (scheme: Scheme): Surface =>
+  scheme === "dark" ? accented(DARK_CHOSEN) : accented(LIGHT_CHOSEN);
 
 /**
  * The chosen card drawn with a directional specular border and no shadow (ContoBot pinned on Início): the same fill and
@@ -98,8 +100,8 @@ export const chosenBorder = (scheme: Scheme, radius: number): ViewStyle => surfa
 /** The lime's wash over a chosen card, from its top left corner (the site's radial light, as a gradient). */
 export const chosenWash = (scheme: Scheme): readonly [string, string] =>
   scheme === "dark"
-    ? ["rgba(51, 172, 162, 0.16)", "rgba(51, 172, 162, 0)"]
-    : ["rgba(51, 172, 162, 0.14)", "rgba(51, 172, 162, 0)"];
+    ? [accented("rgba(51, 172, 162, 0.16)"), accented("rgba(51, 172, 162, 0)")]
+    : [accented("rgba(51, 172, 162, 0.14)"), accented("rgba(51, 172, 162, 0)")];
 
 /** A panel's corner: rows and figures 24, small cards 20 (the site's `--db-r-4` and up). */
 export const PANEL_RADIUS = 24;

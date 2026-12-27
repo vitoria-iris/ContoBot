@@ -2,7 +2,7 @@ import { createAnthropicProvider } from "./anthropic";
 import { PROVIDERS, type ProviderInfo } from "./catalog";
 import { createCommandCodeProvider } from "./commandcode";
 import { createCustomProvider } from "./custom";
-import { FIRST_BYTE_MS, withFirstByteDeadline } from "./first-byte";
+import { FIRST_BYTE, withFirstByteDeadline } from "./first-byte";
 import { createGeminiProvider } from "./gemini";
 import { createOpenAIProvider } from "./openai";
 import { createOpenDesignProvider } from "./opendesign";
@@ -69,8 +69,8 @@ export function createModelProviders(
   };
   return Object.fromEntries(
     (Object.entries(PROVIDERS) as [string, ProviderInfo][]).map(([id, p]) => {
-      const quick = p.protocol === "openai" || p.protocol === "gemini";
-      return [id, withFirstByteDeadline(adapter(id, p), quick ? FIRST_BYTE_MS.quick : FIRST_BYTE_MS.slow)];
+      const route = p.protocol === "openai" || p.protocol === "gemini" ? p.protocol : "other";
+      return [id, withFirstByteDeadline(adapter(id, p), FIRST_BYTE[route])];
     }),
   );
 }
