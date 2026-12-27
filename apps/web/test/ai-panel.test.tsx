@@ -41,7 +41,7 @@ function accountRow(id: string, over: Partial<AiAccounts["accounts"][number]> = 
   };
 }
 
-async function openCockpit(accounts: AiAccounts["accounts"], url = `/org/${ORG_ID}/ai`) {
+async function openCockpit(accounts: AiAccounts["accounts"], url = `/org/${ORG_ID}/settings/usage`) {
   const state = seedState();
   const api = createFakeApi(state);
   fakeMachinesOf.get(api)?.setAiAccounts({
@@ -86,6 +86,11 @@ async function click(element: Element) {
   await settle(5);
 }
 
+/** Opens every account's row: its queue controls and actions are under it. */
+async function openRows() {
+  for (const head of document.querySelectorAll('.plan-row__head[aria-expanded="false"]')) await click(head);
+}
+
 async function chooseComputer(container: HTMLElement, name: string) {
   const field = within(container).getByRole("combobox", { name: "Computador" });
   await act(async () => fireEvent.keyDown(field, { key: "Enter" }));
@@ -98,7 +103,7 @@ async function chooseComputer(container: HTMLElement, name: string) {
   await settle();
 }
 
-async function twoPlaces(computer: AiComputer = server, page = "ai") {
+async function twoPlaces(computer: AiComputer = server) {
   const state = seedState();
   for (const agent of state.agents) agent.ownerUserId = "u-walter";
   const api = createFakeApi(state);
@@ -116,13 +121,18 @@ async function twoPlaces(computer: AiComputer = server, page = "ai") {
   const cockpit = await api.agents.aiCockpit(ORG_ID);
   for (const agent of cockpit.agents) agent.computer = { ...computer };
   state.aiCockpit = cockpit;
-  const { services } = await renderApp(`/org/${ORG_ID}/${page}`, { api });
+  const { services } = await renderApp(`/org/${ORG_ID}/settings/usage`, { api });
   await settle(8);
-  // Settings has one list of accounts, without the queue's card (docs/adr/doug-0171-surgical-plan-control.md).
-  const slots = page === "ai" ? screen().getByRole("region", { name: "Suas contas e fila de reserva" }) : document.body;
+  const slots = screen().getByRole("region", { name: "Contas" });
   const connect = async () => {
-    await click(within(slots).getByRole("button", { name: "Conectar conta" }));
+    await click(within(slots).getByRole("button", { name: "Conectar uma IA" }));
     return within(screen().getByRole("dialog"));
+  };
+  /** "Conectar uma IA", then the computer asked for inside the dialog. */
+  const connectOn = async (name: string) => {
+    const dialog = await connect();
+    await chooseComputer(screen().getByRole("dialog"), name);
+    return dialog;
   };
   const finish = async (account = onServer) => {
     cockpit.accounts = [onMac, account];
@@ -136,20 +146,17 @@ async function twoPlaces(computer: AiComputer = server, page = "ai") {
     await settle(8);
   };
   const signIn = async (account = onServer) => {
-    await chooseComputer(slots, computer.name);
-    const dialog = await connect();
+    const dialog = await connectOn(computer.name);
     await click(dialog.getByRole("button", { name: "Entrar com Claude" }));
     await finish(account);
     return within(screen().getByRole("dialog", { name: "Conta conectada" }));
   };
-  return { state, api, machines, slots, connect, finish, services, cockpit, signIn };
+  return { state, api, machines, slots, connect, connectOn, finish, services, cockpit, signIn };
 }
 
 test("connecting on an empty server never offers the Mac account or picks a bot before sign-in", async () => {
-  const { state, slots, connect, finish } = await twoPlaces();
-  await chooseComputer(slots, server.name);
-  expect(within(slots).getByText("Nenhuma conta conectada em Servidor meuagente.")).toBeTruthy();
-  const dialog = await connect();
+  const { state, connectOn, finish } = await twoPlaces();
+  const dialog = await connectOn(server.name);
   expect(dialog.queryByText(/Claude Mac|personal@acme|Atende outras pessoas/)).toBeNull();
   expect(dialog.getByText(server.name)).toBeTruthy();
   expect(dialog.queryByText(/Ada|Atlas/)).toBeNull();
@@ -171,7 +178,6 @@ test("connecting on an empty server never offers the Mac account or picks a bot 
     [ORG_ID, { agentIds: [ADA_ID, ATLAS_ID], patch: { chat: { brain: "claude_code", account: onServer.id } } }],
   ]);
   expect(screen().queryByRole("dialog")).toBeNull();
-  expect(within(slots).queryByText(/Claude Mac/)).toBeNull();
 });
 
 test("All computers requires a location, even when the Mac already has the selected plan", async () => {
@@ -193,14 +199,9 @@ test("All computers requires a location, even when the Mac already has the selec
   ]);
 });
 
-test("a filtered cockpit's header respects an offline server instead of signing in on the Mac", async () => {
-  const { slots, state } = await twoPlaces({ ...server, online: false }, "ai");
-  await chooseComputer(slots, server.name);
-  const header = screen()
-    .getAllByRole("button", { name: "Conectar conta" })
-    .find((button) => !slots.contains(button));
-  if (!header) throw new Error("missing cockpit header action");
-  await click(header);
+test("an offline server is respected instead of signing in on the Mac", async () => {
+  const { connectOn, state } = await twoPlaces({ ...server, online: false });
+  await connectOn(server.name);
   const dialog = screen().getByRole("dialog");
   expect(dialog.textContent).toContain("Servidor meuagente está offline");
   expect(dialog.textContent).not.toMatch(/MacBook|Claude Mac|Entrar com Claude|Atende outras pessoas/);
@@ -208,7 +209,7 @@ test("a filtered cockpit's header respects an offline server instead of signing 
 });
 
 test("Settings' connect button asks for the computer and honors permissions and workspace key scope", async () => {
-  await twoPlaces({ ...server, canAdd: false, mine: false }, "settings/usage");
+  await twoPlaces({ ...server, canAdd: false, mine: false });
   const [connectButton] = screen().getAllByRole("button", { name: "Conectar uma IA" });
   if (!connectButton) throw new Error("missing Settings' connect button");
   await click(connectButton);
@@ -241,9 +242,8 @@ test("a paused destination names itself and gives way to another computer or to 
 });
 
 test("a computer disappearing during the flow cannot redirect a login", async () => {
-  const { slots, connect, machines, services } = await twoPlaces();
-  await chooseComputer(slots, server.name);
-  const dialog = await connect();
+  const { connectOn, machines, services } = await twoPlaces();
+  const dialog = await connectOn(server.name);
   machines?.setAiAccounts({ accounts: [onMac], computers: [mac] });
   await act(async () => {
     await services.queryClient.invalidateQueries({ queryKey: keys.aiAccounts(ORG_ID) });
@@ -251,11 +251,10 @@ test("a computer disappearing during the flow cannot redirect a login", async ()
   await settle(5);
   expect(dialog.getByText(/computador escolhido não está mais disponível/)).toBeTruthy();
   expect(dialog.queryByRole("button", { name: "Entrar com Claude" })).toBeNull();
-  expect(within(slots).queryByText(/Claude Mac/)).toBeNull();
 });
 
-test("skipping keeps the login, and Assign reopens only for eligible agents without a second sign-in", async () => {
-  const { slots, signIn, state, cockpit, machines } = await twoPlaces();
+test("skipping keeps the login, and the account reopens its agents list without a second sign-in", async () => {
+  const { signIn, state, cockpit, machines } = await twoPlaces();
   const atlas = cockpit.agents.find((agent) => agent.agentId === ATLAS_ID);
   if (!atlas) throw new Error("missing Atlas");
   atlas.computer = mac;
@@ -264,16 +263,11 @@ test("skipping keeps the login, and Assign reopens only for eligible agents with
   await click(dialog.getByRole("checkbox", { name: /Ada/ }));
   await click(dialog.getByRole("button", { name: "Agora não" }));
   expect(state.calls.some((call) => call.method === "agents.batchAiCockpit")).toBe(false);
-  await click(within(slots).getByRole("button", { name: /Atribuir Claude Trabalho/ }));
-  const assign = within(screen().getByRole("dialog", { name: "Atribuir conta" }));
-  const ada = assign.getByRole("checkbox", { name: /Ada/ });
-  expect(ada.getAttribute("aria-checked")).toBe("false");
-  await click(ada);
-  await click(assign.getByRole("button", { name: "Atribuir a 1 agente" }));
+  await openRows();
+  const work = document.querySelector(`[data-account-id="${onServer.id}"]`)?.closest(".plan-row") as HTMLElement;
+  await click(within(work).getByRole("button", { name: "Agentes" }));
+  expect(screen().getByRole("dialog")).toBeTruthy();
   expect(machines?.logins()).toHaveLength(1);
-  expect(state.calls.find((call) => call.method === "agents.batchAiCockpit")?.args[1]).toMatchObject({
-    agentIds: [ADA_ID],
-  });
 });
 
 test("a private login accepts exactly one agent, never a group or a move", async () => {
@@ -319,9 +313,8 @@ test("a partial assignment keeps only the skipped agent selected for retry", asy
 });
 
 test("a failed login can be retried on the same server without touching any agent", async () => {
-  const { connect, state, machines, slots } = await twoPlaces();
-  await chooseComputer(slots, server.name);
-  const dialog = await connect();
+  const { connectOn, state, machines } = await twoPlaces();
+  const dialog = await connectOn(server.name);
   machines?.endLogin("login_1", { state: "failed", duplicate: { label: "Trabalho" } });
   await click(dialog.getByRole("button", { name: "Entrar com Claude" }));
   await settle(8);
@@ -479,8 +472,10 @@ test("the web order keeps Gemini and can add Business without replacing the prim
     accountRow("team", { label: "ChatGPT", kind: "codex", movable: true, useOrder: null, plan: "team" }),
   ]);
   expect(state.calls.some((c) => c.method === "machines.refreshAccountUsage")).toBe(true);
-  const row = (id: string) => within(document.querySelector<HTMLElement>(`[data-account-id="${id}"]`) as HTMLElement);
-  expect(row("team").getByText("Fora da fila")).toBeTruthy();
+  await openRows();
+  const row = (id: string) =>
+    within(document.querySelector(`[data-account-id="${id}"]`)?.closest(".plan-row") as HTMLElement);
+  expect(row("team").getByRole("button", { name: /Incluir na fila/ })).toBeTruthy();
   expect(row("claude").getByText(/Teto atingido · Semana/)).toBeTruthy();
   expect(row("gem").getByText(/Só Claude and GPT/)).toBeTruthy();
   await click(row("team").getByRole("button", { name: /Incluir na fila/ }));
@@ -498,18 +493,26 @@ test("the web order keeps Gemini and can add Business without replacing the prim
   expect(row("gem").getByRole("button", { name: /Descer/ })).toBeTruthy();
 });
 
-test("surgical cockpit renders slot badges, guardrail inspector, escalation ladder, and batch actions", async () => {
+test("IA e uso renders slot badges, guardrail inspector, one field per agent, and batch actions", async () => {
   const state = await openCockpit([
     accountRow("c1", { label: "Claude Principal", useOrder: 1 }),
     accountRow("r1", { label: "Claude Reserva", useOrder: 2, standInModel: "haiku" }),
     accountRow("iso", { label: "Claude Pessoal", useOrder: null, accountRole: "isolated" }),
   ]);
 
-  expect(screen().getByText("Controle de planos e IAs")).toBeTruthy();
+  await openRows();
   expect(screen().getByText("Conta #1 · Titular")).toBeTruthy();
   expect(screen().getByText("Reserva #1")).toBeTruthy();
   expect(screen().getByText("Isolada · Dedicada")).toBeTruthy();
-  expect(screen().getByLabelText("Escada ativa da fila")).toBeTruthy();
+  // No second list of the accounts, and one field per agent until "Mais opções".
+  expect(screen().queryByLabelText("Escada ativa da fila")).toBeNull();
+  expect(screen().queryByRole("combobox", { name: /Rotinas e crons/ })).toBeNull();
+  // The agents start closed, so they don't take the page.
+  expect(screen().queryByRole("button", { name: "Ada · Mais opções" })).toBeNull();
+  expect(screen().queryByRole("button", { name: "Alterar vários" })).toBeNull();
+  await click(screen().getByRole("button", { name: "Agentes" }));
+  await click(screen().getByRole("button", { name: "Ada · Mais opções" }));
+  expect(screen().getByRole("combobox", { name: /Rotinas e crons/ })).toBeTruthy();
 
   // Open Guardrail Inspector for Conta #1 and adjust usage ceiling to 70% + uncheck Routines.
   const [firstRulesBtn] = screen().getAllByRole("button", { name: "Regras" });
@@ -536,7 +539,8 @@ test("surgical cockpit renders slot badges, guardrail inspector, escalation ladd
   expect(policyCalls.length).toBeGreaterThanOrEqual(2);
   expect(policyCalls[0]?.args[1]).toBe("c1");
 
-  // Select all editable agents and run a batch update from Agent × Context matrix.
+  // Select all editable agents and run a batch update.
+  await click(screen().getByRole("button", { name: "Alterar vários" }));
   const selectAll = screen().getByLabelText("Selecionar todos os agentes editáveis");
   await act(async () => {
     fireEvent.click(selectAll);

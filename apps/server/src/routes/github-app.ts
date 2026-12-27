@@ -28,6 +28,7 @@ import {
   peekOAuthState,
   pinnedOwner,
   queueGitHubAppEvent,
+  reachableFromInternet,
   readManifestState,
   reconcileGitHubAppInstallations,
   removeGitHubAppInstallation,
@@ -88,7 +89,7 @@ const Setup = z
       .optional()
       .openapi({
         description:
-          "The events agents hear that the app isn't subscribed to on GitHub (an app made before them, or by hand), by GitHub's names, and its page there where they're ticked. Absent when it has them all, or GitHub didn't answer.",
+          "The events agents hear that the app isn't subscribed to on GitHub (an app made before them, or by hand), by GitHub's names, and its page there where they're ticked. Absent when it has them all, GitHub didn't answer, or GitHub can't reach the server to deliver them.",
       }),
   })
   .openapi("GitHubAppSetup");
@@ -159,7 +160,11 @@ export function githubAppRoutes(deps: AppDeps) {
   const setupOf = async (holder: GitHubAppSettings) => {
     const view = await holder.view();
     const app = view.state === "ok" ? holder.current() : null;
-    const events = app ? await missingGitHubAppEvents(app, githubAccess(deps).http) : null;
+    // Without a webhook GitHub can reach, events ticked on the app would change nothing: nothing to tell.
+    const events =
+      app && (await reachableFromInternet(deps.config.PUBLIC_URL))
+        ? await missingGitHubAppEvents(app, githubAccess(deps).http)
+        : null;
     return { ...view, canCreate: view.source === null, ...(events ? { events } : {}) };
   };
 
@@ -526,7 +531,8 @@ export function githubAppRoutes(deps: AppDeps) {
       const locale = emailLocale(row?.locale);
       const nonce = randomBytes(16).toString("base64");
       const target = `https://github.com/settings/apps/new?state=${encodeURIComponent(state ?? "")}`;
-      const manifest = JSON.stringify(githubAppManifest(deps.config.PUBLIC_URL));
+      const webhook = await reachableFromInternet(deps.config.PUBLIC_URL);
+      const manifest = JSON.stringify(githubAppManifest(deps.config.PUBLIC_URL, webhook));
       const page = `<!doctype html>
 <html lang="${escapeHtml(locale)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(serverText(locale, "githubApp.manifestPage.title"))}</title></head>
 <body><form id="manifest" method="post" action="${escapeHtml(target)}"><input type="hidden" name="manifest" value="${escapeHtml(manifest)}"><button type="submit">${escapeHtml(serverText(locale, "githubApp.manifestPage.continue"))}</button></form>

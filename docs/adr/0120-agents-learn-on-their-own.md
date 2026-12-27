@@ -204,3 +204,14 @@ The line that says what to keep where (`persistenceLine` in `capabilities.ts`, d
 a lasting correction where the old rule lives: `propose_instruction_change` with the exact old words in `replaces`, or
 `update_skill` for a skill. Existing checks on who can edit, trust, review and Undo apply. A one-off exception leaves
 the shared rule alone. This guidance affects future turns. It cannot identify or rewrite old conflicts automatically.
+
+## Addendum (2026-12-27): personal skill proposals, and learning on plan-only servers
+
+- **A personal skill after outside content, or locked.** The change is no longer refused: it becomes a `skill` proposal
+  that only the skill's person lists, reads, decides and is told about, never an admin or another member. Refusals teach
+  the agent nothing from its text, and notices name the skill without quoting it. A script on a personal skill is still
+  refused, since a script is decided by who manages agents.
+- A turn ending with `judge_error` learns from code signals, as with `no_judge`.
+- With no key for the summary model, `context.learn` asks a connected computer's plan (`answerOnPlan`): the person
+  behind the run, else the agent's owner or the agent's own sign-in. While every plan is busy it retries for up to 20
+  minutes without counting against the day's cap.

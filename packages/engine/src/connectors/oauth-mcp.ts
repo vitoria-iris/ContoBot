@@ -132,7 +132,15 @@ export async function probeMcpServer(
     if (res.ok) return { kind: "open" };
     throw new ValidationError(`The MCP server answered ${res.status}`, "connector.mcp_status", { status: res.status });
   }
-  const header = res.headers.get("www-authenticate") ?? "";
+  return discoverMcpOAuth(deps, serverUrl, res.headers.get("www-authenticate") ?? "");
+}
+
+/** Where a server that wants a sign-in keeps its OAuth; `header`: its `WWW-Authenticate`, when it sent one. */
+export async function discoverMcpOAuth(
+  deps: McpOAuthDeps,
+  serverUrl: string,
+  header = "",
+): Promise<Exclude<ServerProbe, { kind: "open" }>> {
   const fromHeader = /resource_metadata="([^"]+)"/.exec(header)?.[1];
   const base = new URL(serverUrl);
   const path = base.pathname.replace(/\/$/, "");

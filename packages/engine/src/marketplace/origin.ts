@@ -467,7 +467,7 @@ function evaluateBotOrigin(
 }
 
 function evaluateSkillOrigin(
-  skill: SkillRow,
+  skill: Pick<SkillRow, "name" | "description" | "body">,
   stamp: schema.SkillMarketplaceStamp,
   latest: LatestSkillRelease | null,
 ): MarketplaceOriginView {
@@ -629,6 +629,11 @@ export async function marketplaceOriginForAgents(
   return out;
 }
 
+/** What `marketplaceOriginForSkills` reads of a skill. A list may leave out (null) the text of an unstamped one. */
+type OriginSkill = Pick<SkillRow, "id" | "slug" | "name" | "description" | "marketplaceSource"> & {
+  body: string | null;
+};
+
 /**
  * Batch-resolves wire-safe `MarketplaceOriginView` status for a list of skills with at most 1 query.
  * Returns an empty map immediately when no skill was installed from the Marketplace.
@@ -636,9 +641,9 @@ export async function marketplaceOriginForAgents(
 export async function marketplaceOriginForSkills(
   db: Database,
   orgId: string,
-  skillRows: readonly SkillRow[],
+  skillRows: readonly OriginSkill[],
 ): Promise<Map<string, MarketplaceOriginView>> {
-  const stamped = skillRows.filter((s): s is SkillRow & { marketplaceSource: schema.SkillMarketplaceStamp } =>
+  const stamped = skillRows.filter((s): s is OriginSkill & { marketplaceSource: schema.SkillMarketplaceStamp } =>
     Boolean(s.marketplaceSource),
   );
   if (stamped.length === 0) return new Map();
@@ -666,7 +671,9 @@ export async function marketplaceOriginForSkills(
 
   const out = new Map<string, MarketplaceOriginView>();
   for (const skill of stamped) {
-    const stamp = skill.marketplaceSource;
+    const { body, marketplaceSource: stamp } = skill;
+    // Read as empty, a text left out would show the skill as customized.
+    if (body === null) throw new Error("A Marketplace skill was read without its text");
     const bundledSlug = stamp.sourceKind === "bot_bundle" ? (stamp.bundledSlug ?? skill.slug) : undefined;
     let latest: LatestSkillRelease | null = null;
     if (stamp.source === "builtin") {
@@ -679,7 +686,7 @@ export async function marketplaceOriginForSkills(
       const listing = id ? listingsById.get(id) : undefined;
       latest = listing ? latestSkillFromListing(listing, bundledSlug) : null;
     }
-    out.set(skill.id, evaluateSkillOrigin(skill, stamp, latest));
+    out.set(skill.id, evaluateSkillOrigin({ ...skill, body }, stamp, latest));
   }
   return out;
 }

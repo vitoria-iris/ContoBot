@@ -267,9 +267,12 @@ describe("skill-rules pure helpers (ADR 0133)", () => {
     const personal = { ...base, origin: "person" as const, isOwnAgentSkill: false, personalOwnerId: "u1" };
     expect(skillUpdateVerdict(personal)).toEqual({ decision: "apply" });
     expect(skillUpdateVerdict({ ...personal, person: "u2", ownTyped: "u2" }).decision).toBe("refuse");
-    expect(skillUpdateVerdict({ ...personal, trust: "low" }).decision).toBe("refuse");
+    expect(skillUpdateVerdict({ ...personal, trust: "low" })).toEqual({ decision: "propose", why: "outside" });
     expect(skillUpdateVerdict({ ...personal, locked: true, ownTyped: "u1" })).toEqual({ decision: "apply" });
-    expect(skillUpdateVerdict({ ...personal, locked: true, ownTyped: null }).decision).toBe("refuse");
+    expect(skillUpdateVerdict({ ...personal, locked: true, ownTyped: null })).toEqual({
+      decision: "propose",
+      why: "locked",
+    });
   });
 
   test("skillsPromptBlock orders person-rule skills before regular learned and other skills", () => {

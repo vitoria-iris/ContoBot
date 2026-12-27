@@ -9,14 +9,24 @@ import { type McpConnect, mcpSessionOver } from "../src";
  * session sent as it left (`requests`: the handshake and listings too, each
  * with its `params._meta`).
  */
-export function fakeGithubMcp(options: { issueWrite?: boolean; writes?: boolean } = {}) {
+export function fakeGithubMcp(
+  options: {
+    issueWrite?: boolean;
+    writes?: boolean;
+    /** What it declares in `initialize` beside the protocol (`capabilities.experimental`). */
+    experimental?: Record<string, object>;
+  } = {},
+) {
   const calls: { tool: string; args: Record<string, unknown> }[] = [];
   const sessions: { serverUrl: string; headers: Record<string, string> }[] = [];
   const requests: { method: string; params?: Record<string, unknown> }[] = [];
   const pr = { owner: z.string(), repo: z.string(), pullNumber: z.number().int() };
 
   const build = () => {
-    const server = new McpServer({ name: "fake-github", version: "1" });
+    const server = new McpServer(
+      { name: "fake-github", version: "1" },
+      options.experimental ? { capabilities: { experimental: options.experimental } } : {},
+    );
     server.registerTool("pull_request_read", { description: "Get a pull request", inputSchema: pr }, async (args) => {
       calls.push({ tool: "pull_request_read", args });
       return { content: [{ type: "text", text: `PR #${args.pullNumber}: fix token refresh (checks passing)` }] };

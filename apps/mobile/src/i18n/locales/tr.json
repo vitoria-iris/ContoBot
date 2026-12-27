@@ -51,6 +51,7 @@
       "certificate": "{{host}} sertifikası geçerli değil. Sunucuyu yöneten kişiyle konuşun.",
       "notAgentes": "{{host}} bir agentes.chat sunucusu değil. Adresi kontrol edin.",
       "needsHttps": "{{host}} adresinde HTTPS yok ve telefon uygulaması bunu gerektiriyor. Sunucuda yükleyiciyi yeniden çalıştırıp Tailscale veya bir alan adı seçin.",
+      "localNoHttps": "{{host}} adresine https üzerinden ulaşamıyoruz. Uygulama yalnızca https üzerinden bağlanır: sunucuda HTTPS'yi açın (kurulum bunu Tailscale ile yapar) ve gösterdiği https:// adresini kullanın.",
       "serverTooOld": "{{host}} bu uygulamayla çalışmak için güncellenmeli.",
       "appTooOld": "{{host}} sunucusunu kullanmak için ContoBot uygulamasını güncelleyin.",
       "down": {

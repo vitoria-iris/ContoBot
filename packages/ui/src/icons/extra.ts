@@ -95,6 +95,11 @@ export const extraIcons = {
   ],
   /** Sidebar: Drive. */
   drive: [["path", { d: "M3 6.5A2.5 2.5 0 0 1 5.5 4H8l2 2h4.5A2.5 2.5 0 0 1 17 8.5v5a2.5 2.5 0 0 1-2.5 2.5H3z" }]],
+  /** An agent's notifications silenced: the bell crossed out (docs/adr/doug-0232-mute-an-agent.md). */
+  bellOff: [
+    ["path", { d: "M7.3 5.4A4.5 4.5 0 0 1 14.5 9v2.6M5.5 8.6v4.9L4.3 15h9.4M8.5 17h3" }],
+    ["path", { d: "M3.5 3.5l13 13" }],
+  ],
   /** Drive: a folder (docs/adr/doug-0036-drive-folders.md), closed, its tab over a fold line. */
   folder: [
     [

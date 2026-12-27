@@ -1,10 +1,24 @@
 import type { PubSub } from "@contobot/adapters";
-import { and, asc, type Database, desc, type Executor, eq, gte, inArray, isNull, lte, schema, sql } from "@contobot/db";
+import {
+  and,
+  asc,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  or,
+  schema,
+  sql,
+} from "@contobot/db";
 import { serverText } from "@contobot/i18n";
 import { recordAudit } from "./audit";
 import { RUNNER_RESTARTING } from "./brains/claude-code";
 import { hasUnrecoveredFailure, type RunStepSummary } from "./continuation";
-import { kickParkedWakes } from "./dispatch";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import {
   continuedTranscript,
@@ -105,8 +119,6 @@ export interface RevisitOpenWorkResult {
   reopenedWorks: string[];
   /** Live background works kicked because `next_update_at` passed long ago with no progress. */
   kickedWorks: string[];
-  /** Agent IDs whose parked wakes were kicked. */
-  kickedWakes: string[];
   /** Number of resumes scheduled in the future by per-agent / per-computer rate limiting. */
   staggered: number;
 }
@@ -372,6 +384,14 @@ async function hasRealWorkResult(tx: Executor, work: WorkRow): Promise<boolean> 
 }
 
 /**
+ * `hasRealWorkResult` as a condition on `agent_works`: false or null when there is none. A scalar subquery with a limit,
+ * never an `exists`: Postgres may answer an `exists` under an `or` by hashing every message there is, and this one is
+ * always a look by id per work.
+ */
+const realWorkResultSql = sql`(select ${messages.deletedAt} is null and ${messages.meta}->>'bodyCode' is distinct from 'work_end_done'
+  from ${messages} where ${messages.id} = ${agentWorks.resultMessageId} and ${messages.orgId} = ${agentWorks.orgId} limit 1)`;
+
+/**
  * General "revisit what's open" recovery sweep (ADR 0121 addendum 2026-11-30):
  * Runs on machine reconnect (`hello` after a drop, scoped to `machineId`) AND on server boot after a restart/deploy.
  *
@@ -381,7 +401,7 @@ async function hasRealWorkResult(tx: Executor, work: WorkRow): Promise<boolean> 
  * 2. Background works still open or wrongly closed by such a failure (including those marked `done` without a real
  *    result message) — reopens and resumes them with a full progress brief.
  * 3. Live background works whose `next_update_at` passed long ago with no active progress.
- * 4. Parked waits (`waiting_machine_id`) and parked wakes (`kickParkedWakes`) tied to that machine.
+ * 4. Parked waits (`waiting_machine_id`) tied to that machine.
  *
  * Every resume is transactionally locked + deduplicated (idempotent across replicas/concurrent sweeps), rate-limited
  * per agent and per computer, bounded by max retries + backoff, never touches person-canceled or stale (> 6 h) works,
@@ -409,7 +429,6 @@ export async function revisitOpenWork(
     continuedRuns: [],
     reopenedWorks: [],
     kickedWorks: [],
-    kickedWakes: [],
     staggered: 0,
   };
 
@@ -492,7 +511,7 @@ export async function revisitOpenWork(
   const handledRunIds = new Set<string>();
 
   // ---------------------------------------------------------------------------
-  // Category (4a): Parked runs waiting on this machine (or online machines on boot)
+  // Category (4): Parked runs waiting on this machine (or online machines on boot)
   // ---------------------------------------------------------------------------
   const waitingRuns = await db
     .select()
@@ -597,6 +616,9 @@ export async function revisitOpenWork(
           inArray(agentWorks.agentId, scopedAgentIds),
           inArray(agentWorks.status, ["live", "done", "failed"]),
           gte(agentWorks.startedAt, since),
+          // A work that ended with its result has nothing to recover: left out here, so a quiet sweep doesn't read the
+          // run and steps of everything finished in the window.
+          or(ne(agentWorks.status, "done"), sql`${realWorkResultSql} is not true`),
         ),
       )
       .orderBy(asc(agentWorks.startedAt))
@@ -774,6 +796,8 @@ export async function revisitOpenWork(
           inArray(agentRuns.status, ["failed", "done"]),
           isNull(agentRuns.replyMessageId),
           gte(agentRuns.updatedAt, since),
+          // Already continued by another run: the lock below would only find that out again, on every sweep.
+          sql`${agentRuns.transcript}->>'recoveredByRunId' is null`,
         ),
       )
       .orderBy(asc(agentRuns.createdAt))
@@ -800,29 +824,6 @@ export async function revisitOpenWork(
         result.continuedRuns.push(continued.newRunId);
         handledRunIds.add(run.id);
         handledRunIds.add(continued.newRunId);
-      }
-    }
-
-    // ---------------------------------------------------------------------------
-    // Category (4b): Parked wakes tied to agents on this computer
-    // ---------------------------------------------------------------------------
-    for (const agent of scopedAgentRows) {
-      const [parked] = await db
-        .select({ id: outbox.id })
-        .from(outbox)
-        .where(
-          and(
-            eq(outbox.orgId, agent.orgId),
-            eq(outbox.kind, "agent_inbox.wake"),
-            eq(outbox.status, "pending"),
-            sql`${outbox.payload}->>'agentId' = ${agent.id}`,
-            sql`${outbox.nextAttemptAt} > ${now.toISOString()}::timestamptz`,
-          ),
-        )
-        .limit(1);
-      if (parked) {
-        await kickParkedWakes(db, agent.orgId, agent.id).catch(() => {});
-        result.kickedWakes.push(agent.id);
       }
     }
   }

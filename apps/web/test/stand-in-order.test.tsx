@@ -43,8 +43,13 @@ async function open(accounts: AiAccounts["accounts"]) {
   const state = seedState();
   const api = createFakeApi(state);
   fakeMachinesOf.get(api)?.setAiAccounts({ accounts, computers: [] });
-  await renderApp(`/org/${ORG_ID}/ai`, { api });
+  await renderApp(`/org/${ORG_ID}/settings/usage`, { api });
   await settle(8);
+  // Each account's queue controls are under its row.
+  for (const head of document.querySelectorAll('.plan-row__head[aria-expanded="false"]')) {
+    await act(async () => fireEvent.click(head));
+    await settle(4);
+  }
   return state;
 }
 

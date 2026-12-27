@@ -170,7 +170,7 @@ export const personalSections = (org: OrgSummary | null | undefined, others: num
 export function personalAiParts(org: OrgSummary | null | undefined): SettingsEntry[] {
   const open = visibleSections(org);
   const ids = new Set<string>(open.map((s) => s.id));
-  return open.filter((s) => personalSettingsHost(s.id, ids) === "keys");
+  return open.filter((s) => personalSettingsHost(s.id, ids) === "usage");
 }
 
 // ── A team's settings in simple mode (docs/adr/doug-0045-simple-mode.md) ────

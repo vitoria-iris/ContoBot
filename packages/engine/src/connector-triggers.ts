@@ -1,6 +1,6 @@
 import { parseAddressList } from "@contobot/adapters";
 import { and, type Database, eq, isNull, schema } from "@contobot/db";
-import { type ConnectorDeps, connectionHeaders, noteRefusedSignIn } from "./connectors/connections";
+import { type ConnectorDeps, withConnectionHeaders } from "./connectors/connections";
 import { customScope } from "./connectors/custom";
 import { connectOverHttp, type McpConnect, type McpSession } from "./connectors/mcp";
 import { presetForServer } from "./connectors/presets";
@@ -243,17 +243,14 @@ async function withSession<T>(deps: ConnectorTriggerDeps, connectionId: string, 
     .from(connectorConnections)
     .where(and(eq(connectorConnections.id, connectionId), isNull(connectorConnections.revokedAt)));
   if (!connection) throw new Error("connection_gone");
-  try {
-    const session = await (deps.connect ?? connectOverHttp)(connection, await connectionHeaders(deps, connection));
+  return withConnectionHeaders(deps, connection, async (headers) => {
+    const session = await (deps.connect ?? connectOverHttp)(connection, headers);
     try {
       return await run(session);
     } finally {
       await session.close().catch(() => undefined);
     }
-  } catch (error) {
-    await noteRefusedSignIn(deps.db, connection, error);
-    throw error;
-  }
+  });
 }
 
 /**

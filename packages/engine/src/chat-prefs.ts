@@ -39,6 +39,10 @@ export const HOME_WIDGETS = [
 ] as const;
 export type HomeWidget = (typeof HOME_WIDGETS)[number];
 
+/** The system's highlight colors. Mirrored in packages/client/src/lib/accent.ts, which holds each one's tones. */
+export const ACCENTS = ["verde", "azul", "roxo", "rosa", "laranja", "grafite"] as const;
+export type Accent = (typeof ACCENTS)[number];
+
 /** Only what the person chose: a key not here keeps the app's default. */
 export interface ChatPrefs {
   channelStyle?: ChatStyle;
@@ -68,6 +72,8 @@ export interface ChatPrefs {
    * "Grupos"). Kept here for the same reason (theirs alone, per workspace, every device); an empty name goes back to it.
    */
   groupsName?: string;
+  /** The system's highlight color; kept here for the same reason (theirs alone, per workspace, every device). */
+  accent?: Accent;
 }
 
 /** A groups name at most this long: a section's heading, one line in the sidebar. */
@@ -88,6 +94,7 @@ export function chatPrefsOf(stored: unknown): ChatPrefs {
     fullMessages: typeof o.fullMessages === "boolean" ? o.fullMessages : undefined,
     feedbackAuto: typeof o.feedbackAuto === "boolean" ? o.feedbackAuto : undefined,
     advanced: typeof o.advanced === "boolean" ? o.advanced : undefined,
+    accent: oneOf(ACCENTS, o.accent),
     groupsName:
       typeof o.groupsName === "string" && o.groupsName.trim()
         ? o.groupsName.trim().slice(0, GROUPS_NAME_MAX)

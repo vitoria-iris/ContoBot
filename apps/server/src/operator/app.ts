@@ -4,6 +4,7 @@ import type { Database } from "@contobot/db";
 import { type MachineHub, type SessionScreening, safeEqual } from "@contobot/engine";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { apiError, domainErrorResponse, routeOf, validationHook } from "../http/errors";
+import { pathOf } from "../http/path-ids";
 import type { Logger } from "../logger";
 import { registerOperatorAccess } from "./access";
 import { registerOperatorAnalytics } from "./analytics";
@@ -106,7 +107,7 @@ export function createOperatorApp(deps: OperatorDeps, token: string, readToken?:
     security: [{ operator: [] }],
   });
 
-  const app = new OpenAPIHono();
+  const app = new OpenAPIHono({ getPath: pathOf });
   app.onError((error, c) => {
     const mapped = domainErrorResponse(error, c);
     if (mapped) return mapped;

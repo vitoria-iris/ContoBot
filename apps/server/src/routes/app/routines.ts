@@ -203,6 +203,9 @@ const RoutineRun = z
       .optional()
       .openapi({ description: "Recent runs only: cost (tokens on a plan) as a share of the priciest recent run." }),
     brain: z.string().nullable().openapi({ description: "The brain that ran it, or `script` for a proved run." }),
+    models: z.array(z.string()).optional().openapi({
+      description: "Actual agent models recorded for this run, only with current model and record access.",
+    }),
     script: z
       .object({
         version: z.number().int(),

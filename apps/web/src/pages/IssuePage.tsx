@@ -63,6 +63,7 @@ import { GitHubMark } from "@/components/GitHubMark";
 import { IssueFiles, useIssueFileEntries } from "@/components/IssueFiles";
 import { useOrg } from "@/components/org-context";
 import { SidePanel } from "@/components/SidePanel";
+import { usePortalPlaced } from "@/components/sidebar-setup-hooks";
 import { TaskConversationButton, TaskConversationPanel, TaskConversationSummary } from "@/components/TaskConversation";
 import { TaskVideoDelivery } from "@/components/video-review/TaskVideoDelivery";
 import { IssueWhoSeesDialog, WhoSeesButton } from "@/components/WhoSees";
@@ -134,6 +135,7 @@ export function IssuePage({ number }: { number: number }) {
 /** Where an issue came from: "a partir de uma mensagem no #eng" (a link), an agent, a webhook, a card of the Portal. */
 function useIssueSource(i: Issue) {
   const { t } = useTranslation();
+  const portalPlaced = usePortalPlaced();
   const { org } = useOrg();
   const channels = useChannels(org.id);
   switch (i.source.type) {
@@ -155,6 +157,8 @@ function useIssueSource(i: Issue) {
     case "webhook":
       return t("issues.fromWebhook", { provider: i.source.provider });
     case "portal": {
+      // No approval portal on this server: the task stays, with no board to point to.
+      if (!portalPlaced) return null;
       // A card of the approval portal's board (ADR 9001): the link opens that client's board, on the card.
       const { client, cardId } = i.source;
       return (
@@ -187,16 +191,19 @@ export function IssueDialog({
   issue: i,
   onClose,
   focusMessageId,
+  startsTalking = false,
 }: {
   issue: Issue;
   onClose: () => void;
   /** A message of its conversation to open at (the board's `?m=`). */
   focusMessageId?: string;
+  /** Opened for what is unread in its conversation: that is on screen from the start. */
+  startsTalking?: boolean;
 }) {
   const { t } = useTranslation();
   // "Conversa 5" (variant B): the conversation as the dialog's right column.
   const focus = focusMessageId;
-  const [talk, setTalk] = useState(Boolean(focus));
+  const [talk, setTalk] = useState(Boolean(focus) || startsTalking);
   return (
     <IssueDeleteProvider onDeleted={onClose}>
       <DetailsDialog
@@ -752,6 +759,46 @@ function WorkBox({ issue: i }: { issue: Issue }) {
     onSettled: () => void qc.invalidateQueries({ queryKey: keys.issues(org.id) }),
   });
   const w = i.work;
+  if (!w && i.downstream?.length) {
+    return (
+      <section className="issue-work issue-handoffs">
+        <b>{t("issues.work.downstream")}</b>
+        <ul className="issue-subl">
+          {i.downstream.map((d) => {
+            const name = actors.name({ type: "agent", id: d.agentId });
+            const status =
+              d.state === "in_review"
+                ? t("issues.status.in_review")
+                : d.state === "waiting_approval"
+                  ? t("issues.work.waitingApproval")
+                  : d.state === "waiting_input"
+                    ? t("issues.work.waitingInput")
+                    : t("threads.status.working");
+            return (
+              <li key={d.number}>
+                <Link
+                  to="/org/$orgId/issues/$number"
+                  params={{ orgId: org.id, number: String(d.number) }}
+                  className="ac-iconline"
+                >
+                  <AgentAvatar agentId={d.agentId} name={name} size="sm" />
+                  <span className="issue-work__text">
+                    <b>
+                      {name} · {status}
+                    </b>
+                    <small>
+                      #{d.number} {d.title}
+                    </small>
+                  </span>
+                  <Icon name="chevronRight" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  }
   if (!w) return null;
   const name = actors.name({ type: "agent", id: w.agentId });
   const g = agentGrammar(name);

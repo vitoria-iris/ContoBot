@@ -1,6 +1,7 @@
 import type { Routine } from "@contobot/client";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import {
+  isInLine,
   pausedFix,
   type RoutineFix,
   routineStateTime,
@@ -49,7 +50,7 @@ export function StateChip({ routine: r }: { routine: Routine }) {
   const dir = useDirectory();
   const names = useNamesComputers();
   const state = routineStateWords(r, routineStateTime(t, i18n.language, r), names);
-  if (r.state === "running")
+  if (r.state === "running" && !isInLine(r))
     return (
       <Chip
         label={say(state)}

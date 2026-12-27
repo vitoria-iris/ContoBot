@@ -14,7 +14,7 @@ import {
   type Value,
   viewBlock,
 } from "@contobot/ui/blocks/spec";
-import { type ArtifactDeps, getArtifact } from "./artifacts";
+import { type ArtifactDeps, artifactRef, getArtifact } from "./artifacts";
 import { requireChannelAccess } from "./channels";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent } from "./events";
@@ -107,11 +107,25 @@ export function refuseAppView(content: { kind: string; app?: unknown }) {
   }
 }
 
-/** The block at `version`, for a person who can see its conversation. */
+/** The block at `version`, with its content, for a person who can see its conversation. */
 async function blockFor(deps: ArtifactDeps, userId: string, orgId: string, artifactId: string, version: number) {
   const a = await getArtifact(deps, { type: "person", userId }, orgId, artifactId, version);
   if (a.kind !== "block" || !a.channelId) throw new NotFoundError("Block not found");
   return { ...a, channelId: a.channelId };
+}
+
+/** Reads a block's stored state for a caller that already loaded and authorized the artifact. */
+export async function loadBlockState(
+  db: Database,
+  orgId: string,
+  artifactId: string,
+  version: number,
+): Promise<BlockStateView> {
+  const [row] = await db
+    .select()
+    .from(blockStates)
+    .where(and(eq(blockStates.artifactId, artifactId), eq(blockStates.version, version), eq(blockStates.orgId, orgId)));
+  return viewOf(db, artifactId, version, row);
 }
 
 /** A block's state now, for someone who can see its conversation. */
@@ -122,12 +136,9 @@ export async function getBlockState(
   artifactId: string,
   version: number,
 ): Promise<BlockStateView> {
-  await blockFor(deps, userId, orgId, artifactId, version);
-  const [row] = await deps.db
-    .select()
-    .from(blockStates)
-    .where(and(eq(blockStates.artifactId, artifactId), eq(blockStates.version, version), eq(blockStates.orgId, orgId)));
-  return viewOf(deps.db, artifactId, version, row);
+  const a = await artifactRef(deps, { type: "person", userId }, orgId, artifactId, version);
+  if (a.kind !== "block" || !a.channelId) throw new NotFoundError("Block not found");
+  return loadBlockState(deps.db, orgId, artifactId, version);
 }
 
 /** Merges `values` into the block's state as `userId`'s change, and tells everyone looking. */

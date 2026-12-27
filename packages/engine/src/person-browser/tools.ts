@@ -1,4 +1,4 @@
-import type { PubSub } from "@contobot/adapters";
+import { firstWords, type PubSub, type SpeechEngine, speechEnginesFor } from "@contobot/adapters";
 import { and, eq, isNull, schema } from "@contobot/db";
 import { getAgentCached } from "../agents";
 import { ACCESS_COLUMNS, canTalkTo, type Speaker, speakerFor } from "../audience";
@@ -6,6 +6,14 @@ import { CONTACT_STEP_PROPS, MAX_PLAN_STEPS, wrapPage } from "../browser/tools";
 import { BROWSER_SCOPE } from "../browser/types";
 import { createLookScreen, hiddenData, hiddenResult, screenPageText } from "../hidden-instructions";
 import type { Judge } from "../judge";
+import { mediaRefType } from "../media-generation";
+import {
+  asksForMeetingInBrowser,
+  isMeetingCallUrl,
+  MEETING_BROWSER_REFUSED,
+  meetingBrowserRefusal,
+  meetingCallUrlsInText,
+} from "../meetings-web-guard";
 import { personBehindCall } from "../requester";
 import {
   createLookMemory,
@@ -31,6 +39,7 @@ import {
   type OpenSession,
   TAB_ACT_MS,
   TAB_ASK_MS,
+  TAB_LISTEN_MS,
   TAB_LOOK_MS,
   type TabCall,
   type TabDevtools,
@@ -56,7 +65,17 @@ export interface PersonBrowserDeps {
    * does a whole task in the person's tab, offered while the navigator answers for the workspace. Absent: not offered.
    */
   navigator?: Navigator | null;
+  /** The server's speech engines, in order: `person_browser_listen` is offered while one hears for the workspace. */
+  speech?: () => SpeechEngine[];
+  /** Whether the external meeting bot is configured on this server (tunes the meeting-browser refusal wording). */
+  meetingBot?: boolean;
 }
+
+/** Recordings heard in one call, at most, and how much of each one's words the agent reads. */
+const LISTEN_MAX = 12;
+const LISTEN_CHARS = 20_000;
+/** An engine hears alone this long before the next starts beside it. */
+const LISTEN_ALONE_MS = 30_000;
 
 const TASK_MAX = 2000;
 
@@ -159,6 +178,7 @@ export function createPersonBrowserToolSource(deps: PersonBrowserDeps): ToolSour
         key: string;
         handOver: (message: string) => Promise<Extract<TabReply, { ok: true }>>;
         openSessions: (sessions: OpenSession[]) => Promise<Extract<TabReply, { ok: true }>>;
+        listen: (ref: string) => Promise<Extract<TabReply, { ok: true }>>;
         devtools: (filter: string | undefined, bodies: boolean) => Promise<Extract<TabReply, { ok: true }>>;
       }
     | { ok: false; text: string }
@@ -209,6 +229,7 @@ export function createPersonBrowserToolSource(deps: PersonBrowserDeps): ToolSour
       key: `${ctx.orgId}:${person}:${ctx.agentId}:${link.linkId}`,
       handOver: (message) => call({ agent: who, op: "handoff", message }, TAB_ACT_MS),
       openSessions: (sessions) => call({ agent: who, op: "open_sessions", sessions }, TAB_ACT_MS),
+      listen: (ref) => call({ agent: who, op: "listen", ref }, TAB_LISTEN_MS),
       devtools: (filter, bodies) =>
         call({ agent: who, op: "devtools", ...(filter ? { filter } : {}), bodies }, TAB_LOOK_MS),
       link: {
@@ -219,29 +240,61 @@ export function createPersonBrowserToolSource(deps: PersonBrowserDeps): ToolSour
     };
   }
 
+  const meetingRefusal = (ctx: ToolContext, url?: string): ToolOutput => ({
+    content: meetingBrowserRefusal(ctx, { botAvailable: deps.meetingBot, url, personBrowser: true }),
+    isError: true,
+    data: { code: MEETING_BROWSER_REFUSED },
+  });
+
+  const leavesPage = (step: ScreenStep | undefined) =>
+    step?.do === "back" || (step?.do === "open" && Boolean(step.url) && !isMeetingCallUrl(step.url ?? ""));
+
   async function plan(ctx: ToolContext, steps: ScreenStep[]): Promise<ToolOutput> {
+    for (const s of steps) {
+      if (s.do === "open" && s.url && isMeetingCallUrl(s.url)) return meetingRefusal(ctx, s.url);
+    }
     const linked = await linkFor(ctx);
     if (!linked.ok) return { content: linked.text, isError: true };
+    const knownPage = seen.within(linked.key, KNOWN_LOOK_MS);
+    if (knownPage?.url && isMeetingCallUrl(knownPage.url) && !leavesPage(steps[0])) {
+      return meetingRefusal(ctx, knownPage.url);
+    }
     // Pages the plan looked at that hid instructions for agents (ADR 0117, addendum).
     const screened = createLookScreen();
+    let landedMeetingUrl: string | null = null;
+    const rawSurface = personTabSurface({
+      link: linked.link,
+      onLook: (o) => {
+        seen.remember(linked.key, o);
+        screened.look(o);
+        if (o.url && isMeetingCallUrl(o.url)) landedMeetingUrl = o.url;
+      },
+    });
+    const surface: typeof rawSurface = {
+      ...rawSurface,
+      perform(action, opts) {
+        if (landedMeetingUrl && action.kind !== "back" && action.kind !== "open") {
+          return Promise.resolve({
+            ok: false as const,
+            error: "live video meetings cannot be acted on in the person's browser",
+          });
+        }
+        return rawSurface.perform(action, opts);
+      },
+    };
     const report = await runPlan(
       {
         judge,
         orgId: ctx.orgId,
         agentId: ctx.agentId,
         runId: ctx.runId,
-        surface: personTabSurface({
-          link: linked.link,
-          onLook: (o) => {
-            seen.remember(linked.key, o);
-            screened.look(o);
-          },
-        }),
+        surface,
         cache: targets,
         scope: `person:${linked.key}`,
         signal: ctx.signal,
+        hold: async () => (landedMeetingUrl ? "live video meetings cannot be acted on in the person's browser" : null),
         last: seen.within(linked.key, FRESH_LOOK_MS),
-        before: seen.within(linked.key, KNOWN_LOOK_MS),
+        before: knownPage,
         vision: deps.vision?.(ctx.orgId) === true,
         // A dialog in the person's own browser may be theirs ("Leave this page?"): never closed on a guess.
         dismiss: false,
@@ -250,6 +303,9 @@ export function createPersonBrowserToolSource(deps: PersonBrowserDeps): ToolSour
       },
       steps,
     );
+    const meetingUrl =
+      landedMeetingUrl ?? (report.after?.url && isMeetingCallUrl(report.after.url) ? report.after.url : null);
+    if (meetingUrl && !leavesPage(steps[0])) return meetingRefusal(ctx, meetingUrl);
     // Somewhere else: the next read gives the whole page again.
     if (report.steps.some((s) => s.status === "done" && (s.step.do === "open" || s.step.do === "back")))
       delivered.forget(ctx.runId, linked.key);
@@ -308,6 +364,9 @@ export function createPersonBrowserToolSource(deps: PersonBrowserDeps): ToolSour
       if (task.length > TASK_MAX) return { content: `The task has at most ${TASK_MAX} characters.`, isError: true };
       const url = typeof input.url === "string" && input.url.trim() ? input.url.trim() : null;
       if (url && !/^https?:\/\//i.test(url)) return { content: "`url` is an http or https address.", isError: true };
+      if (url && isMeetingCallUrl(url)) return meetingRefusal(ctx, url);
+      const taskMeetingUrls = meetingCallUrlsInText(task);
+      if (taskMeetingUrls.length > 0) return meetingRefusal(ctx, taskMeetingUrls[0]);
       const contact = typeof input.contact === "string" && input.contact.trim() ? input.contact.trim() : null;
       const linked = await linkFor(ctx);
       if (!linked.ok) return { content: linked.text, isError: true };
@@ -403,7 +462,10 @@ export function createPersonBrowserToolSource(deps: PersonBrowserDeps): ToolSour
           } catch {
             return { content: `Not a web address: ${String(item.url).slice(0, 200)}`, isError: true };
           }
+          if (isMeetingCallUrl(url)) return meetingRefusal(ctx, url);
         }
+        const taskMeetingUrls = meetingCallUrlsInText(task);
+        if (taskMeetingUrls.length > 0) return meetingRefusal(ctx, taskMeetingUrls[0]);
         const handle = typeof item.agent === "string" ? item.agent.trim().replace(/^@/, "") : "";
         let agent = { id: ctx.agentId, name: self?.name ?? "Agent" };
         if (handle) {
@@ -465,6 +527,93 @@ export function createPersonBrowserToolSource(deps: PersonBrowserDeps): ToolSour
             .map((i) => planned[i] as (typeof planned)[number])
             .map((p) => ({ agent: p.agent.name, task: p.task.slice(0, 200) })),
         },
+      };
+    },
+  };
+
+  /** One recording's words, or why there are none. */
+  async function wordsOf(ctx: ToolContext, engines: SpeechEngine[], sound: { data: string; type: string }) {
+    const audio = new Uint8Array(Buffer.from(sound.data, "base64"));
+    const declared = sound.type.split(";")[0]?.trim().toLowerCase() ?? "";
+    const type = mediaRefType(audio, declared);
+    if (!type || type.kind === "image") return "(not heard: this isn't a recording)";
+    const contentType = type.contentType.replace(/^video\//, "audio/");
+    try {
+      const words = await firstWords(
+        engines,
+        { audio, contentType, language: null, terms: [], orgId: ctx.orgId },
+        LISTEN_ALONE_MS,
+      );
+      if (!words) return "(not heard: the speech service refused it)";
+      if (!words.text) return "(no words could be made out)";
+      return words.text.length > LISTEN_CHARS ? `${words.text.slice(0, LISTEN_CHARS)} [cut here]` : words.text;
+    } catch {
+      return "(not heard: the speech service failed just now, try this one again)";
+    }
+  }
+
+  const listenTool: ToolDefinition = {
+    name: "person_browser_listen",
+    description: `Hears voice messages and audio on the page in the person's own browser and gives you their words: a WhatsApp Web, Telegram or Instagram voice message, an audio player. Read the page first (person_browser_read) and give the numbers of the play buttons ("Play voice message") or of the \`audio\` elements, all in one call, in the page's order. Nothing plays aloud and the other side isn't shown the message as listened to. Asked to hear, transcribe or sum up audio on the page, use this right away: never ask the person to forward, download or type out what you can hear here. At most ${LISTEN_MAX} at a time.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        targets: {
+          type: "array",
+          minItems: 1,
+          maxItems: LISTEN_MAX,
+          items: { type: "string", maxLength: 16 },
+          description: "The numbers of the play buttons from the page (`e36`, `e38`).",
+        },
+      },
+      required: ["targets"],
+      additionalProperties: false,
+    },
+    scope: BROWSER_SCOPE,
+    readsOutside: true,
+    execute: async (input, ctx) => {
+      const targets = (Array.isArray(input.targets) ? input.targets : []).map((t) => String(t).trim());
+      if (targets.length === 0 || targets.length > LISTEN_MAX || targets.some((t) => !/^@?e\d+$/.test(t))) {
+        return {
+          content: `Give in \`targets\` 1 to ${LISTEN_MAX} numbers from the page (\`e36\`): read it first.`,
+          isError: true,
+        };
+      }
+      const engines = await speechEnginesFor(deps.speech?.() ?? [], ctx.orgId);
+      if (engines.length === 0) {
+        return { content: "This server has no speech-to-text set up, so nothing can be heard here.", isError: true };
+      }
+      const linked = await linkFor(ctx);
+      if (!linked.ok) return { content: linked.text, isError: true };
+      // One at a time on the page, each one's words made out while the next is fetched.
+      const heard: { target: string; ok: boolean; words: Promise<string> }[] = [];
+      for (const target of targets) {
+        try {
+          const { sound } = await linked.listen(target);
+          if (!sound) throw new Error("the panel sent no sound");
+          heard.push({ target, ok: true, words: wordsOf(ctx, engines, sound) });
+        } catch (error) {
+          const why = error instanceof Error ? error.message : String(error);
+          // A panel from before this tool answers every one the same.
+          if (/didn't understand the call/.test(why)) {
+            return {
+              content:
+                "The person's ContoBot extension is older than this and can't hear the page yet. Tell them to update it (chrome://extensions, Update) and open the panel again; meanwhile an audio file dropped in this conversation is heard.",
+              isError: true,
+            };
+          }
+          heard.push({ target, ok: false, words: Promise.resolve(`(not heard: ${why})`) });
+          // Stopped, closed or gone quiet: the rest would only wait for the same.
+          if (error instanceof TabLinkError) break;
+        }
+      }
+      const lines = await Promise.all(heard.map(async (h, i) => `${i + 1}. [${h.target}] ${await h.words}`));
+      const read = screenPageText(null, lines.join("\n"));
+      const got = heard.filter((h) => h.ok).length;
+      return {
+        content: `Heard ${got} of ${targets.length}, in order:\n${wrapPage(read.text)}`,
+        ...(got === 0 ? { isError: true } : {}),
+        data: { personBrowser: true, ...hiddenData([read.report]) },
       };
     },
   };
@@ -602,6 +751,7 @@ export function createPersonBrowserToolSource(deps: PersonBrowserDeps): ToolSour
       execute: async (input, ctx) => {
         const message = typeof input.message === "string" ? input.message.trim().slice(0, 300) : "";
         if (!message) return { content: "Say in `message` what they should do.", isError: true };
+        if (asksForMeetingInBrowser(message)) return meetingRefusal(ctx, meetingCallUrlsInText(message)[0]);
         const linked = await linkFor(ctx);
         if (!linked.ok) return { content: linked.text, isError: true };
         let reply: Extract<TabReply, { ok: true }>;
@@ -627,6 +777,7 @@ export function createPersonBrowserToolSource(deps: PersonBrowserDeps): ToolSour
       },
     },
     openSessionsTool,
+    listenTool,
     {
       name: "person_browser_do",
       description: `Does steps in the person's own browser in one go (open, fill, click, wait), checking each one. ${WHOSE} An \`open\` step navigates the tab beside their panel, the one they are looking at. Name each target in words or by its number; give \`expect\` on steps whose result matters. Each step waits for the page to settle and the answer says what changed. A form that asks for a name, company, tax id, email, phone or address: look in vault_list (kind "contact") first, fill it with one \`fill_contact\` step, and ask the person only for what it says is missing.`,
@@ -664,9 +815,9 @@ export function createPersonBrowserToolSource(deps: PersonBrowserDeps): ToolSour
       // Only on "ContoBot Automático", the panel's default: a model the person picked there drives with its own steps.
       const task =
         link.driver !== "agent" && navigator && (await navigator.ready(ctx.orgId).catch(() => false)) ? [taskTool] : [];
-      const offers = (await mayOpenSessions(ctx).catch(() => false))
-        ? definitions
-        : definitions.filter((t) => t !== openSessionsTool);
+      const sessions = await mayOpenSessions(ctx).catch(() => false);
+      const hears = (await speechEnginesFor(deps.speech?.() ?? [], ctx.orgId).catch(() => [])).length > 0;
+      const offers = definitions.filter((t) => (t !== openSessionsTool || sessions) && (t !== listenTool || hears));
       return [...task, ...offers].map((t) =>
         t.name === "person_browser_do" || t.name === "person_browser_task"
           ? { ...t, description: `${t.description} ${note}` }
