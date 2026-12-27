@@ -68194,6 +68194,18 @@
   "contextMenu.unmuteChannel": {
     "value": "Unmute channel"
   },
+  "contextMenu.muteMessages": {
+    "value": "Mute messages"
+  },
+  "contextMenu.unmuteMessages": {
+    "value": "Unmute messages"
+  },
+  "contextMenu.muteApprovals": {
+    "value": "Mute approval requests"
+  },
+  "contextMenu.unmuteApprovals": {
+    "value": "Unmute approval requests"
+  },
   "contextMenu.mention": {
     "value": "Mention"
   },
@@ -68973,6 +68985,39 @@
   },
   "noticePrefs.loadFailed": {
     "value": "Couldn't load your choices right now."
+  },
+  "noticePrefs.agents.title": {
+    "value": "Notifications by agent"
+  },
+  "noticePrefs.agents.help": {
+    "value": "Choose what each agent notifies your devices of. Approval requests are whatever it stops on and waits for you: approvals, questions and passwords. Messages are everything else. It all stays in the app's list of notifications."
+  },
+  "noticePrefs.agents.empty": {
+    "value": "No muted agents."
+  },
+  "noticePrefs.agents.add": {
+    "value": "Mute an agent"
+  },
+  "noticePrefs.agents.choose": {
+    "value": "Notifications from {{name}}"
+  },
+  "noticePrefs.agents.level.all": {
+    "value": "Everything"
+  },
+  "noticePrefs.agents.level.messages": {
+    "value": "Messages only"
+  },
+  "noticePrefs.agents.level.approvals": {
+    "value": "Approval requests only"
+  },
+  "noticePrefs.agents.level.none": {
+    "value": "Nothing"
+  },
+  "noticePrefs.agents.messagesRow": {
+    "value": "Notify me of messages"
+  },
+  "noticePrefs.agents.approvalsRow": {
+    "value": "Notify me of approval requests"
   },
   "noticePrefs.category.waiting.title": {
     "value": "Waiting for you"

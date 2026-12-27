@@ -27925,6 +27925,10 @@
     "markRead": "Markeren als gelezen",
     "muteChannel": "Kanaal dempen",
     "unmuteChannel": "Kanaal niet meer dempen",
+    "muteMessages": "Berichten dempen",
+    "unmuteMessages": "Berichten niet meer dempen",
+    "muteApprovals": "Goedkeuringen dempen",
+    "unmuteApprovals": "Goedkeuringen niet meer dempen",
     "mention": "Vermelden",
     "copyHandle": "@{{handle}} kopiëren",
     "handleCopied": "@ gekopieerd.",
@@ -28251,6 +28255,21 @@
     "on": "Aan",
     "failed": "Kon dat niet opslaan. Probeer het opnieuw.",
     "loadFailed": "Kon je keuzes nu niet laden.",
+    "agents": {
+      "title": "Meldingen per agent",
+      "help": "Kies waarover elke agent je op je apparaten een melding geeft. Goedkeuringen zijn alles waarbij hij stopt en op je wacht: goedkeuringen, vragen en wachtwoorden. Berichten zijn al het andere. Alles blijft in de meldingenlijst van de app.",
+      "empty": "Geen gedempte agents.",
+      "add": "Een agent dempen",
+      "choose": "Meldingen van {{name}}",
+      "level": {
+        "all": "Alles",
+        "messages": "Alleen berichten",
+        "approvals": "Alleen goedkeuringen",
+        "none": "Niets"
+      },
+      "messagesRow": "Berichten melden",
+      "approvalsRow": "Goedkeuringen melden"
+    },
     "category": {
       "waiting": {
         "title": "Wacht op jou",
