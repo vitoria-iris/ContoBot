@@ -32,6 +32,16 @@ type NoticeKind = (typeof NOTICE_KINDS)[number];
 const isNoticeKind = (kind: string): kind is NoticeKind => (NOTICE_KINDS as readonly string[]).includes(kind);
 const NOTICE_TITLE_MAX = 80;
 const NOTICE_BODY_MAX = 180;
+/** Who did it, in the inbox's words. The rest name a thing, or nobody. */
+const SAYS_WHO = {
+  mention: "mention",
+  agent_reply: "answered",
+  agent_question: "question",
+  approval: "approval",
+  run_failed: "runFailed",
+  browser_handoff: "browserHandoff",
+  secret_request: "secretRequest",
+} as const;
 
 // Doug: cut on a whole character, never half of an emoji.
 const oneLine = (text: string, max: number) => clipWhole(text.replace(/\s+/g, " ").trim(), max);
@@ -42,12 +52,14 @@ const oneLine = (text: string, max: number) => clipWhole(text.replace(/\s+/g, " 
  * opens it (the message itself, in its conversation or thread), or the inbox when it has no page of its own. Merged
  * into one already there, read, or done: none. Someone's agent using a phone of the person's: "Lia is using Pixel 8",
  * what it does for whom, the phone's page, and `phoneId` for the notification's Stop (`agentName` names the agent).
+ * Its title says who, as another workspace's does ("Ana", "Ana mentioned you"), where this page knows their name.
  */
 export function desktopNotice(
   t: TFunction,
   orgId: string,
   n: AppNotification,
   agentName?: (agentId: string) => string | undefined,
+  personName?: (userId: string) => string | undefined,
 ): { title: string; body: string; path: string; phoneId?: string } | null {
   if (n.readAt || n.doneAt || n.count > 1) return null;
   const device = n.kind === "device.in_use" ? deviceNoticeOf(n) : null;
@@ -78,8 +90,22 @@ export function desktopNotice(
   const kind = isNoticeKind(n.kind) ? n.kind : n.waiting ? "waiting" : null;
   if (!kind) return null;
   const target = openTarget(n);
+  const from = n.actors[0];
+  const who = from ? (from.type === "agent" ? agentName?.(from.id) : personName?.(from.id)) : undefined;
+  const what =
+    kind === "browser_handoff" && n.source.screen === "desktop"
+      ? "desktopHandoff"
+      : kind in SAYS_WHO
+        ? SAYS_WHO[kind as keyof typeof SAYS_WHO]
+        : undefined;
+  const said =
+    who && kind === "dm"
+      ? who
+      : who && what
+        ? t(`notifications.what.${what}`, { name: who }).replace(/<\/?b>/g, "")
+        : t(`desktopNotice.${kind}`);
   return {
-    title: oneLine(t(`desktopNotice.${kind}`), NOTICE_TITLE_MAX),
+    title: oneLine(said, NOTICE_TITLE_MAX),
     // The snippet, an approval's action, or the word for a GIF, a sticker or a voice message (ADR 0091, 0100).
     body: oneLine(
       noticeLine(n, (media) => mediaWord(t, media)),
