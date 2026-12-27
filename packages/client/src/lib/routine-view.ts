@@ -1,3 +1,4 @@
+import { modelInfo } from "@contobot/providers/catalog";
 import type { TFunction } from "i18next";
 import type {
   ApiRule,
@@ -135,6 +136,10 @@ export const RUN_CODES = [
   "account_missing",
   "our_error",
 ] as const;
+
+export function runModels(run: RoutineRun): string {
+  return run.models?.map((id) => modelInfo(id)?.label.replace(/^Claude /, "") ?? id).join(", ") ?? "";
+}
 
 /**
  * A run's outcome in plain words (`routines.outcome.<status>`, or `routines.code.<code>` for why it

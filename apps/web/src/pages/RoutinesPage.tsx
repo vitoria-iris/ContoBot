@@ -69,6 +69,7 @@ import {
   routineStateTime,
   routineStateWords,
   runMessageLink,
+  runModels,
   runOutcome,
   runPixelStatus,
   runPixels,
@@ -2272,6 +2273,7 @@ function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) 
   const actors = useActors();
   const say = useSay();
   const pixel = runPixelStatus(x.status);
+  const models = r.canSeeDetails ? runModels(x) : "";
   const outcome = say(runOutcome(x, (id) => actors.dir.memberById.get(id)?.name ?? null));
   const words = r.canSeeDetails && (x.status === "reported" || x.status === "silent") ? x.summary.trim() : "";
   return (
@@ -2307,7 +2309,15 @@ function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) 
         )}
         <RunChatLink run={x} />
       </div>
-      <time dateTime={x.at}>{whenAt(t, i18n.language, x.at)}</time>
+      {models ? (
+        <Tip tip={models} look="ac-msg__tip" align="end" tabIndex={0} aria-description={models}>
+          <time className="routine-runs__model-time" dateTime={x.at}>
+            {whenAt(t, i18n.language, x.at)}
+          </time>
+        </Tip>
+      ) : (
+        <time dateTime={x.at}>{whenAt(t, i18n.language, x.at)}</time>
+      )}
     </li>
   );
 }
