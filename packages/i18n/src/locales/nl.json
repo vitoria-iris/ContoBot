@@ -11806,6 +11806,7 @@
       "corrected": "Iemand heeft gecorrigeerd: {{text}}",
       "seen": "De agent zag dit meer dan eens.",
       "skill": "Dit komt uit het gebruik van deze skill.",
+      "outside": "Voorgesteld na het lezen van inhoud van buiten.",
       "asked": "Gevraagd in een gesprek.",
       "budget": "Is deze week gestopt bij het maandbudget.",
       "noChannel": "Zit in geen enkel kanaal."
@@ -15011,6 +15012,8 @@
       "ronda_quiet": "Overgeslagen: niets dat actie waard was",
       "ronda_judge_down": "Overgeslagen: wijzigingen konden niet worden beoordeeld, de volgende ronde bekijkt ze opnieuw",
       "previous_waiting": "Overgeslagen: de vorige wachtte nog op iemand",
+      "previous_in_line": "Overgeslagen: de vorige wachtte nog op ruimte op de computer",
+      "previous_outage": "Overgeslagen: de vorige wachtte nog tot de AI weer antwoordde",
       "waiting_computer": "Overgeslagen: wacht op de computer van de agent",
       "waiting_plan": "Overgeslagen: wacht op het abonnement",
       "waiting_budget": "Overgeslagen: wacht tot het budget opnieuw begint",

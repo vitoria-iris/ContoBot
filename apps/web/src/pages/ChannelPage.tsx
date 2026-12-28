@@ -190,7 +190,7 @@ import { modelStandInText } from "@contobot/client/lib/plan-usage";
 import { calmProofOf, proofOf } from "@contobot/client/lib/proof";
 import { retryWords } from "@contobot/client/lib/provider-retry";
 import { reachHandoffs, reachOf } from "@contobot/client/lib/reach";
-import { localMeta, replyOf } from "@contobot/client/lib/reply";
+import { localMeta, replyGoesInto, replyOf } from "@contobot/client/lib/reply";
 import {
   liveLook,
   replyCardDone,
@@ -349,6 +349,7 @@ import {
 import { runStepWords } from "@/chat/run-step";
 import { windowOverflows, windowStart } from "@/chat/timeline-window";
 import { dividerIsFar, earlierKey, firstNewKey, landedKey, pillParts, unseenOf } from "@/chat/unseen";
+import { useOlderReread } from "@/chat/use-older-reread";
 import { YouTubeCards } from "@/chat/YouTubeCards";
 import { AskAdminButton } from "@/components/AdminAsk";
 import { AgentActionReceipts } from "@/components/AgentActions";
@@ -1598,6 +1599,7 @@ function ChannelView({
   const sessionFloor = session
     ? [session.startedAt, ...session.spans.map((s) => s.from)].reduce((a, b) => (b < a ? b : a))
     : null;
+  useOlderReread(org.id, channel.id, !thread && older.length > 0, Boolean(session?.spans.length));
   // The conversation's opening card (an agent's greeting, its first card) belongs to its first session: a new one
   // starts clean, as a new chat (docs/adr/doug-0056-conversation-sessions.md).
   const intro = session?.id ? undefined : chrome?.intro;
@@ -3368,7 +3370,7 @@ function ChannelView({
       const sourceArtifacts = artifactRefs(source?.meta);
       if (sourceArtifacts.length > 0) preserved.artifacts = sourceArtifacts;
       const sourceReply = replyOf(source?.meta);
-      if (sourceReply) preserved.replyTo = sourceReply;
+      if (sourceReply && replyGoesInto(sourceReply, targetThread)) preserved.replyTo = sourceReply;
       if (thread && chrome?.openThread) preserved[OPEN_THREAD] = true;
       toBottom(true);
       send(body, targetThread, Object.keys(preserved).length > 0 ? preserved : undefined);

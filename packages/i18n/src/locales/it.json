@@ -12200,6 +12200,7 @@
       "corrected": "Una persona ha corretto: {{text}}",
       "seen": "L’agente lo ha notato più di una volta.",
       "skill": "Viene dall’uso di questa skill.",
+      "outside": "Proposto dopo aver letto contenuti esterni.",
       "asked": "Chiesto in una conversazione.",
       "budget": "Si è fermato questa settimana al budget mensile.",
       "noChannel": "Non è in nessun canale."
@@ -15478,6 +15479,8 @@
       "ronda_quiet": "Saltata: niente per cui valesse agire",
       "ronda_judge_down": "Saltata: non è stato possibile valutare cosa è cambiato, il prossimo giro lo riguarda",
       "previous_waiting": "Saltata: la precedente aspettava ancora qualcuno",
+      "previous_in_line": "Saltata: la precedente aspettava ancora spazio sul computer",
+      "previous_outage": "Saltata: la precedente aspettava ancora che l'IA tornasse a rispondere",
       "waiting_computer": "Saltata: in attesa del computer dell'agente",
       "waiting_plan": "Saltata: in attesa del piano",
       "waiting_budget": "Saltata: in attesa del rinnovo del budget",

@@ -8,7 +8,7 @@ import { settleRoutinePlanWaits } from "./notifications";
 import { deferEventRun } from "./routine-events";
 import { endRoutineRun } from "./routine-ledger";
 import { endOpenRoutineRun, pauseRoutine, ROUTINE_CATCH_UP_MS, routineJobAlive } from "./routine-state";
-import { type AgentRun, STALLED_ERROR } from "./runs";
+import { type AgentRun, outageParkedOf, STALLED_ERROR } from "./runs";
 
 const { routines, routineRuns, agentRuns, agentRunSteps, machines } = schema;
 
@@ -231,6 +231,9 @@ export async function routineRunWaitingForComputer(deps: FiringDeps, run: Backgr
  *   slot is the one that runs when the computer is back, and the routine's people hear it once;
  * - waiting for a person (an approval, an answer) since before the previous slot: it gives way
  *   (`superseded`; its approvals expire); a newer wait keeps it and the slot is `previous_waiting`;
+ * - in line for room on its computer (`previous_in_line`): it keeps its place however long, and the slot is
+ *   skipped;
+ * - parked on an outage of its AI: as a wait for a person, but a slot it skips says `previous_outage`;
  * - handed off already: its report is out, so the turn left of it holds nothing, and neither does a
  *   run that stopped moving (`ROUTINE_STALL_MS`: it is let go as `stalled`).
  * An event run never replaces another: it waits for the one working to end (gathered again). It only
@@ -313,7 +316,7 @@ export async function makeWayForRun(
       continue;
     }
     // In line for room on an online computer: it keeps its place and this slot gives way.
-    if (ar.status === "waiting_input" && usageWait?.code === "busy") return blocked("previous_waiting");
+    if (ar.status === "waiting_input" && usageWait?.code === "busy") return blocked("previous_in_line");
     if (ar.status === "waiting_input" && ar.waitingMachineId) {
       leaving.push({ rr, ar, code: "waiting_computer", stalledOn: ar.waitingMachineId });
       continue;
@@ -329,7 +332,8 @@ export async function makeWayForRun(
       leaving.push({ rr, ar, code: "superseded" });
       continue;
     }
-    return blocked("previous_waiting");
+    // Parked on an outage it waits for no one, so the slot it skips doesn't say a person is asked.
+    return blocked(outageParkedOf(ar) ? "previous_outage" : "previous_waiting");
   }
   for (const { rr, ar, code, stalledOn } of leaving) {
     await giveWay(rr, ar, code);

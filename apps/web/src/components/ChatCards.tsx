@@ -24,6 +24,7 @@ import {
   proposalSections,
   proposalTarget,
   proposalTitle,
+  proposalWhy,
   proposerOf,
   rowStatus,
   settingLineText,
@@ -199,6 +200,15 @@ export const isText = (p: Proposal) => p.target.type === "agent_instructions" ||
 /** What shows a diff: a text, or a skill's, which is taken as proposed (it has no Editar). */
 const hasDiff = (p: Proposal) => isText(p) || p.target.type === "skill";
 
+/** A skill proposed after outside content says so before it is decided, quiet once no row waits. */
+function outsideWarning(t: TFunction, rows: Proposal[]) {
+  const outside = rows.filter((p) => p.whyCode === "outside");
+  const [first] = outside;
+  if (!first) return undefined;
+  const tone = outside.some((p) => p.status === "pending" && !p.stale) ? ("warn" as const) : ("quiet" as const);
+  return { text: proposalWhy(t, first), icon: "alert" as const, tone };
+}
+
 /**
  * A proposal the agent made in the chat (`message.meta.proposalId`, or a card of one): the Propostas diff with
  * Aceitar / Editar / Recusar; a role or an app is taken as proposed, so it has no Editar.
@@ -249,6 +259,7 @@ export function InlineProposal({ proposalId }: { proposalId: string }) {
       waitingFor={rowStatus(t, p) ?? undefined}
       answer={pending ? undefined : proposalAnswer(t, i18n.language, [p], me.user.id)}
       lead={proposalTitle(t, p, org, agentName)}
+      warning={outsideWarning(t, [p])}
       object={{
         logo: (
           <RequestTile>
@@ -449,6 +460,7 @@ export function ProposalGroup({ proposalIds }: { proposalIds: string[] }) {
       mine={decides}
       answer={waiting ? undefined : proposalAnswer(t, i18n.language, rows, me.user.id)}
       lead={who}
+      warning={outsideWarning(t, rows)}
       object={
         firstLine
           ? {

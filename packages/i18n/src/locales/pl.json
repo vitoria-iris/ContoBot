@@ -12627,6 +12627,7 @@
       "corrected": "Ktoś poprawił: {{text}}",
       "seen": "Agent zauważył to więcej niż raz.",
       "skill": "Wynika to z używania tej umiejętności.",
+      "outside": "Zaproponowano po przeczytaniu treści z zewnątrz.",
       "asked": "Prośba z rozmowy.",
       "budget": "W tym tygodniu zatrzymał się na miesięcznym budżecie.",
       "noChannel": "Nie jest w żadnym kanale."
@@ -15969,6 +15970,8 @@
       "ronda_quiet": "Pominięty: nic wartego działania",
       "ronda_judge_down": "Pominięty: nie udało się ocenić zmian, następny obchód sprawdzi je ponownie",
       "previous_waiting": "Pominięto: poprzednie uruchomienie wciąż czekało na kogoś",
+      "previous_in_line": "Pominięto: poprzednie uruchomienie wciąż czekało na miejsce na komputerze",
+      "previous_outage": "Pominięto: poprzednie uruchomienie wciąż czekało, aż AI znów odpowie",
       "waiting_computer": "Pominięto: czeka na komputer agenta",
       "waiting_plan": "Pominięto: czeka na plan",
       "waiting_budget": "Pominięto: czeka na odnowienie budżetu",

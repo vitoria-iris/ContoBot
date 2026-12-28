@@ -293,7 +293,7 @@ const toolEvents = (): readonly RoutineEvent[] =>
 const EVENT_WORDS: Record<RoutineEvent, string> = {
   "sentry.issue_created": "a new error comes in from Sentry",
   "github.pr_opened": "a pull request is opened on GitHub",
-  "issue.created": "a task is created here",
+  "issue.created": "a task is created here (not the card an agent's own background work gets)",
   "issue.status_changed": "a task's status changes",
   "issue.assigned": "a task is assigned",
   "issue.overdue": "a task passes its due date",

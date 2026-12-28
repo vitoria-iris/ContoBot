@@ -306,7 +306,7 @@ export async function changeSkillAsAgent(
   const propose = async (body: string, file?: { path: string; text: string }) => {
     const p = await proposeSkillChange(
       { db: ctx.db, pubsub: deps.pubsub },
-      { orgId: ctx.orgId, agentId: ctx.agentId, skill, body, file, requesterId: asked?.person },
+      { orgId: ctx.orgId, agentId: ctx.agentId, skill, body, file, requesterId: asked?.person, origin: why },
     );
     if (p) proposalIds.push(p.id);
   };

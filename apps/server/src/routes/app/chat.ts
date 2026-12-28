@@ -6,6 +6,7 @@ import {
   answerNow,
   cancelFollowUp,
   cancelScheduledMessage,
+  changedMessages,
   channelCard,
   consultationConversation,
   consultationsIn,
@@ -725,7 +726,7 @@ export function chatRoutes(deps: AppDeps) {
           limit: z.coerce.number().int().min(1).max(200).optional(),
           include: z.string().optional().openapi({
             description:
-              "`replies`: add reply count, last activity and the latest replies per thread. `cards`: add `cards`, what the messages' live blocks, votes, question cards, attached files and approval cards show, so they draw whole at once.",
+              "`replies`: add reply count, last activity and the latest replies per thread. `cards`: add `cards`, what the messages' live blocks, votes, question cards, attached files and approval cards show, so they draw whole at once. `changes`: add `changed`, what an edit changed here in the last two minutes.",
           }),
         }),
       },
@@ -749,6 +750,13 @@ export function chatRoutes(deps: AppDeps) {
                 description:
                   "With `include=cards`: each card on these messages at the version it shows, with its state, the details of the files they attach (in `artifacts`, as `GET …/artifacts/{artifactId}` answers them, the newest 40) and the approvals their cards ask for (cards the reader can't see are left out).",
               }),
+            changed: z
+              .object({ messages: z.array(Message), gone: z.array(z.uuid()) })
+              .optional()
+              .openapi({
+                description:
+                  "With `include=changes`: the channel's top-level messages an edit put on screen in the last two minutes, and in `gone` the ids of the versions that left it, wherever they stood in the conversation. Absent from an older server.",
+              }),
           }),
         ),
         ...errors,
@@ -766,9 +774,10 @@ export function chatRoutes(deps: AppDeps) {
         limit: q.limit,
         includeReplies: include.includes("replies"),
       });
+      const changed = include.includes("changes") ? await changedMessages(db, orgId, channelId) : undefined;
       const artifacts = deps.extras?.artifacts;
-      if (!include.includes("cards") || !artifacts) return c.json({ messages }, 200);
-      const cards = await messageCards(artifacts, userId, orgId, messages);
+      if (!include.includes("cards") || !artifacts) return c.json({ messages, changed }, 200);
+      const cards = await messageCards(artifacts, userId, orgId, [...(changed?.messages ?? []), ...messages]);
       // As `GET …/artifacts/{id}` answers each: a generated picture keeps its frame (model, price) on the reply.
       const made = await generationsOfArtifacts(
         db,
@@ -780,7 +789,7 @@ export function chatRoutes(deps: AppDeps) {
         return generation ? { ...a, generation } : a;
       });
       return c.json(
-        { messages, cards: { ...cards, artifacts: await withPersonFacts(db, userId, orgId, details) } },
+        { messages, changed, cards: { ...cards, artifacts: await withPersonFacts(db, userId, orgId, details) } },
         200,
       );
     },

@@ -12126,6 +12126,7 @@
       "corrected": "Una persona corrigió: {{text}}",
       "seen": "El agente notó esto más de una vez.",
       "skill": "Surgió al usar esta skill.",
+      "outside": "Propuesto después de leer contenido de fuera.",
       "asked": "Pedido en una conversación.",
       "budget": "Se detuvo esta semana al llegar a su presupuesto mensual.",
       "noChannel": "No está en ningún grupo."
@@ -15405,6 +15406,8 @@
       "ronda_quiet": "Omitida: nada que valiera la pena",
       "ronda_judge_down": "Omitida: no se pudo evaluar lo que cambió, la próxima revisión lo vuelve a mirar",
       "previous_waiting": "Omitida: la anterior seguía esperando a alguien",
+      "previous_in_line": "Omitida: la anterior seguía esperando lugar en la computadora",
+      "previous_outage": "Omitida: la anterior seguía esperando que la IA volviera a responder",
       "waiting_computer": "Omitida: esperando la computadora del agente",
       "waiting_plan": "Omitida: esperando el plan",
       "waiting_budget": "Omitida: esperando a que el presupuesto se renueve",

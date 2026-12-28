@@ -11709,6 +11709,7 @@
       "corrected": "Eine Person hat korrigiert: {{text}}",
       "seen": "Der Agent hat das mehr als einmal bemerkt.",
       "skill": "Das kam aus der Nutzung dieses Skills.",
+      "outside": "Vorgeschlagen nach dem Lesen von Inhalten von außen.",
       "asked": "In einem Gespräch gewünscht.",
       "budget": "Hat diese Woche das Monatsbudget erreicht und angehalten.",
       "noChannel": "Ist in keinem Kanal."
@@ -14916,6 +14917,8 @@
       "ronda_quiet": "Übersprungen: nichts, was sich zu tun lohnte",
       "ronda_judge_down": "Übersprungen: Änderungen konnten nicht bewertet werden, der nächste Rundgang prüft sie erneut",
       "previous_waiting": "Übersprungen: Die vorherige wartete noch auf jemanden",
+      "previous_in_line": "Übersprungen: Die vorherige wartete noch auf Platz am Computer",
+      "previous_outage": "Übersprungen: Die vorherige wartete noch darauf, dass die KI wieder antwortet",
       "waiting_computer": "Übersprungen: wartet auf den Computer des Agenten",
       "waiting_plan": "Übersprungen: wartet auf das Abo",
       "waiting_budget": "Übersprungen: wartet, bis sich das Budget zurücksetzt",

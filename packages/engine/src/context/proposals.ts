@@ -121,16 +121,18 @@ export const idleAgentSql = (since: Date) => sql`(
     where ia.org_id = a.org_id and ia.assignee_type = 'agent' and ia.assignee_id = a.id::text
       and i.status not in ('done', 'canceled')))`;
 export const LIGHT_WORK_REASON = "Its work is light enough for a smaller model.";
+export const OUTSIDE_CONTENT_REASON = "Proposed after reading outside content.";
 /** The reasons the server writes itself: the agent reads them as they are, people through `whyCode`, in their language. */
-export const SERVER_REASONS: Record<string, "asked" | "budget" | "no_channel" | "idle" | "light_work"> = {
+export const SERVER_REASONS: Record<string, "asked" | "budget" | "no_channel" | "idle" | "light_work" | "outside"> = {
   [ASKED_IN_CONVERSATION]: "asked",
   [OVER_BUDGET_REASON]: "budget",
   [NO_CHANNEL_REASON]: "no_channel",
   [IDLE_REASON]: "idle",
   [LIGHT_WORK_REASON]: "light_work",
+  [OUTSIDE_CONTENT_REASON]: "outside",
 };
 /** Reasons added after the first app builds: those builds have no words for the code, so they get the sentence too. */
-export const LATER_REASONS: ReadonlySet<string> = new Set(["idle", "light_work"]);
+export const LATER_REASONS: ReadonlySet<string> = new Set(["idle", "light_work", "outside"]);
 
 /** When an item is strong enough to propose turning it into instructions or org context. */
 export const PROMOTION = { minRecurrence: 2, minConfidence: 0.8, minRelevance: 0.7 };
@@ -1080,11 +1082,13 @@ export async function proposeSkillChange(
   input: {
     orgId: string;
     agentId: string;
-    skill: { id: string; name: string; body: string };
+    skill: { id: string; name: string; body: string; ownerUserId?: string | null };
     body: string;
     file?: { path: string; text: string };
     /** The person behind the run: the card is in front of them, so their inbox row isn't needed. */
     requesterId?: string | null;
+    /** Why it wasn't applied when made: the run read outside content. */
+    origin?: "outside" | "person" | "locked";
   },
 ): Promise<Proposal | null> {
   checkContent(input.body);
@@ -1114,9 +1118,12 @@ export async function proposeSkillChange(
       ...row,
       proposedByAgentId: input.agentId,
       requestedByUserId: input.requesterId ?? null,
-      rationale: input.file
-        ? `A change to ${input.file.path} of the skill ${input.skill.name} from using it.`
-        : `A fix to the skill ${input.skill.name} from using it.`,
+      rationale:
+        input.skill.ownerUserId && input.origin === "outside"
+          ? OUTSIDE_CONTENT_REASON
+          : input.file
+            ? `A change to ${input.file.path} of the skill ${input.skill.name} from using it.`
+            : `A fix to the skill ${input.skill.name} from using it.`,
     })
     .returning();
   if (!proposal) return null;

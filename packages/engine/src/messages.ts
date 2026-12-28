@@ -22,7 +22,7 @@ import { HANDLE_END } from "@contobot/tokens/handle-end";
 import { withoutStrayDirectives } from "@contobot/ui/answer/cards";
 import { CHANNEL_REF } from "@contobot/ui/channel-refs";
 import { clipWhole } from "@contobot/ui/clip";
-import { plainLine } from "@contobot/ui/markdown";
+import { ownLine, plainLine } from "@contobot/ui/markdown";
 import { type AgentActionView, actionsFor } from "./agent-actions";
 import { currentHandles } from "./agents";
 import { withDeletedArtifacts } from "./artifacts";
@@ -2185,7 +2185,7 @@ async function replyRefFor(
     author: { type: row.authorType, id: authorIdOf(row) },
     authorName: (person ? row.userName : row.authorType === "app" ? appAuthorOf(row.meta)?.name : row.agentName) ?? "",
     // A file with no words is quoted by its name, so people and agents still see what is answered.
-    excerpt: replyExcerpt(readableBody(row.body, row.meta) || fileNameOf(row.meta)),
+    excerpt: clipWhole(ownLine(readableBody(row.body, row.meta) || fileNameOf(row.meta)), REPLY_EXCERPT_LENGTH),
     // A voice message with typed text is quoted by that text (`readableBody`), else named as one.
     ...(voice ? (voice.text ? {} : { mediaKind: "voice" as const }) : media ? { mediaKind: media.kind } : {}),
   };
@@ -2313,6 +2313,54 @@ export async function listMessages(
   }
   const views = await withReceipts(db, orgId, rows);
   return options.includeReplies ? withReplies(db, orgId, views) : views;
+}
+
+/**
+ * What an edit changed in a channel in the last two minutes (ADR doug-0225: a version replaces the message with another):
+ * the top-level messages of those edits that are on screen now, and the ids of the versions that left it. For an app
+ * back from a connection lost for a few seconds, whose read of what is new says nothing of the messages it had. Two
+ * minutes hold such a gap, the silence before it was noticed and the wait of the read.
+ */
+export async function changedMessages(
+  db: Database,
+  orgId: string,
+  channelId: string,
+): Promise<{ messages: MessageView[]; gone: string[] }> {
+  const v = schema.messageVersions;
+  const here = and(eq(v.orgId, orgId), eq(v.channelId, channelId), isNull(v.threadId));
+  const groups = await db
+    .selectDistinct({ id: v.groupId })
+    .from(v)
+    .where(and(here, gt(v.createdAt, sql`now() - interval '2 minutes'`)));
+  if (groups.length === 0) return { messages: [], gone: [] };
+  const versions = await db
+    .select({ id: v.messageId })
+    .from(v)
+    .where(
+      and(
+        here,
+        inArray(
+          v.groupId,
+          groups.map((g) => g.id),
+        ),
+      ),
+    );
+  const ids = [...new Set(versions.map((x) => x.id))];
+  const rows = await db
+    .select()
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        eq(messages.channelId, channelId),
+        isNull(messages.threadId),
+        isNull(messages.deletedAt),
+        inArray(messages.id, ids),
+      ),
+    )
+    .orderBy(asc(messages.createdAt), asc(messages.id));
+  const shown = new Set(rows.map((r) => r.id));
+  return { messages: await withReceipts(db, orgId, rows), gone: ids.filter((id) => !shown.has(id)) };
 }
 
 /** How many replies each thread has, when the last came, and the last three (with usage). */

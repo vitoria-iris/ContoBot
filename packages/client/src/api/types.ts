@@ -3629,6 +3629,7 @@ export interface Proposal {
     | "corrected"
     | "seen"
     | "skill"
+    | "outside"
     | "asked"
     | "budget"
     | "no_channel"
@@ -5350,6 +5351,14 @@ export interface MessageCards {
   choices: Choices[];
   blocks: BlockState[];
   approvals?: Approval[];
+}
+
+/** What was edited, deleted or brought back in a channel in the last two minutes (`include=changes`). */
+export interface MessageChanges {
+  /** Its top-level messages as they are now. */
+  messages: Message[];
+  /** The ids of those no longer there. */
+  gone: string[];
 }
 
 export interface ArtifactFilters {

@@ -12179,6 +12179,7 @@
       "corrected": "Une personne a corrigé : {{text}}",
       "seen": "L’agent a remarqué cela plus d’une fois.",
       "skill": "Cela vient de l’utilisation de cette skill.",
+      "outside": "Proposé après avoir lu un contenu extérieur.",
       "asked": "Demandé dans une conversation.",
       "budget": "Il s’est arrêté cette semaine à son budget mensuel.",
       "noChannel": "Il n’est dans aucun canal."
@@ -15458,6 +15459,8 @@
       "ronda_quiet": "Ignorée : rien qui vaille d'agir",
       "ronda_judge_down": "Ignorée : impossible d'évaluer ce qui a changé, la prochaine ronde le revoit",
       "previous_waiting": "Sautée : la précédente attendait encore quelqu'un",
+      "previous_in_line": "Sautée : la précédente attendait encore une place sur l'ordinateur",
+      "previous_outage": "Sautée : la précédente attendait encore que l'IA réponde à nouveau",
       "waiting_computer": "Sautée : en attente de l'ordinateur de l'agent",
       "waiting_plan": "Sautée : en attente de l'abonnement",
       "waiting_budget": "Sautée : en attente du renouvellement du budget",

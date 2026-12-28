@@ -11333,6 +11333,7 @@
       "corrected": "有人更正：{{text}}",
       "seen": "智能体多次注意到这一点。",
       "skill": "来自使用这个技能。",
+      "outside": "读取外部内容后提出。",
       "asked": "在对话中提出。",
       "budget": "本周已达到每月预算并停止。",
       "noChannel": "不在任何频道中。"
@@ -14450,6 +14451,8 @@
       "ronda_quiet": "已跳过：没有值得处理的事",
       "ronda_judge_down": "已跳过：无法评估变化，下次巡查会再看",
       "previous_waiting": "已跳过：上一次仍在等人回复",
+      "previous_in_line": "已跳过：上一次仍在等待电脑空出位置",
+      "previous_outage": "已跳过：上一次仍在等待 AI 恢复响应",
       "waiting_computer": "已跳过：正在等待智能体的电脑",
       "waiting_plan": "已跳过：正在等待套餐",
       "waiting_budget": "已跳过：正在等待预算重置",

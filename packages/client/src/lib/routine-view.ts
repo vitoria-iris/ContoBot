@@ -85,6 +85,8 @@ export const RUN_CODES = [
   "ronda_quiet",
   "ronda_judge_down",
   "previous_waiting",
+  "previous_in_line",
+  "previous_outage",
   "waiting_computer",
   "computer_offline",
   "waiting_plan",
