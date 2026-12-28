@@ -819,6 +819,32 @@
     "endOfReply": "답변 끝",
     "mentionSuggestions": "멘션 추천"
   },
+  "marks": {
+    "list": "표시한 위치",
+    "notePlaceholder": "여기에서 무엇을 바꿀까요?",
+    "noteLabel": "핀 #{{index}} 메모",
+    "remove": "핀 #{{index}} 삭제",
+    "drop": "핀 모두 삭제",
+    "count_other": "핀 {{count}}개",
+    "point": "표시",
+    "pointOn": "{{name}}에 위치 표시",
+    "pointLine": "줄 표시",
+    "done": "완료",
+    "imageTitle": "이미지에 표시",
+    "imageHint": "위치를 클릭하면 번호가 붙고 메모를 쓸 수 있습니다. 보내기를 누르기 전에는 아무것도 전송되지 않습니다.",
+    "pictureAlt": "{{name}}, 누르면 핀 추가",
+    "pin": "핀 #{{index}}, 화살표 키로 이동",
+    "codeTitle": "{{name}}의 줄 표시",
+    "codeHint": "줄을 누르면 번호가 붙고 메모를 쓸 수 있습니다. 보내기를 누르기 전에는 아무것도 전송되지 않습니다.",
+    "line": "{{line}}번째 줄: {{text}}",
+    "full": "메시지 하나에 핀은 {{max}}개까지입니다.",
+    "cut": "처음 {{max}}줄만 표시할 수 있습니다.",
+    "compare": "비교",
+    "compareTitle": "버전 비교",
+    "compareWith": "비교 대상",
+    "version": "버전 {{version}}",
+    "versionAlt": "{{title}}, 버전 {{version}}"
+  },
   "home": {
     "apps": {
       "title": "Mac, Windows PC, iPhone에서 ContoBot 사용하기",

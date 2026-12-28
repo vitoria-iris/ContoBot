@@ -54,6 +54,7 @@ import { isLearnedLine, isMemoryReviewLine } from "./learned-words";
 import { PLATFORM_CAP } from "./limits";
 import { OPEN_COMMENT } from "./live/comments";
 import { admitFileAgents, type LiveAskSelection, type LiveRef, liveRefFor, liveRefOf } from "./live/conversation";
+import { cleanMarks, marksOf } from "./marks";
 import { isMediaAfterReply, isStickerMood, type MessageMedia, mediaOf, mediaSettings, type StickerMood } from "./media";
 import { type MessageMemory, memoriesFor } from "./message-memories";
 import { readableBody, voiceOf } from "./message-preview";
@@ -822,7 +823,8 @@ export async function insertMessageWithRuns(
   const attached = input.meta?.artifacts;
   const files = Array.isArray(attached) && attached.length > 0;
   const media = mediaOf(input.meta);
-  if (body === "" && !files && !media) throw new ValidationError("Message is empty");
+  if (body === "" && !files && !media && marksOf(input.meta).length === 0)
+    throw new ValidationError("Message is empty");
   // A GIF or a sticker alone is like a reaction (ADR 0091 §1): it routes to nobody, starts no run, reaches no run in
   // progress (nor answers its question), suggests nothing in a mission and reopens no thread. Agents read it in the
   // conversation later. Nothing to search in it either.
@@ -1648,6 +1650,8 @@ export async function postPersonMessage(
      * checked and cut by `cleanPageRef`, stored as `meta.page`.
      */
     page?: PageRefInput | null;
+    /** Points marked on attached pictures and code lines (`cleanMarks`), stored as `meta.marks`. */
+    marks?: unknown;
     /**
      * Typed in the ContoBot panel of the person's own Chrome (docs/adr/doug-0079-person-browser.md, addendum
      * 2026-12-07): stored as `meta.fromBrowser`, read by the agent as "do this turn's web work in their browser".
@@ -1720,6 +1724,7 @@ export async function postPersonMessage(
   }
   const comment = input.comment && liveRef ? OPEN_COMMENT : null;
   const page = input.page ? cleanPageRef(input.page) : null;
+  const marks = cleanMarks(input.marks);
   // Only what the person typed in ContoBot's own apps can say it came from their browser.
   const fromBrowser = input.fromBrowser === true && (input.origin ?? "app") === "app";
   const qa = fromBrowser && input.qa === true;
@@ -1754,12 +1759,21 @@ export async function postPersonMessage(
       : null;
   const referencedIds = [...new Set([...(addressees?.referenced ?? []), ...(everyone?.referenced ?? [])])];
   const meta =
-    replyTo || files || media || referencedIds.length > 0 || everyone || liveRef || page || fromBrowser
+    replyTo ||
+    files ||
+    media ||
+    referencedIds.length > 0 ||
+    everyone ||
+    liveRef ||
+    page ||
+    marks.length > 0 ||
+    fromBrowser
       ? {
           ...(input.meta ?? {}),
           ...(liveRef ? { liveRef } : {}),
           ...(comment ? { comment } : {}),
           ...(page ? { page } : {}),
+          ...(marks.length > 0 ? { marks } : {}),
           ...(fromBrowser ? { fromBrowser: true } : {}),
           ...(tabLink ? { tabLink } : {}),
           ...(panelSession ? { panelSession: true } : {}),

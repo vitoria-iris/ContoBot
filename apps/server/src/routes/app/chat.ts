@@ -21,6 +21,7 @@ import {
   listMessages,
   listScheduledMessages,
   listWorkingRuns,
+  MARK_LIMITS,
   MAX_MESSAGE_LENGTH,
   MAX_SCHEDULED_MESSAGE_BODY,
   MEDIA_REFUSALS,
@@ -813,7 +814,7 @@ export function chatRoutes(deps: AppDeps) {
               .string()
               .max(MAX_MESSAGE_LENGTH * 10)
               .openapi({
-                description: `Markdown, up to ${MAX_MESSAGE_LENGTH} characters (400 \`message.too_long\` with \`params.length\` and \`params.max\`). May be empty only when \`attachments\` has files or \`media\` is set.`,
+                description: `Markdown, up to ${MAX_MESSAGE_LENGTH} characters (400 \`message.too_long\` with \`params.length\` and \`params.max\`). May be empty only when \`attachments\` has files, \`media\` is set or \`marks\` is sent.`,
               }),
             threadId: z.uuid().nullable().optional(),
             replyTo: z.uuid().nullable().optional().openapi({
@@ -854,6 +855,35 @@ export function chatRoutes(deps: AppDeps) {
               description:
                 "With `liveRef`: a comment on that part of the file, which the agent it names carries out in the file (docs/adr/doug-0152-comments-the-agent-carries-out.md). Stored as `meta.comment` ({ state: `open` }); it becomes `done` when the agent's run changes the file, or by `PUT …/messages/{messageId}/comment`. 400 `message.comment` without `liveRef`.",
             }),
+            marks: z
+              .array(
+                z.discriminatedUnion("kind", [
+                  z.object({
+                    kind: z.literal("image"),
+                    index: z.number().int().min(1).max(MARK_LIMITS.max),
+                    note: z.string().max(MARK_LIMITS.note * 2),
+                    artifactId: z.uuid(),
+                    version: z.number().int().min(1),
+                    name: z.string().max(MARK_LIMITS.name * 4),
+                    x: z.number().min(0).max(1),
+                    y: z.number().min(0).max(1),
+                  }),
+                  z.object({
+                    kind: z.literal("code"),
+                    index: z.number().int().min(1).max(MARK_LIMITS.max),
+                    note: z.string().max(MARK_LIMITS.note * 2),
+                    source: z.string().max(MARK_LIMITS.name * 4),
+                    line: z.number().int().min(1),
+                    text: z.string().max(MARK_LIMITS.line * 4),
+                  }),
+                ]),
+              )
+              .max(MARK_LIMITS.max)
+              .optional()
+              .openapi({
+                description:
+                  "Points marked on attached pictures and lines of code (docs/adr/doug-0087-browser-annotation-mode.md). Stored as `meta.marks`, numbered in order; each `note` is trusted author text, a file's name and a line's text are read by the agent as outside data. `body` may be empty then.",
+              }),
             page: z
               .object({
                 url: z.string().max(PAGE_LIMITS.url),

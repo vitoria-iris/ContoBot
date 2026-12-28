@@ -33,6 +33,7 @@ import { answerWithin, isGone, sendFailureOf, sendWaits, sessionEnded } from "..
 import { houseAskAgainMs, houseAwayOf } from "../lib/house-texts";
 import { ISSUES_VIEW_DEFAULT, type IssuesViewChange, withIssuesView } from "../lib/issues-view";
 import { reconcileWorkWithEnd, workEndOf, workIsOver } from "../lib/long-work";
+import { marksOf } from "../lib/marks";
 import { isMediaAfterReply, messageMediaOf, postedMedia } from "../lib/media";
 import {
   allItems,
@@ -2753,6 +2754,8 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
   const about = liveRefOf(meta);
   // The page beside the conversation, from the browser extension (docs/adr/doug-0078-browser-extension.md).
   const page = pageRefOf(meta);
+  // Points marked on attached pictures and code lines (docs/adr/doug-0087-browser-annotation-mode.md).
+  const marks = marksOf(meta);
   return {
     body,
     clientId,
@@ -2766,6 +2769,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
       ? { liveRef: { artifactId: about.artifactId, ...(about.selection ? { selection: about.selection } : {}) } }
       : {}),
     ...(page ? { page } : {}),
+    ...(marks.length > 0 ? { marks } : {}),
   };
 }
 

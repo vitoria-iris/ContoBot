@@ -72,6 +72,7 @@ import {
 } from "./machine-channels";
 import type { MachineCaller } from "./machine-hub";
 import { type TaskEnd, taskEndText } from "./machine-task-text";
+import { marksLine } from "./marks";
 import { type MessageMedia, mediaOf } from "./media";
 import { activeMeetingContextLine } from "./meetings";
 import { type DescribedMessage, describeMessages } from "./message-links";
@@ -2687,7 +2688,7 @@ export function attachedLine(m: Pick<Message, "meta">): string {
   const files = list
     ? `\n(attached files: ${list}; open each with read_artifact before you answer about it; if one is unreadable to you, give the reason and way out the tool gave)`
     : "";
-  return `${files}${liveRefLine(m.meta)}${fileCommentLine(m.meta)}${pageRefLine(m.meta)}${fromBrowserLine(m.meta)}${qaModeLine(m.meta)}${whatsappGroupLine(m.meta)}`;
+  return `${files}${liveRefLine(m.meta)}${fileCommentLine(m.meta)}${pageRefLine(m.meta)}${marksLine(m.meta)}${fromBrowserLine(m.meta)}${qaModeLine(m.meta)}${whatsappGroupLine(m.meta)}`;
 }
 
 /**

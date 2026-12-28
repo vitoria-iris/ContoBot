@@ -1470,7 +1470,9 @@
       "liveVoice.settings.elevenLabs",
       "liveVoice.settings.elevenFast",
       "liveVoice.settings.elevenQuality",
-      "liveVoice.settings.gptLive"
+      "liveVoice.settings.gptLive",
+      "marks.version",
+      "marks.versionAlt"
     ],
     "de": [
       "accent.rosa",
@@ -2091,7 +2093,8 @@
       "liveVoice.settings.elevenQuality",
       "liveVoice.settings.gptLive",
       "approval.askedIn.inChannel",
-      "newAgent.computer.label"
+      "newAgent.computer.label",
+      "marks.version"
     ],
     "it": [
       "photo.studio.styles.animated",

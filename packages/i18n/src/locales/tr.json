@@ -844,6 +844,33 @@
     "endOfReply": "Yanıtın sonu",
     "mentionSuggestions": "Bahsetme önerileri"
   },
+  "marks": {
+    "list": "İşaretlenen yerler",
+    "notePlaceholder": "Burada ne değişsin?",
+    "noteLabel": "#{{index}} numaralı iğnenin notu",
+    "remove": "#{{index}} numaralı iğneyi kaldır",
+    "drop": "Tüm iğneleri kaldır",
+    "count_one": "{{count}} iğne",
+    "count_other": "{{count}} iğne",
+    "point": "İşaretle",
+    "pointOn": "{{name}} üzerinde yer işaretle",
+    "pointLine": "Satır işaretle",
+    "done": "Bitti",
+    "imageTitle": "Görselde işaretle",
+    "imageHint": "Numaralandırıp not yazmak için bir yere tıklayın. Gönder düğmesine basana kadar hiçbir şey gönderilmez.",
+    "pictureAlt": "{{name}}, iğne eklemek için basın",
+    "pin": "#{{index}} numaralı iğne, ok tuşlarıyla taşınır",
+    "codeTitle": "{{name}} satırlarını işaretle",
+    "codeHint": "Numaralandırıp not yazmak için bir satıra dokunun. Gönder düğmesine basana kadar hiçbir şey gönderilmez.",
+    "line": "{{line}}. satır: {{text}}",
+    "full": "Bir mesaj en fazla {{max}} iğne alır.",
+    "cut": "Yalnızca ilk {{max}} satır işaretlenebilir.",
+    "compare": "Karşılaştır",
+    "compareTitle": "Sürümleri karşılaştır",
+    "compareWith": "Şununla karşılaştır",
+    "version": "Sürüm {{version}}",
+    "versionAlt": "{{title}}, sürüm {{version}}"
+  },
   "home": {
     "apps": {
       "title": "ContoBot'u Mac, Windows PC ve iPhone'da kullanın",

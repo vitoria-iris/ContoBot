@@ -819,6 +819,32 @@
     "endOfReply": "Akhir balasan",
     "mentionSuggestions": "Saran sebutan"
   },
+  "marks": {
+    "list": "Titik yang ditunjuk",
+    "notePlaceholder": "Apa yang perlu diubah di sini?",
+    "noteLabel": "Catatan untuk pin #{{index}}",
+    "remove": "Hapus pin #{{index}}",
+    "drop": "Hapus semua pin",
+    "count_other": "{{count}} pin",
+    "point": "Tunjuk",
+    "pointOn": "Tunjuk di {{name}}",
+    "pointLine": "Tunjuk satu baris",
+    "done": "Selesai",
+    "imageTitle": "Tunjuk pada gambar",
+    "imageHint": "Klik suatu titik untuk memberinya nomor dan menulis catatan. Tidak ada yang terkirim sampai Anda menekan kirim.",
+    "pictureAlt": "{{name}}, tekan untuk menambah pin",
+    "pin": "Pin #{{index}}, geser dengan tombol panah",
+    "codeTitle": "Tunjuk baris di {{name}}",
+    "codeHint": "Ketuk satu baris untuk memberinya nomor dan menulis catatan. Tidak ada yang terkirim sampai Anda menekan kirim.",
+    "line": "Baris {{line}}: {{text}}",
+    "full": "Satu pesan memuat hingga {{max}} pin.",
+    "cut": "Hanya {{max}} baris pertama yang bisa ditunjuk.",
+    "compare": "Bandingkan",
+    "compareTitle": "Bandingkan versi",
+    "compareWith": "Bandingkan dengan",
+    "version": "Versi {{version}}",
+    "versionAlt": "{{title}}, versi {{version}}"
+  },
   "home": {
     "apps": {
       "title": "Pakai ContoBot di Mac, PC Windows, dan iPhone",

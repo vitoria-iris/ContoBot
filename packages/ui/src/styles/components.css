@@ -8704,6 +8704,30 @@ html:not([data-pointer]) .ac-formatbar__btn:focus-visible {
   color: var(--ink);
   box-shadow: var(--e1);
 }
+/* The whole thumbnail is the press that points at places on it, its pin in the bottom corner. */
+.ac-composer__file-open {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 3px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ac-composer__file-open .ac-icon {
+  box-sizing: content-box;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--glass-solid);
+  box-shadow: var(--e1);
+}
+html:not([data-pointer]) .ac-composer__file-open:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus-ring);
+}
 .ac-composer__file-remove,
 .ac-composer__file-retry {
   flex: none;

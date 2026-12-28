@@ -1774,6 +1774,11 @@ export async function addFileVersion(
     note?: string | null;
     title?: string;
     baseVersion?: number;
+    /**
+     * A picture made again (an agent's `upload_file` with the file's id, `generate_image` with `replaces`): it becomes
+     * the file's next version, the one before kept to compare (docs/adr/doug-0087-browser-annotation-mode.md).
+     */
+    remake?: boolean;
   } & FileBytes,
 ): Promise<ArtifactDetailView> {
   const current = await writable(deps, actor, orgId, artifactId);
@@ -1785,13 +1790,19 @@ export async function addFileVersion(
     throw new ConflictError("Someone saved a newer version. Reload and try again.");
   }
   const latest = await versionRow(deps.db, current);
-  if (!keepsVersions(fileContent(latest, null), current.currentVersion)) {
+  const before = fileContent(latest, null);
+  const file = fileInput(input);
+  const remade =
+    input.remake === true &&
+    before.kind === "file" &&
+    /^image\//i.test(before.contentType) &&
+    /^image\//i.test(file.stored.contentType);
+  if (!remade && !keepsVersions(before, current.currentVersion)) {
     throw new ValidationError(
       "this file is a snapshot (an image, a video or a recording): send it as a new file",
       "artifact.not_versioned",
     );
   }
-  const file = fileInput(input);
   const { artifact, blob, version } = await insertVersion(deps, actor, orgId, current, {
     stored: file.stored,
     excerpt: file.name,

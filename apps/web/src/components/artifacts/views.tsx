@@ -8,6 +8,8 @@ import { LiveBlock } from "@/components/blocks/LiveBlock";
 import { McpAppView } from "@/components/blocks/McpAppCard";
 import { PollCard } from "@/components/blocks/PollCard";
 import { SpecBlock } from "@/components/blocks/SpecBlock";
+import { MarkCodeDialog } from "@/components/marks/MarkCodeDialog";
+import { useCanMark } from "@/lib/marks";
 import { FileSummary, FileView } from "./FileView";
 import { HtmlFrame } from "./HtmlFrame";
 import { MermaidOrCode } from "./Mermaid";
@@ -182,6 +184,16 @@ function FileDiff({ file, mode }: { file: ArtifactDiffFile; mode: "unified" | "s
   const { t } = useTranslation();
   const lines = useMemo(() => parsePatch(file.patch), [file.patch]);
   const counts = patchCounts(file.patch);
+  const canMark = useCanMark();
+  const [marking, setMarking] = useState(false);
+  // A removed line is named by its old number, the rest by the new one; the sign says which side it is.
+  const markable = () =>
+    lines.flatMap((l) => {
+      const n = l.new ?? l.old;
+      return l.kind === "hunk" || n === undefined || n === null
+        ? []
+        : [{ n, text: `${l.kind === "add" ? "+ " : l.kind === "del" ? "- " : "  "}${l.text}` }];
+    });
   const hidden = (kind: string) =>
     kind === "add" || kind === "del" ? (
       <span className="ac-visually-hidden">{kind === "add" ? t("artifacts.added") : t("artifacts.removed")}</span>
@@ -193,6 +205,18 @@ function FileDiff({ file, mode }: { file: ArtifactDiffFile; mode: "unified" | "s
         <span className="small muted tabular" title={t("artifacts.countsLabel", counts)}>
           {t("artifacts.counts", counts)}
         </span>
+        {canMark && (
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon="pin"
+            aria-label={t("marks.pointLine")}
+            title={t("marks.pointLine")}
+            onClick={() => setMarking(true)}
+          />
+        )}
+        {marking && <MarkCodeDialog source={file.path} lang="" lines={markable()} onClose={() => setMarking(false)} />}
       </header>
       {mode === "unified" ? (
         <div className="ac-diff ac-diff--code" data-mode="unified">

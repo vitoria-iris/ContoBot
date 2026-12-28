@@ -904,6 +904,33 @@ export const enBoot = {
     mentionSuggestions: "Mention suggestions",
   },
   /** A request in the conversation (approval, secret, question, help in the agent's screen, proposal): one card for all. */
+  marks: {
+    list: "Pointed places",
+    notePlaceholder: "What should change here?",
+    noteLabel: "Note for pin #{{index}}",
+    remove: "Remove pin #{{index}}",
+    drop: "Remove all pins",
+    count_one: "{{count}} pin",
+    count_other: "{{count}} pins",
+    point: "Point",
+    pointOn: "Point at places on {{name}}",
+    pointLine: "Point at a line",
+    done: "Done",
+    imageTitle: "Point at the picture",
+    imageHint: "Click a place to number it and write a note. Nothing is sent until you press send.",
+    pictureAlt: "{{name}}, press to add a pin",
+    pin: "Pin #{{index}}, arrow keys move it",
+    codeTitle: "Point at lines of {{name}}",
+    codeHint: "Press a line to number it and write a note. Nothing is sent until you press send.",
+    line: "Line {{line}}: {{text}}",
+    full: "A message takes up to {{max}} pins.",
+    cut: "Only the first {{max}} lines can be pointed at.",
+    compare: "Compare",
+    compareTitle: "Compare versions",
+    compareWith: "Compare with",
+    version: "Version {{version}}",
+    versionAlt: "{{title}}, version {{version}}",
+  },
   home: {
     /** Home's one line about the apps (doug-0055): closed or followed, it never comes back on that browser. */
     apps: {

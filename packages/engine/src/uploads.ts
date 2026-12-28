@@ -191,6 +191,7 @@ export async function completeUpload(
           contentType: input.contentType,
           note: row.note ?? `Uploaded from ${row.path}`,
           title: row.title ?? undefined,
+          remake: true,
         })
       : await createFileArtifact(deps.artifacts, actor, row.orgId, {
           title: row.title || input.name,

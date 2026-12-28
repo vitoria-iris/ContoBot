@@ -313,7 +313,7 @@ describe("uploads", () => {
     await expect(completeUpload(uploadDeps(), up.id, { name: "again.pdf", bytes: PNG })).rejects.toThrow(ConflictError);
   });
 
-  test("a new version of the target file; a picture is a snapshot, so none for it", async () => {
+  test("a new version of the target file; a remade picture keeps the one before", async () => {
     f = await setup();
     const a = await createFileArtifact(f.artifactDeps, agentActor(), f.org.id, {
       title: "Dados",
@@ -334,11 +334,21 @@ describe("uploads", () => {
     expect(shot.versioned).toBe(false);
     expect((await getArtifact(f.artifactDeps, person(), f.org.id, shot.id)).versioned).toBe(false);
     const again = await newUpload({ targetArtifactId: shot.id, path: "tela.png" });
-    const e = await completeUpload(uploadDeps(), again.id, { name: "tela.png", bytes: PNG }).catch((x) => x);
+    const remade = await completeUpload(uploadDeps(), again.id, { name: "tela.png", bytes: PNG });
+    expect(remade.artifact).toMatchObject({ id: shot.id, version: 2, versioned: true });
+    expect((await getArtifact(f.artifactDeps, person(), f.org.id, shot.id, 1)).shownVersion).toBe(1);
+
+    // A picture can't be swapped for something that isn't one.
+    const still = await createFileArtifact(f.artifactDeps, agentActor(), f.org.id, {
+      title: "Outra",
+      name: "outra.png",
+      bytes: PNG,
+    });
+    const wrong = await newUpload({ targetArtifactId: still.id, path: "outra.csv" });
+    const e = await completeUpload(uploadDeps(), wrong.id, { name: "outra.csv", bytes: bytesOf("a") }).catch((x) => x);
     expect(e).toBeInstanceOf(ValidationError);
     expect(e.code).toBe("artifact.not_versioned");
-    expect(await uploadRow(again.id)).toMatchObject({ status: "failed" });
-    expect((await getArtifact(f.artifactDeps, person(), f.org.id, shot.id)).version).toBe(1);
+    expect(await uploadRow(wrong.id)).toMatchObject({ status: "failed" });
   });
 
   test("refused: damaged, too large, expired; those fail the upload", async () => {
