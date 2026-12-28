@@ -96,6 +96,8 @@ export interface EmailArt {
  */
 const ART = "1";
 const DOUG_ART = "2";
+/** The ink signature carries the page's colour in its tile: a new page colour is a new picture. */
+const INK_ART = "3";
 /** A bot as an email shows it, in px: beside a name, and in the row over a headline. Its file is twice the larger. */
 export const BOT_SHOWN = { row: 32, scene: 44 } as const;
 /**
@@ -130,7 +132,7 @@ export const ONBOARDING_CREW: readonly Look[] = DougBot.ORDEM.slice(0, 4).map((n
  * page, and the name still reads where a client darkens the page but not the picture (the Gmail apps, Gmail with other
  * accounts, classic Outlook), or inverts the picture too. In bone for our own dark design.
  */
-export const LOGO_INK = `doug-logo-ink-${DOUG_ART}.png`;
+export const LOGO_INK = `doug-logo-ink-${INK_ART}.png`;
 export const LOGO_BONE = `doug-logo-bone-${DOUG_ART}.png`;
 /** ContoBot alone: the picture of a browser notification (`apps/web/public/sw.js`). */
 export const MARK = `doug-mark-${DOUG_ART}.png`;
@@ -145,46 +147,40 @@ const FONTS = [
 export const LOGO = { width: 158, height: 36, name: 24, alt: "ContoBot" } as const;
 
 /**
- * The identity's colours (`packages/ui/src/styles/dougbot-tokens.css`), as the app's kit reads them
- * (`packages/ui/src/styles/doug.css`): the light stage and the dark one. Solid colours only: classic Outlook has no
- * rgba. The green is ContoBot's and the main action's alone, the same in both.
+ * ContoBot's colours (the `cb-*` tokens of `packages/ui/src/styles/contobot-tokens.css`): the light stage and the dark
+ * one. Solid colours only: classic Outlook has no rgba. The teal is the main action's alone.
  */
 const L = {
-  page: "#f4f6f2",
+  page: "#eef0f2",
   card: "#ffffff",
-  border: "#dde0d8",
-  well: "#eef0eb",
-  wellHair: "#dde0d8",
-  ink: "#0a0a0a",
-  text: "#0a0a0a",
-  muted: "#565a52",
-  faint: "#62665e",
-  action: "#9cfa05",
-  /** The main button's three greens, top to bottom (`--db-verde-botao`). */
-  actionTop: "#c5ff52",
-  actionEnd: "#84e407",
-  onAction: "#0a0a0a",
+  border: "#e6eaeb",
+  well: "#f6f7f8",
+  wellHair: "#e6eaeb",
+  ink: "#0b3b3c",
+  text: "#1f2b2d",
+  muted: "#596466",
+  faint: "#596466",
+  action: "#0e7c7b",
+  onAction: "#ffffff",
   warnSoft: "#f6ecd2",
   warn: "#8a5a00",
   danger: "#c4282e",
 };
 const D: typeof L = {
-  page: "#0a0a0a",
-  card: "#121212",
-  border: "#262626",
-  well: "#1a1a1a",
-  wellHair: "#262626",
-  ink: "#ededed",
-  text: "#ededed",
-  muted: "#999999",
-  faint: "#8a8a8a",
-  action: "#9cfa05",
-  actionTop: "#c5ff52",
-  actionEnd: "#84e407",
-  onAction: "#0a0a0a",
+  page: "#0e1114",
+  card: "#1a1f24",
+  border: "#2e3640",
+  well: "#20262d",
+  wellHair: "#2e3640",
+  ink: "#e6eaee",
+  text: "#c9d0d6",
+  muted: "#9ba6b0",
+  faint: "#9ba6b0",
+  action: "#33aca2",
+  onAction: "#0e1114",
   warnSoft: "#2e2410",
-  warn: "#f5b544",
-  danger: "#f2555a",
+  warn: "#f0b44c",
+  danger: "#f0625a",
 };
 /** The page's colour, for the tile under the ink signature. */
 export const LOGO_PAGE = L.page;
@@ -304,12 +300,10 @@ const PW = `${P};word-break:break-word`;
 /** `P` for a link button: classic Outlook clips a button whose line height is exact. */
 const PB = `font-family:${SANS};mso-line-height-rule:at-least`;
 /**
- * The app's primary button (`.ac-btn--primary` in `packages/ui/src/styles/doug.css`): its highlight, its darker green
- * bottom edge and the green's light under it. Every client that draws box-shadow reads rgba(); one value serves both
- * themes.
+ * The soft shadow under the main button, in ContoBot's ink. Every client that draws box-shadow reads rgba(); one value
+ * serves both themes.
  */
-const LIFT =
-  "inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(63,102,0,.22),0 1px 2px rgba(10,10,10,.14),0 8px 18px -8px rgba(63,102,0,.55)";
+const LIFT = "0 1px 2px rgba(11,59,60,.18)";
 
 const cidOf = (file: string) => `${file.replace(/\.png$/, "")}@contobot.com.br`;
 
@@ -385,8 +379,7 @@ function block(b: Block, src: (file: string) => string, last: boolean): string {
 <td class="ink" align="center" style="padding:16px 16px 16px 24px;${P};font-size:32px;line-height:40px;font-weight:700;letter-spacing:8px;font-variant-numeric:tabular-nums;color:${L.ink};text-align:center">${esc(b.code)}</td></tr></table>`;
   if ("button" in b) {
     // A link button, clickable everywhere; classic Outlook gets its own spacers, in em at the 15 px label, and draws
-    // it square and flat. Its gradient comes only from the colour-scheme blocks in the head: the Gmail apps darken a
-    // fill and its label but leave a gradient as drawn, which would put a darkened label on the light design's ink.
+    // it square and flat.
     // The border in the fill's colour is unseen in light; Gmail for Android lightens it as a line, so the button keeps
     // an edge on its darkened card. It takes 1 px of the padding: still 48 tall.
     const btn = `<a class="btn" href="${esc(b.url)}" target="_blank" style="display:inline-block;background-color:${L.action};border:1px solid ${L.action};border-radius:14px;box-shadow:${LIFT};color:${L.onAction};${PB};font-size:15px;line-height:20px;font-weight:600;text-decoration:none;padding:13px 15px;mso-padding-alt:0;text-underline-color:${L.action}"><!--[if mso]><i style="mso-font-width:107%;mso-text-raise:187%" hidden>&emsp;</i><![endif]--><span style="mso-text-raise:93%;color:${L.onAction}">${esc(b.button)}</span><!--[if mso]><i style="mso-font-width:107%" hidden>&emsp;&#8203;</i><![endif]--></a>`;
@@ -449,12 +442,6 @@ export const EMAIL_DARK_HEAD = `<meta name="color-scheme" content="light only">
 </style>
 <style>
 ${DARK.map((r) => `[data-ogsc] ${r}[data-ogsb] ${r}`).join("\n")}
-</style>
-<style>
-@media (prefers-color-scheme:light){.btn{background-image:linear-gradient(180deg,${L.actionTop} 0%,${L.action} 55%,${L.actionEnd} 100%)!important}}
-</style>
-<style>
-@media (prefers-color-scheme:dark){.btn{background-image:linear-gradient(180deg,${D.actionTop} 0%,${D.action} 55%,${D.actionEnd} 100%)!important}}
 </style>`;
 
 /** After the preheader, so the body's first words don't trail into the inbox preview (iOS and Yahoo need the last two). */
