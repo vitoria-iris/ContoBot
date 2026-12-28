@@ -28469,6 +28469,7 @@
       "computer_only_offline": "Je ne l’ai pas fait : l’ordinateur {{computer}} n’est pas connecté et je ne travaille que sur lui. Redemandez quand il sera de retour, ou changez où je travaille.",
       "computer_only_none": "Je ne l’ai pas fait : je ne travaille que sur votre ordinateur et aucun n’est connecté. Connectez-en un, ou changez où je travaille.",
       "computer_only_dropped": "Je me suis arrêté : l’ordinateur {{computer}} s’est déconnecté et je ne travaille que sur lui. Déjà fait, sans répéter : {{done}}.",
+      "file_delivery_pending": "Je n’ai pas pu confirmer le dépôt de {{files}} dans le Drive de ContoBot. Le travail reste en attente.",
       "work_computer_resumed": "Je suis de retour. je reprends là où je me suis arrêté.",
       "no_ai": "Je ne peux pas encore répondre : je n'ai aucune IA connectée.",
       "person_limit": "La personne qui a demandé a atteint sa limite d'utilisation ce mois-ci.",

@@ -108,6 +108,8 @@ export interface CheckStep {
   data: Record<string, unknown> | null;
   /** A computer brain's own file change: it has no result to check by. */
   wrote?: boolean;
+  own?: boolean;
+  builtIn?: boolean;
 }
 
 /** The tools that talk about the run or look tools up: never a check. */
@@ -263,7 +265,7 @@ async function claimSince(
 }
 
 /** The run's steps as the check reads them. */
-async function stepsOf(db: Executor, run: { orgId: string; id: string }): Promise<CheckStep[]> {
+export async function stepsOf(db: Executor, run: { orgId: string; id: string }): Promise<CheckStep[]> {
   const rows = await db
     .select({ kind: agentRunSteps.kind, data: agentRunSteps.data })
     .from(agentRunSteps)
@@ -276,12 +278,14 @@ async function stepsOf(db: Executor, run: { orgId: string; id: string }): Promis
     )
     .orderBy(asc(agentRunSteps.seq));
   const inputs = new Map<string, unknown>();
+  const builtIn = new Set<string>();
   const steps: CheckStep[] = [];
   for (const row of rows) {
     const data = row.data as Record<string, unknown>;
     if (row.kind === "context") {
       const own = data.ownCall as Record<string, unknown>;
       steps.push({
+        own: true,
         name: String(own.name ?? ""),
         input: String(own.input ?? ""),
         output: String(own.output ?? ""),
@@ -294,6 +298,8 @@ async function stepsOf(db: Executor, run: { orgId: string; id: string }): Promis
     const id = typeof data.toolUseId === "string" ? data.toolUseId : "";
     if (row.kind === "tool_call") {
       if (id) inputs.set(id, data.input);
+      if (id && data.builtIn === true) builtIn.add(id);
+      else builtIn.delete(id);
       continue;
     }
     const name = typeof data.name === "string" ? data.name : "";
@@ -301,6 +307,7 @@ async function stepsOf(db: Executor, run: { orgId: string; id: string }): Promis
     if (isDeliverResult(name)) continue;
     steps.push({
       name,
+      builtIn: builtIn.has(id),
       input: inputText(inputs.get(id)),
       output: typeof data.content === "string" ? data.content : "",
       isError: data.isError === true,

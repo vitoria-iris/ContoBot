@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { privateUploadPath } from "@contobot/adapters/command-policy";
 import type { MachineReplies } from "@contobot/adapters/machine-protocol";
 import { RunnerError } from "./errors";
 import { hiddenIn, type Resolved, resolveInWorkspace } from "./paths";
@@ -134,6 +135,8 @@ export async function pushPath(opts: PushOptions): Promise<MachineReplies["push"
       ...(target.inHome ? { skip: (abs: string) => hiddenIn(root, abs) } : {}),
     });
   } else if (st.isFile()) {
+    if (privateUploadPath(target.rel))
+      throw new RunnerError("not_allowed", "Credentials and certificates cannot be uploaded.");
     if (st.size > maxBytes) throw new RunnerError("too_large", `The file has ${st.size} bytes (max ${maxBytes})`);
     name = path.basename(target.rel);
     bytes = await readFile(target.abs);

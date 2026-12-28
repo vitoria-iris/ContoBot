@@ -21,6 +21,7 @@ import {
   vaultAad,
   workspacePath,
 } from "@contobot/adapters";
+import { privateUploadPath } from "@contobot/adapters/command-policy";
 import { and, eq, isNull, schema } from "@contobot/db";
 import { ADMIN_DOOR, ADMIN_DOOR_MISSING, ADMIN_TOOL, adminDoorMissing, adminTicket } from "./admin-commands";
 import { getAgentCached } from "./agents";
@@ -712,6 +713,7 @@ export function createSandboxToolSource(
   const skillDeps = (ctx: ToolContext): SkillDeps => ({ db: ctx.db, blobs: deps.skills.blobs });
   /** A file that holds a secret (or a folder with one) never leaves the computer through the file tools. */
   const refuseSecretPath = async (ctx: ToolContext, computer: ComputerHandle, path: string) => {
+    if (privateUploadPath(path)) throw new Error("Credentials and certificates cannot be uploaded to Drive.");
     const held = await secretFilePaths(ctx.db, ctx.orgId, ctx.agentId, computer.machineId);
     const inFolder = pathInOwnFolder(path, ctx.agentId);
     const hit = held.find((f) => f === inFolder || inFolder === "" || f.startsWith(`${inFolder}/`));
@@ -1314,7 +1316,7 @@ export function createSandboxToolSource(
             }
             if (!target.versioned) {
               return {
-                content: `Artifact ${target.id} is an image, a video or a recording, which has no versions: upload it again without artifact_id to share it as a new file.`,
+                content: `Artifact ${target.id} is an image, a video or a recording, which has no versions: report the limitation instead of making a copy.`,
                 isError: true,
               };
             }
