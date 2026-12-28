@@ -26773,6 +26773,8 @@ export const ptBRRest = {
         "Não fiz: eu só trabalho no seu computador e não há nenhum conectado. Conecte um, ou mude onde eu trabalho.",
       computer_only_dropped:
         "Parei: o computador {{computer}} desconectou e eu só trabalho nele. Já feito, sem repetir: {{done}}.",
+      file_delivery_pending:
+        "Não consegui confirmar a entrega de {{files}} no Drive do ContoBot. O trabalho ficou pendente.",
       work_computer_resumed: "Voltei. Retomando o que ficou pela metade.",
       no_ai: "Ainda não consigo responder: não tenho uma IA conectada.",
       person_limit: "Quem pediu chegou ao limite de uso deste mês.",

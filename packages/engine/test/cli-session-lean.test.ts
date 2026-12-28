@@ -179,7 +179,7 @@ test("on: a turn reads a lean system, its essential memory, only the skills of i
   expect(turn?.system).not.toContain("# Available skills");
   // The lab's rule on files (doug-0068 addendum 2026-12-01): a file made on the computer is attached, never a path.
   expect(turn?.system).toContain("# Delivering files");
-  expect(turn?.system).toContain("upload_file");
+  expect(turn?.system).toContain("Your computer is temporary.");
   expect(turn?.skills?.map((s) => s.slug)).toEqual(["ronda", "editar-video"]);
   // No judge sizes the turn; the first words' (doug-0037 addendum 2026-12-06) is the only one asked.
   const kinds = (f.context.judge as unknown as { calls: { kind: string }[] }).calls.map((c) => c.kind);

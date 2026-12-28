@@ -1,6 +1,6 @@
 import type { PubSub } from "@contobot/adapters";
 import { and, type Database, desc, eq, inArray, isNull, schema, sql } from "@contobot/db";
-import type { ModelMessage, SystemBlock } from "@contobot/providers";
+import type { SystemBlock } from "@contobot/providers";
 import { getAgentCached } from "./agents";
 import { unreachableWhy } from "./audience";
 import { accountablePerson, runAuthority } from "./authority";
@@ -17,13 +17,14 @@ import { MEETING_BROWSER_REFUSED } from "./meetings-web-guard";
 import type { NoticeKind } from "./notices";
 import { notifyRunFailed } from "./notification-producers";
 import { ANSWER_NUDGE } from "./reply-policy";
+import type { CheckStep } from "./run-delivery";
 import { goalForJudge, goalReminder, type RunGoal } from "./run-goal";
 import { deliverNoticeToRun } from "./run-resume";
 import { type AgentRun, parseGuardrailPausedRunError } from "./runs";
 import { isSayNow } from "./say-now";
 import { standingErrorDetail } from "./standing";
 import { runStretchOf } from "./stretch";
-import { HAND_OVER_STEP } from "./tools/directory";
+import { HAND_OVER_STEP, HARNESS_PREFIX } from "./tools/directory";
 import { neutralizeUntrusted, untrustedBlock } from "./untrusted";
 import { parseUsageCapRunError } from "./usage-caps";
 import { WHATSAPP_PAGE_FIRST } from "./whatsapp/web-first";
@@ -70,6 +71,8 @@ export interface ContinuationState {
   askPending?: boolean;
   /** It was told once that nobody can open files on its computer (`localPathsNudge`): the next reply is posted. */
   pathsNudged?: boolean;
+  /** A completion claim after a reminder must not bypass it just by dropping the file names. */
+  pendingPaths?: string[];
   /** It was told once to say whether it still needs its open requests (`openRequestNudge`). */
   requestNudged?: boolean;
   /** It was told once to ask for a secret securely: the next secret verdict ends the run as it is. */
@@ -315,25 +318,35 @@ export interface ComputerWork {
 
 const SHARES = new Set(["upload_file", "export_file"]);
 
-/** The run's calls of its computer's tools (`computer`, by name) in its transcript, with their results. */
-export function computerWork(messages: ModelMessage[], computer: ReadonlySet<string>): ComputerWork {
+/** Only a completed built-in call with an artifact receipt proves delivery. Shell output cannot forge one. */
+export function computerWork(steps: CheckStep[], computer: ReadonlySet<string>): ComputerWork {
   const touched: string[] = [];
-  const shared: string[] = [];
-  const ids = new Set<string>();
-  for (const m of messages) {
-    if (typeof m.content === "string") continue;
-    for (const b of m.content) {
-      if (b.type === "tool_use" && computer.has(b.name)) {
-        if (SHARES.has(b.name)) shared.push(JSON.stringify(b.input));
-        else {
-          touched.push(JSON.stringify(b.input));
-          ids.add(b.id);
-        }
-      } else if (b.type === "tool_result" && ids.has(b.toolUseId)) touched.push(b.content);
+  const shared = new Set<string>();
+  for (const step of steps) {
+    const name = step.name.replace(HARNESS_PREFIX, "").replace(/^mcp__[^_]+__/, "");
+    if (step.own) {
+      touched.push(step.input, step.output);
+    } else if (step.builtIn && SHARES.has(name)) {
+      const file = step.data?.artifact as { id?: unknown } | undefined;
+      touched.push(step.input);
+      if (!step.isError && typeof file?.id === "string") shared.add(step.input);
+      else shared.delete(step.input);
+    } else if (step.builtIn && computer.has(name)) {
+      touched.push(step.input, step.output);
+      if (name === "write_file" && !step.isError) shared.delete(step.input);
     }
   }
-  return { touched: touched.join("\n"), shared: shared.join("\n") };
+  return { touched: touched.join("\n"), shared: [...shared].join("\n") };
 }
+
+const FILE_NAME =
+  /(?<![\p{L}\p{N}_./@-])[\p{L}\p{N}_-][\p{L}\p{N}_.-]*\.(?:xlsx?|ods|csv|pdf|docx?|pptx?|odt|html?|md|txt|zip|png|jpe?g|webp|svg|mp4|mp3)(?![\p{L}\p{N}_-])/giu;
+export const DELIVERY_CLAIM =
+  /\b(?:pront[oa]s?|feito|finalizad[oa]|conclu[ií]d[oa]|salvei|criei|gerei|anexei|enviei|entreguei|atualizei|segue|conclu[ií]|ready|done|saved|created|generated|attached|uploaded|delivered|updated)\b/iu;
+export const deliveryBlocked = (reply: string) =>
+  /(?:não (?:consegui|foi possível|pude|enviei)|falhou|pendente|could(?: not|n't)|unable to|failed to|upload failed|not delivered)/iu.test(
+    reply,
+  );
 
 /**
  * Files on the agent's computer its reply cites as if people could open them (`notas/pricing.md`, `~/out/`): nobody
@@ -341,19 +354,35 @@ export function computerWork(messages: ModelMessage[], computer: ReadonlySet<str
  * in a cloud drive, a wiki or the person's own computer is theirs to open. None when the person's message writes a
  * path or code itself, or the reply names source code: then it is code talk. Nor one the person named.
  */
-export function localPathsCited(reply: string, request: string, work: ComputerWork | (() => ComputerWork)): string[] {
+export function localFileCandidates(reply: string, request: string): string[] {
   // A date or a pair in the request ("de 01/11 a 14/11", "e/ou") writes no path.
   const writesPath = (w: string) => namesFile(w) || w.startsWith("/") || CODE_FILE.test(w);
   if (request.includes("```") || slashedWords(request).some(writesPath)) return [];
   const words = slashedWords(reply);
   if (words.some((w) => CODE_FILE.test(w) && !UNDER_HOME.test(w))) return [];
-  const candidates = [...new Set(words.filter(namesFile))];
+  const bare: string[] = DELIVERY_CLAIM.test(reply) ? (reply.replace(NOT_PROSE, " ").match(FILE_NAME) ?? []) : [];
+  const asked = request.toLowerCase();
+  return [
+    ...new Set([
+      ...words
+        .filter(namesFile)
+        .filter((p) => !hasWord(asked, p.split("/").filter(Boolean).at(-1)?.toLowerCase() ?? "")),
+      ...bare,
+    ]),
+  ];
+}
+
+export function localPathsCited(reply: string, request: string, work: ComputerWork | (() => ComputerWork)) {
+  return unconfirmedPaths(localFileCandidates(reply, request), work);
+}
+
+export function unconfirmedPaths(candidates: string[], work: ComputerWork | (() => ComputerWork)) {
   if (candidates.length === 0) return [];
   const { touched, shared } = typeof work === "function" ? work() : work;
-  const asked = request.toLowerCase();
   return candidates.filter((p) => {
     const name = p.split("/").filter(Boolean).at(-1) ?? "";
-    return hasWord(touched, name) && !hasWord(shared, name) && !hasWord(asked, name.toLowerCase());
+    const delivered = p.includes("/") && hasWord(touched, p) ? hasWord(shared, p) : hasWord(shared, name);
+    return hasWord(touched, name) && !delivered;
   });
 }
 
@@ -374,7 +403,7 @@ export function localPathsNudge(paths: string[]) {
     .slice(0, 3)
     .map((p) => `\`${p}\``)
     .join(", ");
-  return `Not posted: your reply cites files on your computer (${cited}), which nobody else can open. When people need a file, share it with upload_file: it is posted as a file card. A .md, .csv or .html you wrote can go with export_file instead: it becomes a Drive document people open here. Otherwise write what matters from it in your message, or link a wiki page they asked for as [[Title]]. Then write your reply again without those paths. A path in code the person works on can stay.`;
+  return `Not posted: Drive delivery is unconfirmed for ${cited}. For user deliverables, save and attach each with your available tools, verify success and state the actual Drive location. Never upload secrets or certificates. If blocked, name missing files without claiming completion. For explanations or code, omit local delivery paths.`;
 }
 
 /** What a nudge ends with when its turn's prompt works out no language line (no person behind it, a routine's run). */

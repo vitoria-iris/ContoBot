@@ -310,7 +310,7 @@ function fullGuidance(names: ReadonlySet<string>, loaded: ReadonlySet<string>, n
   if (delegation) out.push(delegation);
   if (loaded.has("create_artifact")) {
     out.push(
-      `- ${DELIVERABLE_RULE} Requests for a PDF (or Word file): \`create_artifact\` (\`document\`, card has "Download PDF") for text docs${names.has("upload_file") ? ", or HTML to Chrome PDF + `upload_file` for visual moodboards" : ""}.`,
+      `- Requests for a PDF (or Word file): \`create_artifact\` (\`document\`, card has "Download PDF") for text docs${names.has("upload_file") ? ", or HTML to Chrome PDF + `upload_file` for visual moodboards" : ""}.`,
     );
   }
   if (loaded.has("show_block")) out.push(SHOW_BLOCK_GUIDANCE);
@@ -457,12 +457,6 @@ function compactGuidance(names: ReadonlySet<string>, loaded: ReadonlySet<string>
   if (drive.length > 0) out.push(`- Drive: ${drive.join("; ")}.`);
   return out;
 }
-
-/**
- * Work people keep goes in a file (docs/adr/doug-0142-agent-instructions-clarity-and-architecture.md §5): `# Conduct`
- * says "files get full craft"; this says when the chat is not the place.
- */
-export const DELIVERABLE_RULE = "Work to keep is a file (# Follow through), with a line in chat saying what it is.";
 
 /** When a live block fits better than Markdown (ADR 0113), said only where `show_block` is offered. */
 export const SHOW_BLOCK_GUIDANCE =

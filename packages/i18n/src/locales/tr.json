@@ -27560,6 +27560,7 @@
       "computer_only_offline": "Bunu yapmadım: {{computer}} bilgisayarı bağlı değil ve yalnızca onda çalışıyorum. Geri geldiğinde tekrar isteyin veya nerede çalışacağımı değiştirin.",
       "computer_only_none": "Bunu yapmadım: yalnızca sizin bilgisayarınızda çalışıyorum ve bağlı bilgisayar yok. Birini bağlayın veya nerede çalışacağımı değiştirin.",
       "computer_only_dropped": "Durdum: {{computer}} bilgisayarının bağlantısı koptu ve yalnızca onda çalışıyorum. Yapılanlar tekrarlanmayacak: {{done}}.",
+      "file_delivery_pending": "{{files}} dosyalarının ContoBot Drive’a kaydedildiğini doğrulayamadım. İş henüz tamamlanmadı.",
       "work_computer_resumed": "Geri döndüm. yarım kalan işe devam ediyorum.",
       "no_ai": "Henüz yanıt veremiyorum: bağlı bir yapay zekam yok.",
       "person_limit": "İsteyen kişi bu ayki kullanım limitine ulaştı.",

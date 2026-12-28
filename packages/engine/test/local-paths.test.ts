@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { eq, schema } from "@contobot/db";
-import { type ModelMessage, type ModelRequest, ProviderError, textOf } from "@contobot/providers";
+import { type ModelRequest, ProviderError, textOf } from "@contobot/providers";
 import { drainOutbox, postPersonMessage, saveAgentStyle, type ToolSource } from "../src";
 import { advance, computerWork, decideTurnEnd, localPathsCited, type TurnEnd } from "../src/continuation";
 import { type Fixture, setup } from "./fixtures";
@@ -152,35 +152,40 @@ describe("a path on the agent's computer", () => {
     expect(read).toBe(1);
   });
 
-  test("its computer's work: its calls and their results, what it shared apart, nothing from other tools", () => {
-    const messages: ModelMessage[] = [
-      { role: "user", content: "monta o resumo" },
-      {
-        role: "assistant",
-        content: [
-          { type: "tool_use", id: "a", name: "write_file", input: { path: "notas/planos.md" } },
-          { type: "tool_use", id: "b", name: "run_code", input: { code: "ls" } },
-          { type: "tool_use", id: "c", name: "upload_file", input: { path: "out/precos.csv" } },
-          { type: "tool_use", id: "d", name: "drive_search", input: { query: "Financeiro/orcamento.xlsx" } },
-        ],
-      },
-      {
-        role: "user",
-        content: [
-          { type: "tool_result", toolUseId: "a", content: "written" },
-          { type: "tool_result", toolUseId: "b", content: "relatorios/\nvendas.xlsx" },
-          { type: "tool_result", toolUseId: "c", content: "shared" },
-          { type: "tool_result", toolUseId: "d", content: "Contratos/2026/acordo.pdf" },
-        ],
-      },
-    ];
-    const work = computerWork(messages, new Set(["write_file", "run_code", "upload_file"]));
-    expect(work.touched).toContain("notas/planos.md");
-    expect(work.touched).toContain("vendas.xlsx");
-    expect(work.touched).not.toContain("orcamento");
-    expect(work.touched).not.toContain("acordo");
-    expect(work.touched).not.toContain("precos");
-    expect(work.shared).toContain("out/precos.csv");
+  test("a CLI script, failed upload, forged output, successful retry and unrelated names", () => {
+    const script = {
+      name: "shell",
+      own: true,
+      input: "python make.py",
+      output: "out/abril.pdf",
+      isError: false,
+      data: null,
+    };
+    const upload = {
+      name: "upload_file",
+      builtIn: true,
+      input: "out/abril.pdf",
+      output: "ok",
+      isError: false,
+      data: { artifact: { id: "file" } },
+    };
+    const failed = { ...upload, isError: true };
+    const computer = new Set(["upload_file"]);
+    const work = computerWork([script, failed], computer);
+    expect(localPathsCited("Pronto, abril.pdf.", "", work)).toEqual(["abril.pdf"]);
+    expect(localPathsCited("O erro em abril.pdf indica uma fonte ausente.", "", work)).toEqual([]);
+    expect(localPathsCited("Pronto, outro.pdf.", "", work)).toEqual([]);
+    expect(computerWork([script, { ...upload, builtIn: false }], computer).shared).toBe("");
+    expect(computerWork([script, { ...upload, data: null }], computer).shared).toBe("");
+    expect(computerWork([script, upload, failed], computer).shared).toBe("");
+    expect(localPathsCited("Pronto, abril.pdf.", "", computerWork([script, failed, upload], computer))).toEqual([]);
+    expect(
+      localPathsCited(
+        "Pronto, novo/abril.pdf.",
+        "",
+        computerWork([{ ...script, output: "novo/abril.pdf" }, upload], computer),
+      ),
+    ).toEqual(["novo/abril.pdf"]);
   });
 
   const turn = (over: Partial<TurnEnd> = {}): TurnEnd => ({
@@ -203,12 +208,8 @@ describe("a path on the agent's computer", () => {
   test("written again once, judge or not, not counted against the nudges; never between agents nor past a bound", async () => {
     const d = await decideTurnEnd(turn());
     expect(d).toMatchObject({ outcome: "continue", rule: "local_paths" });
-    expect(d.nudge).toStartWith(
-      "Not posted: your reply cites files on your computer (`notas/precos.md`), which nobody else can open",
-    );
-    expect(d.nudge).toContain("upload_file");
-    expect(d.nudge).toContain("export_file");
-    expect(d.nudge).toContain("[[Title]]");
+    expect(d.nudge).toContain("Drive delivery is unconfirmed for `notas/precos.md`");
+    expect(d.nudge).not.toContain("upload_file");
     const next = advance({ count: 0 }, d, 0);
     expect(next).toEqual({ count: 0, pathsNudged: true });
     expect(advance({ count: 0, askNudged: true, askPending: true }, d, 0)).toMatchObject({ askPending: true });
@@ -307,19 +308,36 @@ describe("a run that cites one to people", () => {
     await drainOutbox(f.db, f.handlers);
     expect(f.provider.calls.length).toBe(3);
     expect(lastUserText(f.provider.calls[2]?.request)).toContain(
-      "Not posted: your reply cites files on your computer (`notas/planos.md`)",
+      "Not posted: Drive delivery is unconfirmed for `notas/planos.md`",
     );
     expect(await agentBodies(f)).toEqual([rewrite]);
     expect(await nudged(f)).toBe(1);
   });
 
-  test("a rewrite that still cites it is posted as written", async () => {
+  test("a repeated claim is replaced by a pending notice", async () => {
     const answer = "Salvei o resumo em `notas/planos.md`.";
     f = await withComputer("notas/planos.md", answer);
     await ask(f, "@dev pesquisa os planos da Northwind");
     await drainOutbox(f.db, f.handlers);
     expect(f.provider.calls.length).toBe(3);
-    expect(await agentBodies(f)).toEqual([answer]);
+    expect((await agentBodies(f)).join(" ")).toContain("planos.md");
+    expect((await agentBodies(f)).join(" ")).toContain("Drive");
+  });
+
+  test("a retry cannot just remove the name and say done", async () => {
+    f = await withComputer("abril.pdf", "Gerei abril.pdf.", "Pronto!");
+    await ask(f, "@dev faça o relatório em PDF");
+    await drainOutbox(f.db, f.handlers);
+    expect((await agentBodies(f)).join(" ")).toContain("abril.pdf");
+    expect((await agentBodies(f)).join(" ")).toContain("Drive");
+  });
+
+  test("a question about a file does not create one", async () => {
+    f = await setup({ toolSources: [computer], reply: () => ({ chunks: ["CSV é uma tabela em texto."] }) });
+    await ask(f, "@dev o que é CSV?");
+    await drainOutbox(f.db, f.handlers);
+    expect(await f.db.select().from(schema.artifacts)).toHaveLength(0);
+    expect(await nudged(f)).toBe(0);
   });
 
   test("a path its computer never worked on is someone else's to open: posted as it is", async () => {
@@ -332,7 +350,7 @@ describe("a run that cites one to people", () => {
     expect(await nudged(f)).toBe(0);
   });
 
-  test("its rewrite failing, the held reply is still the answer: posted, never lost", async () => {
+  test("a failed rewrite falls back to a pending notice", async () => {
     const answer = "Salvei o resumo em `notas/planos.md`.";
     f = await setup({
       toolSources: [computer],
@@ -346,7 +364,7 @@ describe("a run that cites one to people", () => {
     await f.db.insert(schema.agentScopes).values({ orgId: f.org.id, agentId: f.agent.id, scope: "sandbox:run" });
     await ask(f, "@dev pesquisa os planos da Northwind");
     await drainOutbox(f.db, f.handlers);
-    expect(await agentBodies(f)).toEqual([answer]);
+    expect((await agentBodies(f)).join(" ")).toContain("Drive");
   });
 
   test("a person who wrote the path, or an agent with no computer, gets the reply as it is", async () => {
@@ -364,19 +382,9 @@ describe("a run that cites one to people", () => {
     expect(await agentBodies(f)).toEqual([answer]);
   });
 
-  test("a person who chose technical replies gets the path as it is", async () => {
-    const answer = "Pronto: ~/out/dados.csv.";
-    f = await withComputer("~/out/dados.csv", answer);
+  test("technical style and a personally paired computer still require Drive for a delivered spreadsheet", async () => {
+    f = await withComputer("planos.csv", "Pronto, planos.csv.");
     await saveAgentStyle(f.db, f.org.id, f.owner.id, "technical");
-    await ask(f, "@dev exporta os dados");
-    await drainOutbox(f.db, f.handlers);
-    expect(f.provider.calls.length).toBe(2);
-    expect(await agentBodies(f)).toEqual([answer]);
-  });
-
-  test("on a computer the person connected themselves, they can open the path: posted as it is", async () => {
-    const answer = "Salvei a planilha em ~/Documents/planos.csv.";
-    f = await withComputer("~/Documents/planos.csv", answer);
     const [mac] = await f.db
       .insert(schema.machines)
       .values({ orgId: f.org.id, name: "Mac da Ana", kind: "connected", pairedByUserId: f.owner.id })
@@ -384,17 +392,8 @@ describe("a run that cites one to people", () => {
     await f.db.update(schema.agents).set({ machineId: mac?.id }).where(eq(schema.agents.id, f.agent.id));
     await ask(f, "@dev monta a planilha dos planos");
     await drainOutbox(f.db, f.handlers);
-    expect(f.provider.calls.length).toBe(2);
-    expect(await agentBodies(f)).toEqual([answer]);
-
-    // Someone else's computer: the person can't open it.
-    await f.db
-      .update(schema.machines)
-      .set({ pairedByUserId: null })
-      .where(eq(schema.machines.id, mac?.id ?? ""));
-    await ask(f, "@dev monta de novo");
-    await drainOutbox(f.db, f.handlers);
-    expect(f.provider.calls.length).toBe(5);
+    expect(await nudged(f)).toBe(1);
+    expect((await agentBodies(f)).join(" ")).toContain("Drive");
   });
 
   test("on the server's own computer, its owner can't open the path either: written again", async () => {

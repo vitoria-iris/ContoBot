@@ -450,6 +450,17 @@ const SECRET_PATH = new RegExp(
 /** Whether a path, as written or relative to a folder, is one of those. */
 export const isSecretRead = (p: string) => SECRET_PATH.test(p);
 
+/** Refuse the whole delivery, including a folder with a certificate, before sending bytes (doug-0241). */
+export function privateUploadPath(path: string) {
+  const name = path.replaceAll("\\", "/").trimEnd();
+  return (
+    isSecretRead(name) ||
+    /\.(?:pfx|p12|p7b|p7c|crt|cer|der|jks|keystore|pem|key|p8)$|(?:^|\/)(?:passwords?|senhas?|login|cookies|auth|tokens?)\.(?:json|txt|csv)$/i.test(
+      name,
+    )
+  );
+}
+
 function secretPath(scope: CommandScope, p: string) {
   const r = resolveIn(scope, p);
   const home = scope.home;

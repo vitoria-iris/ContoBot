@@ -3,6 +3,7 @@ import { schema } from "@contobot/db";
 import { laidOut } from "@contobot/providers";
 import { drainOutbox, openDm, postPersonMessage } from "../src";
 import { type ContextBlock, HISTORY_ANCHOR_WINDOW } from "../src/context";
+import { fileDeliveryRule } from "../src/file-delivery";
 import { freezePrompt, promptSectionsOf, withFrozenPrompt } from "../src/frozen-prompt";
 import { type Fixture, setup } from "./fixtures";
 
@@ -162,4 +163,12 @@ test("a long thread keeps its start between runs and never reads fewer messages 
   }
   expect(new Set(starts).size).toBe(1);
   expect(starts[0]).not.toBe("");
+});
+
+test("delivery appears once in the frozen capabilities, regardless of workspace context", () => {
+  const rule = fileDeliveryRule([{ name: "upload_file" }]);
+  const built: ContextBlock[] = [{ section: "capabilities", text: rule }];
+  const frozen = withFrozenPrompt(built, { epoch: "e", reused: true, changed: [] });
+  expect(systemOf(frozen)).toEqual([rule]);
+  expect(rule.length).toBeLessThanOrEqual(560);
 });

@@ -27808,6 +27808,7 @@
       "computer_only_offline": "Ik heb dit niet gedaan: de computer {{computer}} is niet verbonden en ik werk alleen daarop. Vraag het opnieuw als hij terug is, of verander waar ik werk.",
       "computer_only_none": "Ik heb dit niet gedaan: ik werk alleen op jouw computer en er is er geen verbonden. Verbind er een, of verander waar ik werk.",
       "computer_only_dropped": "Ik ben gestopt: de computer {{computer}} is losgekoppeld en ik werk alleen daarop. Al gedaan en niet herhaald: {{done}}.",
+      "file_delivery_pending": "Ik kon de levering van {{files}} in ContoBot Drive niet bevestigen. Het werk is nog niet klaar.",
       "work_computer_resumed": "Ik ben weer terug. ik pak op waar ik gebleven was.",
       "no_ai": "Ik kan nog niet antwoorden: ik heb geen AI gekoppeld.",
       "person_limit": "Wie het vroeg, heeft de gebruikslimiet voor deze maand bereikt.",

@@ -28325,6 +28325,7 @@
       "computer_only_offline": "No lo hice: el equipo {{computer}} no está conectado y solo trabajo en él. Pídelo de nuevo cuando vuelva, o cambia dónde trabajo.",
       "computer_only_none": "No lo hice: solo trabajo en tu equipo y no hay ninguno conectado. Conecta uno, o cambia dónde trabajo.",
       "computer_only_dropped": "Me detuve: el equipo {{computer}} se desconectó y solo trabajo en él. Ya hecho, sin repetir: {{done}}.",
+      "file_delivery_pending": "No pude confirmar la entrega de {{files}} en el Drive de ContoBot. El trabajo sigue pendiente.",
       "work_computer_resumed": "Volví. retomando lo que quedó a medias.",
       "no_ai": "Todavía no puedo responder: no tengo una IA conectada.",
       "person_limit": "Quien pidió llegó a su límite de uso de este mes.",

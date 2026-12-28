@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { readZip } from "@contobot/engine";
 import { crc32, dosDateTime, ZipWriter, zipFolder } from "../../runner/zip";
@@ -74,4 +74,17 @@ test("zipFolder: prefix, nested folders, symlinks skipped, limit enforced", asyn
 test("the writer refuses to pass its byte limit", async () => {
   const zip = new ZipWriter(200);
   expect(await errorCode(() => zip.addFile("big.bin", new Uint8Array(randomBytes(500))))).toBe("too_large");
+});
+
+test("a folder containing a certificate or sign-in file never leaves the computer", async () => {
+  const ws = tempDir();
+  dirs.push(ws);
+  mkdirSync(path.join(ws, "sub"));
+  writeFileSync(path.join(ws, "vendas.csv"), "abril,12");
+  for (const name of ["cliente.PFX", "cliente.p12", "private.key", "login.json", ".env"]) {
+    const file = path.join(ws, "sub", name);
+    writeFileSync(file, "fake");
+    expect(await errorCode(() => zipFolder(ws, { prefix: "out", maxBytes: 10000 }))).toBe("not_allowed");
+    unlinkSync(file);
+  }
 });

@@ -34,6 +34,7 @@ import {
   updateArtifact,
   ValidationError,
   waitForUpload,
+  zip,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
 import { connectedComputer } from "./machine-fixtures";
@@ -274,6 +275,19 @@ describe("file artifacts", () => {
 });
 
 describe("uploads", () => {
+  test("an old runner cannot store a certificate directly or in a folder", async () => {
+    f = await setup();
+    for (const [name, bytes] of [
+      ["cliente.PFX", bytesOf("fake")],
+      ["pasta.zip", zip([["sub/ficticio.p12", "fake"]])],
+    ] as const) {
+      const up = await newUpload({ path: name });
+      await expect(completeUpload(uploadDeps(), up.id, { name, bytes })).rejects.toThrow(ForbiddenError);
+      expect(await uploadRow(up.id)).toMatchObject({ status: "failed" });
+    }
+    expect(await f.db.select().from(schema.artifacts)).toHaveLength(0);
+  });
+
   test("completed as the agent in its run's channel; audited; a second completion is refused", async () => {
     f = await setup();
     const up = await newUpload({ title: "Relatório", note: "do computador" });
@@ -418,6 +432,64 @@ describe("upload_file", () => {
     return computer;
   }
 
+  test("empty workspace context: a spreadsheet saved locally reaches Drive and the reply after the reminder", async () => {
+    let turn = 0;
+    f = await setup({
+      machines: true,
+      artifactTools: true,
+      reply: () => {
+        turn++;
+        if (turn === 1)
+          return {
+            chunks: [],
+            toolUses: [{ name: "write_file", input: { path: "vendas.csv", content: "mes,total\nabril,12" } }],
+          };
+        if (turn === 2) return { chunks: ["Pronto, vendas.csv."] };
+        if (turn === 3)
+          return {
+            chunks: [],
+            toolUses: [{ name: "upload_file", input: { path: "vendas.csv", folder: "Clientes/Aurora" } }],
+          };
+        return { chunks: ["Salvei vendas.csv no Drive em Clientes/Aurora."] };
+      },
+    });
+    await f.db.update(schema.organizations).set({ context: "" }).where(eq(schema.organizations.id, f.org.id));
+    await pushingComputer();
+    await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev faça uma planilha de vendas e salve em Clientes/Aurora",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const [a] = await f.db.select().from(schema.artifacts);
+    expect(a).toMatchObject({ title: "vendas.csv", inDrive: true, channelId: f.general.id });
+    const [folder] = await f.db
+      .select()
+      .from(schema.driveFolders)
+      .where(eq(schema.driveFolders.id, a?.folderId ?? ""));
+    expect(folder?.name).toBe("Aurora");
+    const reply = (await f.db.select().from(schema.messages)).find(
+      (m) => m.authorType === "agent" && m.body.includes("Clientes/Aurora"),
+    );
+    expect(reply?.meta.artifacts).toMatchObject([{ id: a?.id }]);
+    expect(turn).toBe(4);
+  });
+
+  test("interruption leaves a durable draft, resumed as a new version of that same file", async () => {
+    f = await setup({ machines: true, artifactTools: true, reply: () => ({ chunks: ["ok"] }) });
+    const { runner } = await pushingComputer();
+    await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
+    const ctx = await runCtx();
+    runner.files.set("out/abril.pdf", bytesOf("%PDF-1.7 partial"));
+    await call(ctx, "upload_file", { path: "out/abril.pdf", title: "Abril (rascunho)", attach: false });
+    const [draft] = await f.db.select().from(schema.artifacts);
+    expect(draft).toMatchObject({ title: "Abril (rascunho)", expiresAt: null, inDrive: true });
+    runner.files.clear();
+    runner.files.set("out/abril.pdf", bytesOf("%PDF-1.7 final"));
+    const final = await call(ctx, "upload_file", { path: "out/abril.pdf", title: "Abril", artifact_id: draft?.id });
+    expect(final.data).toMatchObject({ artifact: { id: draft?.id, title: "Abril", version: 2 } });
+    expect(await f.db.select().from(schema.artifacts)).toHaveLength(1);
+  });
+
   test("a file as is, with its data for the reply; versions of uploaded files only", async () => {
     f = await setup({ machines: true, artifactTools: true, reply: () => ({ chunks: ["ok"] }) });
     const { paired, runner } = await pushingComputer();
@@ -437,10 +509,10 @@ describe("upload_file", () => {
     expect(up).toMatchObject({ status: "done", path: "out/chart.png", runId: ctx.runId, artifactId: a?.id });
     expect(up?.computer).toBe(`machine:${paired.machineId}`);
 
-    // A picture has no versions: said before anything moves, so the agent shares it again as a new file.
+    // A picture has no versions. Do not suggest making a duplicate.
     const v2 = await call(ctx, "upload_file", { path: "out/chart.png", artifact_id: a?.id, note: "cores" });
     expect(v2).toMatchObject({ isError: true });
-    expect(v2.content).toContain("without artifact_id");
+    expect(v2.content).toContain("instead of making a copy");
     runner.files.set("out/dados.csv", bytesOf("a,b\n"));
     const csv = await call(ctx, "upload_file", { path: "out/dados.csv" });
     const csvId = (csv.data as { artifact: { id: string } }).artifact.id;
