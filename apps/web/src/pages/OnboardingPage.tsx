@@ -6,11 +6,13 @@ import {
   useAiStatus,
   useApplyTeamTemplate,
   useAuthConfig,
+  useComputerSetup,
   useDougTemplate,
   useDougUnavailable,
   useTeamTemplates,
 } from "@contobot/client";
 import { billingHoldOf } from "@contobot/client/lib/billing";
+import { setupNoticeTitleKey, setupView } from "@contobot/client/lib/computer";
 import { accountOutOfReach } from "@contobot/client/lib/deletion";
 import { errorCode, errorText } from "@contobot/client/lib/errors";
 import { settingUp } from "@contobot/client/lib/guards";
@@ -27,7 +29,7 @@ import {
 import { finishOnboarding, isRightHand } from "@contobot/client/lib/right-hand";
 import { browserTimezone } from "@contobot/client/lib/routines";
 import { aboutContext, teamFailureText } from "@contobot/client/lib/team-plan";
-import { isPersonal } from "@contobot/client/lib/workspace-mode";
+import { isPersonal, modeKey } from "@contobot/client/lib/workspace-mode";
 import { Avatar, Button, Field, Icon, Input, Locked, Logo, Menu, MenuItem, Textarea } from "@contobot/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -55,7 +57,7 @@ import { usePlanOffer } from "@/lib/plan-offer";
 import { returnPlace } from "@/lib/return-to";
 import { STORAGE_KEYS, sessionStore, storage } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
-import { AiHost, AiStep, FirstComputer } from "./onboarding/AiStep";
+import { AiHost, AiStep, ComputerWait, FirstComputer, GATES_POLL_MS } from "./onboarding/AiStep";
 import { ConfirmEmail } from "./onboarding/ConfirmEmail";
 import {
   BusinessChips,
@@ -94,7 +96,8 @@ type Screen = "type" | "company" | "template" | "plan" | "ai" | "people";
  *    or a personal workspace's own templates; one tap makes it, "Pular" leaves the Doug alone.
  * 4. **The plan**, only where the workspace waits for its first one (DougBot Cloud): the one picked on the site
  *    (`/start?plan=`, kept on the account) while it is sold, else the one the billing service recommends.
- * 5. **The AI**: the arrival's choices (ADR 0160) and "Conectar depois". A workspace that thinks already skips it.
+ * 5. **The computer** the plan brings (`ComputerWait`), where a provisioner makes it: a plan signs in on it.
+ *    Then **the AI**: the arrival's choices (ADR 0160) and "Conectar depois". A workspace that thinks already skips it.
  * 6. **The people** (Profissional only), optional.
  *
  * Then the team again while it opens, and the conversation with the Doug, where its first task waits
@@ -205,7 +208,16 @@ export function OnboardingPage() {
   });
   useEffect(() => setPolling(screen === "ai"), [screen]);
   const plans = usePlanOffer(i18n.language, me.data?.user.pickedPlan);
-  const known = loaded && !(deciding && lastScreen.current === null) && !(screen === "plan" && plans.loading);
+  // A plan signs in on the workspace's own computer, made once it is paid for: the wait comes before the AI. Any phase
+  // but ready is a wait, the hold's own ("paused") included: its answer from before paying may still be the one kept.
+  const setup = useComputerSetup(orgId ?? "", orgId !== null && screen === "ai", GATES_POLL_MS);
+  const computer = setupView(setup.data, setup.dataUpdatedAt);
+  const waitsForComputer = screen === "ai" && computer !== null && computer.phase !== "ready" ? computer : null;
+  const known =
+    loaded &&
+    !(deciding && lastScreen.current === null) &&
+    !(screen === "plan" && plans.loading) &&
+    !(screen === "ai" && setup.isLoading);
 
   // The ready-made teams: the gallery for this workspace's mode, and a company's whole Doug team.
   const onTemplates = orgId !== null && (screen === "template" || screen === "company");
@@ -753,17 +765,33 @@ export function OnboardingPage() {
 
         {screen === "ai" && orgId && mine && (
           <AiHost org={mine} me={me.data}>
-            <FirstRunStep title={t("onboarding.first.aiTitle")} lead={t("onboarding.first.aiLead")} titleRef={titleRef}>
+            <FirstRunStep
+              title={
+                waitsForComputer
+                  ? t(modeKey(mine, setupNoticeTitleKey(waitsForComputer)), { org: mine.name })
+                  : t("onboarding.first.aiTitle")
+              }
+              lead={t(waitsForComputer ? "onboarding.first.computerLead" : "onboarding.first.aiLead")}
+              titleRef={titleRef}
+            >
               <div className="frun__wide">
-                <AiStep
-                  orgId={orgId}
-                  agents={lodi ? [lodi, ...team] : team}
-                  done={false}
-                  leaving={busy}
-                  picked={null}
-                  onLater={() => (personal ? open.mutate("later") : keep.mutate({ id: orgId, step: "ai" }))}
-                  onEnter={() => undefined}
-                />
+                {waitsForComputer ? (
+                  <ComputerWait
+                    view={waitsForComputer}
+                    leaving={busy}
+                    onLater={() => (personal ? open.mutate("later") : keep.mutate({ id: orgId, step: "ai" }))}
+                  />
+                ) : (
+                  <AiStep
+                    orgId={orgId}
+                    agents={lodi ? [lodi, ...team] : team}
+                    done={false}
+                    leaving={busy}
+                    picked={null}
+                    onLater={() => (personal ? open.mutate("later") : keep.mutate({ id: orgId, step: "ai" }))}
+                    onEnter={() => undefined}
+                  />
+                )}
               </div>
             </FirstRunStep>
           </AiHost>

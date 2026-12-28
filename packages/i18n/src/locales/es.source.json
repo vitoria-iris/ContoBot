@@ -57027,7 +57027,7 @@
     "value": "Services office"
   },
   "teamTemplates.services.sub": {
-    "value": "Accounting, law, consulting"
+    "value": "Law, consulting, architecture"
   },
   "teamTemplates.services.desc": {
     "value": "For an office that books clients, sends proposals and bills them."
@@ -71102,5 +71102,20 @@
   },
   "errors.org.createUnconfirmed": {
     "value": "Confirm your email before creating a workspace."
+  },
+  "teamTemplates.accounting.name": {
+    "value": "Accounting firm"
+  },
+  "teamTemplates.accounting.sub": {
+    "value": "Social media, artwork, strategy and finance"
+  },
+  "teamPlan.business.accounting": {
+    "value": "Accounting firm"
+  },
+  "teamTemplates.accounting.desc": {
+    "value": "For a firm that keeps the books of many clients and wants to win new ones."
+  },
+  "onboarding.first.computerLead": {
+    "value": "Your agents work on it. Next, you connect your AI."
   }
 }

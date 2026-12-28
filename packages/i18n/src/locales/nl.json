@@ -5790,6 +5790,7 @@
       "templatesPersonal": "Kant-en-klare agents bekijken"
     },
     "business": {
+      "accounting": "Accountantskantoor",
       "agency": "Bureau",
       "store": "Webwinkel",
       "clinic": "Kliniek of praktijk",
@@ -7265,6 +7266,7 @@
       "pickCrew_one": "Komt met 1 specialist uit zijn team",
       "pickCrew_other": "Komt met {{count}} specialisten uit zijn team",
       "skip": "Overslaan",
+      "computerLead": "Daar werken je agents op. Daarna koppel je je AI.",
       "aiTitle": "Koppel je abonnement.",
       "aiLead": "Gebruik een abonnement, begin gratis of koppel een API-sleutel.",
       "next": "Volgende",
@@ -23505,6 +23507,11 @@
       "sub": "Klanten, facturen en agenda",
       "desc": "Voor freelancers die zelf hun klanten en hun geld beheren."
     },
+    "accounting": {
+      "name": "Accountantskantoor",
+      "sub": "Social media, ontwerp, strategie en financiën",
+      "desc": "Voor een kantoor dat de boekhouding van veel klanten doet en nieuwe wil winnen."
+    },
     "agency": {
       "name": "Marketingbureau",
       "sub": "Content, advertenties en klantenservice",
@@ -23532,7 +23539,7 @@
     },
     "services": {
       "name": "Dienstverlenend kantoor",
-      "sub": "Boekhouding, advocatuur, advies",
+      "sub": "Advocatuur, advies, architectuur",
       "desc": "Voor een kantoor dat klanten inplant, voorstellen stuurt en factureert."
     },
     "realestate": {

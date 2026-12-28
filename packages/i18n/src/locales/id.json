@@ -5531,6 +5531,7 @@
       "templatesPersonal": "Lihat agen siap pakai"
     },
     "business": {
+      "accounting": "Kantor akuntansi",
       "agency": "Agensi",
       "store": "Toko online",
       "clinic": "Klinik atau praktik",
@@ -6953,6 +6954,7 @@
       "pickHere": "Sudah ada di tim",
       "pickCrew_other": "Datang bersama {{count}} spesialis timnya",
       "skip": "Lewati",
+      "computerLead": "Agenmu bekerja di sana. Berikutnya, kamu menghubungkan AI.",
       "aiTitle": "Hubungkan paketmu.",
       "aiLead": "Gunakan langgananmu, mulai gratis, atau hubungkan kunci API.",
       "next": "Lanjut",
@@ -22739,6 +22741,11 @@
       "sub": "Klien, tagihan, dan jadwal",
       "desc": "Untuk pekerja lepas yang mengurus klien dan uangnya sendiri."
     },
+    "accounting": {
+      "name": "Kantor akuntansi",
+      "sub": "Media sosial, desain, strategi, dan keuangan",
+      "desc": "Untuk kantor yang mengurus pembukuan banyak klien dan ingin mendapat klien baru."
+    },
     "agency": {
       "name": "Agensi pemasaran",
       "sub": "Konten, iklan, dan layanan pelanggan",
@@ -22766,7 +22773,7 @@
     },
     "services": {
       "name": "Kantor jasa",
-      "sub": "Akuntansi, hukum, konsultasi",
+      "sub": "Hukum, konsultasi, arsitektur",
       "desc": "Untuk kantor yang menjadwalkan klien, mengirim proposal, dan menagih."
     },
     "realestate": {
