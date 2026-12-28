@@ -3,7 +3,7 @@ import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
 
-import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { objectUrls } from "@/components/artifacts/FileView";
 import { clearMarks } from "@/lib/marks";
 import { ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
@@ -75,16 +75,16 @@ async function channel() {
 }
 
 const last = () => screen().getAllByRole("dialog").at(-1) as HTMLElement;
+/** Waits for what a press opens: on a busy machine a fixed number of turns isn't enough. */
+const found = <T,>(get: () => T) => waitFor(get, { timeout: 10_000 });
 
 describe("pointing at what to change", () => {
   test("a picture and a code line go numbered in one message, only when send is pressed", async () => {
     const { api, picture, posted } = await channel();
 
-    await click(screen().getByRole("button", { name: "Abrir tela.png" }));
-    await settle(8);
-    await click(within(screen().getByRole("dialog")).getByRole("button", { name: "Apontar" }));
-    await settle(3);
-    const img = last().querySelector("img") as HTMLImageElement;
+    await click(await found(() => screen().getByRole("button", { name: "Abrir tela.png" })));
+    await click(await found(() => within(last()).getByRole("button", { name: "Apontar" })));
+    const img = await found(() => within(last()).getByRole("img", { name: /pressione/ }) as HTMLImageElement);
     await act(async () => fireEvent.load(img));
     await click(img.closest("button") as HTMLElement);
     await click(img.closest("button") as HTMLElement);
@@ -93,20 +93,19 @@ describe("pointing at what to change", () => {
     await type(notes[0] as HTMLElement, "botão maior");
     await act(async () => fireEvent.keyDown(notes[0] as HTMLElement, { key: "Enter" }));
     await click(within(last()).getByRole("button", { name: "Pronto" }));
-    await settle(6);
 
-    await click(screen().getByRole("button", { name: "Apontar uma linha" }));
-    await click(within(last()).getByRole("button", { name: "Linha 2: const b = 2;" }));
+    await click(await found(() => screen().getByRole("button", { name: "Apontar uma linha" })));
+    await click(await found(() => within(last()).getByRole("button", { name: "Linha 2: const b = 2;" })));
     const inDialog = within(last()).getByRole("textbox", { name: "Nota do pino #3" });
     await type(inDialog, "por que 2?");
     await click(within(last()).getByRole("button", { name: "Pronto" }));
-    await settle(4);
 
     // Over the composer, numbered across both, and nothing sent yet.
-    expect(screen().getByText("3 apontamentos")).toBeTruthy();
+    expect(await found(() => screen().getByText("3 apontamentos"))).toBeTruthy();
     expect(posted()).toHaveLength(0);
 
     await click(screen().getByRole("button", { name: "Enviar" }));
+    await found(() => expect(posted()).toHaveLength(1));
     await settle(12);
     expect(posted()).toHaveLength(1);
     const meta = posted()[0]?.meta as { marks: Record<string, unknown>[]; artifacts: { id: string }[] };
