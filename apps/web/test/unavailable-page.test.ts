@@ -348,7 +348,7 @@ describe("the page Caddy serves while the app is down", () => {
     }
   });
 
-  test("its colors are DougBot's, dark first as the identity, light from the app's choice or the system", () => {
+  test("its colors are ContoBot's, dark first, light from the app's choice or the system", () => {
     const style = PAGE.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "";
     const declarations = (block: string) =>
       Object.fromEntries(
@@ -359,15 +359,23 @@ describe("the page Caddy serves while the app is down", () => {
     const dark = rule(TOKENS, /:root,\s*\[data-theme="dark"\]\s*\{([^}]*)\}/);
     const light = { ...dark, ...rule(TOKENS, /\[data-theme="light"\]\s*\{([^}]*)\}/) };
 
+    // The kit's names (`--db-*`) point at ContoBot's own (`--cb-*`), so each is read through.
+    const shared = rule(TOKENS, /:root,\s*\[data-theme\]\s*\{([^}]*)\}/);
+    const colorOf = (theme: Record<string, string | undefined>, name: string) => {
+      const said = theme[name] ?? shared[name];
+      const other = said && /^var\((--[\w-]+)\)$/.exec(said)?.[1];
+      return other ? theme[other] : said;
+    };
+
     const { "--font-sans": _font, ...pageDark } = rule(style, /^:root\{([^}]*)\}/m);
     const pageLight = rule(style, /^\[data-theme=light\]\{([^}]*)\}/m);
     const pageSystemLight = rule(style, /:root:not\(\[data-theme=dark\]\)\{([^}]*)\}/);
     expect(Object.keys(pageDark)).toEqual(
       expect.arrayContaining(["--db-palco", "--db-texto", "--db-texto-2", "--db-verde"]),
     );
-    for (const [name, value] of Object.entries(pageDark)) expect([name, value]).toEqual([name, dark[name]]);
+    for (const [name, value] of Object.entries(pageDark)) expect([name, value]).toEqual([name, colorOf(dark, name)]);
     expect(pageSystemLight).toEqual(pageLight);
     expect(Object.keys(pageLight).length).toBeGreaterThan(4);
-    for (const [name, value] of Object.entries(pageLight)) expect([name, value]).toEqual([name, light[name]]);
+    for (const [name, value] of Object.entries(pageLight)) expect([name, value]).toEqual([name, colorOf(light, name)]);
   });
 });

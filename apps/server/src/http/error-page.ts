@@ -52,13 +52,13 @@ const escapeHtml = (s: string) =>
  */
 const LOGO = `<span class="logo" role="img" aria-label="ContoBot">${dougMark()}<span aria-hidden="true"><b>ContoBot</b></span></span>`;
 
-/** ContoBot's colors (packages/ui/src/styles/dougbot-tokens.css): dark is the identity's own, light from the system. */
+/** ContoBot's colors (packages/ui/src/styles/contobot-tokens.css): dark first, light from the system. */
 const DARK =
-  "--db-palco:#0a0a0a;--db-palco-2:#121212;--db-linha:#262626;--db-texto:#ededed;--db-texto-2:#999999;--db-texto-3:#6b6b6b;--db-verde-acento:#9cfa05";
+  "--db-palco:#0e1114;--db-palco-2:#1a1f24;--db-linha:#2e3640;--db-texto:#c9d0d6;--db-texto-2:#9ba6b0;--db-texto-3:#606972;--db-verde-acento:#33aca2";
 const LIGHT =
-  "--db-palco:#f4f6f2;--db-palco-2:#ffffff;--db-linha:#dde0d8;--db-texto:#0a0a0a;--db-texto-2:#565a52;--db-texto-3:#8a8e85;--db-verde-acento:#3f6600";
+  "--db-palco:#eef0f2;--db-palco-2:#ffffff;--db-linha:#e6eaeb;--db-texto:#1f2b2d;--db-texto-2:#596466;--db-texto-3:#a3aaac;--db-verde-acento:#0e7c7b;--db-verde:#0e7c7b;--db-verde-tinta:#ffffff";
 
-const CSS = `:root{color-scheme:dark;${DARK};--db-verde:#9cfa05;--db-verde-tinta:#0a0a0a;--db-verde-botao:linear-gradient(180deg,#c5ff52,#9cfa05 55%,#84e407);--font-sans:Onest,"Segoe UI",system-ui,sans-serif}
+const CSS = `:root{color-scheme:dark;${DARK};--db-verde:#33aca2;--db-verde-tinta:#0e1114;--font-sans:Onest,"Segoe UI",system-ui,sans-serif}
 @media (prefers-color-scheme:light){:root{color-scheme:light;${LIGHT}}}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;justify-content:center;padding:96px 16px 34vh;background:radial-gradient(60% 45% at 50% 42%,color-mix(in srgb,var(--db-verde-acento) 8%,transparent),transparent 70%),var(--db-palco);color:var(--db-texto);font:15px/1.5 var(--font-sans);-webkit-font-smoothing:antialiased}
@@ -70,7 +70,7 @@ h1{margin:0;font-size:24px;line-height:30px;font-weight:700;letter-spacing:-.03e
 p{margin:0;color:var(--db-texto-2)}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-self:stretch;margin-top:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--db-linha);background:var(--db-palco-2);color:var(--db-texto);font-size:14px;font-weight:600;line-height:normal;text-decoration:none}
-.btn--primary{border-color:transparent;background:var(--db-verde-botao);color:var(--db-verde-tinta);box-shadow:0 6px 22px color-mix(in srgb,var(--db-verde) 22%,transparent)}
+.btn--primary{border-color:transparent;background:var(--db-verde);color:var(--db-verde-tinta);box-shadow:0 6px 22px color-mix(in srgb,var(--db-verde) 22%,transparent)}
 .btn:hover{filter:brightness(1.06)}
 .btn:focus-visible{outline:none;box-shadow:0 0 0 2px var(--db-palco),0 0 0 4px var(--db-verde-acento)}
 .id{font-size:13px;color:var(--db-texto-3);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
