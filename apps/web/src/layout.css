@@ -4741,6 +4741,49 @@ html:not([data-pointer]) .skill-file--open:focus-visible {
   align-items: center;
   gap: var(--space-1) var(--space-2);
 }
+/* Choosing several: the box stands beside the name alone, and the lines under it keep the row's width. */
+.skill-row__pick {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.skill-row__pick > .ac-check {
+  margin-top: calc(0.5lh - 8px);
+}
+.skill-row__refusal {
+  color: var(--danger);
+}
+.skill-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.skill-bulk__all {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.skill-bulk__acts {
+  margin-left: auto;
+}
+.skill-bulk__items {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.skill-bulk__item {
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.skill-bulk__words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.skill-bulk__name {
+  font-weight: 600;
+}
 .skill-row__name--static {
   cursor: default;
 }
