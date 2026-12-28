@@ -847,6 +847,33 @@
     "endOfReply": "Einde van het antwoord",
     "mentionSuggestions": "Suggesties voor vermeldingen"
   },
+  "marks": {
+    "list": "Aangewezen punten",
+    "notePlaceholder": "Wat moet hier anders?",
+    "noteLabel": "Notitie bij markering #{{index}}",
+    "remove": "Markering #{{index}} verwijderen",
+    "drop": "Alle markeringen verwijderen",
+    "count_one": "{{count}} markering",
+    "count_other": "{{count}} markeringen",
+    "point": "Aanwijzen",
+    "pointOn": "Plekken aanwijzen op {{name}}",
+    "pointLine": "Regel aanwijzen",
+    "done": "Klaar",
+    "imageTitle": "Aanwijzen op de afbeelding",
+    "imageHint": "Klik op een plek om die te nummeren en een notitie te schrijven. Er wordt niets verzonden tot je op verzenden drukt.",
+    "pictureAlt": "{{name}}, druk om een markering te plaatsen",
+    "pin": "Markering #{{index}}, verplaats met de pijltjes",
+    "codeTitle": "Regels van {{name}} aanwijzen",
+    "codeHint": "Tik op een regel om die te nummeren en een notitie te schrijven. Er wordt niets verzonden tot je op verzenden drukt.",
+    "line": "Regel {{line}}: {{text}}",
+    "full": "Een bericht kan tot {{max}} markeringen bevatten.",
+    "cut": "Alleen de eerste {{max}} regels kun je aanwijzen.",
+    "compare": "Vergelijken",
+    "compareTitle": "Versies vergelijken",
+    "compareWith": "Vergelijken met",
+    "version": "Versie {{version}}",
+    "versionAlt": "{{title}}, versie {{version}}"
+  },
   "home": {
     "apps": {
       "title": "Gebruik ContoBot op je Mac, Windows-pc en iPhone",

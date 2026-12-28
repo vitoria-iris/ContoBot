@@ -819,6 +819,32 @@
     "endOfReply": "返信の終わり",
     "mentionSuggestions": "メンションの候補"
   },
+  "marks": {
+    "list": "指定した場所",
+    "notePlaceholder": "ここをどう変えますか？",
+    "noteLabel": "ピン #{{index}} のメモ",
+    "remove": "ピン #{{index}} を削除",
+    "drop": "すべてのピンを削除",
+    "count_other": "ピン {{count}} 件",
+    "point": "指定",
+    "pointOn": "{{name}} の場所を指定",
+    "pointLine": "行を指定",
+    "done": "完了",
+    "imageTitle": "画像で指定",
+    "imageHint": "場所をクリックすると番号が付き、メモを書けます。送信を押すまで何も送られません。",
+    "pictureAlt": "{{name}}、押すとピンを追加",
+    "pin": "ピン #{{index}}、矢印キーで移動",
+    "codeTitle": "{{name}} の行を指定",
+    "codeHint": "行をタップすると番号が付き、メモを書けます。送信を押すまで何も送られません。",
+    "line": "{{line}} 行目: {{text}}",
+    "full": "1 件のメッセージに付けられるピンは {{max}} 個までです。",
+    "cut": "指定できるのは最初の {{max}} 行だけです。",
+    "compare": "比較",
+    "compareTitle": "バージョンを比較",
+    "compareWith": "比較対象",
+    "version": "バージョン {{version}}",
+    "versionAlt": "{{title}}、バージョン {{version}}"
+  },
   "home": {
     "apps": {
       "title": "ContoBot を Mac、Windows PC、iPhone で使う",

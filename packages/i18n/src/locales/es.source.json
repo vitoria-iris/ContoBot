@@ -2180,6 +2180,81 @@
   "channel.mentionSuggestions": {
     "value": "Mention suggestions"
   },
+  "marks.list": {
+    "value": "Pointed places"
+  },
+  "marks.notePlaceholder": {
+    "value": "What should change here?"
+  },
+  "marks.noteLabel": {
+    "value": "Note for pin #{{index}}"
+  },
+  "marks.remove": {
+    "value": "Remove pin #{{index}}"
+  },
+  "marks.drop": {
+    "value": "Remove all pins"
+  },
+  "marks.count": {
+    "value": {
+      "one": "{{count}} pin",
+      "other": "{{count}} pins"
+    }
+  },
+  "marks.point": {
+    "value": "Point"
+  },
+  "marks.pointOn": {
+    "value": "Point at places on {{name}}"
+  },
+  "marks.pointLine": {
+    "value": "Point at a line"
+  },
+  "marks.done": {
+    "value": "Done"
+  },
+  "marks.imageTitle": {
+    "value": "Point at the picture"
+  },
+  "marks.imageHint": {
+    "value": "Click a place to number it and write a note. Nothing is sent until you press send."
+  },
+  "marks.pictureAlt": {
+    "value": "{{name}}, press to add a pin"
+  },
+  "marks.pin": {
+    "value": "Pin #{{index}}, arrow keys move it"
+  },
+  "marks.codeTitle": {
+    "value": "Point at lines of {{name}}"
+  },
+  "marks.codeHint": {
+    "value": "Press a line to number it and write a note. Nothing is sent until you press send."
+  },
+  "marks.line": {
+    "value": "Line {{line}}: {{text}}"
+  },
+  "marks.full": {
+    "value": "A message takes up to {{max}} pins."
+  },
+  "marks.cut": {
+    "value": "Only the first {{max}} lines can be pointed at."
+  },
+  "marks.compare": {
+    "value": "Compare"
+  },
+  "marks.compareTitle": {
+    "value": "Compare versions"
+  },
+  "marks.compareWith": {
+    "value": "Compare with"
+  },
+  "marks.version": {
+    "value": "Version {{version}}"
+  },
+  "marks.versionAlt": {
+    "value": "{{title}}, version {{version}}"
+  },
   "home.apps.title": {
     "value": "Use ContoBot on your Mac, Windows PC and iPhone"
   },

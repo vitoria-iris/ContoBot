@@ -163,6 +163,7 @@ import {
 } from "@contobot/client/lib/long-work";
 import { messageToolOff, supersededBrainNotices } from "@contobot/client/lib/machine-outages";
 import { hasWideBlock } from "@contobot/client/lib/markdown";
+import { marksOf } from "@contobot/client/lib/marks";
 import { isMediaAfterReply, isMediaAlone, messageMediaOf, quoteText } from "@contobot/client/lib/media";
 import { serverBody } from "@contobot/client/lib/message-body";
 import { joinDrafts, tooLongToSend } from "@contobot/client/lib/message-length";
@@ -422,6 +423,8 @@ import { MessageFeedback } from "@/components/MessageFeedback";
 import { MessageMoreMenu, PersonMessageActions, ReplyButton, useMessageMenu } from "@/components/MessageMore";
 import { MessageReceipts, SeenMark } from "@/components/MessageReceipts";
 import { EditableMessageContext, EditMessageBox, VersionArrows } from "@/components/MessageVersions";
+import { MarkBar, MarkRefLine } from "@/components/marks/MarkBits";
+import { MarkImageDialog } from "@/components/marks/MarkImageDialog";
 import { MissionPanelProvider, useNow } from "@/components/missions/mission-panel";
 import { COMPACT_QUERY, useMediaQuery } from "@/components/NavDrawer";
 import { useNotificationOpener } from "@/components/NotificationOpen";
@@ -508,6 +511,15 @@ import { dropBesidePage, inExtension, useExtensionPage } from "@/lib/extension";
 import { holdOnScreen } from "@/lib/island";
 import { composes, typingInField } from "@/lib/keys";
 import { lookOf } from "@/lib/look";
+import {
+  clearMarks,
+  composeMarkedPicture,
+  marksByPicture,
+  restoreMarks,
+  sentMarks,
+  useMarkComposer,
+  useMarks,
+} from "@/lib/marks";
 import { type AgentPanelPlace, agentPanelSearch, threadSearch, useAgentPanel, useThreadPanel } from "@/lib/open-param";
 import { reportPainted } from "@/lib/perf";
 import { useToast } from "@/lib/toast";
@@ -1432,7 +1444,17 @@ function ChannelView({
   const besidePage = useExtensionPage();
   const pendingAnnotated = usePendingAnnotatedPage();
   const [sendingAnnotated, setSendingAnnotated] = useState(false);
-  const pageBar = inExtension() || pendingAnnotated ? <PageBar onDrop={() => composer.current?.focus()} /> : null;
+  // Points marked on attached pictures and code lines, waiting for the next message.
+  const marks = useMarks();
+  useMarkComposer(!chrome?.locked && channel.can?.post !== false);
+  const [markingFile, setMarkingFile] = useState<ArtifactRef | null>(null);
+  const pageBar =
+    inExtension() || pendingAnnotated || marks.length > 0 ? (
+      <>
+        {(inExtension() || pendingAnnotated) && <PageBar onDrop={() => composer.current?.focus()} />}
+        <MarkBar onDrop={() => composer.current?.focus()} />
+      </>
+    ) : null;
   const formatLabels: ComposerFormatLabels = useMemo(
     () => ({
       ...(Object.fromEntries(FORMAT_KINDS.map((k) => [k, t(`composer.format.${k}`)])) as Record<FormatKind, string>),
@@ -2984,14 +3006,20 @@ function ChannelView({
     const quotes = pending.quotes;
     const text = quotes.length > 0 ? withQuotes(quotes, typed) : typed;
     const hasAnnotatedShot = Boolean(pendingAnnotated?.screenshot);
-    if (uploading || sendingAnnotated || hasFailedFiles || (!text && attached.length === 0 && !hasAnnotatedShot))
-      return;
+    const nothing = !text && attached.length === 0 && !hasAnnotatedShot && marks.length === 0;
+    if (uploading || sendingAnnotated || hasFailedFiles || nothing) return;
     const key = opts?.keyChecked ? null : looksLikeApiKey(text);
     if (key) {
       setKeyAsk({ text: typed, key, interrupt: opts?.interrupt });
       return;
     }
-    if (attached.length === 0 && quotes.length === 0 && !pendingAnnotated && parseMissionCommand(text)) {
+    if (
+      attached.length === 0 &&
+      quotes.length === 0 &&
+      !pendingAnnotated &&
+      marks.length === 0 &&
+      parseMissionCommand(text)
+    ) {
       void runCommand(text);
       return;
     }
@@ -3012,12 +3040,12 @@ function ChannelView({
     }
 
     const finalizeSend = (
-      extraArtifact?: { id: string; version: number; title: string },
+      extraArtifacts: { id: string; version: number; title: string }[],
       annotatedPage?: typeof pendingAnnotated,
     ) => {
       toBottom(true);
       setDraft("");
-      const allAttached = extraArtifact ? [...attached, extraArtifact] : attached;
+      const allAttached = [...attached, ...extraArtifacts];
       const meta = localMeta(answering, answering ? dir.authorName(answering.author, answering.meta) : "", allAttached);
       setQuote(null);
       pending.set([]);
@@ -3040,6 +3068,10 @@ function ChannelView({
         meta.page = besidePage.page;
         dropBesidePage();
       }
+      if (marks.length > 0) {
+        meta.marks = sentMarks(marks);
+        clearMarks();
+      }
       // From the thread panel or page: the reply makes it a "Responder" thread (out of the channel's timeline).
       if (thread && chrome?.openThread) meta[OPEN_THREAD] = true;
       // "Parar e mandar" (⌘↵): the agent drops the step it is on and reads this now.
@@ -3047,26 +3079,27 @@ function ChannelView({
       dropFiles(() => false);
     };
 
-    if (pendingAnnotated) {
-      const captured = pendingAnnotated;
-      if (captured.screenshot) {
-        setSendingAnnotated(true);
-        void api.artifacts
-          .upload(org.id, captured.screenshot, { channelId: channel.id })
-          .then((saved) => {
-            finalizeSend({ id: saved.id, version: saved.version, title: saved.title }, captured);
-          })
-          .catch((error) => {
-            uploadFailed(error);
-          })
-          .finally(() => setSendingAnnotated(false));
-        return;
-      }
-      finalizeSend(undefined, captured);
+    // The marked copies first: one screenshot for a page, one picture for each file pointed at.
+    const shots = [
+      ...(pendingAnnotated?.screenshot ? [async () => pendingAnnotated.screenshot as File] : []),
+      ...marksByPicture(marks).map((pins) => () => composeMarkedPicture(pins)),
+    ];
+    if (shots.length === 0) {
+      finalizeSend([], pendingAnnotated);
       return;
     }
-
-    finalizeSend();
+    setSendingAnnotated(true);
+    void Promise.all(
+      shots.map(async (shot) => {
+        const saved = await api.artifacts.upload(org.id, await shot(), { channelId: channel.id });
+        return { id: saved.id, version: saved.version, title: saved.title };
+      }),
+    )
+      .then((saved) => finalizeSend(saved, pendingAnnotated))
+      .catch((error) => {
+        uploadFailed(error);
+      })
+      .finally(() => setSendingAnnotated(false));
   };
   // A GIF or a sticker from the picker (ADR 0091): one click sends it here, as a message of its own (no text), shown
   // at once like any message I send. The tabs read the latest handler, so they stay the same across keystrokes.
@@ -3353,6 +3386,7 @@ function ChannelView({
       if (restoredFiles.length > 0) {
         setFiles((prev) => [...restoredFiles, ...prev].slice(0, MAX_ATTACHMENTS));
       }
+      restoreMarks(marksOf(local.meta));
       const replyRef = replyOf(local.meta);
       if (replyRef) {
         const original =
@@ -3984,6 +4018,12 @@ function ChannelView({
                                                 removeLabel={t("channel.removeFile", { name: f.name })}
                                                 retryLabel={t("common.retry")}
                                                 onRetry={f.file ? () => retryFile(f.key) : undefined}
+                                                onOpen={
+                                                  f.preview && f.ref && f.status === "done"
+                                                    ? () => setMarkingFile(f.ref ?? null)
+                                                    : undefined
+                                                }
+                                                openLabel={t("marks.pointOn", { name: f.name })}
                                                 onRemove={() => dropFiles((x) => x.key !== f.key)}
                                               />
                                             ))
@@ -3992,7 +4032,8 @@ function ChannelView({
                                       canSendEmpty:
                                         attached.length > 0 ||
                                         pending.quotes.length > 0 ||
-                                        Boolean(pendingAnnotated?.screenshot),
+                                        Boolean(pendingAnnotated?.screenshot) ||
+                                        marks.length > 0,
                                       format: formatLabels,
                                       emoji: {
                                         button: mediaTabs ? mediaTabs.button : t("channel.emoji"),
@@ -4082,6 +4123,14 @@ function ChannelView({
                                       channelId={channel.id}
                                       agentId={offer}
                                       onDone={() => setOffer(null)}
+                                    />
+                                  )}
+                                  {markingFile && (
+                                    <MarkImageDialog
+                                      artifactId={markingFile.id}
+                                      version={markingFile.version ?? 1}
+                                      name={markingFile.title ?? ""}
+                                      onClose={() => setMarkingFile(null)}
                                     />
                                   )}
                                   {keyAsk !== null && (
@@ -6509,6 +6558,7 @@ const TimelineRow = memo(function TimelineRow({
   const liveRef = useMemo(() => messageLiveRef(m), [m]);
   const comment = useMemo(() => fileCommentOf(m.meta), [m.meta]);
   const page = useMemo(() => pageRefOf(m.meta), [m]);
+  const messageMarks = useMemo(() => marksOf(m.meta), [m]);
   // A mission's cards (ADR 0029): the plan, a decision, a review; a report says where it ran.
   const missionPlan = m.author.type === "agent" ? missionPlanOf(meta) : null;
   const missionDecision = m.author.type === "agent" && meta.missionDecision ? m : null;
@@ -6828,7 +6878,7 @@ const TimelineRow = memo(function TimelineRow({
         bare={waiting || !bodyShown}
         cardHead={askOnly && bubbled}
         quote={
-          quoted || liveRef || page || (!calm && relay) ? (
+          quoted || liveRef || page || messageMarks.length > 0 || (!calm && relay) ? (
             <>
               {quoted && <QuotedMessage reply={quoted} />}
               {!calm && relay && <RelayQuote relay={relay} />}
@@ -6837,6 +6887,7 @@ const TimelineRow = memo(function TimelineRow({
                 <FileCommentMark channelId={m.channelId} messageId={m.id} comment={comment} readOnly={readOnly} />
               )}
               {page && <PageRefLine page={page} />}
+              {messageMarks.length > 0 && <MarkRefLine marks={messageMarks} />}
             </>
           ) : undefined
         }

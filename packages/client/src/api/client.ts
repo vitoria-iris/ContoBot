@@ -18,6 +18,7 @@ import type { KanbanApi } from "../kanban/api";
 import type { AgentArchiveDependencies, AgentArchivePlan } from "../lib/agent-archive";
 import type { AiGovernanceApi } from "../lib/ai-governance-types";
 import type { ChatPrefs } from "../lib/chat-look";
+import type { MessageMark } from "../lib/marks";
 import type { OnboardingStepId } from "../lib/onboarding";
 import type { PageAnnotation, PageRef, PageViewport } from "../lib/page-ref";
 import type { LegacyPrefsPatch, LodiPrefs, LodiPrefsPatch } from "../lib/right-hand-prefs";
@@ -1948,6 +1949,8 @@ export interface ApiClient {
          * address that isn't http or https.
          */
         page?: Omit<PageRef, "title"> & { title?: string };
+        /** Points marked on attached pictures and code lines, stored as `meta.marks`. */
+        marks?: MessageMark[];
       },
     ): Promise<Message>;
     reactions(orgId: string, messageId: string): Promise<ReactionCount[]>;

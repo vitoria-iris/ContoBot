@@ -822,6 +822,32 @@
     "endOfReply": "回复结束",
     "mentionSuggestions": "提及建议"
   },
+  "marks": {
+    "list": "标出的位置",
+    "notePlaceholder": "这里要改什么？",
+    "noteLabel": "标记 #{{index}} 的备注",
+    "remove": "删除标记 #{{index}}",
+    "drop": "删除所有标记",
+    "count_other": "{{count}} 个标记",
+    "point": "标注",
+    "pointOn": "在 {{name}} 上标注",
+    "pointLine": "标注一行",
+    "done": "完成",
+    "imageTitle": "在图片上标注",
+    "imageHint": "点击某处即可编号并写备注。点击发送前不会发出任何内容。",
+    "pictureAlt": "{{name}}，按下添加标记",
+    "pin": "标记 #{{index}}，用方向键移动",
+    "codeTitle": "标注 {{name}} 的代码行",
+    "codeHint": "点按某一行即可编号并写备注。点击发送前不会发出任何内容。",
+    "line": "第 {{line}} 行：{{text}}",
+    "full": "每条消息最多 {{max}} 个标记。",
+    "cut": "只能标注前 {{max}} 行。",
+    "compare": "比较",
+    "compareTitle": "比较版本",
+    "compareWith": "比较对象",
+    "version": "版本 {{version}}",
+    "versionAlt": "{{title}}，版本 {{version}}"
+  },
   "home": {
     "apps": {
       "title": "在 Mac、Windows 电脑和 iPhone 上使用 ContoBot",

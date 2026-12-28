@@ -20,7 +20,14 @@ export const mediaGenerations = pgTable(
     model: text().notNull(),
     prompt: text().notNull(),
     options: jsonb()
-      .$type<{ quality: string; aspect: string; seconds: number; audio: boolean }>()
+      .$type<{
+        quality: string;
+        aspect: string;
+        seconds: number;
+        audio: boolean;
+        replaces?: string;
+        version?: number;
+      }>()
       .notNull()
       .default({} as never),
     credits: integer().notNull(),

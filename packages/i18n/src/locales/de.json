@@ -844,6 +844,33 @@
     "endOfReply": "Ende der Antwort",
     "mentionSuggestions": "Vorschläge für Erwähnungen"
   },
+  "marks": {
+    "list": "Markierte Stellen",
+    "notePlaceholder": "Was soll sich hier ändern?",
+    "noteLabel": "Notiz zu Markierung #{{index}}",
+    "remove": "Markierung #{{index}} entfernen",
+    "drop": "Alle Markierungen entfernen",
+    "count_one": "{{count}} Markierung",
+    "count_other": "{{count}} Markierungen",
+    "point": "Markieren",
+    "pointOn": "Stellen in {{name}} markieren",
+    "pointLine": "Zeile markieren",
+    "done": "Fertig",
+    "imageTitle": "Im Bild markieren",
+    "imageHint": "Klicke auf eine Stelle, um sie zu nummerieren und eine Notiz zu schreiben. Gesendet wird erst, wenn du auf Senden drückst.",
+    "pictureAlt": "{{name}}, drücken, um eine Markierung zu setzen",
+    "pin": "Markierung #{{index}}, mit den Pfeiltasten verschieben",
+    "codeTitle": "Zeilen in {{name}} markieren",
+    "codeHint": "Tippe auf eine Zeile, um sie zu nummerieren und eine Notiz zu schreiben. Gesendet wird erst, wenn du auf Senden drückst.",
+    "line": "Zeile {{line}}: {{text}}",
+    "full": "Eine Nachricht fasst bis zu {{max}} Markierungen.",
+    "cut": "Nur die ersten {{max}} Zeilen lassen sich markieren.",
+    "compare": "Vergleichen",
+    "compareTitle": "Versionen vergleichen",
+    "compareWith": "Vergleichen mit",
+    "version": "Version {{version}}",
+    "versionAlt": "{{title}}, Version {{version}}"
+  },
   "home": {
     "apps": {
       "title": "Nutze ContoBot auf deinem Mac, Windows-PC und iPhone",

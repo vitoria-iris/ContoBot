@@ -4877,6 +4877,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           };
         }
         if (input.attachments?.length) meta.artifacts = input.attachments.map((a) => ({ id: a, version: 1 }));
+        if (input.marks?.length) meta.marks = input.marks;
         // A comment on a live file (doug-0152): the selection as sent, open.
         if (input.comment && input.liveRef) {
           meta.liveRef = { ...input.liveRef, kind: "document", title: "" };
