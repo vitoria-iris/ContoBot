@@ -6037,6 +6037,7 @@
       "templatesPersonal": "Vedi agenti pronti"
     },
     "business": {
+      "accounting": "Studio contabile",
       "agency": "Agenzia",
       "store": "Negozio online",
       "clinic": "Clinica o studio",
@@ -7562,6 +7563,7 @@
       "pickCrew_many": "Arriva con {{count}} di specialisti del suo team",
       "pickCrew_other": "Arriva con {{count}} specialisti del suo team",
       "skip": "Salta",
+      "computerLead": "I tuoi agenti lavorano lì. Poi colleghi la tua IA.",
       "aiTitle": "Collega il tuo piano.",
       "aiLead": "Usa un abbonamento, inizia gratis o collega una chiave API.",
       "next": "Avanti",
@@ -24127,6 +24129,11 @@
       "sub": "Clienti, fatture e agenda",
       "desc": "Per chi lavora in proprio e segue da sé i propri clienti e i propri soldi."
     },
+    "accounting": {
+      "name": "Studio contabile",
+      "sub": "Social media, grafica, strategia e finanza",
+      "desc": "Per uno studio che tiene la contabilità di più clienti e vuole acquisirne di nuovi."
+    },
     "agency": {
       "name": "Agenzia di marketing",
       "sub": "Contenuti, annunci e assistenza",
@@ -24154,7 +24161,7 @@
     },
     "services": {
       "name": "Studio di servizi",
-      "sub": "Contabilità, legale, consulenza",
+      "sub": "Legale, consulenza, architettura",
       "desc": "Per uno studio che prenota clienti, invia proposte e incassa."
     },
     "realestate": {

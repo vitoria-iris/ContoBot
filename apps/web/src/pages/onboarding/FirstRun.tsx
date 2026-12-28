@@ -195,6 +195,7 @@ export function TypeCards({
 
 /** Each business type's chip leads with its icon (the company step's, `steps.tsx`). */
 const BUSINESS_ICONS: Record<BusinessType, IconName> = {
+  accounting: "table",
   agency: "bulb",
   store: "archiveBox",
   clinic: "calendar",

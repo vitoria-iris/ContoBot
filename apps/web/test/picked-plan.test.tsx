@@ -242,3 +242,89 @@ describe("the plan step", () => {
     expect(links(state)).toEqual([expect.stringMatching(/coupon.*escritorio|escritorio.*coupon/)]);
   });
 });
+
+describe("where the plan brings the computer (Cloud)", () => {
+  type Setup = Awaited<ReturnType<ReturnType<typeof createFakeApi>["machines"]["computerSetup"]>>;
+  const setup = (state: Setup["state"], more: Partial<Setup> = {}) =>
+    ({
+      mode: "external",
+      state,
+      step: null,
+      stage: null,
+      reason: null,
+      since: null,
+      requestedAt: null,
+      expectedReadyAt: null,
+      secondsLeft: null,
+      secondsWaited: null,
+      specs: null,
+      notifyByEmail: false,
+      machineId: null,
+      ...more,
+    }) as Setup;
+  const title = () => document.querySelector(".frun__title")?.textContent;
+  const main = () => document.querySelector(".frun__main")?.textContent ?? "";
+
+  test("paid, the computer first and the AI once it is there; the hold's own answer still kept is a wait too", async () => {
+    const state = atThePlan();
+    const mine = state.me?.organizations[0];
+    if (mine) delete mine.standing;
+    const api = createFakeApi(state);
+    let now = setup(null);
+    api.machines.computerSetup = async () => now;
+    const { services } = await renderApp("/onboarding", { api });
+    await settle(14);
+    expect(title()).toBe("Preparando o computador da Ateliê");
+    now = setup("preparing", { step: "installing" });
+    await act(async () => void (await services.queryClient.invalidateQueries()));
+    await settle(8);
+    expect(main()).toContain("Passo 3 de 4");
+    expect(main()).toContain("Em seguida, você conecta a sua IA.");
+    expect(screen().queryByRole("button", { name: /Claude/ })).toBeNull();
+    expect(screen().getByRole("button", { name: "Conectar depois" })).toBeTruthy();
+    now = setup("ready", { machineId: "m1" });
+    await act(async () => void (await services.queryClient.invalidateQueries()));
+    await settle(8);
+    expect(title()).toBe("Conecte seu plano.");
+    expect(screen().getByRole("button", { name: /Claude/ })).toBeTruthy();
+  });
+
+  test("where people connect their own, the AI at once", async () => {
+    const state = atThePlan();
+    const mine = state.me?.organizations[0];
+    if (mine) delete mine.standing;
+    await renderApp("/onboarding", { api: createFakeApiWithComputer(state) });
+    await settle(14);
+    expect(title()).toBe("Conecte seu plano.");
+  });
+
+  test("a team picked before paying asks for no computer", async () => {
+    const state = atThePlan();
+    const mine = state.me?.organizations[0];
+    if (mine?.onboarding) mine.onboarding = { ...mine.onboarding, step: "workspace" };
+    state.teamTemplates = [
+      {
+        id: "accounting",
+        name: "Escritório contábil",
+        sub: "",
+        description: "",
+        team: { lead: "", agents: [], newChannels: [], skills: [], weekly: null, approvals: "", invite: [] },
+      },
+    ];
+    const api = createFakeApi(state);
+    api.machines.computerSetup = async () => setup(null);
+    await renderApp("/onboarding", { api });
+    await settle(14);
+    await click(/Escritório contábil/, 14);
+    expect(screen().queryByRole("dialog")).toBeNull();
+    expect(state.calls.some((c) => /[tT]emplate/.test(c.method) && c.method.startsWith("orgs.") === false)).toBe(true);
+  });
+
+  test("an accounting firm is the first thing a company can be", async () => {
+    const state = signedIn([]);
+    await renderApp("/onboarding", { api: createFakeApiWithComputer(state) });
+    await settle(8);
+    await click(/Profissional/);
+    expect(document.querySelector(".frun__chips .tp-chip")?.textContent).toBe("Escritório contábil");
+  });
+});

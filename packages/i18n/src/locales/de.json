@@ -5760,6 +5760,7 @@
       "templatesPersonal": "Fertige Agenten ansehen"
     },
     "business": {
+      "accounting": "Steuer- und Buchhaltungsbüro",
       "agency": "Agentur",
       "store": "Onlineshop",
       "clinic": "Klinik oder Praxis",
@@ -7235,6 +7236,7 @@
       "pickCrew_one": "Bringt 1 Spezialisten aus seinem Team mit",
       "pickCrew_other": "Bringt {{count}} Spezialisten aus seinem Team mit",
       "skip": "Überspringen",
+      "computerLead": "Darauf arbeiten deine Agenten. Danach verbindest du deine KI.",
       "aiTitle": "Verbinde deinen Plan.",
       "aiLead": "Nutze ein Abo, starte kostenlos oder verbinde einen API-Schlüssel.",
       "next": "Weiter",
@@ -23366,6 +23368,11 @@
       "sub": "Kunden, Rechnungen und Kalender",
       "desc": "Für Freiberufler, die sich selbst um ihre Kunden und ihr Geld kümmern."
     },
+    "accounting": {
+      "name": "Steuer- und Buchhaltungsbüro",
+      "sub": "Social Media, Grafik, Strategie und Finanzen",
+      "desc": "Für ein Büro, das die Bücher vieler Kunden führt und neue gewinnen will."
+    },
     "agency": {
       "name": "Marketingagentur",
       "sub": "Inhalte, Anzeigen und Kundenservice",
@@ -23393,7 +23400,7 @@
     },
     "services": {
       "name": "Dienstleistungsbüro",
-      "sub": "Buchhaltung, Recht, Beratung",
+      "sub": "Recht, Beratung, Architektur",
       "desc": "Für ein Büro, das Kunden einbucht, Angebote schickt und abrechnet."
     },
     "realestate": {

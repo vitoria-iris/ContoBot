@@ -897,6 +897,7 @@ export const enRest = {
       templatesPersonal: "See ready agents",
     },
     business: {
+      accounting: "Accounting firm",
       agency: "Agency",
       store: "Online store",
       clinic: "Clinic or practice",
@@ -2697,6 +2698,8 @@ export const enRest = {
       pickCrew_one: "Comes with 1 specialist of their team",
       pickCrew_other: "Comes with {{count}} specialists of their team",
       skip: "Skip",
+      /** Under "Setting up {{org}}'s computer", before the AI step: what the wait is for. */
+      computerLead: "Your agents work on it. Next, you connect your AI.",
       aiTitle: "Connect your plan.",
       aiLead: "Use a subscription, start for free or connect an API key.",
       next: "Next",
@@ -21983,6 +21986,11 @@ export const enRest = {
       sub: "Clients, invoices and calendar",
       desc: "For freelancers who look after their own clients and money.",
     },
+    accounting: {
+      name: "Accounting firm",
+      sub: "Social media, artwork, strategy and finance",
+      desc: "For a firm that keeps the books of many clients and wants to win new ones.",
+    },
     agency: {
       name: "Marketing agency",
       sub: "Content, ads and customer service",
@@ -22010,7 +22018,7 @@ export const enRest = {
     },
     services: {
       name: "Services office",
-      sub: "Accounting, law, consulting",
+      sub: "Law, consulting, architecture",
       desc: "For an office that books clients, sends proposals and bills them.",
     },
     realestate: {
