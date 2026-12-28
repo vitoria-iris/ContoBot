@@ -193,6 +193,7 @@ export const RESET_ERASES = [
   "agent_skills",
   // What a CLI session's runs did, event by event (docs/adr/doug-0068-agent-as-cli-session.md §9).
   "agent_work_events",
+  "run_file_changes",
   "agent_works",
   // An AI account's limit episodes (ADR doug-0003, addendum 2026-11-27): about agents and runs it erases.
   "ai_limit_alerts",

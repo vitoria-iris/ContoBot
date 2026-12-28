@@ -7,6 +7,7 @@ import {
   useApprovals,
   useChannels,
   useMembers,
+  useWorkChanges,
   type WorkView,
 } from "@contobot/client";
 import {
@@ -29,7 +30,8 @@ import {
 } from "@contobot/client/lib/long-work";
 import { can } from "@contobot/client/lib/permissions";
 import { calmChat } from "@contobot/client/lib/simple-mode";
-import { Icon, Spinner, WorkLine, WorkLineAction, WorkPlan } from "@contobot/ui";
+import { catalogLabel } from "@contobot/client/lib/tool-labels";
+import { diffLines, Icon, Spinner, WorkLine, WorkLineAction, WorkPlan } from "@contobot/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useContext, useState } from "react";
@@ -43,6 +45,7 @@ import { ProofLine } from "@/components/ProofLine";
 import { SeenMessagesContext } from "@/components/seen-messages-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
+import { ProseDiff } from "./ProseDiff";
 import { useExpired } from "./RequestCard";
 
 export { SeenMessagesContext };
@@ -207,7 +210,7 @@ function AnchorWorkLine({
   const view = workChatLine(t, work, ctx);
   const over = workIsOver(work);
   const showLegacyReplies = !ctx.calm && !inThread && replyCount > 0 && Boolean(actions?.openThread && panelThreadId);
-  if (!view) return null;
+  if (!view) return <WorkChanges work={work} />;
 
   // The mark has its own column: the words, the actions and what opens under them start on one edge, wrapped or not.
   return (
@@ -266,6 +269,7 @@ function AnchorWorkLine({
             </button>
           )}
         </span>
+        <WorkChanges work={work} />
         {over && (
           <div className="work-chat-line__proof">
             <ProofLine message={message} />
@@ -552,12 +556,75 @@ function CardBlock({ issue, work }: { issue: Issue; work: WorkView }) {
           </>
         }
       />
+      <WorkChanges work={work} />
       {work.plan.length > 0 && (
         <WorkPlan
           label={t("work.plan")}
           progress={progress ? t("work.planProgress", progress) : undefined}
           items={work.plan.map((p) => ({ key: p.id, text: p.text, state: p.state }))}
         />
+      )}
+    </div>
+  );
+}
+
+function WorkChanges({ work }: { work: WorkView }) {
+  const { org, me } = useOrg();
+  const api = useApi();
+  const { t } = useTranslation();
+  const { open, toggle, query } = useWorkChanges(org.id, me.user.id, can(org, "administrator"), work);
+  if (!open && !query.data?.available) return null;
+  return (
+    <div className="work-changes">
+      <button type="button" className="work-chat-line__act" aria-expanded={open} onClick={toggle}>
+        {t(open ? "agentPage.instructions.hideDiff" : "agentPage.instructions.showDiff")}
+        <Icon name={open ? "chevronDown" : "chevronRight"} size={14} />
+      </button>
+      {open && (
+        <section className="work-chat-line__steps" aria-label={t("agentPage.instructions.showDiff")}>
+          {query.isPending ? (
+            <Spinner size={14} />
+          ) : query.isError ? (
+            <WorkLineAction onClick={() => void query.refetch()}>{t("common.retry")}</WorkLineAction>
+          ) : (
+            <>
+              {query.data.stages.length > 0 && (
+                <details open>
+                  <summary>{t("work.card.stepsAll", { count: query.data.stages.length })}</summary>
+                  {query.data.stages.map((stage) => (
+                    <div className="work-changes__stage" key={stage.id}>
+                      <span>{catalogLabel(t, stage.name) ?? stage.name.replaceAll("_", " ")}</span>
+                      <time dateTime={`PT${stage.ms / 1000}S`}>
+                        {stage.ms < 1000 ? `${stage.ms} ms` : `${stage.ms / 1000} s`}
+                      </time>
+                    </div>
+                  ))}
+                </details>
+              )}
+              {query.data.files.map((file) => (
+                <details open key={file.id}>
+                  <summary>{file.path}</summary>
+                  <ProseDiff
+                    code
+                    label={file.path}
+                    lines={diffLines(
+                      file.before ? file.before.split("\n") : [],
+                      file.after ? file.after.split("\n") : [],
+                    )}
+                  />
+                </details>
+              ))}
+              {query.data.images.map((image) => (
+                <img
+                  key={`${image.id}-${image.version}`}
+                  loading="lazy"
+                  alt={image.title}
+                  src={api.artifacts.pictureUrl(org.id, image.id, { version: image.version, size: "view" })}
+                />
+              ))}
+            </>
+          )}
+        </section>
       )}
     </div>
   );

@@ -1375,3 +1375,21 @@ export const runToolTokens = pgTable(
   },
   (t) => [index().on(t.runId), index().on(t.taskId)],
 );
+
+// Private snapshots must stay out of the general run trail (including usage exports).
+export const runFileChanges = pgTable(
+  "run_file_changes",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid().notNull(),
+    runId: uuid()
+      .notNull()
+      .references(() => agentRuns.id, { onDelete: "cascade" }),
+    path: text().notNull(),
+    before: text().notNull(),
+    after: text().notNull(),
+  },
+  (t) => [index().on(t.runId)],
+);

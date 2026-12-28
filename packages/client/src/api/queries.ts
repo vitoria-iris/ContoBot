@@ -7103,3 +7103,17 @@ export function useReminderAction(orgId: string) {
     },
   });
 }
+
+export function useWorkChanges(orgId: string, userId: string | null, admin: boolean, work: WorkView) {
+  const api = useApi();
+  const [open, setOpen] = useState(false);
+  const query = useQuery({
+    queryKey: ["org", orgId, "workChanges", userId, work.id, work.status, open],
+    enabled: !!userId && (admin || userId === work.requestedByUserId),
+    queryFn: () => api.agents.workChanges(orgId, work.id, !open),
+    retry: false,
+    gcTime: 0,
+    refetchInterval: workIsOver(work) ? false : 15000,
+  });
+  return { open, toggle: () => setOpen((v) => !v), query };
+}

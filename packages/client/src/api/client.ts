@@ -1800,6 +1800,16 @@ export interface ApiClient {
      * "Parar": stops a run (the person who started it, the agent's owner, admins). The agent is told, with `reason`
      * when given (ADR 0128). `chain`: what it asked of other agents stops with it, all the way down.
      */
+    workChanges(
+      orgId: string,
+      id: string,
+      summary: boolean,
+    ): Promise<{
+      available: boolean;
+      files: { id: string; path: string; before: string; after: string }[];
+      images: { id: string; version: number; title: string }[];
+      stages: { id: string; name: string; ms: number }[];
+    }>;
     cancelRun(orgId: string, runId: string, reason?: string, chain?: boolean): Promise<void>;
     /** "Dizer por quê" after stopping a task (only who stopped it, once): the agent reads it. */
     stopReason?(orgId: string, runId: string, reason: string): Promise<void>;

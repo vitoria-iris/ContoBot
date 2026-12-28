@@ -740,6 +740,7 @@ export * from "./wiki-links";
 export * from "./wiki-tools";
 export * from "./withdraw-request-tool";
 export * from "./work-analytics";
+export { workChanges } from "./work-changes";
 export * from "./work-place";
 export * from "./work-recovery";
 export * from "./work-tools";
