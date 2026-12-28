@@ -19,7 +19,7 @@ import {
   memoryNews,
   savedHere,
 } from "./held-memory";
-import { DELIVERY_RULE, ESSENTIAL_HEADING, essentialMemory, jobSkills, leanSystem } from "./lean";
+import { ESSENTIAL_HEADING, essentialMemory, jobSkills, leanSystem } from "./lean";
 import { queueReviewIfDue } from "./review";
 import { type StandingText, unsaid } from "./said";
 
@@ -247,7 +247,7 @@ export async function cliSessionTurn<T extends TurnText>(
     ),
     loads.read("skills", () => jobSkills(db, turn.orgId, turn.agentId), []),
   ]);
-  const lean = leanSystem([turn.system, memory?.text, DELIVERY_RULE].filter(Boolean).join("\n\n"));
+  const lean = leanSystem([turn.system, memory?.text].filter(Boolean).join("\n\n"));
   const held = binding.delivered && options.compactFirst ? resendContext(binding.delivered) : binding.delivered;
   const saysCompaction = SAYS_COMPACTION.has(binding.brain);
   const at = new Date();

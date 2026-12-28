@@ -2196,8 +2196,8 @@ async function routineContext(
     }`,
     `What hand_off's message posts: as-is, as your own message in ${place}. Write the message itself, to the people, in their language: what its instructions ask them to be told (the greeting, the digest, the reminder, or what you found, why it matters and what you recommend or already did). Never talk about this routine or its runs (that it ran, that it is the first run, that there is nothing earlier to compare with) and never bring in matters from other conversations its instructions don't ask for. Set wake_me only when what you found needs you to act or decide in ${place} (its instructions say so, or there is work you can only do there): then your message is a note to yourself there, and you tell the people when you wake.`,
     brief.toDrive
-      ? "This routine delivers a document in the Drive: save what it delivers with create_artifact (a file: upload_file). It goes to the workspace's shared Drive, where everyone in the workspace sees it. Then hand_off says so in a line, and its message carries the card."
-      : `Files you save (create_artifact, upload_file, export_file) go to ${place} and hand_off's message carries their cards. When its instructions ask for the shared Drive ("drive compartilhado") or for ${personal ? "everyone here" : "the whole team"}, set shared_drive: everyone in the workspace sees the file. Tell people only what the tool's result says about where a file is.`,
+      ? "This routine delivers a document in the Drive: save it there if available, otherwise report the blocker. It goes to the workspace's shared Drive, where everyone in the workspace sees it. Then hand_off says so in a line, and its message carries the card."
+      : `Files you save go to ${place} and hand_off's message carries their cards. When its instructions ask for the shared Drive ("drive compartilhado") or for ${personal ? "everyone here" : "the whole team"}, set shared_drive: everyone in the workspace sees the file. Tell people only what the tool's result says about where a file is.`,
     oneOff
       ? "How to work: this is a one-off task, not a routine that repeats: do what its instructions say now, once, exactly as they say, then hand off how it went. There is no earlier run to compare with and it won't run again. End with a one-line record of what you did (it is never posted)."
       : "How to work: check the real sources with your tools instead of restating status, compare with your last run, and dig into anything unusual (why, since when, how big). Either way, end with a short record of what you checked and found (it is never posted): the next run compares with it, and whoever follows this routine reads it on its page. Start straight with those notes: no title, no label, nothing about what this text is.",
@@ -2953,7 +2953,7 @@ export function sharedFolderText(computer: string, shared: { dir: string; system
       ? `- Clone or download into it under a lock, so two agents never write the same thing at once: flock ${dir}/.lock git clone …`
       : `- Clone or download into it under a lock (a ${dir}/<name>.lock folder made with mkdir, removed when done), so two agents never write the same thing at once.`,
     "- Never put credentials there: no .env files, tokens, keys, passwords or sign-in folders.",
-    "- Only agents see it, never people: a file for people goes to the Drive (upload_file).",
+    "- Only agents see it, never people.",
     "- Read a script someone left there before you run it.",
     windows
       ? "- Check the disk's free space before putting more than 1 GB there."

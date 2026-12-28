@@ -33,6 +33,7 @@ import {
   removableToolResults,
   removedPlaceholder,
 } from "../src/context-budget";
+import { fileDeliveryRule } from "../src/file-delivery";
 import { type Fixture, setup } from "./fixtures";
 
 const system = [{ text: "You are Dev, a developer of Acme." }];
@@ -342,4 +343,21 @@ describe("in a run", () => {
     expect(summaryCall).toBeDefined();
     expect(String(summaryCall?.request.messages[0]?.content)).toContain(`[id:${root.id}]`);
   });
+});
+
+test("delivery stays short and follows actual grants, even without tools", () => {
+  const all = fileDeliveryRule([{ name: "upload_file" }, { name: "git_clone" }]);
+  expect(all.length).toBeLessThanOrEqual(600);
+  expect(all).toContain("temporary");
+  expect(all).toContain("via Git");
+  expect(all).toContain("rascunho");
+  const chat = fileDeliveryRule([]);
+  expect(chat.length).toBeLessThanOrEqual(100);
+  expect(chat).not.toContain("computer");
+  expect(chat).not.toContain("Drive");
+  expect(fileDeliveryRule([{ name: "upload_file", connectionId: "outside" }])).toBe(chat);
+  const native = fileDeliveryRule([{ name: "create_spreadsheet", scope: "drive:write" }]);
+  expect(native).not.toContain("computer");
+  expect(native).toContain("ContoBot Drive");
+  expect(fileDeliveryRule([{ name: "write_file" }])).not.toContain("ContoBot Drive");
 });

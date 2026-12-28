@@ -1,4 +1,5 @@
 import { type PubSub, uploadTopic } from "@contobot/adapters";
+import { privateUploadPath } from "@contobot/adapters/command-policy";
 import { and, type Database, eq, inArray, schema } from "@contobot/db";
 import { getAgentCached } from "./agents";
 import {
@@ -20,6 +21,7 @@ import { type ComputerHandle, withConnectedMachine } from "./sandbox";
 import { BUILTIN_SCOPES, freshGrantedKeys, isAllowed, toolAccess } from "./tools/scopes";
 import type { ToolContext, ToolOutput } from "./tools/types";
 import { personCardPlace } from "./works";
+import { listZip } from "./zip";
 
 const { artifactUploads, artifacts, artifactVersions } = schema;
 
@@ -172,6 +174,16 @@ export async function completeUpload(
   };
   let artifact: ArtifactDetailView;
   try {
+    // Older computers and prebuilt archives pass through here too. Inspect names without inflating entries.
+    if (
+      privateUploadPath(row.path) ||
+      privateUploadPath(input.name) ||
+      ((/\.zip$/i.test(input.name) ||
+        (input.bytes[0] === 80 && input.bytes[1] === 75 && input.bytes[2] === 3 && input.bytes[3] === 4)) &&
+        listZip(input.bytes).some((entry) => privateUploadPath(entry.path)))
+    ) {
+      throw new ForbiddenError("Credentials and certificates cannot be uploaded to Drive");
+    }
     artifact = row.targetArtifactId
       ? await addFileVersion(deps.artifacts, actor, row.orgId, row.targetArtifactId, {
           name: input.name,

@@ -67879,6 +67879,9 @@
   "chat.body.computer_only_dropped": {
     "value": "I stopped: the computer {{computer}} disconnected and I only work on it. Already done, not repeated: {{done}}."
   },
+  "chat.body.file_delivery_pending": {
+    "value": "I couldn't confirm delivery to ContoBot Drive for {{files}}. The work is incomplete."
+  },
   "chat.body.no_ai": {
     "value": "I can't answer yet: I have no AI connected."
   },

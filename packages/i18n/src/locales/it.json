@@ -28478,6 +28478,7 @@
       "computer_only_offline": "Non l’ho fatto: il computer {{computer}} non è connesso e lavoro solo su quello. Richiedilo quando torna, o cambia dove lavoro.",
       "computer_only_none": "Non l’ho fatto: lavoro solo sul tuo computer e nessuno è connesso. Collegane uno, o cambia dove lavoro.",
       "computer_only_dropped": "Mi sono fermato: il computer {{computer}} si è scollegato e lavoro solo su quello. Già fatto, non ripetuto: {{done}}.",
+      "file_delivery_pending": "Non ho potuto confermare la consegna di {{files}} nel Drive di ContoBot. Il lavoro è ancora in sospeso.",
       "work_computer_resumed": "Sono tornato. riprendo da dove ero rimasto.",
       "no_ai": "Non posso ancora rispondere: non ho un'IA collegata.",
       "person_limit": "Chi ha chiesto ha raggiunto il suo limite di utilizzo di questo mese.",

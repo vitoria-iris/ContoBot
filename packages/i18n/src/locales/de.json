@@ -27632,6 +27632,7 @@
       "computer_only_offline": "Ich habe das nicht gemacht: Der Computer {{computer}} ist nicht verbunden und ich arbeite nur auf ihm. Frag erneut, wenn er zurück ist, oder ändere, wo ich arbeite.",
       "computer_only_none": "Ich habe das nicht gemacht: Ich arbeite nur auf deinem Computer und keiner ist verbunden. Verbinde einen oder ändere, wo ich arbeite.",
       "computer_only_dropped": "Ich habe angehalten: Der Computer {{computer}} wurde getrennt und ich arbeite nur auf ihm. Bereits erledigt und nicht wiederholt: {{done}}.",
+      "file_delivery_pending": "Ich konnte die Übermittlung von {{files}} an ContoBot Drive nicht bestätigen. Die Arbeit ist noch nicht abgeschlossen.",
       "work_computer_resumed": "Ich bin wieder da und mache dort weiter, wo ich aufgehört habe.",
       "no_ai": "Ich kann noch nicht antworten: Ich habe keine KI verbunden.",
       "person_limit": "Die anfragende Person hat ihr Nutzungslimit für diesen Monat erreicht.",

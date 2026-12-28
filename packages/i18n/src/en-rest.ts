@@ -27039,6 +27039,7 @@ export const enRest = {
         "I didn't do this: I only work on your computer and none is connected. Connect one, or change where I work.",
       computer_only_dropped:
         "I stopped: the computer {{computer}} disconnected and I only work on it. Already done, not repeated: {{done}}.",
+      file_delivery_pending: "I couldn't confirm delivery to ContoBot Drive for {{files}}. The work is incomplete.",
       work_computer_resumed: "I'm back. Picking up where I left off.",
       no_ai: "I can't answer yet: I have no AI connected.",
       person_limit: "The person who asked reached their usage limit for this month.",

@@ -27033,6 +27033,7 @@
       "computer_only_offline": "我没有执行：电脑 {{computer}} 未连接，而我只在它上面工作。等它恢复后再让我做，或更改我的工作位置。",
       "computer_only_none": "我没有执行：我只在你的电脑上工作，但目前没有连接任何电脑。请连接一台，或更改我的工作位置。",
       "computer_only_dropped": "我已停止：电脑 {{computer}} 已断开，而我只在它上面工作。已完成且不会重复：{{done}}。",
+      "file_delivery_pending": "无法确认 {{files}} 是否已保存到 ContoBot Drive。工作尚未完成。",
       "work_computer_resumed": "我回来了，正在继续之前未完成的工作。",
       "no_ai": "我暂时无法回答：我还没有连接 AI。",
       "person_limit": "提出请求的人已达到本月的使用额度。",

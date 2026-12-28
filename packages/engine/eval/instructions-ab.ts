@@ -32,7 +32,6 @@ import {
 import {
   callInstructions,
   contextSections,
-  DELIVERY_RULE,
   drainOutbox,
   forComputerBrain,
   leanSystem,
@@ -533,7 +532,7 @@ async function snapshot() {
     // The whole text beside the snapshot, to read what each section holds.
     const outPath = arg("out");
     if (outPath) writeFileSync(`${outPath}.cli-h1.txt`, cli);
-    const lean = leanSystem([cli, DELIVERY_RULE].join("\n\n"));
+    const lean = leanSystem(cli);
     const headings = [...cli.matchAll(/^# (.+)$/gm)].map((m) => m[1]);
     const embedded = ["Preços", "Atendimento", "Tom de voz", "Regras do time de marketing", "Rotina"];
     extra.cliLeanH1 = {
@@ -583,7 +582,7 @@ async function snapshot() {
     profiles.push(m);
     const whole = systemText(req.system);
     extra.sonyPlaybookInSystem = whole.includes("# Video Cut Review Studio (SONY)");
-    const lean = leanSystem([forComputerBrain(whole), DELIVERY_RULE].join("\n\n"));
+    const lean = leanSystem(forComputerBrain(whole));
     extra.sonyLeanDropped = lean.dropped;
     await w.close();
   }

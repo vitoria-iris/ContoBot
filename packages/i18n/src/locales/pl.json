@@ -29193,6 +29193,7 @@
       "computer_only_offline": "Nie zrobiłem tego: komputer {{computer}} nie jest połączony, a pracuję tylko na nim. Poproś ponownie, gdy wróci, albo zmień miejsce mojej pracy.",
       "computer_only_none": "Nie zrobiłem tego: pracuję tylko na twoim komputerze, a żaden nie jest połączony. Połącz go albo zmień miejsce mojej pracy.",
       "computer_only_dropped": "Przerwałem: komputer {{computer}} się rozłączył, a pracuję tylko na nim. Już zrobione i nie będzie powtórzone: {{done}}.",
+      "file_delivery_pending": "Nie udało się potwierdzić zapisania {{files}} w ContoBot Drive. Praca nie jest zakończona.",
       "work_computer_resumed": "Wróciłem. wznawiam przerwane zadanie.",
       "no_ai": "Nie mogę jeszcze odpowiadać: nie mam połączonego AI.",
       "person_limit": "Osoba, która prosiła, osiągnęła limit użycia w tym miesiącu.",

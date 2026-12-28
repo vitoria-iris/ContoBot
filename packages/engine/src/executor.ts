@@ -285,18 +285,21 @@ import {
   callLine,
   computerWork,
   continuationVerdict,
+  DELIVERY_CLAIM,
   decideTurnEnd,
+  deliveryBlocked,
   hasUnrecoveredFailure,
   heldNudge,
   heldReplyRead,
   type LearnSignal,
   languageHold,
-  localPathsCited,
+  localFileCandidates,
   repeatedCalls,
   reportRunFailure,
   type TurnEndDecision,
   toolsNamed,
   triedCalls,
+  unconfirmedPaths,
   verdictRecord,
   withLanguageLine,
 } from "./continuation";
@@ -306,7 +309,6 @@ import { widgetRunWaitChanged } from "./dashboards/refresh-fire";
 import { WIDGET_FAILURES } from "./dashboards/types";
 import { defaultKnowledgeCliSkills, standingWordsOf } from "./default-knowledge";
 import { deliverNotice, publishDelivery } from "./delivery";
-import { personalComputer } from "./devices";
 import { kickParkedWakes } from "./dispatch";
 import { isAgentOnlyDm } from "./dms";
 import { copiesHouseMaterial, createHouseMaterialCheck, houseAwayMark, withheldFor } from "./doug-team/protected";
@@ -331,6 +333,7 @@ import {
 } from "./events";
 import { type Feedback, queueFeedback } from "./feedback";
 import type { PendingFeedbackOffer } from "./feedback-offers";
+import { fileDeliveryRule } from "./file-delivery";
 import { withOwnFileLinks } from "./file-links";
 import { pickOnReply } from "./file-pick";
 import { comesBackHere, FOLLOW_UP_TOOL, wakesLater } from "./follow-through";
@@ -386,7 +389,6 @@ import {
 } from "./machine-accounts";
 import { computerBackSoon, type MachineCaller } from "./machine-hub";
 import { TASK_OFFLINE_GRACE_MS } from "./machine-tasks";
-import { getMachine } from "./machines";
 import { MEDIA_TOOLS } from "./media";
 import { ownTypedSql } from "./message-origin";
 import { PLACE_KEPT_MS } from "./message-place";
@@ -493,7 +495,7 @@ import {
   scriptFor,
   scriptTrail,
 } from "./routine-script";
-import { DELIVER_RESULT_TOOL, ownCallOf, runDelivery } from "./run-delivery";
+import { DELIVER_RESULT_TOOL, ownCallOf, runDelivery, stepsOf } from "./run-delivery";
 import { type RunGoal, SET_GOAL_TOOL } from "./run-goal";
 import {
   backToInboxSinceHold,
@@ -3609,6 +3611,7 @@ async function executeRunInner(
                 // A CLI session reads the same rules in fewer words (doug-0068 addendum 2026-12-05).
                 compact: agent.cliSession === true,
               }),
+              fileDeliveryRule(granted, isComputerBrain(runBrainOf(run, agent))),
               browsers,
               repositories,
             ]
@@ -10009,27 +10012,35 @@ async function executeRunInner(
             request,
           )
         : [];
-      // Files on its computer it cites to people, who can't open them: an agent that can share them and writes no code
-      // (git). Only the model brain shows what its computer did; a coding CLI's own shell isn't in the transcript.
-      const cited =
-        plain &&
-        plan.kind === "model" &&
-        granted.some((g) => g.name === "upload_file") &&
-        !granted.some((g) => g.name === "git_clone")
-          ? localPathsCited(fresh, request, () =>
-              computerWork(t.messages, new Set(listed.filter((x) => x.scope === SANDBOX_SCOPE).map((x) => x.name))),
-            )
-          : [];
-      // The person who connected that computer as their own can open them; a server's own computer is nobody's.
-      const computerId = cited.length > 0 ? (plan.session?.machineId ?? agent.machineId) : null;
-      const machine = computerId ? await getMachine(db, run.orgId, computerId).catch(() => null) : null;
-      const theirs = Boolean(
-        machine &&
-          triggerMessage?.authorUserId &&
-          personalComputer(machine) &&
-          machine.pairedByUserId === triggerMessage.authorUserId,
-      );
-      const localPaths = theirs ? [] : cited;
+      // Check the run's actual writes, including CLI commands. Git access alone is not repository work.
+      const checkFiles =
+        fresh &&
+        !betweenAgents &&
+        !t.repo &&
+        !plan.missionId &&
+        !deliveryBlocked(fresh) &&
+        (plan.kind !== "model" || granted.some((g) => g.scope === SANDBOX_SCOPE && !g.connectionId));
+      const candidates = checkFiles ? localFileCandidates(fresh, request) : [];
+      if (checkFiles && state.pendingPaths && DELIVERY_CLAIM.test(fresh)) candidates.push(...state.pendingPaths);
+      const localPaths = candidates.length
+        ? unconfirmedPaths(
+            [...new Set(candidates)],
+            computerWork(
+              await stepsOf(db, run),
+              new Set(listed.filter((x) => !x.connectionId && x.scope === SANDBOX_SCOPE).map((x) => x.name)),
+            ),
+          )
+        : [];
+      // If the rewrite fails, even a restart must post the pending notice rather than the original claim.
+      const pendingFiles = localPaths.length
+        ? serverText(
+            await lineLocale(db, run.orgId, triggerMessage?.authorUserId ?? null, run.id),
+            "chat.body.file_delivery_pending",
+            { files: localPaths.map((p) => p.split("/").filter(Boolean).at(-1)).join(", ") },
+          )
+        : "";
+      if (pendingFiles && (state.pathsNudged || capped || t.stuck?.endAt !== undefined || t.wrapUpNoted))
+        text = pendingFiles;
       // A reply that slipped into English where people write another language (`languageHold`): written again once.
       const language =
         fresh && !capped && !betweenAgents && !state.languageNudged ? await languageSlip(fresh, request) : "";
@@ -10054,7 +10065,7 @@ async function executeRunInner(
         openRequest,
         smallTalk: Boolean(judgeHere) && !betweenAgents && (await smallTalkKnown.catch(() => false)),
         namedTools: pure ? [] : namedTools,
-        localPaths: pure ? [] : localPaths,
+        localPaths,
         language,
         executed: work,
         bound: t.stuck?.endAt !== undefined ? "stuck" : t.wrapUpNoted ? "step_limit" : null,
@@ -10250,6 +10261,7 @@ async function executeRunInner(
       if (decision.verdict)
         t.followThroughVerdict = decision.outcome === "waiting" ? "waiting" : verdictRecord(decision.verdict);
       t.continuation = advanceContinuation(state, decision, work);
+      if (decision.rule === "local_paths") t.continuation.pendingPaths = localPaths;
       const nudgedAs = {
         decision: "decision",
         answer: sentinelOnly ? "sentinel" : "empty",
@@ -10357,7 +10369,7 @@ async function executeRunInner(
           // Kept as `post` would publish it: a fallback outside this process (a stop while parked, the restart sweep)
           // posts it as it is.
           if (wording) {
-            t.heldWording = await publishable(db, replyThreadId, text);
+            t.heldWording = await publishable(db, replyThreadId, pendingFiles || text);
             delete t.held;
             delete t.heldBlind;
           }
