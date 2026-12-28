@@ -399,3 +399,11 @@ Known limits:
 - The class and the digest are worked out for every row a read returns, in the statement that reads them. On a workspace with very many tool calls in the range this adds to a read that already pairs every call with its result; the cost was not measured.
 
 The stored codes and status are written in `packages/engine/src/tools/gateway.ts`, the reason of a `no_ai` run in `executor.ts`, the router's marks in `router.ts`, a job's status in `outbox.ts`. The lists are beside what writes them: `SYSTEM_STOP_REASONS` and `stopOf` (`runs.ts`), `NO_AI_CARD_REASONS` (`no-ai.ts`), `RELEASE_REASONS` (`run-inbox.ts`), `planOfWaitKey` (`usage-pause.ts`), `operatorInputDigest` (`crypto.ts`). The reads are in `packages/engine/src/operator-runs.ts`, `operator-jobs.ts` and `operator-workspace.ts` (`AUDIT_FACTS`), the routes in `apps/server/src/operator/runs.ts` and `workspace.ts`, the tests in `apps/server/test/operator-runs.test.ts`, `operator-jobs.test.ts` and `operator-workspace.test.ts`.
+
+## Addendum (2026-12-28): nothing said for a while means no computer is coming (§10)
+
+With `MACHINE_PROVISIONING=external`, a workspace the provisioner never spoke of read "preparing" for ever: one made before the provisioner was turned on, one its operator gives no computer, or one whose computer was removed for good.
+
+- **15 minutes** (`UNREPORTED_WAIT_MS`) after the last of these, with nothing reported: the workspace was made, its standing changed (a hold lifted), its computer was removed. Then `computer-setup` answers `pair`, as where people connect their own computers, and agents say there is no computer instead of one on its way. A single computer its person connected is given to their next agent.
+- **A report brings the wait back**, at any time, and what was said stays however old it is: a provisioner that takes a request reports it at once, `waiting` included.
+- `GET /machine-requests` is unchanged: the workspace is still listed. `MACHINE_PROVISIONING=server` is unchanged too, since that server starts every workspace's computer itself.
