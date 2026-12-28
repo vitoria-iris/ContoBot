@@ -3084,5 +3084,5 @@ test("private work changes include timed calls and image versions, excluding oth
   const result = await workChanges(f.db, other.id, orgId, work.id);
   expect(result?.files.map((x) => x.path)).toEqual(["src/main.ts"]);
   expect(result?.images[0]?.id).toBe(image.id);
-  expect(result?.stages).toContainEqual({ id: run.id + ":write", name: "write_file", ms: 1567 });
+  expect(result?.stages).toContainEqual({ id: `${run.id}:write`, name: "write_file", ms: 1567 });
 });

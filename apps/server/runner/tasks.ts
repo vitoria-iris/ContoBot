@@ -77,6 +77,7 @@ import { commitPathspecs, excludeLocally, git, gitWhy } from "./mission-worktree
 import { isInside, resolveForAgent } from "./paths";
 import type { Spawn } from "./scope-gate";
 import { type ChildProcess, spawn, spawnOutliving, spawnSync } from "./spawn";
+import { taskBaseline, taskChanges } from "./work-changes";
 
 export { excludeLocally };
 
@@ -195,6 +196,7 @@ interface Entry {
   /** Protocol 14: commit what changed at the end with this message; `HEAD` when it started. */
   commit?: string;
   startSha?: string;
+  baseline?: ReturnType<typeof taskBaseline>;
   /** Protocol 63: the lines its commits end with (`AgentScope.coAuthors`), for that commit and a start again. */
   coAuthors?: string[];
   /** Protocol 31: the agent's account its CLI signs in with (absent: the computer's own sign-in). */
@@ -246,6 +248,7 @@ export interface HostedTask {
 export type HostedExit = Pick<ExitFile, "exitCode" | "signal" | "reason" | "error">;
 
 export interface TaskSecrets {
+  files?: readonly string[];
   env: Record<string, string>;
   redact: (text: string) => string;
   /** The longest secret − 1: what streamed text holds back so a value split between batches is still caught. */
@@ -1009,6 +1012,7 @@ export class TaskManager {
     const t = this.journal.tasks.find((x) => x.taskId === taskId);
     if (!t || t.delivered) return;
     t.delivered = true;
+    if (t.done) delete t.done.changes;
     this.save();
   }
 
@@ -1201,7 +1205,8 @@ export class TaskManager {
       typeof req.commit?.message === "string" && req.commit.message.trim()
         ? req.commit.message.trim().slice(0, COMMIT_MESSAGE_MAX)
         : undefined;
-    const startSha = commitMessage ? headSha(cwd) : undefined;
+    const startSha = headSha(cwd);
+    const baseline = taskBaseline(cwd, startSha);
     const baseBehind = req.baseCheck ? commitsBehind(cwd, req.baseCheck) : undefined;
     // Claude Code resumes a session it has (this folder, or any project folder), else starts it with that id. On an
     // account its sessions are in the account's folder: one with none there has none to resume.
@@ -1460,6 +1465,7 @@ export class TaskManager {
       ...(missionId ? { missionId } : {}),
       ...(mcpToken ? { mcpToken } : {}),
       ...(mcpToken && serverToken ? { serverToken } : {}),
+      ...(baseline && !secrets?.files?.length ? { baseline } : {}),
       ...(commitMessage && startSha ? { commit: commitMessage, startSha } : {}),
       ...(coAuthors.length > 0 ? { coAuthors } : {}),
       ...(signIn ? { account: signIn.account } : {}),
@@ -1881,7 +1887,12 @@ export class TaskManager {
       .slice(0, TASK_LIMITS.result);
     t.status = interrupted ? "interrupted" : "done";
     t.endedAt = endedAt;
+    const changes = taskChanges(t.cwd, t.baseline)?.filter(
+      (c) => w.redact(c.path) === c.path && w.redact(c.before) === c.before && w.redact(c.after) === c.after,
+    );
+    delete t.baseline;
     t.done = {
+      ...(changes ? { changes } : {}),
       taskId: t.taskId,
       exitCode: exit ? exit.exitCode : null,
       signal: exit?.signal ?? (canceled && !exit ? "SIGTERM" : null),

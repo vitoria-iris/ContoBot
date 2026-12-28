@@ -155,6 +155,7 @@ import {
   vaultRefusalOutput,
 } from "./vault";
 import { captureGit, gitBaseline, saveChange } from "./work-changes";
+import { workOfRun } from "./works";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -1046,7 +1047,10 @@ export function createSandboxToolSource(
                 );
               // Sealed right before the command: the computer's one-use key lives two minutes (ADR 0144).
               const keys = names.length > 0 ? await vaultKeysFor(ctx, computer, names) : null;
-              const baseline = names.length ? null : await gitBaseline(computer).catch(() => null);
+              const baseline =
+                names.length || !(await workOfRun(ctx.db, ctx.runId).catch(() => null))
+                  ? null
+                  : await gitBaseline(computer).catch(() => null);
               let r: ExecResult;
               try {
                 r = await execLive(ctx, computer, {

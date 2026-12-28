@@ -48,6 +48,7 @@ import { runnerUpdateWay } from "./runner-update";
 import { replyThreadOf } from "./runs";
 import { hopLimitReached, runStretchOf } from "./stretch";
 import type { ToolContext } from "./tools/types";
+import { saveChange } from "./work-changes";
 
 const { machineTasks, agentRuns } = schema;
 
@@ -848,6 +849,10 @@ export async function applyTaskDone(
       )
       .returning();
     if (!ended) return null;
+    if (ended.runId && frame.changes)
+      for (const change of frame.changes) {
+        await saveChange({ db: tx, orgId: ended.orgId, runId: ended.runId }, change.path, change.before, change.after);
+      }
     await recordTaskFinished(tx, ended);
     // Commands it was refused with nobody to ask: its end notice lists them ("Liberar e repetir").
     await recordTaskDenials(tx, ended, frame.denials);

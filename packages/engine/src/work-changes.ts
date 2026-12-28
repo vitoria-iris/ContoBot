@@ -1,4 +1,5 @@
 import { isUuid } from "@contobot/adapters";
+import { isSecretRead } from "@contobot/adapters/command-policy";
 import { and, asc, type Executor, eq, inArray, isNull, or, schema, sql } from "@contobot/db";
 import { can, getMembership } from "./organizations";
 import type { ComputerHandle } from "./sandbox";
@@ -8,13 +9,14 @@ import type { ToolContext } from "./tools/types";
 const { agentWorks, agentRuns, agentRunSteps, runFileChanges, artifacts, artifactVersions } = schema;
 const safePath = (path: string) =>
   path.length <= 200 &&
+  !isSecretRead(path) &&
   /^[a-zA-Z0-9_][a-zA-Z0-9_./-]*$/.test(path) &&
   !path.includes("..") &&
   !/(^|\/)\.|secret|credential|password|token|\.pem$|\.key$|\.env/i.test(path);
 const clean = (text: string) => scrubSignIns(redactCredentials(text), "••••").text;
 const limit = 16384;
 export async function saveChange(
-  ctx: Pick<ToolContext, "orgId" | "db" | "runId">,
+  ctx: Pick<ToolContext, "orgId" | "runId"> & { db: Executor },
   path: string,
   before: string,
   after: string,
@@ -127,11 +129,18 @@ export async function workChanges(db: Executor, userId: string, orgId: string, i
     .where(and(eq(s.orgId, orgId), inArray(s.runId, runs), inArray(s.kind, ["tool_call", "tool_result"])))
     .orderBy(asc(s.runId), asc(s.seq))
     .limit(1000);
+  const tasks = schema.machineTasks;
+  const completed = await db
+    .select({ id: tasks.id, title: tasks.title, seconds: tasks.seconds })
+    .from(tasks)
+    .where(and(eq(tasks.orgId, orgId), inArray(tasks.runId, runs)))
+    .orderBy(tasks.startedAt)
+    .limit(100);
   const starts = new Map<string, (typeof steps)[number]>();
-  const stages = [];
+  const stages: { id: string; name: string; ms: number }[] = [];
   for (const step of steps) {
     if (!step.call) continue;
-    const key = step.run + ":" + step.call;
+    const key = `${step.run}:${step.call}`;
     if (step.kind === "tool_call") {
       starts.set(key, step);
       continue;
@@ -144,6 +153,10 @@ export async function workChanges(db: Executor, userId: string, orgId: string, i
       name: clean(start.name).slice(0, 80),
       ms: Math.max(0, step.at.getTime() - start.at.getTime()),
     });
+  }
+  for (const task of completed) {
+    if (task.seconds !== null)
+      stages.push({ id: task.id, name: clean(task.title).slice(0, 120), ms: task.seconds * 1000 });
   }
   return {
     available,

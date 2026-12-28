@@ -3429,6 +3429,7 @@ export interface RunnerTask {
 
 /** `task.done`: how a task ended. Sent once per task, again after a reconnect until acknowledged. */
 export interface TaskDone {
+  changes?: { path: string; before: string; after: string }[];
   taskId: string;
   /** Null when there is no exit code (killed by a signal, or interrupted). */
   exitCode: number | null;
@@ -5300,6 +5301,21 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
       const session = cut(f.session, 64);
       const denials = denialList(f.denials);
       // Protocol 14: both or neither.
+      const changes = Array.isArray(f.changes)
+        ? f.changes
+            .slice(0, 8)
+            .flatMap((c) =>
+              isObject(c) &&
+              isString(c.path) &&
+              c.path.length <= 200 &&
+              isString(c.before) &&
+              c.before.length <= 16384 &&
+              isString(c.after) &&
+              c.after.length <= 16384
+                ? [{ path: c.path, before: c.before, after: c.after }]
+                : [],
+            )
+        : [];
       const shas = isSha(f.startSha) && isSha(f.endSha) ? { startSha: f.startSha, endSha: f.endSha } : {};
       return {
         type: "task.done",
@@ -5315,6 +5331,7 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
         ...(f.interrupted === true ? { interrupted: true } : {}),
         ...(session !== undefined ? { session } : {}),
         ...(denials.length ? { denials } : {}),
+        ...(changes.length ? { changes } : {}),
         ...shas,
       };
     }
