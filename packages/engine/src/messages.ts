@@ -22,7 +22,7 @@ import { HANDLE_END } from "@contobot/tokens/handle-end";
 import { withoutStrayDirectives } from "@contobot/ui/answer/cards";
 import { CHANNEL_REF } from "@contobot/ui/channel-refs";
 import { clipWhole } from "@contobot/ui/clip";
-import { plainLine } from "@contobot/ui/markdown";
+import { ownLine, plainLine } from "@contobot/ui/markdown";
 import { type AgentActionView, actionsFor } from "./agent-actions";
 import { currentHandles } from "./agents";
 import { withDeletedArtifacts } from "./artifacts";
@@ -2185,7 +2185,7 @@ async function replyRefFor(
     author: { type: row.authorType, id: authorIdOf(row) },
     authorName: (person ? row.userName : row.authorType === "app" ? appAuthorOf(row.meta)?.name : row.agentName) ?? "",
     // A file with no words is quoted by its name, so people and agents still see what is answered.
-    excerpt: replyExcerpt(readableBody(row.body, row.meta) || fileNameOf(row.meta)),
+    excerpt: clipWhole(ownLine(readableBody(row.body, row.meta) || fileNameOf(row.meta)), REPLY_EXCERPT_LENGTH),
     // A voice message with typed text is quoted by that text (`readableBody`), else named as one.
     ...(voice ? (voice.text ? {} : { mediaKind: "voice" as const }) : media ? { mediaKind: media.kind } : {}),
   };

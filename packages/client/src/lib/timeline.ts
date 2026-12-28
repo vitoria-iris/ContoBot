@@ -10,7 +10,7 @@ import {
   isTalkerReply,
   settledNotices,
 } from "./notices";
-import { quoteExcerpt, replyOf } from "./reply";
+import { replyLine, replyOf } from "./reply";
 import { isRoutineCall, routineReplyOf } from "./routines";
 import { listedText, voiceOf } from "./voice";
 
@@ -171,7 +171,7 @@ export function buildTimeline(messages: Message[], approvals: Approval[], runs: 
             threadId: null,
             author: root.author,
             authorName: "",
-            excerpt: quoteExcerpt(listedText(root.body, root.meta)),
+            excerpt: replyLine(listedText(root.body, root.meta)),
             ...(rootMedia ? { media: rootMedia } : {}),
           }
         : undefined;
