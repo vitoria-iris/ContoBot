@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { FILE_PULL_PROTOCOL, MAX_INLINE_FILE_BYTES } from "@contobot/adapters";
 import { eq, schema } from "@contobot/db";
+import { systemText } from "@contobot/providers";
 import {
   ARTIFACT_LIMITS,
   type ArtifactActor,
@@ -433,47 +434,60 @@ describe("upload_file", () => {
     return computer;
   }
 
-  test("empty workspace context: a spreadsheet saved locally reaches Drive and the reply after the reminder", async () => {
-    let turn = 0;
-    f = await setup({
-      machines: true,
-      artifactTools: true,
-      reply: () => {
-        turn++;
-        if (turn === 1)
-          return {
-            chunks: [],
-            toolUses: [{ name: "write_file", input: { path: "vendas.csv", content: "mes,total\nabril,12" } }],
-          };
-        if (turn === 2) return { chunks: ["Pronto, vendas.csv."] };
-        if (turn === 3)
-          return {
-            chunks: [],
-            toolUses: [{ name: "upload_file", input: { path: "vendas.csv", folder: "Clientes/Aurora" } }],
-          };
-        return { chunks: ["Salvei vendas.csv no Drive em Clientes/Aurora."] };
-      },
-    });
-    await f.db.update(schema.organizations).set({ context: "" }).where(eq(schema.organizations.id, f.org.id));
-    await pushingComputer();
-    await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
-    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
-      body: "@dev faça uma planilha de vendas e salve em Clientes/Aurora",
-    });
-    await drainOutbox(f.db, f.handlers);
-    const [a] = await f.db.select().from(schema.artifacts);
-    expect(a).toMatchObject({ title: "vendas.csv", inDrive: true, channelId: f.general.id });
-    const [folder] = await f.db
-      .select()
-      .from(schema.driveFolders)
-      .where(eq(schema.driveFolders.id, a?.folderId ?? ""));
-    expect(folder?.name).toBe("Aurora");
-    const reply = (await f.db.select().from(schema.messages)).find(
-      (m) => m.authorType === "agent" && m.body.includes("Clientes/Aurora"),
-    );
-    expect(reply?.meta.artifacts).toMatchObject([{ id: a?.id }]);
-    expect(turn).toBe(4);
-  });
+  test.each(["", "Clientes/Aurora"])(
+    "empty workspace context: a spreadsheet reaches Drive and the reply (folder '%s')",
+    async (destination) => {
+      let turn = 0;
+      f = await setup({
+        machines: true,
+        artifactTools: true,
+        reply: () => {
+          turn++;
+          if (turn === 1)
+            return {
+              chunks: [],
+              toolUses: [{ name: "write_file", input: { path: "vendas.csv", content: "mes,total\nabril,12" } }],
+            };
+          if (turn === 2) return { chunks: ["Pronto, vendas.csv."] };
+          if (turn === 3)
+            return {
+              chunks: [],
+              toolUses: [
+                { name: "upload_file", input: { path: "vendas.csv", ...(destination ? { folder: destination } : {}) } },
+              ],
+            };
+          return { chunks: [`Salvei vendas.csv no Drive em ${destination || "#general"}.`] };
+        },
+      });
+      await f.db.update(schema.organizations).set({ context: "" }).where(eq(schema.organizations.id, f.org.id));
+      await pushingComputer();
+      await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
+      await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+        body: destination
+          ? "@dev faça uma planilha de vendas e salve em Clientes/Aurora"
+          : "@dev faça uma planilha de vendas",
+      });
+      await drainOutbox(f.db, f.handlers);
+      const [a] = await f.db.select().from(schema.artifacts);
+      expect(a).toMatchObject({ title: "vendas.csv", inDrive: true, channelId: f.general.id });
+      if (destination) {
+        const [folder] = await f.db
+          .select()
+          .from(schema.driveFolders)
+          .where(eq(schema.driveFolders.id, a?.folderId ?? ""));
+        expect(folder?.name).toBe("Aurora");
+      } else expect(a?.folderId).toBeNull();
+      const instructions = systemText(f.provider.calls[0]?.request.system ?? "");
+      expect(instructions).not.toContain("Acme builds rockets.");
+      expect(instructions.match(/# Delivering files/g)).toHaveLength(1);
+      expect(instructions).toContain("ContoBot Drive");
+      const reply = (await f.db.select().from(schema.messages)).find(
+        (m) => m.authorType === "agent" && m.body.includes(destination || "#general"),
+      );
+      expect(reply?.meta.artifacts).toMatchObject([{ id: a?.id }]);
+      expect(turn).toBe(4);
+    },
+  );
 
   test("a script produces a PDF, which the reply carries from Drive", async () => {
     let turn = 0;
