@@ -38315,6 +38315,69 @@
   "skills.removed": {
     "value": "{{name}} removed."
   },
+  "skills.bulk.select": {
+    "value": "Select"
+  },
+  "skills.bulk.selectAll": {
+    "value": "Select all"
+  },
+  "skills.bulk.selected": {
+    "value": {
+      "one": "{{count}} selected",
+      "other": "{{count}} selected"
+    }
+  },
+  "skills.bulk.done": {
+    "value": "Done"
+  },
+  "skills.bulk.title": {
+    "value": {
+      "one": "Remove {{count}} skill?",
+      "other": "Remove {{count}} skills?"
+    }
+  },
+  "skills.bulk.lead": {
+    "value": {
+      "one": "It leaves the workspace.",
+      "other": "They leave the workspace."
+    }
+  },
+  "skills.bulk.leadAgents": {
+    "value": {
+      "one": "It leaves the workspace, and the agents listed lose access to it.",
+      "other": "They leave the workspace, and the agents listed lose access to them."
+    }
+  },
+  "skills.bulk.usedBy": {
+    "value": "Used by {{names}}"
+  },
+  "skills.bulk.progress": {
+    "value": "{{done}} of {{total}} done"
+  },
+  "skills.bulk.removing": {
+    "value": "Removing"
+  },
+  "skills.bulk.removed": {
+    "value": "Removed"
+  },
+  "skills.bulk.refused": {
+    "value": "Not removed"
+  },
+  "skills.bulk.stop": {
+    "value": "Stop"
+  },
+  "skills.bulk.removedCount": {
+    "value": {
+      "one": "{{count}} skill removed.",
+      "other": "{{count}} skills removed."
+    }
+  },
+  "skills.bulk.kept": {
+    "value": {
+      "one": "{{count}} skill wasn't removed and stays selected.",
+      "other": "{{count}} skills weren't removed and stay selected."
+    }
+  },
   "skills.agentTitle": {
     "value": "Skills"
   },

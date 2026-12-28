@@ -12362,6 +12362,33 @@ export const enRest = {
     removeGone: "It leaves the workspace and this can't be undone.",
     removeLeaves: "It leaves the workspace.",
     removed: "{{name}} removed.",
+    /** Choosing several skills of the list to remove at once. */
+    bulk: {
+      /** The button that starts choosing several skills. */
+      select: "Select",
+      selectAll: "Select all",
+      selected_one: "{{count}} selected",
+      selected_other: "{{count}} selected",
+      /** Leaves the choosing of several. */
+      done: "Done",
+      title_one: "Remove {{count}} skill?",
+      title_other: "Remove {{count}} skills?",
+      lead_one: "It leaves the workspace.",
+      lead_other: "They leave the workspace.",
+      leadAgents_one: "It leaves the workspace, and the agents listed lose access to it.",
+      leadAgents_other: "They leave the workspace, and the agents listed lose access to them.",
+      usedBy: "Used by {{names}}",
+      progress: "{{done}} of {{total}} done",
+      removing: "Removing",
+      removed: "Removed",
+      refused: "Not removed",
+      /** Stops after the skill being removed now. */
+      stop: "Stop",
+      removedCount_one: "{{count}} skill removed.",
+      removedCount_other: "{{count}} skills removed.",
+      kept_one: "{{count}} skill wasn't removed and stays selected.",
+      kept_other: "{{count}} skills weren't removed and stay selected.",
+    },
     agentTitle: "Skills",
     agentSubtitle: "What {{name}} can open when needed.",
     agentEmpty: "{{name}} has no skills yet.",
