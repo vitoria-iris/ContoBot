@@ -11118,6 +11118,8 @@ export const enRest = {
       ronda_quiet: "Skipped: nothing worth acting on",
       ronda_judge_down: "Skipped: couldn't weigh what changed, the next check reads it again",
       previous_waiting: "Skipped: the previous one was still waiting for someone",
+      previous_in_line: "Skipped: the previous one was still waiting for room on the computer",
+      previous_outage: "Skipped: the previous one was still waiting for the AI to answer again",
       waiting_computer: "Skipped: waiting for the agent's computer",
       waiting_plan: "Skipped: waiting on the plan",
       waiting_budget: "Skipped: waiting for the budget to reset",

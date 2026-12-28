@@ -15476,6 +15476,8 @@
       "ronda_quiet": "Saltata: niente per cui valesse agire",
       "ronda_judge_down": "Saltata: non è stato possibile valutare cosa è cambiato, il prossimo giro lo riguarda",
       "previous_waiting": "Saltata: la precedente aspettava ancora qualcuno",
+      "previous_in_line": "Saltata: la precedente aspettava ancora spazio sul computer",
+      "previous_outage": "Saltata: la precedente aspettava ancora che l'IA tornasse a rispondere",
       "waiting_computer": "Saltata: in attesa del computer dell'agente",
       "waiting_plan": "Saltata: in attesa del piano",
       "waiting_budget": "Saltata: in attesa del rinnovo del budget",

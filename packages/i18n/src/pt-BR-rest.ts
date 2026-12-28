@@ -11073,6 +11073,8 @@ export const ptBRRest = {
       ronda_quiet: "Pulada: nada que valesse agir",
       ronda_judge_down: "Pulada: não deu para avaliar o que mudou, o próximo acompanhamento olha de novo",
       previous_waiting: "Pulada: a anterior ainda esperava alguém",
+      previous_in_line: "Pulada: a anterior ainda esperava vaga no computador",
+      previous_outage: "Pulada: a anterior ainda esperava a IA voltar a responder",
       waiting_computer: "Pulada: esperando o computador do agente",
       waiting_plan: "Pulada: esperando o plano",
       waiting_budget: "Pulada: esperando o orçamento renovar",

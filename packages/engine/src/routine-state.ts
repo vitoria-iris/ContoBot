@@ -44,6 +44,8 @@ export const ROUTINE_CODE_TEXT: Record<string, string> = {
   failing: "It failed several times in a row",
   previous_running: "Skipped: the previous run was still working",
   previous_waiting: "Skipped: the previous run is waiting for a person",
+  previous_in_line: "Skipped: the previous run is waiting for room on the computer",
+  previous_outage: "Skipped: the previous run is waiting for its AI to answer again",
   waiting_computer: "Replaced: it was waiting for the agent's computer",
   waiting_plan: "Replaced: it was waiting for the agent's plan to reset",
   waiting_budget: "Replaced: it was waiting for the agent's budget to renew",

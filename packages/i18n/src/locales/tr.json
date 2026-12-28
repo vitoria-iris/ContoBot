@@ -14856,6 +14856,8 @@
       "ronda_quiet": "Atlandı: harekete geçmeye değer bir şey yok",
       "ronda_judge_down": "Atlandı: değişiklikler değerlendirilemedi, sonraki tur yeniden bakacak",
       "previous_waiting": "Atlandı: önceki hâlâ birini bekliyordu",
+      "previous_in_line": "Atlandı: önceki hâlâ bilgisayarda yer bekliyordu",
+      "previous_outage": "Atlandı: önceki hâlâ yapay zekanın yeniden yanıt vermesini bekliyordu",
       "waiting_computer": "Atlandı: ajanın bilgisayarı bekleniyor",
       "waiting_plan": "Atlandı: plan bekleniyor",
       "waiting_budget": "Atlandı: bütçenin sıfırlanması bekleniyor",
