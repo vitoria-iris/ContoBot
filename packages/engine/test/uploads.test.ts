@@ -36,6 +36,7 @@ import {
   waitForUpload,
   zip,
 } from "../src";
+import { markdownToPdf } from "../src/pdf";
 import { type Fixture, setup } from "./fixtures";
 import { connectedComputer } from "./machine-fixtures";
 
@@ -472,6 +473,85 @@ describe("upload_file", () => {
     );
     expect(reply?.meta.artifacts).toMatchObject([{ id: a?.id }]);
     expect(turn).toBe(4);
+  });
+
+  test("a script produces a PDF, which the reply carries from Drive", async () => {
+    let turn = 0;
+    f = await setup({
+      machines: true,
+      artifactTools: true,
+      reply: () => {
+        turn++;
+        if (turn === 1)
+          return {
+            chunks: [],
+            toolUses: [{ name: "run_code", input: { language: "python", code: "report.save('abril.pdf')" } }],
+          };
+        if (turn === 2) return { chunks: ["Gerei abril.pdf."] };
+        if (turn === 3) return { chunks: [], toolUses: [{ name: "upload_file", input: { path: "abril.pdf" } }] };
+        return { chunks: ["Salvei abril.pdf no Drive de #general."] };
+      },
+    });
+    let machineId = "";
+    const pdf = markdownToPdf("Vendas de abril: 12", { fonts: "standard" });
+    const { paired, runner } = await connectedComputer(f, {
+      exec: () => {
+        runner.files.set("abril.pdf", pdf);
+        return { exitCode: 0, stdout: "abril.pdf", stderr: "" };
+      },
+      async push(req, bytes, name) {
+        await receiveMachineUpload(uploadDeps(), {
+          uploadId: req.uploadId,
+          machineId,
+          name,
+          contentType: "application/pdf",
+          sha256: createHash("sha256").update(bytes).digest("hex"),
+          body: bytes,
+        });
+      },
+    });
+    machineId = paired.machineId;
+    await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev gere o relatório de abril em PDF",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const [a] = await f.db.select().from(schema.artifacts);
+    expect(a).toMatchObject({ title: "abril.pdf", inDrive: true });
+    const reply = (await f.db.select().from(schema.messages)).find(
+      (m) => m.authorType === "agent" && m.body.includes("Drive"),
+    );
+    expect(reply?.meta.artifacts).toMatchObject([{ id: a?.id }]);
+    expect((await artifactFile(f.artifactDeps, f.owner.id, f.org.id, a?.id ?? "")).body).toEqual(pdf);
+    expect(turn).toBe(4);
+  });
+
+  test("a failed upload never validates a completion claim", async () => {
+    let turn = 0;
+    f = await setup({
+      machines: true,
+      artifactTools: true,
+      reply: () => {
+        turn++;
+        if (turn === 1) return { chunks: [], toolUses: [{ name: "upload_file", input: { path: "ausente.pdf" } }] };
+        return { chunks: ["Pronto, enviei ausente.pdf."] };
+      },
+    });
+    await pushingComputer();
+    await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev envie o relatório",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const messages = (await f.db.select().from(schema.messages))
+      .filter((m) => m.authorType === "agent")
+      .map((m) => m.body)
+      .join(" ");
+    expect(messages).toContain("Drive");
+    expect(messages).toContain("ausente.pdf");
+    expect(messages).not.toContain("Pronto");
+    expect(await f.db.select().from(schema.artifacts)).toHaveLength(0);
+    expect(turn).toBe(3);
   });
 
   test("interruption leaves a durable draft, resumed as a new version of that same file", async () => {

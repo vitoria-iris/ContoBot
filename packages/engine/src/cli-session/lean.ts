@@ -21,7 +21,7 @@ export const ESSENTIAL_MEMORY_BUDGET = 8_000;
 /** Most skills one agent's CLI holds, the ones of its job first. */
 export const SKILLS_MAX_PER_AGENT = 20;
 export const ESSENTIAL_HEADING = "# Your memory (essential)";
-export const DELIVERY_HEADING = "# Delivering files";
+
 /** Sections a CLI session never reads in its system text: the CLI does these itself, or the agent asks for them. */
 const LEFT_OUT: readonly RegExp[] = [
   /^Available skills/i, // the CLI's own skills (§6)

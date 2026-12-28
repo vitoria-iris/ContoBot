@@ -69,7 +69,7 @@ export interface ContinuationState {
    * becomes the question card.
    */
   askPending?: boolean;
-  /** It was told once that nobody can open files on its computer (`localPathsNudge`): the next reply is posted. */
+  /** The next unconfirmed claim gets a pending notice instead of another rewrite. */
   pathsNudged?: boolean;
   /** A completion claim after a reminder must not bypass it just by dropping the file names. */
   pendingPaths?: string[];
@@ -326,6 +326,7 @@ export function computerWork(steps: CheckStep[], computer: ReadonlySet<string>):
     const name = step.name.replace(HARNESS_PREFIX, "").replace(/^mcp__[^_]+__/, "");
     if (step.own) {
       touched.push(step.input, step.output);
+      if (step.wrote && !step.isError) shared.delete(step.input);
     } else if (step.builtIn && SHARES.has(name)) {
       const file = step.data?.artifact as { id?: unknown } | undefined;
       touched.push(step.input);

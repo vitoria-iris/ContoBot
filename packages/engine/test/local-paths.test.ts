@@ -332,6 +332,16 @@ describe("a run that cites one to people", () => {
     expect((await agentBodies(f)).join(" ")).toContain("Drive");
   });
 
+  test("repository source changes stay in Git without a Drive reminder", async () => {
+    const reply = "Atualizei src/login.ts na branch do repositório.";
+    f = await withComputer("src/login.ts", reply);
+    await ask(f, "@dev corrija o login no repositório");
+    await drainOutbox(f.db, f.handlers);
+    expect(await agentBodies(f)).toEqual([reply]);
+    expect(await nudged(f)).toBe(0);
+    expect(await f.db.select().from(schema.artifacts)).toHaveLength(0);
+  });
+
   test("a question about a file does not create one", async () => {
     f = await setup({ toolSources: [computer], reply: () => ({ chunks: ["CSV é uma tabela em texto."] }) });
     await ask(f, "@dev o que é CSV?");

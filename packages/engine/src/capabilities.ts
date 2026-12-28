@@ -290,7 +290,7 @@ export function guidanceForTools(matched: ReadonlySet<string>, noComputer: boole
   if (matched.has("product_help")) out.push(productHelpGuidance(matched.has("offer_open_page")));
   if (matched.has("file_artifacts")) {
     out.push(
-      "- Keep the Drive tidy: save files in their project folder (`folder`; check `drive_folders`), mark WIP as `draft`, tidy loose files with `file_artifacts` or `trash_artifacts`.",
+      "- Keep the Drive tidy: save files in their project folder (`folder`; check `drive_folders`), mark only disposable files as `draft`, tidy loose files with `file_artifacts` or `trash_artifacts`.",
     );
   }
   if (matched.has("share_artifact")) {
@@ -376,7 +376,7 @@ function fullGuidance(names: ReadonlySet<string>, loaded: ReadonlySet<string>, n
   }
   if (loaded.has("file_artifacts")) {
     out.push(
-      "- Keep the Drive tidy, like a team's Google Drive: save each file in its project's folder (`folder`; see `drive_folders` and reuse what is there), mark working files as drafts (`draft`), and when you come across loose files of yours, file them (`file_artifacts`) or clear out the ones nobody needs (`trash_artifacts`).",
+      "- Keep the Drive tidy, like a team's Google Drive: save each file in its project's folder (`folder`; see `drive_folders` and reuse what is there), mark only disposable files as drafts (`draft`), and when you come across loose files of yours, file them (`file_artifacts`) or clear out the ones nobody needs (`trash_artifacts`).",
     );
   }
   if (loaded.has("share_artifact")) {
@@ -450,7 +450,7 @@ function compactGuidance(names: ReadonlySet<string>, loaded: ReadonlySet<string>
   const drive: string[] = [];
   if (loaded.has("file_artifacts"))
     drive.push(
-      "each file in its project's folder (`folder`, reuse drive_folders), working files as `draft`, your loose files filed (file_artifacts) or trashed (trash_artifacts)",
+      "each file in its project's folder (`folder`, reuse drive_folders), only disposable files as `draft`, your loose files filed (file_artifacts) or trashed (trash_artifacts)",
     );
   if (loaded.has("share_artifact"))
     drive.push("a file you already made: list_artifacts + share_artifact, never made again");

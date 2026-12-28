@@ -1,6 +1,6 @@
 # doug-0241 — Deliver files through ContoBot Drive
 
-Accepted. Builds on doug-0040 and doug-0231.
+Accepted. Updates ADR 0147's local-path check and builds on doug-0040 and doug-0231.
 
 Agent computers are temporary. Generate one delivery instruction from the current grants for both model and computer sessions. No workspace setting, new permission or migration is needed. Follow the requested destination and existing access rules. Keep repository changes in Git.
 

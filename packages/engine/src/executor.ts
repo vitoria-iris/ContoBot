@@ -10369,7 +10369,7 @@ async function executeRunInner(
           // Kept as `post` would publish it: a fallback outside this process (a stop while parked, the restart sweep)
           // posts it as it is.
           if (wording) {
-            t.heldWording = pendingFiles || (await publishable(db, replyThreadId, text));
+            t.heldWording = await publishable(db, replyThreadId, pendingFiles || text);
             delete t.held;
             delete t.heldBlind;
           }
