@@ -34,6 +34,13 @@ export function replyOf(meta: Record<string, unknown> | undefined): ReplyRef | n
   };
 }
 
+/**
+ * Whether a message answering `ref` may go into `threadId` (null = the main timeline): inside a thread the server takes
+ * only an answer to a message of that thread.
+ */
+export const replyGoesInto = (ref: ReplyRef, threadId: string | null): boolean =>
+  !threadId || ref.messageId === threadId || ref.threadId === threadId;
+
 /** The optimistic `meta` of a message being sent (the server writes the real one). */
 export function localMeta(quote: Message | null, authorName: string, files: ArtifactRef[]): Record<string, unknown> {
   const meta: Record<string, unknown> = {};

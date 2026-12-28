@@ -190,7 +190,7 @@ import { modelStandInText } from "@contobot/client/lib/plan-usage";
 import { calmProofOf, proofOf } from "@contobot/client/lib/proof";
 import { retryWords } from "@contobot/client/lib/provider-retry";
 import { reachHandoffs, reachOf } from "@contobot/client/lib/reach";
-import { localMeta, replyOf } from "@contobot/client/lib/reply";
+import { localMeta, replyGoesInto, replyOf } from "@contobot/client/lib/reply";
 import {
   liveLook,
   replyCardDone,
@@ -3368,7 +3368,7 @@ function ChannelView({
       const sourceArtifacts = artifactRefs(source?.meta);
       if (sourceArtifacts.length > 0) preserved.artifacts = sourceArtifacts;
       const sourceReply = replyOf(source?.meta);
-      if (sourceReply) preserved.replyTo = sourceReply;
+      if (sourceReply && replyGoesInto(sourceReply, targetThread)) preserved.replyTo = sourceReply;
       if (thread && chrome?.openThread) preserved[OPEN_THREAD] = true;
       toBottom(true);
       send(body, targetThread, Object.keys(preserved).length > 0 ? preserved : undefined);
