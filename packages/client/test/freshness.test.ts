@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import type { ApiClient, ChannelEvent, Message } from "../src/index";
+import type { ApiClient, ChannelEvent, Message, MessageChanges } from "../src/index";
 import {
   applyConversationEvent,
   catchUpChannel,
@@ -191,4 +191,45 @@ test("artifact.deleted flips matching attachment refs in loaded channel and thre
   expect(updatedThread?.[0]?.meta?.artifacts).toEqual([{ id: "art-1", deleted: true, title: "spec.pdf" }]);
   expect(qc.getQueryState(listKey)?.isInvalidated).toBe(false);
   expect(qc.getQueryState(threadKey)?.isInvalidated).toBe(false);
+});
+test("over the read of what is new, what an edit changed further up takes its place, never over what came live since", async () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const at = (min: number) => `2026-11-08T21:${String(min).padStart(2, "0")}:00.000Z`;
+  const line = (n: number) => msg({ id: `m-${n}`, body: `${n}`, createdAt: at(n) });
+  let page = [1, 2, 3, 4, 50].map(line);
+  let changes: MessageChanges = { messages: [], gone: [] };
+  let meanwhile = () => {};
+  const asked: ("new" | "whole")[] = [];
+  const api = {
+    chat: {
+      messages: async (_o: string, _c: string, options: Parameters<ApiClient["chat"]["messages"]>[2] = {}) => {
+        asked.push(options.after ? "new" : "whole");
+        const answer = options.after ? page.slice(-2) : page;
+        await Promise.resolve();
+        meanwhile();
+        options.onChanges?.(changes);
+        return answer;
+      },
+    },
+  } as unknown as ApiClient;
+  const key = keys.messages("o1", "c1");
+  const read = async () => (await qc.fetchQuery({ ...messagesQuery(api, "o1", "c1"), staleTime: 0 })).map((m) => m.id);
+  const close = openConversation(qc, "o1", "c1");
+  await read();
+
+  // m-3 left for another version, m-2 came back; m-4 was deleted live as the read was on its way.
+  changes = { messages: [msg({ id: "m-2b", createdAt: at(2) })], gone: ["m-2", "m-3"] };
+  meanwhile = () => qc.setQueryData<Message[]>(key, (list) => list?.filter((m) => m.id !== "m-4"));
+  expect(await read()).toEqual(["m-1", "m-2b", "m-50"]);
+  expect(asked).toEqual(["whole", "new"]);
+
+  // Before the first of a short list, or that first one gone: only the whole page says what stands there.
+  meanwhile = () => {};
+  changes = { messages: [], gone: ["m-1"] };
+  page = [line(0), ...page.slice(1)];
+  expect((await read())[0]).toBe("m-0");
+  changes = { messages: [msg({ id: "m-x", createdAt: "2026-11-08T20:00:00.000Z" })], gone: [] };
+  await read();
+  expect(asked).toEqual(["whole", "new", "new", "whole", "new", "whole"]);
+  close();
 });

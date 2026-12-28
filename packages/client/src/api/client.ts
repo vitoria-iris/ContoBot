@@ -377,6 +377,7 @@ import type {
   Message,
   MessageCard,
   MessageCards,
+  MessageChanges,
   MessagePin,
   MigrationBundle,
   Mission,
@@ -1909,6 +1910,8 @@ export interface ApiClient {
         after?: string;
         limit?: number;
         onCards?: (cards: MessageCards) => void;
+        /** Also what changed here in the last two minutes (`include=changes`); never called by an older server. */
+        onChanges?: (changes: MessageChanges) => void;
       },
     ): Promise<Message[]>;
     post(

@@ -2315,6 +2315,54 @@ export async function listMessages(
   return options.includeReplies ? withReplies(db, orgId, views) : views;
 }
 
+/**
+ * What an edit changed in a channel in the last two minutes (ADR doug-0225: a version replaces the message with another):
+ * the top-level messages of those edits that are on screen now, and the ids of the versions that left it. For an app
+ * back from a connection lost for a few seconds, whose read of what is new says nothing of the messages it had. Two
+ * minutes hold such a gap, the silence before it was noticed and the wait of the read.
+ */
+export async function changedMessages(
+  db: Database,
+  orgId: string,
+  channelId: string,
+): Promise<{ messages: MessageView[]; gone: string[] }> {
+  const v = schema.messageVersions;
+  const here = and(eq(v.orgId, orgId), eq(v.channelId, channelId), isNull(v.threadId));
+  const groups = await db
+    .selectDistinct({ id: v.groupId })
+    .from(v)
+    .where(and(here, gt(v.createdAt, sql`now() - interval '2 minutes'`)));
+  if (groups.length === 0) return { messages: [], gone: [] };
+  const versions = await db
+    .select({ id: v.messageId })
+    .from(v)
+    .where(
+      and(
+        here,
+        inArray(
+          v.groupId,
+          groups.map((g) => g.id),
+        ),
+      ),
+    );
+  const ids = [...new Set(versions.map((x) => x.id))];
+  const rows = await db
+    .select()
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        eq(messages.channelId, channelId),
+        isNull(messages.threadId),
+        isNull(messages.deletedAt),
+        inArray(messages.id, ids),
+      ),
+    )
+    .orderBy(asc(messages.createdAt), asc(messages.id));
+  const shown = new Set(rows.map((r) => r.id));
+  return { messages: await withReceipts(db, orgId, rows), gone: ids.filter((id) => !shown.has(id)) };
+}
+
 /** How many replies each thread has, when the last came, and the last three (with usage). */
 async function withReplies(db: Database, orgId: string, roots: MessageView[]): Promise<MessageView[]> {
   const ids = roots.map((r) => r.id);

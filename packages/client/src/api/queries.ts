@@ -156,6 +156,7 @@ import type {
   Me,
   Message,
   MessageCards,
+  MessageChanges,
   NoticeCategory,
   NoticePrefs,
   NotificationCount,
@@ -1910,6 +1911,37 @@ export function withNewer(kept: readonly Message[], newer: readonly Message[]): 
   return reconcileListWorkEnds(merged, newer);
 }
 
+/**
+ * `list` with what came (`newer`) and what an edit changed further up while nothing reached it (`include=changes`):
+ * the versions that left the screen leave, and one brought back takes its place. `start`: the list as the read was
+ * asked for; what came or left live since is newer than the answer, and stays as it is. Null when only a whole read
+ * tells: one brought back before the first message of a list shorter than a page, or that first one gone (the page
+ * would start further down, and pass for one that no longer meets the older pages).
+ */
+function withMissed(
+  list: readonly Message[],
+  start: readonly Message[],
+  newer: readonly Message[],
+  { messages, gone }: MessageChanges,
+): Message[] | null {
+  const asked = new Set(start.map((m) => m.id));
+  const left = new Set(gone);
+  const top = list.find((m) => !m.local)?.id;
+  if (top && left.has(top) && asked.has(top)) return null;
+  const next = list.filter((m) => !(left.has(m.id) && asked.has(m.id)));
+  const first = next.find((m) => !m.local);
+  const held = new Set(next.map((m) => m.id));
+  const came = newer.filter((m) => !left.has(m.id) && (held.has(m.id) || !asked.has(m.id)));
+  const coming = new Set(came.map((m) => m.id));
+  const back: Message[] = [];
+  for (const m of messages) {
+    if (asked.has(m.id) || held.has(m.id) || coming.has(m.id)) continue;
+    if (first && first.createdAt < m.createdAt) back.push(m);
+    else if (start.length < MESSAGES_PAGE) return null;
+  }
+  return withNewer(next, [...back, ...came]);
+}
+
 /** Seeds inline card details, poll/choice/block states, and approval cards from `include=cards` responses. */
 export function seedCards(qc: QueryClient, orgId: string, cards: MessageCards) {
   for (const a of cards.artifacts) {
@@ -1935,8 +1967,8 @@ export const cardsInto = (qc: QueryClient, orgId: string) => (cards: MessageCard
  * included) keeps my messages still sending or waiting for the connection.
  *
  * When a screen has kept this conversation continuously live since its last full-page read (`keptLive`), subsequent
- * reads ask only for `after` (`NEWER_READ_MARGIN_MS` before the newest kept message) and fall back to a whole page if
- * `newer.length === MESSAGES_PAGE`.
+ * reads ask only for `after` (`NEWER_READ_MARGIN_MS` before the newest kept message), with what an edit changed a moment
+ * ago further up (`withMissed`), and fall back to a whole page if `newer.length === MESSAGES_PAGE`.
  */
 export const messagesQuery = (api: ApiClient, orgId: string, channelId: string) =>
   queryOptions({
@@ -1951,14 +1983,23 @@ export const messagesQuery = (api: ApiClient, orgId: string, channelId: string) 
         const openWorkMs = oldestOpenWorkAt(start);
         const anchorMs = openWorkMs !== null && Number.isFinite(newestMs) ? Math.min(newestMs, openWorkMs) : newestMs;
         const after = new Date(anchorMs - NEWER_READ_MARGIN_MS).toISOString();
-        const newer = await api.chat.messages(orgId, channelId, { after, limit: MESSAGES_PAGE, onCards });
-        if (newer.length < MESSAGES_PAGE) {
+        let changes: MessageChanges = { messages: [], gone: [] };
+        const newer = await api.chat.messages(orgId, channelId, {
+          after,
+          limit: MESSAGES_PAGE,
+          onCards,
+          onChanges: (c) => {
+            changes = c;
+          },
+        });
+        const now = client.getQueryData<Message[]>(queryKey);
+        const list = newer.length < MESSAGES_PAGE && withMissed(now ?? start, start, newer, changes);
+        if (list) {
           letOldChatsGo(client);
           servedLists(client).add(`${orgId}:${channelId}`);
           reopened(client).delete(`${orgId}:${channelId}`);
           syncOlderPageWorks(client, orgId, channelId, newer);
-          const now = client.getQueryData<Message[]>(queryKey);
-          return withLocalCopies(withNewer(now ?? start, newer), now, outbox.has, start);
+          return withLocalCopies(list, now, outbox.has, start);
         }
       }
       const read = await api.chat.messages(orgId, channelId, { limit: MESSAGES_PAGE, onCards });
