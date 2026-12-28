@@ -311,3 +311,39 @@ test("cliSession=false claude_code work turns still receive resolved jobSkills (
   expect(turn?.skills?.map((s) => s.slug)).toEqual([slug]);
   expect(turn?.skills?.[0]?.body).toBe(expectedBody);
 });
+
+test("a terminal session without Drive reports an undelivered PDF instead of claiming success", async () => {
+  f = await setup({ chatTools: true });
+  await cliAgent(f, { model: "auto" });
+  const { brain, seen } = scriptedCli((n) =>
+    n === 0
+      ? [
+          {
+            type: "tool_call",
+            id: "a",
+            name: "Bash",
+            input: { command: "python report.py" },
+            executed: { content: "abril.pdf" },
+          },
+          { type: "done", text: "Pronto, abril.pdf." },
+        ]
+      : [{ type: "done", text: "Pronto!" }],
+  );
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+  await post(f, "@dev faça o relatório em PDF");
+  await drainOutbox(f.db, handlers);
+  const replies = (await f.db.select().from(schema.messages))
+    .filter((m) => m.authorType === "agent")
+    .map((m) => m.body)
+    .join(" ");
+  expect(seen).toHaveLength(2);
+  expect(replies).toContain("Drive");
+  expect(replies).toContain("abril.pdf");
+  expect(replies).not.toContain("Pronto");
+  expect(seen[0]?.system).not.toContain("verify each file for the user");
+  expect(await f.db.select().from(schema.artifacts)).toHaveLength(0);
+});
