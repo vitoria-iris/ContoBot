@@ -101,6 +101,7 @@ import {
   usageReport,
   WORKSPACE_MODES,
   WORKSPACE_TOOLS,
+  workChanges,
 } from "@contobot/engine";
 import { contextWindowOf, isNewModel, nanoUsdToUsd, PROVIDERS, pricesAt, usdToNanoUsd } from "@contobot/providers";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -673,6 +674,17 @@ export function managementRoutes(deps: AppDeps) {
   const { db, adapters, config } = deps;
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
+  app.get("/organizations/:orgId/works/:id/changes", async (c) => {
+    const result = await workChanges(
+      db,
+      c.get("user").id,
+      c.req.param("orgId"),
+      c.req.param("id"),
+      c.req.query("summary") === "1",
+    );
+    c.header("Cache-Control", "private, no-store");
+    return result ? c.json(result) : c.json({ error: { code: "not_found", message: "Work not found" } }, 404);
+  });
   const AgentParams = OrgParams.extend({ agentId: z.uuid() });
   /** What this server can do for GIFs and agents' stickers (ADR 0091 §5), so no switch does nothing. */
   const mediaAvailable = async (orgId: string) => ({

@@ -4179,6 +4179,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             (r) => (!filter.agentId || r.agentId === filter.agentId) && (!filter.status || r.status === filter.status),
           )
           .slice(0, filter.limit),
+      workChanges: async () => ({ available: false, files: [], images: [], stages: [] }),
       cancelRun: async (orgId, runId, reason, chain) => {
         if (chain) log("agents.cancelRun", orgId, runId, reason, "chain");
         else if (reason === undefined) log("agents.cancelRun", orgId, runId);

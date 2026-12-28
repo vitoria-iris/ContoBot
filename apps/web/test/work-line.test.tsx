@@ -57,12 +57,26 @@ const message = (id: string, threadId: string | null, body: string, over: Partia
 let rendered: Awaited<ReturnType<typeof renderApp>>;
 
 /** A channel with the work's anchor, optionally with a legacy reply in its thread. */
-async function open(view: WorkView, withReply = true) {
+async function open(view: WorkView, withReply = true, changes = false) {
   const state = seedState();
   state.messages = state.messages.filter((m) => m.channelId !== ENG_ID);
   state.messages.push(message("anchor", null, "Vou cuidar disso.", { longWork: view }));
   if (withReply) state.messages.push(message("ask", "anchor", QUESTION));
   const api = createFakeApi(state);
+  if (changes)
+    api.agents.workChanges = async (_org, _work, summary) => ({
+      available: true,
+      stages: summary
+        ? []
+        : [
+            { id: "a", name: "write_file", ms: 1530 },
+            { id: "b", name: "generate_image", ms: 15200 },
+          ],
+      files: summary
+        ? []
+        : [{ id: "file", path: "src/lembretes.ts", before: "const intervalo = 30;", after: "const intervalo = 15;" }],
+      images: summary ? [] : [{ id: "map", title: "Lembretes", version: 1 }],
+    });
   if (withReply) {
     await (
       api.threads as never as { openByReply: (org: string, root: string, at: string) => Promise<void> }
@@ -421,4 +435,22 @@ describe("completed background work clears from ActiveWorkStrip even when anchor
     expect(document.querySelector(".active-work-strip")).toBeNull();
     expect(rendered.services.toasts.get().filter((x) => x.tone === "error")).toHaveLength(0);
   });
+});
+
+test("work changes load only on demand and show elapsed time, both lines and the image", async () => {
+  const line = await open(
+    work({ status: "done", state: null, question: null, finishedAt: new Date().toISOString(), resultMessageId: "ask" }),
+    false,
+    true,
+  );
+  const button = within(line).getByRole("button", { name: "Ver o que mudou" });
+  expect(line.textContent).not.toContain("src/lembretes.ts");
+  fireEvent.click(button);
+  await settle(8);
+  expect(line.textContent).toContain("1.53 s");
+  expect(line.textContent).toContain("const intervalo = 30;");
+  expect(line.textContent).toContain("const intervalo = 15;");
+  expect(within(line).getByRole("img", { name: "Lembretes" })).toBeTruthy();
+  fireEvent.click(button);
+  expect(line.textContent).not.toContain("src/lembretes.ts");
 });

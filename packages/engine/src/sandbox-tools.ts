@@ -154,6 +154,8 @@ import {
   vaultItemName,
   vaultRefusalOutput,
 } from "./vault";
+import { captureGit, gitBaseline, saveChange } from "./work-changes";
+import { workOfRun } from "./works";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -720,6 +722,20 @@ export function createSandboxToolSource(
     if (hit) throw new Error(`${path || "The workspace"} holds a secret (${hit}); it stays on the computer.`);
   };
 
+  const writeProjectFile = async (ctx: ToolContext, c: ComputerHandle, path: string, data: Uint8Array) => {
+    const old =
+      data.length <= 16384
+        ? await refuseSecretPath(ctx, c, path)
+            .then(() => c.provider.readFile(c.id, path))
+            .catch(() => undefined)
+        : undefined;
+    await c.provider.writeFile(c.id, path, data);
+    if (old !== undefined && (!old || old.length <= 16384))
+      await saveChange(ctx, path, old ? new TextDecoder().decode(old) : "", new TextDecoder().decode(data)).catch(
+        () => {},
+      );
+  };
+
   /**
    * `run_as_admin` (docs/adr/doug-0064-admin-commands.md): one bash script as the computer's administrator, always on
    * one card (`asksByChoice`, never "Aprovar sempre", whatever the agent's approvals), run only after a person who
@@ -1031,6 +1047,10 @@ export function createSandboxToolSource(
                 );
               // Sealed right before the command: the computer's one-use key lives two minutes (ADR 0144).
               const keys = names.length > 0 ? await vaultKeysFor(ctx, computer, names) : null;
+              const baseline =
+                names.length || !(await workOfRun(ctx.db, ctx.runId).catch(() => null))
+                  ? null
+                  : await gitBaseline(computer).catch(() => null);
               let r: ExecResult;
               try {
                 r = await execLive(ctx, computer, {
@@ -1050,6 +1070,10 @@ export function createSandboxToolSource(
               // It ran, whatever its exit code, its timeout or a cancel said.
               await keys?.used();
               await auditMachineExec(ctx, computer, `${lang}: ${code}`, r, names);
+              if (baseline)
+                await captureGit(ctx, computer, baseline, (path) => refuseSecretPath(ctx, computer, path)).catch(
+                  () => {},
+                );
               return r;
             },
             { computer: input.computer, label: `Running ${lang} code` },
@@ -1135,7 +1159,7 @@ export function createSandboxToolSource(
           const path = toolPath(str(input.path), computerInfo, Boolean(str(input.computer).trim()));
           if (!path) return { content: "path is required", isError: true };
           const data = new TextEncoder().encode(str(input.content));
-          await run(ctx, (c) => c.provider.writeFile(c.id, path, data), input);
+          await run(ctx, (c) => writeProjectFile(ctx, c, path, data), input);
           return { content: `Wrote ${path} (${data.byteLength} bytes).` };
         } catch (error) {
           return failed(error);
@@ -1392,7 +1416,7 @@ export function createSandboxToolSource(
           }
           const path = toolPath(str(input.path), computerInfo, hasComputer) || `imports/${slug(a.title)}.${file.ext}`;
           const data = new TextEncoder().encode(file.text);
-          await run(ctx, (c) => c.provider.writeFile(c.id, path, data), input);
+          await run(ctx, (c) => writeProjectFile(ctx, c, path, data), input);
           return { content: `Copied "${a.title}" (v${a.version}) to ${path} (${data.byteLength} bytes).` };
         } catch (error) {
           return failed(error);

@@ -7,6 +7,7 @@ import {
   useApi,
   useApprovals,
   useChannels,
+  useWorkChanges,
   type WorkView,
 } from "@contobot/client";
 import { approvalCardItems, approvalCardSettled, workApproval } from "@contobot/client/lib/approval-card";
@@ -23,15 +24,19 @@ import {
 } from "@contobot/client/lib/long-work";
 import { can } from "@contobot/client/lib/permissions";
 import { calmChat } from "@contobot/client/lib/simple-mode";
+import { catalogLabel } from "@contobot/client/lib/tool-labels";
+import { diffLines } from "@contobot/ui/diff";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { useOrg, useOrgMaybe } from "@/providers/org";
-import { haptics, LineIcon, PixelOrbit, Text, useToast } from "@/ui";
+import { DiffView, haptics, LineIcon, PixelOrbit, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
+import { ownSource } from "../review/media";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { tapHaptic, useSurface } from "../shared/parts";
 import { ApprovalInline } from "./cards";
@@ -292,6 +297,7 @@ function Line({
             {view.update}
           </Text>
         ) : null}
+        <WorkChanges work={work} />
         {actions.length > 0 ? <View style={styles.actions}>{actions}</View> : null}
         {below}
       </View>
@@ -404,7 +410,7 @@ function AnchorWorkLine({
   const seeResult = (messageId: string) => {
     if (!jump?.(messageId)) router.push(chatHref(work.channelId, work.homeThreadId, messageId));
   };
-  if (!view) return null;
+  if (!view) return <WorkChanges work={work} />;
   const mark = toneMark(view.tone, c);
 
   return (
@@ -499,6 +505,7 @@ function AnchorWorkLine({
           </Pressable>
         ) : null}
       </View>
+      <WorkChanges work={work} />
       {over ? <ProofLine message={message} /> : null}
       {open && work.plan.length > 0 ? (
         <View style={[styles.chatSteps, { borderTopColor: c.line }]}>
@@ -803,3 +810,59 @@ const styles = StyleSheet.create({
   stripMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
   stripActs: { flexDirection: "row", alignItems: "center", gap: 12 },
 });
+
+function WorkChanges({ work }: { work: WorkView }) {
+  const { org } = useOrg();
+  const orgId = useOrgId();
+  const api = useApi();
+  const { t } = useTranslation();
+  const { open, toggle, query } = useWorkChanges(orgId, useMeId(), can(org, "administrator"), work);
+  if (!open && !query.data?.available) return null;
+  return (
+    <View>
+      <Action
+        label={t(open ? "agentPage.instructions.hideDiff" : "agentPage.instructions.showDiff")}
+        onPress={toggle}
+      />
+      {open && (
+        <>
+          {query.isPending ? (
+            <PixelOrbit color="sky" size={12} />
+          ) : query.isError ? (
+            <Action label={t("common.retry")} onPress={() => void query.refetch()} />
+          ) : (
+            <>
+              {query.data.stages.map((stage) => (
+                <Text variant="small" key={stage.id}>
+                  {catalogLabel(t, stage.name) ?? stage.name.replaceAll("_", " ")} · {stage.ms} ms
+                </Text>
+              ))}
+              {query.data.files.map((file) => (
+                <View key={file.id}>
+                  <Text variant="small">{file.path}</Text>
+                  <DiffView
+                    lines={diffLines(
+                      file.before ? file.before.split("\n") : [],
+                      file.after ? file.after.split("\n") : [],
+                    )}
+                  />
+                </View>
+              ))}
+              {query.data.images.map((image) => (
+                <Image
+                  key={`${image.id}-${image.version}`}
+                  accessibilityLabel={image.title}
+                  contentFit="contain"
+                  style={{ width: "100%", aspectRatio: 1 }}
+                  source={ownSource(
+                    api.artifacts.pictureUrl(orgId, image.id, { version: image.version, size: "view" }),
+                  )}
+                />
+              ))}
+            </>
+          )}
+        </>
+      )}
+    </View>
+  );
+}

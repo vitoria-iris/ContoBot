@@ -3029,3 +3029,60 @@ for (const ownThread of [false, true])
     const mine = await working("@dev e a migração?", other.id);
     expect(await workBrief(f.db, mine)).toContain("in the main conversation outside this thread");
   });
+
+test("private work changes include timed calls and image versions, excluding other members", async () => {
+  f = await setup();
+  const run = await working("@dev Migrar a cobrança");
+  const { work } = await moved(run);
+  const { workChanges, saveChange } = await import("../src/work-changes");
+  const orgId = f.org.id;
+  const ctx = { db: f.db, orgId, runId: run.id };
+  await saveChange(ctx, "src/main.ts", "old", "new");
+  await saveChange(ctx, ".env", "old", "secret");
+  await saveChange(ctx, "large.txt", "", "x".repeat(17000));
+  const [image] = await f.db
+    .insert(schema.artifacts)
+    .values({
+      orgId,
+      kind: "file",
+      title: "Mapa",
+      channelId: run.channelId,
+      createdByType: "agent",
+      createdById: run.agentId,
+      updatedByType: "agent",
+      updatedById: run.agentId,
+    })
+    .returning();
+  if (!image) throw Error("missing image");
+  await f.db.insert(schema.artifactVersions).values({
+    orgId,
+    artifactId: image.id,
+    runId: run.id,
+    version: 1,
+    blobKey: "map",
+    contentType: "image/png",
+    size: 42,
+    sha256: "abc",
+    authorType: "agent",
+    authorId: run.agentId,
+  });
+  const data = { toolUseId: "write", name: "write_file" };
+  await f.db.insert(schema.agentRunSteps).values([
+    { orgId, runId: run.id, kind: "tool_call", data, seq: 501, createdAt: new Date(1000) },
+    { orgId, runId: run.id, kind: "tool_result", data, seq: 502, createdAt: new Date(2567) },
+  ]);
+  const other = await addMember(f.db, orgId, "member", "bia");
+  expect(await workChanges(f.db, other.id, orgId, work.id)).toBeNull();
+  const admin = await addMember(f.db, orgId, "admin", "ana");
+  expect(await workChanges(f.db, admin.id, orgId, work.id, true)).toEqual({
+    available: true,
+    stages: [],
+    images: [],
+    files: [],
+  });
+  await f.db.update(schema.agentWorks).set({ requestedByUserId: other.id }).where(eq(schema.agentWorks.id, work.id));
+  const result = await workChanges(f.db, other.id, orgId, work.id);
+  expect(result?.files.map((x) => x.path)).toEqual(["src/main.ts"]);
+  expect(result?.images[0]?.id).toBe(image.id);
+  expect(result?.stages).toContainEqual({ id: `${run.id}:write`, name: "write_file", ms: 1567 });
+});

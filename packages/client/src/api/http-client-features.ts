@@ -948,6 +948,7 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
       runs: async (orgId, filter = {}) =>
         (await request<{ runs: Run[] }>(`${org(orgId)}/runs`, { query: filter })).runs,
       run: (orgId, runId) => request<{ run: Run; steps: RunStep[] }>(`${org(orgId)}/runs/${enc(runId)}`),
+      workChanges: (orgId, id, summary) => request(`${org(orgId)}/works/${enc(id)}/changes?summary=${summary ? 1 : 0}`),
       cancelRun: (orgId, runId, reason, chain) =>
         request<void>(`${org(orgId)}/runs/${enc(runId)}/cancel`, {
           json: { ...(reason ? { reason } : {}), ...(chain ? { chain } : {}) },
