@@ -40,6 +40,7 @@ export async function newAgentComputer(db: Database, actorId: string, membership
   if (!wanted && !required) return workspaceHomeId(db, membership.orgId);
   // Loaded here: machines build on the agents' module.
   const { mayBeHomeFor, workspaceComputersOn } = await import("./machines");
+  const { computerExpected } = await import("./machine-provisioning");
   const { orgId } = membership;
   const all = await db
     .select()
@@ -59,7 +60,10 @@ export async function newAgentComputer(db: Database, actorId: string, membership
       "machine.forbidden",
     );
   }
-  if (workspaceComputersOn() && !(await workspaceHomeId(db, orgId))) return null;
+  if (workspaceComputersOn() && !(await workspaceHomeId(db, orgId))) {
+    // One connected by hand serves a workspace that no computer is coming for.
+    if (usable.length === 0 || (await computerExpected(db, orgId))) return null;
+  }
   const [only, another] = usable;
   if (!only) throw new ConflictError("Connect a computer first: every agent works on one", "agent.no_computer");
   if (another)
