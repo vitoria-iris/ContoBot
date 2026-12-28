@@ -28469,6 +28469,11 @@
       "stepsAll": "Шаги · {{count}}",
       "working": "Работает"
     },
+    "progress": {
+      "stage": "{{agent}}: {{step}}",
+      "steer": "Направить",
+      "elapsed": "Прошло времени: {{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "Работает над: {{title}}",

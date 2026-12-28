@@ -26319,6 +26319,11 @@
       "stepsAll": "Langkah · {{count}}",
       "working": "Sedang bekerja"
     },
+    "progress": {
+      "stage": "{{agent}}: {{step}}",
+      "steer": "Arahkan",
+      "elapsed": "Waktu berlalu: {{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "Mengerjakan {{title}}",

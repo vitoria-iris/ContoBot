@@ -271,3 +271,10 @@ and `stop_work` (`workRunId`) checked neither the conversation nor the thread.
 run's own move to the background, took away tools its prompt had just named: the call came back as an unknown tool. A
 call now finds the four tools whatever is listed (`ListedFor.calling`), on every brain, and each says why it doesn't
 apply and what to do instead. `withdraw_request`, listed only while a request is open, does the same.
+
+## Addendum 2026-12-28: a compact card while the work is at work
+
+The quiet line said what a work was doing, but not how far its plan had gone or how long it had been at it, and calm chat (the default) said even less. While a work is `live` and `working`, the conversation now shows a compact card: its title, "Agent: step" (the plan's step in progress, else the last update), the elapsed time by the second, one segment per plan step (done, in progress, to do; no bar without a plan), **Direcionar** and **Parar**. `workShowsProgress`, `workProgressView` and `workElapsed` in `lib/long-work.ts` are shared, `WorkProgress` in `packages/ui` and `ProgressCard` in web `BackgroundWork.tsx` and phone `WorkLine.tsx` draw it.
+
+- **Where.** With the technical view it takes the quiet line's place under the anchor, keeping its steps, task, replies and "what changed". In calm chat it follows the dots, in place of the "Trabalhando em…" line of doug-0046's addendum of 2026-12-11. Waiting, in line or over, a work shows the line as before.
+- **Steering** adds no route and no rule. Direcionar opens the work's thread with its box focused (in that thread, just the box), and what is written there goes the usual way: a reply turn passes it on with `steer_work`. Only the person who asked sees the button, as only their words reach the work (addendum 2026-11-24). Parar is the same stop, for who `mayStopRun` lets.

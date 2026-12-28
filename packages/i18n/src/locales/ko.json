@@ -26211,6 +26211,11 @@
       "stepsAll": "단계 · {{count}}",
       "working": "작업 중"
     },
+    "progress": {
+      "stage": "{{agent}}: {{step}}",
+      "steer": "방향 지시",
+      "elapsed": "경과 시간: {{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "{{title}} 작업 중",

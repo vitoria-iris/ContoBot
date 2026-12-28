@@ -3436,6 +3436,15 @@ function ChannelView({
           setSearchOpen(false);
           setPanel({ id: message.threadId ?? message.id, reply: true });
         },
+    steer: (threadId) => {
+      if (thread) {
+        composer.current?.focus();
+        return;
+      }
+      if (profileKeeps()) return;
+      setSearchOpen(false);
+      setPanel({ id: threadId, reply: true });
+    },
     quoteReply: (message, text, range) => {
       // Once the menu that asked is gone, which gives the selection back as it closes.
       requestAnimationFrame(() => {
@@ -3485,6 +3494,7 @@ function ChannelView({
       letGo: () => now().letGo(),
       channelAgents,
       reply: replies ? (message) => now().reply(message) : undefined,
+      steer: replies && takesDrop ? (threadId) => now().steer?.(threadId) : undefined,
       quoteReply: replies && takesDrop ? (message, text, range) => now().quoteReply(message, text, range) : undefined,
       // A thread view has no panel: its links go to the thread's page.
       openThread: inThread ? undefined : (id, focus) => now().openThread(id, focus),
@@ -6103,8 +6113,8 @@ function ActivityBar({
               (() => {
                 const agentId =
                   working[0]?.agentId ?? heard.find((c) => c.status === "asking")?.agentId ?? longWorkingAgentId;
-                // The task it is on, when the agent the dots stand for is that work's.
-                const task = longWork && longWork.agentId === agentId ? longWork : null;
+                // The long work at it here, whoever the dots stand for.
+                const task = longWork;
                 return (
                   <>
                     <CalmTyping
@@ -6113,13 +6123,12 @@ function ActivityBar({
                       {...(working[0] && isStoppable(working[0]) && canStop(working[0])
                         ? { run: working[0], onStop: stopRun }
                         : {})}
-                    >
-                      {task && (
-                        <Suspense fallback={null}>
-                          <LazyCalmWorkTask work={task} />
-                        </Suspense>
-                      )}
-                    </CalmTyping>
+                    />
+                    {task && (
+                      <Suspense fallback={null}>
+                        <LazyCalmWorkTask work={task} />
+                      </Suspense>
+                    )}
                     {((task && onNewTab) || held.length > 0) && (
                       <Suspense fallback={null}>
                         <LazyCalmWorkAsk held={held} {...(task && onNewTab ? { onNewTab } : {})} />

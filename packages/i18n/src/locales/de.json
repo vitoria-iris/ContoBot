@@ -26996,6 +26996,11 @@
       "stepsAll": "Schritte · {{count}}",
       "working": "Arbeitet"
     },
+    "progress": {
+      "stage": "{{agent}}: {{step}}",
+      "steer": "Lenken",
+      "elapsed": "Verstrichene Zeit: {{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "Arbeitet an {{title}}",

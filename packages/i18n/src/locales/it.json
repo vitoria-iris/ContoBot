@@ -27831,6 +27831,11 @@
       "stepsAll": "Passaggi · {{count}}",
       "working": "Al lavoro"
     },
+    "progress": {
+      "stage": "{{agent}}: {{step}}",
+      "steer": "Indirizza",
+      "elapsed": "Tempo trascorso: {{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "Sta lavorando a {{title}}",

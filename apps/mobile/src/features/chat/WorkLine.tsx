@@ -16,11 +16,14 @@ import { errorText } from "@contobot/client/lib/errors";
 import { heldBack } from "@contobot/client/lib/issues";
 import {
   blockedText,
+  maySteerWork,
   type WorkTone,
   workChatLine,
   workIsOver,
   workLine,
   workPlanProgress,
+  workProgressView,
+  workShowsProgress,
 } from "@contobot/client/lib/long-work";
 import { can } from "@contobot/client/lib/permissions";
 import { calmChat } from "@contobot/client/lib/simple-mode";
@@ -33,7 +36,7 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from "
 import { useTranslation } from "react-i18next";
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { useOrg, useOrgMaybe } from "@/providers/org";
-import { DiffView, haptics, LineIcon, PixelOrbit, Text, useToast } from "@/ui";
+import { Button, DiffView, haptics, LineIcon, PixelOrbit, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
 import { ownSource } from "../review/media";
@@ -50,14 +53,18 @@ export const JumpToMessageContext = createContext<((messageId: string) => boolea
 /** Loaded message IDs in the open conversation, so anchor cards never duplicate approvals already in the chat. */
 export const SeenMessagesContext = createContext<ReadonlySet<string> | undefined>(undefined);
 
-/** Redraws a live work's minutes every half minute. */
-function useNow(live: boolean) {
+/** "Direcionar" inside the work's own thread: the box there takes the focus. Null where nothing can be written. */
+export const SteerContext = createContext<(() => void) | null | undefined>(undefined);
+
+/** Redraws a live work's time every half minute, or every `ms` (the card's clock). */
+function useNow(live: boolean, ms = 30_000) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     if (!live) return;
-    const id = setInterval(() => setNow(new Date()), 30_000);
+    setNow(new Date());
+    const id = setInterval(() => setNow(new Date()), ms);
     return () => clearInterval(id);
-  }, [live]);
+  }, [live, ms]);
   return now;
 }
 
@@ -114,45 +121,94 @@ const threadHref = (work: WorkView) =>
   chatHref(work.channelId, work.threadId ?? work.anchorMessageId, work.question?.messageId);
 
 /**
- * Calm chat's working line names the task its long work is on (ADR 0121 addendum 2026-12-11): "Trabalhando em Subir a
- * versão · há 6 min", then its #N and Parar, beside the dots. No message says it moved.
+ * The compact card of a long work at work (ADR 0121, addendum 2026-12-28): the task, the step it is on, its clock by the
+ * second, one segment per step of its plan, and its ways in: steer (who asked) and stop (who may).
+ */
+function ProgressCard({ work, links, children }: { work: WorkView; links?: ReactNode; children?: ReactNode }) {
+  const c = useColors();
+  const surface = useSurface();
+  const { t, meId, stop, ctx } = useWorkActions(work);
+  const now = useNow(true, 1000);
+  const view = workProgressView(t, work, ctx.agentName, now);
+  const focus = useContext(SteerContext);
+  const { thread } = useLocalSearchParams<{ thread?: string }>();
+  const threadId = work.threadId ?? work.anchorMessageId;
+  const steer =
+    maySteerWork(work, meId) && focus !== null
+      ? () => (thread === threadId ? focus?.() : router.push(chatHref(work.channelId, threadId)))
+      : null;
+  const fill = { done: c.ink2, doing: c.ok, todo: c.line2 };
+  return (
+    <View style={[styles.workCard, surface]} accessibilityRole="summary">
+      <View style={styles.workHead}>
+        <Text variant="small" tone="ink" style={[styles.workTitle, styles.bold]}>
+          {view.title}
+        </Text>
+        <Text
+          variant="caption"
+          tone="muted"
+          style={styles.clock}
+          accessibilityLabel={t("work.progress.elapsed", { time: view.elapsed })}
+        >
+          {view.elapsed}
+        </Text>
+      </View>
+      <Text variant="small" tone="ink2" accessibilityLiveRegion="polite">
+        {view.stage}
+      </Text>
+      {view.segments.length > 0 ? (
+        <View
+          style={styles.workBar}
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={t("work.planProgress", { done: view.done, total: view.total })}
+          accessibilityValue={{ min: 0, max: view.total, now: view.done }}
+        >
+          {view.segments.map((state, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a segment is its place in the plan.
+            <View key={i} style={[styles.workSeg, { backgroundColor: fill[state] }]} />
+          ))}
+        </View>
+      ) : null}
+      <View style={styles.workActs}>
+        {steer ? <Button size="sm" variant="secondary" label={t("work.progress.steer")} onPress={steer} /> : null}
+        {ctx.canStop && work.runId ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            label={t("work.stop")}
+            disabled={stop.isPending}
+            onPress={() => {
+              haptics.firm();
+              stop.mutate(work.runId as string);
+            }}
+          />
+        ) : null}
+        {links}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * Calm chat's long work at it (ADR 0121, addendum 2026-12-28): the compact card after the dots, with its task's #N. No
+ * message says it moved.
  */
 export function CalmWorkTask({ work }: { work: WorkView }) {
-  const c = useColors();
-  const { t, stop, ctx } = useWorkActions(work);
-  // The technical view's reading of the same work, for its clock, task and stop.
+  const { t, ctx } = useWorkActions(work);
+  // The technical view's reading of the same work, for its task.
   const view = workChatLine(t, work, { ...ctx, calm: false });
-  const title = work.title.trim();
-  const [before = "", after = ""] = t("work.chat.doingTitled", { title: "\u0000" }).split("\u0000");
   const number = view.task?.number;
   return (
-    <View style={styles.calmTask}>
-      <Text variant="small" tone="muted" numberOfLines={1} style={styles.calmTaskText}>
-        {title ? (
-          <>
-            {before}
-            <Text variant="small" style={[styles.calmTaskTitle, { color: c.ink }]}>
-              {title}
-            </Text>
-            {after}
-          </>
-        ) : (
-          t("work.chat.doing")
-        )}
-        {view.meta ? ` · ${view.meta}` : ""}
-      </Text>
-      {number !== undefined && view.task && (
-        <Action label={view.task.label} onPress={() => router.push(`/issues/${number}`)} />
-      )}
-      {view.stop && (
-        <Action
-          label={t("work.stop")}
-          danger
-          disabled={stop.isPending}
-          onPress={() => stop.mutate(view.stop?.runId as string)}
-        />
-      )}
-    </View>
+    <ProgressCard
+      work={work}
+      links={
+        number !== undefined && view.task ? (
+          <Action label={view.task.label} onPress={() => router.push(`/issues/${number}`)} />
+        ) : null
+      }
+    />
   );
 }
 
@@ -412,6 +468,65 @@ function AnchorWorkLine({
   };
   if (!view) return <WorkChanges work={work} />;
   const mark = toneMark(view.tone, c);
+  const links = (
+    <>
+      {view.stepsLabel && work.plan.length > 0 ? (
+        <Pressable
+          onPress={() => setOpen((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          hitSlop={{ top: 14, bottom: 14, left: 6, right: 6 }}
+          style={({ pressed }) => [styles.chatActBtn, pressed && styles.pressed]}
+        >
+          <Text variant="caption" tone="muted" style={styles.chatActText}>
+            {view.stepsLabel}
+          </Text>
+          <LineIcon name={open ? "chev" : "right"} size={12} color={c.muted} variant="small" />
+        </Pressable>
+      ) : null}
+      {view.task ? (
+        <Pressable
+          onPress={() => router.push(`/issues/${view.task?.number}`)}
+          accessibilityRole="button"
+          accessibilityLabel={view.task.ariaLabel}
+          hitSlop={{ top: 14, bottom: 14, left: 6, right: 6 }}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <Text variant="caption" tone="muted" style={styles.chatActText}>
+            {view.task.label}
+          </Text>
+        </Pressable>
+      ) : null}
+      {showLegacyReplies && onThread ? (
+        <Pressable
+          onPress={onThread}
+          accessibilityRole="button"
+          hitSlop={{ top: 14, bottom: 14, left: 6, right: 6 }}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <Text variant="caption" tone="muted" style={styles.chatActText}>
+            {t("threads.line.replies", { count: replyCount })}
+          </Text>
+        </Pressable>
+      ) : null}
+    </>
+  );
+  const steps =
+    open && work.plan.length > 0 ? (
+      <View style={[styles.chatSteps, { borderTopColor: c.line }]}>
+        <PlanSteps plan={work.plan} />
+      </View>
+    ) : null;
+  // At work, the card; waiting, in line or over, the quiet line.
+  if (workShowsProgress(work))
+    return (
+      <View style={cardTop}>
+        <ProgressCard work={work} links={links}>
+          <WorkChanges work={work} />
+          {steps}
+        </ProgressCard>
+      </View>
+    );
 
   return (
     <View style={[styles.chatWrap, cardTop]} accessibilityRole="summary">
@@ -437,45 +552,7 @@ function AnchorWorkLine({
             </Text>
           ) : null}
         </View>
-        {view.stepsLabel && work.plan.length > 0 ? (
-          <Pressable
-            onPress={() => setOpen((v) => !v)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: open }}
-            hitSlop={{ top: 14, bottom: 14, left: 6, right: 6 }}
-            style={({ pressed }) => [styles.chatActBtn, pressed && styles.pressed]}
-          >
-            <Text variant="caption" tone="muted" style={styles.chatActText}>
-              {view.stepsLabel}
-            </Text>
-            <LineIcon name={open ? "chev" : "right"} size={12} color={c.muted} variant="small" />
-          </Pressable>
-        ) : null}
-        {view.task ? (
-          <Pressable
-            onPress={() => router.push(`/issues/${view.task?.number}`)}
-            accessibilityRole="button"
-            accessibilityLabel={view.task.ariaLabel}
-            hitSlop={{ top: 14, bottom: 14, left: 6, right: 6 }}
-            style={({ pressed }) => pressed && styles.pressed}
-          >
-            <Text variant="caption" tone="muted" style={styles.chatActText}>
-              {view.task.label}
-            </Text>
-          </Pressable>
-        ) : null}
-        {showLegacyReplies && onThread ? (
-          <Pressable
-            onPress={onThread}
-            accessibilityRole="button"
-            hitSlop={{ top: 14, bottom: 14, left: 6, right: 6 }}
-            style={({ pressed }) => pressed && styles.pressed}
-          >
-            <Text variant="caption" tone="muted" style={styles.chatActText}>
-              {t("threads.line.replies", { count: replyCount })}
-            </Text>
-          </Pressable>
-        ) : null}
+        {links}
         {view.stop ? (
           <Pressable
             onPress={() => {
@@ -507,11 +584,7 @@ function AnchorWorkLine({
       </View>
       <WorkChanges work={work} />
       {over ? <ProofLine message={message} /> : null}
-      {open && work.plan.length > 0 ? (
-        <View style={[styles.chatSteps, { borderTopColor: c.line }]}>
-          <PlanSteps plan={work.plan} />
-        </View>
-      ) : null}
+      {steps}
     </View>
   );
 }
@@ -753,9 +826,14 @@ export function useShareWork(issue: Issue): { share: () => void; pending: boolea
 
 const styles = StyleSheet.create({
   calmAsk: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, paddingTop: 4 },
-  calmTask: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1, minWidth: 0 },
   calmTaskText: { flexShrink: 1 },
-  calmTaskTitle: { fontWeight: "600" },
+  workCard: { alignSelf: "stretch", gap: 8, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 20 },
+  workHead: { flexDirection: "row", alignItems: "baseline", gap: 12 },
+  workTitle: { flex: 1, minWidth: 0 },
+  clock: { flexShrink: 0, fontVariant: ["tabular-nums"] },
+  workBar: { flexDirection: "row", gap: 4 },
+  workSeg: { flex: 1, height: 4, borderRadius: 2 },
+  workActs: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   line: {
     flexDirection: "row",
     gap: 10,

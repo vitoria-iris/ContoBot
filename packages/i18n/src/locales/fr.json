@@ -27822,6 +27822,11 @@
       "stepsAll": "Étapes · {{count}}",
       "working": "Au travail"
     },
+    "progress": {
+      "stage": "{{agent}} : {{step}}",
+      "steer": "Orienter",
+      "elapsed": "Temps écoulé : {{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "Travaille sur {{title}}",

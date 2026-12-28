@@ -25974,6 +25974,12 @@ export const ptBRRest = {
       stepsAll: "Passos · {{count}}",
       working: "Trabalhando",
     },
+    /** A long work's compact card while it is at work (ADR 0121 addendum 2026-12-28). */
+    progress: {
+      stage: "{{agent}}: {{step}}",
+      steer: "Direcionar",
+      elapsed: "Tempo decorrido: {{time}}",
+    },
     chat: {
       taskShort: "#{{number}}",
       /** Calm chat's working line under the last message: the task it is on (ADR 0121 addendum 2026-12-11). */

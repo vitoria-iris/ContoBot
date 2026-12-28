@@ -26219,6 +26219,11 @@
       "stepsAll": "ステップ · {{count}}",
       "working": "作業中"
     },
+    "progress": {
+      "stage": "{{agent}}：{{step}}",
+      "steer": "指示を追加",
+      "elapsed": "経過時間：{{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "{{title}} に取り組み中",

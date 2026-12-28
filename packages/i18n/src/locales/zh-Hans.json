@@ -26385,6 +26385,11 @@
       "stepsAll": "步骤 · {{count}}",
       "working": "进行中"
     },
+    "progress": {
+      "stage": "{{agent}}：{{step}}",
+      "steer": "调整方向",
+      "elapsed": "已用时间：{{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "正在处理 {{title}}",

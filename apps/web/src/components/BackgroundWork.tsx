@@ -21,20 +21,23 @@ import { managesAgent } from "@contobot/client/lib/audience";
 import { errorText } from "@contobot/client/lib/errors";
 import { heldBack } from "@contobot/client/lib/issues";
 import {
+  maySteerWork,
   type WorkChatLineView,
   workChatLine,
   workIsOver,
   workLine,
   workLineText,
   workPlanProgress,
+  workProgressView,
+  workShowsProgress,
 } from "@contobot/client/lib/long-work";
 import { can } from "@contobot/client/lib/permissions";
 import { calmChat } from "@contobot/client/lib/simple-mode";
 import { catalogLabel } from "@contobot/client/lib/tool-labels";
-import { diffLines, Icon, Spinner, WorkLine, WorkLineAction, WorkPlan } from "@contobot/ui";
+import { Button, diffLines, Icon, Spinner, WorkLine, WorkLineAction, WorkPlan, WorkProgress } from "@contobot/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useContext, useState } from "react";
+import { lazy, type ReactNode, Suspense, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { useChannelActions } from "@/components/channel-actions";
@@ -181,6 +184,46 @@ function WorkToneMark({ tone }: { tone: WorkChatLineView["tone"] }) {
   return <Icon name={icon} size={14} />;
 }
 
+/**
+ * The compact card of a long work at work (ADR 0121, addendum 2026-12-28): its clock ticks by the second, and its two
+ * buttons steer it (who asked) and stop it (who may).
+ */
+function ProgressCard({ work, links, children }: { work: WorkView; links?: ReactNode; children?: ReactNode }) {
+  const { t, stop, ctx } = useWorkActions(work);
+  const { me } = useOrg();
+  const actions = useChannelActions();
+  const now = new Date(useNow(true));
+  const view = workProgressView(t, work, ctx.agentName, now);
+  const steer = maySteerWork(work, me.user.id) ? actions?.steer : undefined;
+  return (
+    <WorkProgress
+      title={view.title}
+      stage={view.stage}
+      elapsed={view.elapsed}
+      elapsedLabel={t("work.progress.elapsed", { time: view.elapsed })}
+      segments={view.segments}
+      barLabel={t("work.planProgress", { done: view.done, total: view.total })}
+      actions={
+        <>
+          {steer && (
+            <Button size="sm" icon="send" onClick={() => steer(work.threadId ?? work.anchorMessageId)}>
+              {t("work.progress.steer")}
+            </Button>
+          )}
+          {ctx.canStop && work.runId && (
+            <Button size="sm" icon="stop" disabled={stop.isPending} onClick={() => stop.mutate(work.runId as string)}>
+              {t("work.stop")}
+            </Button>
+          )}
+          {links}
+        </>
+      }
+    >
+      {children}
+    </WorkProgress>
+  );
+}
+
 /** Quiet single-row status meta under the agent's anchor message. */
 function AnchorWorkLine({
   message,
@@ -212,6 +255,44 @@ function AnchorWorkLine({
   const showLegacyReplies = !ctx.calm && !inThread && replyCount > 0 && Boolean(actions?.openThread && panelThreadId);
   if (!view) return <WorkChanges work={work} />;
 
+  const links = (
+    <>
+      {view.stepsLabel && work.plan.length > 0 && (
+        <button type="button" className="work-chat-line__act" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <span>{view.stepsLabel}</span>
+          <Icon name={open ? "chevronDown" : "chevronRight"} size={14} />
+        </button>
+      )}
+      {view.task && (
+        <button type="button" className="work-chat-line__act" aria-label={view.task.ariaLabel} onClick={openTask}>
+          {view.task.label}
+        </button>
+      )}
+      {showLegacyReplies && (
+        <button
+          type="button"
+          className="work-chat-line__act"
+          onClick={() => actions?.openThread?.(panelThreadId, work.question?.messageId ?? undefined)}
+        >
+          {t("threads.line.replies", { count: replyCount })}
+        </button>
+      )}
+    </>
+  );
+  const steps = open && work.plan.length > 0 && (
+    <div className="work-chat-line__steps">
+      <PlanSteps plan={work.plan} />
+    </div>
+  );
+  // At work, the card; waiting, in line or over, the quiet line.
+  if (workShowsProgress(work))
+    return (
+      <ProgressCard work={work} links={links}>
+        <WorkChanges work={work} />
+        {steps}
+      </ProgressCard>
+    );
+
   // The mark has its own column: the words, the actions and what opens under them start on one edge, wrapped or not.
   return (
     <div className={`work-chat-line work-chat-line--${view.tone}`} role="status">
@@ -224,31 +305,7 @@ function AnchorWorkLine({
           {view.meta ? <span className="work-chat-line__meta">{view.meta}</span> : null}
         </span>
         <span className="work-chat-line__acts">
-          {view.stepsLabel && work.plan.length > 0 && (
-            <button
-              type="button"
-              className="work-chat-line__act"
-              aria-expanded={open}
-              onClick={() => setOpen((v) => !v)}
-            >
-              <span>{view.stepsLabel}</span>
-              <Icon name={open ? "chevronDown" : "chevronRight"} size={14} />
-            </button>
-          )}
-          {view.task && (
-            <button type="button" className="work-chat-line__act" aria-label={view.task.ariaLabel} onClick={openTask}>
-              {view.task.label}
-            </button>
-          )}
-          {showLegacyReplies && (
-            <button
-              type="button"
-              className="work-chat-line__act"
-              onClick={() => actions?.openThread?.(panelThreadId, work.question?.messageId ?? undefined)}
-            >
-              {t("threads.line.replies", { count: replyCount })}
-            </button>
-          )}
+          {links}
           {view.stop && (
             <button
               type="button"
@@ -275,11 +332,7 @@ function AnchorWorkLine({
             <ProofLine message={message} />
           </div>
         )}
-        {open && work.plan.length > 0 && (
-          <div className="work-chat-line__steps">
-            <PlanSteps plan={work.plan} />
-          </div>
-        )}
+        {steps}
       </div>
     </div>
   );
@@ -388,49 +441,26 @@ function ActiveWorkStripRow({
 }
 
 /**
- * Calm chat's working line names the task it is on (ADR 0121 addendum 2026-12-11): "Trabalhando em Subir a versão ·
- * 6 min", the task's #N and Parar, beside the dots under the last message. No message says it moved: the conversation's
- * tabs are where another ask goes. After the person wrote while it works, a new ask waits its turn here, or opens a tab
- * of its own (`onNewTab`, where the conversation has tabs).
+ * Calm chat's long work at it (ADR 0121, addendum 2026-12-28): the compact card after the dots, with its task's #N. No
+ * message says it moved: the conversation's tabs are where another ask goes. After the person wrote while it works, a new
+ * ask waits its turn here, or opens a tab of its own (`onNewTab`, where the conversation has tabs).
  */
 export function CalmWorkTask({ work }: { work: WorkView }) {
-  const { t, stop, ctx } = useWorkActions(work);
+  const { t, ctx } = useWorkActions(work);
   const openTask = useOpenTask(work);
-  // The technical view's reading of the same work, for its clock, task and stop.
+  // The technical view's reading of the same work, for its task.
   const view = workChatLine(t, work, { ...ctx, calm: false });
-  const title = work.title.trim();
-  // The title bold wherever the language puts it.
-  const [before = "", after = ""] = t("work.chat.doingTitled", { title: "\u0000" }).split("\u0000");
   return (
-    <span className="calm-work">
-      <span className="calm-work__text">
-        {title ? (
-          <>
-            {before}
-            <strong>{title}</strong>
-            {after}
-          </>
-        ) : (
-          t("work.chat.doing")
-        )}
-        {view.meta ? <span className="calm-work__meta"> · {view.meta}</span> : null}
-      </span>
-      {view.task && (
-        <button type="button" className="work-chat-line__act" aria-label={view.task.ariaLabel} onClick={openTask}>
-          {view.task.label}
-        </button>
-      )}
-      {view.stop && (
-        <button
-          type="button"
-          className="work-chat-line__act work-chat-line__act--danger"
-          disabled={stop.isPending}
-          onClick={() => stop.mutate(view.stop?.runId as string)}
-        >
-          {t("work.stop")}
-        </button>
-      )}
-    </span>
+    <ProgressCard
+      work={work}
+      links={
+        view.task && (
+          <button type="button" className="work-chat-line__act" aria-label={view.task.ariaLabel} onClick={openTask}>
+            {view.task.label}
+          </button>
+        )
+      }
+    />
   );
 }
 

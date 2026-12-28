@@ -658,8 +658,7 @@ html:not([data-pointer]) .reply-skill-btn:focus-visible {
   max-width: 100%;
   min-width: 0;
 }
-/* What it is on (ADR 0121 addendum 2026-12-11): the task's name, its clock, #N and Parar after the dots, on the same
-   20px line; a long name gives way first. The new-ask line under it starts at the dots' edge. */
+/* The new-ask line under the dots and the work's card starts at the dots' edge. */
 .calm-work {
   display: inline-flex;
   align-items: center;
@@ -673,10 +672,6 @@ html:not([data-pointer]) .reply-skill-btn:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.calm-work__text strong {
-  color: var(--ink2);
-  font-weight: 600;
 }
 .calm-work--ask {
   display: flex;

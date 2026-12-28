@@ -149,3 +149,64 @@ export function WorkPlan({
     </div>
   );
 }
+
+/**
+ * A long work's compact card while it is at work (ADR 0121, addendum 2026-12-28): the task, the step it is on, how long
+ * it has been at it, one segment per step of its plan and the person's two ways in (steer, stop).
+ */
+export function WorkProgress({
+  title,
+  stage,
+  elapsed,
+  elapsedLabel,
+  segments,
+  barLabel,
+  actions,
+  children,
+}: {
+  title: string;
+  stage: string;
+  /** "4:05". */
+  elapsed: string;
+  /** "Tempo decorrido: 4:05". */
+  elapsedLabel: string;
+  segments: readonly ("todo" | "doing" | "done")[];
+  /** "2 de 5", read for the bar. */
+  barLabel: string;
+  actions?: ReactNode;
+  /** What opens under the card (its steps, what changed). */
+  children?: ReactNode;
+}) {
+  const done = segments.filter((s) => s === "done").length;
+  return (
+    <section className="ac-workcard" aria-label={title}>
+      <div className="ac-workcard__head">
+        <p className="ac-workcard__title">{title}</p>
+        <span className="ac-workcard__time" role="timer" aria-label={elapsedLabel}>
+          {elapsed}
+        </span>
+      </div>
+      <p className="ac-workcard__stage" role="status">
+        {stage}
+      </p>
+      {segments.length > 0 ? (
+        <div
+          className="ac-workcard__bar"
+          role="progressbar"
+          aria-label={barLabel}
+          aria-valuemin={0}
+          aria-valuemax={segments.length}
+          aria-valuenow={done}
+          aria-valuetext={barLabel}
+        >
+          {segments.map((state, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a segment is its place in the plan.
+            <span key={i} className={cx("ac-workcard__seg", `ac-workcard__seg--${state}`)} />
+          ))}
+        </div>
+      ) : null}
+      {actions ? <div className="ac-workcard__acts">{actions}</div> : null}
+      {children}
+    </section>
+  );
+}

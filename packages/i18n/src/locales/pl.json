@@ -28545,6 +28545,11 @@
       "stepsAll": "Kroki · {{count}}",
       "working": "Pracuje"
     },
+    "progress": {
+      "stage": "{{agent}}: {{step}}",
+      "steer": "Pokieruj",
+      "elapsed": "Upłynęło: {{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "Pracuje nad: {{title}}",
