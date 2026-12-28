@@ -136,6 +136,7 @@ describe("mintBillingLink", () => {
       settings: `${org}/settings/billing`,
       hold: org,
       onboarding: `${org}/onboarding`,
+      coupon: `${org}/onboarding`,
       new_workspace: org,
       invite_full: `${org}/members`,
       upload_full: org,
