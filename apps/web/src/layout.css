@@ -4784,6 +4784,11 @@ html:not([data-pointer]) .skill-file--open:focus-visible {
 .skill-bulk__name {
   font-weight: 600;
 }
+.skill-row__pick > label,
+.skill-bulk__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .skill-row__name--static {
   cursor: default;
 }

@@ -2,7 +2,7 @@ import type { Skill } from "@contobot/client";
 import { useSkillAction } from "@contobot/client";
 import { errorText } from "@contobot/client/lib/errors";
 import { joinNames } from "@contobot/client/lib/format";
-import { Button, Dialog, DialogFooter, Icon, List } from "@contobot/ui";
+import { Button, Dialog, DialogBody, DialogFooter, Icon, List } from "@contobot/ui";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -70,39 +70,41 @@ export function SkillsBulkRemove({
       closeLabel={t("common.close")}
       width={440}
     >
-      <div className="skill-bulk__items">
-        <List aria-label={t("skills.title")}>
-          {skills.map((s) => {
-            const state = states.get(s.id);
-            const who = used.get(s.id) ?? [];
-            return (
-              <div key={s.id} className="ac-list__row skill-bulk__item">
-                <span className="skill-bulk__words">
-                  <span className="skill-bulk__name">{s.name}</span>
-                  {who.length > 0 && (
-                    <span className="small muted">
-                      {t("skills.bulk.usedBy", {
-                        names: joinNames(
-                          who.map((a) => a.name),
-                          t,
-                        ),
-                      })}
-                    </span>
-                  )}
-                </span>
-                {state === "removing" && <Icon name="spinner" size={16} label={t("skills.bulk.removing")} />}
-                {state === "removed" && <Icon name="check" size={16} label={t("skills.bulk.removed")} />}
-                {state === "refused" && <Icon name="alert" size={16} label={t("skills.bulk.refused")} />}
-              </div>
-            );
-          })}
-        </List>
-      </div>
-      {running && (
-        <p className="small muted tabular" role="status">
-          {t("skills.bulk.progress", { done, total: count })}
-        </p>
-      )}
+      <DialogBody>
+        <div className="skill-bulk__items">
+          <List aria-label={t("skills.title")}>
+            {skills.map((s) => {
+              const state = states.get(s.id);
+              const who = used.get(s.id) ?? [];
+              return (
+                <div key={s.id} className="ac-list__row skill-bulk__item">
+                  <span className="skill-bulk__words">
+                    <span className="skill-bulk__name">{s.name}</span>
+                    {who.length > 0 && (
+                      <span className="small muted">
+                        {t("skills.bulk.usedBy", {
+                          names: joinNames(
+                            who.map((a) => a.name),
+                            t,
+                          ),
+                        })}
+                      </span>
+                    )}
+                  </span>
+                  {state === "removing" && <Icon name="spinner" size={16} label={t("skills.bulk.removing")} />}
+                  {state === "removed" && <Icon name="check" size={16} label={t("skills.bulk.removed")} />}
+                  {state === "refused" && <Icon name="alert" size={16} label={t("skills.bulk.refused")} />}
+                </div>
+              );
+            })}
+          </List>
+        </div>
+        {running && (
+          <p className="small muted tabular" role="status">
+            {t("skills.bulk.progress", { done, total: count })}
+          </p>
+        )}
+      </DialogBody>
       <DialogFooter>
         {running ? (
           <Button
