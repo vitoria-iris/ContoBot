@@ -5991,6 +5991,7 @@
       "templatesPersonal": "Voir des agents prêts"
     },
     "business": {
+      "accounting": "Cabinet comptable",
       "agency": "Agence",
       "store": "Boutique en ligne",
       "clinic": "Clinique ou cabinet",
@@ -7516,6 +7517,7 @@
       "pickCrew_many": "Arrive avec {{count}} de spécialistes de son équipe",
       "pickCrew_other": "Arrive avec {{count}} spécialistes de son équipe",
       "skip": "Passer",
+      "computerLead": "Vos agents travaillent dessus. Ensuite, vous connectez votre IA.",
       "aiTitle": "Connecte ton abonnement.",
       "aiLead": "Utilisez un abonnement, commencez gratuitement ou ajoutez une clé API.",
       "next": "Suivant",
@@ -24092,6 +24094,11 @@
       "sub": "Clients, factures et agenda",
       "desc": "Pour les indépendants qui gèrent eux-mêmes leurs clients et leur argent."
     },
+    "accounting": {
+      "name": "Cabinet comptable",
+      "sub": "Réseaux sociaux, visuels, stratégie et finances",
+      "desc": "Pour un cabinet qui tient la comptabilité de plusieurs clients et veut en gagner de nouveaux."
+    },
     "agency": {
       "name": "Agence marketing",
       "sub": "Contenu, publicités et service client",
@@ -24119,7 +24126,7 @@
     },
     "services": {
       "name": "Cabinet de services",
-      "sub": "Comptabilité, droit, conseil",
+      "sub": "Droit, conseil, architecture",
       "desc": "Pour un cabinet qui prend les rendez-vous, envoie des propositions et facture."
     },
     "realestate": {

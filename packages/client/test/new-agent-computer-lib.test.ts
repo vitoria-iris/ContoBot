@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { Machine } from "../src/api/types";
-import { newAgentComputers } from "../src/lib/computer";
+import type { ComputerSetup, Machine } from "../src/api/types";
+import { newAgentComputers, setupView } from "../src/lib/computer";
 
 const machine = (id: string, pairedBy: string | null, kind = "connected") =>
   ({
@@ -29,5 +29,16 @@ describe("the computers a new agent may work on", () => {
     const machines = [machine("mine", "me"), machine("theirs", "other"), machine("server", null, "host")];
     expect(list({ machines })).toEqual(["mine", "server"]);
     expect(list({ machines, managesAgents: true, administrator: true })).toEqual(["mine", "theirs", "server"]);
+  });
+
+  test("the workspace's own on its way, or coming with the plan it waits for: chosen by itself; ready, the machine", () => {
+    const setup = (state: "preparing" | "waiting" | "problem" | "ready" | null) =>
+      setupView({ mode: "external", state } as ComputerSetup);
+    const cloud = { edition: "cloud" as const, managesAgents: true, administrator: true };
+    for (const state of ["preparing", "waiting", "problem", null] as const)
+      expect({ state, list: list({ ...cloud, setup: setup(state) }) }).toEqual({ state, list: [null] });
+    expect(list({ ...cloud, setup: setup("ready"), machines: [machine("own", null, "managed")] })).toEqual(["own"]);
+    // Where people connect their own, nothing is coming.
+    expect(list({ ...cloud, setup: setupView({ mode: "pair", state: null } as ComputerSetup) })).toEqual([]);
   });
 });

@@ -6226,6 +6226,7 @@
       "templatesPersonal": "Zobacz gotowych agentów"
     },
     "business": {
+      "accounting": "Biuro rachunkowe",
       "agency": "Agencja",
       "store": "Sklep internetowy",
       "clinic": "Klinika lub gabinet",
@@ -7807,6 +7808,7 @@
       "pickCrew_many": "Przychodzi z {{count}} specjalistami ze swojego zespołu",
       "pickCrew_other": "Przychodzi z {{count}} specjalisty ze swojego zespołu",
       "skip": "Pomiń",
+      "computerLead": "Na nim pracują Twoi agenci. Potem podłączysz swoją AI.",
       "aiTitle": "Połącz swój plan.",
       "aiLead": "Skorzystaj z subskrypcji, zacznij bezpłatnie lub podłącz klucz API.",
       "next": "Dalej",
@@ -24739,6 +24741,11 @@
       "sub": "Klienci, faktury i kalendarz",
       "desc": "Dla freelancerów, którzy sami dbają o swoich klientów i pieniądze."
     },
+    "accounting": {
+      "name": "Biuro rachunkowe",
+      "sub": "Media społecznościowe, grafika, strategia i finanse",
+      "desc": "Dla biura, które prowadzi księgowość wielu klientów i chce zdobywać nowych."
+    },
     "agency": {
       "name": "Agencja marketingowa",
       "sub": "Treści, reklamy i obsługa klienta",
@@ -24766,7 +24773,7 @@
     },
     "services": {
       "name": "Biuro usługowe",
-      "sub": "Księgowość, prawo, doradztwo",
+      "sub": "Prawo, doradztwo, architektura",
       "desc": "Dla biura, które umawia klientów, wysyła oferty i wystawia rachunki."
     },
     "realestate": {

@@ -945,6 +945,7 @@ export const ptBRRest = {
       templatesPersonal: "Ver agentes prontos",
     },
     business: {
+      accounting: "Escritório contábil",
       agency: "Agência",
       store: "Loja online",
       clinic: "Clínica ou consultório",
@@ -2708,6 +2709,7 @@ export const ptBRRest = {
       pickCrew_one: "Vem com 1 especialista do time dele",
       pickCrew_other: "Vem com {{count}} especialistas do time dele",
       skip: "Pular",
+      computerLead: "É nele que os agentes trabalham. Em seguida, você conecta a sua IA.",
       aiTitle: "Conecte seu plano.",
       aiLead: "Use uma assinatura, comece grátis ou conecte uma chave de API.",
       next: "Avançar",
@@ -21872,6 +21874,11 @@ export const ptBRRest = {
       sub: "Clientes, cobranças e agenda",
       desc: "Para quem trabalha por conta e cuida dos próprios clientes e do próprio dinheiro.",
     },
+    accounting: {
+      name: "Escritório contábil",
+      sub: "Redes sociais, artes, estratégia e financeiro",
+      desc: "Para um escritório que cuida da contabilidade de vários clientes e quer conquistar novos.",
+    },
     agency: {
       name: "Agência de marketing",
       sub: "Conteúdo, anúncios e atendimento",
@@ -21899,7 +21906,7 @@ export const ptBRRest = {
     },
     services: {
       name: "Escritório de serviços",
-      sub: "Contabilidade, advocacia, consultoria",
+      sub: "Advocacia, consultoria, arquitetura",
       desc: "Para um escritório que agenda clientes, manda propostas e cobra.",
     },
     realestate: {

@@ -5706,6 +5706,7 @@
       "templatesPersonal": "Hazır ajanları gör"
     },
     "business": {
+      "accounting": "Muhasebe ofisi",
       "agency": "Ajans",
       "store": "Online mağaza",
       "clinic": "Klinik veya muayenehane",
@@ -7181,6 +7182,7 @@
       "pickCrew_one": "Ekibinden 1 uzmanla gelir",
       "pickCrew_other": "Ekibinden {{count}} uzmanla gelir",
       "skip": "Atla",
+      "computerLead": "Ajanların onda çalışır. Sonra yapay zekânı bağlarsın.",
       "aiTitle": "Planını bağla.",
       "aiLead": "Aboneliğinizi kullanın, ücretsiz başlayın veya bir API anahtarı bağlayın.",
       "next": "İleri",
@@ -23273,6 +23275,11 @@
       "sub": "Müşteriler, faturalar ve takvim",
       "desc": "Kendi müşterileriyle ve parasıyla kendisi ilgilenen serbest çalışanlar için."
     },
+    "accounting": {
+      "name": "Muhasebe ofisi",
+      "sub": "Sosyal medya, tasarım, strateji ve finans",
+      "desc": "Birçok müşterinin muhasebesini tutan ve yeni müşteriler kazanmak isteyen bir ofis için."
+    },
     "agency": {
       "name": "Pazarlama ajansı",
       "sub": "İçerik, reklam ve müşteri hizmetleri",
@@ -23300,7 +23307,7 @@
     },
     "services": {
       "name": "Hizmet ofisi",
-      "sub": "Muhasebe, hukuk, danışmanlık",
+      "sub": "Hukuk, danışmanlık, mimarlık",
       "desc": "Müşterilere randevu veren, teklif gönderen ve fatura kesen bir ofis için."
     },
     "realestate": {

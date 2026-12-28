@@ -6,6 +6,7 @@ import { DOUG_RIGHT_HAND, offeredDougAgents } from "./index";
  * agents stay in the list, unchecked, a tap away.
  */
 export const BUSINESSES = [
+  "accounting",
   "agency",
   "store",
   "clinic",
@@ -24,6 +25,7 @@ const TRAFFIC = () =>
 
 /** Each business's agents by handle, besides ContoBot, who is always there; `all` is every one. */
 const PICKS: Record<Business, "all" | readonly (string | typeof TRAFFIC)[]> = {
+  accounting: ["social-media", "rosa", "chess", "joao", "kiara"],
   agency: "all",
   store: [TRAFFIC, "rosa", "social-media", "chess", "joao", "kiara"],
   clinic: ["social-media", "rosa", "joao", "kiara"],

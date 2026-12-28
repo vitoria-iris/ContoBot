@@ -769,3 +769,10 @@ html:not([data-pointer]) .frun__tpl:focus-visible {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* The wait for the workspace's computer: its steps, the time left and who hears, in one column. */
+.frun__wait {
+  width: min(100%, 420px);
+  margin: 0 auto;
+  text-align: start;
+}
