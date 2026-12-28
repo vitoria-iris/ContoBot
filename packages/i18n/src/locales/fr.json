@@ -107,6 +107,13 @@
     "emailConfirmed": "E-mail confirmé.",
     "emailLinkExpired": "Ce lien de confirmation n'est plus valide. Votre compte fonctionne normalement.",
     "sendNewLink": "Envoyer un nouveau lien",
+    "plan": {
+      "line": "<b>Abonnement {{name}}</b>, {{price}} par mois",
+      "name": "<b>Abonnement {{name}}</b>",
+      "later": "Vous ne payez qu'à la fin de l'inscription.",
+      "change": "Changer d'abonnement",
+      "option": "{{name}}, {{price}} par mois"
+    },
     "newLinkSent": "Nous avons envoyé un nouveau lien à {{email}}.",
     "unconfirmed": "Cet e-mail a déjà un compte avec un mot de passe qui n'est pas encore confirmé. Connectez-vous avec le mot de passe, ou créez-en un nouveau par e-mail.",
     "unconfirmedReset": "Créer un nouveau mot de passe",
@@ -5849,7 +5856,7 @@
         "ended": "L'abonnement ContoBot de cet espace de travail est terminé. Ses agents s'arrêtent le {{date}}."
       },
       "askAdmin": "La personne qui gère cet espace de travail peut régler cela.",
-      "paid": "Paiement reçu. L'abonnement ContoBot démarre dans un instant.",
+      "paid": "C'est bon. L'abonnement ContoBot démarre dans un instant.",
       "teamReady": "Votre équipe est prête. Il lui manque un abonnement ContoBot pour démarrer.",
       "invites": "Les invitations s'ouvrent avec l'abonnement ContoBot."
     },
@@ -7754,14 +7761,18 @@
         "name": "<b>Abonnement {{name}}</b>",
         "generic": "Un abonnement ContoBot",
         "cancel": "Résiliable à tout moment",
-        "cta": "Activer l'équipe",
+        "cta": "S'abonner et activer l'équipe",
         "all": "Voir tous les abonnements",
         "skip": "L'activer plus tard et juste découvrir l'espace de travail",
         "next": "Ensuite : connecter votre IA.",
         "titlePersonal": "Activez vos agents",
         "leadPersonal": "Avec l'abonnement et une IA, ils commencent aujourd'hui.",
         "asleepPersonal": "Endormis jusqu'à l'abonnement",
-        "ctaPersonal": "Activer les agents"
+        "ctaPersonal": "S'abonner et activer les agents",
+        "named": "Abonnement {{name}}",
+        "monthly": "<b>{{price}}</b> par mois",
+        "coupon": "J'ai un code promo",
+        "pay": "Vous payez à la page suivante. Résiliable à tout moment."
       },
       "ai": {
         "titlePersonal": "Connectez une IA pour que vos agents réfléchissent",
@@ -8317,7 +8328,23 @@
     "skip": "Passer cette étape",
     "confirmation": {
       "sent": "Nous avons envoyé un lien de confirmation à {{email}}.",
-      "first": "Déjà invité ? Confirmez d'abord votre e-mail."
+      "first": "Déjà invité ? Confirmez d'abord votre e-mail.",
+      "title": "Confirmez votre e-mail",
+      "lead": "Nous avons envoyé un lien de confirmation à <b>{{email}}</b>. Il fonctionne pendant une heure, sur n'importe quel appareil.",
+      "spam": "Rien reçu ? Regardez dans les spams.",
+      "other": "Utiliser un autre e-mail",
+      "plan": "L'abonnement {{name}} est gardé sur votre compte. Après le lien, vous continuez d'ici.",
+      "resume": "Après le lien, vous continuez d'ici."
+    },
+    "start": {
+      "title": "Pour quel espace de travail est l'abonnement {{name}} ?",
+      "titleAny": "Pour quel espace de travail est l'abonnement ?",
+      "waiting": "En attente d'un abonnement",
+      "active": "Déjà actif",
+      "subscribe": "S'abonner",
+      "see": "Voir son abonnement",
+      "another": "Créer un autre espace de travail",
+      "notNow": "Pas maintenant"
     }
   },
   "install": {
@@ -20334,6 +20361,7 @@
     },
     "org": {
       "createInviteOnly": "Les nouveaux espaces de travail nécessitent une invitation pour le moment.",
+      "createUnconfirmed": "Confirmez votre e-mail avant de créer un espace de travail.",
       "membersFull": "Toutes les places de cet espace de travail sont prises pour le moment. Demandez à la personne qui vous a invité de libérer une place.",
       "deleting": "Cet espace de travail est en cours de suppression.",
       "notRestorable": "Cet espace de travail ne peut plus être restauré.",

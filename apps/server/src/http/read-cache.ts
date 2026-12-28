@@ -71,6 +71,8 @@ const MESSAGES_TTL_MS = 10_000;
 const CHANNEL_LISTS = new Set(["channels", "dms", "boot"]);
 
 const ORG_PATH = /^\/api\/app\/organizations\/([^/]+)(?:\/(.*))?$/;
+/** The link of the confirmation email (Better Auth's). */
+const CONFIRMATION_LINK = "/api/auth/verify-email";
 const MESSAGES_PATH = /^channels\/([^/]+)\/messages$/;
 /** Never kept, whatever a rule above says: secrets, logins and the exports of a log. */
 const NEVER = /\/(?:vault|secrets?|credentials?)(?:\/|$)|\/audit\/export/;
@@ -475,6 +477,14 @@ export function createReadCache(options: ReadCacheOptions) {
       return;
     }
     if (!enabled() || method !== "GET") return next();
+    if (path === CONFIRMATION_LINK) {
+      // A GET that writes: the address is confirmed, often from another device than the one that waits for it. Whose it
+      // is, only the link knows, so every private read goes; a link that failed changed nothing.
+      await next();
+      const failed = c.res.status >= 400 || /[?&]error=/.test(c.res.headers.get("location") ?? "");
+      if (!failed) invalidateAllPrivate();
+      return;
+    }
     const rule = readCacheRule(path);
     if (!rule) return next();
     let user: SessionUser | null = null;

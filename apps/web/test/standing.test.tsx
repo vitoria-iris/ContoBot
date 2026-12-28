@@ -181,7 +181,7 @@ describe("a billing hold (ADR 0079): its own words, and its fix for whoever runs
       path: `/org/${ORG_ID}?paid=1`,
     });
     const banner = () => screen().queryByRole("region", { name: STATUS });
-    expect(banner()?.textContent).toBe("Pagamento recebido. O plano do ContoBot começa em instantes.");
+    expect(banner()?.textContent).toBe("Tudo certo. O plano do ContoBot começa em instantes.");
     expect(within(banner() as HTMLElement).queryByRole("button")).toBeNull();
     await set({ state: "active", reason: null });
     expect(banner()).toBeNull();

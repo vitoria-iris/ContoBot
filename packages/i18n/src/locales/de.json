@@ -104,6 +104,13 @@
     "emailConfirmed": "E-Mail bestätigt.",
     "emailLinkExpired": "Dieser Bestätigungslink ist nicht mehr gültig. Dein Konto funktioniert wie gewohnt.",
     "sendNewLink": "Neuen Link senden",
+    "plan": {
+      "line": "<b>Tarif {{name}}</b>, {{price}} pro Monat",
+      "name": "<b>Tarif {{name}}</b>",
+      "later": "Du zahlst erst am Ende der Registrierung.",
+      "change": "Tarif ändern",
+      "option": "{{name}}, {{price}} pro Monat"
+    },
     "newLinkSent": "Wir haben einen neuen Link an {{email}} gesendet.",
     "unconfirmed": "Für diese E-Mail gibt es schon ein Konto mit einem Passwort, das noch nicht bestätigt ist. Melde dich mit dem Passwort an oder erstelle per E-Mail ein neues.",
     "unconfirmedReset": "Neues Passwort erstellen",
@@ -5606,7 +5613,7 @@
         "ended": "Der ContoBot-Tarif dieses Workspace ist beendet. Seine Agenten pausieren ab {{date}}."
       },
       "askAdmin": "Wer diesen Workspace leitet, kann das klären.",
-      "paid": "Zahlung erhalten. Der ContoBot-Tarif startet gleich.",
+      "paid": "Alles klar. Der ContoBot-Tarif startet gleich.",
       "teamReady": "Dein Team ist bereit. Zum Start fehlt ein ContoBot-Tarif.",
       "invites": "Einladungen gibt es mit dem ContoBot-Tarif."
     },
@@ -7437,14 +7444,18 @@
         "name": "<b>Tarif {{name}}</b>",
         "generic": "Ein ContoBot-Tarif",
         "cancel": "Jederzeit kündbar",
-        "cta": "Team einschalten",
+        "cta": "Abonnieren und Team einschalten",
         "all": "Alle Tarife ansehen",
         "skip": "Später einschalten und erst den Workspace ansehen",
         "next": "Danach: deine KI verbinden.",
         "titlePersonal": "Schalte deine Agenten ein",
         "leadPersonal": "Mit dem Tarif und einer KI legen sie heute los.",
         "asleepPersonal": "Schlafen bis zum Tarif",
-        "ctaPersonal": "Agenten einschalten"
+        "ctaPersonal": "Abonnieren und Agenten einschalten",
+        "named": "Tarif {{name}}",
+        "monthly": "<b>{{price}}</b> pro Monat",
+        "coupon": "Ich habe einen Gutschein",
+        "pay": "Du zahlst auf der nächsten Seite. Jederzeit kündbar."
       },
       "ai": {
         "titlePersonal": "Verbinde eine KI, damit deine Agenten denken können",
@@ -7969,7 +7980,23 @@
     "skip": "Diesen Schritt überspringen",
     "confirmation": {
       "sent": "Wir haben einen Bestätigungslink an {{email}} gesendet.",
-      "first": "Schon eingeladen? Bestätige zuerst deine E-Mail-Adresse."
+      "first": "Schon eingeladen? Bestätige zuerst deine E-Mail-Adresse.",
+      "title": "Bestätige deine E-Mail-Adresse",
+      "lead": "Wir haben einen Bestätigungslink an <b>{{email}}</b> geschickt. Er gilt eine Stunde, auf jedem Gerät.",
+      "spam": "Nichts angekommen? Sieh im Spam-Ordner nach.",
+      "other": "Andere E-Mail-Adresse verwenden",
+      "plan": "Der Tarif {{name}} ist in deinem Konto gespeichert. Nach dem Link machst du hier weiter.",
+      "resume": "Nach dem Link machst du hier weiter."
+    },
+    "start": {
+      "title": "Für welchen Workspace ist der Tarif {{name}}?",
+      "titleAny": "Für welchen Workspace ist der Tarif?",
+      "waiting": "Wartet auf einen Tarif",
+      "active": "Läuft schon",
+      "subscribe": "Abonnieren",
+      "see": "Tarif ansehen",
+      "another": "Weiteren Workspace erstellen",
+      "notNow": "Nicht jetzt"
     }
   },
   "install": {
@@ -19687,6 +19714,7 @@
     },
     "org": {
       "createInviteOnly": "Neue Workspaces brauchen vorerst eine Einladung.",
+      "createUnconfirmed": "Bestätige deine E-Mail-Adresse, bevor du einen Workspace erstellst.",
       "membersFull": "Alle Plätze in diesem Workspace sind gerade belegt. Bitte die Person, die dich eingeladen hat, einen Platz freizumachen.",
       "deleting": "Dieser Workspace wird gerade gelöscht.",
       "notRestorable": "Dieser Workspace kann nicht mehr wiederhergestellt werden.",

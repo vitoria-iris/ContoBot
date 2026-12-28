@@ -110,6 +110,13 @@
     "emailConfirmed": "E-mail potwierdzony.",
     "emailLinkExpired": "Ten link potwierdzający jest już nieważny. Twoje konto działa normalnie.",
     "sendNewLink": "Wyślij nowy link",
+    "plan": {
+      "line": "<b>Plan {{name}}</b>, {{price}} miesięcznie",
+      "name": "<b>Plan {{name}}</b>",
+      "later": "Płacisz dopiero na końcu rejestracji.",
+      "change": "Zmień plan",
+      "option": "{{name}}, {{price}} miesięcznie"
+    },
     "newLinkSent": "Wysłaliśmy nowy link na {{email}}.",
     "unconfirmed": "Ten e-mail ma już konto z hasłem, które nie zostało jeszcze potwierdzone. Zaloguj się hasłem albo utwórz nowe przez e-mail.",
     "unconfirmedReset": "Utwórz nowe hasło",
@@ -6069,7 +6076,7 @@
         "ended": "Plan ContoBot tej przestrzeni roboczej się skończył. Jej agenci zatrzymają się {{date}}."
       },
       "askAdmin": "Osoba, która prowadzi tę przestrzeń roboczą, może to załatwić.",
-      "paid": "Płatność otrzymana. Plan ContoBot zacznie działać za chwilę.",
+      "paid": "Wszystko gotowe. Plan ContoBot zacznie działać za chwilę.",
       "teamReady": "Twój zespół jest gotowy. Do startu potrzebny jest plan ContoBot.",
       "invites": "Zaproszenia otwierają się z planem ContoBot."
     },
@@ -8054,14 +8061,18 @@
         "name": "<b>Plan {{name}}</b>",
         "generic": "Plan ContoBot",
         "cancel": "Zrezygnuj w dowolnej chwili",
-        "cta": "Włącz zespół",
+        "cta": "Subskrybuj i włącz zespół",
         "all": "Zobacz wszystkie plany",
         "skip": "Włącz później i na razie obejrzyj przestrzeń roboczą",
         "next": "Dalej: połącz swoją AI.",
         "titlePersonal": "Włącz swoich agentów",
         "leadPersonal": "Z planem i AI zaczynają dziś.",
         "asleepPersonal": "Śpią do czasu planu",
-        "ctaPersonal": "Włącz agentów"
+        "ctaPersonal": "Subskrybuj i włącz agentów",
+        "named": "Plan {{name}}",
+        "monthly": "<b>{{price}}</b> miesięcznie",
+        "coupon": "Mam kupon",
+        "pay": "Płacisz na następnej stronie. Zrezygnuj w dowolnej chwili."
       },
       "ai": {
         "titlePersonal": "Połącz AI, żeby Twoi agenci mogli myśleć",
@@ -8647,7 +8658,23 @@
     "skip": "Pomiń ten krok",
     "confirmation": {
       "sent": "Wysłaliśmy link potwierdzający na {{email}}.",
-      "first": "Masz już zaproszenie? Najpierw potwierdź swój adres e-mail."
+      "first": "Masz już zaproszenie? Najpierw potwierdź swój adres e-mail.",
+      "title": "Potwierdź swój e-mail",
+      "lead": "Wysłaliśmy link potwierdzający na adres <b>{{email}}</b>. Działa przez godzinę, na każdym urządzeniu.",
+      "spam": "Nie dotarł? Zajrzyj do spamu.",
+      "other": "Użyj innego adresu e-mail",
+      "plan": "Plan {{name}} jest zapisany na Twoim koncie. Po otwarciu linku kontynuujesz stąd.",
+      "resume": "Po otwarciu linku kontynuujesz stąd."
+    },
+    "start": {
+      "title": "Dla której przestrzeni roboczej jest plan {{name}}?",
+      "titleAny": "Dla której przestrzeni roboczej jest ten plan?",
+      "waiting": "Czeka na plan",
+      "active": "Już działa",
+      "subscribe": "Subskrybuj",
+      "see": "Zobacz jej plan",
+      "another": "Utwórz kolejną przestrzeń roboczą",
+      "notNow": "Nie teraz"
     }
   },
   "install": {
@@ -20945,6 +20972,7 @@
     },
     "org": {
       "createInviteOnly": "Nowe przestrzenie robocze wymagają na razie zaproszenia.",
+      "createUnconfirmed": "Potwierdź swój e-mail, zanim utworzysz przestrzeń roboczą.",
       "membersFull": "Wszystkie miejsca w tej przestrzeni roboczej są teraz zajęte. Poproś osobę, która cię zaprosiła, o zwolnienie miejsca.",
       "deleting": "Ta przestrzeń robocza jest usuwana.",
       "notRestorable": "Tej przestrzeni roboczej nie da się już przywrócić.",

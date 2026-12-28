@@ -13878,7 +13878,7 @@
     "value": "Whoever runs this workspace can sort this out."
   },
   "standing.billing.paid": {
-    "value": "Payment received. The agentes.chat plan starts in a moment."
+    "value": "All set. The ContoBot plan starts in a moment."
   },
   "standing.billing.teamReady": {
     "value": "Your team is ready. It needs an agentes.chat plan to start."
@@ -19001,7 +19001,7 @@
     "value": "Cancel anytime"
   },
   "onboarding.flow.plan.cta": {
-    "value": "Turn the team on"
+    "value": "Subscribe and turn the team on"
   },
   "onboarding.flow.plan.all": {
     "value": "See all plans"
@@ -19022,7 +19022,7 @@
     "value": "Asleep until the plan"
   },
   "onboarding.flow.plan.ctaPersonal": {
-    "value": "Turn the agents on"
+    "value": "Subscribe and turn the agents on"
   },
   "onboarding.flow.ai.titlePersonal": {
     "value": "Connect an AI for your agents to think"
@@ -71054,5 +71054,77 @@
   },
   "aiCockpit.changeMany": {
     "value": "Change several"
+  },
+  "auth.plan.line": {
+    "value": "<b>{{name}} plan</b>, {{price}} a month"
+  },
+  "auth.plan.name": {
+    "value": "<b>{{name}} plan</b>"
+  },
+  "auth.plan.later": {
+    "value": "You only pay at the end of the sign-up."
+  },
+  "auth.plan.change": {
+    "value": "Change the plan"
+  },
+  "auth.plan.option": {
+    "value": "{{name}}, {{price}} a month"
+  },
+  "onboarding.flow.plan.named": {
+    "value": "{{name}} plan"
+  },
+  "onboarding.flow.plan.monthly": {
+    "value": "<b>{{price}}</b> a month"
+  },
+  "onboarding.flow.plan.coupon": {
+    "value": "I have a coupon"
+  },
+  "onboarding.flow.plan.pay": {
+    "value": "You pay on the next page. Cancel anytime."
+  },
+  "onboarding.confirmation.title": {
+    "value": "Confirm your email"
+  },
+  "onboarding.confirmation.lead": {
+    "value": "We sent a confirmation link to <b>{{email}}</b>. It works for an hour, on any device."
+  },
+  "onboarding.confirmation.spam": {
+    "value": "Not there? Check your spam folder."
+  },
+  "onboarding.confirmation.other": {
+    "value": "Use another email"
+  },
+  "onboarding.confirmation.plan": {
+    "value": "The {{name}} plan is kept on your account. After the link, you go on from here."
+  },
+  "onboarding.confirmation.resume": {
+    "value": "After the link, you go on from here."
+  },
+  "onboarding.start.title": {
+    "value": "Which workspace is the {{name}} plan for?"
+  },
+  "onboarding.start.titleAny": {
+    "value": "Which workspace is the plan for?"
+  },
+  "onboarding.start.waiting": {
+    "value": "Waiting for a plan"
+  },
+  "onboarding.start.active": {
+    "value": "Already running"
+  },
+  "onboarding.start.subscribe": {
+    "value": "Subscribe"
+  },
+  "onboarding.start.see": {
+    "value": "See its plan"
+  },
+  "onboarding.start.another": {
+    "value": "Create another workspace"
+  },
+  "onboarding.start.notNow": {
+    "value": "Not now"
+  },
+  "errors.org.createUnconfirmed": {
+    "value": "Confirm your email before creating a workspace."
   }
 }

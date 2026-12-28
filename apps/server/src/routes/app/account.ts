@@ -45,6 +45,7 @@ import {
   ONBOARDING_STEPS,
   onboardingStepOf,
   orgLogoFile,
+  PLAN_CLAIM,
   pinnedOwner,
   portalHere,
   previewInvitation,
@@ -69,6 +70,7 @@ import {
   serverUpdateNotice,
   setAvatar,
   setMyLocale,
+  setMyPlan,
   setMyWorkArea,
   setOrgLogo,
   settleJoinRequests,
@@ -192,6 +194,14 @@ const Me = z
         description:
           "The person's own area (`PUT /me/work-area`), asked once during the onboarding, or `skipped`; null until asked.",
       }),
+      pickedPlan: z.string().nullable().openapi({
+        description:
+          "The plan they picked before having an account (`PUT /me/plan`), as the billing service names it; null with none, and once a workspace of theirs has a plan.",
+      }),
+      confirmEmailFirst: z.boolean().openapi({
+        description:
+          "A new workspace waits for them to confirm their address: this server bills new workspaces and sends email, and they haven't opened the link yet (`org.create_unconfirmed`).",
+      }),
       canCreateWorkspace: z.boolean().openapi({
         description:
           "`POST /organizations` would make a workspace for them. False on ContoBot Cloud while sign-up is by invitation, unless early access allowed their account and its address is confirmed (ADR 0078). `org.create_refused` and `org.create_unpaid` (ADR 0079) can still refuse it.",
@@ -286,6 +296,9 @@ export function accountRoutes(deps: AppDeps) {
     emailDelivers: deps.adapters.email.delivers === true,
     ownerKey: Boolean(config.OWNER_KEY_SHA256),
   });
+  // A workspace that starts waiting for its plan is paid for by whoever makes it: their address is confirmed first,
+  // where this server can send the link.
+  const needsConfirmedEmail = config.BILLING_HOLD_NEW_WORKSPACES && deps.adapters.email.delivers === true;
   /** `GET /me`'s body; null once the account is deleted. */
   /** `signedInAt`: when the session asking signed in; absent for the browser's other accounts. */
   const meBody = async (
@@ -332,6 +345,8 @@ export function accountRoutes(deps: AppDeps) {
         locale: account.locale,
         localeAuto: account.localeAuto,
         workArea: isWorkAreaAnswer(account.workArea) ? account.workArea : null,
+        pickedPlan: account.pickedPlan,
+        confirmEmailFirst: needsConfirmedEmail && !verified,
         canCreateWorkspace: creates && !account.deletionDueAt,
         ...(account.deletionDueAt
           ? {
@@ -452,6 +467,7 @@ export function accountRoutes(deps: AppDeps) {
     "/me/unread",
     "/me/password",
     "/me/work-area",
+    "/me/plan",
     "/phone-sign-in",
     "/account",
     "/account/*",
@@ -1059,6 +1075,24 @@ export function accountRoutes(deps: AppDeps) {
 
   app.openapi(
     createRoute({
+      method: "put",
+      path: "/me/plan",
+      tags,
+      security,
+      summary: "Keep the plan you picked",
+      description:
+        "Picked before the account existed (`/signup?plan=`): the onboarding offers it, on any device. The billing service's own key, which this server never reads; null forgets it. It goes by itself once a workspace of yours has a plan.",
+      request: { body: body(z.object({ plan: z.string().regex(PLAN_CLAIM).nullable() })) },
+      responses: { 204: noContent[204], ...errors },
+    }),
+    async (c) => {
+      await setMyPlan(db, c.get("user").id, c.req.valid("json").plan);
+      return c.body(null, 204);
+    },
+  );
+
+  app.openapi(
+    createRoute({
       method: "post",
       path: "/me/password",
       tags,
@@ -1545,7 +1579,7 @@ export function accountRoutes(deps: AppDeps) {
       security,
       summary: "Create an organization (you become its owner)",
       description:
-        "Its owner sets it up in the onboarding, already past its first step (`onboarding` in `GET /me` until `PATCH …/onboarding` says it's finished, or `finished` here). While they have one they haven't finished, that one comes back (200) instead of a new one, so a stale tab or a second press makes no other, even one waiting for its first plan; `timezone`, `memberTimezone` and `finished` apply to it as they would to a new one. The answer says where it opens (`rightHandId`) and carries `GET /me` as it is now, so an app opens it without asking again. 403 `org.create_refused` while your account is blocked or you are in a workspace suspended or on a hold the billing service didn't set; 403 `org.create_unpaid` (`params.orgId`) while you own a workspace waiting for its first plan; 403 `org.create_invite_only` on ContoBot Cloud while sign-up is by invitation, unless early access allowed the person's account and its address is confirmed (ADR 0078). With BILLING_HOLD_NEW_WORKSPACES it starts on the `payment` hold (ADR 0079). 429 after 10 tries in a day; 401 once your account is deleted.",
+        "Its owner sets it up in the onboarding, already past its first step (`onboarding` in `GET /me` until `PATCH …/onboarding` says it's finished, or `finished` here). While they have one they haven't finished, that one comes back (200) instead of a new one, so a stale tab or a second press makes no other, even one waiting for its first plan; `timezone`, `memberTimezone` and `finished` apply to it as they would to a new one. The answer says where it opens (`rightHandId`) and carries `GET /me` as it is now, so an app opens it without asking again. 403 `org.create_refused` while your account is blocked or you are in a workspace suspended or on a hold the billing service didn't set; 403 `org.create_unpaid` (`params.orgId`) while you own a workspace waiting for its first plan; 403 `org.create_invite_only` on ContoBot Cloud while sign-up is by invitation, unless early access allowed the person's account and its address is confirmed (ADR 0078); 403 `org.create_unconfirmed` where new workspaces are billed and the person hasn't confirmed their address. With BILLING_HOLD_NEW_WORKSPACES it starts on the `payment` hold (ADR 0079). 429 after 10 tries in a day; 401 once your account is deleted.",
       request: {
         body: body(
           z.object({
@@ -1584,6 +1618,7 @@ export function accountRoutes(deps: AppDeps) {
       const { organization, general, existing } = await createOrganization(db, userId, input, {
         holdForPayment: config.BILLING_HOLD_NEW_WORKSPACES,
         needsAllowance: await needsWorkspaceAllowance(db, userId, workspacePolicy(config)),
+        needsConfirmedEmail,
         onboarding: true,
       });
       if (!existing && config.HOST_COMPUTER_TOKEN) await addHostComputer(db, organization.id);

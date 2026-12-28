@@ -418,15 +418,40 @@ html:not([data-pointer]) .onb__logo:focus-visible {
 /* On the words' first line, the button's label among them: what comes after the plan may take two lines. */
 .onb__plan-acts {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2) var(--space-4);
+  flex-direction: column;
+  gap: var(--space-4);
   font-size: 14px;
 }
-/* What comes after the plan ("Next: connect your AI."), after its buttons. */
-.onb__plan-acts > .muted {
-  min-width: 0;
+/* The plan picked: its name and price on one line, then what it includes in two columns. */
+.onb__plan-offer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+.onb__plan-offer h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
+}
+.onb__plan-has {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+  font-size: 14px;
+}
+/* How it is paid and what comes next, under the card. */
+.onb__plan-note {
+  margin: var(--space-4) 0 0;
+  font-size: 14px;
+  text-align: center;
+  text-wrap: balance;
 }
 /* Back from paying, in place of the buttons: a line of the card, the spinner on its first line. */
 .onb__paid {
@@ -563,16 +588,6 @@ html:not([data-pointer]) .onb__logo:focus-visible {
   }
   .onb__plan-zz {
     display: none;
-  }
-  /* The plan's one button fills the card, its link centred under it (C4). */
-  .onb__plan-acts {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .onb__plan-acts > .ac-link,
-  .onb__plan-acts > .muted {
-    align-self: center;
-    text-align: center;
   }
   .onb__actions {
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-3));

@@ -756,7 +756,7 @@ export const enRest = {
       },
       askAdmin: "Whoever runs this workspace can sort this out.",
       /** In place of the hold's words, back from paying until the billing service lifts it. */
-      paid: "Payment received. The ContoBot plan starts in a moment.",
+      paid: "All set. The ContoBot plan starts in a moment.",
       /** The banner's one line on a `payment` hold once there is a team. */
       teamReady: "Your team is ready. It needs a ContoBot plan to start.",
       /** In place of the invite form. */
@@ -3022,7 +3022,7 @@ export const enRest = {
         name: "<b>{{name}} plan</b>",
         generic: "A ContoBot plan",
         cancel: "Cancel anytime",
-        cta: "Turn the team on",
+        cta: "Subscribe and turn the team on",
         all: "See all plans",
         /** Opens the workspace with no plan: the right hand's card then leads with the plan. */
         skip: "Turn it on later and just look around the workspace",
@@ -3031,7 +3031,12 @@ export const enRest = {
         titlePersonal: "Turn your agents on",
         leadPersonal: "With the plan and an AI, they start today.",
         asleepPersonal: "Asleep until the plan",
-        ctaPersonal: "Turn the agents on",
+        ctaPersonal: "Subscribe and turn the agents on",
+        named: "{{name}} plan",
+        monthly: "<b>{{price}}</b> a month",
+        coupon: "I have a coupon",
+        /** Under the plan's card, before `next`. */
+        pay: "You pay on the next page. Cancel anytime.",
       },
       /** The rail's last step (ADR 0162): the AI the team thinks with, then the workspace. */
       ai: {
@@ -3590,6 +3595,24 @@ export const enRest = {
     confirmation: {
       sent: "We sent a confirmation link to {{email}}.",
       first: "Already invited? Confirm your email first.",
+      title: "Confirm your email",
+      lead: "We sent a confirmation link to <b>{{email}}</b>. It works for an hour, on any device.",
+      spam: "Not there? Check your spam folder.",
+      other: "Use another email",
+      /** `{{name}}`: the plan picked on the site. */
+      plan: "The {{name}} plan is kept on your account. After the link, you go on from here.",
+      resume: "After the link, you go on from here.",
+    },
+    /** A plan picked on the site by someone who already has workspaces: which one it is for. */
+    start: {
+      title: "Which workspace is the {{name}} plan for?",
+      titleAny: "Which workspace is the plan for?",
+      waiting: "Waiting for a plan",
+      active: "Already running",
+      subscribe: "Subscribe",
+      see: "See its plan",
+      another: "Create another workspace",
+      notNow: "Not now",
     },
   },
   /** Installing the desktop app the first time (ADR 0036 §10): the steps under every download and the `/download` page. */
@@ -17483,6 +17506,7 @@ export const enRest = {
     },
     org: {
       createInviteOnly: "New workspaces need an invitation for now.",
+      createUnconfirmed: "Confirm your email before creating a workspace.",
       membersFull: "Every seat in this workspace is taken right now. Ask whoever invited you to open a seat.",
       deleting: "This workspace is being deleted.",
       notRestorable: "This workspace can't be restored anymore.",

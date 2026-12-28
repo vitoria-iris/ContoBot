@@ -104,6 +104,13 @@
     "emailConfirmed": "E-mailadres bevestigd.",
     "emailLinkExpired": "Deze bevestigingslink is niet meer geldig. Je account werkt gewoon.",
     "sendNewLink": "Nieuwe link sturen",
+    "plan": {
+      "line": "<b>Abonnement {{name}}</b>, {{price}} per maand",
+      "name": "<b>Abonnement {{name}}</b>",
+      "later": "Je betaalt pas aan het einde van de aanmelding.",
+      "change": "Ander abonnement kiezen",
+      "option": "{{name}}, {{price}} per maand"
+    },
     "newLinkSent": "We hebben een nieuwe link gestuurd naar {{email}}.",
     "unconfirmed": "Dit e-mailadres heeft al een account met een wachtwoord dat nog niet is bevestigd. Log in met het wachtwoord of maak een nieuw wachtwoord via e-mail.",
     "unconfirmedReset": "Nieuw wachtwoord maken",
@@ -5667,7 +5674,7 @@
         "ended": "Het ContoBot-abonnement van deze werkruimte is afgelopen. De agents pauzeren op {{date}}."
       },
       "askAdmin": "Wie deze werkruimte beheert, kan dit oplossen.",
-      "paid": "Betaling ontvangen. Het ContoBot-abonnement begint zo.",
+      "paid": "Alles in orde. Het ContoBot-abonnement begint zo.",
       "teamReady": "Je team is klaar. Er ontbreekt een ContoBot-abonnement om te beginnen.",
       "invites": "Uitnodigingen gaan open met het ContoBot-abonnement."
     },
@@ -7494,14 +7501,18 @@
         "name": "<b>Abonnement {{name}}</b>",
         "generic": "Een ContoBot-abonnement",
         "cancel": "Altijd opzegbaar",
-        "cta": "Team aanzetten",
+        "cta": "Abonneren en team aanzetten",
         "all": "Alle abonnementen bekijken",
         "skip": "Later aanzetten en eerst de werkruimte bekijken",
         "next": "Daarna: je AI koppelen.",
         "titlePersonal": "Zet je agents aan",
         "leadPersonal": "Met het abonnement en een AI beginnen ze vandaag.",
         "asleepPersonal": "Slapen tot het abonnement",
-        "ctaPersonal": "Agents aanzetten"
+        "ctaPersonal": "Abonneren en agents aanzetten",
+        "named": "Abonnement {{name}}",
+        "monthly": "<b>{{price}}</b> per maand",
+        "coupon": "Ik heb een kortingscode",
+        "pay": "Je betaalt op de volgende pagina. Altijd opzegbaar."
       },
       "ai": {
         "titlePersonal": "Koppel een AI zodat je agents kunnen denken",
@@ -8026,7 +8037,23 @@
     "skip": "Deze stap overslaan",
     "confirmation": {
       "sent": "We hebben een bevestigingslink gestuurd naar {{email}}.",
-      "first": "Al uitgenodigd? Bevestig eerst je e-mailadres."
+      "first": "Al uitgenodigd? Bevestig eerst je e-mailadres.",
+      "title": "Bevestig je e-mailadres",
+      "lead": "We hebben een bevestigingslink gestuurd naar <b>{{email}}</b>. Hij werkt een uur, op elk apparaat.",
+      "spam": "Niets ontvangen? Kijk in je spammap.",
+      "other": "Ander e-mailadres gebruiken",
+      "plan": "Het abonnement {{name}} blijft bewaard in je account. Na de link ga je hier verder.",
+      "resume": "Na de link ga je hier verder."
+    },
+    "start": {
+      "title": "Voor welke werkruimte is het abonnement {{name}}?",
+      "titleAny": "Voor welke werkruimte is het abonnement?",
+      "waiting": "Wacht op een abonnement",
+      "active": "Werkt al",
+      "subscribe": "Abonneren",
+      "see": "Abonnement bekijken",
+      "another": "Nog een werkruimte maken",
+      "notNow": "Niet nu"
     }
   },
   "install": {
@@ -19798,6 +19825,7 @@
     },
     "org": {
       "createInviteOnly": "Nieuwe werkruimtes hebben voorlopig een uitnodiging nodig.",
+      "createUnconfirmed": "Bevestig je e-mailadres voordat je een werkruimte maakt.",
       "membersFull": "Alle plekken in deze werkruimte zijn nu bezet. Vraag wie je heeft uitgenodigd om een plek vrij te maken.",
       "deleting": "Deze werkruimte wordt verwijderd.",
       "notRestorable": "Deze werkruimte kan niet meer hersteld worden.",

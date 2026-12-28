@@ -1,5 +1,5 @@
 import type { PubSub } from "@contobot/adapters";
-import { and, type Database, type Executor, eq, isNotNull, ne, schema, sql } from "@contobot/db";
+import { and, type Database, type Executor, eq, inArray, isNotNull, ne, schema, sql } from "@contobot/db";
 import { en } from "@contobot/i18n/en";
 import { enqueueAccountContact } from "./account-contacts";
 import { recordAudit } from "./audit";
@@ -380,13 +380,30 @@ export async function setBillingHold(
     if (!before) return null;
     const change = billingChange(before, hold);
     const written = change ? await writeStanding(tx, orgId, before, change) : null;
-    if (written && hold === null && before.reason === "payment")
+    if (written && hold === null && before.reason === "payment") {
       await enqueue(tx, {
         orgId,
         kind: TEAM_HELLO_JOB,
         payload: { how: "paid" },
         dedupeKey: `${TEAM_HELLO_JOB}:${orgId}`,
       });
+      // The plan its owners picked on the way in did its work.
+      await tx
+        .update(users)
+        .set({ pickedPlan: null })
+        .where(
+          and(
+            isNotNull(users.pickedPlan),
+            inArray(
+              users.id,
+              tx
+                .select({ id: organizationMembers.userId })
+                .from(organizationMembers)
+                .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.role, "owner"))),
+            ),
+          ),
+        );
+    }
     return { before, written };
   });
   if (!done) return null;

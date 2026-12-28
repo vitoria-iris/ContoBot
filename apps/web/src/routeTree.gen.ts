@@ -26,6 +26,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReportabugRouteImport } from './routes/reportabug'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as StartRouteImport } from './routes/start'
 import { Route as SuporteRouteImport } from './routes/suporte'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermosRouteImport } from './routes/termos'
@@ -183,6 +184,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StartRoute = StartRouteImport.update({
+  id: '/start',
+  path: '/start',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SuporteRoute = SuporteRouteImport.update({
@@ -578,6 +584,7 @@ export interface FileRoutesByFullPath {
   '/reportabug': typeof ReportabugRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/start': typeof StartRoute
   '/suporte': typeof SuporteRoute
   '/support': typeof SupportRoute
   '/termos': typeof TermosRoute
@@ -670,6 +677,7 @@ export interface FileRoutesByTo {
   '/reportabug': typeof ReportabugRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/start': typeof StartRoute
   '/suporte': typeof SuporteRoute
   '/support': typeof SupportRoute
   '/termos': typeof TermosRoute
@@ -762,6 +770,7 @@ export interface FileRoutesById {
   '/reportabug': typeof ReportabugRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/start': typeof StartRoute
   '/suporte': typeof SuporteRoute
   '/support': typeof SupportRoute
   '/termos': typeof TermosRoute
@@ -856,6 +865,7 @@ export interface FileRouteTypes {
     | '/reportabug'
     | '/reset-password'
     | '/signup'
+    | '/start'
     | '/suporte'
     | '/support'
     | '/termos'
@@ -948,6 +958,7 @@ export interface FileRouteTypes {
     | '/reportabug'
     | '/reset-password'
     | '/signup'
+    | '/start'
     | '/suporte'
     | '/support'
     | '/termos'
@@ -1039,6 +1050,7 @@ export interface FileRouteTypes {
     | '/reportabug'
     | '/reset-password'
     | '/signup'
+    | '/start'
     | '/suporte'
     | '/support'
     | '/termos'
@@ -1132,6 +1144,7 @@ export interface RootRouteChildren {
   ReportabugRoute: typeof ReportabugRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
+  StartRoute: typeof StartRoute
   SuporteRoute: typeof SuporteRoute
   SupportRoute: typeof SupportRoute
   TermosRoute: typeof TermosRoute
@@ -1272,6 +1285,13 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/start': {
+      id: '/start'
+      path: '/start'
+      fullPath: '/start'
+      preLoaderRoute: typeof StartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/suporte': {
@@ -1928,6 +1948,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReportabugRoute: ReportabugRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
+  StartRoute: StartRoute,
   SuporteRoute: SuporteRoute,
   SupportRoute: SupportRoute,
   TermosRoute: TermosRoute,

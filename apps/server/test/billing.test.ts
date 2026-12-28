@@ -11,9 +11,13 @@ afterEach(async () => {
 
 const BILLING = { BILLING_URL: "https://billing.example.com", BILLING_LINK_SECRET: "b".repeat(32) };
 
+const confirmed = (server: TestServer, email: string) =>
+  server.db.update(schema.users).set({ emailVerified: true }).where(eq(schema.users.email, email));
+
 async function ownerWithWorkspace(server: TestServer) {
   const owner = browser(server);
   await signUp(owner, "owner@example.com");
+  await confirmed(server, "owner@example.com");
   const res = await owner("/api/app/organizations", { json: { name: "Acme" } });
   const { organization } = (await res.json()) as { organization: { id: string } };
   return { owner, orgId: organization.id };
@@ -117,6 +121,78 @@ describe("the billing link", () => {
     const another = await owner("/api/app/organizations", { json: { name: "Gama" } });
     expect(another.status).toBe(403);
     expect(await another.json()).toMatchObject({ error: { code: "org.create_unpaid", params: { orgId } } });
+  });
+});
+
+describe("the plan picked on the way in (`/signup?plan=`)", () => {
+  const user = async (who: Browser) =>
+    ((await (await who("/api/app/me")).json()) as { user: { pickedPlan: string | null; confirmEmailFirst: boolean } })
+      .user;
+  const plan = (who: Browser, key: unknown) => who("/api/app/me/plan", { method: "PUT", json: { plan: key } });
+
+  test("kept on the account, changed or forgotten; a malformed one is refused, and nobody signed out keeps one", async () => {
+    t = await createTestServer({ env: BILLING });
+    const ana = browser(t);
+    await signUp(ana, "ana@example.com");
+    expect(await user(ana)).toMatchObject({ pickedPlan: null, confirmEmailFirst: false });
+    expect((await plan(ana, "essencial")).status).toBe(204);
+    expect(await user(ana)).toMatchObject({ pickedPlan: "essencial" });
+    expect((await plan(ana, "Plano 1")).status).toBe(400);
+    expect(await user(ana)).toMatchObject({ pickedPlan: "essencial" });
+    expect((await plan(ana, null)).status).toBe(204);
+    expect(await user(ana)).toMatchObject({ pickedPlan: null });
+    expect((await plan(browser(t), "essencial")).status).toBe(401);
+  });
+
+  test("where new workspaces are billed: the address first, then the workspace, and the plan stays until it is in force", async () => {
+    t = await createTestServer({
+      env: { ...BILLING, BILLING_HOLD_NEW_WORKSPACES: "true", OPERATOR_API_TOKEN: "o".repeat(40) },
+    });
+    const db = t.db;
+    const ana = browser(t);
+    await signUp(ana, "ana@example.com");
+    await plan(ana, "essencial");
+    expect(await user(ana)).toEqual(expect.objectContaining({ pickedPlan: "essencial", confirmEmailFirst: true }));
+    const create = () => ana("/api/app/organizations", { json: { name: "Acme" } });
+    const refused = await create();
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toMatchObject({ error: { code: "org.create_unconfirmed" } });
+    expect(await db.select().from(schema.organizations)).toHaveLength(0);
+
+    await confirmed(t, "ana@example.com");
+    const { organization } = (await (await create()).json()) as { organization: { id: string } };
+    expect(await user(ana)).toMatchObject({ pickedPlan: "essencial", confirmEmailFirst: false });
+    // A card refused later is another hold: only the first plan's ends what they picked.
+    await setBillingHold({ db }, organization.id, null);
+    expect(await user(ana)).toMatchObject({ pickedPlan: null });
+    await plan(ana, "escritorio");
+    await setBillingHold({ db }, organization.id, "unpaid");
+    await setBillingHold({ db }, organization.id, null);
+    expect(await user(ana)).toMatchObject({ pickedPlan: "escritorio" });
+  });
+
+  test("a server that sends no email asks for no confirmation it couldn't deliver", async () => {
+    t = await createTestServer({
+      env: { ...BILLING, BILLING_HOLD_NEW_WORKSPACES: "true", OPERATOR_API_TOKEN: "o".repeat(40) },
+      emailDelivers: false,
+    });
+    const ana = browser(t);
+    await signUp(ana, "ana@example.com");
+    expect(await user(ana)).toMatchObject({ confirmEmailFirst: false });
+    expect((await ana("/api/app/organizations", { json: { name: "Acme" } })).status).toBe(201);
+  });
+
+  test("the way to a coupon carries the plan, and comes back to the onboarding", async () => {
+    t = await createTestServer({ env: BILLING });
+    const { owner, orgId } = await ownerWithWorkspace(t);
+    const res = await owner(`/api/app/organizations/${orgId}/billing-link`, {
+      json: { from: "coupon", plan: "essencial" },
+    });
+    expect(res.status).toBe(200);
+    const payload = new URL(((await res.json()) as { url: string }).url).searchParams.get("t")?.split(".")[1] ?? "";
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString());
+    expect(claims).toMatchObject({ from: "coupon", plan: "essencial" });
+    expect(JSON.stringify(claims)).toContain("/onboarding");
   });
 });
 

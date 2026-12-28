@@ -101,6 +101,13 @@
     "emailConfirmed": "邮箱已确认。",
     "emailLinkExpired": "这个确认链接已失效。你的账号照常可用。",
     "sendNewLink": "发送新链接",
+    "plan": {
+      "line": "<b>{{name}}套餐</b>，每月 {{price}}",
+      "name": "<b>{{name}}套餐</b>",
+      "later": "注册的最后一步才需要付款。",
+      "change": "更改套餐",
+      "option": "{{name}}，每月 {{price}}"
+    },
     "newLinkSent": "新链接已发送到 {{email}}。",
     "unconfirmed": "这个邮箱已有一个账号，其密码尚未确认。请用密码登录，或通过邮件设置新密码。",
     "unconfirmedReset": "设置新密码",
@@ -5412,7 +5419,7 @@
         "ended": "此工作区的 ContoBot 套餐已结束。智能体将于 {{date}} 暂停。"
       },
       "askAdmin": "此工作区的管理者可以解决这个问题。",
-      "paid": "已收到付款。ContoBot 套餐马上开始。",
+      "paid": "一切就绪。ContoBot 套餐马上开始。",
       "teamReady": "你的团队已就绪。还需要一个 ContoBot 套餐才能开始。",
       "invites": "邀请随 ContoBot 套餐开放。"
     },
@@ -7160,14 +7167,18 @@
         "name": "<b>{{name}}套餐</b>",
         "generic": "一个 ContoBot 套餐",
         "cancel": "可随时取消",
-        "cta": "开启团队",
+        "cta": "订阅并开启团队",
         "all": "查看所有套餐",
         "skip": "稍后开启，先看看工作区",
         "next": "下一步：连接你的 AI。",
         "titlePersonal": "开启你的智能体",
         "leadPersonal": "有了套餐和 AI，今天就能开工。",
         "asleepPersonal": "在套餐开通前休眠中",
-        "ctaPersonal": "开启智能体"
+        "ctaPersonal": "订阅并开启智能体",
+        "named": "{{name}}套餐",
+        "monthly": "每月 <b>{{price}}</b>",
+        "coupon": "我有优惠券",
+        "pay": "在下一页付款。可随时取消。"
       },
       "ai": {
         "titlePersonal": "连接一个 AI，让你的智能体开始思考",
@@ -7663,7 +7674,23 @@
     "skip": "跳过这一步",
     "confirmation": {
       "sent": "我们已向 {{email}} 发送了确认链接。",
-      "first": "已经被邀请了？请先确认你的邮箱。"
+      "first": "已经被邀请了？请先确认你的邮箱。",
+      "title": "确认你的邮箱",
+      "lead": "我们已向 <b>{{email}}</b> 发送确认链接。链接一小时内有效，可在任何设备上打开。",
+      "spam": "没收到？请查看垃圾邮件文件夹。",
+      "other": "使用其他邮箱",
+      "plan": "{{name}}套餐已保存在你的账号中。打开链接后，从这里继续。",
+      "resume": "打开链接后，从这里继续。"
+    },
+    "start": {
+      "title": "{{name}}套餐用于哪个工作区？",
+      "titleAny": "套餐用于哪个工作区？",
+      "waiting": "等待选择套餐",
+      "active": "已在运行",
+      "subscribe": "订阅",
+      "see": "查看它的套餐",
+      "another": "创建另一个工作区",
+      "notNow": "暂时不要"
     }
   },
   "install": {
@@ -19142,6 +19169,7 @@
     },
     "org": {
       "createInviteOnly": "目前创建新工作区需要邀请。",
+      "createUnconfirmed": "创建工作区之前，请先确认你的邮箱。",
       "membersFull": "这个工作区的席位目前已全部占满。请邀请你的人空出一个席位。",
       "deleting": "这个工作区正在删除中。",
       "notRestorable": "这个工作区已无法恢复。",

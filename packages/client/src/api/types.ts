@@ -493,6 +493,7 @@ export type BillingFrom =
   | "settings"
   | "hold"
   | "onboarding"
+  | "coupon"
   | "new_workspace"
   | "invite_full"
   | "upload_full"
@@ -663,6 +664,10 @@ export interface User {
   localeAuto?: boolean;
   /** Their own area, asked once during the onboarding (`WORK_AREAS`), or `skipped`; null until asked. */
   workArea?: string | null;
+  /** The plan picked before the account existed (`/signup?plan=`), offered by the onboarding; null with none. */
+  pickedPlan?: string | null;
+  /** A new workspace waits for them to confirm their address (`org.create_unconfirmed`). */
+  confirmEmailFirst?: boolean;
 }
 
 /** ADR 0056 §8: `hold` pauses the agents, `suspended` closes the workspace. */
