@@ -1,5 +1,5 @@
 import { type Agent, type Me, type OrgSummary, useAccountMachines, useComputerSetup } from "@contobot/client";
-import { canChooseAgentComputer } from "@contobot/client/lib/computer";
+import { canChooseAgentComputer, type SetupView } from "@contobot/client/lib/computer";
 import { type AiChoice, planLabel, planMark } from "@contobot/client/lib/no-ai";
 import { can } from "@contobot/client/lib/permissions";
 import { isRightHand } from "@contobot/client/lib/right-hand";
@@ -11,6 +11,7 @@ import { ConnectChoices } from "@/components/arrival/ConnectChoices";
 import { ConnectAiProvider, type ConnectAiRequest, useConnectAi } from "@/components/ConnectAi";
 import { KnownComputers } from "@/components/devices/KnownComputers";
 import { OrgProvider, useOrg } from "@/components/org-context";
+import { SetupWait, useComputerEdition, useWaitReader } from "@/components/WorkspaceComputer";
 import "./ai-step.css";
 
 /*
@@ -21,7 +22,7 @@ import "./ai-step.css";
  */
 
 /** Asked again this often while the choices show: this page opens no socket, so no event says a plan can sign in. */
-const GATES_POLL_MS = 5000;
+export const GATES_POLL_MS = 5000;
 
 /**
  * What the step and the column beside it need from the workspace's shell, which this page is outside of: the
@@ -50,9 +51,34 @@ export function connectRequest(choice: AiChoice, agentIds: readonly string[]): C
   return { agentId: first, start: choice };
 }
 
+/** Their computers from other workspaces, a tap away; not where the workspace has one of its own coming. */
 export function FirstComputer() {
   const connect = useConnectAi();
+  const { org } = useOrg();
+  if (useComputerEdition(org.id) !== "selfhost") return null;
   return <KnownComputers first onPick={(existing) => connect?.pair({ step: "computer", existing })} />;
+}
+
+/**
+ * Before the choices, where a provisioner makes the workspace's computer: a plan signs in on it, so nothing can be
+ * connected until it is there. The wait as every other screen says it; this page opens no socket, so it is asked again.
+ * Connect later stays, for whoever would rather look around, or when the computer is in line or got stuck.
+ */
+export function ComputerWait({ view, leaving, onLater }: { view: SetupView; leaving: boolean; onLater: () => void }) {
+  const { t } = useTranslation();
+  const reader = useWaitReader();
+  return (
+    <>
+      <div className="frun__wait">
+        <SetupWait view={view} reader={reader} />
+      </div>
+      <div className="frun__actions">
+        <Button variant="ghost" block disabled={leaving} onClick={onLater}>
+          {t("onboarding.flow.ai.later")}
+        </Button>
+      </div>
+    </>
+  );
 }
 
 /**

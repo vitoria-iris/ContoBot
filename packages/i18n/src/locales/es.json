@@ -5981,6 +5981,7 @@
       "templatesPersonal": "Ver agentes listos"
     },
     "business": {
+      "accounting": "Despacho contable",
       "agency": "Agencia",
       "store": "Tienda online",
       "clinic": "Clínica o consultorio",
@@ -7506,6 +7507,7 @@
       "pickCrew_many": "Llega con {{count}} de especialistas de su equipo",
       "pickCrew_other": "Llega con {{count}} especialistas de su equipo",
       "skip": "Omitir",
+      "computerLead": "Tus agentes trabajan en ella. Después, conectas tu IA.",
       "aiTitle": "Conecta tu plan.",
       "aiLead": "Usa una suscripción, empieza gratis o conecta una clave de API.",
       "next": "Siguiente",
@@ -23957,6 +23959,11 @@
       "sub": "Clientes, facturas y agenda",
       "desc": "Para quienes trabajan por su cuenta y se ocupan de sus propios clientes y su dinero."
     },
+    "accounting": {
+      "name": "Despacho contable",
+      "sub": "Redes sociales, artes, estrategia y finanzas",
+      "desc": "Para un despacho que lleva la contabilidad de varios clientes y quiere captar nuevos."
+    },
     "agency": {
       "name": "Agencia de marketing",
       "sub": "Contenido, anuncios y atención",
@@ -23984,7 +23991,7 @@
     },
     "services": {
       "name": "Despacho de servicios",
-      "sub": "Contabilidad, abogacía, consultoría",
+      "sub": "Abogacía, consultoría, arquitectura",
       "desc": "Para un despacho que agenda clientes, envía propuestas y cobra."
     },
     "realestate": {

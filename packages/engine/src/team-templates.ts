@@ -156,6 +156,7 @@ const MEMBERS: Record<Member, { name: string; look: AgentAppearance; cron: strin
 
 /** Each business's team on a server without ContoBot team's texts. */
 const BUSINESS_TEAMS: Record<Business, BusinessMember[]> = {
+  accounting: ["nina", "theo", "caio"],
   agency: ["lia", "theo", "iara"],
   store: ["iara", "otto", "lia"],
   clinic: ["nina", "caio", "iara"],
