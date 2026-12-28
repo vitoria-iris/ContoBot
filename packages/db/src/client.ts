@@ -3164,6 +3164,8 @@ export const EXTRA_COLUMNS = [
   `CREATE INDEX IF NOT EXISTS "vault_drive_scopes_org_id_index" ON "vault_drive_scopes" ("org_id")`,
   // The notice a billing service shows before a billing hold (ADR 0079 §8, `schema/tenancy.ts`).
   `ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "billing_notice" jsonb`,
+  // The plan someone picked before having an account (`/signup?plan=`), kept until a workspace of theirs has one.
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "picked_plan" text`,
 ];
 
 /** The advisory lock every process takes around its migrations (`DatabaseHandle.migrate`). */

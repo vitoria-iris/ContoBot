@@ -107,6 +107,13 @@
     "emailConfirmed": "Correo confirmado.",
     "emailLinkExpired": "Este enlace de confirmación ya no es válido. Tu cuenta funciona como siempre.",
     "sendNewLink": "Enviar un nuevo enlace",
+    "plan": {
+      "line": "<b>Plan {{name}}</b>, {{price}} al mes",
+      "name": "<b>Plan {{name}}</b>",
+      "later": "Solo pagas al final del registro.",
+      "change": "Cambiar de plan",
+      "option": "{{name}}, {{price}} al mes"
+    },
     "newLinkSent": "Enviamos un nuevo enlace a {{email}}.",
     "unconfirmed": "Este correo ya tiene una cuenta con una contraseña que todavía no está confirmada. Inicia sesión con la contraseña o crea una nueva por correo.",
     "unconfirmedReset": "Crear una nueva contraseña",
@@ -5839,7 +5846,7 @@
         "ended": "El plan de ContoBot de este espacio de trabajo terminó. Sus agentes se detienen el {{date}}."
       },
       "askAdmin": "Quien administra este espacio de trabajo puede resolverlo.",
-      "paid": "Pago recibido. El plan de ContoBot empieza en un momento.",
+      "paid": "Todo listo. El plan de ContoBot empieza en un momento.",
       "teamReady": "Tu equipo está listo. Falta un plan de ContoBot para que empiece.",
       "invites": "Las invitaciones se abren con el plan de ContoBot."
     },
@@ -7744,14 +7751,18 @@
         "name": "<b>Plan {{name}}</b>",
         "generic": "Un plan de ContoBot",
         "cancel": "Cancela cuando quieras",
-        "cta": "Activar el equipo",
+        "cta": "Suscribirse y activar el equipo",
         "all": "Ver todos los planes",
         "skip": "Activarlo después y solo conocer el espacio de trabajo",
         "next": "A continuación: conectar tu IA.",
         "titlePersonal": "Activa tus agentes",
         "leadPersonal": "Con el plan y una IA, empiezan hoy.",
         "asleepPersonal": "Dormidos hasta el plan",
-        "ctaPersonal": "Activar los agentes"
+        "ctaPersonal": "Suscribirse y activar los agentes",
+        "named": "Plan {{name}}",
+        "monthly": "<b>{{price}}</b> al mes",
+        "coupon": "Tengo un cupón",
+        "pay": "Pagas en la página siguiente. Cancela cuando quieras."
       },
       "ai": {
         "titlePersonal": "Conecta una IA para que tus agentes piensen",
@@ -8306,7 +8317,23 @@
     "skip": "Omitir este paso",
     "confirmation": {
       "sent": "Enviamos un enlace de confirmación a {{email}}.",
-      "first": "¿Ya te invitaron? Primero confirma tu correo."
+      "first": "¿Ya te invitaron? Primero confirma tu correo.",
+      "title": "Confirma tu correo",
+      "lead": "Enviamos un enlace de confirmación a <b>{{email}}</b>. Funciona durante una hora, en cualquier dispositivo.",
+      "spam": "¿No llegó? Mira en la carpeta de spam.",
+      "other": "Usar otro correo",
+      "plan": "El plan {{name}} queda guardado en tu cuenta. Después del enlace, sigues desde aquí.",
+      "resume": "Después del enlace, sigues desde aquí."
+    },
+    "start": {
+      "title": "¿Para qué espacio de trabajo es el plan {{name}}?",
+      "titleAny": "¿Para qué espacio de trabajo es el plan?",
+      "waiting": "Esperando un plan",
+      "active": "Ya está en marcha",
+      "subscribe": "Suscribirse",
+      "see": "Ver su plan",
+      "another": "Crear otro espacio de trabajo",
+      "notNow": "Ahora no"
     }
   },
   "install": {
@@ -20263,6 +20290,7 @@
     },
     "org": {
       "createInviteOnly": "Por ahora, los espacios de trabajo nuevos necesitan una invitación.",
+      "createUnconfirmed": "Confirma tu correo antes de crear un espacio de trabajo.",
       "membersFull": "Todos los lugares de este espacio de trabajo están ocupados ahora. Pide a quien te invitó que libere un lugar.",
       "deleting": "Este espacio de trabajo se está eliminando.",
       "notRestorable": "Este espacio de trabajo ya no se puede restaurar.",

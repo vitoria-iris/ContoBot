@@ -720,3 +720,52 @@ html:not([data-pointer]) .frun__tpl:focus-visible {
     scale: none;
   }
 }
+
+/* Two quiet things on one line, at the column's ends: a note and its link, or two links. They wrap when they don't fit. */
+.frun__pair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  width: 100%;
+  font-size: 14px;
+}
+/* Right under the step's button, centred as it is, and what stays kept further down. */
+.frun__actions + .frun__pair {
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+.frun__pair + .frun__note {
+  margin-top: var(--space-6);
+}
+/* The workspaces a plan can be for: the name and what it waits for, its button at the end. */
+.frun__pick {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: var(--space-6) 0 0;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-section);
+  background: var(--raised);
+  box-shadow: var(--e1);
+  list-style: none;
+}
+.frun__pick > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) 0;
+}
+.frun__pick > li + li {
+  border-top: 1px solid var(--line);
+}
+.frun__pick-text {
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -110,6 +110,15 @@ export const enBoot = {
     emailConfirmed: "Email confirmed.",
     emailLinkExpired: "This confirmation link is no longer valid. Your account works as usual.",
     sendNewLink: "Send a new link",
+    /** The plan picked on the site, over the sign-up's first field. `{{price}}`: as the billing service writes it. */
+    plan: {
+      line: "<b>{{name}} plan</b>, {{price}} a month",
+      name: "<b>{{name}} plan</b>",
+      later: "You only pay at the end of the sign-up.",
+      /** Read out for "Change" beside it. */
+      change: "Change the plan",
+      option: "{{name}}, {{price}} a month",
+    },
     newLinkSent: "We sent a new link to {{email}}.",
     unconfirmed:
       "This email already has an account with a password that isn't confirmed yet. Sign in with the password, or create a new one by email.",

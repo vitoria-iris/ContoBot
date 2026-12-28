@@ -11,6 +11,7 @@ export const BILLING_FROM = [
   "settings",
   "hold",
   "onboarding",
+  "coupon",
   "new_workspace",
   "invite_full",
   "upload_full",
@@ -76,6 +77,7 @@ const RETURN_TO: Partial<Record<BillingFrom, string>> = {
   storage: "/settings/storage",
   invite_full: "/members",
   onboarding: "/onboarding",
+  coupon: "/onboarding",
 };
 
 /**

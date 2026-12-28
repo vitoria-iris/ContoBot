@@ -104,6 +104,13 @@
     "emailConfirmed": "E-posta doğrulandı.",
     "emailLinkExpired": "Bu doğrulama bağlantısı artık geçerli değil. Hesabınız her zamanki gibi çalışıyor.",
     "sendNewLink": "Yeni bağlantı gönder",
+    "plan": {
+      "line": "<b>{{name}} planı</b>, ayda {{price}}",
+      "name": "<b>{{name}} planı</b>",
+      "later": "Yalnızca kaydın sonunda ödersin.",
+      "change": "Planı değiştir",
+      "option": "{{name}}, ayda {{price}}"
+    },
     "newLinkSent": "{{email}} adresine yeni bir bağlantı gönderdik.",
     "unconfirmed": "Bu e-postanın, şifresi henüz doğrulanmamış bir hesabı zaten var. Şifreyle giriş yapın veya e-postayla yeni bir şifre oluşturun.",
     "unconfirmedReset": "Yeni şifre oluştur",
@@ -5583,7 +5590,7 @@
         "ended": "Bu çalışma alanının ContoBot planı sona erdi. Ajanlar şu tarihte duracak: {{date}}."
       },
       "askAdmin": "Bu çalışma alanını yöneten kişi bunu çözebilir.",
-      "paid": "Ödeme alındı. ContoBot planı birazdan başlıyor.",
+      "paid": "Her şey hazır. ContoBot planı birazdan başlıyor.",
       "teamReady": "Ekibin hazır. Başlamak için bir ContoBot planı gerekiyor.",
       "invites": "Davetler ContoBot planıyla açılır."
     },
@@ -7410,14 +7417,18 @@
         "name": "<b>{{name}} planı</b>",
         "generic": "Bir ContoBot planı",
         "cancel": "İstediğin zaman iptal et",
-        "cta": "Ekibi başlat",
+        "cta": "Abone ol ve ekibi başlat",
         "all": "Tüm planları gör",
         "skip": "Sonra başlat ve şimdilik çalışma alanına göz at",
         "next": "Sırada: yapay zekanı bağlamak.",
         "titlePersonal": "Ajanlarını başlat",
         "leadPersonal": "Plan ve bir yapay zekayla bugün başlıyorlar.",
         "asleepPersonal": "Plana kadar uykuda",
-        "ctaPersonal": "Ajanları başlat"
+        "ctaPersonal": "Abone ol ve ajanları başlat",
+        "named": "{{name}} planı",
+        "monthly": "ayda <b>{{price}}</b>",
+        "coupon": "Kuponum var",
+        "pay": "Sonraki sayfada ödersin. İstediğin zaman iptal et."
       },
       "ai": {
         "titlePersonal": "Ajanlarınız düşünebilsin diye bir yapay zeka bağlayın",
@@ -7942,7 +7953,23 @@
     "skip": "Bu adımı atla",
     "confirmation": {
       "sent": "{{email}} adresine bir onay bağlantısı gönderdik.",
-      "first": "Zaten davet edildiniz mi? Önce e-postanızı onaylayın."
+      "first": "Zaten davet edildiniz mi? Önce e-postanızı onaylayın.",
+      "title": "E-postanı onayla",
+      "lead": "<b>{{email}}</b> adresine bir onay bağlantısı gönderdik. Bir saat boyunca her cihazda çalışır.",
+      "spam": "Gelmedi mi? Spam klasörüne bak.",
+      "other": "Başka bir e-posta kullan",
+      "plan": "{{name}} planı hesabında duruyor. Bağlantıdan sonra buradan devam edersin.",
+      "resume": "Bağlantıdan sonra buradan devam edersin."
+    },
+    "start": {
+      "title": "{{name}} planı hangi çalışma alanı için?",
+      "titleAny": "Plan hangi çalışma alanı için?",
+      "waiting": "Plan bekliyor",
+      "active": "Zaten çalışıyor",
+      "subscribe": "Abone ol",
+      "see": "Planını gör",
+      "another": "Başka bir çalışma alanı oluştur",
+      "notNow": "Şimdi değil"
     }
   },
   "install": {
@@ -19624,6 +19651,7 @@
     },
     "org": {
       "createInviteOnly": "Yeni çalışma alanları şimdilik davet gerektiriyor.",
+      "createUnconfirmed": "Çalışma alanı oluşturmadan önce e-postanı onayla.",
       "membersFull": "Bu çalışma alanındaki tüm yerler şu anda dolu. Sizi davet eden kişiden bir yer açmasını isteyin.",
       "deleting": "Bu çalışma alanı siliniyor.",
       "notRestorable": "Bu çalışma alanı artık geri yüklenemez.",

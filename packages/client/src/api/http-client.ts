@@ -181,6 +181,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
       updateMe: (input) => request<void>("/api/app/me", { method: "PATCH", json: input }),
       setWorkArea: (area) => request<void>("/api/app/me/work-area", { method: "PUT", json: { area } }),
+      setPlan: (plan) => request<void>("/api/app/me/plan", { method: "PUT", json: { plan } }),
     }),
     push: lazyNamespace(loadFeatures, "push", {
       webKey: async () =>

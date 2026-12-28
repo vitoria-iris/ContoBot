@@ -101,6 +101,13 @@
     "emailConfirmed": "Email dikonfirmasi.",
     "emailLinkExpired": "Tautan konfirmasi ini sudah tidak berlaku. Akunmu tetap berfungsi seperti biasa.",
     "sendNewLink": "Kirim tautan baru",
+    "plan": {
+      "line": "<b>Paket {{name}}</b>, {{price}} per bulan",
+      "name": "<b>Paket {{name}}</b>",
+      "later": "Kamu baru membayar di akhir pendaftaran.",
+      "change": "Ganti paket",
+      "option": "{{name}}, {{price}} per bulan"
+    },
     "newLinkSent": "Kami mengirim tautan baru ke {{email}}.",
     "unconfirmed": "Email ini sudah punya akun dengan kata sandi yang belum dikonfirmasi. Masuk dengan kata sandi itu, atau buat yang baru lewat email.",
     "unconfirmedReset": "Buat kata sandi baru",
@@ -5421,7 +5428,7 @@
         "ended": "Paket ContoBot ruang kerja ini sudah berakhir. Agennya berhenti pada {{date}}."
       },
       "askAdmin": "Pengelola ruang kerja ini bisa menyelesaikannya.",
-      "paid": "Pembayaran diterima. Paket ContoBot akan dimulai sebentar lagi.",
+      "paid": "Beres. Paket ContoBot akan dimulai sebentar lagi.",
       "teamReady": "Timmu sudah siap. Perlu paket ContoBot untuk mulai.",
       "invites": "Undangan terbuka bersama paket ContoBot."
     },
@@ -7173,14 +7180,18 @@
         "name": "<b>Paket {{name}}</b>",
         "generic": "Paket ContoBot",
         "cancel": "Batalkan kapan saja",
-        "cta": "Nyalakan tim",
+        "cta": "Berlangganan dan nyalakan tim",
         "all": "Lihat semua paket",
         "skip": "Nyalakan nanti dan lihat-lihat ruang kerja dulu",
         "next": "Berikutnya: hubungkan AI-mu.",
         "titlePersonal": "Nyalakan agenmu",
         "leadPersonal": "Dengan paketnya dan sebuah AI, mereka mulai hari ini.",
         "asleepPersonal": "Tidur sampai ada paket",
-        "ctaPersonal": "Nyalakan agen"
+        "ctaPersonal": "Berlangganan dan nyalakan agen",
+        "named": "Paket {{name}}",
+        "monthly": "<b>{{price}}</b> per bulan",
+        "coupon": "Saya punya kupon",
+        "pay": "Kamu membayar di halaman berikutnya. Batalkan kapan saja."
       },
       "ai": {
         "titlePersonal": "Hubungkan AI supaya agenmu bisa berpikir",
@@ -7676,7 +7687,23 @@
     "skip": "Lewati langkah ini",
     "confirmation": {
       "sent": "Kami mengirim tautan konfirmasi ke {{email}}.",
-      "first": "Sudah diundang? Konfirmasi email-mu dulu."
+      "first": "Sudah diundang? Konfirmasi email-mu dulu.",
+      "title": "Konfirmasi emailmu",
+      "lead": "Kami mengirim tautan konfirmasi ke <b>{{email}}</b>. Berlaku satu jam, di perangkat apa pun.",
+      "spam": "Belum sampai? Periksa folder spam.",
+      "other": "Pakai email lain",
+      "plan": "Paket {{name}} tersimpan di akunmu. Setelah membuka tautan, kamu lanjut dari sini.",
+      "resume": "Setelah membuka tautan, kamu lanjut dari sini."
+    },
+    "start": {
+      "title": "Paket {{name}} untuk ruang kerja yang mana?",
+      "titleAny": "Paket ini untuk ruang kerja yang mana?",
+      "waiting": "Menunggu paket",
+      "active": "Sudah berjalan",
+      "subscribe": "Berlangganan",
+      "see": "Lihat paketnya",
+      "another": "Buat ruang kerja lain",
+      "notNow": "Nanti saja"
     }
   },
   "install": {
@@ -19129,6 +19156,7 @@
     },
     "org": {
       "createInviteOnly": "Untuk saat ini, ruang kerja baru membutuhkan undangan.",
+      "createUnconfirmed": "Konfirmasi emailmu sebelum membuat ruang kerja.",
       "membersFull": "Semua kursi di ruang kerja ini sedang terisi. Minta orang yang mengundangmu untuk membuka kursi.",
       "deleting": "Ruang kerja ini sedang dihapus.",
       "notRestorable": "Ruang kerja ini sudah tidak bisa dipulihkan.",

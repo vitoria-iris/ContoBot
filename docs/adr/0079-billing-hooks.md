@@ -123,3 +123,24 @@ message under a hold asked to connect an AI that was connected, and the kept mes
 - **A message sent into a task the hold then stops** is kept like any other, where it used to be dropped with the task.
 - **Unchanged.** A channel message nobody mentioned is kept only on `payment`; on `unpaid` and `ended` the router
   skips it and nothing is stored (§7). DMs and @mentions are kept on all three.
+
+## Amendment (2026-12-28): the plan picked on the site, kept until it is in force (§4, §6)
+
+Someone who picked a plan on the site met it again only if they paid in the same visit: the address carried it, and the
+confirmation email, a sign-in with Google or another device lost it.
+
+- **The way in.** The site links to `/signup?plan=<key>` (or `/start?plan=<key>`). The sign-up shows the plan and its
+  price over its steps, with the others a tap away, and every way of signing up or in comes back to `/start?plan=`.
+- **Kept on the account.** `/start` stores the key (`users.picked_plan`, `PUT /me/plan`) before anything else, so the
+  onboarding offers it from any device, however long it takes. The server checks only its shape: it still knows no plan.
+  A key the billing service no longer sells is ignored, and its recommended plan is offered.
+- **Let go.** Lifting the first hold (`payment`) clears it for the workspace's owners. `unpaid` and `ended` leave it.
+- **Someone who already manages workspaces** says which one the plan is for. One that waits goes to paying for it; one
+  that works opens its own plan and billing, so nobody pays twice. Nothing is charged for opening the page.
+- **The address first.** With `BILLING_HOLD_NEW_WORKSPACES`, and only where the server sends email, a workspace is made
+  once its owner's address is confirmed (`org.create_unconfirmed`): the receipts and the notices before a hold go there.
+  `GET /me` says so (`confirmEmailFirst`), and the page goes on by itself when the link is opened anywhere.
+- **What it includes, and coupons.** `plans.json` may add `includes` (short lines) to a plan and `coupons: true` to the
+  list. The link's `from: "coupon"` asks the billing service for its coupon page instead of Checkout.
+- **Back from Checkout** the words no longer say a payment arrived: a coupon comes back the same way, and the hold
+  lifting is the only proof of either.

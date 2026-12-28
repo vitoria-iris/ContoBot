@@ -113,6 +113,13 @@ export const ptBRBoot = {
     emailConfirmed: "E-mail confirmado.",
     emailLinkExpired: "Este link de confirmação não vale mais. Sua conta funciona normalmente.",
     sendNewLink: "Mandar outro link",
+    plan: {
+      line: "<b>Plano {{name}}</b>, {{price}} por mês",
+      name: "<b>Plano {{name}}</b>",
+      later: "Você paga só no fim do cadastro.",
+      change: "Trocar de plano",
+      option: "{{name}}, {{price}} por mês",
+    },
     newLinkSent: "Mandamos outro link para {{email}}.",
     unconfirmed:
       "Este e-mail já tem uma conta com senha que ainda não foi confirmada. Entre com a senha ou crie uma nova pelo e-mail.",

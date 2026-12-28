@@ -33,6 +33,7 @@ import { AuthShell } from "@/components/AuthLayout";
 const LazyOwnerPasswordCommand = lazy(() =>
   import("@/components/OwnerPasswordCommand").then((m) => ({ default: m.OwnerPasswordCommand })),
 );
+const LazyPickedPlan = lazy(() => import("@/components/PickedPlan").then((m) => ({ default: m.PickedPlan })));
 const LazyHostingSheet = lazy(() => import("@/components/HostingChoice").then((m) => ({ default: m.HostingSheet })));
 
 import { LastUsed, lastSignIn, rememberSignIn, SocialButtons, useSocialProviders } from "@/components/SocialButtons";
@@ -147,6 +148,7 @@ export function AuthPage({
   access,
   refused,
   adding = false,
+  plan,
 }: {
   start: "in" | "up";
   redirect?: string;
@@ -160,6 +162,8 @@ export function AuthPage({
   refused?: string;
   /** Opened by "Add account" (ADR 0183): someone is signed in and stays so; the page offers the way back to them. */
   adding?: boolean;
+  /** The plan picked on the site (`/signup?plan=`): said over the steps, and kept once there is an account. */
+  plan?: string;
 }) {
   const { t, i18n } = useTranslation();
   const api = useApi();
@@ -682,6 +686,11 @@ export function AuthPage({
         {shown !== "ownerWaits" && (
           <div className="auth__step" key={shown} style={noEntranceStyle}>
             <Locked when={pending || ownerPending}>
+              {plan && step === "email" && (
+                <Suspense fallback={null}>
+                  <LazyPickedPlan plan={plan} />
+                </Suspense>
+              )}
               {who}
 
               {local && !ownerGone && (step === "email" || step === "noPassword") && (

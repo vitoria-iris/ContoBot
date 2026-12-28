@@ -39,6 +39,12 @@ export const users = pgTable("users", {
    * the operator API's account (which kinds of people stay). Not a Better Auth field.
    */
   workArea: text(),
+  /**
+   * The plan picked before the account existed (`/signup?plan=`, the billing service's own key), kept on the account so
+   * it survives the confirmation email, another device and a closed page; gone once a workspace of theirs has a plan.
+   * This server never reads what it means (ADR 0079 §6). Not a Better Auth field.
+   */
+  pickedPlan: text(),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
