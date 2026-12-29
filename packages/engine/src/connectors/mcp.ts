@@ -58,6 +58,7 @@ import {
   customScope,
   isCustom,
   knownToolNames,
+  levelsBehind,
   levelsFromSource,
   removedToolNames,
   syncCustomTools,
@@ -1098,7 +1099,12 @@ export function createConnectorToolSource(
       await probeCloudflareAccounts(connection, deadline, timeoutMs);
     }
     await refuseUnsigned(connection, listed);
-    return applyToolPins({ ...deps, reclassify }, connection, usable, pinnedTool(connection));
+    // Composio's actions change with the toolkit's version, and `takeNewActions` brings in the new ones.
+    const behind =
+      isCustom(connection) &&
+      !composioServiceOf(connection.serverUrl) &&
+      (await levelsBehind(deps.db, connection, usable));
+    return applyToolPins({ ...deps, reclassify, behind }, connection, usable, pinnedTool(connection));
   }
 
   /**
@@ -1369,7 +1375,8 @@ export function createConnectorToolSource(
       const sqlArg = composio ? null : sqlArgOf(tool, preset);
       // Our rules for a Composio action as they are now (its entry's `ask`, its tags at the pinned version), not only
       // as the row stored them at the last sync: an action they make ask asks on every connection at once.
-      const asks = composio !== null && tool.destructiveHint === true;
+      // Any other server's warning its stored level doesn't know of yet asks until the level is worked out again.
+      const asks = tool.destructiveHint === true && (composio !== null || row.destructiveHint !== true);
       const said = executor
         ? [EXECUTOR_NOTE, tool.description].filter(Boolean).join(" ")
         : (tool.description ?? tool.name);

@@ -90,3 +90,15 @@ listed (HeyGen, whose registration is broken, stays listed). The document is ser
 own `PUBLIC_URL` (`apps/server/src/app-links.ts`), and names only the connectors' callback as its redirect URI, so a
 server over http keeps answering `not_approved`. This makes ElevenLabs a one-click preset (`elevenlabs`, its global
 server); workspaces in an ElevenLabs data residency region connect their region's server by address.
+
+## Addendum (2026-12-28): one writer of a connection's tool levels
+
+Several processes list the same server, and each took its time (the server, then the judge) between reading the stored levels and writing over them. A listing that ended last could write `write` over the `approval` a newer listing had just given a tool the server now calls destructive. The tool's pin already held the new version, so no later listing worked its level out again.
+
+- **One transaction, under a lock per connection** (`lockLevels` in `connectors/custom.ts`, `pg_advisory_xact_lock`), taken by a listing (`syncCustomTools`) by a save (`saveCustomTools`, `acceptCustomSuggestion`), by an offered service's new tools taking their level (`takeSuggested`) and by levels brought from another workspace (`levelsFromSource`). Inside it the rows are read again. The server and the judge are asked before it.
+- **The order of two listings doesn't matter.** Nothing says which of two is the newer, so a listing only makes stricter a level nobody set by hand, leaves whole a tool that another one brought a destructive warning for meanwhile, and marks as gone only tools it knew before it asked the server. A level a person saves meanwhile is the one kept. As before, a warning that is new for the tool moves `read` or `write` to `approval` once, a person's too.
+- **Pins last.** A tool is marked as known only once its level is stored.
+- **What a pin doesn't hold is compared with the row** on every listing (`levelsBehind`): a tool with no row, a `destructiveHint` its row lacks, a `readOnlyHint` taken back. Any of them works the levels out again, with the same words and schema too. Until that is stored, a tool listed as destructive asks. Composio's actions are left out: they change with the toolkit's version, and a new one comes with a refresh.
+- **A save names only what was decided.** A tool that a request sends along undecided (`confirmed: false`) goes on asking when its server marked it destructive: the screen may have been read before.
+
+What remains: a tool that turns destructive while its server announces nothing goes on at its old level until a listing finds it. A listing is kept for 60 s and renewed behind the turn that finds it old, so that is about two minutes while agents use the connection, and after an idle spell the first turn still has the old one.

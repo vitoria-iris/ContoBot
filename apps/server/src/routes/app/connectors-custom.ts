@@ -356,7 +356,7 @@ export function customConnectorRoutes(deps: AppDeps) {
       security,
       summary: "Save the label and the classification of each tool",
       description:
-        "Sensitive tools may only be `approval` or `off` (400 otherwise). `confirmed: false` applies a suggestion but leaves an ambiguous tool waiting for a decision.",
+        "Sensitive tools may only be `approval` or `off` (400 otherwise). Only the tools given change. `confirmed: false` applies a suggestion but leaves an ambiguous tool waiting for a decision, and one the server marks destructive goes on asking.",
       request: {
         params: ServerParams,
         body: body(
