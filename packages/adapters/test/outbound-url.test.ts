@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { normalizeUrl, outboundUrlProblem, urlsIn } from "../src/outbound-url";
+import {
+  KEY_SHAPES,
+  keyShapes,
+  normalizeUrl,
+  outboundUrlProblem,
+  replaceShapes,
+  SIGNED_SHAPES,
+  urlsIn,
+} from "../src/outbound-url";
 
 const code = (url: string, opts?: Parameters<typeof outboundUrlProblem>[1]) =>
   outboundUrlProblem(url, opts)?.code ?? null;
@@ -58,6 +66,35 @@ describe("outboundUrlProblem", () => {
       `https://example.com/a${run}b`,
       "https://example.com/c",
     ]);
+  });
+
+  // It took seconds when every `eyJ` after a `-` in a long run read the run to its end.
+  test("a long run of JWT starts is read in time, and a key or a JWT in it is still found", () => {
+    const run = "eyJ-".repeat(40_000);
+    const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl";
+    const mask = (text: string) => replaceShapes(text, keyShapes(...KEY_SHAPES, ...SIGNED_SHAPES), "[REDACTED]");
+    const started = performance.now();
+    expect(mask(run)).toBe(run);
+    expect(mask(`${run}AKIAIOSFODNN7EXAMPLE-${run}`)).toBe(`${run}[REDACTED]-${run}`);
+    expect(mask(`${run} ${jwt}`)).toBe(`${run} [REDACTED]`);
+    expect(mask(`${run}${jwt}`)).toBe("[REDACTED]");
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  test("replaceShapes replaces what String.replace does, on random texts", () => {
+    const signed = keyShapes(...SIGNED_SHAPES);
+    const both = keyShapes(...KEY_SHAPES, ...SIGNED_SHAPES);
+    const by = (found: string) => `<${found}>`;
+    // A Slack key that holds `-eyJ` and ends at `_` inside a run doesn't hide a JWT later in that run.
+    const slack = "xoxb-1234567890-eyJab_c-eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl";
+    expect(replaceShapes(slack, both, by)).toBe(slack.replace(both.keys, by));
+    const words = ["eyJ", "-eyJ", "-", "_", ".", "a", "aaaaaaaaaa", "AKIA", "ABCDEFGHIJKLMNOP", "xoxb-", "sk-", " "];
+    words.push("ghp_", "github_pat_", "sk-ant-", "ação", "😀");
+    for (let round = 0; round < 4000; round++) {
+      const n = Math.floor(Math.random() * 40);
+      const text = Array.from({ length: n }, () => words[Math.floor(Math.random() * words.length)]).join("");
+      for (const shapes of [signed, both]) expect(replaceShapes(text, shapes, by)).toBe(text.replace(shapes.keys, by));
+    }
   });
 
   test("normalizeUrl: https, lowercase host, no fragment, no trailing slash", () => {
