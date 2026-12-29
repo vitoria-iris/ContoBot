@@ -26,6 +26,7 @@ import {
   ASK_IN_CHAT,
   type CommandProfile,
   type CommandScope,
+  GIT_PROGRAM_ASK_RULES,
   INLINE_CODE_DENY_RULES,
   isSecretRead,
   localVerdict,
@@ -38,7 +39,7 @@ import {
   unaskedMessage,
 } from "@contobot/adapters/command-policy";
 import {
-  isSafeRule,
+  isSettingsRule,
   MCP_ARGS_MAX_CHARS,
   type McpToolInfo,
   MISSION_MCP_TOOLS,
@@ -2216,12 +2217,17 @@ export const ALWAYS_DENY_RULES: readonly string[] = [
 ];
 
 /**
- * A `work` turn's `ask` rules, which outrank allow rules: every push, code given inline to an interpreter, which
+ * A `work` turn's `ask` rules, which outrank allow rules: every push, git that runs another program, code given inline to an interpreter, which
  * `Bash(node *)`, `Bash(python3 *)` would otherwise allow, and what a person approves first (merges, deploys,
  * publishing). All reach our prompt tool: the server decides inline code (a mission's card; outside one, ordinary
  * work), and the last are refused there with how to ask.
  */
-const WORK_ASK_RULES: readonly string[] = [...PUSH_ASK_RULES, ...INLINE_CODE_DENY_RULES, ...SENSITIVE_ASK_RULES];
+const WORK_ASK_RULES: readonly string[] = [
+  ...PUSH_ASK_RULES,
+  ...GIT_PROGRAM_ASK_RULES,
+  ...INLINE_CODE_DENY_RULES,
+  ...SENSITIVE_ASK_RULES,
+];
 /** What a `work` turn denies: printed tokens and credential stores. */
 const WORK_DENY_RULES: readonly string[] = [...TOKEN_DENY_RULES, ...SECRET_BASH_DENY_RULES, ...SECRET_READ_DENY_RULES];
 
@@ -2286,7 +2292,7 @@ export function claudePermissionSettings(
           ...(opts.promptReads ? [] : gitC(GIT_READ.flatMap((c) => [`Bash(git ${c})`, `Bash(git ${c} *)`]))),
           ...missionFolderRules(missionFolder, ["Read"]),
         ],
-        ask: [...PUSH_ASK_RULES],
+        ask: [...PUSH_ASK_RULES, ...GIT_PROGRAM_ASK_RULES],
         deny: [...PLAN_DENY, ...ALWAYS_DENY_RULES, ...INLINE_CODE_DENY_RULES, ...homeDeny],
       },
     };
@@ -2321,7 +2327,7 @@ export function claudePermissionSettings(
         // The mission folder, for an item working in its own worktree or subfolder.
         ...missionFolderRules(missionFolder, ["Read", "Edit", "Write"]),
         // What a person allowed for the whole mission ("Aprovar sempre nesta missão").
-        ...missionAllow.filter(isSafeRule).slice(0, 100),
+        ...missionAllow.filter(isSettingsRule).slice(0, 100),
       ],
       ask: [...WORK_ASK_RULES],
       deny: [...WORK_DENY_RULES, ...homeDeny],

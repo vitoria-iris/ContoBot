@@ -19,7 +19,13 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ASK_AGAIN, PUSH_ASK_RULES, SENSITIVE_ASK_RULES, TOKEN_DENY_RULES } from "@contobot/adapters/command-policy";
+import {
+  ASK_AGAIN,
+  GIT_PROGRAM_ASK_RULES,
+  PUSH_ASK_RULES,
+  SENSITIVE_ASK_RULES,
+  TOKEN_DENY_RULES,
+} from "@contobot/adapters/command-policy";
 import {
   type AccountKind,
   type AgentScope,
@@ -1338,7 +1344,10 @@ export class TaskManager {
       writeFileSync(
         settingsFile,
         JSON.stringify({
-          permissions: { ask: [...PUSH_ASK_RULES, ...SENSITIVE_ASK_RULES], deny: [...TOKEN_DENY_RULES] },
+          permissions: {
+            ask: [...PUSH_ASK_RULES, ...GIT_PROGRAM_ASK_RULES, ...SENSITIVE_ASK_RULES],
+            deny: [...TOKEN_DENY_RULES],
+          },
           ...accountSettings,
         }),
         { mode: 0o600 },

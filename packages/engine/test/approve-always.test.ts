@@ -1016,6 +1016,42 @@ describe("Aprovar sempre for a command on the agent's computer", () => {
     asked(await invoke(gateway, ctx, "run_code", bash("gh pr merge 3 | cat", WHY)));
   });
 
+  test("git running another program asks each time, whatever was kept before", async () => {
+    f = await setup();
+    ran.length = 0;
+    await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "sandbox:run" }]);
+    const gateway = createToolGateway({ sources: [computer] });
+    const ctx = await runOf(f);
+    const kept = [
+      { tool: COMMAND_RULE_TOOL, action: "git rebase" },
+      { tool: COMMAND_RULE_TOOL, action: "git submodule foreach" },
+      { tool: COMMAND_RULE_TOOL, action: "git ship" },
+      { tool: "run_code", action: "" },
+    ];
+    for (const rule of kept) {
+      await f.db.insert(schema.approvalRules).values({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        connectionId: null,
+        createdByUserId: f.owner.id,
+        ...rule,
+      });
+    }
+    for (const code of [
+      "git rebase --exec 'npm test' main",
+      "git submodule foreach 'npm test'",
+      "git bisect run npm test",
+      "cd app && git rebase -x 'npm test' main",
+      "git config alias.ship '!npm test'",
+      "git ship",
+    ]) {
+      const card = asked(await invoke(gateway, ctx, "run_code", bash(code, WHY)));
+      expect([code, card.approveAlways]).toEqual([code, null]);
+    }
+    expect(ran).toEqual([]);
+    expect((await invoke(gateway, ctx, "run_code", bash("git rebase --continue"))).type).toBe("result");
+  });
+
   test("keeps the command's kind for the agent: the same kind with other arguments runs, any other command asks", async () => {
     f = await setup();
     ran.length = 0;

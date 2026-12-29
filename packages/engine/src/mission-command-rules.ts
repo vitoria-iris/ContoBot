@@ -1,4 +1,4 @@
-import { isSafeRule, PERMISSION_WAIT_MS, TASK_LIMITS, type TaskDenial } from "@contobot/adapters";
+import { isSafeRule, isSettingsRule, PERMISSION_WAIT_MS, TASK_LIMITS, type TaskDenial } from "@contobot/adapters";
 import { type Executor, rowsOf, type SQL, schema, sql } from "@contobot/db";
 
 const { missionEvents, missions } = schema;
@@ -79,9 +79,14 @@ export async function missionAllowRuleRows(db: Executor, missionId: string): Pro
   return out;
 }
 
-/** Every rule a person allowed for the whole mission, oldest first (sent with each work turn). */
+/** Every rule a person allowed for the whole mission, oldest first. */
 export async function missionAllowRules(db: Executor, missionId: string): Promise<string[]> {
   return (await missionAllowRuleRows(db, missionId)).map((r) => r.rule);
+}
+
+/** Those of them sent with each work turn, for Claude Code to apply by itself; the rest stay the server's to apply. */
+export async function missionSettingsRules(db: Executor, missionId: string): Promise<string[]> {
+  return (await missionAllowRules(db, missionId)).filter(isSettingsRule);
 }
 
 /**

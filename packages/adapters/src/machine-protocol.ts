@@ -3,11 +3,12 @@
  * Modificado para o ContoBot em 2026-12-14.
  */
 import type { MergeDone } from "./command-policy";
+import { gitRuleReach } from "./git-programs";
 /**
  * The wire protocol between our server and the runner on a connected
  * computer (ADR 0025). JSON text frames over one WebSocket the runner opens
  * to `/api/machines/connect`. Shared by the server and the runner bundle, so
- * this file imports nothing.
+ * this file imports nothing that does (`git-programs.ts` is words only).
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
@@ -5772,7 +5773,8 @@ const TWO_WORD_COMMANDS = new Set([
  * "Aprovar sempre nesta missão": the rules that allow this call from now on,
  * from the first word (or two) of each part (`swift build -c release` →
  * `Bash(swift build *)`; `sips -Z 800 a.png` → `Bash(sips *)`); another
- * tool: its name (WebFetch: its domain). At most 5.
+ * tool: its name (WebFetch: its domain). At most 5. None when a part is a git command no narrow rule fits
+ * (`git -C dir commit`, whose first word alone would allow all of git).
  */
 export function rulesFor(toolName: string, input: Record<string, unknown> | null | undefined): string[] {
   if (toolName === "Bash") {
@@ -5781,6 +5783,7 @@ export function rulesFor(toolName: string, input: Record<string, unknown> | null
       const words = part.split(" ").filter((w) => !/^[A-Z_][A-Z0-9_]*=/.test(w));
       const first = words[0];
       if (!first) continue;
+      if (gitRuleReach(words) === "none") return [];
       const second = words[1];
       const head = TWO_WORD_COMMANDS.has(first) && second && !second.startsWith("-") ? `${first} ${second}` : first;
       const rule = `Bash(${head.replace(/[()*]/g, "")} *)`;
@@ -5799,11 +5802,23 @@ export function rulesFor(toolName: string, input: Record<string, unknown> | null
   return /^[A-Za-z_][\w]*$/.test(toolName) ? [toolName] : [];
 }
 
-/** A rule we accept from the server for a task's settings (no wildcards for whole tools, no odd characters). */
+/** How far a `Bash(...)` rule for git reaches (`gitRuleReach`); null for any other. */
+const ruleReach = (rule: string) => gitRuleReach((bashPattern(rule) ?? "").split(" "));
+
+/**
+ * A rule we accept for a mission (no wildcards for whole tools, no odd characters, nothing as wide as `Bash(git *)`,
+ * which "Aprovar sempre" once kept: a saved one counts for nothing).
+ */
 export const isSafeRule = (rule: string) =>
-  /^Bash\([^()\n]{1,200}\)$/.test(rule) ||
+  (/^Bash\([^()\n]{1,200}\)$/.test(rule) && ruleReach(rule) !== "none") ||
   /^WebFetch\(domain:[\w.-]{1,200}\)$/.test(rule) ||
   /^(WebFetch|WebSearch)$/.test(rule);
+
+/**
+ * A mission rule Claude Code may apply by itself, from a task's settings. One for a git command that can run another
+ * program (`Bash(git rebase *)` would cover `--exec`) stays with the server, which reads each command first.
+ */
+export const isSettingsRule = (rule: string) => isSafeRule(rule) && ruleReach(rule) !== "checked";
 
 /** `hello.paused` / `runner.state.paused`, checked. */
 export function parsePause(v: unknown): RunnerPause | undefined {
