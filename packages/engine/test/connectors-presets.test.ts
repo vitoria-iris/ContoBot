@@ -32,6 +32,8 @@ describe("one-click MCP connectors", () => {
     expect(mcpPreset("linear")?.serverUrl).toBe("https://mcp.linear.app/mcp");
     expect(presetForServer("https://mcp.linear.app/mcp/")?.id).toBe("linear");
     expect(presetForServer("https://example.com/mcp")).toBeNull();
+    expect(presetForServer("https://backend.composio.dev/api/v3.1/toolkits/unknown_service")).toBeNull();
+    expect(() => presetForServer("not a url")).toThrow(TypeError);
   });
 
   test("an agent asks for a kind of service and gets the preset that answers to it, accents or not", () => {
