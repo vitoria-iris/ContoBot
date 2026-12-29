@@ -36,6 +36,7 @@ import {
   fedByRoutine,
   MAX_AUTHORITY_CHAIN,
   type RunAuthority,
+  readOnlyRun,
   runAuthorityById,
   steeredByOf,
   transcriptKeys,
@@ -986,10 +987,15 @@ export function createToolGateway(deps: {
     const widgetGrants = new Set<string>();
     if (refreshesWidget(authority))
       for (const t of all.values()) if (await widgetGranted(ctx, authority, t, level)) widgetGrants.add(t.name);
+    // An executor of other actions (Composio's) is listed to a run that only reads for its reads: each call is judged
+    // by what it runs (`invoke`), so one that writes is refused there.
+    const readOnly = readOnlyRun(authority);
+    const judged = (t: ToolDefinition): ToolDefinition =>
+      readOnly && t.actions && t.readScope ? { ...t, scope: t.readScope, sensitive: false } : t;
     return [...all.values()]
-      .filter((t) => isAllowed(accessWithNeeds(keys, t).state))
+      .filter((t) => isAllowed(accessWithNeeds(keys, judged(t)).state))
       .flatMap((t) => {
-        const decision = policyFor(authority, t, level, decides, hand, consultation, widgetGrants.has(t.name));
+        const decision = policyFor(authority, judged(t), level, decides, hand, consultation, widgetGrants.has(t.name));
         if (decision.action !== "refuse") {
           const listed = asListed(t, decision, unaskedAtNever(level, t, authority));
           // The source's own words from the data catalog (docs/adr/doug-0152-data-foundation.md).
@@ -2220,6 +2226,7 @@ export function createToolGateway(deps: {
       // approval below is the one they gave); without that approval, it stays refused like any routine's.
       const oneOffAllowed =
         policyDecision.action === "refuse" &&
+        !readOnlyRun(authority) &&
         approvedOneOff &&
         isBuiltIn(tool) &&
         (await oneOffAheadApproved(ctx, authority, tool, call.input, level));

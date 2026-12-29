@@ -212,6 +212,7 @@ const ROUTINE_FIELDS = [
   "ownActions",
   "brain",
   "cooldownMinutes",
+  "readOnly",
 ] as const;
 
 /** The fields a routine change can touch (what undo restores). */

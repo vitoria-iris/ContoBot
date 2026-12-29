@@ -6,7 +6,7 @@ import { AUTO_MODEL } from "@contobot/providers";
 import { MASCOT_DEFAULT_COLORS } from "@contobot/tokens/look";
 import type { Agent } from "./agents";
 import { recordAudit } from "./audit";
-import { accountablePerson, fedByRoutine, fromApp, personOfMessage, runAuthorityById } from "./authority";
+import { accountablePerson, fedByRoutine, ourToolsOnly, personOfMessage, runAuthorityById } from "./authority";
 import type { BrainUnavailability, ModelScope } from "./brains/select";
 import { caches } from "./cache";
 import { ForbiddenError } from "./errors";
@@ -403,14 +403,14 @@ export const RIGHT_HAND_TURN = { mode: "chat" } as const;
 /**
  * Whether a computer turn is locked to ContoBot's tools (`RIGHT_HAND_TURN`): the right hand's, and one of a run an
  * integration app's message started (ADR 0252), where the CLI's own shell and files would read the computer, unasked,
- * for someone outside.
+ * for someone outside. A run that only reads too (`readOnlyRun`): that shell would write.
  */
 export async function locksTurn(
   db: Executor,
   agent: Parameters<typeof isRightHand>[0],
   turn: { orgId: string; runId: string },
 ): Promise<boolean> {
-  return isRightHand(agent) || fromApp(await runAuthorityById(db, turn.orgId, turn.runId));
+  return isRightHand(agent) || ourToolsOnly(await runAuthorityById(db, turn.orgId, turn.runId));
 }
 
 type ThinkingAgent = Pick<Agent, "orgId" | "brainAccountId" | "machineId"> &

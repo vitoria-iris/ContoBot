@@ -87,3 +87,7 @@ An agent asked to research ten sites opened them one by one.
    to be guessed.
 
 The list of sites people see while the agent reads (the upstream's `agent.web`) is not here.
+
+## Addendum: a read-only run by choice (2026-12-29)
+
+§1 stands for every routine as it is. A webhook routine may now be set, by a person, so its runs only read (doug-0242). It is a new option and not the old `access`, whose stored values still read as `act`.

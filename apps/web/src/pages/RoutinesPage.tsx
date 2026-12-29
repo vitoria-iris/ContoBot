@@ -64,6 +64,7 @@ import {
   isInLine,
   isRunAtWork,
   isStoppable,
+  onlyReads,
   pausedFix,
   type RoutineFix,
   routineStateTime,
@@ -131,6 +132,7 @@ import {
   SearchField,
   Segmented,
   Select,
+  SettingRow,
   Switch,
   TabPanel,
   Tabs,
@@ -1533,12 +1535,12 @@ function RoutineDetails({ routine: r, now, onClose }: { routine: Routine; now: D
             <DetailsSection title={t("routines.panel.what", agentGrammar(name))}>
               <RoutinePrompt routine={r} onSaved={flashSaved} draft={promptDraft} onDraft={setPromptDraft} />
             </DetailsSection>
-            {r.canSeeDetails && (
+            {r.canSeeDetails && !onlyReads(r) && (
               <DetailsSection title={t("routines.panel.ownActions")}>
                 <OwnActions routine={r} />
               </DetailsSection>
             )}
-            {r.canSeeDetails && <VaultKeys routine={r} />}
+            {r.canSeeDetails && !onlyReads(r) && <VaultKeys routine={r} />}
             {r.script && (
               <DetailsSection title={t("routines.script.title")}>
                 <RoutineScript routine={r} />
@@ -1558,6 +1560,7 @@ function RoutineDetails({ routine: r, now, onClose }: { routine: Routine; now: D
                     a: t("routines.webhook.every"),
                     b: t("routines.webhook.methodsLine", { methods: (r.trigger.methods ?? ["POST"]).join(", ") }),
                   })}
+                  {onlyReads(r) && ` ${t("routines.webhook.readOnlyLine")}`}
                 </p>
               ) : r.trigger.type === "event" ? (
                 <p className="small muted">{t("routines.panel.eventEvery")}</p>
@@ -2526,6 +2529,7 @@ function WebhookPanel({ routine: r, runs }: { routine: Routine; runs: RoutineRun
           </div>
         )}
       </div>
+      <HookReadOnly routine={r} />
       <HookMethods routine={r} methods={data.methods} />
       <div className="routine-hook__part">
         <span className="ac-field__label">{t("routines.webhook.example")}</span>
@@ -2563,6 +2567,39 @@ function WebhookPanel({ routine: r, runs }: { routine: Routine; runs: RoutineRun
         )}
       </div>
     </div>
+  );
+}
+
+/** "Só leitura": a call's run gets no tool that writes, sends, publishes or runs code. */
+function HookReadOnly({ routine: r }: { routine: Routine }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const save = useRoutineAction(org.id);
+  const id = `hook-read-only-${r.id}`;
+  const saved = onlyReads(r);
+  // What was chosen shows while it saves, never the old value again.
+  const [asked, setAsked] = useState(saved);
+  const on = save.isPending ? asked : saved;
+  return (
+    <SettingRow
+      title={<span className="ac-field__label">{t("routines.webhook.readOnly")}</span>}
+      hint={{
+        name: t("common.about", { label: t("routines.webhook.readOnly") }),
+        text: t("routines.webhook.readOnlyHelp"),
+      }}
+      status={t(on ? "routines.webhook.readOnlyOn" : "routines.webhook.readOnlyOff")}
+      htmlFor={id}
+    >
+      <Switch
+        id={id}
+        checked={on}
+        disabled={save.isPending}
+        onCheckedChange={(readOnly) => {
+          setAsked(readOnly);
+          save.mutate({ type: "update", id: r.id, patch: { trigger: { type: "webhook", readOnly } } });
+        }}
+      />
+    </SettingRow>
   );
 }
 
@@ -3368,15 +3405,17 @@ export function RoutineDialog({
                     )}
                   </Field>
                 )}
-                <div className="ac-field">
-                  <HintLine
-                    name={t("common.about", { label: t("routines.panel.ownActions") })}
-                    hint={t(routine?.ownActions?.length ? "routines.ownActions.hint" : "routines.ownActions.none")}
-                  >
-                    <span className="ac-field__label">{t("routines.panel.ownActions")}</span>
-                  </HintLine>
-                  <OwnActions routine={routine} labelled />
-                </div>
+                {!(kind === "webhook" && routine && onlyReads(routine)) && (
+                  <div className="ac-field">
+                    <HintLine
+                      name={t("common.about", { label: t("routines.panel.ownActions") })}
+                      hint={t(routine?.ownActions?.length ? "routines.ownActions.hint" : "routines.ownActions.none")}
+                    >
+                      <span className="ac-field__label">{t("routines.panel.ownActions")}</span>
+                    </HintLine>
+                    <OwnActions routine={routine} labelled />
+                  </div>
+                )}
                 <RoutineReachWarnings
                   prompt={prompt}
                   agentId={agentId || null}

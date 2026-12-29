@@ -315,9 +315,10 @@ export type RoutineTrigger =
     }
   /**
    * A call to its own address (ADR 0106), stored as the event `webhook.received` plus a `routine_hooks` row. `url`
-   * only for who may manage it (null for everyone else and for agents); `signed`: calls must carry a signature.
+   * only for who may manage it (null for everyone else and for agents); `signed`: calls must carry a signature;
+   * `readOnly`: its runs only read (`routines.read_only`).
    */
-  | { type: "webhook"; url: string | null; signed: boolean; methods: HookMethod[] }
+  | { type: "webhook"; url: string | null; signed: boolean; methods: HookMethod[]; readOnly: boolean }
   /**
    * A connector's event (ADR 0130): stored as a webhook routine whose address the provider was given through the
    * connection (`routine_hooks.source`). `status` `error`: the provider refused it (`lastError`).
@@ -504,9 +505,10 @@ export type RoutineTriggerInput =
   | { type: "email"; accountId: string; folder?: string; filter?: MailFilter }
   /**
    * A call to an address of its own (made with it, kept while its trigger changes). `methods`: the HTTP methods it
-   * answers (default POST; left out on a change, what it had).
+   * answers (default POST; left out on a change, what it had). `readOnly`: its runs only read (default false; left out
+   * on a change, what it had).
    */
-  | { type: "webhook"; methods?: string[] }
+  | { type: "webhook"; methods?: string[]; readOnly?: boolean }
   /** A connector's event (ADR 0130), from a connection the routine's agent may read. */
   | {
       type: "connector";
@@ -606,6 +608,7 @@ function triggerOf(
       url: hook?.url ?? null,
       signed: hook?.signed ?? false,
       methods: hook?.methods ?? [...DEFAULT_HOOK_METHODS],
+      readOnly: r.readOnly,
     };
   }
   if (r.triggerType === "event" && r.event === "email.received" && watch) {
@@ -1707,6 +1710,7 @@ export async function createRoutine(
       report: routineReportOf(input.report),
       ownActions,
       cooldownMinutes,
+      readOnly: input.trigger.type === "webhook" && input.trigger.readOnly === true,
       createdByUserId: actorId,
     })
     .returning();
@@ -2120,6 +2124,9 @@ export async function updateRoutine(
   }
   if (patch.trigger !== undefined) {
     Object.assign(set, await resolveTrigger(deps, actorId, orgId, patch.trigger, current.timezone));
+    // Only the webhook trigger offers it: another one never keeps it without anywhere to turn it off.
+    const readOnly = patch.trigger.type === "webhook" && (patch.trigger.readOnly ?? current.readOnly);
+    if (readOnly !== current.readOnly) set.readOnly = readOnly;
   }
   if (patch.cooldownMinutes !== undefined) {
     const cooldown = cooldownOf(patch.cooldownMinutes, set.triggerType ?? current.triggerType);
@@ -3167,6 +3174,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     deliverTo,
     ...(target.type === "artifact" ? { toDrive: true } : {}),
     access: routineAccessOf(routine.access),
+    ...(routine.readOnly ? { readOnly: true as const } : {}),
     report,
     trigger: run.trigger,
     dueAt: run.at.toISOString(),

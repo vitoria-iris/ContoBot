@@ -1909,6 +1909,8 @@ export const EXTRA_COLUMNS = [
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "brain" jsonb`,
   // An event routine's cooldown (docs/adr/doug-0128-finite-routines-and-cooldown.md).
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "cooldown_minutes" integer`,
+  // A routine whose runs only read (docs/adr/doug-0242-read-only-runs.md).
+  `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "read_only" boolean NOT NULL DEFAULT false`,
   // A one-off task's moment, kept through a pause (docs/adr/doug-0153-one-off-scheduled-tasks.md).
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "once_at" timestamptz`,
   // Common instructions across all agents and agent groups (docs/adr/doug-0086-common-agent-instructions.md).
