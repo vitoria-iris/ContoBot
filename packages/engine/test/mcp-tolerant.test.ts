@@ -166,6 +166,8 @@ describe("a server whose tools can't be read", () => {
       ["buscar_empresas", "a segunda"],
       ["consultar_cnpj", "Consulta um CNPJ"],
     ]);
+    const pins = await f.db.select().from(schema.connectorToolPins).orderBy(schema.connectorToolPins.toolName);
+    expect(pins.map((p) => p.description)).toEqual(["a segunda", "Consulta um CNPJ"]);
   });
 
   test("a failure after the tools were read is still an error, not a quiet refresh", async () => {

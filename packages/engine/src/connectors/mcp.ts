@@ -61,6 +61,8 @@ import {
   levelsBehind,
   levelsFromSource,
   removedToolNames,
+  type ServerRead,
+  storedTools,
   syncCustomTools,
   type ToolAccess,
   takeSuggested,
@@ -256,7 +258,8 @@ export async function mcpSessionOver(transport: Transport, opts?: { mcpApps?: bo
         seenCursors.add(next);
         cursor = next;
       }
-      return tools;
+      // A name listed twice is one tool, the last.
+      return [...new Map(tools.map((t) => [t.name, t])).values()];
     },
     async callTool(name, args, meta, wait) {
       const res = (await client.callTool({ name, arguments: args, ...(meta ? { _meta: meta } : {}) }, undefined, {
@@ -1083,6 +1086,7 @@ export function createConnectorToolSource(
     listed: McpTool[],
     deadline: number,
     timeoutMs: number,
+    existing: ServerRead["existing"],
   ): Promise<McpTool[]> {
     const usable = usableTools(listed, (tool, reason) =>
       deps.log?.warn("connector tool skipped: unusable schema", {
@@ -1093,17 +1097,15 @@ export function createConnectorToolSource(
       }),
     );
     const reclassify = isCustom(connection)
-      ? () => syncCustomTools({ ...deps, connect }, connection, usable).finally(() => reclassified++)
+      ? () =>
+          syncCustomTools({ ...deps, connect }, connection, { tools: usable, existing }).finally(() => reclassified++)
       : undefined;
     if (isCloudflare(connection) && (cloudflareAccounts.get(connection.id)?.until ?? 0) <= Date.now()) {
       await probeCloudflareAccounts(connection, deadline, timeoutMs);
     }
     await refuseUnsigned(connection, listed);
     // Composio's actions change with the toolkit's version, and `takeNewActions` brings in the new ones.
-    const behind =
-      isCustom(connection) &&
-      !composioServiceOf(connection.serverUrl) &&
-      (await levelsBehind(deps.db, connection, usable));
+    const behind = isCustom(connection) && !composioServiceOf(connection.serverUrl) && levelsBehind(existing, usable);
     return applyToolPins({ ...deps, reclassify, behind }, connection, usable, pinnedTool(connection));
   }
 
@@ -1128,6 +1130,8 @@ export function createConnectorToolSource(
         ? await githubListingHeaders(deps, deps.githubApp, { db: deps.db, orgId: connection.orgId }, connection)
         : undefined;
     if (auth === null) throw new NoGitHubAppToken("no installation of the GitHub App to list GitHub's tools with");
+    // Before the server is asked: what its answer is compared with (`syncCustomTools`).
+    const existing = isCustom(connection) ? await storedTools(deps.db, connection.id) : [];
     let timer: ReturnType<typeof setTimeout> | undefined;
     let late = false;
     let listed: McpTool[];
@@ -1154,7 +1158,7 @@ export function createConnectorToolSource(
       if (late && onLate) {
         onLate(
           inFlight.then((raw) =>
-            raw.length > 0 ? finalizeListed(connection, raw, Date.now() + timeoutMs, timeoutMs) : [],
+            raw.length > 0 ? finalizeListed(connection, raw, Date.now() + timeoutMs, timeoutMs, existing) : [],
           ),
         );
       }
@@ -1162,7 +1166,7 @@ export function createConnectorToolSource(
     } finally {
       if (timer) clearTimeout(timer);
     }
-    return finalizeListed(connection, listed, deadline, timeoutMs);
+    return finalizeListed(connection, listed, deadline, timeoutMs, existing);
   }
 
   /**
@@ -1286,7 +1290,8 @@ export function createConnectorToolSource(
     if (names.length === 0 || Date.now() - (tookNothing.get(connection.id) ?? 0) < 10 * 60_000) return false;
     let pass = taking.get(connection.id);
     if (!pass) {
-      pass = syncCustomTools({ ...deps, connect }, connection, listed)
+      pass = storedTools(deps.db, connection.id)
+        .then((existing) => syncCustomTools({ ...deps, connect }, connection, { tools: listed, existing }))
         .then(() => takeSuggested(deps.db, connection.id, names, thirdParty))
         .then(() => true)
         .catch(() => {
