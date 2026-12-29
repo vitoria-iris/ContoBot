@@ -21,7 +21,7 @@ import type { CheckStep } from "./run-delivery";
 import { goalForJudge, goalReminder, type RunGoal } from "./run-goal";
 import { deliverNoticeToRun } from "./run-resume";
 import { type AgentRun, parseGuardrailPausedRunError } from "./runs";
-import { isSayNow } from "./say-now";
+import { isSayNow, isWorkCall } from "./say-now";
 import { standingErrorDetail } from "./standing";
 import { runStretchOf } from "./stretch";
 import { HAND_OVER_STEP, HARNESS_PREFIX } from "./tools/directory";
@@ -912,6 +912,7 @@ export async function repeatedCalls(db: Database, run: { id: string; orgId: stri
   const done = new Set<string>();
   let repeated = 0;
   for (const call of await runCalls(db, run)) {
+    if (!isWorkCall(call.name)) continue;
     const { why: _, ...input } = (
       call.input && typeof call.input === "object" ? call.input : { value: call.input }
     ) as Record<string, unknown>;
@@ -1020,6 +1021,13 @@ export interface TurnEnd {
   wakesLater(): Promise<boolean>;
   /** Whatever run set it, something brings it back to this conversation (`comesBackHere`), read on a promise. */
   comesBack?(): Promise<boolean>;
+  /** A task it started is still at work, and its end wakes it here (`taskStillRuns`), read on work it owes. */
+  taskRuns?(): Promise<boolean>;
+  /**
+   * What it did since its last message shows somewhere else (`shownSinceLastMessage`), read before failing it. Never
+   * read past a promise it still holds (`owedHeld`).
+   */
+  shownElsewhere?(): Promise<boolean>;
   /** The judgment; null when the workspace has no judge. */
   verdict: (() => Promise<ContinuationVerdict>) | null;
   /** What an `untried` turn is reminded of (`untriedNudge`): its means and what it tried, filled by `verdict`. */
@@ -1091,6 +1099,7 @@ const goalOfJudged = (g: RunGoal) => {
 const UNPOSTED = new Set([
   "owed",
   "owed_cap",
+  "owed_shown",
   "stuck",
   "step_limit",
   "widget",
@@ -1136,17 +1145,21 @@ async function answerTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
   if (t.quiet) return { outcome: "done", rule: "quiet" };
   if (t.decided && canBlindNudge) return { outcome: "continue", rule: "decision", nudge: decisionNudge(t.decided) };
   // Its work went on past its promise and reached nobody. Asked once for the answer, whatever nudges it had before: each
-  // of them needed new work, and this is where that work is told. Still none, the run failed, never done.
+  // of them needed new work, and this is where that work is told. Still none, the run failed, never done, unless people
+  // see what it did somewhere else (a message it sent, a reminder it set). Not past a promise it still holds: this
+  // conversation read nothing from it, and ending as done would send that promise as its answer.
   if (t.owed) {
-    const [wakes, comesBack] = await Promise.all([
+    const [wakes, comesBack, taskRuns] = await Promise.all([
       t.wakesLater().catch(() => false),
       t.comesBack ? t.comesBack().catch(() => false) : false,
+      t.taskRuns ? t.taskRuns().catch(() => false) : false,
     ]);
     if (wakes) return { outcome: "waiting", rule: "wakes_later" };
-    if (comesBack) return { outcome: "waiting", rule: "comes_back" };
-    return t.state.owedNudged || t.lastTurn
-      ? { outcome: "done", rule: "owed_cap" }
-      : { outcome: "continue", rule: "owed", nudge: (t.owedHeld ? owedHeldNudge : owedNudge)(t.owed) };
+    if (comesBack || taskRuns) return { outcome: "waiting", rule: "comes_back" };
+    if (!t.state.owedNudged && !t.lastTurn)
+      return { outcome: "continue", rule: "owed", nudge: (t.owedHeld ? owedHeldNudge : owedNudge)(t.owed) };
+    const shown = !t.owedHeld && t.shownElsewhere ? await t.shownElsewhere().catch(() => false) : false;
+    return { outcome: "done", rule: shown ? "owed_shown" : "owed_cap" };
   }
   if (t.unanswered && canBlindNudge) return { outcome: "continue", rule: "answer", nudge: ANSWER_NUDGE };
   if (t.openRequest && !t.state.requestNudged)

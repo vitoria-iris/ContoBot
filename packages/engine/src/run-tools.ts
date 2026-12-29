@@ -51,7 +51,7 @@ import { goalOf, isSetGoal, type RunGoal } from "./run-goal";
 import { stepResult } from "./run-proof";
 import type { BridgeIdentity } from "./run-tool-tokens";
 import { type AgentRun, replyThreadOf } from "./runs";
-import { isSayNow, type SaidNow } from "./say-now";
+import { isSayNow, isWorkCall, type SaidNow } from "./say-now";
 import { publishSecret, type SecretRequestRow, secretLabelOf, secretRequestView, syncSecretMessage } from "./secrets";
 import { type StepOutcome, stepOutcome } from "./step-outcome";
 import { artifactToolDetail, promptAnswer, promptPoll, toolCode, toolCommand, toolDetail } from "./tool-detail";
@@ -465,8 +465,7 @@ async function recordBridgeEffects(
   const effects: ToolSideEffects = {};
   absorbBrowserCall(effects, call, outcome.type === "result" && outcome.output.isError === true);
   const update = outcome.type === "result" ? absorbToolData(effects, outcome.output.data) : null;
-  // Its line on the way (`say_now`, ADR 0207) is talk, never counted as work done.
-  const executed = outcome.type === "result" && !isSayNow(call.name) ? 1 : 0;
+  const executed = outcome.type === "result" && isWorkCall(call.name) ? 1 : 0;
   if (!hasEffects(effects)) {
     if (executed === 0) return;
     // The usual call leaves nothing to merge: counted in place, the transcript (tens of KB) never leaving the database.

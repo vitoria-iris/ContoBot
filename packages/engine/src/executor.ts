@@ -337,7 +337,7 @@ import type { PendingFeedbackOffer } from "./feedback-offers";
 import { fileDeliveryRule } from "./file-delivery";
 import { withOwnFileLinks } from "./file-links";
 import { pickOnReply } from "./file-pick";
-import { comesBackHere, FOLLOW_UP_TOOL, wakesLater } from "./follow-through";
+import { comesBackHere, FOLLOW_UP_TOOL, shownSinceLastMessage, taskStillRuns, wakesLater } from "./follow-through";
 import { cutMarked, cutText, hasQuestionMark } from "./format";
 import {
   forgetSpentFreeModel,
@@ -568,7 +568,16 @@ import {
   transitionRun,
 } from "./runs";
 import { SANDBOX_SCOPE, truncateOutput } from "./sandbox";
-import { isSayNow, linesSaid, SAY_NOW_TOOL, type SaidNow, sayNowApplies, sayNowText, withoutSaidNow } from "./say-now";
+import {
+  isSayNow,
+  isWorkCall,
+  linesSaid,
+  SAY_NOW_TOOL,
+  type SaidNow,
+  sayNowApplies,
+  sayNowText,
+  withoutSaidNow,
+} from "./say-now";
 import { secretResult } from "./secrets";
 import { foldLateReply } from "./session-compaction";
 import { enabledSkills } from "./skills";
@@ -4185,7 +4194,11 @@ async function executeRunInner(
     transcript.decided = decided.join("\n");
     // The last turn's verdict no longer holds a mission; a person's answer starts the extra turns over.
     delete transcript.followThroughVerdict;
-    if (byPerson) delete transcript.continuation;
+    // So does what it owed: their answer is what it goes on from, and a no may leave nothing to tell.
+    if (byPerson) {
+      delete transcript.continuation;
+      delete transcript.promisedAt;
+    }
     // As a person's message does (`oweAnswer`): what they decided may be what it lacked, unless it is already ending.
     if (byPerson && transcript.stuck?.endAt === undefined) delete transcript.stuck;
     delete transcript.pending;
@@ -8004,7 +8017,8 @@ async function executeRunInner(
       /** The steps of its own calls (`ownCallOf`), written in the order they ended. */
       let ownSteps: Promise<unknown> = Promise.resolve();
       /** How many of them were its own (not ours through the bridge, which counts those itself). */
-      const ownExecutedNow = () => executedNow.filter((c) => !turnTools.some((t) => t.name === c.name)).length;
+      const ownExecutedNow = () =>
+        executedNow.filter((c) => isWorkCall(c.name) && !turnTools.some((t) => t.name === c.name)).length;
       /** Files the brain's own tools made this turn (`file` events), on their way to the Drive. */
       const sharing: Promise<void>[] = [];
       /** Its own calls whose step line went out as they started (`tool_started`): not again as they end. */
@@ -8537,7 +8551,7 @@ async function executeRunInner(
         ).finally(() => live.endTurn());
         const ownExecuted = turnPlan.kind === "model" ? result.executedCount : ownExecutedNow();
         // Its line on the way (`say_now`) is talk: never counted as progress (a nudged run must do the work).
-        const worked = result.toolCalls.filter((c) => !isSayNow(c.name)).length;
+        const worked = result.toolCalls.filter((c) => isWorkCall(c.name)).length;
         transcript.executedCalls = (transcript.executedCalls ?? 0) + worked + ownExecuted;
         callsCounted = true;
         // A turn ran: a later limit is a new wait, with its own note.
@@ -10111,6 +10125,8 @@ async function executeRunInner(
           (plan.missionId ? await missionAsksPerson(db, plan.missionId) : false) ||
           wakesLater(db, run, (t as { detachedWaits?: { waitId: string }[] }).detachedWaits),
         comesBack: () => comesBackHere(db, run),
+        taskRuns: () => taskStillRuns(db, run),
+        shownElsewhere: () => shownSinceLastMessage(db, run),
         // With no judge, or a judgment that fails, instinct mode still reads the turn's end by code (`leaveByWords`).
         verdict:
           judgeHere || instinct
@@ -10460,7 +10476,10 @@ async function executeRunInner(
         }
         // A promise only repeated keeps the mark of the one people read (`post` drops it).
         const markPromise = () => {
-          if (decision.rule === "promise" && !betweenAgents) t.promisedAt ??= work;
+          if (decision.rule !== "promise" || betweenAgents) return;
+          // What it posted itself is its answer (`silent`: a mission's report), read already.
+          if (silent) delete t.promisedAt;
+          else t.promisedAt ??= work;
         };
         const posted =
           text && !repeatsLastPost(text)
