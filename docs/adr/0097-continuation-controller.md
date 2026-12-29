@@ -134,3 +134,15 @@ eligible backup with the original prompt, and fails immediately with `empty_repl
 2. **A blind give-up is replaced, never joined.** A reply judged `untried` before the run executed any call is held, like every `untried` reply here, and marked (`Transcript.heldBlind`). Once a call ran after it, the run's next words replace it; a turn that only says there is nothing to add posts it as it was.
 
 Tests: `kept-replies.test.ts`.
+
+## Amendment 2026-12-28: work done past a promise is told, or the run failed
+
+A run posted a line on the way ("the first export is out, I'll run the second and send the totals"), was nudged by `promise`, went on working and ended a turn with no text. The line counted as its answer, so the turn read as `nothing_to_judge` and the run ended as done: what it found was never told, and nothing showed it was missing. It happened with nudges left or spent.
+
+1. **Asked once for the answer** (rule `owed`). The transcript keeps the run's work when it posted a promise that is still its last message (`promisedAt`; a promise only repeated word for word keeps the first mark; a new post or a person's message clears it). A turn with no words after more work than that is told that message is all people have, quoted, and to write the answer whole, say what is missing, or say in one line that the message already gives everything. Its own once-flag (`owedNudged`), outside the `count` of the other nudges: each of those needed new work, and this one asks for that work to be told. What brings the run back (`wakes_later`, `comes_back`) comes first.
+2. **Still nothing, the run failed** (rule `owed_cap`, also when it has no turn left) with `empty_reply`, the words an empty first answer already has, on every brain. With receipts to show, they go out on their own line as before.
+3. **Dropped words are told as dropped** (`droppedNudge`): when a turn only repeats its last message, which is not posted again, the nudge after it says so, quotes the message people did read and asks for the result whole.
+
+Unchanged: a nudged turn that did no more work and wrote nothing ends as done. So does an agents' DM.
+
+Tests: `kept-replies.test.ts` (asked once and answered; asked with both nudges spent; still silent, failed; its message was enough; a follow-up; no more work), `engine-brains.test.ts` (a computer brain) and the rule in `follow-through.test.ts`.

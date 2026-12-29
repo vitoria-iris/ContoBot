@@ -3,7 +3,7 @@ import { schema } from "@contobot/db";
 import { systemText, textOf } from "@contobot/providers";
 import { UNPOSTED_NUDGE } from "../src/continuation";
 import { UNPOSTED_ASK } from "../src/hand-off";
-import { closeWorlds, type World, world } from "./autonomy/harness";
+import { closeWorlds, type Turn, type World, world } from "./autonomy/harness";
 import { assertInvariants } from "./autonomy/invariants";
 
 // The turn-end controller (ADR 0097, addendum 2026-11-10) never loses a reply it held back, and never nudges a promise
@@ -251,5 +251,82 @@ describe("a reply judged untried before any tool call is held while the run trie
     expect((await w.posts("rui")).map((p) => p.body)).toEqual([GIVE_UP]);
     expect(await nudges(w, "untried")).toBe(1);
     await assertInvariants(w);
+  });
+});
+
+describe("a promise it is sent to keep", () => {
+  describe("worked on and ended without a word", () => {
+    const FIRST = "A exportação do Sul saiu; agora rodo a do Norte e te mando os totais.";
+    const NOTHING_MORE = "Está tudo na mensagem acima.";
+    const REPORT = "Totais: Sul, 120 linhas; Norte, 80 linhas.";
+    const MORE = { calls: [{ name: "remember", input: { content: "O Norte fecha às quintas.", kind: "fact" } }] };
+    const FOLLOW = {
+      calls: [{ name: "follow_up", input: { minutes: 15, note: "Ver a exportação do Norte.", about: "o Norte" } }],
+    };
+    const run = async (otto: Turn[]) => {
+      const w = await world({
+        agents: ["otto"],
+        judge: {
+          followThrough: (s) => (s.reply === FIRST ? "continue" : "done"),
+        },
+        script: { otto },
+      });
+      await w.say("@otto exporta o Sul e o Norte e me diz os totais");
+      await w.settle();
+      return w;
+    };
+    const posts = async (w: World) => (await w.posts("otto")).map((p) => p.body);
+    /** What the model call `n` (from the end) was told last. */
+    const told = (w: World, n: number) => textOf(requestsOf(w, "otto").at(n)?.at(-1)?.content ?? "");
+
+    test("it is asked once for the answer, which goes out below the promise", async () => {
+      const w = await run([LOOKED, { text: FIRST }, MORE, { text: "" }, { text: REPORT }]);
+      expect(await posts(w)).toEqual([FIRST, REPORT]);
+      expect([await nudges(w, "promise"), await nudges(w, "owed")]).toEqual([1, 1]);
+      expect(told(w, -1)).toContain(FIRST);
+      expect((await w.runs())[0]?.status).toBe("done");
+      await assertInvariants(w);
+    });
+
+    test("with both nudges spent on a promise it only repeated, it is still asked", async () => {
+      const w = await run([LOOKED, { text: FIRST }, MORE, { text: FIRST }, { text: "" }, { text: REPORT }]);
+      expect(await posts(w)).toEqual([FIRST, REPORT]);
+      expect([await nudges(w, "promise"), await nudges(w, "owed")]).toEqual([2, 1]);
+      // Its repeated words were dropped: it is never told that people read them, nor that it may end without any text.
+      expect(told(w, -2)).toStartWith("Not posted: what you just wrote adds nothing");
+      expect(told(w, -2)).toContain(FIRST);
+      expect(told(w, -2)).not.toContain("end your turn without any text");
+      await assertInvariants(w);
+    });
+
+    test("still nothing: the run failed, never done with only the promise", async () => {
+      const w = await run([LOOKED, { text: FIRST }, MORE, { text: "" }, { text: "" }]);
+      expect(await posts(w)).toEqual([FIRST]);
+      expect((await w.runs())[0]).toMatchObject({ status: "failed", error: "empty_reply" });
+      expect(await nudges(w, "owed")).toBe(1);
+    });
+
+    test("asked, it says its message already gives everything in one line, and it is done", async () => {
+      const w = await run([LOOKED, { text: FIRST }, MORE, { text: "" }, { text: NOTHING_MORE }]);
+      expect(await posts(w)).toEqual([FIRST, NOTHING_MORE]);
+      expect((await w.runs())[0]?.status).toBe("done");
+      await assertInvariants(w);
+    });
+
+    test("a follow-up brings it back: nothing is asked", async () => {
+      const w = await run([LOOKED, { text: FIRST }, FOLLOW, { text: "" }]);
+      expect(await posts(w)).toEqual([FIRST]);
+      expect(await nudges(w, "owed")).toBe(0);
+      expect((await w.runs())[0]?.status).toBe("done");
+      await assertInvariants(w);
+    });
+
+    test("no work since the promise: it read that its reply may be enough, and ends", async () => {
+      const w = await run([LOOKED, { text: FIRST }, { text: "" }]);
+      expect(await posts(w)).toEqual([FIRST]);
+      expect(await nudges(w, "owed")).toBe(0);
+      expect((await w.runs())[0]?.status).toBe("done");
+      await assertInvariants(w);
+    });
   });
 });

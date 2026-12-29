@@ -87,6 +87,8 @@ export interface ContinuationState {
   turnedAway?: number;
   /** It was told once to post what it asks people to approve (`UNPOSTED_NUDGE`): the next such reply is posted. */
   unpostedNudged?: boolean;
+  /** It was told once that it never wrote the answer it promised (`owedNudge`): the next such turn end fails the run. */
+  owedNudged?: boolean;
 }
 
 /** `leave`: it only asked leave for what it could settle itself, judged in instinct mode alone (`instinct.ts`). */
@@ -141,6 +143,25 @@ const INSTINCT_ESCALATION =
  */
 export const heldNudge = (nudge: string) =>
   `Not posted yet: nobody has seen your reply above. ${nudge} If that reply already gives them what they asked, end your turn without any text and it is posted as it is; otherwise write the whole reply they will read.`;
+
+/** The run's last message as a nudge quotes it: enough to tell a line on the way from an answer. */
+const QUOTED_MAX_CHARS = 600;
+const quoted = (message: string) =>
+  `"${message.length > QUOTED_MAX_CHARS ? `${message.slice(0, QUOTED_MAX_CHARS)}…` : message}"`;
+
+/**
+ * A nudge to go on when what the turn wrote only repeated its last message word for word and was not posted again: it
+ * is told so, with that message, and to write the result whole.
+ */
+export const droppedNudge = (nudge: string, last: string) =>
+  `Not posted: what you just wrote adds nothing to your last message, which is still all they have read: ${quoted(last)}. ${nudge} What you write next goes out below that message: write the result whole.`;
+
+/**
+ * What a run reads, once, when it said it would do more, went on working and ended without a word: what it found is
+ * only in its own work, and the message that promised it would stand as the answer.
+ */
+export const owedNudge = (last: string) =>
+  `You said you would do more, went on working and ended without writing anything. Your last message is all they have read: ${quoted(last)}. Write the answer to what they asked now, whole, with what you found. If you couldn't finish, say what you have and what is missing. If that message already gives them everything, say so in one line.`;
 
 /** What a run posts after a reply it held back: its new words alone, both, or only the held ones. */
 export type HeldReplyRead = "reply" | "both" | "held";
@@ -959,6 +980,13 @@ export interface TurnEnd {
    */
   unanswered: boolean;
   /**
+   * It promised more in its last message, worked since, and this turn wrote nothing: that message, all people have of
+   * its work ("" or none: it owes nothing).
+   */
+  owed?: string;
+  /** The run has no turn left after this one. */
+  lastTurn?: boolean;
+  /**
    * Its answer names agents or people outside the conversation (`unreachedNote`, "" none): the mention reached nobody.
    * Judged: a hand-off or a message by that mention goes on with this note, a mention that only names them ends as
    * judged.
@@ -1051,6 +1079,8 @@ const goalOfJudged = (g: RunGoal) => {
  * comes, so only a reply about to be posted can be held for it.
  */
 const UNPOSTED = new Set([
+  "owed",
+  "owed_cap",
   "stuck",
   "step_limit",
   "widget",
@@ -1095,6 +1125,19 @@ async function answerTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
   if (t.widgetOwed && canBlindNudge) return { outcome: "continue", rule: "widget", nudge: WIDGET_NUDGE };
   if (t.quiet) return { outcome: "done", rule: "quiet" };
   if (t.decided && canBlindNudge) return { outcome: "continue", rule: "decision", nudge: decisionNudge(t.decided) };
+  // Its work went on past its promise and reached nobody. Asked once for the answer, whatever nudges it had before: each
+  // of them needed new work, and this is where that work is told. Still none, the run failed, never done.
+  if (t.owed) {
+    const [wakes, comesBack] = await Promise.all([
+      t.wakesLater().catch(() => false),
+      t.comesBack ? t.comesBack().catch(() => false) : false,
+    ]);
+    if (wakes) return { outcome: "waiting", rule: "wakes_later" };
+    if (comesBack) return { outcome: "waiting", rule: "comes_back" };
+    return t.state.owedNudged || t.lastTurn
+      ? { outcome: "done", rule: "owed_cap" }
+      : { outcome: "continue", rule: "owed", nudge: owedNudge(t.owed) };
+  }
   if (t.unanswered && canBlindNudge) return { outcome: "continue", rule: "answer", nudge: ANSWER_NUDGE };
   if (t.openRequest && !t.state.requestNudged)
     return { outcome: "continue", rule: "open_request", nudge: t.openRequest };
@@ -1203,6 +1246,7 @@ export function advance(state: ContinuationState, d: TurnEndDecision, executed: 
   if (d.rule === "secret") return { ...rest, secretNudged: true };
   if (d.rule === "turned_away") return { ...rest, turnedAway: (state.turnedAway ?? 0) + 1 };
   if (d.rule === "open_request") return { ...rest, requestNudged: true };
+  if (d.rule === "owed") return { ...rest, owedNudged: true };
   // A reply held for its wording answers no ask: one it was told to ask still becomes the question card.
   if (d.rule === "local_paths") return { ...state, pathsNudged: true };
   if (d.rule === "tool_names") return { ...state, toolsNudged: true };
