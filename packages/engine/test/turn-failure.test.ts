@@ -140,7 +140,7 @@ describe("classifyTurnFailure", () => {
     }
     expect(PRE_WORK_FAILOVER_CAUSES.has("billing")).toBe(true);
     expect(isFailoverEligible("billing", false)).toBe(true);
-    expect(isFailoverEligible("billing", true)).toBe(false);
+    expect(isFailoverEligible("billing", true)).toBe(true);
     expect(isFailoverEligible("model_not_found", false)).toBe(true);
     expect(isFailoverEligible("model_not_found", true)).toBe(false);
     expect(isFailoverEligible("other", false)).toBe(false);
