@@ -666,6 +666,8 @@ export async function saveSkill(
     files?: SkillFileInput[];
     /** Only its text changes: the skill's files go on to the new version (an edit; an install brings its own). */
     keepFiles?: boolean;
+    /** A person wrote it in the app (`updateSkill`): every agent reads it, off any revision of its own. */
+    byHand?: boolean;
     defaultForNewAgents?: boolean;
     /** A personal skill's person (only that person saves it); null or absent: the team's. */
     owner?: string | null;
@@ -717,6 +719,13 @@ export async function saveSkill(
         .where(eq(skills.id, existing.id))
         .returning();
       if (updated && input.keepFiles && !existing.deletedAt) await copyFiles(tx, updated, existing.version);
+      // What a person writes is what every agent reads from now on: none stays on a revision it learned before
+      // (docs/adr/doug-0096-memory-reviewer.md, addendum 2026-12-29). Those revisions stay in `skill_revisions`.
+      if (updated && input.byHand)
+        await tx
+          .update(agentSkills)
+          .set({ installedRevision: null })
+          .where(and(eq(agentSkills.orgId, orgId), eq(agentSkills.skillId, existing.id)));
       return updated;
     });
     if (!updated) throw new Error("skill update returned nothing");
@@ -1930,6 +1939,7 @@ export async function updateSkill(
     source: "manual",
     sourceUrl: s.sourceUrl,
     keepFiles: true,
+    byHand: true,
     defaultForNewAgents: input.defaultForNewAgents,
     owner: s.ownerUserId,
   });
