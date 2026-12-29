@@ -66074,9 +66074,6 @@
   "work.chat.queued": {
     "value": "In line · #{{position}}"
   },
-  "work.chat.stripMore": {
-    "value": "+{{count}} more"
-  },
   "work.chat.seeInChat": {
     "value": "See in chat"
   },

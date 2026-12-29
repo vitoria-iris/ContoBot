@@ -27848,7 +27848,6 @@
       "waitingOther": "In attesa di {{name}}",
       "queued": "In coda · #{{position}}",
       "waitingComputerRetrying": "In pausa · riprendo appena torna il computer",
-      "stripMore": "+{{count}} altri",
       "seeInChat": "Vedi in chat"
     },
     "shareEveryone": "Mostra a tutti",

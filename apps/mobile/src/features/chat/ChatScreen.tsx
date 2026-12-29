@@ -328,7 +328,7 @@ import { unreadTopicsLine } from "./title-room";
 import { rememberTurn, turnItems, turnRuns, turnSignature, withOpacity } from "./turn";
 import { uploadFailureDetail } from "./upload-failure";
 import { useLiveVoiceButton, useVoiceMessagesOffHint } from "./useLiveVoiceButton";
-import { ActiveWorkStrip, JumpToMessageContext, SeenMessagesContext, SteerContext } from "./WorkLine";
+import { JumpToMessageContext, SeenMessagesContext, SteerContext } from "./WorkLine";
 
 /** Videos picked from the library for a conversation go as 1080p H.264 (iOS; Android keeps the original). */
 const LIGHT_VIDEO = ImagePicker.VideoExportPreset.H264_1920x1080;
@@ -3956,14 +3956,6 @@ function Chat({
                           count={waitingHere.length}
                           agentId={waitingFirst.asker?.type === "agent" ? waitingFirst.asker.id : null}
                           onSee={seeWaiting}
-                        />
-                      ) : null}
-                      {member && activeLongWorks.length > 0 ? (
-                        <ActiveWorkStrip
-                          works={activeLongWorks}
-                          onJump={(id) => {
-                            jumpToMessage(id);
-                          }}
                         />
                       ) : null}
                       {/* The working line is in the timeline (the redesign's `.inline-live`, `WorkRow`), not over the

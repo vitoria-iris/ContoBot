@@ -26941,7 +26941,6 @@
       "waitingOther": "{{name}} bekleniyor",
       "queued": "Sırada · #{{position}}",
       "waitingComputerRetrying": "Duraklatıldı · bilgisayar dönünce devam edilecek",
-      "stripMore": "+{{count}} daha",
       "seeInChat": "Sohbette gör"
     },
     "shareEveryone": "Herkese göster",

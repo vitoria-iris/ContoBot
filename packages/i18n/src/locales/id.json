@@ -26336,7 +26336,6 @@
       "waitingOther": "Menunggu {{name}}",
       "queued": "Dalam antrean · #{{position}}",
       "waitingComputerRetrying": "Dijeda · lanjut lagi saat komputer kembali",
-      "stripMore": "+{{count}} lainnya",
       "seeInChat": "Lihat di obrolan"
     },
     "shareEveryone": "Tampilkan ke semua orang",

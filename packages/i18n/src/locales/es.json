@@ -27707,7 +27707,6 @@
       "waitingOther": "Esperando a {{name}}",
       "queued": "En fila · #{{position}}",
       "waitingComputerRetrying": "En pausa · retomo cuando vuelva la computadora",
-      "stripMore": "+{{count}} más",
       "seeInChat": "Ver en el chat"
     },
     "shareEveryone": "Mostrar a todos",

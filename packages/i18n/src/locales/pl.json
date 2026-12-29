@@ -28562,7 +28562,6 @@
       "waitingOther": "Czeka na {{name}}",
       "queued": "W kolejce · #{{position}}",
       "waitingComputerRetrying": "Wstrzymano · wznowienie po powrocie komputera",
-      "stripMore": "+{{count}} więcej",
       "seeInChat": "Zobacz na czacie"
     },
     "shareEveryone": "Pokaż wszystkim",

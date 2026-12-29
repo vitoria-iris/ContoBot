@@ -27177,7 +27177,6 @@
       "waitingOther": "Wacht op {{name}}",
       "queued": "In de rij · #{{position}}",
       "waitingComputerRetrying": "Gepauzeerd · gaat verder zodra de computer terug is",
-      "stripMore": "+{{count}} meer",
       "seeInChat": "Bekijk in chat"
     },
     "shareEveryone": "Aan iedereen laten zien",

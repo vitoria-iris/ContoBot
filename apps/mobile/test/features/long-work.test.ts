@@ -330,7 +330,6 @@ describe("quiet in-chat work line (ADR doug-0101)", () => {
     expect(live.meta).toBe("faltam ~4 min");
     expect(live.stepsLabel).toBe("Passos · 1 de 3");
     expect(live.task).toEqual({ id: "i42", number: 42, label: "#42", ariaLabel: "Abrir tarefa #42" });
-    expect(live.strip).toBe("Separar os cortes");
     expect(live.text.toLowerCase()).not.toContain("segundo plano");
     expect(live.text.toLowerCase()).not.toContain("próximo update");
 
@@ -427,7 +426,6 @@ describe("quiet in-chat work line (ADR doug-0101)", () => {
     const chatPt = workChatLine(pt, retrying, ctx);
     expect(chatPt.tone).toBe("waiting");
     expect(chatPt.text).toBe("Pausado · retomo quando o computador voltar");
-    expect(chatPt.strip).toBe("Pausado · retomo quando o computador voltar");
     expect(chatPt.text).not.toContain("Concluído");
     expect(chatPt.text).not.toContain("Pronto");
     expect(serverBody(pt, "fallback", { bodyCode: "work_computer_dropped" })).toBe(

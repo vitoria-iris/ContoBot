@@ -28486,7 +28486,6 @@
       "waitingOther": "Ждёт {{name}}",
       "queued": "В очереди · #{{position}}",
       "waitingComputerRetrying": "На паузе · продолжу, когда компьютер вернётся",
-      "stripMore": "Ещё +{{count}}",
       "seeInChat": "Смотреть в чате"
     },
     "shareEveryone": "Показать всем",

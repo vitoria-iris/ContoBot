@@ -673,9 +673,6 @@ const LazyRunBrowserCard = lazy(() =>
 const LazyBrowserHandoffCard = lazy(() =>
   import("@/components/browser/BrowserHandoffCard").then((m) => ({ default: m.BrowserHandoffCard })),
 );
-const LazyActiveWorkStrip = lazy(() =>
-  import("@/components/BackgroundWork").then((m) => ({ default: m.ActiveWorkStrip })),
-);
 const LazyMessageWorkLine = lazy(() =>
   import("@/components/BackgroundWork").then((m) => ({ default: m.MessageWorkLine })),
 );
@@ -3862,11 +3859,6 @@ function ChannelView({
                                     agentIds={channelAgents.map((a) => a.id)}
                                     dmAgentId={chrome?.dmAgentId}
                                   />
-                                </Suspense>
-                              )}
-                              {activeLongWorks.length > 0 && (
-                                <Suspense fallback={null}>
-                                  <LazyActiveWorkStrip works={activeLongWorks} onJump={jumpTo} />
                                 </Suspense>
                               )}
                               <ActivityBar

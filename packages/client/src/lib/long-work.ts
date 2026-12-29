@@ -432,7 +432,7 @@ export function workEndBody(
   return [head, last].filter(Boolean).join("\n\n");
 }
 
-/** Quiet in-chat status line and composer strip for a long work (ADR doug-0101). */
+/** Quiet in-chat status line for a long work (ADR doug-0101). */
 export interface WorkChatLineView {
   tone: WorkTone;
   text: string;
@@ -442,7 +442,6 @@ export interface WorkChatLineView {
   stop: { runId: string } | null;
   result: { messageId: string; label: string } | null;
   jumpMessageId: string | null;
-  strip: string;
 }
 
 /**
@@ -476,11 +475,9 @@ export function workChatLine(t: TFunction, w: WorkView, c: WorkLineContext): Wor
 
   let text = line.text;
   let meta: string | null = null;
-  let strip = text;
 
   if (w.status === "queued" || w.state === "queued") {
     text = say("work.chat.queued", { position: w.queuePosition ?? 1 });
-    strip = text;
   } else if (w.status === "live" && w.state === "working") {
     const progressText = doingStep ?? (c.inUpdatesThread ? null : w.lastUpdate?.text) ?? null;
     text = progressText ?? say("work.card.working");
@@ -491,7 +488,6 @@ export function workChatLine(t: TFunction, w: WorkView, c: WorkLineContext): Wor
     } else if (elapsedMs >= 60_000) {
       meta = say("work.card.for", { duration: workDuration(t, elapsedMs) });
     }
-    strip = doingStep ?? w.lastUpdate?.text ?? (w.title.trim() || say("work.card.working"));
   } else if (w.state === "waiting_approval" || w.state === "waiting_input") {
     const targetId = (w.state === "waiting_input" ? w.question?.requestedForUserId : null) ?? w.requestedByUserId;
     const mine = Boolean(c.meId && targetId === c.meId);
@@ -501,15 +497,12 @@ export function workChatLine(t: TFunction, w: WorkView, c: WorkLineContext): Wor
       : targetName
         ? say("work.chat.waitingOther", { name: targetName })
         : line.text;
-    strip = text;
   } else if (w.state === "waiting_computer" || w.retrying) {
     text = w.retrying ? say("work.chat.waitingComputerRetrying") : say("work.line.waitingComputer");
-    strip = text;
   } else if (w.status === "done") {
     const elapsedMs = Math.max(0, (w.finishedAt ? Date.parse(w.finishedAt) : now.getTime()) - since);
     text =
       elapsedMs >= 60_000 ? say("work.card.done", { duration: workDuration(t, elapsedMs) }) : say("work.card.ready");
-    strip = text;
   }
 
   return {
@@ -521,7 +514,6 @@ export function workChatLine(t: TFunction, w: WorkView, c: WorkLineContext): Wor
     stop: line.stop,
     result: line.result,
     jumpMessageId,
-    strip,
   };
 }
 
@@ -544,7 +536,6 @@ function calmWorkLine(t: TFunction, w: WorkView): WorkChatLineView | null {
     stop: null,
     result: null,
     jumpMessageId,
-    strip: text,
   };
 }
 

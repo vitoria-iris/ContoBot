@@ -26261,7 +26261,6 @@ export const enRest = {
       waitingOther: "Waiting for {{name}}",
       queued: "In line · #{{position}}",
       waitingComputerRetrying: "Paused · resuming when the computer is back",
-      stripMore: "+{{count}} more",
       seeInChat: "See in chat",
     },
     shareEveryone: "Show to everyone",

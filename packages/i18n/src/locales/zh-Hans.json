@@ -26402,7 +26402,6 @@
       "waitingOther": "等待 {{name}}",
       "queued": "排队中 · #{{position}}",
       "waitingComputerRetrying": "已暂停 · 电脑恢复后继续",
-      "stripMore": "还有 {{count}} 项",
       "seeInChat": "在聊天中查看"
     },
     "shareEveryone": "对所有人显示",

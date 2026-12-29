@@ -25994,7 +25994,6 @@ export const ptBRRest = {
       waitingOther: "Aguardando {{name}}",
       queued: "Na fila · #{{position}}",
       waitingComputerRetrying: "Pausado · retomo quando o computador voltar",
-      stripMore: "+{{count}} mais",
       seeInChat: "Ver no chat",
     },
     shareEveryone: "Mostrar para todos",

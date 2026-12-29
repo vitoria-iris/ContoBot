@@ -140,7 +140,6 @@ describe("the technical view: work under a reply (showActivity on)", () => {
     expect(within(working).queryByRole("button", { name: "Abrir thread" })).toBeNull();
     await act(async () => fireEvent.click(within(working).getByRole("button", { name: "Passos · 1 de 4" })));
     expect(working.querySelectorAll(".reply-card__plan-step")).toHaveLength(4);
-    expect(document.querySelector(".active-work-strip")).toBeTruthy();
   });
 
   test("done: the Pronto line with #97 and Ver resultado; every proof chip, the task's too", async () => {
@@ -163,11 +162,10 @@ describe("the technical view: work under a reply (showActivity on)", () => {
 });
 
 describe("calm chat: the reply speaks for itself (ADR doug-0046 addendum 2026-12-04)", () => {
-  test("long work at it: the dots, then the task's card with #N and Parar; no bar over the composer", async () => {
+  test("long work at it: the dots, then the task's card with #N and Parar", async () => {
     await open();
-    // Under its anchor: no line; the bar over the composer stays away.
+    // Under its anchor: no line.
     expect(document.querySelector(".work-chat-line--working")).toBeNull();
-    expect(document.querySelector(".active-work-strip")).toBeNull();
     const dots = document.querySelectorAll<HTMLElement>(".calm-typing");
     expect(dots).toHaveLength(1);
     const pill = dots[0] as HTMLElement;
@@ -183,10 +181,9 @@ describe("calm chat: the reply speaks for itself (ADR doug-0046 addendum 2026-12
     expect(document.querySelector(".calm-work--ask")).toBeNull();
   });
 
-  test("switched on, the technical view keeps the line under the anchor and the bar over the composer", async () => {
+  test("switched on, the technical view keeps the card under the anchor", async () => {
     await open(true);
     expect(document.querySelector(".ac-workcard")).not.toBeNull();
-    expect(document.querySelector(".active-work-strip")).not.toBeNull();
     expect(document.querySelector(".calm-typing")).toBeNull();
   });
 
