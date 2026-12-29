@@ -10,6 +10,7 @@ import type { Judge } from "./judge";
 import { requirePermission } from "./organizations";
 import { type OutOfOffice, officeOf } from "./out-of-office";
 import { rightHandId } from "./right-hand";
+import { routineBriefOf } from "./routine-brief";
 import { agentSeer } from "./routines";
 import { computerWaitOf, outageParkedOf, outageParkedSql, outageQuotaSql, usageWaitOf } from "./runs";
 import { toolGroupKey } from "./tools/directory";
@@ -608,7 +609,13 @@ export async function statusCandidates(
   ]);
   // A line is read by the whole workspace: a title or a name shows only where everyone may see it (a public channel;
   // a task with no channel is the workspace's).
-  const channelIds = [run.channelId, issue?.channelId, mission?.channelId].filter((id): id is string => Boolean(id));
+  const brief = routineBriefOf(trigger?.meta);
+  // A firing runs in the routine's own room, so what counts is where it reports. A message tagged with a routine
+  // outside a firing already sits there.
+  const reportsTo = brief?.deliverTo.channelId ?? run.channelId;
+  const channelIds = [run.channelId, issue?.channelId, mission?.channelId, reportsTo].filter((id): id is string =>
+    Boolean(id),
+  );
   const publicChannels = new Map(
     (
       await db
@@ -628,7 +635,10 @@ export async function statusCandidates(
     out.push({ kind: "mission", subject: mission.title, text: `Working on the mission "${mission.title}"` });
   }
   const routine = (trigger?.meta as { routine?: { name?: unknown } } | undefined)?.routine;
-  if (typeof routine?.name === "string" && routine.name) {
+  // A widget's routine carries the widget's title, and its board or draft may be closed to who reads the line: never
+  // named. A Drive file's reports to no conversation anyone chose: it is named as in Rotinas.
+  const named = !brief?.widget && (brief?.toDrive || publicChannels.has(reportsTo));
+  if (named && typeof routine?.name === "string" && routine.name) {
     out.push({ kind: "routine", subject: routine.name, text: `Running the routine "${routine.name}"` });
   }
   // Where it answers, only a public channel by name; a DM or a private channel says nothing worth a line.
