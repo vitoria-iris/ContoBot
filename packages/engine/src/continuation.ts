@@ -25,7 +25,7 @@ import { isSayNow } from "./say-now";
 import { standingErrorDetail } from "./standing";
 import { runStretchOf } from "./stretch";
 import { HAND_OVER_STEP, HARNESS_PREFIX } from "./tools/directory";
-import { neutralizeUntrusted, untrustedBlock } from "./untrusted";
+import { neutralizeUntrusted, untrustedBlock, withoutMarkers } from "./untrusted";
 import { parseUsageCapRunError } from "./usage-caps";
 import { WHATSAPP_PAGE_FIRST } from "./whatsapp/web-first";
 import { TURNED_AWAY_MAX, TURNED_AWAY_NUDGE, turnsAwayWhoAsked } from "./who-gives-work";
@@ -746,7 +746,10 @@ const LEARN_QUESTION_PERSONAL = {
   },
 };
 
-/** One tool call as the judge reads it: `name(argument) → outcome`, short. */
+/**
+ * One tool call as the judge reads it: `name(argument) → outcome`, short. A run of code shows its code and what it
+ * printed: with neither, a reply that gives the result reads as backed by nothing.
+ */
 export function callLine(name: string, input: unknown, result?: { content: string; isError?: boolean } | null) {
   const i = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   // `use_tool` runs another tool: the judge reads that one.
@@ -757,20 +760,29 @@ export function callLine(name: string, input: unknown, result?: { content: strin
   // the site", and a reply saying it clicked and found the price was judged unbacked and redone (measured end to end).
   if (Array.isArray(i.steps)) {
     const steps = i.steps.map(planStepWords).filter(Boolean).join("; ");
-    const outcome = !result ? "" : ` → ${result.isError ? "failed: " : ""}${planOutcome(result.content) || "(empty)"}`;
+    const outcome = !result
+      ? ""
+      : ` → ${result.isError ? "failed: " : ""}${planOutcome(withoutMarkers(result.content)) || "(empty)"}`;
     return `${name}(${oneLineCut(steps, 240)})${outcome}`;
   }
   // A card of several questions (ask_choices) reads as its questions.
   const asked = Array.isArray(i.questions)
     ? i.questions.map((q) => (q as { question?: unknown } | null)?.question).filter((q) => typeof q === "string")
     : [];
-  const arg = ["query", "url", "command", "q", "prompt", "question", "message", "text", "path", "name"]
-    .map((k) => i[k])
+  // A skill's script (run_skill_script) reads as what ran: its skill, its path and its arguments.
+  const script =
+    typeof i.skill === "string" && typeof i.path === "string"
+      ? [`${i.skill}/${i.path}`, ...(Array.isArray(i.args) ? i.args : [])].join(" ")
+      : "";
+  // Antigravity capitalizes its own tools' arguments (`CommandLine`, `Path`).
+  const keys = "query url command CommandLine q prompt question message text path Path name code".split(" ");
+  const arg = [script, ...keys.map((k) => i[k])]
     .concat(asked.join(" / "), Array.isArray(i.urls) ? i.urls.join(" ") : "")
     .find((v): v is string => typeof v === "string" && v.trim() !== "");
+  const said = withoutMarkers(result?.content ?? "");
   const outcome = !result
     ? ""
-    : ` → ${result.isError ? `failed: ${oneLineCut(result.content, 500) || "(empty)"}` : oneLineHeadTail(result.content, 360) || "(empty)"}`;
+    : ` → ${result.isError ? `failed: ${oneLineCut(said, 500) || "(empty)"}` : oneLineHeadTail(said, 360) || "(empty)"}`;
   return `${name}${arg ? `(${oneLineCut(arg, 120)})` : ""}${outcome}`;
 }
 
