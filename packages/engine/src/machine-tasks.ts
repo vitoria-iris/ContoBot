@@ -36,7 +36,7 @@ import {
   publishMachineStatus,
 } from "./machines";
 import { getMessage, insertMessage, type Message, messageView } from "./messages";
-import { blockedOfTask, missionAllowRules, recordTaskDenials } from "./mission-command-rules";
+import { blockedOfTask, missionSettingsRules, recordTaskDenials } from "./mission-command-rules";
 import { MISSION_RULES } from "./mission-rules";
 import { recordTaskFinished } from "./operator-events";
 import { enqueue } from "./outbox";
@@ -1007,7 +1007,7 @@ export async function settleInterruptedTask(
                         id: mission.id,
                         rules: MISSION_RULES,
                         branchPrefix: `agentes/${mission.id.replace(/-/g, "").slice(-8)}/`,
-                        allow: await missionAllowRules(deps.db, mission.id),
+                        allow: await missionSettingsRules(deps.db, mission.id),
                         ...(claimed.mode === "read" ? { mode: "plan" as const } : {}),
                       }
                     : null,

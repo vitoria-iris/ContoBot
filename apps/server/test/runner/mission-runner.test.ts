@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { INLINE_CODE_DENY_RULES, PUSH_ASK_RULES } from "@contobot/adapters/command-policy";
+import { GIT_PROGRAM_ASK_RULES, INLINE_CODE_DENY_RULES, PUSH_ASK_RULES } from "@contobot/adapters/command-policy";
 import {
   CLI_GIT_MISSING,
   MISSION_RULES,
@@ -328,6 +328,16 @@ test("permission profile: work allows git, tests and builds; pushes, merges and 
     expect(p.deny.some((r) => r.startsWith("Bash(git") && r.includes(" push"))).toBe(false);
     expect(p.ask?.slice(0, PUSH_ASK_RULES.length)).toEqual([...PUSH_ASK_RULES]);
   }
+  // Git running another program too, and no rule kept for the mission lets it past.
+  for (const p of [work, plan]) expect(p.ask).toEqual(expect.arrayContaining([...GIT_PROGRAM_ASK_RULES]));
+  const kept = claudePermissionSettings("work", [
+    "Bash(git *)",
+    "Bash(git rebase *)",
+    "Bash(swift build *)",
+  ]).permissions;
+  expect(kept.allow).toContain("Bash(swift build *)");
+  expect(kept.allow).not.toContain("Bash(git *)");
+  expect(kept.allow).not.toContain("Bash(git rebase *)");
   // Inline code too reaches the prompt tool in a work turn, so the server decides it; a plan turn denies it.
   expect(work.ask).toEqual(expect.arrayContaining([...INLINE_CODE_DENY_RULES]));
   expect(plan.deny).toEqual(expect.arrayContaining([...INLINE_CODE_DENY_RULES]));
