@@ -979,8 +979,9 @@ export interface Transcript {
    */
   heldWording?: string;
   /**
-   * The run's work (`workDone`) when it posted the promise that is still its last message. More work since, and a turn
-   * that ends without a word leaves what it found untold (`TurnEnd.owed`).
+   * The run's work (`workDone`) when it wrote the promise that is still its last message, or the reply held for its
+   * wording (`heldWording`). More work since, and a turn that ends without a word leaves what it found untold
+   * (`TurnEnd.owed`).
    */
   promisedAt?: number;
   /**
@@ -4342,7 +4343,8 @@ async function executeRunInner(
     // A new turn for them: its extra turns start over, and the last verdict no longer holds a mission.
     delete t.continuation;
     delete t.followThroughVerdict;
-    delete t.promisedAt;
+    // A promise still held is one they never read: it is no answer to this either.
+    if (!t.heldWording) delete t.promisedAt;
     // Its answer to them opens a turn of its own in the channel, not a reply under the last one's first words.
     delete t.turnLine;
     // What they wrote may be what it lacked: its repetition so far no longer counts, unless it is already ending.
@@ -5045,7 +5047,7 @@ async function executeRunInner(
     // Its question carries the reply it held back (`heldWords`), and is its next words.
     delete t.held;
     delete t.heldBlind;
-    delete t.heldWording;
+    dropHeldWording(t);
     let leadMessage: Message | null = null;
     const pause = await db.transaction(async (tx) => {
       leadMessage = lead ? await post(tx, replyThreadId, lead, withFallback(t, takeMemoryUpdates(t))) : null;
@@ -6412,7 +6414,10 @@ async function executeRunInner(
     if (run.background) return null;
     const id = await waitsOnTakeover(db, { ...run, transcript: t as unknown as Record<string, unknown> });
     if (!id) return null;
-    if (said) t.held = [t.held, said].filter(Boolean).join("\n\n");
+    if (said) {
+      t.held = [t.held, said].filter(Boolean).join("\n\n");
+      delete t.promisedAt;
+    }
     if (t.takeoverTold === id) return () => Promise.resolve(null);
     t.takeoverTold = id;
     return async (tx: Executor) => {
@@ -6461,7 +6466,7 @@ async function executeRunInner(
     let mark: { pauseLead?: true } = {};
     if (!takeover) ({ said: text, mark } = await pauseWords(text, asked !== null));
     // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
-    delete t.heldWording;
+    dropHeldWording(t);
     // The bridge posted its cards when it asked: what it says goes with them.
     const message = takeover
       ? await takeover(db)
@@ -9566,7 +9571,7 @@ async function executeRunInner(
         const takeover = await tellTakeover(t, own);
         const { said, mark } = takeover ? { said: "", mark: {} } : await pauseWords(own, asks.length > 0);
         // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
-        delete t.heldWording;
+        dropHeldWording(t);
         const posted = await db.transaction(async (tx) => {
           const lead = takeover
             ? await takeover(tx)
@@ -10092,9 +10097,10 @@ async function executeRunInner(
           !words &&
           (sentinelOnly || (!emptyExempt && executedCountInTurn > 0 && !text && !anythingPosted)),
         owed:
-          !silent && !viaRoutine && !words && !said && t.promisedAt !== undefined && work > t.promisedAt
-            ? t.lastPosted
+          !silent && !viaRoutine && !said && t.promisedAt !== undefined && work > t.promisedAt
+            ? words || t.lastPosted
             : "",
+        owedHeld: Boolean(words),
         lastTurn: capped,
         unreached,
         judged: owesAnswer && !capped ? judged : "",
@@ -10244,6 +10250,7 @@ async function executeRunInner(
           );
           // Held like a give-up judged untried: nobody has seen it, it goes out as it is if the agent adds nothing.
           t.held = text;
+          delete t.promisedAt;
           appendUserText(t, checked.nudge);
           if (plan.kind !== "model") nextPrompt = checked.nudge;
           await saveTranscript(db, t);
@@ -10352,6 +10359,7 @@ async function executeRunInner(
         const blind = decision.rule === "untried" && !t.executedCalls && !decision.judgeError && !run.workId;
         if (held) {
           t.held = text;
+          delete t.promisedAt;
           if (blind) t.heldBlind = true;
           else delete t.heldBlind;
         }
@@ -10400,15 +10408,24 @@ async function executeRunInner(
             t.heldWording = await publishable(db, replyThreadId, pendingFiles || text);
             delete t.held;
             delete t.heldBlind;
+            // A second promise keeps the first mark; any other reply held here owes nothing.
+            if (decision.promised) t.promisedAt ??= work;
+            else delete t.promisedAt;
           }
           await saveTranscript(db, t);
           continue;
         }
         keep = decision.nudge;
       }
-      // No words after being asked for them. The same when all people have is its promise and what it did since was
-      // never told (`owed_cap`).
-      if (!text && !silent && (!anythingPosted || decision.rule === "owed_cap")) return fail("empty_reply");
+      const untold = decision.rule === "owed_cap" && (Boolean(words) || !text);
+      if (untold && words) {
+        // The promise it holds is no answer: it never goes out as one, nor with the failure (`endWithHeld`).
+        dropHeldWording(t);
+        if (updates.length > 0 || saved || (await hasUnpostedReceipts(db, run))) return endWithReceipts();
+      }
+      // No words after being asked for them. The same when all it told is its promise, never what it did since
+      // (`owed_cap`).
+      if (untold || (!text && !silent && !anythingPosted)) return fail("empty_reply");
       // Someone wrote while it answered: post this answer, then read the new message(s) and go on.
       const still = { pending: await unreadNow(db, run.id, { awaitTriage }) };
       // At the cap this answer ends the run instead: what came in gets a run of its own.
@@ -11287,6 +11304,12 @@ function heardSaidNow(t: Transcript, from: number, at?: number) {
   if (main && !t.turnLine) t.turnLine = main.messageId;
   t.lastPosted = fresh.at(-1)?.text.trim();
   t.answerOwed = true;
+}
+
+/** A reply held for its wording is gone unsent, and a promise in it with it. */
+function dropHeldWording(t: Transcript): void {
+  if (t.heldWording) delete t.promisedAt;
+  delete t.heldWording;
 }
 
 /**

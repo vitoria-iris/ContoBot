@@ -163,6 +163,10 @@ export const droppedNudge = (nudge: string, last: string) =>
 export const owedNudge = (last: string) =>
   `You said you would do more, went on working and ended without writing anything. Your last message is all they have read: ${quoted(last)}. Write the answer to what they asked now, whole, with what you found. If you couldn't finish, say what you have and what is missing. If that message already gives them everything, say so in one line.`;
 
+/** The same when that promise was held for its wording, unsent: nobody read it. */
+export const owedHeldNudge = (held: string) =>
+  `You said you would do more, went on working and ended without writing anything. Nobody has read what you wrote last, and it is no answer to send: ${quoted(held)}. Write the answer to what they asked now, whole, with what you found and whatever of that still holds. If you couldn't finish, say what you have and what is missing.`;
+
 /** What a run posts after a reply it held back: its new words alone, both, or only the held ones. */
 export type HeldReplyRead = "reply" | "both" | "held";
 
@@ -980,10 +984,12 @@ export interface TurnEnd {
    */
   unanswered: boolean;
   /**
-   * It promised more in its last message, worked since, and this turn wrote nothing: that message, all people have of
-   * its work ("" or none: it owes nothing).
+   * It promised more in its last message, or in a reply held for its wording, worked since, and this turn wrote
+   * nothing: that promise, all it has told of its work ("" or none: it owes nothing).
    */
   owed?: string;
+  /** `owed` is still held, unsent: it goes out only if the run ends on it. */
+  owedHeld?: boolean;
   /** The run has no turn left after this one. */
   lastTurn?: boolean;
   /**
@@ -1044,6 +1050,8 @@ export type TurnEndDecision = {
    * (ADR 0097 addendum 2026-11-20): kept on the run's `continuation` step, so the report tells it from the ceiling.
    */
   stalled?: boolean;
+  /** Held for its wording, the reply was also a promise it was about to be sent to keep (`TurnEnd.owedHeld`). */
+  promised?: boolean;
 };
 
 /**
@@ -1054,7 +1062,9 @@ export type TurnEndDecision = {
  */
 export async function decideTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
   const d = await answerTurnEnd(t);
-  return (!UNPOSTED.has(d.rule) && wordingHold(t)) || withGoal(d, t.goal);
+  const hold = UNPOSTED.has(d.rule) ? null : wordingHold(t);
+  if (hold) return d.rule === "promise" ? { ...hold, promised: true } : hold;
+  return withGoal(d, t.goal);
 }
 
 /** The judged nudges that send it back to the work: they carry the goal it set (docs/adr/doug-0042). */
@@ -1136,7 +1146,7 @@ async function answerTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
     if (comesBack) return { outcome: "waiting", rule: "comes_back" };
     return t.state.owedNudged || t.lastTurn
       ? { outcome: "done", rule: "owed_cap" }
-      : { outcome: "continue", rule: "owed", nudge: owedNudge(t.owed) };
+      : { outcome: "continue", rule: "owed", nudge: (t.owedHeld ? owedHeldNudge : owedNudge)(t.owed) };
   }
   if (t.unanswered && canBlindNudge) return { outcome: "continue", rule: "answer", nudge: ANSWER_NUDGE };
   if (t.openRequest && !t.state.requestNudged)

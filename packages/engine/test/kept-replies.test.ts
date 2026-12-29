@@ -3,7 +3,7 @@ import { schema } from "@contobot/db";
 import { systemText, textOf } from "@contobot/providers";
 import { UNPOSTED_NUDGE } from "../src/continuation";
 import { UNPOSTED_ASK } from "../src/hand-off";
-import { closeWorlds, type Turn, type World, world } from "./autonomy/harness";
+import { closeWorlds, type Script, type Turn, type World, world } from "./autonomy/harness";
 import { assertInvariants } from "./autonomy/invariants";
 
 // The turn-end controller (ADR 0097, addendum 2026-11-10) never loses a reply it held back, and never nudges a promise
@@ -328,5 +328,69 @@ describe("a promise it is sent to keep", () => {
       expect((await w.runs())[0]?.status).toBe("done");
       await assertInvariants(w);
     });
+  });
+});
+
+describe("a promise held for its wording, worked on and ended without a word", () => {
+  // It names a tool of its own (`toolsNamed`): held to be written again, and nobody has read it.
+  const PROMISE = "A exportação do Sul saiu; agora rodo a do Norte com `follow_up` e mando os totais.";
+  const REPORT = "Totais: Sul, 120 linhas; Norte, 80 linhas.";
+  const MORE = { calls: [{ name: "remember", input: { content: "O Norte fecha às quintas.", kind: "fact" } }] };
+  const run = async (rui: Turn[] | ((w: () => World) => Script), grant: string[] = []) => {
+    const w: World = await world({
+      agents: ["rui"],
+      judge: { followThrough: (s) => (s.reply === PROMISE ? "continue" : "done") },
+      script: { rui: typeof rui === "function" ? rui(() => w) : rui },
+    });
+    if (grant.length > 0) await w.grant("rui", grant);
+    await w.say("@rui exporta o Sul e o Norte e me diz os totais");
+    await w.settle();
+    return w;
+  };
+  const bodies = async (w: World) => (await w.posts("rui")).map((p) => p.body);
+
+  test("it is asked once for the answer, told that nobody read the promise", async () => {
+    const w = await run([LOOKED, { text: PROMISE }, MORE, { text: "" }, { text: REPORT }]);
+    expect(await bodies(w)).toEqual([REPORT]);
+    expect([await nudges(w, "tool_names"), await nudges(w, "owed")]).toEqual([1, 1]);
+    const told = textOf(requestsOf(w, "rui").at(-1)?.at(-1)?.content ?? "");
+    expect(told).toContain("Nobody has read what you wrote last");
+    expect(told).toContain(PROMISE);
+    await assertInvariants(w);
+  });
+
+  test("still nothing: it failed, and the promise is never sent as its answer", async () => {
+    const w = await run([LOOKED, { text: PROMISE }, MORE, { text: "" }, { text: "" }]);
+    expect(await bodies(w)).not.toContain(PROMISE);
+    expect((await w.runs()).map((r) => [r.status, r.error])).toEqual([["failed", "empty_reply"]]);
+    expect(await nudges(w, "owed")).toBe(1);
+  });
+
+  test("still nothing, but it changed something: its receipts go out, not its promise", async () => {
+    const issue = { calls: [{ name: "create_issue", input: { title: "Exportação do Norte" } }] };
+    const w = await run([LOOKED, { text: PROMISE }, issue, { text: "" }, { text: "" }], ["issues:write"]);
+    const posts = await w.posts("rui");
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.body).not.toBe(PROMISE);
+    expect((await w.runs()).map((r) => [r.status, r.error])).toEqual([["done", null]]);
+  });
+
+  test("a person writes while it works past it: that promise is no answer to them either", async () => {
+    const w = await run((world) => ({ n }) => {
+      if (n === 1) return LOOKED;
+      if (n === 2) return { text: PROMISE };
+      if (n === 3) return { ...MORE, hold: world().say("@rui e o do Leste?") };
+      return { text: n === 4 ? "" : REPORT };
+    });
+    expect(await w.runs("rui")).toHaveLength(1);
+    expect(await bodies(w)).toEqual([REPORT]);
+    expect(await nudges(w, "owed")).toBe(1);
+  });
+
+  test("no work since the promise: it goes out as it is, as before", async () => {
+    const w = await run([LOOKED, { text: PROMISE }, { text: "" }]);
+    expect(await bodies(w)).toEqual([PROMISE]);
+    expect(await nudges(w, "owed")).toBe(0);
+    await assertInvariants(w);
   });
 });
