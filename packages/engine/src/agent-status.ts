@@ -10,7 +10,7 @@ import type { Judge } from "./judge";
 import { requirePermission } from "./organizations";
 import { type OutOfOffice, officeOf } from "./out-of-office";
 import { rightHandId } from "./right-hand";
-import { routineSeer } from "./routines";
+import { agentSeer } from "./routines";
 import { computerWaitOf, outageParkedOf, outageParkedSql, outageQuotaSql, usageWaitOf } from "./runs";
 import { toolGroupKey } from "./tools/directory";
 import type { ToolContext, ToolDefinition, ToolSource } from "./tools/types";
@@ -123,7 +123,7 @@ const WAITING = ["waiting_approval", "waiting_input"] as const;
 
 /**
  * Every agent's presence and written status, for a member of the organization, with its work as they may read it
- * (`agentWorkFor`). An agent hidden from them (the agents list's rule, `routineSeer`) keeps its presence and its
+ * (`agentWorkFor`). An agent hidden from them (the agents list's rule, `agentSeer`) keeps its presence and its
  * work's state, but not its line or where it works, which can name a routine, task or channel.
  */
 export async function agentStatuses(
@@ -135,7 +135,7 @@ export async function agentStatuses(
   await requirePermission(db, actorId, orgId, "read");
   const [list, sees, work, rightHand, returns] = await Promise.all([
     loadAgentStatuses(db, orgId, now),
-    routineSeer(db, orgId, actorId),
+    agentSeer(db, orgId, actorId),
     agentWorkFor(db, actorId, orgId, new Date(now.getTime() - AGENT_HEARTBEAT_FRESH_MS)),
     rightHandId(db, orgId),
     pendingReturns(db, actorId, orgId),
@@ -144,9 +144,7 @@ export async function agentStatuses(
   return list.map((s) => {
     const w = work.get(s.agentId) ?? later.get(s.agentId) ?? null;
     const seen = s.agentId === rightHand ? rightHandFor(s, w) : s;
-    return sees({ agentId: s.agentId, createdByUserId: null })
-      ? { ...seen, work: w }
-      : { ...seen, status: null, work: w && bareWork(w) };
+    return sees(s.agentId) ? { ...seen, work: w } : { ...seen, status: null, work: w && bareWork(w) };
   });
 }
 
