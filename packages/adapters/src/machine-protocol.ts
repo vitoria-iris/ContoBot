@@ -4592,6 +4592,12 @@ export interface McpToolInfo {
  */
 export const MCP_ALWAYS_LOAD = "anthropic/alwaysLoad";
 
+/**
+ * A tool's `_meta` key the runner reads: the tool only reads, so it is listed to the CLI as MCP's `readOnlyHint` and
+ * the calls of one step run at the same time (ADR 0109, addendum of 2026-12-28). An older runner passes it on as is.
+ */
+export const MCP_READ_ONLY = "agentes/readOnly";
+
 /** Most tools one `mcp.tools` frame carries. */
 export const MCP_TOOLS_MAX = 500;
 

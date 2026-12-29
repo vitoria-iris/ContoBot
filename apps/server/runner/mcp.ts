@@ -41,6 +41,7 @@ import {
 import {
   isSettingsRule,
   MCP_ARGS_MAX_CHARS,
+  MCP_READ_ONLY,
   type McpToolInfo,
   MISSION_MCP_TOOLS,
   PERMISSION_POLL_MS,
@@ -1293,9 +1294,11 @@ export const MCP_PROTOCOL_VERSION = "2025-06-18";
 /**
  * Our tools that only read (MCP `readOnlyHint`). Claude Code and Codex run the calls of one step at the same time only
  * for tools marked so; any other waits for the one before it, so ten pages would be read one by one (ADR 0109,
- * addendum of 2026-12-24).
+ * addendum of 2026-12-24). The server marks the rest of them in the list it sends (`MCP_READ_ONLY`); these are what an
+ * older server's list, and a mission's fixed one, hold.
  */
 const READ_ONLY_TOOLS = new Set(["get_context", "web_search", "web_fetch", "image_search"]);
+const readsOnly = (tool: McpToolInfo) => READ_ONLY_TOOLS.has(tool.name) || tool._meta?.[MCP_READ_ONLY] === true;
 
 /**
  * Our tools Claude Code always lists (`_meta` "anthropic/alwaysLoad"); the rest wait behind its ToolSearch, named in
@@ -1560,13 +1563,13 @@ export async function handleMcpMessage(
           // Read-only tools say so (Codex runs them without an approval even when told to ask).
           tools: [
             ...(delegated?.tools ?? []),
-            ...(list ? await list() : MISSION_MCP_TOOLS)
+            ...((list ? await list() : MISSION_MCP_TOOLS) as readonly McpToolInfo[])
               .filter((tool) => !delegated?.tools.some((t) => t.name === tool.name))
               .map((tool) => ({
                 ...tool,
                 ...(names ? { name: names.shown(tool.name) } : {}),
-                ...(READ_ONLY_TOOLS.has(tool.name) ? { annotations: { readOnlyHint: true } } : {}),
-                ...(ALWAYS_LOADED.has(tool.name) ? { _meta: { "anthropic/alwaysLoad": true } } : {}),
+                ...(readsOnly(tool) ? { annotations: { readOnlyHint: true } } : {}),
+                ...(ALWAYS_LOADED.has(tool.name) ? { _meta: { ...tool._meta, "anthropic/alwaysLoad": true } } : {}),
               })),
           ],
         },

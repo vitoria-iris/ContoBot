@@ -209,6 +209,9 @@ const sensitiveByName = (name: string, scope = "") =>
 export const isSensitive = (tool: Pick<ToolDefinition, "name" | "scope" | "sensitive" | "unasked">) =>
   !tool.unasked && (tool.sensitive === true || sensitiveByName(tool.name, tool.scope));
 
+/** It only reads and asks nobody: a step's calls of such tools, next to each other, run at the same time. */
+export const callsOnlyRead = (tool: ToolDefinition) => !isSensitive(tool) && toolKind(tool).kind === "read";
+
 /**
  * Also as a noun or under another name: a deployment, a build, a dispatch or a release (they start workflows), a
  * branch's reference, an alias or a rolling release (production traffic), a re-run, a restore.

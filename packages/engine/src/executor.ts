@@ -614,8 +614,14 @@ import {
   toolGroupKey,
   turnMeans,
 } from "./tools/directory";
-import { type Approval, type InvokeResult, isSensitive, resultSize, type ToolGateway } from "./tools/gateway";
-import { toolKind } from "./tools/run-policy";
+import {
+  type Approval,
+  callsOnlyRead,
+  type InvokeResult,
+  isSensitive,
+  resultSize,
+  type ToolGateway,
+} from "./tools/gateway";
 import { grantedScopeKeys, grantKey } from "./tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, UnlistedWhy } from "./tools/types";
 import {
@@ -11341,9 +11347,9 @@ export function isParallelReadCall(
     );
     if (!named) return false;
     const target = resolveDirectoryTool(role, named);
-    return Boolean(target && !isSensitive(target) && toolKind(target).kind === "read");
+    return Boolean(target && callsOnlyRead(target));
   }
-  return toolKind(listed).kind === "read";
+  return callsOnlyRead(listed);
 }
 
 /** Runs `fn` over `items` with at most `limit` in flight, returning results in the original order. */
