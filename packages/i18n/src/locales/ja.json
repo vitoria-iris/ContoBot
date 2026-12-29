@@ -26219,6 +26219,11 @@
       "stepsAll": "ステップ · {{count}}",
       "working": "作業中"
     },
+    "progress": {
+      "stage": "{{agent}}：{{step}}",
+      "steer": "指示を追加",
+      "elapsed": "経過時間：{{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "{{title}} に取り組み中",
@@ -26231,7 +26236,6 @@
       "waitingOther": "{{name}} の応答待ち",
       "queued": "待機中 · #{{position}}",
       "waitingComputerRetrying": "一時停止中 · コンピューターが戻り次第再開します",
-      "stripMore": "ほか {{count}} 件",
       "seeInChat": "チャットで見る"
     },
     "shareEveryone": "全員に表示",

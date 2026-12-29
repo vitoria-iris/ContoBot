@@ -28469,6 +28469,11 @@
       "stepsAll": "Шаги · {{count}}",
       "working": "Работает"
     },
+    "progress": {
+      "stage": "{{agent}}: {{step}}",
+      "steer": "Направить",
+      "elapsed": "Прошло времени: {{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "Работает над: {{title}}",
@@ -28481,7 +28486,6 @@
       "waitingOther": "Ждёт {{name}}",
       "queued": "В очереди · #{{position}}",
       "waitingComputerRetrying": "На паузе · продолжу, когда компьютер вернётся",
-      "stripMore": "Ещё +{{count}}",
       "seeInChat": "Смотреть в чате"
     },
     "shareEveryone": "Показать всем",

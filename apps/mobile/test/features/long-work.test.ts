@@ -3,12 +3,16 @@ import type { AgentStatusLine, WorkView } from "@contobot/client";
 import {
   autoUpdateText,
   blockedText,
+  maySteerWork,
   workAnchorBody,
   workChatLine,
   workContinuable,
+  workElapsed,
   workKeepsBusy,
   workLine,
   workLineText,
+  workProgressView,
+  workShowsProgress,
   workStatusText,
   workWaitsOnPerson,
 } from "@contobot/client/lib/long-work";
@@ -326,7 +330,6 @@ describe("quiet in-chat work line (ADR doug-0101)", () => {
     expect(live.meta).toBe("faltam ~4 min");
     expect(live.stepsLabel).toBe("Passos · 1 de 3");
     expect(live.task).toEqual({ id: "i42", number: 42, label: "#42", ariaLabel: "Abrir tarefa #42" });
-    expect(live.strip).toBe("Separar os cortes");
     expect(live.text.toLowerCase()).not.toContain("segundo plano");
     expect(live.text.toLowerCase()).not.toContain("próximo update");
 
@@ -423,7 +426,6 @@ describe("quiet in-chat work line (ADR doug-0101)", () => {
     const chatPt = workChatLine(pt, retrying, ctx);
     expect(chatPt.tone).toBe("waiting");
     expect(chatPt.text).toBe("Pausado · retomo quando o computador voltar");
-    expect(chatPt.strip).toBe("Pausado · retomo quando o computador voltar");
     expect(chatPt.text).not.toContain("Concluído");
     expect(chatPt.text).not.toContain("Pronto");
     expect(serverBody(pt, "fallback", { bodyCode: "work_computer_dropped" })).toBe(
@@ -443,5 +445,48 @@ describe("quiet in-chat work line (ADR doug-0101)", () => {
     expect(serverBody(en, "fallback", { bodyCode: "work_computer_resumed" })).toBe(
       "I'm back. Picking up where I left off.",
     );
+  });
+});
+
+describe("the compact progress card (ADR 0121 addendum 2026-12-28)", () => {
+  test("shows only while the work is at work this very moment", () => {
+    expect(workShowsProgress(work())).toBe(true);
+    for (const state of ["queued", "waiting_approval", "waiting_input", "waiting_computer", "paused"] as const)
+      expect(workShowsProgress(work({ state }))).toBe(false);
+    for (const status of ["done", "failed", "canceled", "queued"] as const)
+      expect(workShowsProgress(work({ status }))).toBe(false);
+  });
+
+  test("its clock runs while it works and stops at its end", () => {
+    expect(workElapsed(work({ startedAt: ago(12) }), NOW)).toBe("12:00");
+    expect(workElapsed(work({ startedAt: ago(62.15) }), NOW)).toBe("1:02:09");
+    expect(workElapsed(work({ startedAt: ago(12), finishedAt: ago(8) }), NOW)).toBe("4:00");
+    // A server clock ahead of the phone's never counts backwards.
+    expect(workElapsed(work({ startedAt: ago(-1) }), NOW)).toBe("0:00");
+  });
+
+  test("the task, the step its plan is on and one segment per step", async () => {
+    const t = await translator("pt-BR");
+    const plan = [
+      { id: "a", text: "entender o recurso", state: "done" as const },
+      { id: "b", text: "escrever o roteiro", state: "doing" as const },
+      { id: "c", text: "revisar", state: "todo" as const },
+    ];
+    const view = workProgressView(t, work({ plan }), "Agente", NOW);
+    expect(view.title).toBe("Migrar a cobrança");
+    expect(view.stage).toBe("Agente: escrever o roteiro");
+    expect(view.segments).toEqual(["done", "doing", "todo"]);
+    expect([view.done, view.total]).toEqual([1, 3]);
+    // Without a plan there is no bar: its last update stands for the step.
+    const bare = workProgressView(t, work({ title: "" }), "Agente", NOW);
+    expect(bare.title).toBe("Trabalhando nisso");
+    expect(bare.stage).toBe("Agente: Esquema lido; migrando as tabelas.");
+    expect(bare.segments).toEqual([]);
+  });
+
+  test("only who asked for it steers it", () => {
+    expect(maySteerWork(work(), "me")).toBe(true);
+    expect(maySteerWork(work(), "bia")).toBe(false);
+    expect(maySteerWork(work({ requestedByUserId: null }), null)).toBe(false);
   });
 });

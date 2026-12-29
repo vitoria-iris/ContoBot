@@ -26924,6 +26924,11 @@
       "stepsAll": "Adımlar · {{count}}",
       "working": "Çalışıyor"
     },
+    "progress": {
+      "stage": "{{agent}}: {{step}}",
+      "steer": "Yönlendir",
+      "elapsed": "Geçen süre: {{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "{{title}} üzerinde çalışıyor",
@@ -26936,7 +26941,6 @@
       "waitingOther": "{{name}} bekleniyor",
       "queued": "Sırada · #{{position}}",
       "waitingComputerRetrying": "Duraklatıldı · bilgisayar dönünce devam edilecek",
-      "stripMore": "+{{count}} daha",
       "seeInChat": "Sohbette gör"
     },
     "shareEveryone": "Herkese göster",

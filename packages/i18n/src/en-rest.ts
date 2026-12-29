@@ -26240,6 +26240,12 @@ export const enRest = {
       stepsAll: "Steps · {{count}}",
       working: "Working",
     },
+    /** A long work's compact card while it is at work (ADR 0121 addendum 2026-12-28). */
+    progress: {
+      stage: "{{agent}}: {{step}}",
+      steer: "Steer",
+      elapsed: "Time elapsed: {{time}}",
+    },
     /** Quiet in-chat work line and active strip above the composer (ADR doug-0101). */
     chat: {
       taskShort: "#{{number}}",
@@ -26255,7 +26261,6 @@ export const enRest = {
       waitingOther: "Waiting for {{name}}",
       queued: "In line · #{{position}}",
       waitingComputerRetrying: "Paused · resuming when the computer is back",
-      stripMore: "+{{count}} more",
       seeInChat: "See in chat",
     },
     shareEveryone: "Show to everyone",

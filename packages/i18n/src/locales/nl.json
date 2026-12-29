@@ -27160,6 +27160,11 @@
       "stepsAll": "Stappen · {{count}}",
       "working": "Bezig"
     },
+    "progress": {
+      "stage": "{{agent}}: {{step}}",
+      "steer": "Bijsturen",
+      "elapsed": "Verstreken tijd: {{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "Werkt aan {{title}}",
@@ -27172,7 +27177,6 @@
       "waitingOther": "Wacht op {{name}}",
       "queued": "In de rij · #{{position}}",
       "waitingComputerRetrying": "Gepauzeerd · gaat verder zodra de computer terug is",
-      "stripMore": "+{{count}} meer",
       "seeInChat": "Bekijk in chat"
     },
     "shareEveryone": "Aan iedereen laten zien",

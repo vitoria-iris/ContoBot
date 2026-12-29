@@ -66035,6 +66035,15 @@
   "work.card.working": {
     "value": "Working"
   },
+  "work.progress.stage": {
+    "value": "{{agent}}: {{step}}"
+  },
+  "work.progress.steer": {
+    "value": "Steer"
+  },
+  "work.progress.elapsed": {
+    "value": "Time elapsed: {{time}}"
+  },
   "work.chat.taskShort": {
     "value": "#{{number}}"
   },
@@ -66064,9 +66073,6 @@
   },
   "work.chat.queued": {
     "value": "In line · #{{position}}"
-  },
-  "work.chat.stripMore": {
-    "value": "+{{count}} more"
   },
   "work.chat.seeInChat": {
     "value": "See in chat"

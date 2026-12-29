@@ -27831,6 +27831,11 @@
       "stepsAll": "Passaggi · {{count}}",
       "working": "Al lavoro"
     },
+    "progress": {
+      "stage": "{{agent}}: {{step}}",
+      "steer": "Indirizza",
+      "elapsed": "Tempo trascorso: {{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "Sta lavorando a {{title}}",
@@ -27843,7 +27848,6 @@
       "waitingOther": "In attesa di {{name}}",
       "queued": "In coda · #{{position}}",
       "waitingComputerRetrying": "In pausa · riprendo appena torna il computer",
-      "stripMore": "+{{count}} altri",
       "seeInChat": "Vedi in chat"
     },
     "shareEveryone": "Mostra a tutti",

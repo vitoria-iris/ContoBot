@@ -84,7 +84,8 @@ async function open(view: WorkView, withReply = true, changes = false) {
   }
   rendered = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
   await settle(8);
-  return document.querySelector(".work-chat-line") as HTMLElement;
+  // At work, the compact card; else the quiet line.
+  return document.querySelector(".ac-workcard, .work-chat-line") as HTMLElement;
 }
 
 describe("long work in the chat (ADR doug-0101)", () => {
@@ -131,20 +132,16 @@ describe("long work in the chat (ADR doug-0101)", () => {
     expect(rendered.router.state.location.search).toMatchObject({ m: "ask" });
   });
 
-  test("working without legacy replies: quiet line, discreet #131, Parar, and ActiveWorkStrip above composer", async () => {
+  test("working without legacy replies: compact card, discreet #131, Parar, no bar over the composer", async () => {
     const busy = await open(work({ state: "working", question: null }), false);
     expect(document.querySelector(".thread-line")).toBeNull();
     expect(within(busy).queryByRole("button", { name: "Abrir thread" })).toBeNull();
-    expect(busy.querySelector(".work-chat-line__text")?.textContent).toBe("Revisei a lista.");
+    expect(busy.querySelector(".ac-workcard__stage")?.textContent).toBe("Ada: Revisei a lista.");
     expect(within(busy).getByRole("button", { name: "Parar" })).toBeTruthy();
     expect(within(busy).getByRole("button", { name: "Abrir tarefa #131" }).textContent).toBe("#131");
 
-    const strip = document.querySelector(".active-work-strip") as HTMLElement;
-    expect(strip).toBeTruthy();
-    expect(strip.textContent).toContain("Ada");
-    expect(strip.textContent).toContain("Revisei a lista.");
-    expect(within(strip).getByRole("button", { name: "Abrir tarefa #131" })).toBeTruthy();
-    expect(within(strip).getByRole("button", { name: "Parar" })).toBeTruthy();
+    // One place for it: no bar over the composer repeats it.
+    expect(document.querySelector(".active-work-strip")).toBeNull();
   });
 
   test("when an approval card already lives in the origin chat, WorkApproval never duplicates it under the anchor", async () => {
@@ -229,7 +226,7 @@ describe("quiet work line with plan & completion (ADR doug-0101)", () => {
     { id: "p4", text: "Salvar no Drive", state: "todo" },
   ];
 
-  test("at work: step on the line, remaining time, expandable Passos, #131 and Parar", async () => {
+  test("at work: step on the card, elapsed time, expandable Passos, #131 and Parar", async () => {
     const line = await open(
       work({
         state: "working",
@@ -241,8 +238,8 @@ describe("quiet work line with plan & completion (ADR doug-0101)", () => {
       false,
     );
     expect(document.querySelector(".thread-line")).toBeNull();
-    expect(line.querySelector(".work-chat-line__text")?.textContent).toBe("Buscando filmes de referência");
-    expect(line.querySelector(".work-chat-line__meta")?.textContent).toBe("faltam ~8 min");
+    expect(line.querySelector(".ac-workcard__stage")?.textContent).toBe("Ada: Buscando filmes de referência");
+    expect(line.querySelector(".ac-workcard__time")?.textContent).toMatch(/^4:0\d$/);
     expect(line.textContent).not.toContain("próximo update");
     expect(within(line).getByRole("button", { name: "Abrir tarefa #131" })).toBeTruthy();
     expect(within(line).getByRole("button", { name: "Parar" })).toBeTruthy();
@@ -252,7 +249,7 @@ describe("quiet work line with plan & completion (ADR doug-0101)", () => {
     expect(line.querySelector(".reply-card__plan-step--doing")?.textContent).toBe("Buscando filmes de referência");
   });
 
-  test("done: Pronto em 7 min, #131, folded steps, Ver resultado and ActiveWorkStrip gone", async () => {
+  test("done: Pronto em 7 min, #131, folded steps, Ver resultado", async () => {
     const line = await open(
       work({
         status: "done",
@@ -266,14 +263,13 @@ describe("quiet work line with plan & completion (ADR doug-0101)", () => {
       false,
     );
     expect(line.querySelector(".work-chat-line__text")?.textContent).toBe("Pronto em 7 min");
-    expect(document.querySelector(".active-work-strip")).toBeNull();
     expect(within(line).queryByRole("button", { name: "Parar" })).toBeNull();
     expect(within(line).getByRole("button", { name: "Passos · 4" }).getAttribute("aria-expanded")).toBe("false");
     expect(within(line).getByRole("button", { name: "Abrir tarefa #131" })).toBeTruthy();
     expect(within(line).getByRole("button", { name: "Ver resultado" })).toBeTruthy();
   });
 
-  test("paused after computer drop: shows paused/retrying line and ActiveWorkStrip, never Pronto/Concluído", async () => {
+  test("paused after computer drop: shows paused/retrying line, never Pronto/Concluído", async () => {
     const line = await open(
       work({
         status: "live",
@@ -289,13 +285,10 @@ describe("quiet work line with plan & completion (ADR doug-0101)", () => {
     );
     expect(line.textContent).not.toContain("Concluído");
     expect(line.textContent).not.toContain("Pronto");
-    const strip = document.querySelector(".active-work-strip") as HTMLElement;
-    expect(strip).toBeTruthy();
-    expect(strip.textContent).toContain("Pausado · retomo quando o computador voltar");
   });
 });
 
-describe("completed background work clears from ActiveWorkStrip even when anchor is in older pages", () => {
+describe("a completed background work's card clears even when anchor is in older pages", () => {
   const anchorWork = (over: Partial<WorkView> = {}) =>
     work({
       title: "",
@@ -322,7 +315,7 @@ describe("completed background work clears from ActiveWorkStrip even when anchor
     } = {},
   ) {
     const state = seedState();
-    // The strip over the composer only shows outside the calm chat (doug-0046).
+    // The technical view (doug-0046), where the card stands under its anchor.
     if (state.me) {
       state.me.organizations = state.me.organizations.map((o) => ({ ...o, showActivity: true }));
     }
@@ -375,9 +368,9 @@ describe("completed background work clears from ActiveWorkStrip even when anchor
 
   test("agent.work(done) clears an active work whose anchor lives in olderPages", async () => {
     const { liveView, pushEvent } = await openWithOlderAnchor();
-    const strip = document.querySelector(".active-work-strip") as HTMLElement;
-    expect(strip).toBeTruthy();
-    expect(strip.textContent).toContain("Escolher tomadas pela copy e cortar na forma de onda");
+    const card = document.querySelector(".ac-workcard") as HTMLElement;
+    expect(card).toBeTruthy();
+    expect(card.textContent).toContain("Escolher tomadas pela copy e cortar na forma de onda");
 
     await pushEvent({
       type: "agent.work",
@@ -393,12 +386,12 @@ describe("completed background work clears from ActiveWorkStrip even when anchor
       },
     });
     await settle(4);
-    expect(document.querySelector(".active-work-strip")).toBeNull();
+    expect(document.querySelector(".ac-workcard")).toBeNull();
   });
 
   test("message.created with meta.workEnd clears an active work in olderPages even if agent.work was missed", async () => {
     const { pushEvent } = await openWithOlderAnchor();
-    expect(document.querySelector(".active-work-strip")).toBeTruthy();
+    expect(document.querySelector(".ac-workcard")).toBeTruthy();
 
     await pushEvent({
       type: "message.created",
@@ -409,30 +402,30 @@ describe("completed background work clears from ActiveWorkStrip even when anchor
       }),
     });
     await settle(4);
-    expect(document.querySelector(".active-work-strip")).toBeNull();
+    expect(document.querySelector(".ac-workcard")).toBeNull();
   });
 
   test("reconciling against active-runs clears a stale olderPages work when both agent.work and workEnd were missed", async () => {
     const doneView = anchorWork({ status: "done", state: null, finishedAt: new Date().toISOString() });
     const { confirmSubscribed } = await openWithOlderAnchor({ activeRuns: [], serverAnchor: doneView });
-    expect(document.querySelector(".active-work-strip")).toBeTruthy();
+    expect(document.querySelector(".ac-workcard")).toBeTruthy();
     await confirmSubscribed();
     await settle(6);
-    expect(document.querySelector(".active-work-strip")).toBeNull();
+    expect(document.querySelector(".ac-workcard")).toBeNull();
   });
 
-  test("clicking Stop on an already-finished work (409) silently refreshes and clears the strip without an error toast", async () => {
+  test("clicking Stop on an already-finished work (409) silently refreshes and clears the card without an error toast", async () => {
     const doneView = anchorWork({ status: "done", state: null, finishedAt: new Date().toISOString() });
     const { api } = await openWithOlderAnchor({ serverAnchor: doneView });
     api.agents.cancelRun = async () => {
       throw new ApiError(409, "run_finished", "Run already finished");
     };
-    const strip = document.querySelector(".active-work-strip") as HTMLElement;
-    expect(strip).toBeTruthy();
-    const stopBtn = within(strip).getByRole("button", { name: "Parar" });
+    const card = document.querySelector(".ac-workcard") as HTMLElement;
+    expect(card).toBeTruthy();
+    const stopBtn = within(card).getByRole("button", { name: "Parar" });
     await act(async () => fireEvent.click(stopBtn));
     await settle(6);
-    expect(document.querySelector(".active-work-strip")).toBeNull();
+    expect(document.querySelector(".ac-workcard")).toBeNull();
     expect(rendered.services.toasts.get().filter((x) => x.tone === "error")).toHaveLength(0);
   });
 });
@@ -453,4 +446,63 @@ test("work changes load only on demand and show elapsed time, both lines and the
   expect(within(line).getByRole("img", { name: "Lembretes" })).toBeTruthy();
   fireEvent.click(button);
   expect(line.textContent).not.toContain("src/lembretes.ts");
+});
+
+describe("the compact progress card (ADR 0121 addendum 2026-12-28)", () => {
+  const steps = (done: number): WorkView["plan"] =>
+    ["Entender o recurso", "Escrever o roteiro", "Revisar"].map((text, i) => ({
+      id: `s${i}`,
+      text,
+      state: i < done ? "done" : i === done ? "doing" : "todo",
+    }));
+  const atWork = (over: Partial<WorkView> = {}) => work({ state: "working", question: null, plan: steps(0), ...over });
+  const states = (card: HTMLElement) =>
+    [...card.querySelectorAll(".ac-workcard__seg")].map((s) => s.className.split("--")[1]);
+
+  test("title, step, ticking clock and one segment per step, advancing as the plan does", async () => {
+    const card = await open(atWork(), false);
+    expect(card.querySelector(".ac-workcard__title")?.textContent).toBe("Migrar os lembretes");
+    expect(card.querySelector(".ac-workcard__stage")?.textContent).toBe("Ada: Entender o recurso");
+    expect(states(card)).toEqual(["doing", "todo", "todo"]);
+    expect(within(card).getByRole("progressbar").getAttribute("aria-valuenow")).toBe("0");
+    const first = card.querySelector(".ac-workcard__time")?.textContent as string;
+    expect(first).toMatch(/^4:0\d$/);
+    await act(async () => new Promise((r) => setTimeout(r, 1100)));
+    expect(card.querySelector(".ac-workcard__time")?.textContent).not.toBe(first);
+
+    await act(async () => {
+      rendered.services.queryClient.setQueriesData<unknown>(
+        { queryKey: ["org", ORG_ID, "channel", ENG_ID] },
+        (old: unknown) => old && JSON.parse(JSON.stringify(old), (key, value) => (key === "plan" ? steps(1) : value)),
+      );
+    });
+    await settle(3);
+    const next = document.querySelector(".ac-workcard") as HTMLElement;
+    expect(states(next)).toEqual(["done", "doing", "todo"]);
+    expect(next.querySelector(".ac-workcard__stage")?.textContent).toBe("Ada: Escrever o roteiro");
+  });
+
+  test("who asked steers it in the work's thread, with the box ready", async () => {
+    const card = await open(atWork(), false);
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Direcionar" })));
+    await settle(6);
+    expect(document.querySelector(".thread-panel")).not.toBeNull();
+    expect(document.activeElement?.tagName).toBe("TEXTAREA");
+  });
+
+  test("someone else's work: no Direcionar, since only its asker's words reach it", async () => {
+    const card = await open(atWork({ requestedByUserId: "u-bia" }), false);
+    expect(within(card).queryByRole("button", { name: "Direcionar" })).toBeNull();
+  });
+
+  test("Parar stops its run", async () => {
+    const card = await open(atWork(), false);
+    const stopped: string[] = [];
+    rendered.services.api.agents.cancelRun = async (_org: string, runId: string) => {
+      stopped.push(runId);
+    };
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Parar" })));
+    await settle(3);
+    expect(stopped).toEqual(["r1"]);
+  });
 });

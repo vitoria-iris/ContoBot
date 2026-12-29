@@ -169,9 +169,10 @@ export function WorkingLine({
   const [stepsOf, setStepsOf] = useState<string | null>(null);
   // Calm chat (docs/adr/doug-0046-conversation-without-technique.md, addendum 2026-12-04): an agent at work, waiting on
   // the one it asked or on a long work, is a tiny hopping bot beside three small dots in a quiet pill: no step, no
-  // clock. A long work's task follows the dots with its #N and Parar (ADR 0121 addendum 2026-12-11).
+  // clock. A long work's compact card follows the dots (ADR 0121 addendum 2026-12-28).
   const botId = lead?.id ?? busyAgentId ?? null;
-  const task = busyWork && busyWork.agentId === botId ? busyWork : null;
+  // The long work at it here, whoever the dots stand for.
+  const task = busyWork;
   if (org && calmChat(org) && (agents.length > 0 || busy))
     return (
       <View style={inline ? styles.inline : styles.dock}>
@@ -179,16 +180,15 @@ export function WorkingLine({
           entering={reduced ? undefined : LINE_IN}
           exiting={reduced ? undefined : LINE_OUT}
           style={styles.calmBubble}
-          // With a task its words and buttons are read one by one; the dots alone read as one.
-          accessible={!task}
-          accessibilityRole={task ? undefined : "text"}
+          accessible
+          accessibilityRole="text"
           accessibilityLiveRegion="polite"
-          accessibilityLabel={task ? undefined : t("channel.writing")}
+          accessibilityLabel={task?.title.trim() || t("channel.writing")}
         >
           <HoppingBot agentId={botId} />
           <TypingDots color={c.greenText} calm />
-          {task && <CalmWorkTask work={task} />}
         </Animated.View>
+        {task && <CalmWorkTask work={task} />}
         {held.length > 0 && <CalmWorkAsk held={held} />}
       </View>
     );

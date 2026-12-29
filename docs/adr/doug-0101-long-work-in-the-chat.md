@@ -46,3 +46,7 @@ A user should not have to learn the concepts of "background work", "task", or "t
 
 - Engine tests (`packages/engine/test/works.test.ts`, `move-replies.test.ts`, `engine-brains.test.ts`, `long-work-pause.test.ts`) and server tests (`apps/server/test/long-work.test.ts`) verify questions, approvals, pause leads, secret requests, consulted-agent prompts, and `cardPlace`/`personCardPlace` land in the origin conversation and resume cleanly.
 - Client (`packages/client/test/approval-card.test.ts`, `reply-details.test.ts`), i18n, Web (`apps/web/test/work-line.test.tsx`, `reply-look.test.tsx`), and Mobile (`apps/mobile/test/features/long-work.test.ts`, `work-details.test.ts`) tests cover `workChatLine`, `excludeMessageIds` deduplication, `IssueDialog` in-place opening, and `ActiveWorkStrip`.
+
+## Addendum 2026-12-29: no strip above the composer
+
+Decision 4 is withdrawn, web and phone: `ActiveWorkStrip` is gone. The card under the work's anchor (ADR 0121, addendum 2026-12-28) already says the step and carries Parar, so the technical view said both twice. A work waiting or in line keeps its line under the anchor, with its stop.
