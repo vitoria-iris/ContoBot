@@ -208,6 +208,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Un serveur ou un VPS**\u00a0: lancez une ligne dans son terminal, puis laissez-le rejoindre. La ligne marche une fois, pendant 10 minutes.",
             ],
           },
+          "Si vous lancez la ligne sous Linux en administrateur (root), les agents ne travaillent jamais en root. Sous Debian 13, chacun a son propre utilisateur. Sous un autre Linux, ils partagent l’utilisateur `dougbot`, sans `sudo` et isolé du reste du serveur. Si ce n’est pas possible, le serveur n’est pas connecté et le terminal dit ce qui manque.",
           "L’app ne se connecte en un clic qu’à une adresse en https, comme une adresse Tailscale qui se termine par `.ts.net`. Sur une simple adresse http, utilisez la ligne de terminal.",
         ],
       },

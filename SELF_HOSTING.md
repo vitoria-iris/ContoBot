@@ -1397,7 +1397,16 @@ one profile for it, `/etc/apparmor.d/dougbot-pasta`; the system's restriction
 allowance, as with Ubuntu's own profiles of this kind; `sudo apparmor_parser -R /etc/apparmor.d/dougbot-pasta && sudo rm
 /etc/apparmor.d/dougbot-pasta` takes it back, and the box with it. On the server's own computer the setup ends by saying
 what the box's check really found: on, or why it stayed off and the command to type.
-Commands run as the user that runs the runner, so give it a dedicated user or a VM.
+Commands run as the user that runs the runner, so give it a dedicated user or a VM. Run as root on Linux without
+`--system`, the installer (a connect link's line included) does that itself: where systemd can keep agents apart
+(Debian 13), a link's line installs `--system`; anywhere else agents work as `dougbot`, a user without sudo it makes,
+and only inside the box above. It installs the box's packages, checks the box before the computer connects and refuses,
+saying what is missing, where the box doesn't work (Ubuntu 22.04 has no `passt`, SELinux enforcing); that runner also never
+starts later without its box. To give the
+agents of a computer already connected with root a user of their own, connect it again: its page under
+**Settings › Devices** and its log say when that applies. Run a new line there, move the agents to the new computer that
+appears beside it, then turn the first one off with `/root/.dougbot-runner/bin/dougbot-runner service uninstall` (its
+files in `/root` stay).
 On a computer connected before the ContoBot name, the `dougbot-runner` command is `agentes-runner`.
 `dougbot-runner tools disable commands` (or `claude`, `codex`, `cursor`, `opencode`, `grok`, `antigravity` or `devin`) turns a capability off on that
 computer, and `dougbot-runner folders allow <path>` shares a folder besides the agents' own.

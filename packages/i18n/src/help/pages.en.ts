@@ -202,6 +202,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
               "**A server or VPS**: run one line in its terminal, then let it join. The line works once, for 10 minutes.",
             ],
           },
+          "If you run the line on Linux as the administrator (root), agents still never work as root. On Debian 13, each gets a user of its own. On another Linux they share the user `dougbot`, with no `sudo` and kept apart from the rest of the server. Where that can't be done, the server isn't connected and the terminal says what is missing.",
           "The app connects in one click only to an address with https, such as a Tailscale one ending in `.ts.net`. On a plain http address, use the terminal line.",
         ],
       },

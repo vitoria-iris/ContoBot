@@ -9,7 +9,7 @@ import {
   useDecideApproval,
   useDecideApprovals,
 } from "@contobot/client";
-import { choiceLetter, questionParts, questionWaitsOn } from "@contobot/client/lib/agent-questions";
+import { choiceLetter, questionParts, questionWaitsOn, questionWhy } from "@contobot/client/lib/agent-questions";
 import {
   threadWorkState,
   threadWorkTone,
@@ -741,7 +741,14 @@ function ApprovalAsk({ approval: row }: { approval: Approval }) {
  * answered, the same card with the answer where the choices were. Anyone in the conversation may answer, unless it is for one person: then
  * everyone else reads who it waits for, and nothing to press.
  */
-export function QuestionCard({ question }: { question: AgentQuestion }) {
+export function QuestionCard({
+  question,
+  why: said,
+}: {
+  question: AgentQuestion;
+  /** The agent's reason for asking, as its message carries it (`meta.why`): one line, when it adds something. */
+  why?: unknown;
+}) {
   const { t, i18n } = useTranslation();
   const api = useApi();
   const orgId = useOrgId();
@@ -765,7 +772,10 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
     setAnswered({ ...q, status: "answered", answer: null, answeredByUserId: null });
   };
 
+  // A second tap lands before the buttons are drawn off, and so may a choice: only this knows "I don't understand" was sent.
+  const explainSent = useRef(false);
   const answer = (input: { choice: string } | { text: string }) => {
+    if (explainSent.current) return Promise.resolve();
     setPicking("choice" in input ? input.choice : null);
     return api.questions
       .answer(orgId, q.id, input)
@@ -779,6 +789,7 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
   };
   const [skipping, setSkipping] = useState(false);
   const skip = () => {
+    if (explainSent.current) return;
     setSkipping(true);
     api.questions
       .dismiss(orgId, q.id)
@@ -789,7 +800,26 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
       .catch((err: unknown) => refused(err, t("question.skipFailed")))
       .finally(() => setSkipping(false));
   };
-  const busy = picking !== null || skipping;
+  // "I don't understand": it closes with nothing chosen, and the agent explains it and asks again in a card of its own.
+  const [explaining, setExplaining] = useState(false);
+  const explain = () => {
+    if (explainSent.current) return;
+    explainSent.current = true;
+    setExplaining(true);
+    api.questions
+      .explain(orgId, q.id)
+      .then((res) => {
+        tapHaptic();
+        asks?.settle(q.id);
+        setAnswered(res);
+      })
+      .catch((err: unknown) => refused(err, t("question.explainFailed")))
+      .finally(() => {
+        explainSent.current = false;
+        setExplaining(false);
+      });
+  };
+  const busy = picking !== null || skipping || explaining;
 
   // Answered, or closed with no answer: the same card, the question still its words, and who answered what where
   // the choices were.
@@ -804,23 +834,43 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
         waitsFor={null}
         lead={q.text}
         answer={{
-          done: q.answer !== null && !q.withdrawn && !q.dismissed,
+          done: q.answer !== null && !q.withdrawn && !q.dismissed && !q.unclear,
           words: q.withdrawn
             ? t("question.withdrawn", agentGrammar(dir.anyAgent(q.agentId)?.name ?? t("channel.unknownAgent")))
-            : q.dismissed
+            : q.unclear
               ? who
-                ? t("question.dismissed", { name: who })
-                : t("question.dismissedByYou")
-              : q.answer === null
-                ? t(ended ? "mobile.chat.question.taken" : "mobile.chat.question.closed")
-                : who
-                  ? t("mobile.chat.question.answered", { name: who, answer: said })
-                  : t("mobile.chat.question.answeredByYou", { answer: said }),
+                ? t("question.explaining", { name: who })
+                : t("question.explainingByYou")
+              : q.dismissed
+                ? who
+                  ? t("question.dismissed", { name: who })
+                  : t("question.dismissedByYou")
+                : q.answer === null
+                  ? t(ended ? "mobile.chat.question.taken" : "mobile.chat.question.closed")
+                  : who
+                    ? t("mobile.chat.question.answered", { name: who, answer: said })
+                    : t("mobile.chat.question.answeredByYou", { answer: said }),
           time: q.answeredAt ? whenAt(t, i18n.language, q.answeredAt) : undefined,
         }}
       />
     );
   }
+  const why = questionWhy(said, q.text);
+  const reason = why ? (
+    <Text variant="footnote" tone="muted">
+      {why}
+    </Text>
+  ) : null;
+  const explainButton = q.explainable ? (
+    <Button
+      variant="ghost"
+      size="card"
+      label={t("question.unclear")}
+      loading={explaining}
+      disabled={busy && !explaining}
+      onPress={explain}
+    />
+  ) : null;
   // A free answer in a sheet: "Outra resposta" beside the choices, or the question's only button.
   const write = () =>
     sheet.open(
@@ -841,6 +891,7 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
         agentId={q.agentId}
         waitsFor={t("ask.waitingFor", { name: person })}
         lead={q.text}
+        notice={reason}
       />
     );
   }
@@ -852,6 +903,8 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
       <CalmQuestion
         id={q.id}
         text={q.text}
+        reason={reason}
+        explain={explainButton}
         choices={choices}
         busy={busy}
         picking={picking}
@@ -868,6 +921,7 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
       agentId={q.agentId}
       waitsFor="you"
       lead={q.text}
+      notice={reason}
       foot={
         <AskFoot>
           {choices.length > 0 ? (
@@ -910,22 +964,16 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
               </Pressable>
             </View>
           ) : (
-            <Button
-              variant="primary"
-              size="card"
-              wide
-              label={t("question.answer")}
-              disabled={skipping}
-              onPress={write}
-            />
+            <Button variant="primary" size="card" wide label={t("question.answer")} disabled={busy} onPress={write} />
           )}
+          {explainButton}
           <Button
             variant="ghost"
             size="card"
             wide
             label={t("question.skip")}
             loading={skipping}
-            disabled={picking !== null}
+            disabled={picking !== null || explaining}
             onPress={skip}
           />
         </AskFoot>
@@ -943,6 +991,8 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
 function CalmQuestion({
   id,
   text,
+  reason,
+  explain,
   choices,
   busy,
   picking,
@@ -953,6 +1003,10 @@ function CalmQuestion({
 }: {
   id: string;
   text: string;
+  /** Why the agent asks, when it adds something (`questionWhy`). */
+  reason: ReactNode;
+  /** "I don't understand", under the ways to answer; none on an older server's question. */
+  explain: ReactNode;
   choices: readonly string[];
   busy: boolean;
   picking: string | null;
@@ -997,6 +1051,7 @@ function CalmQuestion({
             <Spans inline={parseInline(body)} />
           </Text>
         ) : null}
+        {reason}
         {choices.length > 0 ? (
           <View style={styles.qChoices}>
             {choices.map((choice, i) => (
@@ -1044,6 +1099,7 @@ function CalmQuestion({
             {t(choices.length > 0 ? "ask.otherAnswer" : "question.answer")}
           </Text>
         </Pressable>
+        {explain}
       </View>
       <Text variant="footnote" tone="muted" style={styles.qHint}>
         {t("question.answerHere")}

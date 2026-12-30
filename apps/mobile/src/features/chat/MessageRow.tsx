@@ -1327,7 +1327,9 @@ function RowBody({
               {isAgent ? <TeamWeek message={m} /> : null}
               {approvalId ? <ApprovalInline approvalId={approvalId} messageId={m.id} /> : null}
               {handoff ? <HandoffCard handoff={handoff} /> : null}
-              {question ? <QuestionCard key={`${question.id}:${question.status}`} question={question} /> : null}
+              {question ? (
+                <QuestionCard key={`${question.id}:${question.status}`} question={question} why={meta?.why} />
+              ) : null}
               {secret ? <SecretCard key={secret.id} request={secret} /> : null}
             </BubbleHeadContext.Provider>
             {missionDecision}

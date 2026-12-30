@@ -203,6 +203,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Serwer lub VPS**: uruchom jedną linię w jego terminalu, a potem pozwól mu dołączyć. Linia działa raz, przez 10 minut.",
             ],
           },
+          "Jeśli uruchomisz tę linię w Linuksie jako administrator (root), agenci i tak nigdy nie pracują jako root. W Debianie 13 każdy dostaje własnego użytkownika. W innym Linuksie dzielą użytkownika `dougbot`, bez `sudo` i odizolowanego od reszty serwera. Jeśli się tam nie da, serwer nie zostanie podłączony, a terminal powie, czego brakuje.",
           "Aplikacja łączy się jednym kliknięciem tylko z adresem https, na przykład adresem Tailscale kończącym się na `.ts.net`. Przy zwykłym adresie http użyj linii do terminala.",
         ],
       },

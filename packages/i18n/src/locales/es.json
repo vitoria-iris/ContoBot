@@ -10543,6 +10543,10 @@
     "skipFailed": "No se pudo omitir la pregunta. Inténtalo de nuevo.",
     "dismissed": "{{name}} omitió esta pregunta.",
     "dismissedByYou": "Omitiste esta pregunta.",
+    "unclear": "No lo entiendo",
+    "explaining": "{{name}} pidió una explicación.",
+    "explainingByYou": "Pediste una explicación.",
+    "explainFailed": "No se pudo pedir la explicación. Inténtalo de nuevo.",
     "answerHere": "Responde aquí en la tarjeta o cita esta pregunta en el chat"
   },
   "approval": {
@@ -20935,6 +20939,10 @@
       "title_other": "{{count}} agentes no pueden ejecutar nada en {{computer}}",
       "next": "Los comandos, las tareas y el navegador no se inician allí. Reinicia el equipo y, si sigue pasando, actualiza ContoBot en él.",
       "said": "Lo que dijo: {{error}}"
+    },
+    "asRoot": {
+      "title": "Los agentes se ejecutan como administrador en {{computer}}",
+      "next": "Pueden leer y borrar cualquier cosa en ese servidor. Ejecuta allí una línea nueva de Conectar un dispositivo, que crea un usuario protegido. Luego pasa los agentes a la computadora nueva y quita esta."
     },
     "permission": {
       "title": "Esperando {{permission}} en {{computer}}",

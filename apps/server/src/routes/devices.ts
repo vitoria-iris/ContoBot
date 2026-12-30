@@ -137,6 +137,10 @@ const Computer = z
         "A person's computer where computers lend their internet (ADR 0237, `lendsInternet`): whether its owner lends it, and whether it carried agents' web traffic in the last five minutes. Null: nothing to lend to.",
     }),
     systemMode: z.boolean().openapi({ description: "Each agent works as its own OS user there (a server install)." }),
+    asRoot: z.boolean().openapi({
+      description:
+        "The runner on this Linux computer is root: connecting it again gives agents a user of their own. Said only to who manages the computer.",
+    }),
     audience: Audience,
     status: Status,
     maxTasks: z.number().int().nullable(),

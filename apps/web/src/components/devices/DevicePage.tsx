@@ -315,6 +315,17 @@ function WorkFailed({ failed, computer }: { failed: NonNullable<ComputerDevice["
   );
 }
 
+/** A server whose runner is root: what that means and how to connect it again. */
+function AsRoot({ computer }: { computer: string }) {
+  const { t } = useTranslation();
+  return (
+    <Alert tone="danger" className="dv-permission">
+      <strong className="dv-permission__title">{t("devices.asRoot.title", { computer })}</strong>
+      {t("devices.asRoot.next")}
+    </Alert>
+  );
+}
+
 const TASKS = ["1", "2", "3", "4", "6", "8"] as const;
 
 /**
@@ -426,6 +437,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
         />
         <StatusLine status={status} text={pausedFromApps} />
         {d.workFailed && status.kind !== "offline" && <WorkFailed failed={d.workFailed} computer={d.name} />}
+        {d.asRoot && <AsRoot computer={d.name} />}
         {(d.permissions ?? []).map((need) => (
           <PermissionWait key={need.permission} need={need} computer={d.name} />
         ))}

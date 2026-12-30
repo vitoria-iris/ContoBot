@@ -164,6 +164,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Server atau VPS**: jalankan satu baris di terminalnya, lalu izinkan server itu bergabung. Baris itu hanya berlaku sekali, selama 10 menit.",
             ],
           },
+          "Kalau baris itu dijalankan di Linux sebagai administrator (root), agen tetap tidak pernah bekerja sebagai root. Di Debian 13, tiap agen mendapat pengguna sendiri. Di Linux lain, mereka berbagi pengguna `dougbot`, tanpa `sudo` dan terpisah dari bagian lain server. Kalau itu tidak bisa di sana, server tidak dihubungkan dan terminal memberi tahu apa yang kurang.",
           "Aplikasi terhubung dengan satu klik hanya ke alamat https, seperti alamat Tailscale yang diakhiri `.ts.net`. Untuk alamat http biasa, pakai baris terminal.",
         ],
       },

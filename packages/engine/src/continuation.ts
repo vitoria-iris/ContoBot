@@ -2,6 +2,7 @@ import type { PubSub } from "@contobot/adapters";
 import { and, type Database, desc, eq, inArray, isNull, schema, sql } from "@contobot/db";
 import type { SystemBlock } from "@contobot/providers";
 import { getAgentCached } from "./agents";
+import { UNCLEAR_NUDGE } from "./ask-again";
 import { unreachableWhy } from "./audience";
 import { accountablePerson, runAuthority } from "./authority";
 import { endsAsking } from "./brakes";
@@ -89,6 +90,8 @@ export interface ContinuationState {
   unpostedNudged?: boolean;
   /** It was told once that it never wrote the answer it promised (`owedNudge`): the next such turn end fails the run. */
   owedNudged?: boolean;
+  /** It was told once to ask again what a person didn't understand (`UNCLEAR_NUDGE`): the next turn end is read as any. */
+  explainNudged?: boolean;
 }
 
 /** `leave`: it only asked leave for what it could settle itself, judged in instinct mode alone (`instinct.ts`). */
@@ -977,6 +980,8 @@ export interface TurnEnd {
   quiet: boolean;
   /** Greeting/thanks alone, sized as small talk before the turn: no verdict judge is asked while nothing ran. */
   smallTalk?: boolean;
+  /** A person didn't understand its question and it hasn't asked it again: it is told to once, its explanation posted. */
+  explainOwed?: boolean;
   /** A person decided what it waited on and it ended without a word: the decision and its result. */
   decided: string | null;
   /**
@@ -1143,6 +1148,8 @@ async function answerTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
   // Quiet or not, a widget's run speaks only through update_widget: without it, nobody gets anything.
   if (t.widgetOwed && canBlindNudge) return { outcome: "continue", rule: "widget", nudge: WIDGET_NUDGE };
   if (t.quiet) return { outcome: "done", rule: "quiet" };
+  if (t.explainOwed && !t.state.explainNudged && !t.lastTurn)
+    return { outcome: "continue", rule: "explain", nudge: UNCLEAR_NUDGE };
   if (t.decided && canBlindNudge) return { outcome: "continue", rule: "decision", nudge: decisionNudge(t.decided) };
   // Its work went on past its promise and reached nobody. Asked once for the answer, whatever nudges it had before: each
   // of them needed new work, and this is where that work is told. Still none, the run failed, never done, unless people
@@ -1270,6 +1277,7 @@ export function advance(state: ContinuationState, d: TurnEndDecision, executed: 
   if (d.rule === "turned_away") return { ...rest, turnedAway: (state.turnedAway ?? 0) + 1 };
   if (d.rule === "open_request") return { ...rest, requestNudged: true };
   if (d.rule === "owed") return { ...rest, owedNudged: true };
+  if (d.rule === "explain") return { ...rest, explainNudged: true };
   // A reply held for its wording answers no ask: one it was told to ask still becomes the question card.
   if (d.rule === "local_paths") return { ...state, pathsNudged: true };
   if (d.rule === "tool_names") return { ...state, toolsNudged: true };
