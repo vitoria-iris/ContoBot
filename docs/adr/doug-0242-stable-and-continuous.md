@@ -27,7 +27,8 @@ the stable one being what a person gets by default and the one with every update
 
 ## Consequences
 
-- `estavel` has to exist before an app built with this change looks for updates. Its first commit is at or after the last
-  one published as `latest`, so no server is offered an older version.
+- `estavel` has to exist before an app built with this change looks for updates. It starts at `8e9853fce`, what the cloud
+  ran when this was decided. `latest` stays at the last image published from `main` before it (`473eaba34`, 29 December)
+  until the first promotion, which has to be at or after that commit: no server is ever offered an older version.
 - The cloud keeps running a fixed `sha-<commit>` image, changed by hand, now from a stable version.
 - Rolling the code back never rolls the database back.
