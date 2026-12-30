@@ -78,6 +78,7 @@ case "$url" in *oven-sh*) printf '%s' '${FAKE_ZIP}' > "$out" ;; *) printf '#!/us
 while [ $# -gt 0 ]; do case "$1" in -d) dir=$2; shift 2 ;; *) shift ;; esac; done
 mkdir -p "$dir/bun-linux-aarch64" && cp "$FAKE_BUN" "$dir/bun-linux-aarch64/bun"
 `,
+    id: "#!/bin/sh\necho 1000\n",
     bun: runtimes.bun,
     node: runtimes.node,
   };
@@ -464,10 +465,10 @@ test.skipIf(process.platform === "win32")("--enroll-file reaches pair, also in a
   const site = path.join(dir, "site");
   const calls = path.join(dir, "calls");
   mkdirSync(path.join(site, "runner"), { recursive: true });
-  // Stands in for the runner: notes the arguments of each run.
+  // Stands in for the runner: notes the arguments of each run, and whether it trusts the system's certificates.
   writeFileSync(
     path.join(site, "runner", "dougbot-runner.mjs"),
-    `import { appendFileSync } from "node:fs";\nappendFileSync(${JSON.stringify(calls)}, process.argv.slice(2).join(" ") + "\\n");\n`,
+    `import { appendFileSync } from "node:fs";\nappendFileSync(${JSON.stringify(calls)}, [...process.argv.slice(2), "CA=" + process.env.NODE_USE_SYSTEM_CA].join(" ") + "\\n");\n`,
   );
   const home = path.join(dir, "home");
   mkdirSync(home);
@@ -491,7 +492,7 @@ test.skipIf(process.platform === "win32")("--enroll-file reaches pair, also in a
   expect(run.stderr).toBe("");
   expect(run.status).toBe(0);
   expect(readFileSync(calls, "utf8")).toBe(
-    `pair --server file://${site} --enroll-file /run/agentes/enroll-code --dir /srv/work\n`,
+    `pair --server file://${site} --enroll-file /run/agentes/enroll-code --dir /srv/work CA=1\n`,
   );
 });
 
@@ -1349,6 +1350,7 @@ test("service files: systemd unit, launchd plist and the Windows task command", 
   // Restarting the runner (an update) leaves background tasks running.
   expect(unit).toContain("KillMode=process");
   expect(unit).toContain('Environment="AGENTES_RUNNER_HOME=/home/me/.agentes-runner"');
+  expect(unit).toContain('Environment="NODE_USE_SYSTEM_CA=1"');
   expect(unit).toContain("Description=ContoBot runner (connected computer)");
   // The server's own computer as a user unit: the setup's simple mode (ADR 0153 §5).
   expect(systemdUnit(launch, ["host", "--server", "http://127.0.0.1:3000"])).toContain(
@@ -1363,6 +1365,7 @@ test("service files: systemd unit, launchd plist and the Windows task command", 
   expect(plist).toContain("<string>chat.agentes.runner</string>");
   expect(plist).toContain("<string>/Users/me/a&amp;b/agentes-runner.mjs</string>");
   expect(plist).toContain("<key>RunAtLoad</key>");
+  expect(plist).toContain("<key>NODE_USE_SYSTEM_CA</key>\n    <string>1</string>");
   expect(plist).toContain("<key>AbandonProcessGroup</key>\n  <true/>");
   expect(plist).toContain("<string>/home/me/.agentes-runner/runner.log</string>");
 
@@ -1564,7 +1567,7 @@ const WINDOWS_CMDLETS: Record<string, string[] | "builtin"> = {
 };
 /** Variables Windows sets for every signed-in user, and the installer's own. */
 const WINDOWS_ENV = ["PROCESSOR_ARCHITECTURE", "PROCESSOR_ARCHITEW6432", "USERPROFILE", "USERDOMAIN", "USERNAME"];
-const OWN_ENV = ["AGENTES_RUNNER_HOME", "AGENTES_FRAME"];
+const OWN_ENV = ["AGENTES_RUNNER_HOME", "AGENTES_FRAME", "NODE_USE_SYSTEM_CA"];
 /** .NET Framework 4.x types (what Windows PowerShell 5.1 runs on) the installer uses. */
 const FRAMEWORK_TYPES = [
   "Security.Principal.WindowsIdentity",
@@ -1690,3 +1693,185 @@ test.skipIf(!PWSH)("Save, as the installer defines it, writes a .ps1 with a BOM 
   expect(cmd.subarray(0, 6).toString("latin1")).toBe("@echo ");
   expect(cmd.toString("utf8")).toContain("chcp 65001");
 });
+
+/**
+ * Root on an Ubuntu-like server (a systemd with no BPF_FRAMEWORK) with the box's programs: `runuser` runs the rest as
+ * uid 1500, `useradd` makes the home under the test's own folder, the server serves this same installer, and the runner
+ * answers `box check` with `box` and logs every other command with the uid it ran as.
+ */
+function rootUbuntu(opts: { box?: string; groups?: string; bpf?: boolean; tools?: boolean; user?: boolean } = {}) {
+  const pc = rootArm();
+  const fake = (name: string, text: string) => writeFileSync(path.join(pc.fake, name), text, { mode: 0o755 });
+  const homes = pc.at("home");
+  const home = path.join(homes, "dougbot");
+  mkdirSync(homes, { recursive: true });
+  mkdirSync(pc.at("systemd-run"), { recursive: true });
+  if (opts.user) mkdirSync(home);
+  const script = (link: string) =>
+    pc.script
+      .replace("LINK=''", `LINK='${link}'`)
+      .replace(/^HOMES=.*$/m, `HOMES=${shQuote(homes)}`)
+      .replace(/^SYSTEMD_RUN=.*$/m, `SYSTEMD_RUN=${shQuote(pc.at("systemd-run"))}`)
+      .replace(/^CLAUDE_EXE=.*$/m, `CLAUDE_EXE=${shQuote(pc.at("bin/claude"))}`)
+      .replace(/^CODEX_EXE=.*$/m, `CODEX_EXE=${shQuote(pc.at("bin/codex"))}`);
+  const served = pc.at("served.sh");
+  writeFileSync(served, script(""));
+  for (const tool of ["env", "tail", "sh"]) {
+    const real = Bun.which(tool);
+    if (real && !existsSync(path.join(pc.sys, tool))) symlinkSync(real, path.join(pc.sys, tool));
+  }
+  fake(
+    "id",
+    `#!/bin/sh
+case "$*" in
+  -u) echo "\${FAKE_UID:-0}" ;;
+  "-u dougbot") [ -d '${home}' ] && echo 1500 || exit 1 ;;
+  "-nG dougbot") echo "${opts.groups ?? "dougbot"}" ;;
+esac
+`,
+  );
+  fake("runuser", '#!/bin/sh\n[ "$1 $2 $3" = "-u dougbot --" ] || exit 9\nshift 3\nFAKE_UID=1500 exec "$@"\n');
+  fake("useradd", `#!/bin/sh\necho "useradd $*" >> "$LOG"\nmkdir -p '${home}'\n`);
+  fake("loginctl", '#!/bin/sh\necho "loginctl $*" >> "$LOG"\n');
+  fake("systemctl", `#!/bin/sh\necho "+PAM ${opts.bpf ? "+" : "-"}BPF_FRAMEWORK"\n`);
+  if (opts.tools !== false) for (const tool of ["bwrap", "pasta", "nft"]) fake(tool, "#!/bin/sh\n");
+  fake(
+    "bun",
+    `#!/bin/sh
+case "$1" in --version) echo ${RUNNER_BUN_VERSION}; exit ;; -e) exit 0 ;; esac
+shift
+echo "runner as $(id -u) in $HOME: $*" >> "$LOG"
+case "$*" in "box check"*) [ -z "${opts.box ?? ""}" ] || { echo "${opts.box ?? ""}" >&2; exit 1; } ;; esac
+`,
+  );
+  fake(
+    "curl",
+    `#!/bin/sh
+while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift 2 ;; -*) shift ;; *) url=$1; shift ;; esac; done
+echo "curl $url" >> "$LOG"
+case "$url" in
+  */api/machines/install.sh) cat '${served}' > "$out" ;;
+  *) printf '#!/usr/bin/env node\\n' > "$out" ;;
+esac
+`,
+  );
+  return {
+    ...pc,
+    agentsHome: home,
+    link: (args: string[] = []) => pc.install(script("7KQ2-M9XD"), ["--requirements", "none", ...args]),
+    plain: (args: string[] = []) => pc.install(script(""), args),
+    runs: (log: string) => log.split("\n").filter((l) => l.startsWith("runner as ")),
+  };
+}
+
+test.skipIf(process.platform !== "linux")(
+  "a line pasted as root where agents can't each have a user: the runner is an ordinary user's, checked and kept in its box",
+  () => {
+    const pc = rootUbuntu();
+    const r = pc.link(["--name", "vps", "--no-exec"]);
+    expect(r.out).not.toContain("■");
+    expect(r.status).toBe(0);
+    expect(r.log).toContain(`useradd -m -d ${pc.agentsHome} -s /bin/bash dougbot`);
+    expect(r.log).toContain("loginctl enable-linger dougbot");
+    expect(r.log).toMatch(/apt-get .*install .*bubblewrap passt nftables/);
+    const as = `runner as 1500 in ${pc.agentsHome}: `;
+    // Nothing of the runner ran as root, and the box is checked and required before the computer connects.
+    expect(pc.runs(r.log)).toEqual([
+      `${as}box check --server https://agentes.test`,
+      `${as}box require`,
+      `${as}pair --server https://agentes.test --link 7KQ2-M9XD --name vps --no-exec`,
+      `${as}service install`,
+    ]);
+    expect(existsSync(path.join(pc.home, ".dougbot-runner"))).toBe(false);
+    expect(r.out).toContain(`runuser -l dougbot -c '${pc.agentsHome}/.dougbot-runner/bin/dougbot-runner status'`);
+    // Again: the same user, not made twice.
+    expect(pc.link().log.split("useradd").length).toBe(2);
+  },
+  30_000,
+);
+
+test.skipIf(process.platform !== "linux")(
+  "as root, the installer without a link, with --dir on a Debian 13 or with an issued code is the ordinary user's too",
+  () => {
+    const plain = rootUbuntu();
+    const first = plain.plain();
+    expect(first.out).not.toContain("■");
+    expect(first.status).toBe(0);
+    const debian = rootUbuntu({ bpf: true });
+    const dir = debian.at("work");
+    expect(debian.link(["--dir", dir]).status).toBe(0);
+    const issued = rootUbuntu();
+    const code = path.join(issued.home, "code");
+    writeFileSync(code, "a-code-issued-for-this-computer", { mode: 0o600 });
+    const r = issued.plain(["--enroll-file", code]);
+    expect(r.status).toBe(0);
+    // The code is the user's file now, and root's copy is gone.
+    expect(existsSync(code)).toBe(false);
+    const mine = path.join(issued.agentsHome, ".contobot-enroll");
+    expect(readFileSync(mine, "utf8")).toBe("a-code-issued-for-this-computer");
+    expect(statSync(mine).mode & 0o777).toBe(0o600);
+    expect(r.log).toContain(`pair --server https://agentes.test --enroll-file ${mine}`);
+    for (const pc of [plain, debian, issued]) {
+      const runs = pc.runs(readFileSync(pc.env.LOG, "utf8"));
+      expect(runs.length).toBeGreaterThan(3);
+      expect(runs.filter((l) => !l.startsWith("runner as 1500 "))).toEqual([]);
+    }
+    expect(readFileSync(debian.env.LOG, "utf8")).toContain(`--dir ${dir}`);
+  },
+  30_000,
+);
+
+test.skipIf(process.platform !== "linux")(
+  "as root, a server whose box doesn't work, or whose user is an administrator, isn't connected, and says what to do",
+  () => {
+    const noBox = rootUbuntu({ box: "this computer does not let a user make a namespace" });
+    const r = noBox.link();
+    expect(r.status).toBe(1);
+    expect(r.err).toContain("so it was not connected");
+    expect(r.out).toContain("this computer does not let a user make a namespace");
+    expect(r.out).toContain("Use a server with Debian 13 or Ubuntu 24.04");
+    expect(noBox.runs(r.log).map((l) => l.split(": ")[1])).toEqual(["box check --server https://agentes.test"]);
+
+    // No passt to install (Ubuntu 22.04): refused before a user is made.
+    const noTools = rootUbuntu({ tools: false });
+    const lacks = noTools.link();
+    expect(lacks.status).toBe(1);
+    expect(lacks.out).toContain("This server has no bwrap pasta nft");
+    expect(lacks.log).not.toContain("useradd");
+    expect(noTools.runs(lacks.log)).toEqual([]);
+
+    const admin = rootUbuntu({ groups: "dougbot sudo", user: true });
+    const refused = admin.link();
+    expect(refused.status).toBe(1);
+    expect(refused.err).toContain("gpasswd -d dougbot sudo");
+    expect(admin.runs(refused.log)).toEqual([]);
+
+    // The server's own computer runs as that user: its service isn't replaced.
+    const host = rootUbuntu({ user: true });
+    const units = path.join(host.agentsHome, ".config/systemd/user");
+    mkdirSync(units, { recursive: true });
+    writeFileSync(path.join(units, "dougbot-runner.service"), 'ExecStart="/bun" "/r.mjs" host --server http://x\n');
+    const own = host.link();
+    expect(own.status).toBe(1);
+    expect(own.err).toContain("already this ContoBot's own computer");
+    expect(host.runs(own.log)).toEqual([]);
+  },
+  30_000,
+);
+
+test.skipIf(process.platform !== "linux")(
+  "a server already connected with root is connected again beside it: the first is untouched, and the person told how to turn it off",
+  () => {
+    const pc = rootUbuntu();
+    const old = path.join(pc.home, ".dougbot-runner");
+    mkdirSync(old);
+    writeFileSync(path.join(old, "config.json"), '{"token":"agm_old"}');
+    const r = pc.link();
+    expect(r.status).toBe(0);
+    expect(r.out).toContain("This server is already connected, with root");
+    expect(r.out).toContain(`${old}/bin/dougbot-runner service uninstall`);
+    expect(readdirSync(old)).toEqual(["config.json"]);
+    expect(readFileSync(path.join(old, "config.json"), "utf8")).toBe('{"token":"agm_old"}');
+  },
+  30_000,
+);

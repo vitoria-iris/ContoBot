@@ -1,7 +1,13 @@
 import type { AccountPolicyInput, AccountRunOrigin, MachineAccount, MachineAccountRole } from "@contobot/client";
 import { keys, useApi, useSetAccountPolicy } from "@contobot/client";
 import { standInLevels, standInLevelText, stuckAtLimit } from "@contobot/client/lib/ai-accounts";
-import { ceilingReservedPercent, partitionAccountSlots, type SlottedAccount } from "@contobot/client/lib/ai-cockpit";
+import {
+  ACCOUNT_ORIGINS,
+  ceilingReservedPercent,
+  originsOf,
+  partitionAccountSlots,
+  type SlottedAccount,
+} from "@contobot/client/lib/ai-cockpit";
 import { errorText } from "@contobot/client/lib/errors";
 import {
   ANTIGRAVITY_MODELS,
@@ -24,15 +30,13 @@ import { useToast } from "@/lib/toast";
 import "./account-slots.css";
 
 /*
- * An account's place in the backup queue and its rules (`docs/adr/doug-0171-surgical-plan-control.md`), in pieces: the
- * cockpit's list (`AccountSlotsCard`) and the accounts' rows in Configurações › IA e uso (`PlanUsageCards`) draw the
- * same ones, so neither screen needs a second list of the same accounts.
+ * An account's place in the backup queue and its rules (`docs/adr/doug-0171-surgical-plan-control.md`), in pieces the
+ * accounts' rows of Configurações › IA e uso (`PlanUsageCards`) draw.
  */
 
 export type SlottedMachineAccount = MachineAccount & { machineId: string; computer: string };
 
 const CEILING_PRESETS = [50, 70, 80, 90, 100] as const;
-const ALL_ORIGINS: readonly AccountRunOrigin[] = ["chat", "routine", "handoff"];
 const AUTO_VALUE = "__auto__";
 
 export type BrainModelChoiceList = Partial<Record<string, readonly { value: string; label: string }[]>>;
@@ -214,16 +218,11 @@ export function SlotBadge({ slot }: { slot: SlottedAccount<SlottedMachineAccount
   );
 }
 
-const originsOf = (account: SlottedMachineAccount): AccountRunOrigin[] =>
-  account.policy?.allowedOrigins && account.policy.allowedOrigins.length > 0
-    ? account.policy.allowedOrigins
-    : [...ALL_ORIGINS];
-
 /** The rules in force, each a tag: the ceiling, the only origins it takes, the model it runs as a backup. */
 export function SlotTags({ account }: { account: SlottedMachineAccount }) {
   const { t } = useTranslation();
   const currentOrigins = originsOf(account);
-  const originRestricted = currentOrigins.length < ALL_ORIGINS.length;
+  const originRestricted = currentOrigins.length < ACCOUNT_ORIGINS.length;
   const currentCeiling = account.policy?.maxWindowPercent ?? null;
   if (currentCeiling === null && !originRestricted && !account.standInModel) return null;
   return (
@@ -414,7 +413,7 @@ export function SlotControls({
           <div className="slots-inspector__block">
             <span className="slots-inspector__label">{t("aiCockpit.originsLabel")}</span>
             <div className="slots-inspector__checks">
-              {ALL_ORIGINS.map((origin) => {
+              {ACCOUNT_ORIGINS.map((origin) => {
                 const checked = currentOrigins.includes(origin);
                 const id = `origin-${account.id}-${origin}`;
                 return (
@@ -431,7 +430,7 @@ export function SlotControls({
                         void slots.applyPolicy(account.id, {
                           policy: {
                             ...(account.policy ?? {}),
-                            allowedOrigins: updated.length === ALL_ORIGINS.length ? null : updated,
+                            allowedOrigins: updated.length === ACCOUNT_ORIGINS.length ? null : updated,
                           },
                         });
                       }}

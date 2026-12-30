@@ -357,6 +357,7 @@ test.skipIf(!posix || !hasGit)(
     expect(out(wt, "status", "--porcelain")).toBe("");
     expect(out(wt, "show", "--name-only", "--format=", "HEAD")).toBe("tabs.txt");
     expect(parseRunnerFrame(JSON.stringify({ type: "task.done", ...ok.done }))).toMatchObject({
+      changes: [{ path: "tabs.txt", before: "", after: "tabs\n" }],
       startSha: ok.done.startSha,
       endSha: ok.done.endSha,
     });

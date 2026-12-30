@@ -1,5 +1,15 @@
 import path from "node:path";
-import { commandParts, ruleMatches } from "./machine-protocol";
+import {
+  aliasScript,
+  aliasUsed,
+  GIT_GLOBAL_FLAG,
+  GIT_GLOBAL_GLUED,
+  GIT_GLOBAL_VALUE,
+  gitPrograms,
+  gitWords,
+  isGitConfigFile,
+} from "./git-programs";
+import { allowedBy, commandParts, ruleMatches, rulesFor } from "./machine-protocol";
 import { type OutboundCode, outboundUrlProblem } from "./outbound-url";
 
 /**
@@ -13,6 +23,8 @@ import { type OutboundCode, outboundUrlProblem } from "./outbound-url";
  *   rollbacks, publishing, `gh api`, printed tokens), matched on normalized
  *   arguments (`gh -R`, `git -C/-c`): refused at once with the kind it is,
  *   never asked.
+ * - `gitRunsPrograms`: git that runs another program (`rebase --exec`, `submodule foreach`, `bisect run`, an alias).
+ *   What it runs is read as if it came alone, by every check here, and no "Aprovar sempre" keeps or covers it.
  * - `loneMerge`: the one merge the computer may run without a person, for a
  *   repository the agent's owner chose (`mergeRepos`).
  * - `gitPushes` / `heldPush` / `approvalNeeded`: where each push goes, read
@@ -279,7 +291,7 @@ export function simpleCommands(line: string): Simple[] | null {
   if (cur.argv.length === 0) return out.length ? null : [];
   out.push(cur);
   // `FOO=1 cmd`: an env assignment in front; keep it simple and refuse.
-  if (out.some((s) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(s.argv[0] ?? ""))) return null;
+  if (out.some((s) => ASSIGNMENT.test(s.argv[0] ?? ""))) return null;
   return out;
 }
 
@@ -449,6 +461,17 @@ const SECRET_PATH = new RegExp(
 
 /** Whether a path, as written or relative to a folder, is one of those. */
 export const isSecretRead = (p: string) => SECRET_PATH.test(p);
+
+/** Refuse the whole delivery, including a folder with a certificate, before sending bytes (doug-0241). */
+export function privateUploadPath(path: string) {
+  const name = path.replaceAll("\\", "/").trimEnd();
+  return (
+    isSecretRead(name) ||
+    /\.(?:pfx|p12|p7b|p7c|crt|cer|der|jks|keystore|pem|key|p8)$|(?:^|\/)(?:passwords?|senhas?|login|cookies|auth|tokens?)\.(?:json|txt|csv)$/i.test(
+      name,
+    )
+  );
+}
 
 function secretPath(scope: CommandScope, p: string) {
   const r = resolveIn(scope, p);
@@ -752,6 +775,12 @@ export function secretRead(
   if (toolName !== "Bash") return false;
   const command = typeof i.command === "string" ? i.command : "";
   if (SECRET_VARIABLE.test(command)) return true;
+  // What git runs in it too, each read alone (`gitScripts` holds the ones inside one another).
+  return [command, ...gitScripts(command)].some((text) => readsSecret(text, scope));
+}
+
+/** `secretRead` for a shell text. */
+function readsSecret(command: string, scope?: CommandScope): boolean {
   const cmds = simpleCommands(command);
   if (cmds) {
     return cmds.some((s) => {
@@ -1286,9 +1315,9 @@ export function readOnlyCall(
 
 /**
  * What a person approves first, by kind, with the words a refusal names it by (ADR 0053 §3, amended
- * 2026-10-30). Never judged and never run alone: Claude Code checks deny before asking, and the runner's
- * prompt tool, its commands and background tasks, and the server refuse a match at once. Pushes aren't
- * here: where one goes depends on the repository, so the computer reads it with git (`gitPushes`).
+ * 2026-10-30). Never judged and never run alone: the runner's prompt tool, its commands and background tasks, and
+ * the server refuse a match at once. Pushes aren't here: where one goes depends on the repository, so the computer
+ * reads it with git (`gitPushes`).
  */
 const SENSITIVE_KINDS: ReadonlyArray<{ what: string; rules: readonly string[] }> = [
   {
@@ -1356,8 +1385,16 @@ const TOKEN_RULES: readonly string[] = [
   "Bash(gh auth status *-t*)",
 ];
 
-/** The deny list as Claude Code reads it (`--settings`): every kind above and the token rules. */
+/** The whole deny list, for a Claude Code turn that only reads: every kind above and the token rules. */
 export const MISSION_DENY_RULES: readonly string[] = [...SENSITIVE_KINDS.flatMap((k) => k.rules), ...TOKEN_RULES];
+
+/**
+ * What a person approves first, for Claude Code's `ask` rules where our prompt tool answers: it refuses a match with
+ * how to ask. A deny rule would refuse it with the CLI's own words ("denied"), which say neither why nor what to do.
+ */
+export const SENSITIVE_ASK_RULES: readonly string[] = SENSITIVE_KINDS.flatMap((k) => k.rules);
+/** What stays on its deny rules there: nobody can approve a printed token. */
+export const TOKEN_DENY_RULES: readonly string[] = TOKEN_RULES;
 
 /**
  * Every push, for Claude Code's `ask` rules, which outrank allow rules (the owner's own and a project's too): a
@@ -1371,6 +1408,18 @@ export const PUSH_ASK_RULES: readonly string[] = [
   "Bash(*git push*)",
   "Bash(*git -* push*)",
 ];
+
+/**
+ * Git that runs another program, for Claude Code's `ask` rules too: an allow rule (`Bash(git rebase *)`, the owner's
+ * `Bash(git *)`) can't let it past our prompt tool, where the program is read.
+ */
+export const GIT_PROGRAM_ASK_RULES: readonly string[] = ["git ", "git -* "].flatMap((git) => [
+  `Bash(*${git}rebase*--ex*)`,
+  `Bash(*${git}rebase* -*x *)`,
+  `Bash(*${git}submodule*foreach *)`,
+  `Bash(*${git}bisect*run *)`,
+  `Bash(*${git}*alias.*)`,
+]);
 
 /**
  * Code given inline to an interpreter (`node -e`, `python3 -c`, `perl -ne`…):
@@ -1435,21 +1484,6 @@ export const SECRET_READ_DENY_RULES: readonly string[] = [
   ]),
 ];
 
-/** Global options of git before its subcommand that take a value (`git -C <dir> push`, `git -c k=v push`). */
-const GIT_GLOBAL_VALUE = new Set([
-  "-C",
-  "-c",
-  "--git-dir",
-  "--work-tree",
-  "--namespace",
-  "--exec-path",
-  "--config-env",
-  "--attr-source",
-]);
-/** The same options glued to their value (`--git-dir=<path>`). */
-const GIT_GLOBAL_GLUED = /^--(git-dir|work-tree|namespace|exec-path|config-env|attr-source)=/;
-const GIT_GLOBAL_FLAG =
-  /^(--no-pager|-p|--paginate|-P|--bare|--no-replace-objects|--literal-pathspecs|--glob-pathspecs|--noglob-pathspecs|--icase-pathspecs|--no-optional-locks|--no-advice|--no-lazy-fetch)$/;
 /** gh options that pick another repository or host, anywhere in the command. */
 const GH_VALUE = new Set(["-R", "--repo", "--hostname"]);
 /**
@@ -1465,10 +1499,31 @@ function ghWords(args: readonly string[]): string[] {
   }
   return out;
 }
-/** Wrappers that run the next word as the command (`nice -n 5 git push …`, `env -u X git push …`). */
-const WRAPPERS = new Set(["command", "builtin", "nice", "nohup", "time", "env", "caffeinate"]);
+/**
+ * An assignment in front of a command: `A=1`, `A+=x`, `a[0]=1`. The loose scan cuts a subscript where it runs
+ * something (`a[$(…)]=1`), so the end of one is an assignment too.
+ */
+const ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*(\[.*?\])?|\])\+?=/;
+/**
+ * Wrappers that run the next word as the command (`nice -n 5 git push …`, `env -u X git push …`). `noglob` and
+ * `nocorrect` are zsh's, the shell of a Mac.
+ */
+const WRAPPERS = new Set([
+  "command",
+  "builtin",
+  "exec",
+  "noglob",
+  "nocorrect",
+  "nice",
+  "nohup",
+  "time",
+  "env",
+  "caffeinate",
+]);
 /** Wrapper options that take the next word. */
 const WRAPPER_VALUE = new Set(["-n", "-u", "-C", "-S", "-P", "-w", "-t"]);
+/** `exec`'s one: the name it runs the command under (`exec -a name cmd`, `exec -cla name cmd`). */
+const EXEC_NAME = /^-[cl]*a$/;
 
 /**
  * A program as the system finds it: the last part of its path (either separator), in lower case (Windows' and macOS's
@@ -1479,15 +1534,18 @@ const baseName = (word: string) =>
 
 /** The words with their wrappers (and the wrappers' options and env assignments) left out. */
 function unwrapped(words: string[]): string[] {
-  let argv = words.filter(Boolean);
-  while (argv.length > 1 && WRAPPERS.has(baseName(argv[0] as string))) {
-    argv = argv.slice(1);
-    while (argv.length > 1 && /^-|^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0] as string)) {
-      const opt = argv[0] as string;
-      argv = argv.slice(WRAPPER_VALUE.has(opt) && argv.length > 2 ? 2 : 1);
+  const argv = words.filter(Boolean);
+  let i = 0;
+  while (argv.length - i > 1 && WRAPPERS.has(baseName(argv[i] as string))) {
+    const exec = baseName(argv[i] as string) === "exec";
+    i++;
+    while (argv.length - i > 1) {
+      const a = argv[i] as string;
+      if (!a.startsWith("-") && !ASSIGNMENT.test(a)) break;
+      i += (exec ? EXEC_NAME.test(a) : WRAPPER_VALUE.has(a)) && argv.length - i > 2 ? 2 : 1;
     }
   }
-  return argv;
+  return argv.slice(i);
 }
 
 /**
@@ -1523,22 +1581,97 @@ export function commandWords(command: string): string[][] {
 }
 
 /**
+ * The commands a shell text runs behind something else, each normalized: in `x=$(…)` or backticks, after `then` or
+ * `do`, in a function, behind an assignment or a launcher (`timeout 60 …`, `xargs …`, `find -exec …`), in a script
+ * handed to a shell (`bash -c '…'`). Comments go first, so an apostrophe in one opens no quote.
+ */
+function commandsRun(text: string): string[] {
+  return looseCommands(text).map((s) => normalizedCommand(s.argv));
+}
+
+/** Every command a shell text runs, read loosely, with its words. */
+function looseCommands(text: string): Loose[] {
+  const found: Loose[] = [];
+  looseScan(shellLines(text).join("\n"), false, 0, found);
+  return found.filter((s) => s.argv.length > 0);
+}
+
+/** The git commands among them, with what each runs besides git. */
+const gitCommands = (text: string) =>
+  looseCommands(text).flatMap((s) => (isGit(s.argv) ? [{ ...s, programs: programsOf(s) }] : []));
+const isGit = (argv: readonly string[]) => baseName(argv[0] ?? "") === "git";
+/** `gitPrograms` with the assignments in front of the command. */
+const programsOf = (s: Pick<Loose, "raw" | "argv">) =>
+  gitPrograms(
+    s.argv,
+    s.raw.slice(0, s.raw.length - s.argv.length).filter((w) => ASSIGNMENT.test(w)),
+  );
+
+/** The shell lines git runs in a command (`git rebase --exec '<line>'`), one inside another included. */
+const gitScripts = (command: string) => gitCommands(command).flatMap((s) => s.programs.scripts);
+
+/**
+ * Whether a command has git run another program, or an alias, whose program only the repository can tell. The words
+ * "Aprovar sempre" keeps (`git rebase`) say nothing of that program: no rule may keep it, or cover it once kept.
+ */
+export const gitRunsPrograms = (command: string) => gitCommands(command).some((s) => s.programs.runs);
+
+/**
+ * "Aprovar sempre nesta missão": the rules that would allow this call from now on (`rulesFor`), none when git runs
+ * another program in it, or is reached through something else (`env git …`, whose rule would cover any program).
+ */
+export function missionRulesFor(toolName: string, input: Record<string, unknown> | null | undefined): string[] {
+  const command = toolName === "Bash" && typeof input?.command === "string" ? input.command : "";
+  const narrow = gitCommands(command).every(
+    (s) => !s.programs.runs && s.raw.find((w) => !ASSIGNMENT.test(w)) === "git",
+  );
+  return narrow ? rulesFor(toolName, input) : [];
+}
+
+/** Whether rules already kept for a mission allow this call: never git running another program, whatever they say. */
+export const missionRulesCover = (
+  rules: readonly string[],
+  toolName: string,
+  input: Record<string, unknown> | null | undefined,
+) =>
+  !(toolName === "Bash" && typeof input?.command === "string" && gitRunsPrograms(input.command)) &&
+  allowedBy(rules, toolName, input);
+
+/**
  * Why a call is on the deny list, as the refusal tells the agent (`how`: what it can do to ask a person);
  * null when it isn't. The rules match the command as written and each part normalized
- * (`normalizedCommand`), so options in front can't slip past them.
+ * (`normalizedCommand`), so options in front can't slip past them, and what a person approves first also behind
+ * whatever runs it (`commandsRun`).
  */
 export function deniedMessage(
   toolName: string,
   input: Record<string, unknown> | null | undefined,
   how: string = ASK_IN_CHAT,
 ): string | null {
+  return deniedCall(toolName, input, how, commandsRun);
+}
+
+/**
+ * `deniedMessage`, with the commands the call runs behind something else (`behind`). Code (`approvalNeeded`) asks
+ * here for every program its lines name, each already read from its own first word, so it passes none.
+ */
+function deniedCall(
+  toolName: string,
+  input: Record<string, unknown> | null | undefined,
+  how: string,
+  behind: (command: string) => string[],
+): string | null {
   const command = typeof input?.command === "string" ? input.command : "";
-  const calls = [
+  const calls: Array<Record<string, unknown> | null | undefined> = [
     input,
     ...(toolName === "Bash" ? commandWords(command).map((words) => ({ command: normalizedCommand(words) })) : []),
   ];
   const hit = (rules: readonly string[]) => calls.some((c) => rules.some((rule) => ruleMatches(rule, toolName, c)));
+  if (toolName === "Bash")
+    for (const script of gitScripts(command))
+      calls.push(...commandWords(script).map((words) => ({ command: normalizedCommand(words) })));
   if (hit(TOKEN_RULES)) return SECRET_MESSAGE;
+  if (toolName === "Bash") calls.push(...behind(command).map((c) => ({ command: c })));
   const kind = SENSITIVE_KINDS.find((k) => hit(k.rules));
   return kind ? approvalMessage(kind.what, how) : null;
 }
@@ -1781,6 +1914,14 @@ const PUSH_SHORT = new Map<string, PushFlag | "value" | "none">([
 
 /** Inline config that changes where a push goes (`push.default`, `remote.<name>.push`, `url.<base>.pushInsteadOf`). */
 const PUSH_CONFIG = /^(push|remote|branch|url)\./;
+/** How many times over git may run git before what it does counts as unreadable. */
+const GIT_LEVELS = 20;
+/** A push git makes by running it (`level` times over): in which folder, or how often, can't be told. */
+const pushesInside = (scripts: readonly string[], level: number) =>
+  scripts.some((script) => {
+    const read = { pushes: [] as GitPush[], moved: false, level };
+    return level > GIT_LEVELS || !readPushes(script, "", read) || read.pushes.length > 0;
+  });
 /** git subcommands that run other commands (`git submodule foreach 'git push …'`, `rebase --exec`, `bisect run`). */
 const GIT_RUNS_COMMANDS = new Set(["submodule", "rebase", "bisect"]);
 
@@ -1792,6 +1933,7 @@ const GIT_RUNS_COMMANDS = new Set(["submodule", "rebase", "bisect"]);
 function parsePush(
   argv: readonly string[],
   dir: string | null,
+  level: number,
 ): GitPush | null | typeof UNREADABLE | typeof MOVES_HEAD {
   let i = 1;
   let where = dir;
@@ -1820,6 +1962,7 @@ function parsePush(
   const sub = argv[i];
   if (sub === undefined) return null;
   if (aliases.includes(sub.toLowerCase())) return UNREADABLE;
+  if (pushesInside(gitPrograms(argv).scripts, level + 1)) return UNREADABLE;
   if (GIT_RUNS_COMMANDS.has(sub)) return mentionsPush(argv.slice(i + 1).join(" ")) ? UNREADABLE : null;
   if (movesHead(sub, argv.slice(i + 1))) return MOVES_HEAD;
   if (sub !== "push") return null;
@@ -1938,18 +2081,25 @@ const runsText = (cmd: string, words: readonly string[], piped: boolean) =>
  * bare push or `HEAD` after a checkout in the same command): where it goes is unknown.
  */
 export function gitPushes(script: string): GitPush[] | null {
-  const read = { pushes: [] as GitPush[], moved: false };
+  const read = { pushes: [] as GitPush[], moved: false, level: 0 };
   return readPushes(script, "", read) ? read.pushes : null;
 }
 
-/** `gitPushes` for a script that starts in `from`, into `read` (a shell's `-c` script shares it); false: unreadable. */
-function readPushes(script: string, from: string | null, read: { pushes: GitPush[]; moved: boolean }): boolean {
+/**
+ * `gitPushes` for a script that starts in `from`, into `read` (a shell's `-c` script shares it); false: unreadable.
+ * `level`: how many times over git runs the script (`pushesInside`).
+ */
+function readPushes(
+  script: string,
+  from: string | null,
+  read: { pushes: GitPush[]; moved: boolean; level: number },
+): boolean {
   let dir = from;
   // The lines its shell runs: a comment line is none, and a line continuation or a newline in quotes isn't an end.
   for (const line of shellLines(script)) {
     const cmds = simpleCommands(line);
     if (!cmds) {
-      if (mentionsPush(line)) return false;
+      if (mentionsPush(line) || (read.level === 0 && pushesInside(gitScripts(line), 1))) return false;
       continue;
     }
     for (const { argv, piped } of cmds) {
@@ -1965,7 +2115,7 @@ function readPushes(script: string, from: string | null, read: { pushes: GitPush
       }
       const at = cmd === "git" ? 0 : PASS_THROUGH.has(cmd) ? words.findIndex((w) => baseName(w) === "git") : -1;
       if (at >= 0) {
-        const push = parsePush(words.slice(at), dir);
+        const push = parsePush(words.slice(at), dir, read.level);
         if (push === UNREADABLE) return false;
         if (push === MOVES_HEAD) read.moved = true;
         else if (push && (push.refs.length > 0 || push.every || push.prune)) {
@@ -1993,6 +2143,40 @@ export interface RepoFacts {
   protectedBranches(): Promise<readonly string[]>;
   /** Every push URL of the remote (or of a URL as git rewrites it) is our git proxy's; false when unknown. */
   viaProxy(remote: string): Promise<boolean>;
+  /** What an alias stands for there (`at`: the command's own `-C`, `--git-dir`); null when there is none. */
+  alias?(name: string, at: readonly string[]): Promise<string | null>;
+}
+
+/** One use of what may be a git alias: where, and what git would run for its value. */
+interface AliasUse {
+  name: string;
+  at: string[];
+  /** The folder its `cd`s lead to (`~` as written), and with its own `-C` too (null: `--git-dir`). */
+  dir: string;
+  inside: string | null;
+  script(value: string): string;
+}
+
+/** An alias of an alias of an alias…: past this many, it waits for a person. */
+const ALIAS_DEPTH = 5;
+
+/** The aliases a shell text may use: every `git <word>` whose word isn't git's own, wherever it is in the text. */
+function aliasUses(text: string): AliasUse[] {
+  const uses: AliasUse[] = [];
+  const into = (from: string, to = "~") => (path.isAbsolute(to) || to.startsWith("~") ? to : path.join(from, to));
+  let dir = "";
+  for (const { argv } of looseCommands(text)) {
+    if (argv[0] === "cd") dir = into(dir, argv[1]);
+    if (!isGit(argv)) continue;
+    const git = gitWords(argv);
+    const name = aliasUsed(git);
+    if (!name) continue;
+    let inside: string | null = dir;
+    for (let i = 0; i < git.at.length && inside !== null; i++)
+      inside = git.at[i] === "-C" ? into(inside, git.at[++i]) : null;
+    uses.push({ name, at: git.at, dir, inside, script: (value) => aliasScript(value, git.rest) });
+  }
+  return uses;
 }
 
 /** Our git proxy (ADR 0024): `…/api/git/<org>/<connection>/<owner>/<repo>.git`. */
@@ -2091,16 +2275,26 @@ function commandsInCode(code: string): string[] {
   });
 }
 
+const unread = (how: string) =>
+  approvalMessage(
+    "This runs git push in a way the computer can't read, so where it goes is unknown",
+    how,
+    "Or run the push as a plain command of its own (git push origin <branch>).",
+  );
+
 /**
  * Why a command, a shell script or code (`code`: another language) waits for a person, as the refusal
  * tells the agent (`how`: what it can do to ask), or null: a push our git proxy would refuse never runs (it
  * outranks the rest, so no approval lets the command through), then the deny list's kinds, then every push it
- * makes (`heldPush`, with `facts` for the folder each runs in). A push the policy can't read waits.
+ * makes (`heldPush`, with `facts` for the folder each runs in). A push the policy can't read waits. A git alias is
+ * read as what the repository says it runs.
  */
 export async function approvalNeeded(
   text: string,
   how: string,
   opts: { code?: boolean; own?: readonly string[]; facts: (dir: string | null) => RepoFacts },
+  /** The aliases this text comes from: git stops at a loop, and so does reading one. */
+  through: readonly string[] = [],
 ): Promise<Hold | null> {
   const own = opts.own ?? [];
   const pushes = opts.code ? (PUSH_MENTION.test(text) ? null : []) : gitPushes(text);
@@ -2110,19 +2304,29 @@ export async function approvalNeeded(
     if (held?.never) return { message: held.what, never: true };
     first ??= held;
   }
-  for (const command of opts.code ? commandsInCode(text) : [text]) {
-    const denied = deniedMessage("Bash", { command }, how);
+  let aliased: Hold | null = null;
+  const spelled = opts.code ? commandsInCode(text) : [text];
+  for (const use of spelled.flatMap(aliasUses)) {
+    if (through.includes(use.name)) continue;
+    // After a `cd` this can't follow (`cd $DIR`), the folder the command starts in.
+    const value =
+      (await opts.facts(use.dir).alias?.(use.name, use.at)) ?? (await opts.facts("").alias?.(use.name, use.at));
+    if (!value) continue;
+    if (through.length >= ALIAS_DEPTH) return { message: unread(how), never: false };
+    const facts = (dir: string | null) =>
+      opts.facts(dir === null || use.inside === null ? null : cdTo(use.inside, dir));
+    const held = await approvalNeeded(use.script(value), how, { own, facts }, [...through, use.name]);
+    if (held?.never) return held;
+    aliased ??= held;
+  }
+  for (const command of spelled) {
+    const denied = deniedCall("Bash", { command }, how, opts.code ? () => [] : commandsRun);
     if (denied) return { message: denied, never: false };
   }
   if (pushes === null) {
-    const message = approvalMessage(
-      "This runs git push in a way the computer can't read, so where it goes is unknown",
-      how,
-      "Or run the push as a plain command of its own (git push origin <branch>).",
-    );
-    return { message, never: false };
+    return { message: unread(how), never: false };
   }
-  return first ? { message: approvalMessage(first.what, how, first.instead), never: false } : null;
+  return first ? { message: approvalMessage(first.what, how, first.instead), never: false } : aliased;
 }
 
 /** Interpreters and the options that run code given on the command line. */
@@ -2214,7 +2418,8 @@ function outboundUrls(toolName: string, input: Record<string, unknown> | null | 
   if (toolName === "WebFetch") return typeof input?.url === "string" ? [input.url] : [];
   if (toolName !== "Bash" || typeof input?.command !== "string") return [];
   const urls: string[] = [];
-  for (const s of simpleCommands(input.command) ?? []) {
+  const texts = [input.command, ...gitScripts(input.command)];
+  for (const s of texts.flatMap((text) => simpleCommands(text) ?? [])) {
     const base = baseName(s.argv[0] ?? "");
     if (base !== "curl" && base !== "wget") continue;
     for (const a of s.argv.slice(1)) {
@@ -2367,12 +2572,15 @@ export function forbiddenReason(
     : undefined;
   if (edited !== undefined) {
     if (namesSecret(edited, scope)) return "it touches secrets";
+    if (isGitConfigFile(edited)) return "it runs other commands";
     return insideOrTmp(scope, edited) ? null : "it changes files outside the mission folder";
   }
   if (toolName !== "Bash") return null;
   const command = typeof input?.command === "string" ? input.command : "";
   const cmds = simpleCommands(command);
   if (!cmds || cmds.length === 0) return "it can't be read plainly";
+  if (gitRunsPrograms(command) || cmds.some((s) => [...s.writes, ...s.argv].some(isGitConfigFile)))
+    return "it runs other commands";
   for (const s of cmds) {
     const [cmd = "", ...args] = s.argv;
     const base = baseName(cmd);
@@ -2543,11 +2751,10 @@ const CODE_RUNNERS = /^(python[\d.]*|node|nodejs|bun|deno|ruby|perl|php|g?awk|ma
 const WINDOWS_SHELLS = /^(cmd|powershell|pwsh)$/;
 /** Programs that run the rest of their words as a command, after options of their own (`taskset -c 0 cmd`). */
 const LAUNCHERS =
-  /^(setsid|nice|ionice|stdbuf|taskset|chrt|unbuffer|caffeinate|systemd-run|xvfb-run|dbus-run-session|parallel|screen|runuser|cgexec|numactl|prlimit|strace|ltrace|setpriv|chpst)$/;
+  /^(eval|setsid|nice|ionice|stdbuf|taskset|chrt|unbuffer|caffeinate|systemd-run|xvfb-run|dbus-run-session|parallel|screen|runuser|cgexec|numactl|prlimit|strace|ltrace|setpriv|chpst)$/;
 /** What runs the text piped into it as commands (`echo '…' | bash`, `… | crontab -`, `… | powershell -Command -`). */
 const FED_COMMANDS = /^(sh|bash|zsh|dash|ksh|fish|at|batch|crontab|cmd|powershell|pwsh)$/;
-const SHELL_KEYWORDS = new Set(["if", "then", "else", "elif", "do", "while", "until", "!", "exec", "time"]);
-const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
+const SHELL_KEYWORDS = new Set(["if", "then", "else", "elif", "do", "while", "until", "!", "coproc", "time"]);
 const HEREDOC = /(?<!<)<<-?\s*(['"]?)([A-Za-z_][\w.-]*)\1/g;
 
 function looseArgv(words: string[]): string[] {
@@ -2604,6 +2811,9 @@ function heredocs(text: string): { shell: string; bodies: Array<{ runner: string
   return { shell: kept.join("\n"), bodies };
 }
 
+/** A level of git running git costs less of `looseScan`'s depth than a shell in a shell: it needs no quotes to go on. */
+const GIT_STEP = 0.25;
+
 /**
  * Every command a text may run, read loosely into `out`: lists, pipes, `$(…)`, backticks, a shell's or an
  * interpreter's quoted script, a heredoc fed to one (`code`: the text is Python or JavaScript, where every string may
@@ -2618,6 +2828,11 @@ function looseScan(text: string, code: boolean, depth: number, out: Loose[]): vo
     else if (WINDOWS_SHELLS.test(b.runner)) looseScan(b.body.replaceAll("\\", "/"), false, depth + 1, out);
     else if (CODE_RUNNERS.test(b.runner)) looseScan(b.body, true, depth + 1, out);
   }
+  /** A command found, and what it has git run (`git submodule foreach '…'`), as commands too. */
+  const found = (s: Loose) => {
+    out.push(s);
+    if (isGit(s.argv)) for (const script of programsOf(s).scripts) looseScan(script, false, depth + GIT_STEP, out);
+  };
   let words: string[] = [];
   let quoted: string[] = [];
   let writes: string[] = [];
@@ -2637,7 +2852,7 @@ function looseScan(text: string, code: boolean, depth: number, out: Loose[]): vo
   const endCommand = (sep?: string) => {
     endWord();
     const argv = looseArgv(words);
-    if (words.length || writes.length || reads.length) out.push({ raw: words, argv, writes, reads });
+    if (words.length || writes.length || reads.length) found({ raw: words, argv, writes, reads });
     const head = baseName(argv[0] ?? "");
     const rawHead = baseName(words.find((w) => !ASSIGNMENT.test(w)) ?? "");
     // Text piped from `echo` or `printf` into a shell, a code runner or cron: commands too. Only cron's lines open
@@ -2651,17 +2866,21 @@ function looseScan(text: string, code: boolean, depth: number, out: Loose[]): vo
     fed = sep === "|" && /^(echo|printf)$/.test(head) ? [...quoted, argv.slice(1).join(" ")] : [];
     const runs: Loose[] = [];
     if (LAUNCHERS.test(head)) {
+      // The words after its git are git's own: read once, from there.
+      let git = false;
       for (let k = 1; k < argv.length && k < 8; k++) {
         if (!(argv[k] as string).startsWith("-")) {
           const run = { raw: argv.slice(k), argv: looseArgv(argv.slice(k)), writes: [], reads: [] };
           runs.push(run);
-          out.push(run);
+          if (git) out.push(run);
+          else found(run);
+          git ||= isGit(run.argv);
         }
       }
     }
     if (head === "find") {
       const at = argv.findIndex((a) => /^-(exec|execdir|ok|okdir)$/.test(a));
-      if (at >= 0) out.push({ raw: argv.slice(at + 1), argv: looseArgv(argv.slice(at + 1)), writes: [], reads: [] });
+      if (at >= 0) found({ raw: argv.slice(at + 1), argv: looseArgv(argv.slice(at + 1)), writes: [], reads: [] });
     }
     const script = WINDOWS_SHELLS.test(head) ? windowsScript(head, argv.slice(1)) : null;
     if (script !== null) looseScan(script.replaceAll("\\", "/"), false, depth + 1, out);
@@ -2678,6 +2897,12 @@ function looseScan(text: string, code: boolean, depth: number, out: Loose[]): vo
     reads = [];
     target = null;
   };
+  // For each parenthesis still open, and an open backtick: whether it is in the value of an assignment in front of a
+  // command. The word goes on after it closes (`PATH=$(npm bin):$PATH npm publish`), and what is left of it is still
+  // that assignment, never the command.
+  const opened: boolean[] = [];
+  let ticked: boolean | null = null;
+  const inAssignment = () => !code && ASSIGNMENT.test(cur) && looseArgv(words).length === 0;
   for (let i = 0; i < shell.length; i++) {
     const c = shell[i] as string;
     if (c === "'" || c === '"') {
@@ -2707,6 +2932,7 @@ function looseScan(text: string, code: boolean, depth: number, out: Loose[]): vo
       continue;
     }
     if ((c === "$" || c === "<" || c === ">") && shell[i + 1] === "(") {
+      opened.push(inAssignment());
       endCommand();
       i++;
       continue;
@@ -2738,7 +2964,15 @@ function looseScan(text: string, code: boolean, depth: number, out: Loose[]): vo
       continue;
     }
     if (";&|\n(){}`".includes(c)) {
+      const closes: boolean = c === ")" || (c === "`" && ticked !== null);
+      const valueGoesOn = c === ")" ? opened.pop() : ticked;
+      if (c === "(") opened.push(false);
+      else if (c === "`") ticked = closes ? null : inAssignment();
       endCommand(c);
+      if (closes && valueGoesOn) {
+        cur = "_=";
+        has = true;
+      }
       continue;
     }
     if (c === " " || c === "\t" || c === "\r" || (code && (c === "," || c === "[" || c === "]"))) {
@@ -3485,6 +3719,8 @@ function shellLine(args: readonly string[]): string | undefined {
 /** One simple command of the agent's own work: its program, and what it writes, stay on its computer and folder. */
 function backstageSimple(s: Simple, scope: CommandScope, depth: number): "local" | BackstageDanger | null {
   if (s.writes.some((w) => !insideOrTmp(scope, w))) return "outside";
+  // Written by hand, a repository's config could name an alias: that isn't work this can follow.
+  if (s.writes.some(isGitConfigFile)) return null;
   const argv = unwrapped([...s.argv]);
   const [cmd = "", ...args] = argv;
   const base = baseName(cmd);
@@ -3518,7 +3754,11 @@ function backstageSimple(s: Simple, scope: CommandScope, depth: number): "local"
   const sub = args.find((a) => !a.startsWith("-")) ?? "";
   if (base === "git") {
     // `git config --global` changes the person's own git, not the checkout.
-    if (args.includes("config")) return args.includes("--global") || args.includes("--system") ? "system" : "local";
+    const config = gitWords(argv).sub === "config";
+    if (config && (args.includes("--global") || args.includes("--system"))) return "system";
+    // Another program behind git (`rebase --exec`, an alias): what it does isn't git's work.
+    if (gitPrograms(argv).runs) return null;
+    if (config) return "local";
     if (args.some((a) => namesOutside(a, scope))) return null;
     return BACKSTAGE_GIT.test(sub) ? "local" : null;
   }
@@ -3547,6 +3787,7 @@ function backstageSimple(s: Simple, scope: CommandScope, depth: number): "local"
   if (!BACKSTAGE_FILES.has(base)) return null;
   // A file tool names its files plainly: each one stays in the agent's folders (or /tmp).
   if (WRITERS.has(base) && args.some((a) => !a.startsWith("-") && !insideOrTmp(scope, a))) return "outside";
+  if (args.some(isGitConfigFile)) return null;
   // Media and archive tools: an address may send data out, and a place outside may be what they write.
   if (BACKSTAGE_MEDIA.has(base) && args.some((a) => namesAddress(a) || namesOutside(a, scope))) return null;
   return "local";
@@ -3588,7 +3829,8 @@ export function backstageVerdict(
     ? [input?.file_path, input?.notebook_path].find((v): v is string => typeof v === "string")
     : undefined;
   if (edited !== undefined) {
-    return insideOrTmp(scope, edited) ? { behavior: "allow" } : { behavior: "deny", ...backstageRefusal("outside") };
+    if (!insideOrTmp(scope, edited)) return { behavior: "deny", ...backstageRefusal("outside") };
+    return isGitConfigFile(edited) ? null : { behavior: "allow" };
   }
   if (toolName !== "Bash") return null;
   const verdict = backstageLine(typeof input?.command === "string" ? input.command : "", scope, 0);
@@ -3615,22 +3857,46 @@ const KIND_WORDS = 3;
 /**
  * The kind "Aprovar sempre" keeps for one command on the agent's computer (ADR 0015, amended 2026-11-03): the program
  * and its subcommands, without arguments or values (`gh issue create --title x` → `gh issue create`, `npm test`), or
- * null when it has none: not exactly one plain command (a pipeline, a list, a redirection, a wrapper, a path to
- * the program, options before its subcommand), a secret, inline code, a script run by an interpreter, and, unless
- * `held`, the deny list, a push and anything that deletes, deploys, publishes, signs in or changes settings. gh's
- * `-R`/`--repo` only pick a repository and stay out of it. `held`: the kind of a command the computer holds for a
- * person (`gh pr merge`, `vercel deploy`), which a rule of the agent's own may still cover.
+ * null when it has none: not exactly one plain command (a pipeline, a list, a redirection, a wrapper, a path to the
+ * program, options before its subcommand), git running another program (`gitRunsPrograms`), a secret, inline code, a
+ * script run by an interpreter, and, unless `held`, the deny list, a push and anything that deletes, deploys,
+ * publishes, signs in or changes settings. gh's `-R`/`--repo` only pick a repository and stay out of it. `held`: the
+ * kind of a command the computer holds for a person (`gh pr merge`, `vercel deploy`), which a rule of the agent's own
+ * may still cover.
  */
 export function commandKind(command: string, held = false): string | null {
   const cmds = simpleCommands(command);
   const s = cmds?.length === 1 ? cmds[0] : undefined;
   if (!s || s.writes.length > 0 || s.reads.length > 0) return null;
-  const [program = "", ...rest] = s.argv;
+  return argvKind(s.argv, command, held);
+}
+
+/**
+ * The kind of a command the computer held for a person, whose own rule alone may cover it (`commandKind` with `held`):
+ * also after moving to a folder (`cd app && gh pr merge 12` → `gh pr merge`), as agents write it. Null for anything
+ * else: a script or a list that hides a merge or a deploy is asked about each time.
+ */
+export function heldCommandKind(command: string): string | null {
+  const cmds = simpleCommands(command) ?? [];
+  const plain = (s: Simple) => !s.piped && s.writes.length === 0 && s.reads.length === 0;
+  const held = cmds.at(-1);
+  if (!held || !cmds.every(plain)) return null;
+  if (!cmds.slice(0, -1).every((s) => s.argv[0] === "cd" && s.argv.length === 2)) return null;
+  return argvKind(held.argv, command, true);
+}
+
+/** `commandKind` of one plain command's words. */
+function argvKind(argv: readonly string[], command: string, held: boolean): string | null {
+  const [program = "", ...rest] = argv;
   if (!KIND_WORD.test(program) || WRAPPERS.has(program) || SHELL_NAMES.test(program) || PASS_THROUGH.has(program))
     return null;
   if (SYSTEM.has(program) || REMOTE.has(program) || INTERPRETERS.has(program) || WRITERS.has(program)) return null;
+  // What runs another command (`watch`, `find -exec`) names itself, not what is held.
+  const runsAnother =
+    LAUNCHERS.test(program) || program === "watch" || argv.some((a) => /^-(exec|execdir|ok|okdir)$/.test(a));
+  if ((held && runsAnother) || gitRunsPrograms(command)) return null;
   const input = { command };
-  if (secretRead("Bash", input) || inlineCode(s.argv) || outboundCallProblem("Bash", input)) return null;
+  if (secretRead("Bash", input) || inlineCode([...argv]) || outboundCallProblem("Bash", input)) return null;
   const denied = deniedMessage("Bash", input);
   if (denied === SECRET_MESSAGE || (!held && (denied || gitPushes(command)?.length !== 0))) return null;
   // curl and wget only ask when they send or save: their kind would cover every upload.

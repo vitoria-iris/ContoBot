@@ -18,6 +18,7 @@ import type { KanbanApi } from "../kanban/api";
 import type { AgentArchiveDependencies, AgentArchivePlan } from "../lib/agent-archive";
 import type { AiGovernanceApi } from "../lib/ai-governance-types";
 import type { ChatPrefs } from "../lib/chat-look";
+import type { MessageMark } from "../lib/marks";
 import type { OnboardingStepId } from "../lib/onboarding";
 import type { PageAnnotation, PageRef, PageViewport } from "../lib/page-ref";
 import type { LegacyPrefsPatch, LodiPrefs, LodiPrefsPatch } from "../lib/right-hand-prefs";
@@ -129,6 +130,7 @@ import type {
   AgentLineChange,
   AgentMailbox,
   AgentMailboxInput,
+  AgentNotices,
   AgentPauseInput,
   AgentPicture,
   AgentPictureStudio,
@@ -148,6 +150,8 @@ import type {
   AiCockpit,
   AiCockpitBatchInput,
   AiCockpitBatchResult,
+  AiConnectionTest,
+  AiConnectionTestInput,
   AiLimit,
   AiPrivacy,
   AiRoute,
@@ -157,6 +161,7 @@ import type {
   AppConsentDecision,
   AppNotification,
   Approval,
+  ApprovalAccessLevel,
   ApprovalCoverInput,
   ApprovalCovers,
   ApprovalDraftEdits,
@@ -376,7 +381,9 @@ import type {
   Message,
   MessageCard,
   MessageCards,
+  MessageChanges,
   MessagePin,
+  MigrationBundle,
   Mission,
   MissionBrain,
   MissionCommand,
@@ -1140,6 +1147,8 @@ export interface ApiClient {
     updateMe(input: { locale: AppLocale; auto?: boolean }): Promise<void>;
     /** My own area, asked once during the onboarding, or `skipped` (`PUT /me/work-area`). */
     setWorkArea(area: WorkAreaAnswer): Promise<void>;
+    /** Keeps the plan I picked before having an account, or with null forgets it (`PUT /me/plan`). */
+    setPlan(plan: string | null): Promise<void>;
     /** A one-time sign-in for the phone app, shown as a QR code. */
     phoneSignIn(): Promise<PhoneSignIn>;
     /**
@@ -1316,6 +1325,11 @@ export interface ApiClient {
     /** What removing them (or leaving) does; refused as the removal would be. */
     removal(orgId: string, userId: string): Promise<RemovalPreview>;
     removeMember(orgId: string, userId: string, via?: string): Promise<void>;
+    /** Pauses a member's access to this workspace, deleting nothing (docs/adr/doug-0226-suspend-a-member.md). */
+    suspendMember(orgId: string, userId: string): Promise<void>;
+    reactivateMember(orgId: string, userId: string): Promise<void>;
+    /** Ends their sessions in this workspace; their other workspaces stay signed in. */
+    signOutMember(orgId: string, userId: string): Promise<void>;
     /**
      * A one-time new-password link for a member, on a server that sends no email (owners only, ADR 0158): it works
      * once, for an hour, and ends the earlier one. Refused (403) for oneself, the server's owner and someone in a
@@ -1378,7 +1392,7 @@ export interface ApiClient {
     /** Replies on X that call ContoBot (docs/adr/doug-0148-x-replies.md): the workspace's X agent. */
     xReplies(orgId: string): Promise<XReplies>;
     /** Makes the X agent (or keeps the one there is): `create_agents`. */
-    setUpXReplies(orgId: string): Promise<XReplies>;
+    setUpXReplies(orgId: string, machineId?: string | null): Promise<XReplies>;
     /** Stops answering replies on X here; the agent stays. */
     turnOffXReplies(orgId: string): Promise<XReplies>;
     /** Standing instructions shared across every agent in the workspace. */
@@ -1590,7 +1604,7 @@ export interface ApiClient {
     createProposed(
       orgId: string,
       messageId: string,
-      options?: { test?: boolean; edits?: ProposalEdits },
+      options?: { test?: boolean; edits?: ProposalEdits; machineId?: string | null },
     ): Promise<{ agent: Agent; proposal: AgentProposal; ai: SuggestedAi["kind"]; testChannelId?: string | null }>;
     /** "Pedir a um admin" on a card the person it is for can't create (ADR 0137): to whoever may, once. */
     askProposal(orgId: string, messageId: string): Promise<AgentProposal>;
@@ -1599,7 +1613,11 @@ export interface ApiClient {
     /** Says no to it (who may create agents): the card stays, marked denied. */
     denyProposal(orgId: string, messageId: string): Promise<AgentProposal>;
     /** "Criar o time" on the right hand's team card: everything at once, or nothing and the card's `error`. */
-    createTeam(orgId: string, messageId: string): Promise<{ card: TeamProposalCard; noAi?: string[] }>;
+    createTeam(
+      orgId: string,
+      messageId: string,
+      machineId?: string | null,
+    ): Promise<{ card: TeamProposalCard; noAi?: string[] }>;
     denyTeam(orgId: string, messageId: string): Promise<{ card: TeamProposalCard }>;
     /** "Desfazer" on the team's receipt, within a day. */
     undoTeam(orgId: string, messageId: string): Promise<{ card: TeamProposalCard }>;
@@ -1630,6 +1648,7 @@ export interface ApiClient {
       basic?: boolean,
       /** ContoBot team only: add the chosen agents its team here lacks (a team made already otherwise refuses). */
       add?: boolean,
+      machineId?: string | null,
     ): Promise<{
       channelId: string;
       messageId: string;
@@ -1786,6 +1805,16 @@ export interface ApiClient {
      * "Parar": stops a run (the person who started it, the agent's owner, admins). The agent is told, with `reason`
      * when given (ADR 0128). `chain`: what it asked of other agents stops with it, all the way down.
      */
+    workChanges(
+      orgId: string,
+      id: string,
+      summary: boolean,
+    ): Promise<{
+      available: boolean;
+      files: { id: string; path: string; before: string; after: string }[];
+      images: { id: string; version: number; title: string }[];
+      stages: { id: string; name: string; ms: number }[];
+    }>;
     cancelRun(orgId: string, runId: string, reason?: string, chain?: boolean): Promise<void>;
     /** "Dizer por quê" after stopping a task (only who stopped it, once): the agent reads it. */
     stopReason?(orgId: string, runId: string, reason: string): Promise<void>;
@@ -1825,6 +1854,12 @@ export interface ApiClient {
     copyFile(orgId: string, input: ImportFileInput): Promise<ImportedFile>;
     /** Same-origin URL that downloads this workspace as a bundle (`.json`). */
     exportUrl(orgId: string): string;
+    /** That bundle, to cut to what the person chose before it is saved (`lib/export-choice.ts`). */
+    exportBundle(orgId: string): Promise<MigrationBundle>;
+    /** The Drive's files the person sees: how many, their size, and whether one zip holds them. */
+    driveExportSummary(orgId: string): Promise<{ files: number; bytes: number; tooLarge: boolean }>;
+    /** The zip of those files, a download. */
+    driveExportUrl(orgId: string): string;
   };
   chat: {
     channels(orgId: string): Promise<Channel[]>;
@@ -1889,6 +1924,8 @@ export interface ApiClient {
         after?: string;
         limit?: number;
         onCards?: (cards: MessageCards) => void;
+        /** Also what changed here in the last two minutes (`include=changes`); never called by an older server. */
+        onChanges?: (changes: MessageChanges) => void;
       },
     ): Promise<Message[]>;
     post(
@@ -1928,6 +1965,8 @@ export interface ApiClient {
          * address that isn't http or https.
          */
         page?: Omit<PageRef, "title"> & { title?: string };
+        /** Points marked on attached pictures and code lines, stored as `meta.marks`. */
+        marks?: MessageMark[];
       },
     ): Promise<Message>;
     reactions(orgId: string, messageId: string): Promise<ReactionCount[]>;
@@ -1985,7 +2024,10 @@ export interface ApiClient {
     source(orgId: string, approvalId: string): Promise<ApprovalSource>;
     /** `always`: also approve this kind for good (409 `approval.always_unavailable` where it isn't offered). */
     /** `via`: the right hand's approvals card it was decided from (the audit's "via", ADR 0137 §4). */
-    /** `edits`: the outbound message as the approver changed it (`Approval.editableDraft`). */
+    /**
+     * `edits`: the outbound message as the approver changed it (`Approval.editableDraft`). `access`: the level given to
+     * a connector's access request (`Approval.access`).
+     */
     approve(
       orgId: string,
       approvalId: string,
@@ -1993,6 +2035,7 @@ export interface ApiClient {
       always?: boolean,
       via?: string,
       edits?: ApprovalDraftEdits,
+      access?: ApprovalAccessLevel,
     ): Promise<Approval>;
     refuse(orgId: string, approvalId: string, reason?: string, via?: string): Promise<Approval>;
     /** Withdraws an action approved ahead before its time: its routine's run won't do it. */
@@ -2084,7 +2127,7 @@ export interface ApiClient {
     /** Brings them: an agent's own connections come with it. */
     bring(
       orgId: string,
-      input: { connectionIds?: string[]; agentIds?: string[]; credentialIds?: string[] },
+      input: { connectionIds?: string[]; agentIds?: string[]; credentialIds?: string[]; machineId?: string | null },
     ): Promise<CarryResult>;
     /** The same agent in the person's other workspaces, trained as one (ADR doug-0013). */
     twins(orgId: string, agentId: string): Promise<AgentTwins>;
@@ -2275,6 +2318,8 @@ export interface ApiClient {
      * finds arrives as `machine.updated`.
      */
     recheckAccount(orgId: string, accountId: string): Promise<void>;
+    /** Asks the viewer's plan for one short, real answer. `signal`: "Pular" stops it on the computer too. */
+    testAi(orgId: string, input: AiConnectionTestInput, signal?: AbortSignal): Promise<AiConnectionTest>;
     /** Who the viewer's plan thinks for (ADR 0059 §3): everyone in the workspace, or only them. */
     setAccountServes(
       orgId: string,
@@ -2423,8 +2468,8 @@ export interface ApiClient {
     revert(orgId: string, memoryId: string): Promise<void>;
   };
   proposals: {
-    /** The newest 200, pending ones first; with `ids`, only those (a chat card's rows). */
-    list(orgId: string, filter?: { ids?: string[] }): Promise<Proposal[]>;
+    /** The newest 200, pending ones first; with `ids`, only those (a chat card's rows); `status`, only the open ones. */
+    list(orgId: string, filter?: { ids?: string[]; status?: "pending" }): Promise<Proposal[]>;
     accept(orgId: string, proposalId: string, finalText?: string): Promise<Proposal>;
     refuse(orgId: string, proposalId: string): Promise<Proposal>;
     /** "Pedir a um admin" (ADR 0137): the person who asked sends a row they can't decide to whoever may, once. */
@@ -2480,10 +2525,14 @@ export interface ApiClient {
     reads(orgId: string, channelId: string): Promise<DmRead[]>;
   };
   questions: {
+    /** One question as it stands now, with its reason: its card where its message isn't on screen. */
+    get(orgId: string, questionId: string): Promise<AgentQuestion>;
     /** Answers an agent's question with a choice or free text. */
     answer(orgId: string, questionId: string, input: { choice?: string; text?: string }): Promise<AgentQuestion>;
     /** Skips it: the agent goes on without an answer. */
     dismiss(orgId: string, questionId: string): Promise<AgentQuestion>;
+    /** "I don't understand": closes it with no answer, and the agent explains it and asks again. */
+    explain(orgId: string, questionId: string): Promise<AgentQuestion>;
   };
   /** Secrets agents ask for (ADR 0027): only the person asked answers; the value goes sealed. */
   secrets: {
@@ -2970,11 +3019,11 @@ export interface ApiClient {
       slug: string,
       access: Partial<WikiAccess> & Pick<WikiAccess, "audience">,
     ): Promise<WikiPage>;
-    /** A folder's audience, and the closest limited folder above it. */
+    /** A folder's audience, the closest limited folder above it and the agent that wrote most of its pages. */
     folderAudience(
       orgId: string,
       folder: string,
-    ): Promise<{ own: WikiFolderAudience | null; above: WikiFolderAudience | null }>;
+    ): Promise<{ own: WikiFolderAudience | null; above: WikiFolderAudience | null; writerAgentId?: string | null }>;
     /** Reaches the pages in it and its subfolders, and the pages that land in it later. */
     setFolderAudience(orgId: string, folder: string, access: WikiAccess): Promise<{ folder: string; pages: number }>;
     /** To the trash (restored from the Lixeira for 30 days). */
@@ -3034,6 +3083,8 @@ export interface ApiClient {
     /** What reaches my devices as a notification in this workspace (ADR 0071 §8). */
     prefs(orgId: string): Promise<NoticePrefs>;
     setPref(orgId: string, category: NoticeCategory, on: boolean): Promise<NoticePrefs>;
+    /** What one agent notifies me of; what is left out stays as it is. */
+    setAgentNotices(orgId: string, agentId: string, notices: Partial<AgentNotices>): Promise<NoticePrefs>;
     /** "Pedir a um admin": an inbox row for whoever may do it (`admin_ask`); how many it reached. */
     askAdmins(orgId: string, ask: AdminAsk): Promise<{ sent: number }>;
   };

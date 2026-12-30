@@ -127,7 +127,10 @@ describe("IA e uso: the viewer's own accounts", () => {
     cleanup();
     await page([WORK]);
     expect(screen().getByRole("region", { name: "Contas" })).toBeTruthy();
+    // The old address of the keys opens "Avançado", where they sit.
     expect(screen().getByRole("region", { name: "Chaves de provedor" })).toBeTruthy();
+    await act(async () => fireEvent.click(screen().getByRole("button", { name: "Avançado" })));
+    expect(screen().queryByRole("region", { name: "Chaves de provedor" })).toBeNull();
   });
 
   test("an OpenCode key and a Gemini Enterprise seat each show their maker's logo, never a letter", async () => {

@@ -6,11 +6,13 @@ import {
   useAiStatus,
   useApplyTeamTemplate,
   useAuthConfig,
+  useComputerSetup,
   useDougTemplate,
   useDougUnavailable,
   useTeamTemplates,
 } from "@contobot/client";
 import { billingHoldOf } from "@contobot/client/lib/billing";
+import { setupNoticeTitleKey, setupView } from "@contobot/client/lib/computer";
 import { accountOutOfReach } from "@contobot/client/lib/deletion";
 import { errorCode, errorText } from "@contobot/client/lib/errors";
 import { settingUp } from "@contobot/client/lib/guards";
@@ -27,7 +29,7 @@ import {
 import { finishOnboarding, isRightHand } from "@contobot/client/lib/right-hand";
 import { browserTimezone } from "@contobot/client/lib/routines";
 import { aboutContext, teamFailureText } from "@contobot/client/lib/team-plan";
-import { isPersonal } from "@contobot/client/lib/workspace-mode";
+import { isPersonal, modeKey } from "@contobot/client/lib/workspace-mode";
 import { Avatar, Button, Field, Icon, Input, Locked, Logo, Menu, MenuItem, Textarea } from "@contobot/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -36,6 +38,7 @@ import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { useAuth } from "@/auth/context";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
+import { useChooseComputer } from "@/components/ChooseComputer";
 import { DeleteAccountDialog } from "@/components/DeleteAccount";
 import { DeleteWorkspaceDialog } from "@/components/DeleteWorkspace";
 import { BootSplash } from "@/components/DougScreens";
@@ -43,7 +46,7 @@ import { DougUnavailable } from "@/components/DougUnavailable";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { ErrorState } from "@/components/Loading";
 import { OrgProvider } from "@/components/org-context";
-import { useSignOut } from "@/hooks/useSignOut";
+import { signOutByHand, useSignOut } from "@/hooks/useSignOut";
 import { localePatch, rememberLocale } from "@/i18n";
 import { ARRIVAL_BETA_ONLY, ARRIVAL_PARAM } from "@/lib/arrival";
 import { showWorkspaceReady } from "@/lib/doug-moments";
@@ -54,7 +57,8 @@ import { usePlanOffer } from "@/lib/plan-offer";
 import { returnPlace } from "@/lib/return-to";
 import { STORAGE_KEYS, sessionStore, storage } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
-import { AiHost, AiStep, FirstComputer } from "./onboarding/AiStep";
+import { AiHost, AiStep, ComputerWait, FirstComputer, GATES_POLL_MS } from "./onboarding/AiStep";
+import { ConfirmEmail } from "./onboarding/ConfirmEmail";
 import {
   BusinessChips,
   DougTeamPick,
@@ -71,6 +75,8 @@ import "./onboarding.css";
 
 /** Back from paying, `/me` is asked again this often until the hold lifts (as the hold's banner does). */
 const PAID_POLL_MS = 5000;
+/** While the address waits to be confirmed, `/me` is asked again this often: the link may open on another device. */
+const CONFIRM_POLL_MS = 5000;
 /** On the AI step, its status is read this often: a connection made in another tab moves it on. */
 const AI_POLL_MS = 10_000;
 
@@ -81,14 +87,17 @@ type Screen = "type" | "company" | "template" | "plan" | "ai" | "people";
  * The first run (docs/adr/doug-0042-onboarding-curto.md, addendum 2026-11-26): DougBot's desktop first run on the web,
  * one question a screen, centered under the team, with what a workspace on a shared server needs besides.
  *
+ * 0. **The address confirmed**, only where new workspaces are billed (`confirmEmailFirst`): the link may open anywhere.
  * 1. **Pessoal or Profissional**, two cards (ADR 0159's `mode`). Pessoal makes the workspace at once: the person and
  *    the Doug, no company to describe, no invitations.
  * 2. **The company** (Profissional only): its name, what it does in one tap, its site or Instagram if it has one,
  *    saved as the workspace's context (`companyContext`).
  * 3. **A ready-made team**, optional: the Doug team whole or a business's (docs/adr/doug-0051-team-by-business.md),
  *    or a personal workspace's own templates; one tap makes it, "Pular" leaves the Doug alone.
- * 4. **The plan**, only where the workspace waits for its first one (DougBot Cloud).
- * 5. **The AI**: the arrival's choices (ADR 0160) and "Conectar depois". A workspace that thinks already skips it.
+ * 4. **The plan**, only where the workspace waits for its first one (DougBot Cloud): the one picked on the site
+ *    (`/start?plan=`, kept on the account) while it is sold, else the one the billing service recommends.
+ * 5. **The computer** the plan brings (`ComputerWait`), where a provisioner makes it: a plan signs in on it.
+ *    Then **the AI**: the arrival's choices (ADR 0160) and "Conectar depois". A workspace that thinks already skips it.
  * 6. **The people** (Profissional only), optional.
  *
  * Then the team again while it opens, and the conversation with the Doug, where its first task waits
@@ -193,13 +202,25 @@ export function OnboardingPage() {
   const screenOf = (at: typeof rail.at): Screen | "open" =>
     at === "name" ? (orgId === null && !pro ? "type" : "company") : at === "team" ? "template" : at;
   const lastScreen = useRef<Screen | "open" | null>(null);
-  const screen = deciding || leaving.current ? (lastScreen.current ?? screenOf(rail.at)) : screenOf(rail.at);
+  // The team thinks as soon as the dialog connects it, and the AI's test is still on it: the step moves on as it closes.
+  const [connecting, setConnecting] = useState(false);
+  const testing = connecting && lastScreen.current === "ai";
+  const screen = deciding || testing || leaving.current ? (lastScreen.current ?? screenOf(rail.at)) : screenOf(rail.at);
   useEffect(() => {
-    if (loaded && !deciding && !leaving.current) lastScreen.current = screen;
+    if (loaded && !deciding && !testing && !leaving.current) lastScreen.current = screen;
   });
   useEffect(() => setPolling(screen === "ai"), [screen]);
-  const plans = usePlanOffer(i18n.language);
-  const known = loaded && !(deciding && lastScreen.current === null) && !(screen === "plan" && plans.loading);
+  const plans = usePlanOffer(i18n.language, me.data?.user.pickedPlan);
+  // A plan signs in on the workspace's own computer, made once it is paid for: the wait comes before the AI. Any phase
+  // but ready is a wait, the hold's own ("paused") included: its answer from before paying may still be the one kept.
+  const setup = useComputerSetup(orgId ?? "", orgId !== null && screen === "ai", GATES_POLL_MS);
+  const computer = setupView(setup.data, setup.dataUpdatedAt);
+  const waitsForComputer = screen === "ai" && computer !== null && computer.phase !== "ready" ? computer : null;
+  const known =
+    loaded &&
+    !(deciding && lastScreen.current === null) &&
+    !(screen === "plan" && plans.loading) &&
+    !(screen === "ai" && setup.isLoading);
 
   // The ready-made teams: the gallery for this workspace's mode, and a company's whole Doug team.
   const onTemplates = orgId !== null && (screen === "template" || screen === "company");
@@ -209,9 +230,14 @@ export function OnboardingPage() {
   const dougAway = useDougUnavailable(orgId ?? "", i18n.language, onTemplates && !personal);
   const choices = templateChoices(personal ? null : (doug.data ?? null), gallery.data ?? [], company.business);
   const apply = useApplyTeamTemplate(orgId ?? "");
+  const chooseComputer = useChooseComputer();
   // A company's Doug team comes agent by agent (docs/adr/doug-0051-team-by-business.md, addendum 2026-12-06).
   const picking = !personal && (doug.data?.members.length ?? 0) > 0;
   const [applying, setApplying] = useState<string | null>(null);
+
+  // Where new workspaces are billed, the address is confirmed before the first one: nothing else shows until then.
+  const confirming = orgId === null && me.data?.user.confirmEmailFirst === true;
+  useQuery({ ...meQuery(api), enabled: confirming, refetchInterval: CONFIRM_POLL_MS });
 
   // On DougBot Cloud, while sign-up is by invitation, only accounts early access allowed make workspaces (ADR 0078).
   const inviteOnly = me.data?.user.canCreateWorkspace === false && orgId === null;
@@ -220,7 +246,7 @@ export function OnboardingPage() {
   const [sentTo] = useState(() => sessionStore.get(STORAGE_KEYS.confirmationSent));
   const verified = me.data?.user.emailVerified === true;
   const confirmationSent = email !== "" && sentTo === email && !verified;
-  const confirmFirst = inviteOnly && emails && email !== "" && !verified && !confirmationSent;
+  const confirmFirst = !confirming && inviteOnly && emails && email !== "" && !verified && !confirmationSent;
   useEffect(() => {
     if (verified) sessionStore.remove(STORAGE_KEYS.confirmationSent);
   }, [verified]);
@@ -229,6 +255,13 @@ export function OnboardingPage() {
   // Someone who already has a workspace can give up on a new one: back to the one they were in.
   const others = (me.data?.organizations ?? []).filter((o) => o.id !== orgId && !settingUp(o));
   const leaveTo = others.find((o) => o.id === storage.get(STORAGE_KEYS.lastOrg)) ?? others[0];
+
+  /** Another address: out of this account, and the sign-up again with the plan it had picked. */
+  const otherEmail = async () => {
+    const plan = me.data?.user.pickedPlan ?? undefined;
+    await signOutByHand(auth, qc);
+    await navigate({ to: "/signup", search: plan ? { plan } : {} });
+  };
 
   /** A step the server saved, in `/me` as it answered, where the screens read it. */
   const remember = (id: string, saved: { step: OnboardingStepId } | null) => {
@@ -340,19 +373,22 @@ export function OnboardingPage() {
   // A new screen takes the focus to its title, which is read out.
   const shownScreen = useRef<string | null>(null);
   useEffect(() => {
-    if (!known || shownScreen.current === screen) return;
+    const now = confirming ? "confirm" : screen;
+    if (!known || shownScreen.current === now) return;
     if (shownScreen.current !== null) titleRef.current?.focus();
-    shownScreen.current = screen;
+    shownScreen.current = now;
   });
 
   /** A ready-made team, or the Doug team's agents checked one by one (`handles`, added to what is here). */
-  const pickTemplate = (id: string, handles?: string[]) => {
+  const pickTemplate = async (id: string, handles?: string[]) => {
     if (!orgId || applying) return;
+    const on = await chooseComputer(orgId);
+    if (!on) return;
     setApplying(id);
     apply.mutate(
       handles
-        ? { templateId: id, locale: i18n.language, handles, add: true }
-        : { templateId: id, locale: i18n.language, basic: choices.find((c) => c.id === id)?.basic },
+        ? { templateId: id, locale: i18n.language, handles, add: true, ...on }
+        : { templateId: id, locale: i18n.language, basic: choices.find((c) => c.id === id)?.basic, ...on },
       {
         onSuccess: (out) => {
           setApplying(null);
@@ -403,7 +439,7 @@ export function OnboardingPage() {
         />
       </div>
     );
-  if (!me.data || !known) return <BootSplash />;
+  if (!me.data || !known || (confirming && plans.loading)) return <BootSplash />;
   if (screen === "open" || open.isPending || open.isSuccess) return <FirstRunLaunch />;
 
   // The screens after the first, as the desktop's dots: a company's five (six with the plan), a personal one's fewer.
@@ -465,10 +501,21 @@ export function OnboardingPage() {
         </span>
       </header>
 
-      <FirstRunHead screen={screen} big={screen === "type"} dots={dots} />
+      <FirstRunHead screen={confirming ? "confirm" : screen} big={screen === "type" && !confirming} dots={dots} />
 
-      <main className="frun__main" key={screen} data-dir={moved.current.dir}>
-        {screen === "type" && (
+      <main className="frun__main" key={confirming ? "confirm" : screen} data-dir={moved.current.dir}>
+        {confirming && (
+          <ConfirmEmail
+            email={email}
+            plan={me.data.user.pickedPlan === plans.offer?.key ? (plans.offer?.name ?? null) : null}
+            sending={resend.isPending}
+            sent={resend.data === true}
+            onSend={() => resend.mutate()}
+            onOther={() => void otherEmail()}
+            titleRef={titleRef}
+          />
+        )}
+        {screen === "type" && !confirming && (
           <FirstRunStep title={t("onboarding.first.title")} lead={t("onboarding.first.lead")} big titleRef={titleRef}>
             <TypeCards
               disabled={busy || inviteOnly}
@@ -720,18 +767,34 @@ export function OnboardingPage() {
         )}
 
         {screen === "ai" && orgId && mine && (
-          <AiHost org={mine} me={me.data}>
-            <FirstRunStep title={t("onboarding.first.aiTitle")} lead={t("onboarding.first.aiLead")} titleRef={titleRef}>
+          <AiHost org={mine} me={me.data} onConnecting={setConnecting}>
+            <FirstRunStep
+              title={
+                waitsForComputer
+                  ? t(modeKey(mine, setupNoticeTitleKey(waitsForComputer)), { org: mine.name })
+                  : t("onboarding.first.aiTitle")
+              }
+              lead={t(waitsForComputer ? "onboarding.first.computerLead" : "onboarding.first.aiLead")}
+              titleRef={titleRef}
+            >
               <div className="frun__wide">
-                <AiStep
-                  orgId={orgId}
-                  agents={lodi ? [lodi, ...team] : team}
-                  done={false}
-                  leaving={busy}
-                  picked={null}
-                  onLater={() => (personal ? open.mutate("later") : keep.mutate({ id: orgId, step: "ai" }))}
-                  onEnter={() => undefined}
-                />
+                {waitsForComputer ? (
+                  <ComputerWait
+                    view={waitsForComputer}
+                    leaving={busy}
+                    onLater={() => (personal ? open.mutate("later") : keep.mutate({ id: orgId, step: "ai" }))}
+                  />
+                ) : (
+                  <AiStep
+                    orgId={orgId}
+                    agents={lodi ? [lodi, ...team] : team}
+                    done={false}
+                    leaving={busy}
+                    picked={null}
+                    onLater={() => (personal ? open.mutate("later") : keep.mutate({ id: orgId, step: "ai" }))}
+                    onEnter={() => undefined}
+                  />
+                )}
               </div>
             </FirstRunStep>
           </AiHost>

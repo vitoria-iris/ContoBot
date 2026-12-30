@@ -202,6 +202,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
               "**A server or VPS**: run one line in its terminal, then let it join. The line works once, for 10 minutes.",
             ],
           },
+          "If you run the line on Linux as the administrator (root), agents still never work as root. On Debian 13, each gets a user of its own. On another Linux they share the user `dougbot`, with no `sudo` and kept apart from the rest of the server. Where that can't be done, the server isn't connected and the terminal says what is missing.",
           "The app connects in one click only to an address with https, such as a Tailscale one ending in `.ts.net`. On a plain http address, use the terminal line.",
         ],
       },
@@ -343,6 +344,8 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         id: "export",
         heading: "Export a workspace",
         blocks: [
+          "Before the file is made, you choose what goes: skills, groups, routines, memory and which agents. Everything starts chosen.",
+          "**Drive files** are a separate option, off at first: they download as a .zip, in their folders, with every file you see in the Drive. An import doesn't bring them back.",
           "**Settings\u00a0›\u00a0Import and export\u00a0›\u00a0Export** downloads a .json file, to take your agents to another workspace or to keep a copy. In the file:",
           {
             list: [
@@ -448,7 +451,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
             ],
           },
           "An action in someone's own mailbox waits for that person alone. New access for an agent waits for those who manage agents.",
-          "Doug, your right hand, can also approve for you the new agents other agents propose and changes to an agent's model, budget and channels, only when you asked for them. Who covers you and what Doug approves are chosen in **Settings\u00a0›\u00a0Your account\u00a0›\u00a0Approvals**.",
+          "ContoBot, your right hand, can also approve for you the new agents other agents propose and changes to an agent's model, budget and channels, only when you asked for them. Who covers you and what ContoBot approves are chosen in **Settings\u00a0›\u00a0Your account\u00a0›\u00a0Approvals**.",
         ],
       },
       {
@@ -732,7 +735,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         id: "team",
         heading: "Implementation by the team",
         blocks: [
-          "Want it done for you? The DougBot team implements it at your company. Write to [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Want it done for you? The ContoBot team implements it at your company. Write to [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

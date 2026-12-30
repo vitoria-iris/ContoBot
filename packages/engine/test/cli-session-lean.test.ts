@@ -109,15 +109,37 @@ test("essential memory: the agent's own items whole, pinned first, only what thi
   await item({ content: "Só no DM: o número pessoal do dono.", channelIds: [crypto.randomUUID()] });
   await item({ content: "De uma pessoa.", scopeType: "person", scopeId: f.owner.id });
   await item({ content: "Arquivado.", status: "archived" });
-  const text = await essentialMemory(f.db, { orgId: f.org.id, agentId: f.agent.id, channelId: f.general.id });
+  const read = await essentialMemory(f.db, { orgId: f.org.id, agentId: f.agent.id, channelId: f.general.id });
+  const text = read?.text;
   expect(text?.startsWith(ESSENTIAL_HEADING)).toBe(true);
   const lines = (text ?? "").split("\n").filter((l) => l.startsWith("- "));
   expect(lines[0]).toContain("Prioridade");
   expect(text).toContain("nunca aos domingos.");
   for (const out of ["Só no DM", "De uma pessoa", "Arquivado"]) expect(text).not.toContain(out);
   expect(
-    (await essentialMemory(f.db, { orgId: f.org.id, agentId: f.agent.id, channelId: f.general.id }, 60)) ?? "",
+    (await essentialMemory(f.db, { orgId: f.org.id, agentId: f.agent.id, channelId: f.general.id }, 60))?.text ?? "",
   ).not.toContain("Cliente A");
+});
+
+test("essential memory keeps its order when an item is read again: the session isn't told the same memory twice", async () => {
+  f = await setup();
+  for (const [i, content] of ["Primeiro.", "Segundo.", "Terceiro."].entries())
+    await f.db.insert(schema.contextItems).values({
+      orgId: f.org.id,
+      kind: "fact",
+      scopeType: "agent",
+      scopeId: f.agent.id,
+      agentId: f.agent.id,
+      content,
+      createdAt: new Date(Date.UTC(2026, 11, 1 + i)),
+    } as never);
+  const read = () => essentialMemory(f.db, { orgId: f.org.id, agentId: f.agent.id, channelId: f.general.id });
+  const before = await read();
+  await f.db
+    .update(schema.contextItems)
+    .set({ useCount: 9, updatedAt: new Date() })
+    .where(eq(schema.contextItems.content, "Terceiro."));
+  expect(await read()).toEqual(before);
 });
 
 test("on: a turn reads a lean system, its essential memory, only the skills of its job, and no judge runs", async () => {
@@ -157,7 +179,7 @@ test("on: a turn reads a lean system, its essential memory, only the skills of i
   expect(turn?.system).not.toContain("# Available skills");
   // The lab's rule on files (doug-0068 addendum 2026-12-01): a file made on the computer is attached, never a path.
   expect(turn?.system).toContain("# Delivering files");
-  expect(turn?.system).toContain("upload_file");
+  expect(turn?.system).toContain("Your computer is temporary.");
   expect(turn?.skills?.map((s) => s.slug)).toEqual(["ronda", "editar-video"]);
   // No judge sizes the turn; the first words' (doug-0037 addendum 2026-12-06) is the only one asked.
   const kinds = (f.context.judge as unknown as { calls: { kind: string }[] }).calls.map((c) => c.kind);
@@ -288,4 +310,40 @@ test("cliSession=false claude_code work turns still receive resolved jobSkills (
   const turn = seen[0];
   expect(turn?.skills?.map((s) => s.slug)).toEqual([slug]);
   expect(turn?.skills?.[0]?.body).toBe(expectedBody);
+});
+
+test("a terminal session without Drive reports an undelivered PDF instead of claiming success", async () => {
+  f = await setup({ chatTools: true });
+  await cliAgent(f, { model: "auto" });
+  const { brain, seen } = scriptedCli((n) =>
+    n === 0
+      ? [
+          {
+            type: "tool_call",
+            id: "a",
+            name: "Bash",
+            input: { command: "python report.py" },
+            executed: { content: "abril.pdf" },
+          },
+          { type: "done", text: "Pronto, abril.pdf." },
+        ]
+      : [{ type: "done", text: "Pronto!" }],
+  );
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+  await post(f, "@dev faça o relatório em PDF");
+  await drainOutbox(f.db, handlers);
+  const replies = (await f.db.select().from(schema.messages))
+    .filter((m) => m.authorType === "agent")
+    .map((m) => m.body)
+    .join(" ");
+  expect(seen).toHaveLength(2);
+  expect(replies).toContain("Drive");
+  expect(replies).toContain("abril.pdf");
+  expect(replies).not.toContain("Pronto");
+  expect(seen[0]?.system).not.toContain("verify each file for the user");
+  expect(await f.db.select().from(schema.artifacts)).toHaveLength(0);
 });

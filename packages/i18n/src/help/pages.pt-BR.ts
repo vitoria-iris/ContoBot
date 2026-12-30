@@ -202,6 +202,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
               "**Um servidor ou VPS**: rode uma linha no terminal dele e depois deixe ele entrar. A linha vale uma vez, por 10 minutos.",
             ],
           },
+          "Se você rodar a linha no Linux como administrador (root), os agentes mesmo assim nunca trabalham como root. No Debian 13, cada um ganha um usuário só dele. Em outro Linux, eles dividem o usuário `dougbot`, sem `sudo` e separado do resto do servidor. Se isso não for possível ali, o servidor não é conectado e o terminal diz o que falta.",
           "O app se conecta com um clique só a um endereço com https, como um do Tailscale terminado em `.ts.net`. Num endereço http simples, use a linha do terminal.",
         ],
       },
@@ -343,6 +344,8 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         id: "export",
         heading: "Exportar um workspace",
         blocks: [
+          "Antes de gerar o arquivo, você escolhe o que vai: habilidades, grupos, rotinas, memória e quais agentes. Tudo começa marcado.",
+          "Os **arquivos do Drive** são uma opção à parte, desligada no começo: descem num .zip, nas pastas deles, com todos os arquivos que você vê no Drive. A importação não os traz de volta.",
           "**Configurações\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Exportar** baixa um arquivo .json, para levar os agentes a outro workspace ou guardar uma cópia. Vai no arquivo:",
           {
             list: [
@@ -450,7 +453,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
             ],
           },
           "Uma ação na caixa de e-mail de alguém espera só essa pessoa. Um acesso novo para um agente espera quem gerencia agentes.",
-          "O Doug, seu braço direito, também pode aprovar por você os agentes novos que outros agentes propõem e mudanças de modelo, orçamento e canais de um agente, só quando foi você quem pediu. Quem cobre você e o que o Doug aprova ficam em **Configurações\u00a0›\u00a0Sua conta\u00a0›\u00a0Aprovações**.",
+          "O ContoBot, seu braço direito, também pode aprovar por você os agentes novos que outros agentes propõem e mudanças de modelo, orçamento e canais de um agente, só quando foi você quem pediu. Quem cobre você e o que o ContoBot aprova ficam em **Configurações\u00a0›\u00a0Sua conta\u00a0›\u00a0Aprovações**.",
         ],
       },
       {
@@ -736,7 +739,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         id: "team",
         heading: "Implantação pelo time",
         blocks: [
-          "Prefere que a gente instale? O time do DougBot faz a implantação na sua empresa. Escreva para [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Prefere que a gente instale? O time do ContoBot faz a implantação na sua empresa. Escreva para [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

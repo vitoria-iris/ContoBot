@@ -21,6 +21,7 @@ import {
   vaultAad,
   workspacePath,
 } from "@contobot/adapters";
+import { privateUploadPath } from "@contobot/adapters/command-policy";
 import { and, eq, isNull, schema } from "@contobot/db";
 import { ADMIN_DOOR, ADMIN_DOOR_MISSING, ADMIN_TOOL, adminDoorMissing, adminTicket } from "./admin-commands";
 import { getAgentCached } from "./agents";
@@ -42,6 +43,7 @@ import {
 import { recordAudit } from "./audit";
 import { fedByRoutine, runAuthorityById } from "./authority";
 import { sniffModelImage } from "./avatars";
+import { withSession } from "./brains/prompt";
 import { getChannelCached } from "./context";
 import {
   checkDeviceUse,
@@ -152,6 +154,8 @@ import {
   vaultItemName,
   vaultRefusalOutput,
 } from "./vault";
+import { captureGit, gitBaseline, saveChange } from "./work-changes";
+import { workOfRun } from "./works";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -408,14 +412,15 @@ function timeoutOf(input: Record<string, unknown>, fallback: number, max: number
 
 /**
  * Claude Code on a connected computer, the way it keeps context: one session
- * per conversation (the thread's id, a UUID), resumed on every follow-up.
- * Sessions live per folder, and each agent has its own folder there.
+ * per conversation (the thread's root id, or the channel's in the main timeline,
+ * given in "# This turn"), resumed on every follow-up. Sessions live per folder,
+ * and each agent has its own folder there.
  */
-export function claudeCodeSentence(sessionId: string, tasks = false, managed = false) {
+export function claudeCodeSentence(tasks = false, managed = false) {
   if (managed) {
     return `\`claude\` in run_code has no sign-in here: never ask anyone to sign in because of it.${tasks ? ' Use start_task with executor "claude" instead.' : ""}`;
   }
-  const run = `Claude Code (\`claude\`): \`claude -p --session-id ${sessionId} "<task>"\` then \`claude -p --resume ${sessionId} "<follow-up>"\` with \`--permission-mode acceptEdits\`, never --dangerously-skip-permissions unless the person asks.`;
+  const run = `Claude Code (\`claude\`): \`claude -p --session-id <id> "<task>"\` then \`claude -p --resume <id> "<follow-up>"\`, <id> being the Claude Code session id in "# This turn", with \`--permission-mode acceptEdits\`, never --dangerously-skip-permissions unless the person asks.`;
   return tasks
     ? `${run} For long work (>2m), use start_task with executor "claude".`
     : `${run} Set a long timeout_seconds.`;
@@ -481,7 +486,7 @@ export function computerSentence(info: ComputerInfo) {
         ? "Not answering right now (calls fail until back); tell the people."
         : "Offline now (calls fail until its owner starts the runner); tell the people.",
     info.paused
-      ? `${pausedMessage(info.name, info.paused.until, info.paused.timezone)} Tell the people when they ask for work there.`
+      ? `${pausedMessage(info.name, info.paused.until, info.paused.timezone, info.paused.asRoot)} Tell the people when they ask for work there.`
       : "",
     info.execAllowed ? "" : "Commands turned off (files/uploads only).",
     info.execAllowed && info.os === "windows" ? "Runs in cmd.exe (use Windows commands)." : "",
@@ -711,10 +716,25 @@ export function createSandboxToolSource(
   const skillDeps = (ctx: ToolContext): SkillDeps => ({ db: ctx.db, blobs: deps.skills.blobs });
   /** A file that holds a secret (or a folder with one) never leaves the computer through the file tools. */
   const refuseSecretPath = async (ctx: ToolContext, computer: ComputerHandle, path: string) => {
+    if (privateUploadPath(path)) throw new Error("Credentials and certificates cannot be uploaded to Drive.");
     const held = await secretFilePaths(ctx.db, ctx.orgId, ctx.agentId, computer.machineId);
     const inFolder = pathInOwnFolder(path, ctx.agentId);
     const hit = held.find((f) => f === inFolder || inFolder === "" || f.startsWith(`${inFolder}/`));
     if (hit) throw new Error(`${path || "The workspace"} holds a secret (${hit}); it stays on the computer.`);
+  };
+
+  const writeProjectFile = async (ctx: ToolContext, c: ComputerHandle, path: string, data: Uint8Array) => {
+    const old =
+      data.length <= 16384
+        ? await refuseSecretPath(ctx, c, path)
+            .then(() => c.provider.readFile(c.id, path))
+            .catch(() => undefined)
+        : undefined;
+    await c.provider.writeFile(c.id, path, data);
+    if (old !== undefined && (!old || old.length <= 16384))
+      await saveChange(ctx, path, old ? new TextDecoder().decode(old) : "", new TextDecoder().decode(data)).catch(
+        () => {},
+      );
   };
 
   /**
@@ -961,13 +981,15 @@ export function createSandboxToolSource(
     requireApproval: boolean,
     execTimeout: number,
     computerInfo: ComputerInfo = { kind: "none", preparing: false },
-    sessionId?: string,
     devices = false,
     maxTimeout = SANDBOX_LIMITS.machineMaxTimeoutSeconds,
   ): ToolDefinition[] => [
     {
       name: "run_code",
-      description: `Run Python, Node.js or bash code. ${computerSentence(computerInfo)}${computerInfo.kind === "machine" && computerInfo.execAllowed && sessionId ? ` ${claudeCodeSentence(sessionId, tasksOn(computerInfo), computerInfo.managed)}` : ""}${computerInfo.kind === "machine" && computerInfo.execAllowed && !tasksOn(computerInfo) ? ` Runner too old for background tasks. ${runnerUpdateWay({ kind: computerInfo.managed ? "managed" : null })}` : ""} Default timeout ${execTimeout} s, at most ${maxTimeout} s.${deps.vault ? " `keys`: Vault env var names from vault_list (never printed)." : ""}`,
+      description: `Run Python, Node.js or bash code. ${computerSentence(computerInfo)}${computerInfo.kind === "machine" && computerInfo.execAllowed ? ` ${claudeCodeSentence(tasksOn(computerInfo), computerInfo.managed)}` : ""}${computerInfo.kind === "machine" && computerInfo.execAllowed && !tasksOn(computerInfo) ? ` Runner too old for background tasks. ${runnerUpdateWay({ kind: computerInfo.managed ? "managed" : null })}` : ""} Default timeout ${execTimeout} s, at most ${maxTimeout} s.${deps.vault ? " `keys`: Vault env var names from vault_list (never printed)." : ""}`,
+      ...(computerInfo.kind === "machine" && computerInfo.execAllowed && !computerInfo.managed
+        ? { claudeCodeSession: true as const }
+        : {}),
       scope: SANDBOX_SCOPE,
       readsOutside: true,
       sensitive: requireApproval,
@@ -1005,11 +1027,12 @@ export function createSandboxToolSource(
           const lang = str(input.language) as Language;
           const runner = RUNNERS[lang];
           if (!runner) return { content: "language must be python, node or bash", isError: true };
+          const code = ctx.threadRootId ? withSession(str(input.code), ctx.threadRootId) : str(input.code);
           const timeout = timeoutOf(input, execTimeout, maxTimeout);
           const names = runKeysOf(input.keys);
           if (typeof names === "string") return { content: names, isError: true };
           // The same obvious harm a brain's own command is refused for (ADR 0053 §3), unless a person approved this call.
-          const bad = ctx.approved ? null : badActorCode(str(input.code), lang);
+          const bad = ctx.approved ? null : badActorCode(code, lang);
           if (bad) {
             const refusal = badActorRefusal(bad);
             return { content: `Not run: ${refusal.message}`, isError: true, data: { refusal: refusal.code } };
@@ -1019,7 +1042,7 @@ export function createSandboxToolSource(
           const result = await run(
             ctx,
             async (computer) => {
-              await computer.provider.writeFile(computer.id, file, new TextEncoder().encode(str(input.code)));
+              await computer.provider.writeFile(computer.id, file, new TextEncoder().encode(code));
               if (names.length > 0 && !(await secretsMayGo(ctx, computer.machineId)))
                 throw new VaultRefusal(
                   "not_allowed",
@@ -1027,6 +1050,10 @@ export function createSandboxToolSource(
                 );
               // Sealed right before the command: the computer's one-use key lives two minutes (ADR 0144).
               const keys = names.length > 0 ? await vaultKeysFor(ctx, computer, names) : null;
+              const baseline =
+                names.length || !(await workOfRun(ctx.db, ctx.runId).catch(() => null))
+                  ? null
+                  : await gitBaseline(computer).catch(() => null);
               let r: ExecResult;
               try {
                 r = await execLive(ctx, computer, {
@@ -1045,7 +1072,11 @@ export function createSandboxToolSource(
               }
               // It ran, whatever its exit code, its timeout or a cancel said.
               await keys?.used();
-              await auditMachineExec(ctx, computer, `${lang}: ${str(input.code)}`, r, names);
+              await auditMachineExec(ctx, computer, `${lang}: ${code}`, r, names);
+              if (baseline)
+                await captureGit(ctx, computer, baseline, (path) => refuseSecretPath(ctx, computer, path)).catch(
+                  () => {},
+                );
               return r;
             },
             { computer: input.computer, label: `Running ${lang} code` },
@@ -1131,7 +1162,7 @@ export function createSandboxToolSource(
           const path = toolPath(str(input.path), computerInfo, Boolean(str(input.computer).trim()));
           if (!path) return { content: "path is required", isError: true };
           const data = new TextEncoder().encode(str(input.content));
-          await run(ctx, (c) => c.provider.writeFile(c.id, path, data), input);
+          await run(ctx, (c) => writeProjectFile(ctx, c, path, data), input);
           return { content: `Wrote ${path} (${data.byteLength} bytes).` };
         } catch (error) {
           return failed(error);
@@ -1312,7 +1343,7 @@ export function createSandboxToolSource(
             }
             if (!target.versioned) {
               return {
-                content: `Artifact ${target.id} is an image, a video or a recording, which has no versions: upload it again without artifact_id to share it as a new file.`,
+                content: `Artifact ${target.id} is an image, a video or a recording, which has no versions: report the limitation instead of making a copy.`,
                 isError: true,
               };
             }
@@ -1388,7 +1419,7 @@ export function createSandboxToolSource(
           }
           const path = toolPath(str(input.path), computerInfo, hasComputer) || `imports/${slug(a.title)}.${file.ext}`;
           const data = new TextEncoder().encode(file.text);
-          await run(ctx, (c) => c.provider.writeFile(c.id, path, data), input);
+          await run(ctx, (c) => writeProjectFile(ctx, c, path, data), input);
           return { content: `Copied "${a.title}" (v${a.version}) to ${path} (${data.byteLength} bytes).` };
         } catch (error) {
           return failed(error);
@@ -1536,7 +1567,7 @@ export function createSandboxToolSource(
   ): ToolDefinition[] => [
     {
       name: "start_task",
-      description: `Start a detached command or a parallel CLI job on the computer "${info.name}" (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in this conversation's session (it remembers earlier turns), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). A claude or codex task can use your connections (Notion, GitHub and the rest you have) and your other tools through the agentes MCP server, with your access (on a computer whose agentes.chat is up to date); nobody can approve anything from inside it, so an action that needs a person's approval is refused there and it says so in its result: ask for it then. A shell command has none of your tools. It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`,
+      description: `Start a detached command or a parallel CLI job on the computer "${info.name}" (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in a new session of its own (it sees neither this conversation nor your other tasks, so put everything it needs in \`prompt\`), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). A claude or codex task can use your connections (Notion, GitHub and the rest you have) and your other tools through the agentes MCP server, with your access (on a computer whose agentes.chat is up to date); nobody can approve anything from inside it, so an action that needs a person's approval is refused there and it says so in its result: ask for it then. A shell command has none of your tools. It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`,
       scope: SANDBOX_SCOPE,
       sensitive: requireApproval,
       whyAsks: true,
@@ -1597,21 +1628,6 @@ export function createSandboxToolSource(
               where = status?.name ?? info.name;
               if (computer.machineId !== info.machineId) device = status;
               const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
-              // One session per conversation for Claude Code and Codex (the runner maps Codex's own thread id).
-              const session = executor === "claude" || executor === "codex" ? ctx.threadRootId : null;
-              const [before] = session
-                ? await ctx.db
-                    .select({ id: schema.machineTasks.id })
-                    .from(schema.machineTasks)
-                    .where(
-                      and(
-                        eq(schema.machineTasks.orgId, ctx.orgId),
-                        eq(schema.machineTasks.agentId, ctx.agentId),
-                        eq(schema.machineTasks.sessionId, session),
-                      ),
-                    )
-                    .limit(1)
-                : [];
               return startMachineTask(
                 { db: ctx.db, pubsub: deps.pubsub, call: hub.call },
                 {
@@ -1627,9 +1643,9 @@ export function createSandboxToolSource(
                   requestedByUserId: await taskRequester(ctx),
                   title: str(input.title),
                   executor,
-                  ...(executor === "shell" ? { command } : { prompt }),
-                  sessionId: session,
-                  resume: Boolean(before),
+                  // Claude Code and Codex in a new session of their own: tasks started together, or while another
+                  // runs, never load each other's transcript, nor this conversation's (ADR 0029, addendum 2026-12-11).
+                  ...(executor === "shell" ? { command } : { prompt, ownSession: true }),
                   branch: str(input.branch).trim() || null,
                   ...(str(input.cwd).trim() ? { cwd: str(input.cwd).trim() } : {}),
                   // In a mission's thread the task is the mission's (its end, pause, stop and close).
@@ -2050,12 +2066,11 @@ export function createSandboxToolSource(
     requireApproval: boolean,
     execTimeout: number,
     computerInfo: ComputerInfo = { kind: "none", preparing: false },
-    sessionId?: string,
     devices = false,
     holds = "",
     rightHand = false,
   ): ToolDefinition[] => [
-    ...baseTools(requireApproval, execTimeout, computerInfo, sessionId, devices),
+    ...baseTools(requireApproval, execTimeout, computerInfo, devices),
     ...(computerInfo.kind === "machine" && tasksOn(computerInfo)
       ? taskTools(requireApproval, computerInfo, devices)
       : []),
@@ -2116,15 +2131,7 @@ export function createSandboxToolSource(
         : "";
       const rightHand = await isRightHandId(ctx.db, ctx.orgId, ctx.agentId);
       const tools = keep(
-        build(
-          settings.requireApproval,
-          settings.execTimeoutSeconds,
-          computer,
-          ctx.threadRootId,
-          devices,
-          holds,
-          rightHand,
-        ),
+        build(settings.requireApproval, settings.execTimeoutSeconds, computer, devices, holds, rightHand),
       );
       if (!mission) return tools;
       return tools.map((t) => ({

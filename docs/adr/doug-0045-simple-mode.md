@@ -34,7 +34,7 @@ means nothing to someone who only wants an agent to do a job.
    answers to, its day; not a second line of what the blocks say), as on the phone: one step at a time, and Ajustes,
    the full page where everything else stays, one more. With the choice on, the page is doug-0017's front as it was.
 4. **The settings in simple mode list four entries and Advanced**: Conta, Equipe (members, invitations and roles as its
-   tabs), Apps conectados (the connectors alone) and Uso e plano (usage, with billing under it). Every other section the
+   tabs), Apps conectados (the connectors alone) and Uso e plano (usage; billing was under it until the addendum of 2026-12-25). Every other section the
    person may open is under Avançado, closed, at the end of the list. Who may open what (`allowed`) is unchanged; a
    member who can't manage roles sees no Cargos tab. Opening the settings with no section names the first entry, so they
    don't open inside Avançado. A personal workspace keeps its own short list (ADR 0159).
@@ -615,3 +615,52 @@ to find from Configurações.
 account sheet list the same row (`computers`, the existing `/settings/devices`). Who may open it is unchanged: the
 section's `allowed` (`can(org, "read")`) still decides, and a person who cannot open it still sees the settings refuse
 the address. Desenvolvedor's computers row stays for who has Modo Dev on. A personal workspace already listed Devices.
+
+## Addendum 2026-12-25: Plano e cobrança on the settings list
+
+Plano e cobrança (`/settings/billing`, ADR 0079) was a part at the foot of IA e uso, and the owner of a workspace who
+looked for it didn't find it. It is now an entry of its own on the web, right under IA e plano (IA e uso in a personal
+workspace), with Modo Dev on or off, and a row of the account sheet at a phone's width. IA e uso no longer repeats it.
+Its address is the same and marks the new entry.
+
+Who sees it is unchanged: the section's `allowed` asks for a billing service (`billingUrl`) and `manage_billing`, so an
+installation without billing lists what it always did. `SIMPLE_SETTINGS`, `TEAM_SETTINGS` and `PERSONAL_SETTINGS` list
+`billing` after `usage`, and no `*_PARTS` holds it any more. The phone app reads the same lists and has no `billing`
+section (a plan is paid on the website, `store-rules.ts`), so its settings are as they were.
+
+IA e plano keeps its name: the plan there is the AI's own (Claude, ChatGPT), and it is the name on every installation.
+A personal workspace's line under IA e uso stopped promising "o seu plano", which the page no longer shows. Held by
+`apps/web/test/settings-entries.test.tsx`, `settings-personal.test.tsx`, `account-sheet.test.tsx` and
+`apps/mobile/test/features/simple-mode.test.ts`.
+
+## Addendum 2026-12-30: a common request is also settled where it is listed
+
+Section 3 of the addendum of 2026-11-26 said a decision is made on its card in the agent's conversation, and the list of
+what waits only opened it. On the phone that meant finding the card again in the conversation for every small request.
+
+- **What the list does with a request is one rule** for the web and the phone (`approvalInList`,
+  `packages/client/src/lib/approval-in-list.ts`). A common one is approved or refused on its row, which says what will be
+  done, where and why. A high-risk one, one that leaves the company at any risk, one that goes to production, spends money, gives an access (its level is chosen
+  where it opens), sends a post or has words the person changed, and several on one card, only open: a high-risk one is
+  still held on its own screen, never approved by a tap on the list. Who may not decide reads who it waits for, and a
+  decided or expired one says how it ended.
+- **What leaves the company is never approved from a list**, at a normal risk too (`approvalLeaves`: what the request's
+  own warning already says, "Sai da empresa", with its risk unchanged). Its row shows that warning and "Ver" alone, and
+  it is approved on its open card with the gesture that card has. It holds on the phone, in Decisões at every width and
+  for the several at once of Aprovações, where refusing them all stays. An access request is the same
+  (`approvalSeenFirst`): its level is chosen on its open card (docs/adr/doug-0244-access-request-level.md).
+- **A question is answered on the conversation's own card**, "I don't understand" and the agent's reason included
+  (docs/adr/doug-0243-explain-a-question.md). `GET …/questions/{id}` gives the reason with it (`why`). On a server that
+  can't, the phone's row opens the conversation as before.
+- **The card in the conversation shows the same decision**: both read one request. A decision is sent once, whichever
+  screen it was tapped on, and one that arrives late (decided by someone else, expired) says so and reads the list again.
+- **On the site** a row of Decisões already decided a common request. At a phone's width a high-risk one now opens its card
+  instead of holding its slider on the row, and a question's card has the reason and "I don't understand" at every width.
+- **Conversas has "New conversation"** at its top, on the phone (the New screen: a new group, the agents, the people, then
+  what else to start) and on the site at a phone's width (the palette).
+- **Creating an agent on the phone offers two ways**: asking the right hand, first, and the form. With no right hand to
+  ask, the form opens at once. The site at a phone's width offers the same two.
+
+The rest of that section stands: Decisões and Pedidos de autorização stay out of the navigation. Held by
+`packages/client/test/approval-in-list.test.ts`, `apps/mobile/test/features/waiting-rows.test.ts` and
+`apps/web/test/phone-waiting.test.tsx`.

@@ -164,6 +164,24 @@ test("a call that fails on our side is logged without the routine's address", as
   expect(lines.join("\n")).not.toContain(token);
 });
 
+test("only reading is off until someone turns it on, and stays on when another part of the trigger changes", async () => {
+  const { api, routine } = await webhookRoutine();
+  expect(routine.trigger).toMatchObject({ readOnly: false });
+  const change = async (trigger: object) => {
+    const res = await api(`/routines/${routine.id}`, {
+      method: "PATCH",
+      json: { trigger: { type: "webhook", ...trigger } },
+    });
+    expect(res.status).toBe(200);
+    return ((await res.json()) as { trigger: object }).trigger;
+  };
+  expect(await change({ readOnly: true })).toMatchObject({ readOnly: true, methods: ["POST"] });
+  expect(await change({ methods: ["GET", "POST"] })).toMatchObject({ readOnly: true, methods: ["GET", "POST"] });
+  const { runId } = (await (await call(routine.trigger.url, "{}")).json()) as { runId: string };
+  expect(runId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(await change({ readOnly: false })).toMatchObject({ readOnly: false, methods: ["GET", "POST"] });
+});
+
 test("the methods it answers are chosen on the routine: GET passes its query string, others get 405 with Allow", async () => {
   const { api, routine } = await webhookRoutine();
   const changed = await api(`/routines/${routine.id}`, {

@@ -7,7 +7,16 @@ import {
   useModelLabel,
   useSaveSecretToVault,
 } from "@contobot/client";
-import { choiceKey, choiceLetter, questionParts, questionWaitsOn } from "@contobot/client/lib/agent-questions";
+import {
+  type ChoiceRow,
+  choiceKey,
+  choiceLetter,
+  choiceRows,
+  choiceSpoken,
+  questionParts,
+  questionWaitsOn,
+  questionWhy,
+} from "@contobot/client/lib/agent-questions";
 import { formatTime, whenAt } from "@contobot/client/lib/format";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { MAX_MESSAGE_LENGTH } from "@contobot/client/lib/message-length";
@@ -24,6 +33,7 @@ import {
   proposalSections,
   proposalTarget,
   proposalTitle,
+  proposalWhy,
   proposerOf,
   rowStatus,
   settingLineText,
@@ -31,6 +41,8 @@ import {
 } from "@contobot/client/lib/proposals";
 import { sealSecret, secretAad } from "@contobot/client/lib/secret-box";
 import {
+  CODE_DIGITS,
+  codeSendable,
   latestSecret,
   secretClosedBy,
   secretLabel,
@@ -69,6 +81,7 @@ import { useLive, useLiveStore } from "@/realtime/context";
 import { AgentAvatar } from "./AgentAvatar";
 import { useOpenAgentPanel } from "./agent-panel-context";
 import { SiteIcon } from "./browser/SiteIcon";
+import { ChoiceConsequence, ChoiceWords } from "./ChoiceWords";
 import { useOrg } from "./org-context";
 import { ProseDiff } from "./ProseDiff";
 import {
@@ -197,6 +210,15 @@ export const isText = (p: Proposal) => p.target.type === "agent_instructions" ||
 /** What shows a diff: a text, or a skill's, which is taken as proposed (it has no Editar). */
 const hasDiff = (p: Proposal) => isText(p) || p.target.type === "skill";
 
+/** A skill proposed after outside content says so before it is decided, quiet once no row waits. */
+function outsideWarning(t: TFunction, rows: Proposal[]) {
+  const outside = rows.filter((p) => p.whyCode === "outside");
+  const [first] = outside;
+  if (!first) return undefined;
+  const tone = outside.some((p) => p.status === "pending" && !p.stale) ? ("warn" as const) : ("quiet" as const);
+  return { text: proposalWhy(t, first), icon: "alert" as const, tone };
+}
+
 /**
  * A proposal the agent made in the chat (`message.meta.proposalId`, or a card of one): the Propostas diff with
  * Aceitar / Editar / Recusar; a role or an app is taken as proposed, so it has no Editar.
@@ -247,6 +269,7 @@ export function InlineProposal({ proposalId }: { proposalId: string }) {
       waitingFor={rowStatus(t, p) ?? undefined}
       answer={pending ? undefined : proposalAnswer(t, i18n.language, [p], me.user.id)}
       lead={proposalTitle(t, p, org, agentName)}
+      warning={outsideWarning(t, [p])}
       object={{
         logo: (
           <RequestTile>
@@ -447,6 +470,7 @@ export function ProposalGroup({ proposalIds }: { proposalIds: string[] }) {
       mine={decides}
       answer={waiting ? undefined : proposalAnswer(t, i18n.language, rows, me.user.id)}
       lead={who}
+      warning={outsideWarning(t, rows)}
       object={
         firstLine
           ? {
@@ -509,7 +533,14 @@ export function ProposalGroup({ proposalIds }: { proposalIds: string[] }) {
  * in the panel, a consultation, a channel whose composer posts elsewhere), so
  * it never depends on which composer is on screen.
  */
-export function QuestionCard({ question }: { question: AgentQuestion }) {
+export function QuestionCard({
+  question,
+  why: said,
+}: {
+  question: AgentQuestion;
+  /** The agent's reason for asking, as its message carries it (`meta.why`): one line, when it adds something. */
+  why?: unknown;
+}) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const api = useApi();
@@ -525,7 +556,7 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
   const reopen = useRef<HTMLButtonElement>(null);
   // Refused because it ended (someone answered, its run stopped): the card closes here, even if no event came.
   const [ended, setEnded] = useState(false);
-  const refused = (err: unknown, fallback: "question.failed" | "question.skipFailed") => {
+  const refused = (err: unknown, fallback: "question.failed" | "question.skipFailed" | "question.explainFailed") => {
     if ((err as { status?: number }).status !== 409) return setError(t(fallback));
     setText("");
     setEnded(true);
@@ -547,7 +578,20 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
     onSuccess: (res) => live.answered(res),
     onError: (err) => refused(err, "question.skipFailed"),
   });
-  const busy = answer.isPending || skip.isPending;
+  // "I don't understand": it closes with nothing chosen, and the agent explains it and asks again in a card of its own.
+  // A second click of a double click lands before the button is drawn off, and so may a choice: only this knows it was sent.
+  const explaining = useRef(false);
+  const explain = useMutation({
+    mutationFn: () => api.questions.explain(org.id, question.id),
+    meta: { silent: true },
+    onMutate: () => setError(null),
+    onSuccess: (res) => live.answered(res),
+    onError: (err) => refused(err, "question.explainFailed"),
+    onSettled: () => {
+      explaining.current = false;
+    },
+  });
+  const busy = answer.isPending || skip.isPending || explain.isPending;
   const agent = dir.anyAgent(question.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
   const done = current.status === "answered";
@@ -557,9 +601,15 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
   const answerText = current.answer ?? "";
   const how: RequestAnswer | undefined = done
     ? {
-        done: current.answer !== null && !current.withdrawn && !current.dismissed,
+        done: current.answer !== null && !current.withdrawn && !current.dismissed && !current.unclear,
         text: current.withdrawn ? (
           t("question.withdrawn", agentGrammar(name))
+        ) : current.unclear ? (
+          who ? (
+            t("question.explaining", { name: who })
+          ) : (
+            t("question.explainingByYou")
+          )
         ) : current.dismissed ? (
           who ? (
             t("question.dismissed", { name: who })
@@ -589,12 +639,28 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
   // Open: a request card, the choices a list in its body, each with its number key, and "Outra resposta" the list's
   // last line, opening a field to write one. For someone else, it says who it waits for and nothing else.
   const mine = !done && questionWaitsOn(current, me.user.id);
-  const choices = current.choices ?? [];
+  const rows = choiceRows(current.choices, current.choiceNotes);
+  const why = done ? null : questionWhy(said, current.text);
+  const explainButton = mine && current.explainable && (
+    <Button
+      variant="ghost"
+      size="sm"
+      disabled={busy}
+      loading={explain.isPending}
+      onClick={() => {
+        if (busy || explaining.current) return;
+        explaining.current = true;
+        explain.mutate();
+      }}
+    >
+      {t("question.unclear")}
+    </Button>
+  );
   const send = () => {
-    if (text.trim() && !tooLong && !busy) answer.mutate({ text: text.trim() });
+    if (text.trim() && !tooLong && !busy && !explaining.current) answer.mutate({ text: text.trim() });
   };
   const pick = (choice: string | undefined) => {
-    if (choice !== undefined && !busy) answer.mutate({ choice });
+    if (choice !== undefined && !busy && !explaining.current) answer.mutate({ choice });
   };
   const picking = (choice: string) =>
     answer.isPending && "choice" in answer.variables && answer.variables.choice === choice;
@@ -634,7 +700,9 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
         runId={question.runId ?? null}
         label={t("question.group", { agent: name })}
         text={current.text}
-        choices={choices}
+        why={why}
+        explain={explainButton}
+        choices={rows}
         busy={busy}
         picking={picking}
         onPick={pick}
@@ -671,15 +739,16 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
         name: dir.memberById.get(current.requestedForUserId ?? "")?.name ?? t("channel.unknownPerson"),
       })}
       lead={current.text}
+      reason={why}
       answer={how}
       onDismiss={() => skip.mutateAsync()}
       body={
-        (mine && choices.length > 0) || (mine && field) || errorLine ? (
+        (mine && rows.length > 0) || (mine && field) || errorLine ? (
           <>
-            {mine && choices.length > 0 && (
+            {mine && rows.length > 0 && (
               <RequestChoices
-                choices={choices.map((label) => ({ label, busy: picking(label) }))}
-                onPick={(i) => pick(choices[i])}
+                choices={rows.map((row) => ({ ...row, busy: picking(row.label) }))}
+                onPick={(i) => pick(rows[i]?.label)}
                 disabled={busy}
                 other={
                   writing ? undefined : { label: t("ask.otherAnswer"), onClick: () => setWriting(true), ref: reopen }
@@ -721,9 +790,9 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
               {t("common.cancel")}
             </Button>
           </>
-        ) : choices.length > 1 ? (
-          <RequestKeys count={choices.length} />
-        ) : choices.length === 0 ? (
+        ) : rows.length > 1 ? (
+          <RequestKeys count={rows.length} />
+        ) : rows.length === 0 ? (
           <Button ref={reopen} variant="primary" size="sm" onClick={() => setWriting(true)}>
             {t("question.answer")}
           </Button>
@@ -731,9 +800,12 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
       }
       end={
         mine && (
-          <Button variant="ghost" size="sm" disabled={busy} loading={skip.isPending} onClick={() => skip.mutate()}>
-            {t("question.skip")}
-          </Button>
+          <>
+            {explainButton}
+            <Button variant="ghost" size="sm" disabled={busy} loading={skip.isPending} onClick={() => skip.mutate()}>
+              {t("question.skip")}
+            </Button>
+          </>
         )
       }
       what={current.text}
@@ -758,7 +830,7 @@ type CalmWrite = {
 /**
  * An open question in calm chat: the question in bold, what it found under it, a × that skips it, the choices as
  * lettered rows (1 to 9, or their letter, pick while the focus is in the card), a last row that opens a field to answer
- * in words on the card itself and, outside the card, that a quote of it in the chat answers it too (a message that
+ * in words on the card itself, "I don't understand" under them and, outside the card, that a quote of it in the chat answers it too (a message that
  * doesn't quote it starts a task of its own, docs/adr/doug-0152-task-scoped-cards.md). Registered as a request like
  * `RequestCard`, so the bar brings it back when it leaves the screen.
  */
@@ -768,6 +840,8 @@ function CalmQuestion({
   runId,
   label,
   text,
+  why,
+  explain,
   choices,
   busy,
   picking,
@@ -783,7 +857,11 @@ function CalmQuestion({
   runId: string | null;
   label: string;
   text: string;
-  choices: readonly string[];
+  /** Why the agent asks, when it adds something (`questionWhy`). */
+  why: string | null;
+  /** "I don't understand", under the ways to answer; none on an older server's question. */
+  explain: ReactNode;
+  choices: readonly ChoiceRow[];
   busy: boolean;
   picking: (choice: string) => boolean;
   onPick: (choice: string | undefined) => void;
@@ -811,7 +889,7 @@ function CalmQuestion({
       const n = choiceKey(e.key);
       if (n < 0 || n >= Math.min(choices.length, CHOICE_KEYS)) return;
       e.preventDefault();
-      onPick(choices[n]);
+      onPick(choices[n]?.label);
     };
     card.addEventListener("keydown", onKey);
     return () => card.removeEventListener("keydown", onKey);
@@ -844,23 +922,27 @@ function CalmQuestion({
           />
         </div>
         {body && <p className="q-card__body">{inlineWords(body, "qb")}</p>}
+        {why && <p className="q-card__why">{why}</p>}
         {choices.length > 0 && (
           <ul className="q-card__choices">
-            {choices.map((choice, i) => (
-              <li key={choice}>
+            {choices.map((row, i) => (
+              <li key={row.label}>
                 <button
                   type="button"
                   className="q-card__choice"
                   data-choice=""
+                  data-noted={row.consequence ? "" : undefined}
+                  aria-label={choiceSpoken(row, t("question.recommended"))}
                   disabled={busy}
-                  aria-busy={picking(choice) || undefined}
-                  onClick={() => onPick(choice)}
+                  aria-busy={picking(row.label) || undefined}
+                  onClick={() => onPick(row.label)}
                 >
                   <span className="q-card__letter" aria-hidden="true">
                     {choiceLetter(i)}
                   </span>
-                  <span className="q-card__choice-text">{choice}</span>
-                  {picking(choice) && <Spinner size={14} />}
+                  <ChoiceWords row={row} className="q-card__choice-text" />
+                  {picking(row.label) && <Spinner size={14} />}
+                  <ChoiceConsequence row={row} />
                 </button>
               </li>
             ))}
@@ -899,6 +981,7 @@ function CalmQuestion({
             <span className="q-card__choice-text">{t(choices.length > 0 ? "ask.otherAnswer" : "question.answer")}</span>
           </button>
         )}
+        {!write.open && explain && <div className="q-card__explain">{explain}</div>}
         {error}
       </div>
       <p className="q-card__hint">{t("question.answerHere")}</p>
@@ -1052,7 +1135,7 @@ export function SecretCard({
   const submit = () => {
     const problem = secretValueProblem(value);
     if (problem) return setError(t(problem));
-    if (codeDigits && value.length !== codeDigits) return setError(t("vault.card.codeShort", { count: codeDigits }));
+    if (codeDigits && !codeSendable(value)) return setError(t("vault.card.codeShort", { count: codeDigits }));
     // Sent (or refused): the typed value leaves the mutation at once.
     deliver.mutate({ text: value, keep: savable && keep }, { onSettled: () => deliver.reset() });
   };
@@ -1115,6 +1198,7 @@ export function SecretCard({
                   // A verification code (ADR 0144): one box per digit, typed by the agent's browser, never saved.
                   <CodeInput
                     length={codeDigits}
+                    max={CODE_DIGITS.max}
                     value={value}
                     onChange={setValue}
                     label={label}

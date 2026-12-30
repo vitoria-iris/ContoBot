@@ -293,6 +293,7 @@ export const featureKeysPtBR = {
     tapNoteAhead: "Aprovar agora vale para {{when}}.",
     refuseTitle: "Recusar o pedido",
     refuseAsk: "Recusar o pedido?",
+    over: "Este pedido já foi decidido ou venceu.",
     /** On a high-risk request's top line, after its kind: it acts outside the workspace. */
     leaves: "sai da empresa",
     leavesPersonal: "sai do seu workspace",
@@ -1556,6 +1557,7 @@ export const featureKeysPtBR = {
       todo: "A fazer",
       doneToday: "Feitas hoje",
     },
+    unreadElsewhere: "Não lidas, fora da lista abaixo",
     filters: "Filtrar tarefas",
     section: {
       todo: "A fazer",
@@ -3796,7 +3798,7 @@ export const featureKeysPtBR = {
   },
   /** ContoBot: o crédito do fork no Sobre (AGPL-3.0). */
   brand: {
-    basedOn: "Baseado no DougBot da Codari Global, LLC · AGPL-3.0",
+    basedOn: "Baseado no agentes.chat da Codari Global, LLC · AGPL-3.0",
     source: "Código-fonte do ContoBot",
   },
   /** Live files on the phone (ADR 0196): their bar, who is here, the spreadsheet. */

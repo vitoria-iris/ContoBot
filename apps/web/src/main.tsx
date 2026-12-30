@@ -8,6 +8,9 @@ import "./boot-styles";
 import "./styles.css";
 // The side panel's chat-first look, unlayered after the rest (docs/adr/doug-0078-browser-extension.md).
 import "./extension.css";
+// Here and not beside UpdatesPanel: the sidebar is a file of the first screen, and a stylesheet of its own made that
+// file and the lazy sidebar import each other (vite-first-screen.ts).
+import "./components/updates/updates.css";
 import {
   authConfigQuery,
   createApiClient,
@@ -32,6 +35,7 @@ import { copyPillAddresses } from "./chat/link-pill-copy";
 import { ErrorScreen } from "./components/ErrorScreen";
 import { PagePending } from "./components/PagePending";
 import { ensureFullLocale, type LocaleCode, loadI18n, rebrandLoaded, savedLocale, translateTabTitle } from "./i18n";
+import { applyStoredAccent } from "./lib/accent";
 import { accountInLink, followAccountChanges, takeAccountMove, watchAccount, withoutAccount } from "./lib/accounts";
 import { afterBoot } from "./lib/after-boot";
 import { reloadForNewVersion } from "./lib/app-version";
@@ -63,6 +67,7 @@ import { routeTree } from "./routeTree.gen";
 // Errors from the very start wait for the server to say where reports go (ADR 0104), asked before anything that can
 // fail to load (the locale's chunk): a boot that breaks is reported too.
 catchEarlyErrors();
+applyStoredAccent();
 tolerateForeignDomEdits();
 dropKeylessKeyEvents();
 const earlyFetchStore = (window as { __agentesEarlyFetch?: Record<string, Promise<Response>> }).__agentesEarlyFetch;
@@ -390,15 +395,6 @@ window.addEventListener("vite:preloadError", (event) => {
 window.addEventListener("agentes:server-recovered", () => {
   void queryClient.refetchQueries({ type: "active" });
 });
-
-// In the desktop shell, warm an immutable hashed `/assets/*` cache lazily after load without delaying boot.
-if (inDesktopApp() && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
-  const registerAssetSw = () => {
-    void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
-  };
-  if (document.readyState === "complete") registerAssetSw();
-  else window.addEventListener("load", registerAssetSw, { once: true });
-}
 
 // The account the address names comes first, however long its answer takes: the page never opens as another one.
 void arrived

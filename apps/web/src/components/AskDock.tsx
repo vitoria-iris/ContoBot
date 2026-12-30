@@ -1,3 +1,4 @@
+import { choiceSpoken } from "@contobot/client/lib/agent-questions";
 import { askKindWords } from "@contobot/client/lib/approval-words";
 import { DOCK_KEYS, dockedAsk, dockKeyAction } from "@contobot/client/lib/composer-dock";
 import { Button } from "@contobot/ui";
@@ -8,6 +9,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { AskPeek } from "./AskPeek";
 import { type DockOption, sameOptions, touchesOptions } from "./ask-dock-options";
+import { ChoiceConsequence, ChoiceWords, choiceOnButton } from "./ChoiceWords";
 import type { AskRegistry, PendingAsk } from "./RequestCard";
 import "./ask-dock.css";
 
@@ -22,10 +24,10 @@ function readOptions(card: HTMLElement): DockOption[] {
   return [...card.querySelectorAll<HTMLButtonElement>(OPTIONS)]
     .map((button, place) => {
       const words = button.querySelector(".rq__choice-text, .q-card__choice-text, .ac-btn__label") ?? button;
-      const label = (words.textContent ?? "").trim();
-      return { key: `${place}:${label}`, label, button, press: () => button.click() };
+      const row = choiceOnButton(button, words);
+      return { key: `${place}:${JSON.stringify(row)}`, row, button, press: () => button.click() };
     })
-    .filter((o) => o.label)
+    .filter((o) => o.row.label)
     .slice(0, DOCK_KEYS);
 }
 
@@ -43,8 +45,9 @@ function cardOf(registry: AskRegistry, id: string): HTMLElement | null {
  * handoff) with its options numbered: ↑ from an empty composer comes here, 1–9 pick, Enter answers, Esc goes back to the
  * composer (the keys said in its tooltip, never a line of their own). Who asks and what open the card ("Ver cartão",
  * its tooltip); a mouse resting on them shows the card whole above the dock and answers it there (`AskPeek`). Its ×
- * closes the request without doing it, through
- * the card's own way (`AskDismiss`): the agent goes on without the person. Rules in `@contobot/client/lib/composer-dock`.
+ * puts the request away: a question or a handoff through the card's own way (`AskDismiss`), so the agent goes on
+ * without the person; an approval only from here, still waiting in its card, never refused by a close. Rules in
+ * `@contobot/client/lib/composer-dock`.
  * `onShown`: the request it shows, or null, so the bar above doesn't say the same request again.
  */
 export function AskDock({
@@ -226,11 +229,20 @@ export function AskDock({
             size="sm"
             className="ask-dock__option"
             kbd={[String(i + 1)]}
+            data-noted={o.row.consequence ? "" : undefined}
+            aria-label={choiceSpoken(o.row, t("question.recommended"))}
             aria-pressed={i === selected || undefined}
             onFocus={() => setSelected(i)}
             onClick={o.press}
           >
-            {o.label}
+            {o.row.consequence ? (
+              <span className="ask-dock__choice">
+                <ChoiceWords row={o.row} />
+                <ChoiceConsequence row={o.row} />
+              </span>
+            ) : (
+              <ChoiceWords row={o.row} />
+            )}
           </Button>
         ))}
       </span>

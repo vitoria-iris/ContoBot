@@ -234,14 +234,14 @@
   line-height: 1;
   letter-spacing: -0.02em;
   text-align: center;
-  color: var(--vd-accent, #c5ff52);
+  color: var(--vd-accent, color-mix(in srgb, var(--cb-primaria) 75%, white));
   pointer-events: none;
 }
 /* The hero is the redesign's ground with a lime light, never the pixel sky; the agents' faces stay on it. */
 [data-theme] .arrival-hero {
   overflow: hidden;
   background:
-    radial-gradient(60% 90% at 50% 100%, color-mix(in srgb, #9cfa05 16%, transparent), transparent 70%),
+    radial-gradient(60% 90% at 50% 100%, color-mix(in srgb, var(--cb-primaria) 16%, transparent), transparent 70%),
     var(--vd-ground-art, none), var(--vd-ground, #070807);
 }
 /* Only the sky's canvas: the agents on it are drawn on canvases too (their living glass, doug-0083), and hiding every
@@ -344,6 +344,45 @@
 .arrival-opts__more:not([hidden]) {
   padding-inline-start: var(--space-3);
   border-inline-start: 1px solid var(--line2);
+}
+/* Where to start with no subscription: one way after the other, in order, between hairlines. */
+.arrival-first {
+  margin: 0;
+  padding-block: 0;
+  list-style: none;
+}
+.arrival-first__way {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+.arrival-first__way + .arrival-first__way {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--line);
+}
+.arrival-first__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.arrival-first__head > b {
+  min-width: 0;
+  font-weight: 600;
+}
+.arrival-first__way > p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+/* The official page's link takes a row of its own when it doesn't fit beside the button, whole in every language. */
+.arrival-first__way > .ac-acts {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+.arrival-first__way .ac-link--action {
+  font-size: 13px;
+  white-space: normal;
 }
 .arrival-chat .arrival-hero {
   height: calc(var(--control-h-lg) + var(--control-h-md));

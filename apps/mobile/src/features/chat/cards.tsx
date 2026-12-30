@@ -9,7 +9,15 @@ import {
   useDecideApproval,
   useDecideApprovals,
 } from "@contobot/client";
-import { choiceLetter, questionParts, questionWaitsOn } from "@contobot/client/lib/agent-questions";
+import {
+  type ChoiceRow,
+  choiceLetter,
+  choiceRows,
+  choiceSpoken,
+  questionParts,
+  questionWaitsOn,
+  questionWhy,
+} from "@contobot/client/lib/agent-questions";
 import {
   threadWorkState,
   threadWorkTone,
@@ -17,6 +25,7 @@ import {
   WORK_TICK_MS,
   workTime,
 } from "@contobot/client/lib/agent-work";
+import { useShownRequest } from "@contobot/client/lib/approval-access";
 import {
   approvalCardItems,
   approvalLine,
@@ -41,6 +50,7 @@ import {
   approvalWaitsFor,
   decisionOutcome,
 } from "@contobot/client/lib/approval-words";
+import { errorText, noAnswer } from "@contobot/client/lib/errors";
 import { joinNames, nextLabel, whenAt } from "@contobot/client/lib/format";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { MAX_MESSAGE_LENGTH } from "@contobot/client/lib/message-length";
@@ -54,6 +64,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useOrgMaybe } from "@/providers/org";
 import {
   Button,
+  Chip,
   Count,
   HoldButton,
   Icon,
@@ -65,6 +76,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { ApprovalAccess } from "../approvals/ApprovalAccess";
 import { ApprovalDraftPreview, useMobileDraftButton } from "../approvals/ApprovalDraftSheet";
 import { approvalAction, approvalRisk, approveAlwaysToast } from "../approvals/logic";
 import { PostDraftsAsk } from "../approvals/PostDraftCards";
@@ -413,6 +425,7 @@ function ApprovalGroupAsk({ items }: { items: Approval[] }) {
   return (
     <AskCard
       id={first.id}
+      dockIds={items.map((a) => a.id)}
       kind="approval"
       // No kind line: each request's title says what it asks, as on the card of one (`ApprovalAsk`).
       headless
@@ -473,7 +486,7 @@ function ApprovalGroupAsk({ items }: { items: Approval[] }) {
  */
 function ApprovalGroupItem({
   divider,
-  approval: a,
+  approval: row,
   lead,
   name,
   always,
@@ -501,6 +514,7 @@ function ApprovalGroupItem({
   onAlways: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const a = useShownRequest(row);
   const c = useColors();
   const reduced = useReducedMotion();
   const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
@@ -575,6 +589,7 @@ function ApprovalGroupItem({
             ) : null}
             <ApprovalAheadLine approval={a} />
           </Pressable>
+          <ApprovalAccess approval={a} disabled={busy || refusing} />
           {/* Its own decision under its words, never beside them. */}
           {a.canDecide ? (
             <View style={styles.itemActs}>
@@ -617,8 +632,9 @@ function ApprovalGroupItem({
  * reads who it waits for. Decided, it folds to its title and how it ended in that state's color, with when: the card's
  * one time then.
  */
-function ApprovalAsk({ approval: a }: { approval: Approval }) {
+function ApprovalAsk({ approval: row }: { approval: Approval }) {
   const { t, i18n } = useTranslation();
+  const a = useShownRequest(row);
   const dir = useDirectory();
   const asks = useAskStore();
   const ownerId = a.ownerUserId ?? dir.agentById.get(a.agentId)?.ownerUserId ?? null;
@@ -673,6 +689,7 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
         <>
           <ApprovalSourceQuote id={a.id} />
           {!decided && aheadPhase(a) === "asking" && a.runAt ? <ApprovalAheadLine approval={a} /> : null}
+          {decided ? null : <ApprovalAccess approval={a} disabled={pending || refusing} />}
         </>
       }
       see={{ label: t("approval.seeRequest"), onPress: () => router.push(`/approval/${a.id}`) }}
@@ -734,7 +751,17 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
  * answered, the same card with the answer where the choices were. Anyone in the conversation may answer, unless it is for one person: then
  * everyone else reads who it waits for, and nothing to press.
  */
-export function QuestionCard({ question }: { question: AgentQuestion }) {
+export function QuestionCard({
+  question,
+  why: said,
+  onSettled,
+}: {
+  question: AgentQuestion;
+  /** The agent's reason for asking, as its message carries it (`meta.why`): one line, when it adds something. */
+  why?: unknown;
+  /** It closed here, answered or not: the list that shows it outside its conversation drops it. */
+  onSettled?: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const api = useApi();
   const orgId = useOrgId();
@@ -748,41 +775,81 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
   const [picking, setPicking] = useState<string | null>(null);
   const calm = calmChat(useOrgMaybe()?.org);
   const q = answered ?? question;
-  const choices = q.choices ?? [];
+  const choices = choiceRows(q.choices, q.choiceNotes);
   // Refused because it ended (someone answered, its run stopped): the card closes here, even if no event came.
   const [ended, setEnded] = useState(false);
-  const refused = (err: unknown, failed: string) => {
-    if ((err as { status?: number }).status !== 409) return toast({ title: failed, icon: "x" });
+  const settled = () => {
     asks?.settle(q.id);
+    onSettled?.();
+  };
+  const refused = (err: unknown, failed: string) => {
+    if ((err as { status?: number }).status !== 409)
+      // No connection says so; the question stays as it was.
+      return toast({ title: noAnswer(err) ? errorText(t, err, i18n.language) : failed, icon: "x" });
+    settled();
     setEnded(true);
     setAnswered({ ...q, status: "answered", answer: null, answeredByUserId: null });
   };
 
-  const answer = (input: { choice: string } | { text: string }) => {
+  // A second tap lands before the buttons are drawn off, and so may a choice: only this knows "I don't understand" was sent.
+  const explainSent = useRef(false);
+  const answerSent = useRef(false);
+  /** Whether the question is settled: a free answer that didn't go stays typed in its sheet. */
+  const answer = (input: { choice: string } | { text: string }): Promise<boolean> => {
+    if (explainSent.current || answerSent.current) return Promise.resolve(false);
+    answerSent.current = true;
     setPicking("choice" in input ? input.choice : null);
     return api.questions
       .answer(orgId, q.id, input)
       .then((res) => {
         tapHaptic();
-        asks?.settle(q.id);
+        settled();
         setAnswered({ ...res, answer: res.answer ?? ("choice" in input ? input.choice : input.text) });
+        return true;
       })
-      .catch((err: unknown) => refused(err, t("mobile.app.failed")))
-      .finally(() => setPicking(null));
+      .catch((err: unknown) => {
+        refused(err, t("mobile.app.failed"));
+        return (err as { status?: number }).status === 409;
+      })
+      .finally(() => {
+        answerSent.current = false;
+        setPicking(null);
+      });
   };
   const [skipping, setSkipping] = useState(false);
   const skip = () => {
+    if (explainSent.current || answerSent.current) return;
     setSkipping(true);
     api.questions
       .dismiss(orgId, q.id)
       .then((res) => {
-        asks?.settle(q.id);
+        settled();
         setAnswered(res);
       })
       .catch((err: unknown) => refused(err, t("question.skipFailed")))
       .finally(() => setSkipping(false));
   };
-  const busy = picking !== null || skipping;
+  // "I don't understand": it closes with nothing chosen, and the agent explains it and asks again in a card of its own.
+  const [explaining, setExplaining] = useState(false);
+  const explain = () => {
+    if (answerSent.current) return;
+    if (explainSent.current) return;
+    explainSent.current = true;
+    setExplaining(true);
+    api.questions
+      .explain(orgId, q.id)
+      .then((res) => {
+        tapHaptic();
+        settled();
+        setAnswered(res);
+      })
+      .catch((err: unknown) => refused(err, t("question.explainFailed")))
+      .finally(() => {
+        explainSent.current = false;
+        setExplaining(false);
+      });
+  };
+  const busy = picking !== null || skipping || explaining;
 
   // Answered, or closed with no answer: the same card, the question still its words, and who answered what where
   // the choices were.
@@ -797,23 +864,43 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
         waitsFor={null}
         lead={q.text}
         answer={{
-          done: q.answer !== null && !q.withdrawn && !q.dismissed,
+          done: q.answer !== null && !q.withdrawn && !q.dismissed && !q.unclear,
           words: q.withdrawn
             ? t("question.withdrawn", agentGrammar(dir.anyAgent(q.agentId)?.name ?? t("channel.unknownAgent")))
-            : q.dismissed
+            : q.unclear
               ? who
-                ? t("question.dismissed", { name: who })
-                : t("question.dismissedByYou")
-              : q.answer === null
-                ? t(ended ? "mobile.chat.question.taken" : "mobile.chat.question.closed")
-                : who
-                  ? t("mobile.chat.question.answered", { name: who, answer: said })
-                  : t("mobile.chat.question.answeredByYou", { answer: said }),
+                ? t("question.explaining", { name: who })
+                : t("question.explainingByYou")
+              : q.dismissed
+                ? who
+                  ? t("question.dismissed", { name: who })
+                  : t("question.dismissedByYou")
+                : q.answer === null
+                  ? t(ended ? "mobile.chat.question.taken" : "mobile.chat.question.closed")
+                  : who
+                    ? t("mobile.chat.question.answered", { name: who, answer: said })
+                    : t("mobile.chat.question.answeredByYou", { answer: said }),
           time: q.answeredAt ? whenAt(t, i18n.language, q.answeredAt) : undefined,
         }}
       />
     );
   }
+  const why = questionWhy(said, q.text);
+  const reason = why ? (
+    <Text variant="footnote" tone="muted">
+      {why}
+    </Text>
+  ) : null;
+  const explainButton = q.explainable ? (
+    <Button
+      variant="ghost"
+      size="card"
+      label={t("question.unclear")}
+      loading={explaining}
+      disabled={busy && !explaining}
+      onPress={explain}
+    />
+  ) : null;
   // A free answer in a sheet: "Outra resposta" beside the choices, or the question's only button.
   const write = () =>
     sheet.open(
@@ -822,7 +909,7 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
         placeholder={t("mobile.chat.question.placeholder")}
         submitLabel={t("mobile.app.send")}
         limit={{ max: MAX_MESSAGE_LENGTH, fix: t("mobile.choices.tooLongFix") }}
-        onSubmit={(text) => answer({ text }).then(() => sheet.close())}
+        onSubmit={(text) => answer({ text }).then((settled) => settled && sheet.close())}
       />,
     );
   if (!questionWaitsOn(q, meId)) {
@@ -834,6 +921,7 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
         agentId={q.agentId}
         waitsFor={t("ask.waitingFor", { name: person })}
         lead={q.text}
+        notice={reason}
       />
     );
   }
@@ -845,6 +933,8 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
       <CalmQuestion
         id={q.id}
         text={q.text}
+        reason={reason}
+        explain={explainButton}
         choices={choices}
         busy={busy}
         picking={picking}
@@ -861,28 +951,34 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
       agentId={q.agentId}
       waitsFor="you"
       lead={q.text}
+      notice={reason}
       foot={
         <AskFoot>
           {choices.length > 0 ? (
             <View style={styles.opts}>
-              {choices.map((choice) => {
-                const on = picking === choice;
+              {choices.map((row) => {
+                const on = picking === row.label;
                 return (
                   <Pressable
-                    key={choice}
+                    key={row.label}
                     disabled={busy}
-                    onPress={() => void answer({ choice })}
+                    onPress={() => void answer({ choice: row.label })}
                     accessibilityRole="button"
+                    accessibilityLabel={choiceSpoken(row, t("question.recommended"))}
                     accessibilityState={{ selected: on, disabled: busy }}
                     style={({ pressed }) => [
                       styles.opt,
+                      row.consequence ? styles.optNoted : null,
                       { backgroundColor: on ? c.ink : c.sunken },
                       pressed && styles.optPressed,
                     ]}
                   >
-                    <Text variant="callout" style={[styles.optText, { color: on ? c.bg : c.ink }]}>
-                      {choice}
-                    </Text>
+                    <ChoiceWords row={row} color={on ? c.bg : c.ink} />
+                    {row.consequence ? (
+                      <Text variant="footnote" style={{ color: on ? c.bg : c.muted }}>
+                        {row.consequence}
+                      </Text>
+                    ) : null}
                   </Pressable>
                 );
               })}
@@ -903,27 +999,38 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
               </Pressable>
             </View>
           ) : (
-            <Button
-              variant="primary"
-              size="card"
-              wide
-              label={t("question.answer")}
-              disabled={skipping}
-              onPress={write}
-            />
+            <Button variant="primary" size="card" wide label={t("question.answer")} disabled={busy} onPress={write} />
           )}
+          {explainButton}
           <Button
             variant="ghost"
             size="card"
             wide
             label={t("question.skip")}
             loading={skipping}
-            disabled={picking !== null}
+            disabled={picking !== null || explaining}
             onPress={skip}
           />
         </AskFoot>
       }
     />
+  );
+}
+
+/** A choice's own words, with the agent's quiet "Recomendada" beside them: a word, never a color alone. */
+function ChoiceWords({ row, color }: { row: ChoiceRow; color: string }) {
+  const { t } = useTranslation();
+  const words = (
+    <Text variant="callout" style={[styles.optText, { color }]}>
+      {row.label}
+    </Text>
+  );
+  if (!row.recommended) return words;
+  return (
+    <View style={styles.optWords}>
+      {words}
+      <Chip label={t("question.recommended")} />
+    </View>
   );
 }
 
@@ -936,6 +1043,8 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
 function CalmQuestion({
   id,
   text,
+  reason,
+  explain,
   choices,
   busy,
   picking,
@@ -946,7 +1055,11 @@ function CalmQuestion({
 }: {
   id: string;
   text: string;
-  choices: readonly string[];
+  /** Why the agent asks, when it adds something (`questionWhy`). */
+  reason: ReactNode;
+  /** "I don't understand", under the ways to answer; none on an older server's question. */
+  explain: ReactNode;
+  choices: readonly ChoiceRow[];
   busy: boolean;
   picking: string | null;
   skipping: boolean;
@@ -990,30 +1103,37 @@ function CalmQuestion({
             <Spans inline={parseInline(body)} />
           </Text>
         ) : null}
+        {reason}
         {choices.length > 0 ? (
           <View style={styles.qChoices}>
-            {choices.map((choice, i) => (
+            {choices.map((row, i) => (
               <Pressable
-                key={choice}
+                key={row.label}
                 disabled={busy}
-                onPress={() => onPick(choice)}
+                onPress={() => onPick(row.label)}
                 accessibilityRole="button"
-                accessibilityLabel={choice}
-                accessibilityState={{ disabled: busy, busy: picking === choice }}
+                accessibilityLabel={choiceSpoken(row, t("question.recommended")) ?? row.label}
+                accessibilityState={{ disabled: busy, busy: picking === row.label }}
                 style={({ pressed }) => [
                   { backgroundColor: card.choiceBg, borderColor: card.choiceBorder },
                   styles.qChoice,
+                  row.consequence ? styles.qNoted : null,
                   pressed && { backgroundColor: c.sunken },
                 ]}
               >
-                <View style={[styles.qLetter, { backgroundColor: card.letterBg, borderColor: card.letterBorder }]}>
-                  <Text variant="footnote" tone="ink" style={styles.qLetterText}>
-                    {choiceLetter(i)}
-                  </Text>
+                <View style={styles.qLine}>
+                  <View style={[styles.qLetter, { backgroundColor: card.letterBg, borderColor: card.letterBorder }]}>
+                    <Text variant="footnote" tone="ink" style={styles.qLetterText}>
+                      {choiceLetter(i)}
+                    </Text>
+                  </View>
+                  <ChoiceWords row={row} color={c.ink} />
                 </View>
-                <Text variant="callout" tone="ink" style={styles.optText}>
-                  {choice}
-                </Text>
+                {row.consequence ? (
+                  <Text variant="footnote" tone="muted">
+                    {row.consequence}
+                  </Text>
+                ) : null}
               </Pressable>
             ))}
           </View>
@@ -1037,10 +1157,14 @@ function CalmQuestion({
             {t(choices.length > 0 ? "ask.otherAnswer" : "question.answer")}
           </Text>
         </Pressable>
+        {explain}
       </View>
-      <Text variant="footnote" tone="muted" style={styles.qHint}>
-        {t("question.answerHere")}
-      </Text>
+      {/* Only in the conversation, where it may also be quoted. */}
+      {store ? (
+        <Text variant="footnote" tone="muted" style={styles.qHint}>
+          {t("question.answerHere")}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -1189,6 +1313,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderCurve: "continuous",
   },
+  // A choice with what it leads to: that under the letter's line, at the row's width.
+  qNoted: { flexDirection: "column", alignItems: "stretch", gap: 4 },
+  qLine: { flexDirection: "row", alignItems: "center", gap: 12, flexShrink: 1 },
   qLetter: {
     width: 26,
     height: 26,
@@ -1235,6 +1362,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   optText: { flexShrink: 1 },
+  optNoted: { flexDirection: "column", alignItems: "stretch", gap: 4 },
+  // The mark beside the words while they fit on one line, else under them.
+  optWords: { flexShrink: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4 },
   optPressed: { transform: [{ scale: 0.98 }] },
   other: { backgroundColor: "transparent", borderWidth: 1 },
   tlink: {

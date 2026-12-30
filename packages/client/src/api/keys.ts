@@ -79,10 +79,14 @@ export const keys = {
     ["org", orgId, "channel", channelId, "scheduled-messages"] as const,
   /** A channel's older pages loaded on scroll-up: outside the channel's key, which holds only message lists. */
   olderPages: (orgId: string, channelId: string) => ["org", orgId, "older-pages", channelId] as const,
+  /** That those pages are read again once events may have been missed: it holds no messages. */
+  olderReread: (orgId: string, channelId: string) => ["org", orgId, "older-pages", channelId, "reread"] as const,
   thread: (orgId: string, channelId: string, rootId: string) =>
     ["org", orgId, "channel", channelId, "thread", rootId] as const,
   approvals: (orgId: string) => ["org", orgId, "approvals"] as const,
   approval: (orgId: string, approvalId: string) => ["org", orgId, "approvals", approvalId] as const,
+  /** Under `notifications`: whatever refreshes what waits reads a question shown there again. */
+  question: (orgId: string, questionId: string) => ["org", orgId, "notifications", "question", questionId] as const,
   approvalSource: (orgId: string, approvalId: string) => ["org", orgId, "approval-source", approvalId] as const,
   catalog: ["connector-catalog"] as const,
   connections: (orgId: string) => ["org", orgId, "connections"] as const,
@@ -176,6 +180,8 @@ export const keys = {
   memoryAboutMe: (orgId: string, agentId: string) => ["org", orgId, "agent", agentId, "memory", "me"] as const,
   agentForYou: (orgId: string, agentId: string) => ["org", orgId, "agent", agentId, "for-you"] as const,
   proposals: (orgId: string) => ["org", orgId, "proposals"] as const,
+  /** The ones still waiting (under `proposals`: what refreshes the list refreshes them). */
+  openProposals: (orgId: string) => ["org", orgId, "proposals", "open"] as const,
   /** A chat card's rows (under `proposals`: deciding any refreshes it too). */
   cardProposals: (orgId: string, ids: string[]) => ["org", orgId, "proposals", "card", ids.join(",")] as const,
   dms: (orgId: string) => ["org", orgId, "dms"] as const,

@@ -7,7 +7,9 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { approvalAccess } from "../lib/approval-access";
+import { approvalCardItems, approvalCardSettled, approvalSettled } from "../lib/approval-card";
 import { approvalDrafts, pendingDraftEdits } from "../lib/approval-draft";
 import { type ComputerBatch, newerSetup } from "../lib/computer";
 import {
@@ -20,6 +22,7 @@ import {
 } from "../lib/devices";
 import { CLI_INSTALL_POLL_MS, LoginReadError, loginReadPasses } from "../lib/machines";
 import { GIF_PAGE } from "../lib/media";
+import { calmChat } from "../lib/simple-mode";
 import { playSound } from "../lib/sounds";
 import type { WikiAccess } from "../lib/wiki";
 import { part, unlessBooting } from "./boot-queries";
@@ -60,8 +63,10 @@ import type {
   MachineTool,
   MailAccountUpdate,
   MailImapInput,
+  Message,
   MoveAgentsInput,
   OrgChannelLeadMode,
+  OrgSummary,
   PersonalTokenInput,
   RightHandApprovals,
   RightHandApprovalsInput,
@@ -102,6 +107,16 @@ export const useApproval = (orgId: string, approvalId: string, enabled = true) =
   });
 };
 
+/** One question an agent asks, where its message isn't on screen (the list of what waits). */
+export const useQuestion = (orgId: string, questionId: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.question(orgId, questionId),
+    queryFn: () => api.questions.get(orgId, questionId),
+    enabled,
+  });
+};
+
 /**
  * The message an approval came from, read for this person. Off the approvals' key: deciding changes nothing of it.
  * Discard the excerpt when its last card closes and recheck access on mount.
@@ -118,6 +133,9 @@ export const useApprovalSource = (orgId: string, approvalId: string, viewer: str
   });
 };
 
+/** The requests on one card: the same read for its card and for leaving the conversation (`useHiddenApprovals`). */
+const cardApprovalsKey = (orgId: string, messageId: string) => [...keys.approvals(orgId), "card", messageId];
+
 /**
  * The requests on one approval card, by its message: for a card older than the org's list reaches. Under the
  * list's key, so whatever refreshes the list refreshes it.
@@ -125,11 +143,82 @@ export const useApprovalSource = (orgId: string, approvalId: string, viewer: str
 export const useCardApprovals = (orgId: string, messageId: string, enabled = true) => {
   const api = useApi();
   return useQuery({
-    queryKey: [...keys.approvals(orgId), "card", messageId],
+    queryKey: cardApprovalsKey(orgId, messageId),
     queryFn: () => api.approvals.list(orgId, { messageId }),
     enabled,
   });
 };
+
+/** An approval's message the conversation doesn't draw. `reading`: its requests are still on their way. */
+export interface HiddenApproval {
+  approvalId: string;
+  reading: boolean;
+}
+
+/** Stable, so `useQueries` keeps the same list while nothing in it changed. */
+const readsOf = <T>(results: { data?: T; isPending: boolean }[]) =>
+  results.map((r) => ({ data: r.data, isPending: r.isPending }));
+
+/**
+ * The approval messages a calm conversation leaves out, by message id (docs/adr/doug-0046, addendum 2026-12-24): those
+ * whose every request is settled (`approvalCardSettled`), and those not read yet, whose row would be a name with nothing
+ * under it. With "Mostrar o que os agentes fizeram em cada resposta" on, none. The same map while nothing in it changes.
+ */
+export function useHiddenApprovals(
+  orgId: string,
+  org: Pick<OrgSummary, "showActivity"> | null | undefined,
+  messages: readonly Pick<Message, "id" | "meta">[],
+): ReadonlyMap<string, HiddenApproval> {
+  const api = useApi();
+  const calm = calmChat(org);
+  const approvals = useApprovals(orgId);
+  const cards = useMemo(
+    () =>
+      calm
+        ? messages.flatMap((m) =>
+            typeof m.meta?.approvalId === "string" ? [{ messageId: m.id, approvalId: m.meta.approvalId }] : [],
+          )
+        : [],
+    [calm, messages],
+  );
+  const listed = useMemo(() => new Map((approvals.data ?? []).map((a) => [a.id, a])), [approvals.data]);
+  // Older than the list reaches: its first request by id (a page of messages brings it), then, only when that one is
+  // settled, the others on its card. The same reads its card makes (`useApproval`, `useCardApprovals`).
+  const older = cards.filter((c) => !listed.has(c.approvalId));
+  const firsts = useQueries({
+    queries: older.map((c) => ({
+      queryKey: keys.approval(orgId, c.approvalId),
+      queryFn: () => api.approvals.get(orgId, c.approvalId),
+      enabled: !approvals.isPending,
+    })),
+    combine: readsOf<Approval>,
+  });
+  const rests = useQueries({
+    queries: older.map((c, i) => {
+      const first = firsts[i]?.data;
+      return {
+        queryKey: cardApprovalsKey(orgId, c.messageId),
+        queryFn: () => api.approvals.list(orgId, { messageId: c.messageId }),
+        enabled: !approvals.isPending && first !== undefined && approvalSettled(first),
+      };
+    }),
+    combine: readsOf<Approval[]>,
+  });
+  const olderAt = new Map(older.map((c, i) => [c.messageId, i]));
+  const found = cards.flatMap(({ messageId, approvalId }) => {
+    const at = olderAt.get(messageId);
+    const read = at === undefined ? undefined : firsts[at];
+    const rest = at === undefined ? undefined : rests[at];
+    const first = listed.get(approvalId) ?? read?.data;
+    if (!first) return [{ messageId, approvalId, reading: read?.isPending ?? false }];
+    const items = approvalCardItems([...(approvals.data ?? []), ...(rest?.data ?? [])], messageId, first);
+    if (!approvalCardSettled(items)) return [];
+    return [{ messageId, approvalId, reading: rest?.isPending ?? false }];
+  });
+  const key = JSON.stringify(found);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is what `found` holds
+  return useMemo(() => new Map(found.map(({ messageId, ...hidden }) => [messageId, hidden])), [key]);
+}
 
 /** Puts a fresh approval in the caches (decision responses, WebSocket events). */
 export function cacheApproval(qc: ReturnType<typeof useQueryClient>, orgId: string, approval: Approval) {
@@ -205,13 +294,22 @@ export function useDecideApproval(orgId: string) {
     }) => {
       if (decision === "refuse") return api.approvals.refuse(orgId, id, reason, via);
       const changes = edits ?? pendingDraftEdits(id);
+      const access = approvalAccess.get(id);
+      if (access) return api.approvals.approve(orgId, id, reason, always, via, changes, access);
       return changes
         ? api.approvals.approve(orgId, id, reason, always, via, changes)
         : api.approvals.approve(orgId, id, reason, always, via);
     },
+    // What the card offered may have moved (an access request's levels): it is read again.
+    onError: (_, { id }) => {
+      if (!approvalAccess.get(id)) return;
+      approvalAccess.discard(id);
+      void qc.invalidateQueries({ queryKey: keys.approvals(orgId) });
+    },
     onSuccess: (approval, { decision, always }) => {
       playSound(decision === "approve" ? "approved" : "error");
       approvalDrafts.discard(approval.id);
+      approvalAccess.discard(approval.id);
       cacheApproval(qc, orgId, approval);
       void qc.invalidateQueries({ queryKey: keys.approvals(orgId) });
       // Its run moves on: the chips of the threads it held say so (a hand-off's run posts nothing where they are).
@@ -250,10 +348,13 @@ export function useDecideApprovals(orgId: string) {
         ids.length
           ? api.approvals.decideMany(orgId, via ? { ...input, ids, via } : { ...input, ids })
           : Promise.resolve({ approvals: [] as Approval[], skipped: [] as string[] });
-      const edited = input.decision === "approve" ? input.ids.filter((id) => pendingDraftEdits(id)) : [];
+      const levels = new Map(input.ids.map((id) => [id, approvalAccess.get(id)]));
+      const edited =
+        input.decision === "approve" ? input.ids.filter((id) => pendingDraftEdits(id) || levels.get(id)) : [];
       if (edited.length === 0) return batch(input.ids);
       const rest = input.ids.filter((id) => !edited.includes(id));
-      // A batch carries no edits. The routine's one tap never decides a message the person changed: it stays waiting.
+      // A batch carries no edits and no picked level. The routine's one tap never decides one the person changed: it
+      // stays waiting.
       if (input.only) {
         const out = await batch(rest);
         return { approvals: out.approvals, skipped: [...out.skipped, ...edited] };
@@ -261,8 +362,12 @@ export function useDecideApprovals(orgId: string) {
       // Each edited one is approved on its own, in the card's order, and the rest only once every one of them went.
       const done: Approval[] = [];
       for (const id of edited) {
-        const approval = await api.approvals.approve(orgId, id, input.reason, false, via, pendingDraftEdits(id));
+        const access = levels.get(id);
+        const approval = access
+          ? await api.approvals.approve(orgId, id, input.reason, false, via, pendingDraftEdits(id), access)
+          : await api.approvals.approve(orgId, id, input.reason, false, via, pendingDraftEdits(id));
         approvalDrafts.discard(id);
+        approvalAccess.discard(id);
         cacheApproval(qc, orgId, approval);
         done.push(approval);
       }
@@ -274,6 +379,7 @@ export function useDecideApprovals(orgId: string) {
       playSound(decision === "approve" ? "approved" : "error");
       for (const approval of result.approvals) {
         approvalDrafts.discard(approval.id);
+        approvalAccess.discard(approval.id);
         cacheApproval(qc, orgId, approval);
       }
       void qc.invalidateQueries({ queryKey: keys.approvals(orgId) });
@@ -504,8 +610,12 @@ export function useCarry(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { connectionIds?: string[]; agentIds?: string[]; credentialIds?: string[] }) =>
-      api.carry.bring(orgId, input),
+    mutationFn: (input: {
+      connectionIds?: string[];
+      agentIds?: string[];
+      credentialIds?: string[];
+      machineId?: string | null;
+    }) => api.carry.bring(orgId, input),
     onSuccess: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: keys.carrySources(orgId) }),
@@ -567,7 +677,8 @@ export function useSetXReplies(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (on: boolean) => (on ? api.orgs.setUpXReplies(orgId) : api.orgs.turnOffXReplies(orgId)),
+    mutationFn: ({ on, machineId }: { on: boolean; machineId?: string | null }) =>
+      on ? api.orgs.setUpXReplies(orgId, machineId) : api.orgs.turnOffXReplies(orgId),
     onSuccess: (view) => {
       qc.setQueryData(keys.xReplies(orgId), view);
       void qc.invalidateQueries({ queryKey: keys.agents(orgId) });

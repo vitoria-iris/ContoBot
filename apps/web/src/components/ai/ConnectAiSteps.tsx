@@ -123,6 +123,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { planWord } from "@/lib/plan-usage";
 import { useToast } from "@/lib/toast";
 import { AddAccount, OpenPage, Step, StepTitle } from "./AddAccountFlow";
+import { AiTestCard } from "./AiTestCard";
 import { CliMissing } from "./CliMissing";
 import { EndpointForm } from "./EndpointForm";
 import { PlanReplies, usePlanRepliesShown } from "./PlanReplies";
@@ -643,6 +644,7 @@ export function ExistingThinks({ agent, used }: { agent: PlanAgent; used: Existi
   const [untested, setUntested] = useState(used.untested);
   const repliesShown = usePlanRepliesShown(on);
   const a = used.account;
+  const view = useAgentBrain(org.id, agent.id, a !== undefined, false, used.scope);
   const reply = async (next: boolean) => {
     setOn(next);
     setBusy(true);
@@ -664,6 +666,16 @@ export function ExistingThinks({ agent, used }: { agent: PlanAgent; used: Existi
     <Card as="section" className="ai-panel ai-panel--plan" aria-label={used.label}>
       {untested && !keyThinks(untested) ? (
         <KeyUntested cred={untested} onTested={setUntested} />
+      ) : a?.mine ? (
+        <AiTestCard
+          input={{ agentId: agent.id, accountId: a.id, ...(used.scope ? { scope: used.scope } : {}) }}
+          kind={a.kind}
+          account={a}
+          machineId={view.data?.computer?.machineId}
+          computer={view.data?.computer?.name}
+        >
+          {thinksWithLine(t, used.scope, agent.name, used.label)}
+        </AiTestCard>
       ) : (
         <SettingNote icon="check" live success>
           {thinksWithLine(t, used.scope, agent.name, used.label)}
@@ -878,9 +890,21 @@ export function PlanWithoutAgent({
       />
       {has ? (
         <>
-          <SettingNote icon="check" live success>
-            {t("connectAi.forNewAgents", { label: has.label })}
-          </SettingNote>
+          {added && !fresh ? (
+            <AiTestCard
+              input={{ accountId: added.id }}
+              kind={added.kind}
+              account={added}
+              machineId={computer?.machineId}
+              computer={name}
+            >
+              {t("connectAi.forNewAgents", { label: added.label })}
+            </AiTestCard>
+          ) : (
+            <SettingNote icon="check" live success>
+              {t("connectAi.forNewAgents", { label: has.label })}
+            </SettingNote>
+          )}
           {choice === "gemini" && geminiPersonal(has) && (
             <SettingNote icon="alert">{t("connectAi.plan.gemini.warning")}</SettingNote>
           )}
@@ -1467,21 +1491,37 @@ function PlanSteps({
   if (allDone && !todo.some((a) => assigned[a.id])) return null;
   // Done, or nothing to do: every agent of "All agents" already thought with this plan.
   if (allDone || (everyone && todo.length === 0)) {
+    const line = everyone
+      ? t("connectAi.doneAll", {
+          names: namesText(
+            t,
+            // A skipped agent stays out: only those that think now.
+            forWhom.filter((a) => a.done || assigned[a.id]).map((a) => a.name),
+            NAMES_SHOWN,
+          ),
+          label: account?.label ?? brand,
+        })
+      : thinksWithLine(t, view?.scope, agent.name, account?.label ?? "");
+    // One of them answers for the plan: the first it signed in for. With nothing signed in here, nothing is tested.
+    const first = allDone ? todo.find((a) => assigned[a.id]) : undefined;
+    const firstOn = first && assigned[first.id];
     return (
       <>
-        <SettingNote icon="check" live success>
-          {everyone
-            ? t("connectAi.doneAll", {
-                names: namesText(
-                  t,
-                  // A skipped agent stays out: only those that think now.
-                  forWhom.filter((a) => a.done || assigned[a.id]).map((a) => a.name),
-                  NAMES_SHOWN,
-                ),
-                label: account?.label ?? brand,
-              })
-            : thinksWithLine(t, view?.scope, agent.name, account?.label ?? "")}
-        </SettingNote>
+        {first && firstOn ? (
+          <AiTestCard
+            input={{ agentId: first.id, accountId: firstOn.id, ...(view?.scope ? { scope: view.scope } : {}) }}
+            kind={kind}
+            account={firstOn}
+            machineId={view?.computer?.machineId}
+            computer={view?.computer?.name}
+          >
+            {line}
+          </AiTestCard>
+        ) : (
+          <SettingNote icon="check" live success>
+            {line}
+          </SettingNote>
+        )}
         {/* Nothing was left to sign in: the way to sign in again, with the same or another account, stays. */}
         {everyone && !allDone && (
           <span className="ac-acts">
@@ -1498,7 +1538,13 @@ function PlanSteps({
     const label = ownSignInLower(t, kind);
     return (
       <>
-        <SettingNote icon="check" live success>
+        <AiTestCard
+          input={{ agentId: todo[0]?.id ?? agent.id, ...(view?.scope ? { scope: view.scope } : {}) }}
+          kind={kind}
+          account={null}
+          machineId={view?.computer?.machineId}
+          computer={view?.computer?.name}
+        >
           {everyone
             ? t("connectAi.doneAll", {
                 names: namesText(
@@ -1509,7 +1555,7 @@ function PlanSteps({
                 label,
               })
             : thinksWithLine(t, view?.scope, agent.name, label)}
-        </SettingNote>
+        </AiTestCard>
         {foot}
       </>
     );

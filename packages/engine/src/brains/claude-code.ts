@@ -28,7 +28,7 @@ import { autoContextFor } from "@contobot/providers/context-limits";
 import { getAgentCached } from "../agents";
 import type { CodeSetup } from "../git/machine";
 import { type MachineCaller, MachineRequestError, type MachineStatus } from "../machine-hub";
-import { MachineDroppedError, MachineOfflineError, MachinePausedError, pausedMessage } from "../machines";
+import { MachineDroppedError, MachineOfflineError, MachinePausedError, pausedCode, pausedMessage } from "../machines";
 import { addPersonSpend } from "../person-usage";
 import { apiNano } from "../plan-usage";
 import { runnerUpdateWay } from "../runner-update";
@@ -108,7 +108,7 @@ export interface ClaudeCodeBrainDeps {
    * system text ("# Your code"). Null or a failure: the turn runs as before.
    */
   prepare?: (turn: BrainTurn, signal: AbortSignal) => Promise<CodeSetup | null>;
-  /** How long a turn may take (default: the hub's, 3 h). */
+  /** How long a turn may take (default: the hub's, `requestTimeoutMs`). */
   timeoutMs?: number;
   /** After the request's result, how long to wait for the stream's last events (default 1.5 s). */
   finalGraceMs?: number;
@@ -281,7 +281,11 @@ export function claudeCodeAvailability(status: MachineStatus | null, account?: B
   if (!status) return err("machine_offline", "The agent's computer is not connected to the organization.", true);
   if (!status.online) return err("machine_offline", `Claude Code on ${status.name} is offline.`, true);
   if (status.paused) {
-    return err("machine_paused", pausedMessage(status.name, status.paused.until, status.paused.timezone), true);
+    return err(
+      pausedCode(status.paused),
+      pausedMessage(status.name, status.paused.until, status.paused.timezone, status.paused.asRoot),
+      true,
+    );
   }
   // A machine that reports its tools (protocol 10, the desktop app) runs Claude Code when that tool is on,
   // whatever "commands" says (the runner checks the same); an older runner follows its `exec` switch.
@@ -369,7 +373,7 @@ export function claudeCodeCallError(error: unknown): BrainEvent {
     return { type: "error", code: "machine_offline", message: error.message, retryable: true, serverStop: true };
   }
   if (error instanceof MachineOfflineError) return err("machine_offline", error.message, true);
-  if (error instanceof MachinePausedError) return err("machine_paused", error.message, true);
+  if (error instanceof MachinePausedError) return err(error.code, error.message, true);
   const busy = busyRefusal(error);
   if (busy) return busy;
   if (error instanceof MachineRequestError) {
@@ -392,6 +396,28 @@ export function claudeCodeCallError(error: unknown): BrainEvent {
 
 const toBrainEvent = (e: WireBrainEvent): BrainEvent => e as BrainEvent;
 const isFinal = (e: BrainEvent) => e.type === "done" || e.type === "error";
+
+/**
+ * Whether a frame of the run's stream ends an earlier turn of the same run, not this one. The stream goes by run, and a
+ * turn stopped on the computer (a restart of ours hands its run to the next process, "stop and send" starts its next
+ * turn) says `canceled` only once its CLI is gone, when the run's next turn may already listen. This turn is canceled
+ * only when its own `signal` is: any other `canceled`, and the `brain.done` right behind it, is that earlier turn's.
+ * A turn the computer did cancel by itself still ends, by its own request's reply.
+ */
+export function earlierTurnsEnd(signal: AbortSignal) {
+  let ending = false;
+  return (frame: { type: "brain.done" } | { type: "brain.event"; event: { type: string; code?: string } }) => {
+    if (frame.type === "brain.done") {
+      const theirs = ending;
+      ending = false;
+      return theirs;
+    }
+    const { event } = frame;
+    if (signal.aborted || event.type !== "error" || event.code !== "canceled") return false;
+    ending = true;
+    return true;
+  };
+}
 
 type Item = { kind: "event"; event: BrainEvent } | { kind: "stream_end" } | { kind: "reply"; final: BrainEvent };
 
@@ -436,7 +462,7 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
         yield err("no_session", "This agent has no computer for Claude Code.", true);
         return;
       }
-      const status = await deps.hub.status(session.machineId).catch(() => null);
+      const status = await deps.hub.status(session.machineId, { runId: turn.runId }).catch(() => null);
       const unavailable = claudeCodeAvailability(status, turn.account);
       if (unavailable) {
         yield unavailable;
@@ -444,13 +470,18 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
       }
       const queue = new Queue();
       let steering = false;
+      const earlier = earlierTurnsEnd(io.signal);
       const off = deps.pubsub.subscribe(brainTopic(turn.runId), (e) => {
         // Only the agent's own computer speaks for this run.
         if (e.machineId !== session.machineId) return;
-        if (e.type === "brain.done") return queue.push({ kind: "stream_end" });
+        if (e.type === "brain.done") {
+          if (!earlier({ type: "brain.done" })) queue.push({ kind: "stream_end" });
+          return;
+        }
         if (e.type !== "brain.event") return;
         const event = parseBrainEvent(e.event);
-        if (event) queue.push({ kind: "event", event: toBrainEvent(event) });
+        if (event && !earlier({ type: "brain.event", event }))
+          queue.push({ kind: "event", event: toBrainEvent(event) });
       });
       try {
         const [agent, personalMcp] = await Promise.all([

@@ -46,7 +46,7 @@ import {
 } from "./machine-tasks";
 import { MachineOfflineError, machineOnline } from "./machines";
 import { insertMessage, type Message, messageView } from "./messages";
-import { missionAllowRules, pendingCommandCounts, pendingCommandsSql } from "./mission-command-rules";
+import { missionSettingsRules, pendingCommandCounts, pendingCommandsSql } from "./mission-command-rules";
 import { MISSION_LIMITS } from "./mission-limits";
 import { MISSION_RULES } from "./mission-rules";
 import {
@@ -1357,7 +1357,7 @@ export async function startSessionTask(
         // Item tasks work on the mission's branches (runner protocol 7).
         branchPrefix: missionBranchPrefix(mission.id),
         // Commands a person allowed for the whole mission ("Aprovar sempre nesta missão").
-        allow: await missionAllowRules(deps.db, mission.id),
+        allow: await missionSettingsRules(deps.db, mission.id),
       },
     },
   );

@@ -34,6 +34,7 @@ import {
   BOX_HOLDER_ENV,
   BOX_OFF_FILE,
   BOX_PINS_FILE,
+  BOX_REQUIRED_FILE,
   BOX_STATE_FILE,
   type BoxFacts,
   type BoxState,
@@ -184,6 +185,16 @@ export function setBoxOff(home: string, off: boolean): void {
     rmSync(file, { force: true });
     rmSync(boxFile(home, BOX_STATE_FILE), { force: true });
   }
+}
+
+/** Whether this home's runner starts only in its box (`box require`): the marker is read-only inside the box. */
+export const boxRequired = (home: string) => existsSync(boxFile(home, BOX_REQUIRED_FILE));
+
+/** `box require`: from the next start on, this runner runs in its box or not at all. */
+export function requireBox(home: string): void {
+  const file = boxFile(home, BOX_REQUIRED_FILE);
+  mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  writeFileSync(file, "");
 }
 
 export function readState(home: string): BoxState {
@@ -1347,13 +1358,49 @@ export function takeEarlyRestart(): boolean {
   return asked;
 }
 
+/** What a runner that starts only in its box ends with when it can't: its service tries again. */
+export const BOX_REFUSED_EXIT = 5;
+
+/** How long a service's runner without its box waits before it ends, so the next try isn't seconds away. */
+const REFUSED_WAIT_MS = 60_000;
+
 /**
  * The start of `start` and `host`: the runner runs in its box when this computer can have one, and this returns the
  * runner's exit code; otherwise (the owner's switch, no box here, a failed check, a box that keeps failing) it says why
- * in the log and returns null, and the caller starts the runner as it always did.
+ * in the log and returns null, and the caller starts the runner as it always did. A home whose box is required
+ * (`requireBox`) never starts without it: this returns `BOX_REFUSED_EXIT` instead. Only the owner's own switch
+ * (`box off`), which nothing inside the box can reach, lifts that, and never for root.
  */
 export async function enterBox(
+  ctx: BoxContext & {
+    locked: (holder: LockInfo) => number;
+    protocol: number;
+    /** Tests: whether this runner is root (default: the process's own user). */
+    root?: boolean;
+    /** Tests: the wait before a refused start ends (default: a minute under a service, none by hand). */
+    refusedWaitMs?: number;
+  },
+): Promise<number | null> {
+  const required = !runnerContained(ctx.env ?? process.env) && process.platform === "linux" && boxRequired(ctx.home);
+  const refused = async () => {
+    ctx.log(
+      "box: required here, so the runner doesn't start without it. `dougbot-runner box status` says what is missing",
+    );
+    const service = Boolean((ctx.env ?? process.env).AGENTES_RUNNER_SERVICE);
+    await new Promise((resolve) => setTimeout(resolve, ctx.refusedWaitMs ?? (service ? REFUSED_WAIT_MS : 0)));
+    return BOX_REFUSED_EXIT;
+  };
+  if (required && (ctx.root ?? process.getuid?.() === 0)) {
+    ctx.log("this runner was set up for a user of its own and never runs as root: start it as that user");
+    return refused();
+  }
+  const code = await tryBox(ctx, required);
+  return code === null && required && !boxSwitch(ctx.env ?? process.env, ctx.home).off ? refused() : code;
+}
+
+async function tryBox(
   ctx: BoxContext & { locked: (holder: LockInfo) => number; protocol: number },
+  required: boolean,
 ): Promise<number | null> {
   const env = ctx.env ?? process.env;
   const log = ctx.log;
@@ -1370,7 +1417,8 @@ export async function enterBox(
     return null;
   }
   const state = readState(ctx.home);
-  if (breakerOpen(state, Date.now(), RUNNER_VERSION)) {
+  // A required box is never put aside: there is no start without it to fall back on.
+  if (!required && breakerOpen(state, Date.now(), RUNNER_VERSION)) {
     log(`box: put aside until ${state.pausedUntil} (${state.last ?? "it kept failing"}); the runner starts without it`);
     return null;
   }
@@ -1409,7 +1457,7 @@ export async function enterBox(
     writeState(ctx.home, afterRun(state, { ...ended, ...why }, Date.now(), RUNNER_VERSION));
     if (!run.started) {
       log(
-        `box: it didn't come up (${run.stderr.split("\n").slice(-1)[0] || "no reason given"}); the runner starts without it`,
+        `box: it didn't come up (${run.stderr.split("\n").slice(-1)[0] || "no reason given"}); ${required ? "it is tried again" : "the runner starts without it"}`,
       );
       return null;
     }
@@ -1417,6 +1465,15 @@ export async function enterBox(
   } finally {
     lock.release();
   }
+}
+
+/**
+ * What a runner that is root says at every start: how to connect the computer again with a user of its own for the
+ * agents (docs/adr/doug-0108-contained-runner-everywhere.md, addendum 2026-12-29). It keeps working meanwhile.
+ */
+export function rootWarning(o: { uid?: number; platform: NodeJS.Platform; mode?: string }): string | null {
+  if (o.platform !== "linux" || o.uid !== 0 || o.mode === "system") return null;
+  return "warning: this runner is root, so agents work here as the administrator. Connect this computer again to give them a user of their own: make a new line on the site, in Settings > Devices, and run it here. Then move the agents to the new computer and remove this one on the site. This one takes agents' work for 30 days after the site first says so, on the computer's page";
 }
 
 // ── What a person asks ──────────────────────────────────────────────────────

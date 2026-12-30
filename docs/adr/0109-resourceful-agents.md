@@ -16,7 +16,7 @@ Two causes, both general: the run had no means, and nothing made it use the mean
 The owner's decision: **one permission model, the agent's own.** It overrides the design's links-only rule, URL caps and read tiers for routines.
 
 1. **No more read-only runs.** Every run of an agent can do what the agent can do, whatever started it (a person, a routine, a webhook, a task's end, another agent). `routineAccessOf` reads every routine as `act`; the column stays (no data migration) and an old client's `read` is accepted and ignored. The access choice is gone from the routine form on the web and the phone and from `create_routine`/`update_routine`. The computer's `plan` profile is only a mission's (before Start and while a write item runs, ADR 0044): routine and unattended turns work. Governance stays at the agent: its tools and connectors, scopes, computer, audience, and each tool's approvals; sensitive or outward actions still ask a person; a routine still never manages routines, reminders, channels, secrets or permissions and still reaches only its creator's rooms and agents; text a routine read (`fedByRoutine`) keeps credentials refused and masked and every connected-app write and mail send asking; injected text never grants permissions. A routine's prompt now may be changed only by its creator (anyone else takes it over first), since every routine reaches what its creator reaches.
-2. **Web reading for every agent.** A core `web` source, no scope, so every agent has it and a person can still deny one tool (`deny:web_fetch`): `web_search` (titles, links, snippets) and `web_fetch` (one GET through the public-URL guard on every redirect hop, 10 s, 2 MB, HTML to text, a block or captcha said as such with the alternatives). Both are `external` (their output reaches the model as data). Search providers, the first that answers: `BRAVE_SEARCH_API_KEY`, `SEARXNG_URL`, the agent's own browser when it may use one (Google, then Bing, then DuckDuckGo on a captcha, a block or a page that didn't open, a site off the agent's list included), DuckDuckGo's HTML page. Computer brains reach them through the engine's MCP bridge, and Claude Code's own `WebSearch`/`WebFetch` are allowed in `plan` too. Every call is a run step (the Tool Gateway's) and a usage row (`kind` `agent`, provider `web`, cost 0, `billedTo` `platform`: never the agent's budget; the readers of model calls, the model line under a reply, the usage summary, plan usage and telemetry, leave provider `web` out). Provider-native search (a model's server tools) is not used.
+2. **Web reading for every agent.** A core `web` source, no scope, so every agent has it and a person can still deny one tool (`deny:web_fetch`): `web_search` (titles, links, snippets) and `web_fetch` (one GET through the public-URL guard on every redirect hop, 10 s, 2 MB, HTML to text, a block or captcha said as such with the alternatives, which is a refusing status or a short HTML page that asks for a check, never a page that only speaks of one). Both are `external` (their output reaches the model as data). Search providers, the first that answers: `BRAVE_SEARCH_API_KEY`, `SEARXNG_URL`, the agent's own browser when it may use one (Google, then Bing, then DuckDuckGo on a captcha, a block or a page that didn't open, a site off the agent's list included), DuckDuckGo's HTML page. Computer brains reach them through the engine's MCP bridge, and Claude Code's own `WebSearch`/`WebFetch` are allowed in `plan` too. Every call is a run step (the Tool Gateway's) and a usage row (`kind` `agent`, provider `web`, cost 0, `billedTo` `platform`: never the agent's budget; the readers of model calls, the model line under a reply, the usage summary, plan usage and telemetry, leave provider `web` out). Provider-native search (a model's server tools) is not used.
 3. **The browser** is every run's wherever the agent has browser access; no routine-specific hold.
 4. **One prompt for every brain.** `HOW_YOU_WORK` says: an empty or blocked result means change the words, the source or the tool; check your tools, computer, browser, terminal and teammates before saying you can't; a real blocker is only something a person must give (a code, a sign-in, a payment, a permission, a decision); say what you tried. A generated `## Your means` block lists what the run really has (`turnMeans`: web, browser, terminal, tool directory, teammates), never a means it lacks.
 5. **`find_tools`** with no match, or only weak ones (the best match has under half the query's words), lists the general means, with the teammates the person behind the run (or the routine's creator) may talk to and their roles.
@@ -71,3 +71,53 @@ A second production case: asked to pull its owner's spend on one product from an
    Every right answer the old tool got past the cut came from another address the model found for the same text (Wikipedia's raw sections, the Go spec's source on GitHub), never from the page asked for. Codex sends about 13,000 tokens of its own instructions with each model call, which is why its tokens fall least.
 
    "Grounded" is a right answer whose fact was in what the tool returned; the old tool's right answers came from memory or from other pages the model opened. Before the change, a model sent for a fact past the cut read the same start again until its turns ran out. The weaker model sometimes searches once or twice more on a page whose answer is at its start (the 9 → 13 calls), with fewer tokens; wall time, read through busy public APIs, moved with their load and isn't a measure here. Gemini 4 Hydrogen ran out of its key's quota during the run and is not counted.
+
+## Addendum (2026-12-24): several pages at the same time
+
+An agent asked to research ten sites opened them one by one.
+
+1. **The reads run side by side.** `web_search`, `web_fetch` and `image_search` are marked read-only on the computer's
+   MCP bridge, so Claude Code and Codex stop waiting for one page before the next. On an API key, a step's web reads
+   run up to 10 at once (`PARALLEL_WEB_READS`); other reads keep their own limit.
+2. **One `web_fetch` reads up to 10 pages** (`urls`), sharing 44,000 characters; a page that fails says why and the
+   others stand. An address the outbound check refuses is told by its place alone. The workspace's domain policy sees
+   every address of the list.
+3. **What shares one place takes turns:** DuckDuckGo gets at most 4 searches at once per run, the agent's browser one.
+4. **The agent's own web search comes first** in what `web_search` says, also when nothing is found, and no address is
+   to be guessed.
+
+The list of sites people see while the agent reads (the upstream's `agent.web`) is not here.
+
+## Addendum (2026-12-28): any of our reads at the same time
+
+An agent whose work needs several skills asks for them in one step, and Claude Code and Codex still loaded them one
+after another: the runner marked four tools as read only, and `load_skill` wasn't one of them. API brains already ran
+such calls side by side, by the kind the run policy gives each tool.
+
+1. **One rule for every brain.** `callsOnlyRead` (`tools/gateway.ts`): the policy says the tool reads, and it asks
+   nobody. API brains group a step's calls by it, and the server marks our own tools by it in the list it sends the
+   runner (`_meta` `agentes/readOnly`), which the runner turns into MCP's `readOnlyHint`. A new read is marked by its
+   line in the policy, with no list to keep beside it.
+2. **A connected app's reads stay unmarked.** API brains hold them to a few at a time for the app's rate limits; a CLI
+   runs every marked call of a step at once.
+3. **Changes still go one at a time**, and so does a script a skill brings.
+4. **Versions apart.** An older runner passes the mark on without reading it and goes on as before. An older server
+   sends none, so the runner keeps its own four names, which a mission's fixed list needs too.
+
+Measured with the real CLIs against a made-up model and made-up tools, five calls in one step:
+
+| Five `load_skill` in one step | Before | After |
+| --- | --- | --- |
+| Codex 0.164.0, 3 s each | 15.1 s | 3.0 s |
+| Codex 0.180.0, 3 s each | 15.1 s | 3.0 s |
+| Claude Code 2.1.354, 3 s each | 15.1 s | 3.0 s |
+| Codex 0.180.0, 0.2 s each | 1.1 s | 0.2 s |
+| Codex 0.180.0, 0.02 s each | 0.15 s | 0.05 s |
+
+`read_skill_file` gives the same. Five `remember` of 1 s each, a change, still go one at a time: 5.3 s on Codex and 5.4 s
+on Claude Code. What it saves is what the calls take past the slowest one: seconds where the server answers slowly,
+little where it answers at once. An agent that asks for one skill per step gains nothing here.
+
+## Addendum: a read-only run by choice (2026-12-29)
+
+§1 stands for every routine as it is. A webhook routine may now be set, by a person, so its runs only read (doug-0245). It is a new option and not the old `access`, whose stored values still read as `act`.

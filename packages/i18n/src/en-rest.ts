@@ -2,41 +2,61 @@ import { agentFallbackEn } from "./agent-fallback";
 import { aiGovEn, type LooseWords } from "./ai-gov";
 
 export const enRest = {
+  /** The system's highlight color, each person's choice (packages/client/src/lib/accent.ts). */
+  accent: {
+    title: "Highlight color",
+    verde: "ContoBot green",
+    azul: "Blue",
+    roxo: "Purple",
+    rosa: "Pink",
+    laranja: "Orange",
+    grafite: "Graphite",
+  },
   /** The Doug team template (docs/adr/doug-0030-time-doug.md): the gallery's first card, its channels, each agent's words and hello, and the brand step's tones. */
+  workPlace: {
+    title: "Where it works",
+    computer_first: {
+      title: "Your computer first",
+      text: "The server takes over when your computer isn't connected, and the answer says what was left out.",
+    },
+    computer_only: { title: "Only your computer", text: "With it disconnected, it says so and stops." },
+    server: { title: "On the server", text: "It never uses your computer, its screen, logins or files." },
+    auto: { title: "Let it choose", text: "It uses the connected computer when it needs to." },
+  },
   dougTeam: {
     /** A server given the house's texts and without them now: what an agent made from them, and its owner, are told. */
     away: {
-      title: "Doug Team without the house material",
-      row: "From the Doug Team, unavailable right now",
+      title: "ContoBot Team without the house material",
+      row: "From the ContoBot Team, unavailable right now",
       reply: "Answered without the house material, which this server can't open right now.",
-      opening: "The Doug Team is without the house instructions and skills while this server opens the team.",
+      opening: "The ContoBot Team is without the house instructions and skills while this server opens the team.",
       relayUnreachable:
-        "The Doug Team is without the house instructions and skills because this server can't reach the catalog. It keeps trying.",
+        "The ContoBot Team is without the house instructions and skills because this server can't reach the catalog. It keeps trying.",
       relayRefused:
-        "The Doug Team is without the house instructions and skills because this server was denied access to the team. The reason is in the server's log.",
+        "The ContoBot Team is without the house instructions and skills because this server was denied access to the team. The reason is in the server's log.",
       relayRefusedRetrying:
-        "The Doug Team is without the house instructions and skills because this server was denied access to the team. It keeps trying.",
+        "The ContoBot Team is without the house instructions and skills because this server was denied access to the team. It keeps trying.",
       relayOff:
-        "The Doug Team is without the house instructions and skills because the connection to the catalog is turned off on this server.",
+        "The ContoBot Team is without the house instructions and skills because the connection to the catalog is turned off on this server.",
       unreadable:
-        "The Doug Team is without the house instructions and skills because this server couldn't read the team's texts. The reason is in the server's log.",
+        "The ContoBot Team is without the house instructions and skills because this server couldn't read the team's texts. The reason is in the server's log.",
     },
     /** A server that should offer the team and can't for now: the team is shown with why. */
     unavailable: {
-      title: "The Doug team is unavailable right now",
-      waiting: "The Doug team hasn't arrived yet",
+      title: "The ContoBot team is unavailable right now",
+      waiting: "The ContoBot team hasn't arrived yet",
       relayRefusedRetrying: "This server was denied access to the team. It keeps trying.",
-      basic: "Basic version, without the Doug team",
+      basic: "Basic version, without the ContoBot team",
       opening: "This server is still opening the team. It keeps trying.",
       relayUnreachable: "This server couldn't reach the catalog. It keeps trying.",
       relayRefused: "This server was denied access to the team. The reason is in the server's log.",
       relayOff: "The connection to the catalog is turned off on this server.",
       unreadable: "This server couldn't read the team's texts. The reason is in the server's log.",
     },
-    name: "Doug Team",
+    name: "ContoBot Team",
     sub: "Design, video, ads, strategy, social media, code and finance",
     desc: "The house's whole team, each agent with its craft, its recurring tasks and its skills, with a channel for each HQ.",
-    lead: "The Doug team for {{org}}, each HQ in its own channel. Every recurring task starts paused.",
+    lead: "The ContoBot team for {{org}}, each HQ in its own channel. Every recurring task starts paused.",
     approvals: "Spending, publishing and sending anything outside wait for your ok.",
     channels: {
       design: "hq-design",
@@ -224,7 +244,9 @@ export const enRest = {
         "{{name}} didn't answer: the request didn't come from a person, and the workspace's plan serves only its owner.",
       runner_outdated: "{{name}} can't answer now: the program on the plan's computer needs an update.",
       plan_tools:
-        "{{name}} stopped before answering: the plan's AI on that computer didn't stay within DougBot's tools.",
+        "{{name}} stopped before answering: the plan's AI on that computer didn't stay within ContoBot's tools.",
+      /** The same, with the tool it reached for (`why`: its name in the plan's program, never translated). */
+      plan_toolsWhy: "{{name}} stopped: the plan's AI tried to use a tool outside agentes.chat ({{why}}).",
       /** `model`: the model whose own limit it is (not the plan's); the plan's other models still work. */
       model_limit:
         "{{name}} can't answer now: {{model}} reached its own limit on the plan. The plan's other models still work.",
@@ -253,12 +275,12 @@ export const enRest = {
       title: "I kept your message",
       /** The card's one sentence, by the hold's code. */
       wait: {
-        payment: "I'll answer here once the workspace has a DougBot plan.",
-        unpaid: "I'll answer here once the DougBot plan's payment goes through.",
-        ended: "I'll answer here once the workspace subscribes to DougBot again.",
+        payment: "I'll answer here once the workspace has a ContoBot plan.",
+        unpaid: "I'll answer here once the ContoBot plan's payment goes through.",
+        ended: "I'll answer here once the workspace subscribes to ContoBot again.",
       },
       /** The same for whoever can't pay. */
-      askAdmin: "I'll answer here once an admin sorts out the DougBot plan.",
+      askAdmin: "I'll answer here once an admin sorts out the ContoBot plan.",
       /** Behind the card's ⓘ on a first plan. */
       plan: "The plan brings the agents' computer, always on. The AI is the one you already pay for: Claude, ChatGPT and more, or an API key.",
       /** The hold lifted: the plan is paid, an AI is what's left. */
@@ -267,7 +289,7 @@ export const enRest = {
       /** A second message's receipt, where it would say no AI. */
       receipt: "Kept",
       /** The receipt of a channel message nobody mentioned. */
-      channel: "Kept. The agents answer once the workspace has a DougBot plan.",
+      channel: "Kept. The agents answer once the workspace has a ContoBot plan.",
     },
     notYours: { receipt: "Nobody will answer: the {{plan}} is only {{owner}}'s" },
     chip: "No AI",
@@ -514,7 +536,7 @@ export const enRest = {
     },
   },
   wallet: {
-    title: "Doug Wallet",
+    title: "ContoBot Wallet",
     unreached: {
       title: "The wallet isn't available yet",
       text: "This server hasn't reached dougbot.app. It keeps trying.",
@@ -543,7 +565,7 @@ export const enRest = {
       priceValue: "cost + {{percent}}%",
     },
     empty: {
-      lead: "Add credits to turn on what comes with DougBot.",
+      lead: "Add credits to turn on what comes with ContoBot.",
       /** `{{list}}`: only what this server serves (`wallet.offers`). */
       text: "{{list}}, with no key to paste.",
       textNone: "No key to paste.",
@@ -611,14 +633,14 @@ export const enRest = {
       "gpt-live": { name: "GPT-Live", line: "OpenAI's voice on calls" },
       jev: { name: "Jev", line: "who answers, the judge, reading a screen" },
       "house-ai": { name: "Reserve AI", line: "answers when the workspace's AIs are down" },
-      navigator: { name: "Web navigator", line: "plans the Doug's tasks on the web" },
+      navigator: { name: "Web navigator", line: "plans the ContoBot's tasks on the web" },
       speech: { name: "Transcription", line: "voice messages, dictation, videos and meetings into text" },
       tts: { name: "Voice on WhatsApp", line: "the voice notes the agent sends on WhatsApp" },
       "web-search": { name: "Web search", line: "searches and pictures from the web" },
       "web-scrape": { name: "Page reading", line: "pages a plain read can't open" },
       places: { name: "Places", line: "addresses and businesses on the map" },
       "gemini-live": { name: "Gemini Live", line: "Google's voice on calls" },
-      "phone-call": { name: "Phone calls", line: "the Doug calling people's phones" },
+      "phone-call": { name: "Phone calls", line: "the ContoBot calling people's phones" },
       other: { name: "Others", line: "other uses of the wallet" },
     },
     packs: {
@@ -658,32 +680,32 @@ export const enRest = {
     entry: {
       text: "Pays what isn't the agents' brain: {{list}}.",
       textNone: "Pays for services that aren't the agents' brain.",
-      open: "Open Doug Wallet",
+      open: "Open ContoBot Wallet",
     },
-    rail: "Doug Wallet · {{credits}} credits",
+    rail: "ContoBot Wallet · {{credits}} credits",
     alert: {
       /** Running low or out (docs/adr/doug-0135-doug-wallet.md, addendum 2026-12-06): the rail, Uso's entry, the notice. */
       low: "Credits are running low",
       empty: "Credits ran out",
       topUp: "Top up",
-      lowNotice: "Your Doug Wallet credits are running low ({{credits}} left)",
-      emptyNotice: "Your Doug Wallet credits ran out",
+      lowNotice: "Your ContoBot Wallet credits are running low ({{credits}} left)",
+      emptyNotice: "Your ContoBot Wallet credits ran out",
     },
     card: {
-      pays: "Doug Wallet pays for this here.",
-      paysPrice: "Doug Wallet pays for this here: {{price}}.",
-      open: "Open Doug Wallet",
+      pays: "ContoBot Wallet pays for this here.",
+      paysPrice: "ContoBot Wallet pays for this here: {{price}}.",
+      open: "Open ContoBot Wallet",
       ownKey: "Use my own key",
-      ownKeyUsed: "Your own key is the one used. Nothing is charged to Doug Wallet.",
+      ownKeyUsed: "Your own key is the one used. Nothing is charged to ContoBot Wallet.",
     },
   },
   standing: {
     /** While the server holds new work for an update (`/api/health` `restart`). */
-    updating: "DougBot is updating. New requests start in a minute or two, and nothing is lost.",
+    updating: "ContoBot is updating. New requests start in a minute or two, and nothing is lost.",
     paused: "Agents in this workspace are paused for review.",
     suspended: "This workspace is unavailable for now.",
     createRefused: "You can't create a workspace right now.",
-    createUnpaid: "You already have a workspace waiting for a DougBot plan. Choose its plan before creating another.",
+    createUnpaid: "You already have a workspace waiting for a ContoBot plan. Choose its plan before creating another.",
     /** The button under it: into the workspace they already have. */
     createUnpaidOpen: "Open {{name}}",
     /** The same refusal with no call to pay, for the phone app: the stores allow paying only in their own flow. */
@@ -709,30 +731,36 @@ export const enRest = {
       agentHold: "{{name}} is paused",
       /** A hold the billing service set (ADR 0079): its code, never shown as it comes. */
       billing: {
-        payment: "The workspace needs a DougBot plan",
-        unpaid: "The DougBot plan payment didn't go through",
-        ended: "The workspace's DougBot plan ended",
+        payment: "The workspace needs a ContoBot plan",
+        unpaid: "The ContoBot plan payment didn't go through",
+        ended: "The workspace's ContoBot plan ended",
       },
     },
     /** A hold the billing service set (ADR 0079), said in place of its code. */
     billing: {
-      payment: "This workspace doesn't have a DougBot plan yet. Its agents start working once it does.",
-      unpaid: "This workspace's DougBot plan payment didn't go through, and its agents stopped.",
+      payment: "This workspace doesn't have a ContoBot plan yet. Its agents start working once it does.",
+      unpaid: "This workspace's ContoBot plan payment didn't go through, and its agents stopped.",
       ended:
-        "This workspace's DougBot plan ended, and its agents stopped. Its conversations and files are still here to read and download.",
-      sub: "You can still read and write here. The agents come back once the DougBot plan is in order.",
+        "This workspace's ContoBot plan ended, and its agents stopped. Its conversations and files are still here to read and download.",
+      sub: "You can still read and write here. The agents come back once the ContoBot plan is in order.",
       cta: {
-        payment: "See DougBot plans",
+        payment: "See ContoBot plans",
         unpaid: "Update payment",
         ended: "Subscribe again",
       },
+      /** Before the hold, to whoever manages billing: `date` is the day the agents pause ("Jan 6"). */
+      soon: {
+        payment: "This workspace doesn't have a ContoBot plan. Its agents pause on {{date}}.",
+        unpaid: "The ContoBot plan payment didn't go through. The agents pause on {{date}}.",
+        ended: "This workspace's ContoBot plan ended. Its agents pause on {{date}}.",
+      },
       askAdmin: "Whoever runs this workspace can sort this out.",
       /** In place of the hold's words, back from paying until the billing service lifts it. */
-      paid: "Payment received. The DougBot plan starts in a moment.",
+      paid: "All set. The ContoBot plan starts in a moment.",
       /** The banner's one line on a `payment` hold once there is a team. */
-      teamReady: "Your team is ready. It needs a DougBot plan to start.",
+      teamReady: "Your team is ready. It needs a ContoBot plan to start.",
       /** In place of the invite form. */
-      invites: "Invitations open with the DougBot plan.",
+      invites: "Invitations open with the ContoBot plan.",
     },
     /** DougBot Cloud only: what the restriction is, the Terms section and how to contest it (`restrictionLine`). */
     cloud: {
@@ -869,6 +897,7 @@ export const enRest = {
       templatesPersonal: "See ready agents",
     },
     business: {
+      accounting: "Accounting firm",
       agency: "Agency",
       store: "Online store",
       clinic: "Clinic or practice",
@@ -922,7 +951,7 @@ export const enRest = {
       createdYouPersonal: "Agents created by you",
       skillsWait: "The skills wait for an admin.",
       weeklyWait: "My weekly check waits for whoever manages my recurring tasks.",
-      rightHandWait: "The DOUG's role as manager waits for an admin.",
+      rightHandWait: "The ContoBot's role as manager waits for an admin.",
       undone: "Team undone",
       dismissed: "Team dismissed",
       undonePersonal: "Agents undone",
@@ -1326,6 +1355,8 @@ export const enRest = {
     open: "Go to, or ask an agent",
     placeholder: "Go to, or ask an agent…",
     results: "Results",
+    /** The heading over the latest conversations, as the palette opens. */
+    recent: "Recent",
     goTo: "Go to",
     ask: "Ask an agent",
     channel: "group",
@@ -1534,9 +1565,9 @@ export const enRest = {
       leadPersonal: "I create your agents and connect your apps. Nothing changes unless you ask.",
       /** In place of `lead` on a billing hold: the team costs no model call, and the plan is said up front. */
       heldLead:
-        "Pick what your business does and the team shows up here. The agents start working once the workspace has a DougBot plan.",
+        "Pick what your business does and the team shows up here. The agents start working once the workspace has a ContoBot plan.",
       heldLeadPersonal:
-        "Pick what you want help with and your agents show up here. They start working once you have a DougBot plan.",
+        "Pick what you want help with and your agents show up here. They start working once you have a ContoBot plan.",
       connect: {
         title: "Connect an AI for the team",
         titlePersonal: "Connect an AI for your agents",
@@ -1571,7 +1602,7 @@ export const enRest = {
       model: "Model",
       message: "Message",
       configure: "Configure",
-      nameStory: "Doug is the team's CEO: he sets the team up and follows everything with you.",
+      nameStory: "ContoBot is the team's CEO: he sets the team up and follows everything with you.",
     },
     /** What a connect flow says: the right hand has two AIs, and the words say which moved. */
     saved: {
@@ -1661,9 +1692,9 @@ export const enRest = {
       noComputerAdmin:
         "A plan needs a computer that is on, with the program installed and signed in. Without a computer, use an API key.",
       noComputerPhone:
-        "Open DougBot on the computer, connect it, then come back here. The plan needs that computer with the program and the sign-in.",
+        "Open ContoBot on the computer, connect it, then come back here. The plan needs that computer with the program and the sign-in.",
       noComputerPhoneAdmin:
-        "Open DougBot on the computer, connect it, then come back here. Without a computer, an admin can add an API key.",
+        "Open ContoBot on the computer, connect it, then come back here. Without a computer, an admin can add an API key.",
       locked: "Only {{name}} signs the plan in on {{computer}}. Ask {{name}}, or connect a computer of your own.",
       offline: "{{computer}} is off. Turn it on and this step continues from here.",
     },
@@ -2364,307 +2395,35 @@ export const enRest = {
   companies: {
     /** The public form's page ("Quero o DougBot na minha empresa"). */
     page: {
-      title: "Bring DougBot to your company",
-      lead: "Tell us about your company and what you want to automate. The team reads every request and gets in touch on WhatsApp.",
-      formTitle: "Your company",
-      name: "Your name",
-      nameExample: "Ana Souza",
-      email: "Email",
-      emailExample: "ana@company.com",
-      whatsapp: "WhatsApp",
-      whatsappExample: "+55 11 91234-5678",
-      company: "Company",
-      companyExample: "Aurora Bakery",
-      teamSize: "Team size",
-      interests: "What you want to automate",
-      interestsHint: "Pick everything that applies.",
-      message: "Anything else",
-      messageExample: "We post two videos a week by hand.",
-      messageOptional: "Optional",
-      messageTooLong: "This is longer than the form takes. Shorten it.",
-      invalidField: "Check this part of the form and try again.",
-      invalidEmail: "Type an email like ana@company.com.",
-      consent:
-        "I agree that DougBot may keep these answers to get in touch, as described in the <link>Privacy Policy</link>.",
-      consentRequired: "Accept the Privacy Policy to continue.",
-      submit: "Send request",
-      sending: "Sending…",
-      doneTitle: "Your request is with us",
-      doneLead: "The team reads every request and talks to each company on WhatsApp. You'll get an email too.",
-      again: "Send another request",
       confirmTitle: "Confirming your email…",
       confirmLead: "One moment.",
       confirmFailedTitle: "This link is unknown or expired",
-      confirmFailedLead: "Send the form again to get a new link.",
-      confirmAgain: "Send the form again",
       deleteTitle: "Delete your request?",
-      deleteLead:
-        "This erases the request and everything it holds, the consent included, and it does not come back. If you only wanted changes, send the form again from your email instead.",
+      deleteLead: "This erases the request and everything it holds, the consent included, and it does not come back.",
       deleteConfirm: "Delete my request",
       deletedTitle: "Request deleted",
       deletedLead: "Everything it held is gone. Nothing else is kept.",
       deleteFailedTitle: "This link is unknown or already used",
       deleteFailedLead: "There's nothing left to delete with it, or it has expired.",
-      failed: "Couldn't send the request. Try again.",
       privacy: "Privacy Policy",
       terms: "Terms of Use",
     },
     /** The landing around the form: how DougBot differs from cloud bot services, and the waiting list (ADR doug-0033). */
     landing: {
-      docTitle: "DougBot · Your right hand, with an AI team",
-      home: "DougBot home",
-      navLabel: "Page sections",
+      home: "ContoBot home",
       nav: {
-        difference: "The difference",
-        team: "The team",
-        how: "How it works",
-        join: "Implementation",
         signIn: "Sign in",
-        screens: "Screens",
-        connections: "Connections",
-        install: "Install",
       },
       /** The GitHub button's name: the official repository, in a new tab. */
-      github: "DougBot on GitHub (opens in a new tab)",
+      github: "ContoBot on GitHub (opens in a new tab)",
       /** The App Store badge: its small line over the store's name (as Apple's own badge says it), and its name for screen readers. */
-      appStore: {
-        small: "Download on the",
-        label: "Download DougBot for iPhone on the App Store (opens in a new tab)",
-      },
       self: {
-        title: "Prefer your own server?",
-        lead: "It's free. On a Linux server, paste this in the terminal:",
-        guide: "Installation guide",
-        apps: "Download the apps",
         jump: "Run it on your own server",
       },
-      hero: {
-        eyebrow: "Open source · Self-host free",
-        title: "Your right hand, with a whole AI team.",
-        lead: "Doug is your CEO. He runs the operation and leads a team of specialists, from management to the agency. Install it free on your own server, or have our team implement it in your company.",
-        join: "Implement it in my company",
-        compare: "See how it works",
-        install: "Install free",
-        note: "Implemented by our team, on a server that is yours alone.",
-      },
-      chat: {
-        label:
-          "Example conversation: Ana asks for the campaign, Doug splits the work, Rosa delivers the artwork and Mark asks for approval to publish.",
-        channel: "launch",
-        ask: "@Doug I need Friday's campaign ready by tomorrow.",
-        plan: "Done. Rosa does the artwork, Sony cuts the video and Mark sets up the ads.",
-        delivered: "Three pieces ready, in the brand's tone.",
-        askApproval: "Ads are ready. Can I publish?",
-        approval: "Publish 3 ads, $60 a day",
-        approve: "Approve",
-        notNow: "Not now",
-      },
       /** The app's real screens, a tab each (the README's set). */
-      screens: {
-        eyebrow: "Inside DougBot",
-        title: "The real app, not a mockup.",
-        lead: "Groups, tasks, reviews and approvals in one place, on the web, on the computer and on the phone.",
-        label: "Screens of the app",
-        items: {
-          channel: {
-            tab: "Groups",
-            caption: "A group: you split the work, the agents report back and ask before publishing.",
-          },
-          doug: { tab: "Doug", caption: "Doug, your right hand: the day's summary and what needs you." },
-          team: { tab: "Your team", caption: "Your team now: who is working, on what, and who is waiting for you." },
-          video: { tab: "Video review", caption: "Video review: notes at the exact second, from people and agents." },
-          portal: {
-            tab: "Project management",
-            caption: "Project management: each client's pieces by stage, approved by the client through a link.",
-          },
-          whatsapp: {
-            tab: "WhatsApp",
-            caption: "WhatsApp: your number in the workspace, answered by an agent or by you.",
-          },
-        },
-      },
       /** The apps the catalog connects to, and the AI a workspace brings. */
-      connections: {
-        eyebrow: "Connections",
-        title: "Connected to the tools you already use.",
-        lead: "The workspace connects each app once, and each agent gets only what it needs. Any MCP server works too.",
-        label: "Apps DougBot connects to",
-        more: "Any MCP server",
-        models: "With the AI you already pay for, on a plan or an API key:",
-      },
       /** Install it yourself: a server's one-line install, the desktop apps, the code on GitHub. */
-      start: {
-        eyebrow: "Open source",
-        title: "Install it yourself, free.",
-        lead: "DougBot is open source (AGPL-3.0). Run it on your own server, with your data, and put the app on every computer.",
-        label: "Where to install",
-        server: "Server",
-        serverTitle: "On your server or VPS",
-        serverNote:
-          "You need Git, Docker with Compose and systemd. In .env, change PUBLIC_URL to the address people will open. The server updates itself when a new version comes out.",
-        desktopTitle: "The app for {{system}}",
-        docs: "Documentation",
-      },
-      manifesto: "You talk to Doug. He splits the work, keeps the team on track and only calls you for what matters.",
-      compare: {
-        eyebrow: "The difference",
-        title: "A rented bot, or a team of your own?",
-        lead: "Grok Bot and others rent catalog bots in their cloud. DougBot is set up for your business.",
-        them: "Grok Bot",
-        themNote: "and other cloud bots",
-        rows: {
-          where: { label: "Where it runs", them: "In their cloud", us: "On a server that is yours alone" },
-          talk: { label: "Where you talk", them: "Slack, Teams and their apps", us: "App, phone and WhatsApp" },
-          setup: { label: "Who sets it up", them: "You, from a catalog", us: "Our team, for your business" },
-          price: { label: "How you pay", them: "A monthly plan", us: "A setup with support" },
-        },
-      },
-      pillars: {
-        ops: {
-          title: "Doug runs the operation",
-          text: "Splits the tasks, chases deadlines and looks after several companies at once.",
-        },
-        agency: {
-          title: "A built-in agency",
-          text: "Design, video, ads and social media, reviewed by your team before they go out.",
-        },
-        whatsapp: {
-          title: "Answers on WhatsApp",
-          text: "Replies to your customers on the company's number, your way.",
-        },
-        portal: { title: "Clients approve by link", text: "No account needed. They only see what your team approved." },
-      },
-      why: {
-        eyebrow: "Why DougBot",
-        title: "Everything a business needs, in one team.",
-      },
-      scenes: {
-        ops: {
-          a: "Aurora Bakery",
-          b: "Luz Studio",
-          c: "Vida Clinic",
-          todo: "To do",
-          doing: "Doing",
-          done: "Done",
-          t1: "Bill 3 clients",
-          t2: "Friday's post",
-          t3: "Holiday campaign",
-          t4: "New website",
-          t5: "Monthly report",
-          t6: "Answer reviews",
-          brief: "12 tasks across 3 companies",
-        },
-        video: {
-          file: "launch-reel.mp4",
-          review: "Review",
-          caption: "Made to last",
-          note1: "Cut the breath before the line",
-          note2: "Make the caption a bit bigger here",
-          by: "Edited by Sony",
-          askChanges: "Ask for changes",
-        },
-        whatsapp: {
-          contact: "Client",
-          online: "online",
-          ask: "Hi, do you deliver tomorrow?",
-          answer: "We do, until 6 pm. Want me to book yours now?",
-          via: "answered by the agent",
-          agent: "Mark answers your number",
-        },
-        portal: {
-          url: "Client link",
-          title: "This week's posts",
-          status: "Waiting for you",
-          team: "Approved by the team",
-          adjust: "Ask for changes",
-          by: "Made by Rosa",
-        },
-      },
-      stage: {
-        team: "Team",
-        channels: {
-          money: "finance",
-          support: "support",
-        },
-        composer: "Write to the team…",
-        done: "done",
-        working: "working",
-        waiting: "needs approval",
-      },
-      activity: {
-        label: "What the team is doing",
-        items: {
-          a: "Rosa delivered 3 pieces for Luz Studio",
-          b: "Sony is editing Aurora Bakery's video",
-          c: "Mark wants to publish 3 ads",
-          d: "Kiara billed Vida Clinic's clients",
-          e: "Junin connected the store to WhatsApp",
-          f: "Chess wrapped up the competitor analysis",
-          g: "Doug split 12 tasks across 3 companies",
-        },
-      },
-      team: {
-        eyebrow: "Doug's team",
-        title: "A right hand and six specialists.",
-        lead: "You talk to Doug. He leads the rest.",
-        chief: "Leads the team",
-        members: {
-          doug: { role: "Your right hand", text: "Runs the operation, leads the team and calls you only to decide." },
-          rosa: { role: "Design", text: "Posts, carousels and covers in the client's brand." },
-          sony: { role: "Video", text: "Edits Reels and ad videos." },
-          mark: { role: "Ads", text: "Paid ads, with a budget cap and your approval." },
-          chess: { role: "Strategy", text: "Researches the niche and writes the copy." },
-          kiara: { role: "Finance", text: "Billing, bills and sales reports." },
-          junin: { role: "Sites and automations", text: "Sites, integrations and automations." },
-        },
-        demo: {
-          doug: {
-            title: "Operations morning brief",
-            one: "3 deliveries today",
-            two: "2 waiting on the client",
-            three: "1 stuck: the logo is missing",
-          },
-          rosa: { label: "Carousel, 5 slides" },
-          mark: { cpa: "Cost per sale", cpaValue: "$18.40", roas: "Return", roasValue: "3.2x" },
-          chess: {
-            hooks: "Hooks",
-            one: "The mistake that costs the most",
-            two: "3 signs it's time",
-            three: "Before and after in 30s",
-          },
-          kiara: {
-            first: "Invoice #1042",
-            second: "Invoice #1043",
-            amount: "$4,800",
-            due: "due tomorrow",
-            approve: "Approve sending",
-          },
-          junin: { deploy: "Site published", tests: "12 tests passing" },
-        },
-      },
-      how: {
-        eyebrow: "Implementation",
-        title: "From your email to a team at work.",
-        steps: {
-          join: { title: "Leave your email", text: "On the implementation list." },
-          talk: { title: "We talk", text: "About your operation and what the agents will do." },
-          install: { title: "Your team goes live", text: "Installed by our team, on a server that is yours alone." },
-        },
-      },
       join: {
-        eyebrow: "Implementation",
-        title: "Want our team to implement it in your company?",
-        lead: "DougBot isn't a SaaS. Our team installs it on a server that is your company's alone, sets up the agents for your business and stays with you. Leave your email and we'll get in touch.",
-        points: {
-          one: "On a server that is your company's alone",
-          two: "Agents set up for your business",
-          three: "Support from the DougBot team",
-        },
-        emailLabel: "Your email",
-        submit: "I want it implemented",
-        privacy: "We use your email only to talk about the implementation. <link>Privacy</link>",
-        doneTitle: "You're on the list.",
-        doneLead: "Confirm with the link we just emailed you, and our team will get in touch.",
         confirmedTitle: "Email confirmed.",
         confirmedLead: "You're on the implementation list. Our team will get in touch by email.",
       },
@@ -2694,7 +2453,7 @@ export const enRest = {
     /** The team's list, in Settings ("Empresas"), for the installation's owner. */
     list: {
       title: "Company requests",
-      lead: "Companies that asked for DougBot on the page.",
+      lead: "Companies that asked for ContoBot on the page.",
       empty: "No request yet.",
       search: "Search company, person or email",
       none: "No request found.",
@@ -2746,7 +2505,7 @@ export const enRest = {
     },
     /** The inbox row and the push of a new request. */
     notice: {
-      title: "{{company}} asked for DougBot",
+      title: "{{company}} asked for ContoBot",
       text: "{{name}} sent a request from the page.",
     },
   },
@@ -2918,11 +2677,11 @@ export const enRest = {
       title: "Build your AI team.",
       lead: "Who is this space for?",
       personal: "Personal",
-      personalText: "Just you and Doug.",
+      personalText: "Just you and ContoBot.",
       pro: "Professional",
       proText: "Your company, your people and the agents.",
       companyTitle: "Your company.",
-      companyLead: "Doug reads this before building the team.",
+      companyLead: "ContoBot reads this before building the team.",
       name: "Company name",
       templateTitle: "Pick a ready-made team.",
       templateLead: "Agents that already know the job. You can change everything later.",
@@ -2931,8 +2690,8 @@ export const enRest = {
       agents_other: "{{count}} agents",
       allTeams: "See every team",
       pickTitle: "Build your team.",
-      pickLead: "The Doug team's agents. The ones for your business come checked.",
-      pickGroup: "Doug team agents",
+      pickLead: "The ContoBot team's agents. The ones for your business come checked.",
+      pickGroup: "ContoBot team agents",
       pickCreate_one: "Create with {{count}} agent",
       pickCreate_other: "Create with {{count}} agents",
       pickAll: "Check all",
@@ -2941,10 +2700,12 @@ export const enRest = {
       pickCrew_one: "Comes with 1 specialist of their team",
       pickCrew_other: "Comes with {{count}} specialists of their team",
       skip: "Skip",
+      /** Under "Setting up {{org}}'s computer", before the AI step: what the wait is for. */
+      computerLead: "Your agents work on it. Next, you connect your AI.",
       aiTitle: "Connect your plan.",
       aiLead: "Use a subscription, start for free or connect an API key.",
       next: "Next",
-      opening: "Opening DougBot…",
+      opening: "Opening ContoBot…",
     },
     stepsLabel: "Steps to get started",
     deleteLink: "Delete this workspace",
@@ -3029,7 +2790,7 @@ export const enRest = {
         teamMade: "The team is already put together. We move on whenever you're ready.",
         teamMadePersonal: "Your agents are already here. We move on whenever you're ready.",
         /** On "Quem entra" and "Sua marca", the Doug team's (docs/adr/doug-0030-time-doug.md). */
-        who: "The Doug team already knows the craft. Pick who joins now, the rest can come later.",
+        who: "The ContoBot team already knows the craft. Pick who joins now, the rest can come later.",
         brand: "Last thing before I put them to work: teach them your brand. ROSA and SONY read it before every piece.",
         plan: "After the plan, all that's left is connecting an AI. I'll show you where.",
         /** On the plan step, with the AI step right after it. */
@@ -3078,7 +2839,7 @@ export const enRest = {
         edit: "Edit avatar",
         upload: "Upload a photo",
         area: "What do you work on?",
-        areaHint: "Optional. Just so we know who uses DougBot.",
+        areaHint: "Optional. Just so we know who uses ContoBot.",
       },
       area: {
         options: {
@@ -3126,11 +2887,11 @@ export const enRest = {
           /** The button, with "Start from scratch" picked. */
           scratchGo: "Go on with just {{name}}",
           /** The Doug team's card (docs/adr/doug-0030-time-doug.md): first, already picked. */
-          doug: "Start with the Doug team",
+          doug: "Start with the ContoBot team",
           /** Beside its title: the card that comes picked. */
           dougBadge: "Recommended",
           dougText:
-            "The team that runs Doug's operation: design, video, ads, strategy, social media, code and finance. They arrive with no memory at all, ready to learn your company.",
+            "The team that runs ContoBot's operation: design, video, ads, strategy, social media, code and finance. They arrive with no memory at all, ready to learn your company.",
           /** Under its faces: how many agents the card brings. */
           dougWho_one: "{{count}} agent",
           dougWho_other: "{{count}} agents",
@@ -3264,9 +3025,9 @@ export const enRest = {
         asleep: "Asleep until the plan",
         price: "<b>{{name}} plan</b> · {{price}} a month",
         name: "<b>{{name}} plan</b>",
-        generic: "A DougBot plan",
+        generic: "A ContoBot plan",
         cancel: "Cancel anytime",
-        cta: "Turn the team on",
+        cta: "Subscribe and turn the team on",
         all: "See all plans",
         /** Opens the workspace with no plan: the right hand's card then leads with the plan. */
         skip: "Turn it on later and just look around the workspace",
@@ -3275,7 +3036,12 @@ export const enRest = {
         titlePersonal: "Turn your agents on",
         leadPersonal: "With the plan and an AI, they start today.",
         asleepPersonal: "Asleep until the plan",
-        ctaPersonal: "Turn the agents on",
+        ctaPersonal: "Subscribe and turn the agents on",
+        named: "{{name}} plan",
+        monthly: "<b>{{price}}</b> a month",
+        coupon: "I have a coupon",
+        /** Under the plan's card, before `next`. */
+        pay: "You pay on the next page. Cancel anytime.",
       },
       /** The rail's last step (ADR 0162): the AI the team thinks with, then the workspace. */
       ai: {
@@ -3343,7 +3109,7 @@ export const enRest = {
     yourCompany: "your company",
     /** The first question (ADR 0159): who the workspace is for. "For me" makes a personal one at once. */
     purpose: {
-      title: "What will you use DougBot for?",
+      title: "What will you use ContoBot for?",
       lead: "You can change this later, nothing is lost.",
       personal: "For me",
       personalText: "Agents that look after your day.",
@@ -3427,7 +3193,7 @@ export const enRest = {
         howTo: "How to connect, app by app",
         paste: "Paste this request into the app:",
         prompt:
-          "Use the DougBot MCP server you just connected ({{url}}) to move what you have to DougBot. First call import_summary to see what is already there, so nothing is duplicated. Then, for every agent, instruction, skill and recurring task you have, create the equivalent with create_agent, create_skill and create_routine, and save what each agent should remember with add_memory.",
+          "Use the ContoBot MCP server you just connected ({{url}}) to move what you have to ContoBot. First call import_summary to see what is already there, so nothing is duplicated. Then, for every agent, instruction, skill and recurring task you have, create the equivalent with create_agent, create_skill and create_routine, and save what each agent should remember with add_memory.",
         promptLabel: "Request for your AI app",
         copy: "Copy the request",
         copied: "Now paste it into your AI app.",
@@ -3444,7 +3210,7 @@ export const enRest = {
         paused: "Connecting from your AI app is off while this workspace is paused. Bring the agents this way for now.",
       },
       otherName: "Another app",
-      agenteschatName: "DougBot",
+      agenteschatName: "ContoBot",
       where: {
         openbotrun:
           "Drop openbot-import.json (from Migrator by OpenBot) or openbot-transfer.json (from the instance transfer), or the .zip it came in.",
@@ -3711,9 +3477,9 @@ export const enRest = {
     keyStep: {
       title: "Which AI will they use?",
       lead: "Sign in with your AI plan: no\u00a0API\u00a0key needed.",
-      paid: "Your DougBot plan is active. Their computer is on its way.",
+      paid: "Your ContoBot plan is active. Their computer is on its way.",
       /** Back from paying, for a minute at most, until the billing service lifts the workspace's hold (ADR 0079). */
-      confirming: "Confirming the payment for this workspace's DougBot plan.",
+      confirming: "Confirming the payment for this workspace's ContoBot plan.",
       leadNoComputer: "Your agents think with an API\u00a0key, or with your AI plan on a computer you connect.",
     },
     jev: {
@@ -3725,7 +3491,7 @@ export const enRest = {
       label: "Monthly limit per agent, in dollars",
       perMonth: "/month",
       noteKey:
-        "Only for API usage, charged by the key's provider, not by DougBot. When an agent reaches it, it stops and tells you. Plans don't count here.",
+        "Only for API usage, charged by the key's provider, not by ContoBot. When an agent reaches it, it stops and tells you. Plans don't count here.",
       notePlatform: "Only for API usage. When an agent reaches it, it stops and tells you.",
     },
     keySite: "Create the key at {{site}}.",
@@ -3784,7 +3550,7 @@ export const enRest = {
     },
     team: {
       title: "Who else works with you?",
-      payment: "You can invite your team once you choose a DougBot plan.",
+      payment: "You can invite your team once you choose a ContoBot plan.",
       lead: "Invite them by email, or share the link.",
       leadLink: "Share the invitation link with them.",
       emails: "Emails",
@@ -3834,6 +3600,24 @@ export const enRest = {
     confirmation: {
       sent: "We sent a confirmation link to {{email}}.",
       first: "Already invited? Confirm your email first.",
+      title: "Confirm your email",
+      lead: "We sent a confirmation link to <b>{{email}}</b>. It works for an hour, on any device.",
+      spam: "Not there? Check your spam folder.",
+      other: "Use another email",
+      /** `{{name}}`: the plan picked on the site. */
+      plan: "The {{name}} plan is kept on your account. After the link, you go on from here.",
+      resume: "After the link, you go on from here.",
+    },
+    /** A plan picked on the site by someone who already has workspaces: which one it is for. */
+    start: {
+      title: "Which workspace is the {{name}} plan for?",
+      titleAny: "Which workspace is the plan for?",
+      waiting: "Waiting for a plan",
+      active: "Already running",
+      subscribe: "Subscribe",
+      see: "See its plan",
+      another: "Create another workspace",
+      notNow: "Not now",
     },
   },
   /** Installing the desktop app the first time (ADR 0036 §10): the steps under every download and the `/download` page. */
@@ -3846,8 +3630,8 @@ export const enRest = {
     copied: "Copied. Paste it in the terminal.",
     mac: {
       why: "<b>The app is in beta.</b> So the first time, your Mac asks you to confirm:",
-      drag: "Drag DougBot to Applications.",
-      dragLong: "Open the downloaded file and drag DougBot to Applications.",
+      drag: "Drag ContoBot to Applications.",
+      dragLong: "Open the downloaded file and drag ContoBot to Applications.",
       blocked: "Open the app and click Done.",
       blockedSub: "Don't click Move to Trash.",
       settings: "In Settings\u00a0›\u00a0Privacy & Security, click Open Anyway.",
@@ -3868,8 +3652,8 @@ export const enRest = {
       oldDownload: "Download {{version}}",
       whyChecked:
         "<b>Signed and checked by Apple.</b> The first time, your Mac asks the usual question about a download:",
-      open: "Open DougBot and click Open.",
-      openLong: "Open DougBot from Applications. When your Mac says it was downloaded from the internet, click Open.",
+      open: "Open ContoBot and click Open.",
+      openLong: "Open ContoBot from Applications. When your Mac says it was downloaded from the internet, click Open.",
     },
     windows: {
       why: "<b>The app is in beta.</b> So the first time, Windows asks you to confirm:",
@@ -3886,7 +3670,7 @@ export const enRest = {
       why: "For Ubuntu, Debian and similar systems (x64). Linux doesn't ask for anything extra:",
       apt: "Install the .deb with a double-click, or from the terminal.",
       aptLong: "Double-click the downloaded file and click Install, or paste this in the terminal:",
-      open: "Open DougBot from your apps.",
+      open: "Open ContoBot from your apps.",
       /** Under the steps: the AppImage, for a distribution without .deb packages. */
       otherTitle: "On Arch, Fedora or another system that doesn't take a .deb?",
       otherText:
@@ -3894,11 +3678,11 @@ export const enRest = {
       appImage: "Download the AppImage",
     },
     page: {
-      docTitle: "Download the app · DougBot",
-      title: "Download the DougBot app",
+      docTitle: "Download the app · ContoBot",
+      title: "Download the ContoBot app",
       beta: "Beta",
       text: "Your workspace in a window of its own, with your system's notifications. With one click, agents work on this computer, in folders of their own.",
-      open: "Open DougBot",
+      open: "Open ContoBot",
       version: "Version {{version}}",
       versionSize: "Version {{version}} · {{size}}",
       soon: "Coming soon for {{system}}.",
@@ -3907,15 +3691,15 @@ export const enRest = {
       unavailable: "The app can't be downloaded from here right now. Try again in a moment.",
       installOn: "Install on {{system}}",
       /** `/download` on a phone: the app this device takes, then what to type in it. */
-      phoneTitle: "DougBot on your phone",
+      phoneTitle: "ContoBot on your phone",
       phoneText: "Your workspace in your pocket, with notifications.",
       phoneApkHow: "When the download ends, open the file and allow your browser to install it.",
       phoneTestflightHow:
         "Install TestFlight, Apple's app for betas, from the App Store. Then open the invitation, or type the code {{code}} there.",
-      phoneNoAndroid: "This server offers no Android app yet. Use DougBot here in your browser.",
-      phoneNoIos: "This server offers no iPhone app yet. Use DougBot here in your browser.",
+      phoneNoAndroid: "This server offers no Android app yet. Use ContoBot here in your browser.",
+      phoneNoIos: "This server offers no iPhone app yet. Use ContoBot here in your browser.",
       /** "I have my own server" is the phone app's first screen's button (`mobile.auth.where.own`). */
-      phoneServer: "Then open DougBot, tap “I have my own server” and type <0>{{host}}</0>.",
+      phoneServer: "Then open ContoBot, tap “I have my own server” and type <0>{{host}}</0>.",
       phoneNeedsHttps:
         "The phone app only connects over HTTPS, and this server has no HTTPS address yet. Ask whoever runs it to run the installer again and choose Tailscale or a domain.",
       phoneBrowser: "Use it in the browser",
@@ -3923,12 +3707,12 @@ export const enRest = {
       system: "System",
       whyTitle: "Why does my computer ask to confirm?",
       whyText:
-        "DougBot is in beta: the Mac version isn't notarized by Apple yet, and the Windows installer doesn't carry a Microsoft certificate yet. Without them, your computer asks once before it opens an app downloaded from the internet. After that, it opens straight away and updates itself. Before the beta ends, this step goes away.",
+        "ContoBot is in beta: the Mac version isn't notarized by Apple yet, and the Windows installer doesn't carry a Microsoft certificate yet. Without them, your computer asks once before it opens an app downloaded from the internet. After that, it opens straight away and updates itself. Before the beta ends, this step goes away.",
       openSource: "Open source",
       onlyHere: "Published only here",
       signedUpdates: "Signed updates",
       whyTextChecked:
-        "The Mac app is signed and notarized by Apple: your Mac only asks you to confirm that you want to open a download. DougBot is in beta, and the Windows installer doesn't carry a Microsoft certificate yet, so Windows asks you to confirm once. After that, it opens straight away and updates itself.",
+        "The Mac app is signed and notarized by Apple: your Mac only asks you to confirm that you want to open a download. ContoBot is in beta, and the Windows installer doesn't carry a Microsoft certificate yet, so Windows asks you to confirm once. After that, it opens straight away and updates itself.",
     },
     /** The system's own words in the drawings: as the system shows them in this language. */
     scene: {
@@ -4042,7 +3826,7 @@ export const enRest = {
     ready: "Ready-made",
     /** The ready icons: the Doug (shipped), asleep on the stage, on white glass, peeking, and peeking with a wink. */
     names: {
-      night: "Doug",
+      night: "ContoBot",
       moon: "Good night",
       sky: "White",
       peekNight: "Front",
@@ -4113,12 +3897,12 @@ export const enRest = {
   contobotUpdate: {
     building: "Updating…",
     buildingPercent: "Updating… {{percent}}%",
-    title: "New DougBot version: {{version}}",
+    title: "New ContoBot version: {{version}}",
   },
   /** The daily update's schedule, in Configurações › Geral (docs/adr/doug-0174-contobot-daily-update.md). */
   autoUpdate: {
     title: "Automatic update",
-    help: "Every day at the chosen time, DougBot checks for a new version. If there is one, it waits for the agents to finish the step they are on and updates itself. It applies to the server and to the desktop apps connected to it.",
+    help: "Every day at the chosen time, ContoBot checks for a new version. If there is one, it waits for the agents to finish the step they are on and updates itself. It applies to the server and to the desktop apps connected to it.",
     switch: "Update every day",
     at: "Time",
     atHelp: "Brasília time, even on a computer in another time zone.",
@@ -4126,24 +3910,24 @@ export const enRest = {
   },
   serverUpdate: {
     label: "Update",
-    title: "Update DougBot",
+    title: "Update ContoBot",
     from: "From version {{from}} to {{to}}",
     to: "New version: {{to}}",
     what: "It backs up the database first and waits for the agents to finish the step they're on.",
     changes: "What changed",
     now: "Update now",
     requested: "Asked. The server starts within a minute.",
-    updating: "Updating. DougBot is back in a few minutes.",
-    done: "DougBot is up to date.",
+    updating: "Updating. ContoBot is back in a few minutes.",
+    done: "ContoBot is up to date.",
     failed: "The update didn't come up, and the server went back to the previous version.",
-    setup: "To update from here, run this once in DougBot's folder on the server:",
+    setup: "To update from here, run this once in ContoBot's folder on the server:",
     held: "The update is on hold: the database didn't pass the integrity check. Nothing was changed.",
     repair: "Repair database",
     repairWhat:
       "It saves a backup to a file, rebuilds the database from that backup and restarts. The current database stays beside it, renamed, and nothing is deleted.",
-    repairing: "Repairing the database. DougBot is back in a few minutes.",
+    repairing: "Repairing the database. ContoBot is back in a few minutes.",
     repairFailed:
-      "The repair didn't finish and the database is as it was. The backup and the log (update.log) stay in DougBot's folder on the server.",
+      "The repair didn't finish and the database is as it was. The backup and the log (update.log) stay in ContoBot's folder on the server.",
   },
   agentGroups: {
     group: "Department",
@@ -4187,8 +3971,8 @@ export const enRest = {
     iphoneText: "Through TestFlight, Apple's app for betas.",
     stepTestflight: "Install <0>TestFlight</0> from the App Store.",
     stepInvite:
-      "Open the invitation on the iPhone, or type the code <0>{{code}}</0> in TestFlight, and install DougBot.",
-    stepServer: "In DougBot, tap Change, choose On your own server and type <0>{{host}}</0>.",
+      "Open the invitation on the iPhone, or type the code <0>{{code}}</0> in TestFlight, and install ContoBot.",
+    stepServer: "In ContoBot, tap Change, choose On your own server and type <0>{{host}}</0>.",
     openInvite: "Open the invitation",
     android: "Android",
     androidText: "Installed straight from the APK file.",
@@ -4196,12 +3980,12 @@ export const enRest = {
     apkLink: "Download for Android (APK)",
   },
   openOnPhone: {
-    qr: "QR code to sign in to the DougBot app",
+    qr: "QR code to sign in to the ContoBot app",
     making: "Making the code…",
     /** Followed by the App Store and Google Play, each marked Soon until the app is in it. */
-    stepApp: "Install the DougBot app on your phone.",
+    stepApp: "Install the ContoBot app on your phone.",
     /** The iPhone app through TestFlight (doug-0055): its invitation's code beside the link that opens it. */
-    stepAppTestflight: "On an iPhone, install DougBot through TestFlight (code {{code}}).",
+    stepAppTestflight: "On an iPhone, install ContoBot through TestFlight (code {{code}}).",
     /** The Android app as an APK file: the page the phone's browser opens to get it (the server's /download). */
     stepAndroidApk: "On Android, open <0>{{page}}</0> in the phone's browser and install the APK file.",
     /** Said in its system's place while the server offers the other system's app only. */
@@ -4218,12 +4002,12 @@ export const enRest = {
     /** The desktop app's server with access from other devices off: no phone reaches it. */
     localOnly: "This server only opens on the computer it runs on, so your phone can't reach it.",
     localOnlyHow:
-      "Installed on a server? Run the installer again and choose Tailscale or a domain. Running inside the DougBot app? Turn on access from the phone and the team in Preferences › Servers. Then come back here.",
+      "Installed on a server? Run the installer again and choose Tailscale or a domain. Running inside the ContoBot app? Turn on access from the phone and the team in Preferences › Servers. Then come back here.",
     localOnlyHere: "Turn on Reach it from your phone and teammates. Then come back here.",
     /** A self-hosted server at a plain http address, or only on its own computer: the app takes https only. */
     needsHttps: "Your phone needs an HTTPS address, and this server is at {{host}} without one.",
     needsHttpsHow:
-      "On the server, run the installer again and choose Tailscale (private, no domain needed) or your own domain. Then open DougBot at the new address and come back here.",
+      "On the server, run the installer again and choose Tailscale (private, no domain needed) or your own domain. Then open ContoBot at the new address and come back here.",
   },
   team: {
     title: "Team",
@@ -4563,6 +4347,58 @@ export const enRest = {
       zen: "Connect OpenCode",
       api_key: "Add an API key",
     },
+    /** The card after a sign-in: four steps, then "All set" only for a real answer (ADR 0059, addendum 2026-12-29). */
+    test: {
+      title: {
+        running: "Testing the connection",
+        ok: "All set",
+        failed: "The connection isn't working yet",
+        none: "Connected, but not tested",
+      },
+      step: { computer: "Computer", program: "Program", login: "Sign-in", test: "Test" },
+      mark: {
+        done: "Ready",
+        running: "Checking",
+        failed: "Failed",
+        waiting: "Waiting",
+        untested: "Not tested",
+      },
+      asking: "Waiting for a short answer",
+      answered: "Answered in {{seconds}} s",
+      cost: "The test is one short answer and counts toward your plan's usage.",
+      skip: "Skip test",
+      again: "Test again",
+      check: "Check again",
+      now: "Test now",
+      why: {
+        no_computer: "This agent has no computer. Choose one on its page.",
+        offline: "The computer is off or has no internet. Turn it on and check again.",
+        paused: "The computer is paused. Resume it and check again.",
+        as_root:
+          "The computer has to be connected again before agents can work on it. Its page in Settings › Devices says how.",
+        runner_old: "ContoBot is out of date on the computer. Update it there and check again.",
+        busy: "The computer is busy with other work. Try again in a moment.",
+        missing: "The AI's program isn't on the computer.",
+        off: "The AI's program is turned off on the computer. Turn it on there and check again.",
+        signed_out: "The account is signed out. Sign in again.",
+        refused: "The AI refused this account. Sign in again.",
+        not_served: "This account can't answer for this agent. Choose another one on the agent's page.",
+        limit: "The plan reached its usage limit. Test again when it resets.",
+        limitUntil: "The plan reached its usage limit. It resets {{when}}.",
+        cap: "The workspace reached its usage limit.",
+        capUntil: "The workspace reached its usage limit. It resets {{when}}.",
+        hold: "Agents are paused in this workspace. Test again once they're back.",
+        policy: "This account's rules in ContoBot don't allow this answer. Review them in AI accounts.",
+        billing: "The account has a payment or credit problem. Sort it out with the provider and test again.",
+        model: "This account can't use the model chosen. Choose another one on the agent's page.",
+        network: "The computer couldn't reach the AI. Check its internet and test again.",
+        provider: "The AI service is unstable right now. Try again in a moment.",
+        timeout: "The AI took too long to answer. Test again.",
+        empty: "The AI answered with nothing. Test again.",
+        unknown: "The AI didn't answer. Test again.",
+        no_reply: "ContoBot didn't answer. Check your internet and test again.",
+      },
+    },
     /**
      * A coding CLI that isn't on a computer someone connected (`program`: "Claude Code" or "Codex"), and installing it
      * from here. `claudeApp` sits behind an ⓘ on Windows and macOS, where a Claude chat app is likely.
@@ -4602,7 +4438,7 @@ export const enRest = {
       getGit: "Download Git for Windows",
       /** It is there and its own check of its version fails: `message` is its error. */
       cantStart: "{{program}} is on {{computer}}, but it won't start: {{message}}",
-      outdated: "Update the DougBot app on {{computer}} to install from here.",
+      outdated: "Update the ContoBot app on {{computer}} to install from here.",
       /** The server's own computer, whose runner is too old to install from here: a command to copy comes right under. */
       serverCommand: "Run this in {{computer}}'s terminal. On Linux, as root:",
       asked: "Request sent. {{name}} gets a button to install it.",
@@ -4684,9 +4520,9 @@ export const enRest = {
       },
     },
     /** The Cloud's workspace on a billing hold, where a plan would sign in. */
-    billing: "A plan signs in on the workspace's computer, and the computer comes with an active DougBot plan.",
+    billing: "A plan signs in on the workspace's computer, and the computer comes with an active ContoBot plan.",
     /** After `billing`, on the phone, where paying isn't offered. */
-    billingWeb: "Choose one on the web, at DougBot.",
+    billingWeb: "Choose one on the web, at ContoBot.",
     orPayGo: "Or pay as you go",
     /** The two ways to pay, on a control the width of a phone: keep them short. */
     pay: {
@@ -4749,7 +4585,7 @@ export const enRest = {
       savedUnchecked:
         "Saved, but {{provider}} didn't answer, so the key couldn't be checked. If it fails, the chat says why.",
       /** On a billing hold, in place of any way to add a key. */
-      closed: "API keys open with the workspace's DougBot plan.",
+      closed: "API keys open with the workspace's ContoBot plan.",
       notPlan: "A coding plan's key goes in its own option above.",
       billing: "Turn on billing for the key's project. Without billing, Google may use what your agents send.",
       /** Under the key field or in the step's ⓘ, for a provider that passes calls on (OpenRouter, Command Code). */
@@ -5037,7 +4873,7 @@ export const enRest = {
     modeLabel: "Lead mode",
     modeOff: "Off",
     modeExplicit: "Only chosen channels",
-    modeDougDefault: "Doug by default in shared channels",
+    modeDougDefault: "ContoBot by default in shared channels",
     adminsOnly: "Only people who configure the workspace can change this.",
     failed: "Couldn't save. Try again.",
     channelLeadLabel: "Channel lead",
@@ -5359,6 +5195,21 @@ export const enRest = {
     group: "What it delivered",
     screenshot: "Screenshot",
     showAll: "Show all",
+  },
+  /** How a delivery was checked (docs/adr/doug-0231-verified-delivery.md), above its proof. */
+  deliveryCheck: {
+    verified: "Verified",
+    unchecked: "Not checked",
+    error: "Ended in an error",
+    stale: "Changed after the check: check again",
+    stopped: "Stopped halfway",
+    needs: "Left for you: {{what}}",
+    ran: "Ran: {{step}} → {{result}}",
+    ranOnly: "Ran: {{step}}",
+    open: "Open",
+    before: "Before",
+    after: "Now",
+    group: "How it was checked",
   },
   partLoads: {
     lead: "Couldn’t load",
@@ -6074,7 +5925,7 @@ export const enRest = {
         "Its {{count}} items leave Passwords and access and your agents stop using them. Nothing changes in {{name}}.",
       removed: "{{name}} disconnected",
       listOf: "Connections to {{name}}",
-      note: "Your agents read what is there when they need it. Nothing is copied into DougBot but names and addresses.",
+      note: "Your agents read what is there when they need it. Nothing is copied into ContoBot but names and addresses.",
       /** Under a connection whose last sync had to leave items out ({{name}}: the password manager's brand). */
       leftOut: {
         organization_one:
@@ -6203,6 +6054,14 @@ export const enRest = {
     skipFailed: "Couldn't skip the question. Try again.",
     dismissed: "{{name}} skipped this question.",
     dismissedByYou: "You skipped this question.",
+    /** On a question's card: asks the agent to explain it in simple words and ask again. Chooses nothing, skips nothing. */
+    unclear: "I don't understand",
+    /** A quiet mark on the one choice the agent recommends, after the choice's words. Nothing is picked by it. */
+    recommended: "Recommended",
+    /** On the closed card, after "I don't understand": who asked the agent to explain. */
+    explaining: "{{name}} asked for an explanation.",
+    explainingByYou: "You asked for an explanation.",
+    explainFailed: "Couldn't ask for an explanation. Try again.",
     /** Under a question's card in calm chat: the composer answers it too. */
     answerHere: "Answer here on the card, or quote this question in the chat",
   },
@@ -6218,6 +6077,19 @@ export const enRest = {
       inDm: "{{author}} in a direct message",
       inTask: "{{author}} on task #{{number}}",
       inFile: "{{author}} on the file “{{name}}”",
+    },
+    /** The level a connected app's access request is given at (docs/adr/doug-0244-access-request-level.md). */
+    access: {
+      label: "Access level",
+      read: "Read only",
+      write: "Read and write",
+      readText: "Looks things up and searches. Never creates, changes or deletes anything.",
+      writeText: "Looks things up, creates, changes and deletes.",
+      less: "This is less than the agent asked for.",
+      more: "This is more than the agent asked for.",
+      only: "{{name}} can't separate reading from writing. Approving gives both.",
+      adds: "The agent already reads {{name}}. Approving also lets it create, change and delete.",
+      gmail: "Gmail stays private.",
     },
     expiredChip: "Expired · {{when}}",
     canceledChip: "Canceled · {{when}}",
@@ -6467,6 +6339,8 @@ export const enRest = {
       run_skill_script: "Use the {{skill}} skill",
       post_message: "Post in #{{channel}}",
       request_permission: "Turn on: {{permission}}",
+      request_permission_read: "Turn on: {{permission}} (read only)",
+      request_permission_write: "Turn on: {{permission}} (read and write)",
       delete_branches_one: "Delete {{count}} branch in {{repo}}",
       delete_branches_other: "Delete {{count}} branches in {{repo}}",
       request_branch_push: "Push to {{branch}} in {{repo}} (24 h, no force push)",
@@ -6662,6 +6536,9 @@ export const enRest = {
       audienceNarrowed:
         "Only you can talk to <b>{{name}}</b> now: someone else's plan left it, and your own answers only you.",
       routineWaitingPlan: "<b>{{name}}</b> is waiting for its plan to reset to run a recurring task",
+      /** Routines waiting on one plan sign-in (`routine_waiting_plan`): `plan` its name ("Claude"), `when` its reset (`usageWhen`: "at 14:30", "Friday at 09:00", "on December 1"). */
+      routineWaitingPlanAt_one: "{{count}} routine is waiting for {{plan}} to come back {{when}}",
+      routineWaitingPlanAt_other: "{{count}} routines are waiting for {{plan}} to come back {{when}}",
       planResetUnknown: "{{plan}} didn't say when its limit resets. <b>{{name}}</b>'s work is still waiting.",
       aiLimit: "Your account <b>{{name}}</b> reached its limit. The agents on it stopped.",
       whatsappNeedsPerson: "<b>{{name}}</b> handed the WhatsApp conversation with <b>{{chat}}</b> to you",
@@ -6700,7 +6577,7 @@ export const enRest = {
       adminAskConnector: "<b>{{name}}</b> asks you to connect {{service}}",
       invitationAccepted: "<b>{{name}}</b> accepted your invitation and joined {{org}}",
       /** A company asked for DougBot on the page (`company_request`): the company and the person. */
-      companyRequest: "<b>{{company}}</b> asked for DougBot: a request from <b>{{name}}</b>",
+      companyRequest: "<b>{{company}}</b> asked for ContoBot: a request from <b>{{name}}</b>",
       invitationAcceptedAny: "<b>{{name}}</b> accepted your invitation",
       reaction_one: "<b>{{names}}</b> reacted to your message",
       reaction_other: "<b>{{names}}</b> reacted to your message",
@@ -6756,6 +6633,7 @@ export const enRest = {
       plan_limit: "the {{plan}} plan hit its limit",
       machine_offline: "the computer went offline",
       machine_paused: "the computer is paused",
+      machine_as_root: "the computer has to be connected again",
       computer_busy: "the computer stayed busy with other work",
       runner_outdated: "the program on the computer needs an update",
       budget_exceeded: "the month's budget ran out",
@@ -6954,7 +6832,7 @@ export const enRest = {
       eyebrow: "Approval request",
       close: "Close",
       exact: "The exact action",
-      builtIn: "DougBot tool",
+      builtIn: "ContoBot tool",
       orgConnector: "Your workspace's connected app",
       bound: "Only for these values: any change needs a new approval.",
       why: "Why",
@@ -7116,8 +6994,6 @@ export const enRest = {
   },
   /** Surgical AI plans cockpit (docs/adr/doug-0171-surgical-plan-control.md). */
   aiCockpit: {
-    title: "AI plans and control",
-    subtitle: "Exact account order, usage ceilings per account, and per-context rules for every agent.",
     computerLogin: "Sign in on VPS",
     pickComputer: "Choose the VPS computer",
     hostComputer: "Server · {{name}}",
@@ -7126,7 +7002,6 @@ export const enRest = {
     loginDone: "Account connected on {{name}}.",
     connectAccount: "Connect account",
     assignment: {
-      emptyHere: "No accounts connected on {{computer}}.",
       connectFirst: "Sign in to your account. Then choose which agents use it.",
       chooseComputer: "Choose a computer",
       missingComputer: "The selected computer is no longer available. Refresh the list or choose another computer.",
@@ -7154,15 +7029,11 @@ export const enRest = {
       assigned_one: "Account assigned to {{count}} agent.",
       assigned_other: "Account assigned to {{count}} agents.",
       assignFailed: "Couldn't assign this account to {{names}}. Try again.",
-      usedBy: "Used by {{names}}",
-      unassigned: "No agents",
     } as LooseWords,
     advancedDialog: "Setup wizard",
-    slotsTitle: "Your accounts and reserve queue",
     computerFilter: "Computer",
     allComputers: "All computers",
     primaryBadge: "Account #1 · Primary",
-    primaryShort: "Primary",
     reserveBadge: "Reserve #{{n}}",
     isolatedBadge: "Isolated · Dedicated",
     pausedBadge: "Paused",
@@ -7178,11 +7049,7 @@ export const enRest = {
     signInNeeded: "Sign in again to use this account.",
     antigravityQuota: "Antigravity has separate quotas for each model group, independent of the Gemini app.",
     queueState: {
-      active: "Next in line",
       ceiling: "Cap reached",
-      near: "Near the limit",
-      limited: "At limit",
-      signed_out: "Signed out",
     },
     roleIsolated: "Isolated only",
     rolePaused: "Paused here",
@@ -7200,12 +7067,7 @@ export const enRest = {
     onlyOriginsPill: "Only {{list}}",
     allAgentsLabel: "Allowed agents",
     allAgentsValue: "All agents",
-    ladderLabel: "Active escalation chain",
-    ladderStep: "{{pos}} {{slot}} · {{label}}",
-    ladderEndStop: "Queue end: waits for reset",
-    ladderEmpty: "Connect your first account. You can add a backup later.",
     policySaved: "Account rules saved",
-    matrixTitle: "Agent × Context matrix",
     selectAll: "Select all editable agents",
     selectedCount: "{{count}} selected",
     batchApply: "Apply to {{count}}",
@@ -7234,8 +7096,9 @@ export const enRest = {
     routinesOverridesNote: "{{count}} custom",
     contextMax: "Maximum window",
     contextLimitValue: "{{k}}k token limit",
-    noComputerShort: "No computer connected",
-    openCockpit: "Open surgical cockpit",
+    agentsTitle: "Agents",
+    moreOptions: "More options",
+    changeMany: "Change several",
   },
   agentPage: {
     work: {
@@ -7599,11 +7462,11 @@ export const enRest = {
       steps: {
         title: "One step left, on {{computer}} itself",
         waiting: "Waiting",
-        one: "Click the DougBot icon by the clock",
+        one: "Click the ContoBot icon by the clock",
         two: "Preferences",
         three: "Turn on Browser",
         done: "That's it. This page notices on its own, no reload needed.",
-        menuOpen: "Open DougBot",
+        menuOpen: "Open ContoBot",
         menuPrefs: "Preferences…",
         menuPause: "Pause",
         menuQuit: "Quit",
@@ -7795,7 +7658,7 @@ export const enRest = {
       setAll: "Change all",
       connectors: "{{org}}'s connected apps",
       connectorsPersonal: "Your connected apps",
-      builtin: "Built into DougBot",
+      builtin: "Built into ContoBot",
       noMatch: "Nothing matching “{{q}}”",
       noneHere: "Nothing in this filter",
       library: "Skills library",
@@ -7936,6 +7799,8 @@ export const enRest = {
         provider_unreachable: "The connection from our server to {{provider}} failed. Ask again in a little while.",
         provider_failed: "{{provider}} answered with an error. Ask again in a little while.",
         provider_said: "The answer from {{provider}}: {{detail}}",
+        provider_said_small_context:
+          "The model server at {{provider}} gives this model too little context for an agent. Raise the context size there (we recommend at least 32,000 tokens) or choose another model.",
         canceled: "Someone stopped the task.",
         interrupted: "Interrupted by a server restart.",
         missing_credential: "The workspace has no {{provider}} key.",
@@ -7955,7 +7820,7 @@ export const enRest = {
         computer_timeout: "The computer took too long to answer.",
         /** The AI program on the agent's computer started twice, each time without DougBot's tools. */
         computer_tools:
-          "The AI program on the computer started without DougBot's tools, twice. Restart the DougBot program on that computer (or update it), then send the message again.",
+          "The AI program on the computer started without ContoBot's tools, twice. Restart the ContoBot program on that computer (or update it), then send the message again.",
         /** The agent's computer has no disk space left (ENOSPC/EDQUOT): nothing runs there until someone frees some. */
         disk_full:
           "This computer's disk is full. Delete files you no longer need on it (an agent can do it once there's a little room), or ask an admin to free space.",
@@ -7971,6 +7836,9 @@ export const enRest = {
          */
         cli_sandbox:
           "The {{brain}} program can't start its protected space on this computer. Choose another AI in the agent's settings.",
+        /** What the agent read (a file, a page, a command's output) didn't fit in its CLI, even in a fresh session. */
+        cli_full:
+          "What the agent read was too large for {{brain}}: a file, a page or a result. Ask again in parts, or say which part matters.",
         account_missing:
           "The account chosen for this agent isn't on its computer anymore. Choose another one in the agent's settings, or add it again.",
         /** A Codex turn on a Windows computer where MXC can't hold its commands (runner `windows_sandbox`). */
@@ -8179,6 +8047,7 @@ export const enRest = {
       corrected: "A person corrected: {{text}}",
       seen: "The agent noticed this more than once.",
       skill: "It came from using this skill.",
+      outside: "Proposed after reading outside content.",
       asked: "Asked for in a conversation.",
       budget: "It stopped at its monthly budget this week.",
       noChannel: "It is in no group.",
@@ -8390,10 +8259,10 @@ export const enRest = {
       /** The first row while the workspace waits for its first plan (ADR 0162), its button opening the billing page. */
       plan: {
         todo: "Turn the team on.",
-        todoDesc: "With a DougBot plan, the agents start working.",
+        todoDesc: "With a ContoBot plan, the agents start working.",
         action: "See plans",
         todoPersonal: "Turn your agents on.",
-        todoDescPersonal: "With a DougBot plan, your agents start working.",
+        todoDescPersonal: "With a ContoBot plan, your agents start working.",
       },
       about: {
         /** A personal workspace's row 1, its button (ADR 0159). */
@@ -8478,6 +8347,22 @@ export const enRest = {
     },
   },
   newAgent: {
+    /** The second way to make an agent, after "Ask Conti": the form. */
+    fillMyself: "Fill it in myself",
+    /** Already in the composer when asking the right hand for one: the person ends the sentence. */
+    askDraft: "I want a new agent to ",
+    // Kept out of Trans's key union (see LooseWords).
+    computer: {
+      label: "Computer",
+      title: "Which computer?",
+      lead: "New agents work on it. You can change it later.",
+      placeholder: "Choose a computer",
+      choose: "Choose the computer the agent will work on.",
+      none: "Every agent works on a computer. Connect one to create it.",
+      connect: "Connect computer",
+      failed: "Couldn't load the computers.",
+      onItsWay: "getting ready",
+    } as LooseWords,
     title: "Create agent",
     railOrg: "{{org}} · you are {{role}}",
     stepsLabel: "Steps to create the agent",
@@ -9044,6 +8929,29 @@ export const enRest = {
     },
   },
   members: {
+    hold: {
+      suspended: "Suspended",
+      suspend: "Suspend",
+      reactivate: "Reactivate",
+      signOut: "End sessions",
+      suspendTitle: "Suspend {{name}}?",
+      suspendText:
+        "{{name}} loses access to this workspace until someone reactivates them. Nothing is deleted, and {{name}}'s other workspaces stay as they are.",
+      signOutTitle: "End {{name}}'s sessions?",
+      signOutText:
+        "{{name}} has to sign in again to open this workspace in the browser, on the phone and on the computer, and the AI apps connected to it are disconnected. Someone who is also in another workspace stays signed in there.",
+      suspendedToast: "{{name}}'s access is suspended",
+      reactivatedToast: "{{name}}'s access is back",
+      signedOutToast: "{{name}}'s sessions ended",
+      pausedTitle: "Your access to {{org}} is suspended",
+      pausedText: "Nothing was deleted. Whoever runs the workspace can reactivate you.",
+      endedTitle: "Your session in {{org}} was ended",
+      endedText: "Sign in again to come back.",
+      signIn: "Sign in again",
+      errorSuspended: "Your access to this workspace is suspended.",
+      errorSignedOut: "Your session in this workspace was ended. Sign in again.",
+      errorSelf: "You can't do this to your own account.",
+    },
     /** The channel's members column (and its sheet on a phone). */
     column: {
       label: "Members of #{{channel}}",
@@ -9900,6 +9808,7 @@ export const enRest = {
       runningTitle: "{{name}} is working on it",
       waitingTitle: "{{name}} is waiting for you",
       stalledTitle: "{{name}} stopped {{when}}",
+      downstream: "Delegated work",
       stalledText: "The task is still with {{name}}, but no run is going.",
       started: "started {{when}}",
       starting: "Starting…",
@@ -10017,6 +9926,9 @@ export const enRest = {
     activity: "Activity",
     noActivity: "Nothing yet.",
     discussion: "Discussion",
+    /** Over the board: tasks the sidebar's count stands for that the board doesn't show; a button for each follows. */
+    unreadElsewhere_one: "{{count}} task with unread messages isn't shown here.",
+    unreadElsewhere_other: "{{count}} tasks with unread messages aren't shown here.",
     /** A task's conversation (ADR 0145): a chat thread of its own, beside the task's details. */
     conversation: {
       /** The dialog's top bar button and the section's title. */
@@ -10548,6 +10460,13 @@ export const enRest = {
         "The address answers only the methods checked. With GET, the URL's query parameters are the call's data.",
       /** After "Runs on every call…" on the routine's page: `methods` are HTTP methods ("GET, POST"). */
       methodsLine: "Accepts {{methods}}.",
+      readOnly: "Read only",
+      readOnlyHelp:
+        "A call brings text from outside. With this on, that text can't make the agent change memory, files or apps, message anyone else or run code. If something needs doing, the agent asks a person.",
+      readOnlyOn: "On: the agent reads and reports, and changes nothing.",
+      readOnlyOff: "Off: the agent can use all its tools.",
+      /** After "Accepts…" on the routine's page. */
+      readOnlyLine: "It only reads.",
       address: "Address",
       addressHelp:
         "Anyone with the address can start the agent. Keep it like a password and make a new one if it leaks.",
@@ -10642,7 +10561,7 @@ export const enRest = {
         openLink: "Open in Frame.io",
         url: "Webhook URL",
         events:
-          "Name it DougBot, pick the workspace your clients upload to, tick comment.created and file.upload.completed, then Save.",
+          "Name it ContoBot, pick the workspace your clients upload to, tick comment.created and file.upload.completed, then Save.",
         secret: "The webhook's signing secret (if Frame.io shows one)",
         secretPlaceholder: "Paste the signing secret",
         secretSaved: "Saved. Paste a new one to replace it",
@@ -11086,8 +11005,8 @@ export const enRest = {
     event: {
       "sentry.issue_created": "New Sentry error",
       "github.pr_opened": "PR opened on GitHub",
-      "issue.created": "Task created in DougBot",
-      "issue.updated": "Task changed in DougBot",
+      "issue.created": "Task created in ContoBot",
+      "issue.updated": "Task changed in ContoBot",
       "issue.status_changed": "Task status changed",
       "issue.assigned": "Task assigned",
       "issue.overdue": "Task became overdue",
@@ -11226,6 +11145,7 @@ export const enRest = {
     pausedReason: {
       completed: "Finished: its goal was met",
       creator_left: "Paused: whoever created it left the workspace",
+      creator_suspended: "Paused: whoever created it is suspended",
       creator_no_access: "Paused: whoever created it can no longer post in that conversation",
       agent_archived: "Paused: the agent was archived",
       agent_not_in_channel: "Paused: the agent is no longer in the group",
@@ -11291,6 +11211,8 @@ export const enRest = {
       ronda_quiet: "Skipped: nothing worth acting on",
       ronda_judge_down: "Skipped: couldn't weigh what changed, the next check reads it again",
       previous_waiting: "Skipped: the previous one was still waiting for someone",
+      previous_in_line: "Skipped: the previous one was still waiting for room on the computer",
+      previous_outage: "Skipped: the previous one was still waiting for the AI to answer again",
       waiting_computer: "Skipped: waiting for the agent's computer",
       waiting_plan: "Skipped: waiting on the plan",
       waiting_budget: "Skipped: waiting for the budget to reset",
@@ -11301,12 +11223,14 @@ export const enRest = {
       stopped: "Stopped by someone",
       stoppedBy: "Stopped by {{name}}",
       stalled: "Let go: nothing moved in it for 20 minutes",
+      ahead_lapsed: "An action approved for this time didn't run",
       no_report: "Finished without telling the result",
       handoff_blocked: "Couldn't tell: the recurring task was paused or its creator can no longer post there",
       deleted: "Stopped: the recurring task was deleted",
       paused: "Stopped: the recurring task was paused",
       lost: "Got lost on the way and didn't finish",
       creator_left: "Stopped: whoever created it left the workspace",
+      creator_suspended: "Stopped: whoever created it is suspended",
       creator_no_access: "Couldn't tell: whoever created it can no longer post there",
       audience: "Didn't run: whoever created it can no longer talk to the agent",
       agent_not_in_channel: "Didn't run: the agent is no longer in the group",
@@ -11326,6 +11250,7 @@ export const enRest = {
       agent_archived: "The agent was archived",
       interrupted: "Interrupted by a server restart",
       no_ai: "The agent had no AI available",
+      computer_offline: "Didn't run: the computer it works on isn't connected",
       person_limit: "Didn't run: its creator reached their usage limit for this month",
       usage_cap: "Skipped: usage cap reached",
       org_paused: "Didn't run: the workspace's agents were paused",
@@ -11779,7 +11704,7 @@ export const enRest = {
       title: "Mission files",
       folder: "folder",
       tabs: "File",
-      missionSub: "Plan and rules · updated by DougBot",
+      missionSub: "Plan and rules · updated by ContoBot",
       decisionsSub: "Approved decisions",
       notesSub: "{{executor}}'s notes",
       synced: "synced {{when}}",
@@ -11850,7 +11775,7 @@ export const enRest = {
       title: "New mission",
       text: "A long project for an agent. It proposes a plan, works on its computer and asks for decisions and reviews in the thread.",
       goal: "Goal",
-      goalPlaceholder: "E.g. build the DougBot mobile app in Expo, based on the current web app.",
+      goalPlaceholder: "E.g. build the ContoBot mobile app in Expo, based on the current web app.",
       agent: "Agent",
       computer: "Computer",
       noMachine: "None connected",
@@ -12178,6 +12103,9 @@ export const enRest = {
       lastBusiness: "{{every}} on the last weekday",
       yearly_one: "Every year on {{date}}",
       yearly_other: "Every {{count}} years on {{date}}",
+      /** A yearly rule on a day of the week, the `every` of `nth`, `lastBusiness` and `monthDay`: "Every year in May on the 2nd Tuesday". */
+      yearlyIn_one: "Every year in {{months}}",
+      yearlyIn_other: "Every {{count}} years in {{months}}",
       at: "at {{times}}",
       from: "from {{time}}",
       until: "until {{date}}",
@@ -12339,7 +12267,7 @@ export const enRest = {
     usedBy_one: "{{count}} agent uses it",
     usedBy_other: "{{count}} agents use it",
     updated: "updated {{when}}",
-    source: { github: "GitHub", url: "Link", upload: "Uploaded", manual: "Made here", house: "From the Doug team" },
+    source: { github: "GitHub", url: "Link", upload: "Uploaded", manual: "Made here", house: "From the ContoBot team" },
     defaultChip: "On for new agents",
     defaultForNew: "Turn on for new agents",
     editLinkNote: "This skill came from a link: “Update from link” replaces what you change here.",
@@ -12415,7 +12343,7 @@ export const enRest = {
     body: "Instructions (Markdown)",
     bodyHelp: "The body of SKILL.md.",
     house:
-      "A Doug team skill: its text stays protected and only the agents use it. What you write here is added to it.",
+      "A ContoBot team skill: its text stays protected and only the agents use it. What you write here is added to it.",
     writeMissing: "Fill in the name, when to use and the instructions.",
     files: "Files",
     needsSandbox: "not kept",
@@ -12521,7 +12449,35 @@ export const enRest = {
     removeAgents_other: "{{names}} use this skill and lose access to it.",
     removeNone: "No agent uses this skill.",
     removeGone: "It leaves the workspace and this can't be undone.",
+    removeLeaves: "It leaves the workspace.",
     removed: "{{name}} removed.",
+    /** Choosing several skills of the list to remove at once. */
+    bulk: {
+      /** The button that starts choosing several skills. */
+      select: "Select",
+      selectAll: "Select all",
+      selected_one: "{{count}} selected",
+      selected_other: "{{count}} selected",
+      /** Leaves the choosing of several. */
+      done: "Done",
+      title_one: "Remove {{count}} skill?",
+      title_other: "Remove {{count}} skills?",
+      lead_one: "It leaves the workspace.",
+      lead_other: "They leave the workspace.",
+      leadAgents_one: "It leaves the workspace, and the agents listed lose access to it.",
+      leadAgents_other: "They leave the workspace, and the agents listed lose access to them.",
+      usedBy: "Used by {{names}}",
+      progress: "{{done}} of {{total}} done",
+      removing: "Removing",
+      removed: "Removed",
+      refused: "Not removed",
+      /** Stops after the skill being removed now. */
+      stop: "Stop",
+      removedCount_one: "{{count}} skill removed.",
+      removedCount_other: "{{count}} skills removed.",
+      kept_one: "{{count}} skill wasn't removed and stays selected.",
+      kept_other: "{{count}} skills weren't removed and stay selected.",
+    },
     agentTitle: "Skills",
     agentSubtitle: "What {{name}} can open when needed.",
     agentEmpty: "{{name}} has no skills yet.",
@@ -12559,7 +12515,7 @@ export const enRest = {
   jev: {
     title: "Jev",
     about:
-      "A fast model by TypeSafe, made for quick decisions. DougBot asks it small questions, like who should answer. You pay TypeSafe directly, or through OpenRouter at the same price.",
+      "A fast model by TypeSafe, made for quick decisions. ContoBot asks it small questions, like who should answer. You pay TypeSafe directly, or through OpenRouter at the same price.",
     lead: "Helps your agents work as a team.",
     how: "How Jev works",
     why: {
@@ -12635,10 +12591,10 @@ export const enRest = {
       text: "Agents keep working without it.",
     },
     courtesy: {
-      offer: "Try DougBot's Jev free for 7 days",
-      offerText: "Sign in with your DougBot account. Connect your own key before the week ends.",
+      offer: "Try ContoBot's Jev free for 7 days",
+      offerText: "Sign in with your ContoBot account. Connect your own key before the week ends.",
       start: "Use 7 days free",
-      keyName: "DougBot's Jev, courtesy week",
+      keyName: "ContoBot's Jev, courtesy week",
       account: "Account {{email}}",
       daysLeft_one: "{{count}} day left",
       daysLeft_other: "{{count}} days left",
@@ -12651,21 +12607,21 @@ export const enRest = {
       failed: "The courtesy week didn't start. Try again.",
       banner: {
         label: "Jev courtesy week",
-        title_one: "{{count}} day left of DougBot's Jev",
-        title_other: "{{count}} days left of DougBot's Jev",
-        today: "DougBot's Jev ends today",
+        title_one: "{{count}} day left of ContoBot's Jev",
+        title_other: "{{count}} days left of ContoBot's Jev",
+        today: "ContoBot's Jev ends today",
         sub: "Connect your own Jev key so your agents keep working as a team.",
-        endedTitle: "DougBot's Jev ended",
+        endedTitle: "ContoBot's Jev ended",
         endedSub: "Jev is off here. Connect your key to turn it back on.",
         connect: "Connect Jev",
         hide: "Hide until tomorrow",
       },
     },
     consent: {
-      title: "Use DougBot's Jev for 7 days",
+      title: "Use ContoBot's Jev for 7 days",
       for: "For the server at {{origin}}",
       text: "Jev picks which agent answers each message. It's free for 7 days, once per account. After that, connect your own key on that server.",
-      privacy: "During the week, the messages Jev reads pass through DougBot. Nothing is stored.",
+      privacy: "During the week, the messages Jev reads pass through ContoBot. Nothing is stored.",
       confirm: "Start the 7 days",
       useHere: "Use on this server",
       running: "Your week ends on {{date}}.",
@@ -12756,7 +12712,7 @@ export const enRest = {
       devin: "Devin",
       opencode: "OpenCode",
       needs: {
-        keys: "Update DougBot on the computer to use a plan's key",
+        keys: "Update ContoBot on the computer to use a plan's key",
       },
       noComputer: "AIs stay on the agent's computer. Connect one of yours first.",
       addComputer: "Connect a computer",
@@ -12768,7 +12724,7 @@ export const enRest = {
         online: "{{computer}} is restarting or reconnecting. This changes by itself once it's back.",
         installing: "{{program}} is being installed on {{computer}}. This changes by itself when it's done.",
         runnerOld:
-          "The DougBot program on {{computer}} is out of date and an update is on its way. This changes by itself when it's done.",
+          "The ContoBot program on {{computer}} is out of date and an update is on its way. This changes by itself when it's done.",
         execOff: "{{computer}} can't run {{program}} yet. We're on it, and this changes by itself.",
         toolOff: "{{program}} isn't allowed on {{computer}} yet. That's on our side: try again later.",
         preparing: "{{computer}} is getting ready. This changes by itself when it's done.",
@@ -12784,7 +12740,7 @@ export const enRest = {
     },
     page: {
       title: "Your plans",
-      hint: "Each plan stays on the computer it was connected on, and whoever runs that computer can reach it. DougBot keeps only its name, email and usage.",
+      hint: "Each plan stays on the computer it was connected on, and whoever runs that computer can reach it. ContoBot keeps only its name, email and usage.",
       emptyTitle: "Use the AI plan you already pay for",
       emptyViewer: "Whoever looks after the workspace's AI connects a plan, and it shows up here.",
       connect: "Connect an AI",
@@ -13132,7 +13088,7 @@ export const enRest = {
       removeAgent: "Remove {{name}} from the call",
       endTitle: "End the call for everyone?",
       endText:
-        "The call's notes go to the conversation and Doug BOSS sends the report with what was decided and the next steps.",
+        "The call's notes go to the conversation and ContoBot BOSS sends the report with what was decided and the next steps.",
       hasWord: "{{name}} has the word",
       agentsListen: "The agents are listening",
       working: "Looking into it…",
@@ -13143,7 +13099,7 @@ export const enRest = {
       voiceFailed: "Voice failed",
       ended: "The call ended",
       failed: "The call couldn't start",
-      report: "The notes are in the conversation. Doug BOSS sends the report there.",
+      report: "The notes are in the conversation. ContoBot BOSS sends the report there.",
       noNotes: "Too little was said for notes.",
     },
     listen: {
@@ -13235,7 +13191,7 @@ export const enRest = {
       geminiOwn: "Google's voice, on this workspace's Gemini key. Billed by the token to each agent's budget.",
       geminiPlatform:
         "Google's voice, on the installation's own Gemini key. Billed by the token to each agent's budget.",
-      geminiWallet: "Google's voice through DougBot, paid in credits from the Doug Wallet.",
+      geminiWallet: "Google's voice through ContoBot, paid in credits from the ContoBot Wallet.",
       geminiNoKey: "Gemini Live needs a Gemini key. Add one, or pick another voice.",
       geminiAddKey: "Add a Gemini key",
       geminiPhone:
@@ -13244,10 +13200,10 @@ export const enRest = {
     },
     phoneLine: {
       title: "Phone calls",
-      lead: "Your Doug calls people's phones when an owner or an administrator asks, after someone approves each call.",
+      lead: "Your ContoBot calls people's phones when an owner or an administrator asks, after someone approves each call.",
       on: "On",
       off: "Off",
-      without: "Connect your calling service so the Doug of every workspace you own can call phones.",
+      without: "Connect your calling service so the ContoBot of every workspace you own can call phones.",
       ownerOnly: "An owner of this workspace connects the phone line.",
       fromHere: "Calls from here go out from {{number}}.",
       setUp: "Connect the line",
@@ -13260,7 +13216,7 @@ export const enRest = {
       footer:
         "The line is yours, not this workspace's: it serves every workspace you own. Each call is billed by your service.",
       removeTitle: "Disconnect your phone line?",
-      removeText: "The Doug of the workspaces you own stops calling through it.",
+      removeText: "The ContoBot of the workspaces you own stops calling through it.",
       voice: "The calls' voice",
       gptLive: "GPT-Live 1",
       qwen: "Qwen Audio 3.1 Flash",
@@ -13269,18 +13225,18 @@ export const enRest = {
         "Paid from this workspace's credits: {{perMinute}} credits a minute, by the second. Balance: {{balance}} credits, about {{minutes}} min.",
       qwenNoWallet: "Paid in credits, whose balance can't be read right now.",
       addCredits: "Add credits",
-      houseReady: "Ready to call with DougBot's built-in line.",
+      houseReady: "Ready to call with ContoBot's built-in line.",
       useOwn: "Use my own line",
       ownLineHint: "Want to bill calls on your own carrier? Connect your calling service.",
       callerIdTitle: "Call from your number",
-      callerIdLead: "Verify your phone once so people see your number when Doug calls them.",
+      callerIdLead: "Verify your phone once so people see your number when ContoBot calls them.",
       callerIdVerify: "Call me with code",
       callerIdPending: "Answer the call on {{number}} and type this code on the keypad:",
       callerIdRetry: "Send a new code",
       callerIdVerified: "Verified",
       callerIdUse: "Show my number on outbound calls",
       callerIdBrazilNote:
-        "Calls to Brazilian numbers (+55) go out from Doug's line because carriers block external caller IDs.",
+        "Calls to Brazilian numbers (+55) go out from ContoBot's line because carriers block external caller IDs.",
       callerIdChange: "Verify another number",
     },
     voices: {
@@ -13319,7 +13275,7 @@ export const enRest = {
       notHost: "Only the person running the call opens the agents' voices.",
       ended: "This call has ended.",
       notIn: "You're not in this call anymore.",
-      noCredits: "Not enough credits for a minute of call. Add credits in Doug Wallet.",
+      noCredits: "Not enough credits for a minute of call. Add credits in ContoBot Wallet.",
       monthLimit:
         "The calls reached this month's credit limit. Whoever configures the workspace can raise it in Settings › AI and plan › Voice.",
       updateApp: "Calls here use the house voice. Update the app to call.",
@@ -13780,6 +13736,8 @@ export const enRest = {
     audienceRoles: "Roles",
     audienceRoleDetail: "Role",
     audienceAgentDetail: "Agent",
+    /** An agent, on a folder's access list. */
+    audienceWriter: "Wrote most of these pages",
     audiencePeople: "People",
     audienceNoMatch: "Nobody by that name.",
     audienceSaved: "Done. The access was updated.",
@@ -14116,11 +14074,12 @@ export const enRest = {
     reasons: {
       no_computer: "Choose the agent's computer under Computer to use it.",
       exec_off: "The computer was connected without permission to run programs.",
-      runner_old: "Update the DougBot program on the computer to use it.",
+      runner_old: "Update the ContoBot program on the computer to use it.",
       /** `program`: a coding CLI's name (`brain.card`). */
-      tool_off: "{{program}} is turned off on {{computer}}. Turn it on there, in the DougBot app: Preferences → Tools.",
+      tool_off:
+        "{{program}} is turned off on {{computer}}. Turn it on there, in the ContoBot app: Preferences → Tools.",
       tool_offLinux:
-        "{{program}} is turned off on {{computer}}. Turn it on there, in the DougBot app or with {{command}}.",
+        "{{program}} is turned off on {{computer}}. Turn it on there, in the ContoBot app or with {{command}}.",
       /** The button that turns it on follows. */
       tool_offOne: "{{program}} is turned off on {{computer}}.",
       not_installed: "{{program}} isn't installed on {{computer}}.",
@@ -14644,7 +14603,7 @@ export const enRest = {
   storage: {
     title: "Storage",
     options: "Where to keep files",
-    agentes: "DougBot storage",
+    agentes: "ContoBot storage",
     agentesText: "Your files stay in our storage, kept apart per workspace.",
     server: "This server",
     serverText: {
@@ -14655,7 +14614,7 @@ export const enRest = {
     },
     showFolder: "Show the folder",
     place: {
-      agentes: "DougBot storage",
+      agentes: "ContoBot storage",
       server: "this server",
     },
     s3: "Your own storage",
@@ -14776,7 +14735,7 @@ export const enRest = {
       step: {
         bucketTitle: "Create a bucket",
         keyTitle: "Create the access key",
-        userTitle: "Create a user just for DougBot",
+        userTitle: "Create a user just for ContoBot",
         r2Bucket: "In Cloudflare's dashboard, open <b>R2</b> and click <b>Create bucket</b>. Any name works.",
         r2Key:
           "On the R2 page, under <b>API Tokens</b>, click <b>Manage</b> and then <b>Create API Token</b>. Pick the <b>Object Read & Write</b> permission and your bucket. At the end, Cloudflare shows the three values below only once.",
@@ -14862,12 +14821,12 @@ export const enRest = {
   },
   githubApp: {
     title: "GitHub repositories",
-    text: "Where the DougBot app is installed, agents open pull requests, issues, comments and commits as the app, with the agent's name and who asked.",
-    install: "Install the DougBot app",
+    text: "Where the ContoBot app is installed, agents open pull requests, issues, comments and commits as the app, with the agent's name and who asked.",
+    install: "Install the ContoBot app",
     installMore: "Install on another account",
     none: "No GitHub account yet.",
     /** Nothing installed yet, and agents use the workspace's GitHub account: who they show up as today. */
-    usingAccount: "Today agents show up on GitHub as {{account}}. Install the app so they show up as the DougBot app.",
+    usingAccount: "Today agents show up on GitHub as {{account}}. Install the app so they show up as the ContoBot app.",
     allRepos: "All repositories",
     someRepos: "Selected repositories",
     suspended: "Suspended on GitHub",
@@ -14878,7 +14837,7 @@ export const enRest = {
     removeName: "Remove {{account}}",
     removeTitle: "Remove the app from {{account}}?",
     removeText:
-      "The DougBot app is uninstalled from {{account}} on GitHub, and agents stop using that account's repositories through it.",
+      "The ContoBot app is uninstalled from {{account}} on GitHub, and agents stop using that account's repositories through it.",
     /** After removeText when it's the app's last account and no GitHub account is connected. */
     removeLast: "It's the last one, so agents lose GitHub until someone installs the app or connects an account.",
     removed: "App removed from {{account}} and uninstalled on GitHub.",
@@ -14886,7 +14845,7 @@ export const enRest = {
     notUninstalled: "App removed here, but GitHub didn't confirm the uninstall from {{account}}. Uninstall it there.",
     /** That toast's button, short enough to leave its words room beside it on a phone. */
     openPage: "Open",
-    installed: "DougBot app installed.",
+    installed: "ContoBot app installed.",
     /** An installation approved on GitHub never links here: the account's owner installs it from DougBot. */
     requested:
       "Only the GitHub account's owner can install the app. Ask them to install it from Connected apps › GitHub in this workspace.",
@@ -14895,7 +14854,7 @@ export const enRest = {
       "That GitHub account is already linked to another workspace. Remove the app there before installing it here.",
     /** The app was installed on GitHub itself, not from DougBot (`github_app_error=installed_outside`). */
     installedOutside:
-      "The app was installed on that GitHub account outside DougBot. Remove it on GitHub and install it again from Connected apps › GitHub.",
+      "The app was installed on that GitHub account outside ContoBot. Remove it on GitHub and install it again from Connected apps › GitHub.",
     /**
      * GitHub refused to say whether the person owns the organization (`github_app_error=owner_unknown`, a 403): most
      * likely this server's own GitHub App was made without the organization permission Members, which only whoever
@@ -14914,14 +14873,14 @@ export const enRest = {
     /** For admins who aren't the server's owner, on a server without the app (never on DougBot). */
     ownerHint: "This server's owner can create its GitHub app here in Connected apps.",
     /** A connected row of GitHub through the app alone: the accounts it is installed on. */
-    viaApp: "Through the DougBot app on {{accounts}}",
-    disconnectApp: "The DougBot app is also uninstalled from {{accounts}} on GitHub.",
-    disconnectKeepsApp: "Agents stay on GitHub through the DougBot app on {{accounts}}.",
-    keptApp: "GitHub account disconnected. Agents stay on GitHub through the DougBot app.",
+    viaApp: "Through the ContoBot app on {{accounts}}",
+    disconnectApp: "The ContoBot app is also uninstalled from {{accounts}} on GitHub.",
+    disconnectKeepsApp: "Agents stay on GitHub through the ContoBot app on {{accounts}}.",
+    keptApp: "GitHub account disconnected. Agents stay on GitHub through the ContoBot app.",
     /** The line under what an agent writes on GitHub (pull requests, issues, comments), in the workspace's language. */
     signature: {
-      forPerson: "{{agent}}, agent for {{person}} on DougBot",
-      alone: "{{agent}}, an agent on DougBot",
+      forPerson: "{{agent}}, agent for {{person}} on ContoBot",
+      alone: "{{agent}}, an agent on ContoBot",
     },
     /** The server's page that sends its owner to GitHub to create the app (it goes on by itself). */
     manifestPage: {
@@ -14957,7 +14916,7 @@ export const enRest = {
     cancelled: "The connection was cancelled. Nothing changed.",
     expired: "That link expired. Start again from Connected apps.",
     used: "That link was already used. If it didn't connect, start again from Connected apps.",
-    otherAccount: "Finish with the account that started it. This browser is signed in with another one.",
+    otherAccount: "Start again with the account that started it. This browser is signed in with another one.",
     failed: "Couldn't connect. Try again in a moment.",
   },
   repos: {
@@ -15137,8 +15096,8 @@ export const enRest = {
       tileAria: "{{name}}, built-in and free",
       detailCan: "What's included natively",
       detail:
-        "Already active natively in DougBot with 0 credits and no API key required. Clean Markdown reading (`web_fetch`), site URL mapping (`web_map`), multi-page docs crawling (`web_crawl`), JavaScript rendering and local PDF/Office parsing run locally.",
-      tip: "Just paste any link in chat or ask Doug to read, map or crawl a site. No installation needed.",
+        "Already active natively in ContoBot with 0 credits and no API key required. Clean Markdown reading (`web_fetch`), site URL mapping (`web_map`), multi-page docs crawling (`web_crawl`), JavaScript rendering and local PDF/Office parsing run locally.",
+      tip: "Just paste any link in chat or ask ContoBot to read, map or crawl a site. No installation needed.",
     },
     xReplies: {
       name: "Replies on X",
@@ -15146,21 +15105,21 @@ export const enRest = {
       howTitle: "How it works",
       how: {
         "1": "Reply on X. Reply to any post mentioning @{{handle}} with what you want, like “@{{handle}} summarize this”.",
-        "2": "The extension sends it. DougBot for Chrome reads the post and the posts above it and sends them to the X agent. X posts your reply as usual.",
-        "3": "The agent does the work. The answer waits in the X agent's chat, in DougBot's side panel. Nothing from DougBot shows on X.",
+        "2": "The extension sends it. ContoBot for Chrome reads the post and the posts above it and sends them to the X agent. X posts your reply as usual.",
+        "3": "The agent does the work. The answer waits in the X agent's chat, in ContoBot's side panel. Nothing from ContoBot shows on X.",
       },
-      after: "Works for whoever has DougBot's Chrome extension, signed in to DougBot. No X account is connected.",
-      step1Title: "Add DougBot to Chrome",
+      after: "Works for whoever has ContoBot's Chrome extension, signed in to ContoBot. No X account is connected.",
+      step1Title: "Add ContoBot to Chrome",
       step1Lead: "The extension reads a post on X when you reply with @{{handle}} and sends it to your X agent.",
       step1: {
-        "1": "Open DougBot's page on the Chrome Web Store",
+        "1": "Open ContoBot's page on the Chrome Web Store",
         "2": "Click Add to Chrome",
-        "3": "Open DougBot's side panel, sign in and allow X when it asks",
+        "3": "Open ContoBot's side panel, sign in and allow X when it asks",
       },
       getExtension: "Get the extension",
       next: "Next",
       step2Title: "Add the X agent",
-      step2Lead: "X gets the posts you send it from X. DougBot adds it to this workspace.",
+      step2Lead: "X gets the posts you send it from X. ContoBot adds it to this workspace.",
       agentLine: "Does what you ask in a reply on X that mentions @{{handle}}",
       check: {
         "1": "Gets each post you answer on X with @{{handle}}",
@@ -15202,7 +15161,7 @@ export const enRest = {
       key: "Needs an API key",
       appPassword: "Needs an app password",
       addressPassword: "Needs the database address and a password",
-      extension: "Through DougBot's Chrome extension",
+      extension: "Through ContoBot's Chrome extension",
       composio: "Through Composio: you sign in on its page",
     },
     can: {
@@ -15626,6 +15585,7 @@ export const enRest = {
     needsApp:
       "This server has no {{name}} app yet: whoever runs it registers one with {{name}} and sets its variables (docs/social-apps-checklist.md).",
   },
+  // Only looked up by names made at run time (tool-labels.ts, tool-review.ts): out of the typed key union, see LooseWords.
   toolNames: {
     /**
      * How a tool's name is built, kept in English: "modifiers-first" (Get campaign budget), "head-first" (pt-BR: Ver
@@ -16574,7 +16534,7 @@ export const enRest = {
       get_post_status: "See upload status",
       upload_draft: "Send to drafts",
     },
-  },
+  } as unknown as LooseWords,
   toolReview: {
     title: "Review what the agent can do on its own",
     lead_one: "We sorted the {{count}} tool of {{name}}. Check only what needs you.",
@@ -16716,7 +16676,7 @@ export const enRest = {
     /** Connecting GitHub where the server has the DougBot app: the app first, an account second. */
     github: {
       how: "How agents reach GitHub",
-      app: "The DougBot app",
+      app: "The ContoBot app",
       recommended: "Recommended",
       appText: "Agents show up as the app, and you pick the repositories on GitHub.",
       account: "A GitHub account",
@@ -16741,7 +16701,7 @@ export const enRest = {
     withKey: "Connect with an API key",
     needsKey: "This server doesn't support OAuth. Connect with an API key.",
     notApproved:
-      "{{name}} only lets apps it approved sign in, and DougBot isn't approved yet. If it gives you an API key, you can connect with that.",
+      "{{name}} only lets apps it approved sign in, and ContoBot isn't approved yet. If it gives you an API key, you can connect with that.",
     serverSaid: "The server answered: {{detail}}",
     /**
      * A server by address: HTTP request headers an admin types once (a name and a value each), sent with every request
@@ -17329,7 +17289,7 @@ export const enRest = {
       permissionBoth: "A permission can be allowed or denied, not both.",
       overridesMax: "A channel can have at most {{max}} exceptions. Remove one first.",
       mcpUnreachable: "Couldn't connect to the MCP server. Check its address and try again.",
-      notApproved: "This service hasn't approved DougBot yet.",
+      notApproved: "This service hasn't approved ContoBot yet.",
       alreadyInvited: "This person already has an invitation.",
       alreadyAsked: "Someone already asked for this person.",
       mailboxConnected: "This mailbox is already connected.",
@@ -17351,6 +17311,7 @@ export const enRest = {
       sendAgain: "The file didn't arrive whole. Send it again.",
       serverKey: "This key is set in the server's settings.",
       input: "That didn't go through. Check what you filled in and try again.",
+      card: "This card can't be applied as it is. Ask the agent for a new one.",
       conflict: "That can't be done right now. Refresh and try again.",
       computer: "The computer couldn't do this now. Check that it's on and try again.",
     },
@@ -17436,9 +17397,9 @@ export const enRest = {
     searchTimeout: "The search took too long. Try more specific words.",
     /** Doug Wallet (docs/adr/doug-0135-doug-wallet.md). */
     wallet: {
-      off: "Doug Wallet isn't available here. Keys of your own, where set, still work.",
-      unavailable: "Doug Wallet didn't answer just now. Try again in a moment.",
-      noCredits: "There aren't enough credits for this. Add credits in Doug Wallet and try again.",
+      off: "ContoBot Wallet isn't available here. Keys of your own, where set, still work.",
+      unavailable: "ContoBot Wallet didn't answer just now. Try again in a moment.",
+      noCredits: "There aren't enough credits for this. Add credits in ContoBot Wallet and try again.",
       refused: "The service refused this request. Check what was asked and try again.",
       serviceUnavailable: "The credit service didn't answer just now. Try again in a moment.",
       unknownService: "That isn't a service the wallet pays for.",
@@ -17484,7 +17445,7 @@ export const enRest = {
       noCredits: "The house voice is paid in credits, which aren't available here.",
       aboutLong: "That's too long. Say what the call is for in a few words.",
       aboutNeeded: "Say what the call is for.",
-      noDoug: "This workspace has no Doug to make the call.",
+      noDoug: "This workspace has no ContoBot to make the call.",
       noLine: "This workspace has no phone line connected yet.",
       notAllowed: "Only the workspace's owners and admins can ask for calls.",
       numberInvalid: "Write the number with its country code, like +1 415 555 0100.",
@@ -17532,7 +17493,7 @@ export const enRest = {
     },
     /** The Marketplace's refusals. */
     marketplace: {
-      protectedHouse: "The Doug team's own agents and skills can't be published.",
+      protectedHouse: "The ContoBot team's own agents and skills can't be published.",
       personalSkill: "This is another person's personal skill. Only they can publish it.",
       reservedAuthor: "This author name is reserved. Pick another one.",
     },
@@ -17557,7 +17518,7 @@ export const enRest = {
       messageNotFound: "This email isn't here anymore.",
       attachmentNotFound: "This attachment isn't here anymore.",
       addressLimit: "No more agent addresses can be made here for now.",
-      relayBlocked: "DougBot's mail service isn't taking new addresses from here right now.",
+      relayBlocked: "ContoBot's mail service isn't taking new addresses from here right now.",
     },
     bugReport: {
       inviteInvalid: "This invitation link doesn't work anymore. Ask for a new one.",
@@ -17589,12 +17550,12 @@ export const enRest = {
     },
     /** The Doug team and its brand step (docs/adr/doug-0030-time-doug.md). */
     dougTeam: {
-      made: "This workspace already has the Doug team. Undo the one it made, or add the agents you want one by one.",
-      none: "Check at least one agent of the Doug team.",
-      unknown: "The Doug team has no {{handles}}.",
-      unavailable: "The Doug team isn't available here.",
-      ownPath: "The Doug team is made from its own card, in the onboarding, not this one.",
-      away: "The Doug team hasn't arrived yet. Try again in a moment or choose a basic version.",
+      made: "This workspace already has the ContoBot team. Undo the one it made, or add the agents you want one by one.",
+      none: "Check at least one agent of the ContoBot team.",
+      unknown: "The ContoBot team has no {{handles}}.",
+      unavailable: "The ContoBot team isn't available here.",
+      ownPath: "The ContoBot team is made from its own card, in the onboarding, not this one.",
+      away: "The ContoBot team hasn't arrived yet. Try again in a moment or choose a basic version.",
     },
     brand: {
       /** `onboarding.brand_pending`: the onboarding's "Sua marca" was still open when it tried to finish. */
@@ -17616,6 +17577,7 @@ export const enRest = {
     },
     approval: {
       alwaysUnavailable: "This request can't be approved for good. Approve just this one.",
+      accessUnavailable: "This access level is no longer available. Check the request and approve again.",
       notEditable: "This request has no text you can change.",
       editsOnRefuse: "A refusal can't change the message. Say what to change in the reason.",
       fieldNotEditable: "That part of the request can't be changed.",
@@ -17631,7 +17593,7 @@ export const enRest = {
     },
     mail: {
       relayUnreachable:
-        "DougBot's connector service didn't answer, so this app can't be connected now. Try again in a few minutes.",
+        "ContoBot's connector service didn't answer, so this app can't be connected now. Try again in a few minutes.",
       addressMismatch: "That Google account has a different address than this mailbox. Sign in with the right one.",
       googleDisabled: "Connecting Gmail directly isn't set up here.",
       googleScopeMissing: "Reconnect Google Workspace and allow access to Gmail first.",
@@ -17667,6 +17629,7 @@ export const enRest = {
     },
     org: {
       createInviteOnly: "New workspaces need an invitation for now.",
+      createUnconfirmed: "Confirm your email before creating a workspace.",
       membersFull: "Every seat in this workspace is taken right now. Ask whoever invited you to open a seat.",
       deleting: "This workspace is being deleted.",
       notRestorable: "This workspace can't be restored anymore.",
@@ -17693,7 +17656,7 @@ export const enRest = {
       computerOffline: "The agent's computer is offline.",
       execDisabled: "Commands are turned off on that computer.",
       runnerOutdated:
-        "The program on the computer is too old for missions: update the DougBot app there, or run its install command again.",
+        "The program on the computer is too old for missions: update the ContoBot app there, or run its install command again.",
       exists: "This thread already has a mission.",
       closed: "This mission is closed.",
       wrongStatus: "The mission isn't in a state that allows this.",
@@ -17881,10 +17844,12 @@ export const enRest = {
       /** "Pedir a um admin" from someone who may do it themselves. */
       adminAskSelf: "You can do this here yourself.",
       accountMethodUnsupported:
-        "This computer can't connect Claude this way yet. Update the DougBot program on it, or use an API key.",
+        "This computer can't connect Claude this way yet. Update the ContoBot program on it, or use an API key.",
       accountCliMissing: "{{program}} isn't installed on {{name}} yet. Install it there to sign in.",
       offline: "{{name}} is offline right now. Try again once it's back.",
       paused: "{{name}} is paused: nothing new starts on it until it's resumed.",
+      asRoot:
+        "{{name}} has to be connected again before agents can work on it. Its page in Settings › Devices says how.",
       thisComputer: "This computer",
       timeout: "The computer didn't answer in time. Try again.",
       mcpInvalid: "That server can't go in as it is. Check its fields.",
@@ -17938,6 +17903,7 @@ export const enRest = {
       /** `action_card.update_app`: a card this app shows without saying all it changes. */
       updateApp: "This app is too old to apply this card. Update it, or make the change in Settings.",
       /** `action_card.nobody_new`: an invite card whose addresses all belong to members or hold an invitation. */
+      browserAccess: "Couldn’t change browser access. Check the agent’s tools and permissions in its access settings.",
       nobodyNew:
         "Everyone on this card is already here or already invited. Dismiss it, or resend an invitation in Members and invitations.",
     },
@@ -17963,7 +17929,7 @@ export const enRest = {
     },
     channel: {
       membersForbidden: "Only the group's creator or an admin can add or remove people.",
-      invalidLeadMode: "Choose off, only chosen channels, or Doug by default.",
+      invalidLeadMode: "Choose off, only chosen channels, or ContoBot by default.",
     },
     handle: {
       invalid: "An @ has {{min}} to {{max}} lowercase letters, numbers, - or _.",
@@ -18074,7 +18040,7 @@ export const enRest = {
       ask: "Ask {{name}}",
       asked: "Asked. {{name}} gets a button to turn it on.",
       done: "On at {{machine}}.",
-      outdated: "Update the DougBot app on {{machine}} to turn it on from here.",
+      outdated: "Update the ContoBot app on {{machine}} to turn it on from here.",
       /** Its computer is offline: the button turns it on once the computer is back, and waits until then. */
       offline: "{{machine}} is offline. Once it's back, the button turns on {{tool}}.",
     },
@@ -18089,7 +18055,7 @@ export const enRest = {
       byYouUntil: "Paused by you until {{time}}.",
       byName: "Paused by {{name}}.",
       byNameUntil: "Paused by {{name}} until {{time}}.",
-      outdated: "Update the DougBot app on this computer to pause it from here.",
+      outdated: "Update the ContoBot app on this computer to pause it from here.",
       paused: "{{name}} is paused",
       resumed: "{{name}} is back to work",
     },
@@ -18137,14 +18103,14 @@ export const enRest = {
       toolsOff: "Off on this {{device}}. Turn it on in the app's Preferences, under Tools.",
       noReport: "This {{device}} hasn't reported what it allows yet. Update the app.",
       update: "Update the app",
-      outdated: "Update the DougBot app on this {{device}} to open this from here.",
+      outdated: "Update the ContoBot app on this {{device}} to open this from here.",
     },
     // The server's own computer (`HOST_COMPUTER_TOKEN`): the machine DougBot is installed on.
     host: {
       label: "This server's computer",
-      desc: "Where DougBot is installed.",
-      descUsers: "Where DougBot is installed, one user per agent.",
-      descShared: "The computer DougBot is installed on. Agents work as the person who installed it.",
+      desc: "Where ContoBot is installed.",
+      descUsers: "Where ContoBot is installed, one user per agent.",
+      descShared: "The computer ContoBot is installed on. Agents work as the person who installed it.",
       stop: "Stop using it in this workspace",
       stopTitle: "Stop using this server's computer?",
       stopText: "This workspace's agents stop using this computer now. You can use it again whenever you want.",
@@ -18155,7 +18121,7 @@ export const enRest = {
     },
     download: {
       title: "Connect another computer",
-      text: "Install the DougBot app on the computer.",
+      text: "Install the ContoBot app on the computer.",
       mac: "Download the app for {{system}}",
       version: "Version {{version}}",
       versionSize: "Version {{version}} · {{size}}",
@@ -18166,7 +18132,7 @@ export const enRest = {
       unavailable: "The app isn't available yet.",
       unavailableCommand: "The app isn't available yet. For now, use the command below.",
       firstTime: "The first time",
-      step1: "Open the downloaded file and drag DougBot to Applications.",
+      step1: "Open the downloaded file and drag ContoBot to Applications.",
       step1Install: "Open the downloaded file to install it.",
       otherText: "Run this in the computer's terminal, then confirm the code it shows.",
       waiting: "Waiting for the computer to connect…",
@@ -18198,7 +18164,7 @@ export const enRest = {
       ownFolder: "Each agent's folder",
       ownFolderText: "Always. An agent doesn't see another's.",
       noFolders: "No extra folders. Each agent only uses its own folder.",
-      noReport: "This computer hasn't said what it allows yet. Update DougBot on it.",
+      noReport: "This computer hasn't said what it allows yet. Update ContoBot on it.",
       hidden: "Only admins and whoever connected it see this computer's folders and tools.",
       nobody: "No agent uses it yet",
       usedBy: "Who uses {{folder}}",
@@ -18246,7 +18212,7 @@ export const enRest = {
         "Agents stop using {{tool}} on this computer. To turn it back on: on the computer itself, or here by whoever connected it.",
       disabled: "{{tool}} turned off.",
       grantTitle: "To allow more",
-      grantText: "Allowing happens on the computer itself: open the DougBot app there (Preferences → Folders).",
+      grantText: "Allowing happens on the computer itself: open the ContoBot app there (Preferences → Folders).",
       grantTextTerminal: "Allowing happens on the computer itself, in its Terminal:",
       grantTextAdmin: "Allowing happens on the computer itself, in its Terminal, as its administrator:",
       grantTerminal: "No app? In the computer's terminal:",
@@ -18259,9 +18225,24 @@ export const enRest = {
   },
   /** Bring your own devices: Settings › Devices, a device's page, the connect flows, the chat's waiting card, notices. */
   devices: {
+    /** On an online computer's page: agents whose commands, tasks and browser don't start there at all. */
+    workFailed: {
+      title_one: "{{count}} agent can't run anything on {{computer}}",
+      title_other: "{{count}} agents can't run anything on {{computer}}",
+      next: "Their commands, tasks and browser don't start there. Restart the computer and, if it goes on, update ContoBot on it.",
+      said: "What it said: {{error}}",
+    },
+    asRoot: {
+      title: "Agents run as administrator on {{computer}}",
+      next: "They can read and delete anything on that server. Run a new line from Connect a device there, which sets up a protected user. Then move the agents to the new computer and remove this one.",
+      until: "It takes agents' work until {{date}}.",
+      endedTitle: "{{computer}} stopped taking agents' work",
+      endedNext:
+        "Agents worked there as the administrator. Run a new line from Connect a device there, which sets up a protected user. Then move the agents to the new computer and remove this one. Nothing on it was deleted.",
+    },
     permission: {
       title: "Waiting for {{permission}} on {{computer}}",
-      next: "Allow it in the DougBot app there.",
+      next: "Allow it in the ContoBot app there.",
       askedBy: "Asked by {{agent}} to run {{trigger}}",
       asked: "Needed to run {{trigger}}",
       names: {
@@ -18371,7 +18352,7 @@ export const enRest = {
       forbidden: "You can't see this screen",
       forbiddenText: "Its owner chooses who can use {{name}}.",
       outdated: "The app on {{host}} is too old for this",
-      outdatedText: "Update DougBot on {{host}}, then try again.",
+      outdatedText: "Update ContoBot on {{host}}, then try again.",
       unavailable: "This screen can't be shown",
       unavailableText: "Check that {{host}} has adb or Xcode installed, then try again.",
       needsHelper: "Finish the iPhone setup on the Mac to add the test helper it needs.",
@@ -18382,6 +18363,9 @@ export const enRest = {
       held: "This workspace is paused, so control waits until it's active again.",
       lost: "Control ended. You're watching {{name}} again.",
       typeLabel: "Type on {{name}}",
+      /** An Android phone types only what `adb shell input text` has keys for. */
+      plainOnly:
+        "From here, only A–Z letters, numbers and common symbols reach {{name}}. Type anything else on the phone itself.",
     },
     status: {
       ready: "Ready",
@@ -18391,6 +18375,7 @@ export const enRest = {
       needs: "Needs you",
       preparing: "Preparing",
       paused: "Paused",
+      asRoot: "Connect it again",
       offline: "Offline",
       unsupported: "Not supported",
     },
@@ -18450,6 +18435,7 @@ export const enRest = {
       other: "It needs something on the device",
       /** An iPhone below iOS 17. */
       iosTooOld: "It runs iOS {{version}}, agents need iOS 17 or newer",
+      work_failed: "Agents can't run anything there",
     },
     /** What to do about each reason, as the action. */
     fix: {
@@ -18478,6 +18464,7 @@ export const enRest = {
       wifi_asleep: "Wake and unlock the iPhone",
       tunnel_down: "Keep it near the Mac, or plug it in",
       wifi_untrusted: "Plug it in once and tap Trust",
+      work_failed: "Restart the computer",
       other: "See what it needs",
     },
     facts: {
@@ -18541,7 +18528,7 @@ export const enRest = {
       thisMac: "This Mac",
       thisPc: "This PC",
       thisComputer: "This computer",
-      thisLine: "Through the DougBot app",
+      thisLine: "Through the ContoBot app",
       openApp: "Open the app",
       server: "A server or VPS",
       serverLine: "One line to paste in its terminal",
@@ -18557,7 +18544,7 @@ export const enRest = {
     },
     computer: {
       title: "Connect another computer",
-      step1: "Get the DougBot app on it:",
+      step1: "Get the ContoBot app on it:",
       step2: "Open it and sign in as yourself.",
       step3: "Click Allow when it asks to let {{org}}'s agents use it.",
       shows: "It shows up here by itself, only for you until you share it.",
@@ -18569,11 +18556,11 @@ export const enRest = {
     /** This computer, from a browser: the desktop app on it opens a link, asks the person, then asks to join. */
     thisApp: {
       already: "Already connected: {{name}}.",
-      text: "The DougBot app connects it in one click, and asks you first.",
-      open: "Open the DougBot app",
+      text: "The ContoBot app connects it in one click, and asks you first.",
+      open: "Open the ContoBot app",
       browserAsks: "Your browser asks to open it: choose Open, and Always allow if it offers.",
       noApp: "Don't have the app?",
-      afterInstall: "After installing, press Open the DougBot app again. The link works once, for 10 minutes.",
+      afterInstall: "After installing, press Open the ContoBot app again. The link works once, for 10 minutes.",
       waiting: "Waiting for the app on this computer…",
       expired: "This link expired.",
       again: "Make a new link",
@@ -18659,7 +18646,7 @@ export const enRest = {
       },
       qrLabel: "QR code that opens these steps on the phone",
       qrLine: "Do it from your phone",
-      qrCaption: "Scan to open these steps in the DougBot app, with buttons for each setting.",
+      qrCaption: "Scan to open these steps in the ContoBot app, with buttons for each setting.",
       /** Android's own words for these settings rows, as the phone shows them in this language. */
       buildNumber: "Build number",
       buildNumberSub: "BP2A.250605.031",
@@ -18711,30 +18698,30 @@ export const enRest = {
           "{{computer}} can't look for phones on the Wi-Fi. Update Android platform-tools there, or use a cable.",
         /** On a Mac: macOS's own names for its Local Network privacy setting, as System Settings shows them in this language. */
         mdns_offMac:
-          "{{computer}} can't look for phones on the Wi-Fi. On that Mac, turn on DougBot in System Settings\u00a0›\u00a0Privacy & Security\u00a0›\u00a0Local Network, then try again.",
+          "{{computer}} can't look for phones on the Wi-Fi. On that Mac, turn on ContoBot in System Settings\u00a0›\u00a0Privacy & Security\u00a0›\u00a0Local Network, then try again.",
         same_wifi:
           "Couldn't reach the phone. It's not on the same network as {{computer}}. Put it on the same Wi-Fi and try again.",
         /** On a Mac: macOS's own names for its Local Network privacy setting, as System Settings shows them in this language. */
         same_wifiMac:
-          "Couldn't reach the phone. Put it on the same Wi-Fi as {{computer}}. On that Mac, also turn on DougBot in System Settings\u00a0›\u00a0Privacy & Security\u00a0›\u00a0Local Network.",
+          "Couldn't reach the phone. Put it on the same Wi-Fi as {{computer}}. On that Mac, also turn on ContoBot in System Settings\u00a0›\u00a0Privacy & Security\u00a0›\u00a0Local Network.",
         refused: "The phone stopped the pairing. Keep its pairing screen open and try again.",
         refusedCode: "The phone didn't take that code. Check the code and the address, then pair again.",
         timed_out:
           "No phone paired in 2 minutes. If the camera scanned the code or the phone left the Wi-Fi, put it on the same Wi-Fi as {{computer}} and scan from Wireless debugging.",
         /** On a Mac: macOS's own names for its Local Network privacy setting, as System Settings shows them in this language. */
         timed_outMac:
-          "No phone paired in 2 minutes. If the camera scanned the code or the phone left the Wi-Fi, put it on the same Wi-Fi as {{computer}} and scan from Wireless debugging. On that Mac, also turn on DougBot in System Settings\u00a0›\u00a0Privacy & Security\u00a0›\u00a0Local Network.",
+          "No phone paired in 2 minutes. If the camera scanned the code or the phone left the Wi-Fi, put it on the same Wi-Fi as {{computer}} and scan from Wireless debugging. On that Mac, also turn on ContoBot in System Settings\u00a0›\u00a0Privacy & Security\u00a0›\u00a0Local Network.",
         outdated:
           "Wi-Fi pairing needs Android 14 or newer with the May 2026 security update. Update the phone, or use a cable.",
         adb_missing: "{{computer}} has no Android platform-tools. Install Android Studio there, then try again.",
-        update: "Wi-Fi pairing needs a newer DougBot on {{computer}}. Update it, then try again.",
+        update: "Wi-Fi pairing needs a newer ContoBot on {{computer}}. Update it, then try again.",
         canceled: "The pairing stopped. Try again.",
         failed: "The pairing didn't work. Try again, or use a cable.",
       },
     },
     iphone: {
       title: "Connect an iPhone",
-      lead: "iPhones connect through a Mac, where the DougBot app does the setup.",
+      lead: "iPhones connect through a Mac, where the ContoBot app does the setup.",
       mac: "Mac",
       noMac: "Agents can use an iPhone only through a Mac, and none is connected yet.",
       noMacNote: "No Mac? Ask a teammate to connect theirs.",
@@ -18787,10 +18774,10 @@ export const enRest = {
         stillLicense:
           "The fix ran, but Xcode on {{mac}} still waits for its license to be accepted. Try again, or run this in Terminal, it asks for the Mac's password.",
         outdated:
-          "Update the DougBot app on {{mac}} to fix it with one click. Or run this in its Terminal, it asks for the Mac's password.",
+          "Update the ContoBot app on {{mac}} to fix it with one click. Or run this in its Terminal, it asks for the Mac's password.",
         follows: "This window moves on by itself once the Mac is done.",
         /** The line macOS's password window shows on the Mac (the runner's own prompt), in its picture here. */
-        window: "DougBot wants to put Xcode in use to connect iPhones.",
+        window: "ContoBot wants to put Xcode in use to connect iPhones.",
         /** macOS's default button in that window. */
         ok: "OK",
       },
@@ -18826,9 +18813,9 @@ export const enRest = {
         openXcode: "Open Xcode",
         opened: "Xcode opened on {{mac}}. Look in the iPhone's Settings again, then close Xcode.",
         unlock: "Turned it on and the iPhone restarted? Unlock it. The alert with Turn On shows only after that.",
-        /** A Terminal command (`agentes-runner update`) shows under it. */
+        /** A Terminal command (`dougbot-runner update`) shows under it. */
         outdated:
-          "The DougBot app on {{mac}} is out of date. Update the app, or run this in Terminal if you installed it there.",
+          "The ContoBot app on {{mac}} is out of date. Update the app, or run this in Terminal if you installed it there.",
       },
       uiAutomationText: "In Settings\u00a0›\u00a0Developer, after the restart.",
       helperText: "Built and renewed by the Mac every 7 days. A free Apple Account in Xcode is enough.",
@@ -19020,7 +19007,7 @@ export const enRest = {
     reconnectDoneText: "{{name}} is back in {{org}}.",
     deniedTitle: "Not connected",
     denied: "The computer wasn't connected. If it wasn't you who opened it, nobody got access.",
-    home: "Go to DougBot",
+    home: "Go to ContoBot",
   },
   /** Integration apps (ADR 0251): programs an admin connects that post in channels as themselves, never as a person. */
   integrations: {
@@ -19030,7 +19017,7 @@ export const enRest = {
     appTip: "{{name}} is an app connected to this workspace. It posts as itself, never as a person.",
     /** The outside person an app passed a message on for (a customer on Discord, say). */
     sender: "from {{sender}}",
-    senderTip: "Written by {{sender}} outside DougBot. {{name}} passed it on.",
+    senderTip: "Written by {{sender}} outside ContoBot. {{name}} passed it on.",
     connect: "Connect an app",
     emptyTitle: "No apps yet",
     empty: "A support bot, a form or a monitor posts here as itself, with its own token.",
@@ -19123,7 +19110,7 @@ export const enRest = {
     useIn: {
       row: "Use in Claude or Gemini",
       title: "Use {{name}} in Claude or Gemini",
-      text: "Connect DougBot to your AI app once. Then ask @{{handle}} for tasks from there, and the reply comes back to you.",
+      text: "Connect ContoBot to your AI app once. Then ask @{{handle}} for tasks from there, and the reply comes back to you.",
       all: "All AI apps",
       /** The line on an agent's compact profile that opens the same dialog. */
       mcpLabel: "MCP",
@@ -19195,13 +19182,13 @@ export const enRest = {
       featured: "Recommended",
       starter: {
         title: "Once connected, try asking:",
-        prompt: "Use DougBot to ask @{{handle}} for a summary of what's in progress, and wait for the reply.",
-        anyAgent: "Use DougBot to list my agents and ask the right one for a summary of what's in progress.",
+        prompt: "Use ContoBot to ask @{{handle}} for a summary of what's in progress, and wait for the reply.",
+        anyAgent: "Use ContoBot to list my agents and ask the right one for a summary of what's in progress.",
       },
       claude: {
         lead: "claude.ai, Claude Desktop and phone: one connector works everywhere.",
         step1: "Open Customize\u00a0›\u00a0Connectors on claude.ai or Claude Desktop.",
-        step2: "Click + Add, then Add custom connector, name it DougBot, paste the address and click Continue.",
+        step2: "Click + Add, then Add custom connector, name it ContoBot, paste the address and click Continue.",
         step3: "Choose Sign in now, click Add and authorize on the page that opens.",
         phone: "It shows on your phone once added on the computer.",
         team: "On Team and Enterprise plans, the Claude organization's Owner adds the connector in Organization settings\u00a0›\u00a0Connectors. Then each person clicks Connect in Customize\u00a0›\u00a0Connectors.",
@@ -19228,11 +19215,11 @@ export const enRest = {
       },
       /** T3 Code runs Claude Code and Codex, and their threads use the MCP servers those CLIs have on its computer. */
       t3code: {
-        lead: "T3 Code uses the MCP servers of Claude Code and Codex on the computer it runs on. Add DougBot to them in that computer's terminal.",
+        lead: "T3 Code uses the MCP servers of Claude Code and Codex on the computer it runs on. Add ContoBot to them in that computer's terminal.",
         claude: "For threads with Claude, run:",
         signIn: "Then open <code>claude</code>, type <code>/mcp</code>, pick doug and Authenticate.",
         codex: "For threads with Codex, run this. Codex opens the page for you to sign in:",
-        thread: "Start a new thread in T3 Code. DougBot's tools are already in it.",
+        thread: "Start a new thread in T3 Code. ContoBot's tools are already in it.",
       },
       /** The IDE's own settings for its Copilot extension, where its mcp.json opens. */
       copilotIdes: {
@@ -19251,9 +19238,9 @@ export const enRest = {
         open: "Open {{place}}.",
         click: "Click {{button}}.",
         clickThen: "Click {{button}}, then {{next}}.",
-        name: "Name it DougBot and paste the address.",
-        nameDescribe: "Name it DougBot and add a description.",
-        nameConnect: "Name it DougBot and click {{button}}.",
+        name: "Name it ContoBot and paste the address.",
+        nameDescribe: "Name it ContoBot and add a description.",
+        nameConnect: "Name it ContoBot and click {{button}}.",
         paste: "Paste the address.",
         pasteIn: "Paste the address into {{field}}.",
         choosePaste: "Choose {{option}} and paste the address.",
@@ -19277,9 +19264,9 @@ export const enRest = {
         reload: "Then type <code>{{command}}</code> in the chat.",
         loginRun: "To sign in, run <code>{{command}}</code>.",
         loginType: "To sign in, type <code>{{command}}</code> in the app.",
-        signIn: "Sign in with your DougBot account on the page that opens.",
+        signIn: "Sign in with your ContoBot account on the page that opens.",
         /** {{access}}: the consent page's option, as it reads there. */
-        signInManage: "Sign in with your DougBot account on the page that opens, and pick {{access}}.",
+        signInManage: "Sign in with your ContoBot account on the page that opens, and pick {{access}}.",
         /** Grok Bot uses a connected server only once it is attached to the message. */
         mention: "In the chat, type <code>@</code> and pick <code>{{name}}</code>.",
         signInFirst: "The app asks you to sign in the first time you use it.",
@@ -19338,7 +19325,7 @@ export const enRest = {
       canRead: "Read the replies and what agents are doing.",
       canManage: "Create and edit agents, recurring tasks and skills as you. You get a notice of what it creates.",
       never: "Never",
-      neverApprove: "Approve agents' actions. Only people in DougBot give permission.",
+      neverApprove: "Approve agents' actions. Only people in ContoBot give permission.",
       neverSettings: "Change settings, members or permissions.",
       neverHidden: "See what you can't see.",
       loopbackWarning:
@@ -19353,7 +19340,7 @@ export const enRest = {
       done: "You can go back to {{app}}.",
       cancelledTitle: "Connection cancelled",
       cancelled: "Nothing was shared.",
-      goHome: "Go to DougBot",
+      goHome: "Go to ContoBot",
       language: "Language",
       error: {
         app_desconhecido: "We don't recognize this app",
@@ -19452,6 +19439,9 @@ export const enRest = {
         joined: "Joined the workspace",
         left: "Left the workspace",
         role_changed: "Changed a member's role",
+        suspended: "Suspended a member",
+        reactivated: "Reactivated a member",
+        signed_out: "Ended a member's sessions",
         password_link: "Made a new-password link for a member",
       },
       role: {
@@ -19547,7 +19537,7 @@ export const enRest = {
         credential: "an AI key",
         vault: "Passwords and access",
         video_review: "a review",
-        wallet: "a Doug Wallet service",
+        wallet: "a ContoBot Wallet service",
         other: "the workspace",
       },
       guardrails: {
@@ -19694,7 +19684,7 @@ export const enRest = {
       start: "General",
       developer: "Developer",
       account: "Your account",
-      download: "DougBot apps",
+      download: "ContoBot apps",
       general: "General",
       right_hand: "Right hand",
       members: "Members",
@@ -19721,7 +19711,7 @@ export const enRest = {
       portal: "Portal clients",
       companies: "Company requests",
       support: "Support",
-      about: "About DougBot",
+      about: "About ContoBot",
       // A personal workspace's names (ADR 0159): General and Members in their own words.
       generalPersonal: "About you",
       /** The phone's AI accounts screen. */
@@ -19736,7 +19726,7 @@ export const enRest = {
     /** An entry's own tab, beside the sections its page holds. */
     tab: { account: "Profile" },
     sectionText: {
-      start: "The basics of the company. Ask the Doug for the rest.",
+      start: "The basics of the company. Ask the ContoBot for the rest.",
       developer:
         "The technical settings: MCP connectors, keys, webhooks, computers, tools per agent and the technical history.",
       account: "Your profile and how the app looks for you.",
@@ -19763,21 +19753,17 @@ export const enRest = {
       apps: "Ask the agents for tasks from Claude, Cursor and other apps.",
       approvals: "Who decides for you when an agent asks for your approval.",
       portal: "The clients who approve your posts, and the link each one opens.",
-      companies: "Companies that asked for DougBot on the page.",
+      companies: "Companies that asked for ContoBot on the page.",
       support: "Who runs this installation, and how to reach them.",
       about: "Who makes it, its license and where its source code is.",
       generalPersonal: "What your agents know about you, and how this workspace works.",
-      usagePersonal: "How much AI your agents use, and your plan.",
+      usagePersonal: "Your AIs, and how much your agents use.",
       connectorsPersonal: "Your apps, connected once for your agents.",
       membersPersonal: "Who's here with you.",
       rolesPersonal: "What each person here can do. The owner can do everything.",
       governance: "What agents may do, one switch to stop them, and what they tried.",
-      mcps: "The MCP servers each CLI loads on a computer, and where they come from. Turning one off here counts only in DougBot's turns.",
+      mcps: "The MCP servers each CLI loads on a computer, and where they come from. Turning one off here counts only in ContoBot's turns.",
     },
-    /**
-     * The license's required attribution (AGPL-3.0 section 7(b), see NOTICE): translate it, but keep
-     * "DougBot" and "Codari Global, LLC" and its meaning.
-     */
     support: {
       title: "Reach support",
       lead: "The people who run this installation, for something in the system that doesn't work.",
@@ -19802,6 +19788,10 @@ export const enRest = {
        */
       askNoEmail: "{{name}} opens the conversation with the details in the box. Write what happened and send it.",
     },
+    /**
+     * The license's required attribution (AGPL-3.0 section 7(b), see NOTICE): translate it, but keep
+     * "agentes.chat" and "Codari Global, LLC" and its meaning.
+     */
     about: {
       basedOn: "Based on <site>agentes.chat</site> by Codari Global, LLC · AGPL-3.0",
       version: "Version",
@@ -19924,11 +19914,11 @@ export const enRest = {
     },
     telemetry: {
       title: "Usage statistics",
-      label: "Send anonymous usage statistics to DougBot",
+      label: "Send anonymous usage statistics to ContoBot",
       help: "Counts such as people, agents, machine sizes, AI tokens used and how much data the agents' browsers send and receive. Never messages, files, names or sites.",
       envOff: "Turned off in this server's settings (TELEMETRY=off).",
-      envOffDesktop: "Turned off in the DougBot app on this server's computer (Preferences\u00a0›\u00a0Servers).",
-      envOffHere: "Turned off in the DougBot app on this computer.",
+      envOffDesktop: "Turned off in the ContoBot app on this server's computer (Preferences\u00a0›\u00a0Servers).",
+      envOffHere: "Turned off in the ContoBot app on this computer.",
       see: "See what is sent",
       dialogTitle: "What is sent",
       dialogText: "Once a day. This is the next report, exactly.",
@@ -19943,6 +19933,12 @@ export const enRest = {
       download: "Download the file",
       neverLine: "Never includes keys, passwords, logins or conversations.",
       whatsIn: "What's in the file",
+      chooseTitle: "Choose what to export",
+      /** Over the checkboxes of what goes in the file. */
+      chooseHint: "A recurring task that posts in a group only goes with the group.",
+      driveFiles: "Drive files",
+      driveLine: "{{size}} · every file you see there, in a separate .zip",
+      driveTooLarge: "Too large to download at once ({{size}})",
     },
     readOnly: "Only admins change settings.",
     default: "Workspace default",
@@ -20163,7 +20159,7 @@ export const enRest = {
       resume: "Session resumed",
       route: {
         limit: "Switched at the plan limit",
-        ceiling: "Switched at the DougBot cap",
+        ceiling: "Switched at the ContoBot cap",
         near: "Switched near the limit",
         extra: "Switched to avoid paid extra usage",
         provider: "Switched after a provider failure",
@@ -20494,7 +20490,7 @@ export const enRest = {
     },
     product_help: {
       label: "Read the help pages",
-      description: "Looks up how DougBot works in its help pages, to answer questions about the app.",
+      description: "Looks up how ContoBot works in its help pages, to answer questions about the app.",
     },
     remember: {
       label: "Remember",
@@ -20915,6 +20911,7 @@ export const enRest = {
       addSiteHint: "example.com or *.example.com",
       removeSite: "Remove {{site}}",
       badSite: "That doesn't look like a site. Use example.com or *.example.com.",
+      sitesEmpty: "Add at least one site.",
       saveFailed: "Couldn't save. Try again.",
       signedIn: "{{name}} stays signed in to the sites he enters, on this computer.",
       signedIn_female: "{{name}} stays signed in to the sites she enters, on this computer.",
@@ -20991,7 +20988,7 @@ export const enRest = {
     machine: {
       ready: "Ready",
       off: "Off",
-      offHelp: "Whoever connected the computer turns it on here or in the DougBot app on it: Preferences → Tools.",
+      offHelp: "Whoever connected the computer turns it on here or in the ContoBot app on it: Preferences → Tools.",
       needsCommand: "Needs a command",
       notReady: "Not ready yet",
       turnOff: "Turn off",
@@ -21186,6 +21183,13 @@ export const enRest = {
       goNotAllowed: "That's outside the sites {{name}} may open.",
       goBadAddress: "That doesn't look like an address. Try example.com.",
       goFailed: "The site didn't open. Check the address.",
+      /** Followed by the link to get Google Chrome. */
+      chromeMissing: "{{computer}} has no Google Chrome, which the browser runs on. Install it there, then try again.",
+      chromeMissingAdmin:
+        "{{computer}} has no Google Chrome, which the browser runs on. Its admin should run the ContoBot installer on it again.",
+      chromeMissingCloud: "{{computer}} is missing Google Chrome, which ContoBot fixes. Try again later.",
+      chromeOutdated:
+        "Google Chrome on {{computer}} is older than the one this browser last ran on. Update it there, then try again.",
       backTitle: "Hand back to {{name}}",
       backLabel: "Note for {{name}}",
       backPlaceholder: "Optional: anything {{name}} should know?",
@@ -21252,9 +21256,9 @@ export const enRest = {
       title: "Reset workspace",
       text: "Erases everything made in it and starts over, with the same people.",
     },
-    goes: "Agents, conversations, DMs, files, tasks, recurring tasks and memory",
+    goes: "Conti and the other agents, conversations, DMs, files, tasks, recurring tasks and memory",
     stays: "People, roles, invitations, AIs, computers and connected apps",
-    fresh: "Then it opens like a new workspace, with the first setup",
+    fresh: "Then the first setup opens. A new Conti, with no history, appears when you finish it",
     /** Only where plans are billed. */
     plan: "The plan stays the same, with no new charge",
     now: "It happens at once and can't be undone.",
@@ -21371,7 +21375,7 @@ export const enRest = {
     open: "Open plan and billing",
     opening: "Opening…",
     failed: "Couldn't open it now. Try again in a moment.",
-    adminsOnly: "Only the workspace's owners and admins manage its DougBot plan.",
+    adminsOnly: "Only the workspace's owners and admins manage its ContoBot plan.",
     seeOptions: "See options",
     people: "People",
     files: "Files",
@@ -21483,7 +21487,7 @@ export const enRest = {
       /** The buttons that turn them on follow. */
       screensOffOne: "Screens are off on {{computer}}.",
       screensMissing: "{{computer}} can't show screens yet. On it:",
-      outdated: "Update DougBot on {{computer}} to see {{name}}'s screen.",
+      outdated: "Update ContoBot on {{computer}} to see {{name}}'s screen.",
       noScreen: "{{name}} has no screen to show here",
       noScreenHelp: "Allow the screen or the browser in Tools and access.",
       noComputer: "Choose a computer for {{name}}.",
@@ -21629,7 +21633,7 @@ export const enRest = {
       browser: "Browser",
       screen: "Computer screen",
       terminal: "Terminal",
-      agentes: "DougBot",
+      agentes: "ContoBot",
       thinking: "Thinking",
       inside: "{{program}} · {{detail}}",
     },
@@ -22072,7 +22076,7 @@ export const enRest = {
     },
     action: {
       signIn: "Sign in",
-      open: "Open DougBot",
+      open: "Open ContoBot",
       latest: "Open the latest version",
       file: "Open the file",
       retry: "Try again",
@@ -22113,6 +22117,11 @@ export const enRest = {
       sub: "Clients, invoices and calendar",
       desc: "For freelancers who look after their own clients and money.",
     },
+    accounting: {
+      name: "Accounting firm",
+      sub: "Social media, artwork, strategy and finance",
+      desc: "For a firm that keeps the books of many clients and wants to win new ones.",
+    },
     agency: {
       name: "Marketing agency",
       sub: "Content, ads and customer service",
@@ -22140,7 +22149,7 @@ export const enRest = {
     },
     services: {
       name: "Services office",
-      sub: "Accounting, law, consulting",
+      sub: "Law, consulting, architecture",
       desc: "For an office that books clients, sends proposals and bills them.",
     },
     realestate: {
@@ -22390,7 +22399,7 @@ export const enRest = {
     },
     inviteChecking: "Checking your invitation…",
     inviteOnlyTitle: "By invitation only",
-    inviteOnlyText: "This page is for invited partner developers. Ask whoever runs DougBot for an invitation link.",
+    inviteOnlyText: "This page is for invited partner developers. Ask whoever runs ContoBot for an invitation link.",
     inviteUsed: "This invitation was already used",
     inviteInvalid: "This invitation is no longer valid",
     signedInAs: "You signed in as {{email}}.",
@@ -22411,10 +22420,10 @@ export const enRest = {
       step: "Step {{n}} of {{total}}",
       welcome: {
         title: "Welcome to the team, partner developer",
-        text: "Here you tell a DougBot problem and {{name}}, a coding agent, fixes it in the official repository while you watch.",
+        text: "Here you tell a ContoBot problem and {{name}}, a coding agent, fixes it in the official repository while you watch.",
         p1: "It makes a branch, fixes it, runs the tests and opens the pull request in your name.",
         p2: "You don't need to clone anything or have access to the code.",
-        p3: "Merging stays with DougBot's owner, after a review.",
+        p3: "Merging stays with ContoBot's owner, after a review.",
       },
       tell: {
         title: "Tell it the fastest way",
@@ -22451,7 +22460,7 @@ export const enRest = {
     mark: "Beta",
     open: "Send feedback",
     ask: "What was missing, broke or got in your way?",
-    goesCloud: "What you write goes by email to the DougBot team.",
+    goesCloud: "What you write goes by email to the ContoBot team.",
     goesServer: "What you write goes by email to whoever runs this server.",
     placeholder: "Write it your way",
     /** The last entry of a right-click menu: it opens this form about what was clicked. */
@@ -22489,7 +22498,7 @@ export const enRest = {
       /** The row's name for screen readers. */
       group: "Report about the app",
       ready: "<b>Report ready</b>: {{summary}}",
-      goesCloud: "Goes in your name to the DougBot team",
+      goesCloud: "Goes in your name to the ContoBot team",
       goesServer: "Goes in your name to whoever runs this server",
       see: "See the report",
       hide: "Close the report",
@@ -22497,7 +22506,7 @@ export const enRest = {
       notNow: "Not now",
       /** Under the opened report. */
       answer: "The answer comes to your email.",
-      sentCloud: "<b>Report sent</b> to the DougBot team",
+      sentCloud: "<b>Report sent</b> to the ContoBot team",
       sentServer: "<b>Report sent</b> to whoever runs this server",
       /** It went with the reply: the person chose Always send. */
       sentAuto: "<b>Report sent without asking</b>: {{summary}}",
@@ -24967,6 +24976,9 @@ export const enRest = {
     periodDailyTokens: "Daily tokens",
     periodMonthlyTokens: "Monthly tokens",
     resetsAt: "Resets {{when}}",
+    /** Under a monthly cap's meter, no full stop. {{date}} is a day and a short month ("Jan 22"). */
+    paceReaches: "At this pace, reaches the cap on {{date}}",
+    paceLasts: "At this pace, lasts until the end of the month",
     nearLimit: "80% reached",
     atLimit: "Cap reached",
     workspaceBlockedNote: "A workspace cap is currently reached, blocking unattended work until {{when}}",
@@ -25424,7 +25436,7 @@ export const enRest = {
     join: {
       title: "Join an outside meeting",
       description:
-        "DougBot Notes joins in plain sight and only listens. It says so in the call's chat, with <code>notes stop</code>, before transcribing, and puts the minutes and the full transcript in the Drive at the end.",
+        "ContoBot Notes joins in plain sight and only listens. It says so in the call's chat, with <code>notes stop</code>, before transcribing, and puts the minutes and the full transcript in the Drive at the end.",
       url: "Meeting link (Google Meet or Microsoft Teams)",
       name: "Meeting title (optional)",
       namePlaceholder: "E.g. Product sync",
@@ -25489,8 +25501,8 @@ export const enRest = {
       join: "Join a meeting",
       displayName: "Name shown in the meeting",
       displayNameHint: "No parentheses, so it works with Teams.",
-      logo: "DougBot's official logo on camera (1 FPS)",
-      logoHint: "Shows DougBot's official icon on the call's tile, even when it joins as a guest.",
+      logo: "ContoBot's official logo on camera (1 FPS)",
+      logoHint: "Shows ContoBot's official icon on the call's tile, even when it joins as a guest.",
       on: "On",
       off: "Off",
       speech: "Transcription (STT)",
@@ -25516,7 +25528,7 @@ export const enRest = {
         agents: "Agents in the meeting",
       },
       title: "Meetings",
-      meta: "Schedule, transcripts and minutes of your calls with the Doug",
+      meta: "Schedule, transcripts and minutes of your calls with the ContoBot",
       tabs: { upcoming: "Upcoming", library: "Transcripts & minutes", insights: "Insights" },
       loadFailed: "Couldn't load",
       update: "Update",
@@ -25525,7 +25537,7 @@ export const enRest = {
       due: "Due: {{when}}",
       today: "Today",
       tomorrow: "Tomorrow",
-      internalCalendar: "DougBot Calendar",
+      internalCalendar: "ContoBot Calendar",
       autoJoinMode: {
         manual: "Only when I ask",
         ask_before: "Ask first",
@@ -25565,17 +25577,17 @@ export const enRest = {
         sync: "Sync",
         syncFailed: "Couldn't sync {{name}}.",
         newMeeting: "New meeting",
-        rules: "When the Doug joins",
-        joinsIn: "The Doug joins",
+        rules: "When the ContoBot joins",
+        joinsIn: "The ContoBot joins",
         skipPrivate: "Skip private ones",
         skipOneOnOne: "Skip one-on-ones",
         noBridge: "The meeting bot isn't turned on here yet.",
         emptyTitle: "No meetings in the next 14 days",
-        emptyBody: "Schedule one here or connect your Google Calendar so the Doug follows your calls.",
+        emptyBody: "Schedule one here or connect your Google Calendar so the ContoBot follows your calls.",
         private: "Private",
         people_one: "{{count}} person",
         people_other: "{{count}} people",
-        dougJoins: "Doug joins",
+        dougJoins: "ContoBot joins",
         joinNow: "Join now",
         briefing: "Pre-call briefing",
         actions: "Actions for {{title}}",
@@ -25595,7 +25607,7 @@ export const enRest = {
         nothingFound: "Nothing found",
         clearFilters: "Clear filters",
         emptyTitle: "No transcribed meetings yet",
-        emptyBody: "When the Doug joins a meeting, its transcript and minutes stay here.",
+        emptyBody: "When the ContoBot joins a meeting, its transcript and minutes stay here.",
         lines_one: "{{count}} line",
         lines_other: "{{count}} lines",
         meeting: "Meeting",
@@ -25675,7 +25687,7 @@ export const enRest = {
         digest: "Period summary",
         period: "Period",
         emptyTitle: "No meetings in this period",
-        emptyBody: "When the Doug joins a meeting, its topics, decisions and agreements show here.",
+        emptyBody: "When the ContoBot joins a meeting, its topics, decisions and agreements show here.",
         recorded: "Meetings recorded",
         hours: "Hours in calls",
         decisions: "Decisions recorded",
@@ -25727,7 +25739,7 @@ export const enRest = {
     clearsAt: "Clears at {{time}}",
     clearsOn: "Clears {{when}}",
     help: {
-      auto: "Online while DougBot is open.",
+      auto: "Online while ContoBot is open.",
       away: "Out for a while: people know answers may take time.",
       busy: "Everyone sees it's better not to interrupt right now.",
       out: "Away from work (vacation, a day off): everyone sees it until your status clears.",
@@ -26119,8 +26131,8 @@ export const enRest = {
       on: "Voice messages",
       onHelp: "People in this workspace can send audio in conversations.",
       noEngine: "Voice messages aren't available here yet.",
-      noCredits: "Doug Wallet has no credits left to turn audio into text.",
-      noCreditsTitle: "No credits in Doug Wallet",
+      noCredits: "ContoBot Wallet has no credits left to turn audio into text.",
+      noCreditsTitle: "No credits in ContoBot Wallet",
       noCreditsBody: "Audio needs credits to become text.",
       balance: "Balance: {{credits}}.",
       engineTitle: "What turns voice into text",
@@ -26332,6 +26344,12 @@ export const enRest = {
       stepsAll: "Steps · {{count}}",
       working: "Working",
     },
+    /** A long work's compact card while it is at work (ADR 0121 addendum 2026-12-28). */
+    progress: {
+      stage: "{{agent}}: {{step}}",
+      steer: "Steer",
+      elapsed: "Time elapsed: {{time}}",
+    },
     /** Quiet in-chat work line and active strip above the composer (ADR doug-0101). */
     chat: {
       taskShort: "#{{number}}",
@@ -26347,7 +26365,6 @@ export const enRest = {
       waitingOther: "Waiting for {{name}}",
       queued: "In line · #{{position}}",
       waitingComputerRetrying: "Paused · resuming when the computer is back",
-      stripMore: "+{{count}} more",
       seeInChat: "See in chat",
     },
     shareEveryone: "Show to everyone",
@@ -26601,7 +26618,7 @@ export const enRest = {
         commentIssue: "{{who}} commented on issue #{{number}} ({{repo}}) on GitHub",
         commentDiscussion: "{{who}} commented on discussion #{{number}} ({{repo}}) on GitHub",
         /** A new pull request, issue or discussion that names the app. */
-        opened: "{{who}} called the DougBot app in #{{number}} ({{repo}}) on GitHub",
+        opened: "{{who}} called the ContoBot app in #{{number}} ({{repo}}) on GitHub",
         reviewed: "{{who}} reviewed PR #{{number}} ({{repo}}) on GitHub",
         approved: "{{who}} approved PR #{{number}} ({{repo}}) on GitHub",
         changes: "{{who}} asked for changes on PR #{{number}} ({{repo}}) on GitHub",
@@ -27078,10 +27095,19 @@ export const enRest = {
       brain_unavailable: "{{brain}} can't answer right now. I'll answer when it's back.",
       /** Waits that don't pass by themselves (`meta.brainUnavailable.code`): the cause and who fixes it. */
       brain_unavailable_paused: "The computer {{brain}} runs on is paused. I'll answer once it's resumed.",
+      brain_unavailable_as_root:
+        "My computer has to be connected again before I can work on it. Whoever looks after it finds how on its page in Settings › Devices.",
       brain_unavailable_commands_off:
         "{{brain}} is turned off on my computer. I'll answer once whoever looks after it turns it on.",
       brain_unavailable_outdated:
         "The program on my computer needs an update before {{brain}} can answer. I'll answer once it's updated.",
+      /** Under the line above, how to update it: in the app's own Updates there, or by a command (keep it as it is). */
+      brain_update_app:
+        "The new version of the agentes.chat app fixes this. To update it, open the app's settings on {{computer}} and go to Updates.",
+      brain_update_command:
+        "The new version of the agentes.chat program fixes this. To update it, run `dougbot-runner update` on {{computer}}.",
+      brain_update_installer:
+        "The new version of the agentes.chat program fixes this. To update it, run the install command on {{computer}} again, as root.",
       brain_unavailable_plan_owner:
         "{{brain}} is on an account that only serves the agents of whoever connected it. Pick another account on my page.",
       provider_unavailable: "My AI provider isn't answering right now. I'll answer as soon as it's back.",
@@ -27114,14 +27140,18 @@ export const enRest = {
       plan_limit_cut_unknown:
         "I stopped at the {{plan}} plan's limit. I'll pick up where I left off as soon as it resets.",
       plan_ceiling_wait:
-        "The {{plan}} account reached the {{percent}}% cap {{window}} set in DougBot. I'll try again {{when}}.",
+        "The {{plan}} account reached the {{percent}}% cap {{window}} set in ContoBot. I'll try again {{when}}.",
       plan_ceiling_wait_unknown:
-        "The {{plan}} account reached the {{percent}}% cap {{window}} set in DougBot. There's no confirmed reset time yet.",
+        "The {{plan}} account reached the {{percent}}% cap {{window}} set in ContoBot. There's no confirmed reset time yet.",
       plan_limit_wait: "The {{plan}} plan hit its limit. I'll try again {{when}} or sooner if usage becomes available.",
       plan_limit_wait_unknown: "The {{plan}} plan hit its limit. I'll answer as soon as it resets.",
+      /** A weekly balance spent, with no reset said (Grok Build). */
+      plan_limit_week_wait_unknown: "{{plan}} weekly limit reached. I'll answer as soon as it resets.",
+      plan_limit_week_cut_unknown:
+        "{{plan}} weekly limit reached. I'll go on from where I stopped as soon as it resets.",
       /** The run went on with the next account of the order at its plan's limit (ADR 0041 §6). */
       plan_account_moved: "The {{from}} account hit its limit. I'm going on with the {{to}} account.",
-      plan_account_moved_ceiling: "The {{from}} account reached the cap set in DougBot. I'm continuing on {{to}}.",
+      plan_account_moved_ceiling: "The {{from}} account reached the cap set in ContoBot. I'm continuing on {{to}}.",
       /** The same, for long work at the pause line (99%) of its account. */
       plan_account_moved_line: "The {{from}} account is near its limit. I'm going on with the {{to}} account.",
       /** The same, for long work that would go on into its account's paid extra usage. */
@@ -27176,6 +27206,13 @@ export const enRest = {
       work_end_canceledBy: "Stopped by {{name}} after {{minutes}} min.",
       work_computer_dropped:
         "My computer went offline in the middle of the work. I'll pick it back up as soon as it's back.",
+      computer_only_offline:
+        "I didn't do this: the computer {{computer}} isn't connected and I only work on it. Ask again when it's back, or change where I work.",
+      computer_only_none:
+        "I didn't do this: I only work on your computer and none is connected. Connect one, or change where I work.",
+      computer_only_dropped:
+        "I stopped: the computer {{computer}} disconnected and I only work on it. Already done, not repeated: {{done}}.",
+      file_delivery_pending: "I couldn't confirm delivery to ContoBot Drive for {{files}}. The work is incomplete.",
       work_computer_resumed: "I'm back. Picking up where I left off.",
       no_ai: "I can't answer yet: I have no AI connected.",
       person_limit: "The person who asked reached their usage limit for this month.",
@@ -27193,7 +27230,9 @@ export const enRest = {
       no_ai_plan_unattended:
         "I didn't answer: the request didn't come from a person, and the workspace's plan serves only its owner.",
       no_ai_runner_outdated: "I can't answer now: the program on my plan's computer needs an update.",
-      no_ai_plan_tools: "I stopped before answering: my plan's AI on that computer didn't stay within DougBot's tools.",
+      no_ai_plan_tools:
+        "I stopped before answering: my plan's AI on that computer didn't stay within ContoBot's tools.",
+      no_ai_plan_toolsWhy: "I stopped: my plan's AI tried to use a tool outside agentes.chat ({{why}}).",
       no_ai_model_limit: "I can't answer now: {{model}} reached its own limit on my plan.",
       no_ai_model_region:
         "I can't answer: {{model}} needs the Global region on in OpenCode (Settings\u00a0›\u00a0Privacy).",
@@ -27209,7 +27248,7 @@ export const enRest = {
       no_ai_commands_off: "I can't answer now: commands are turned off on my plan's computer.",
       no_ai_cli_missing: "I can't answer yet: my AI's program isn't installed on my computer.",
       no_ai_plan_hold:
-        "I kept your message. I'll answer here once the workspace has a DougBot plan and an AI connected.",
+        "I kept your message. I'll answer here once the workspace has a ContoBot plan and an AI connected.",
       no_ai_no_computer: "I can't answer yet: my AI needs a computer and I have none.",
       /** Where the server took a sign-in or a key out of the team's right hand's reply, in place of it. */
       redacted: "[removed: it looked like a sign-in or a key]",
@@ -27314,11 +27353,15 @@ export const enRest = {
     reload: "Reload",
     search: "Search or ask…",
     look: "Right click",
-    lookOurs: "DougBot",
+    lookOurs: "ContoBot",
     lookSystem: "System",
     markRead: "Mark as read",
     muteChannel: "Mute group",
     unmuteChannel: "Unmute group",
+    muteMessages: "Mute messages",
+    unmuteMessages: "Unmute messages",
+    muteApprovals: "Mute approval requests",
+    unmuteApprovals: "Unmute approval requests",
     mention: "Mention",
     copyHandle: "Copy @{{handle}}",
     handleCopied: "@ copied.",
@@ -27382,6 +27425,7 @@ export const enRest = {
       waiting_plan: "{{name}}'s plan is at its limit.",
       waiting_budget: "{{name}}'s budget is at its limit.",
       creator_left: "Whoever set it up left the workspace.",
+      creator_suspended: "Whoever set it up is suspended.",
       creator_no_access: "Whoever set it up can no longer use it.",
       agent_archived: "{{name}} was archived.",
       audience: "Whoever set it up can no longer talk to {{name}}.",
@@ -27568,7 +27612,7 @@ export const enRest = {
       address: "Server address",
       connect: "Connect",
       invalid: "That isn't an address. Write it as in the browser, for example agentes.example.com.",
-      unreachable: "We didn't find DougBot at {{host}}. Check the address and that the server is on.",
+      unreachable: "We didn't find ContoBot at {{host}}. Check the address and that the server is on.",
       none: "Don't have one yet?",
       noneLink: "See how to get yours, free",
     },
@@ -27647,6 +27691,22 @@ export const enRest = {
     on: "On",
     failed: "Couldn't save that. Try again.",
     loadFailed: "Couldn't load your choices right now.",
+    agents: {
+      title: "Notifications by agent",
+      help: "Choose what each agent notifies your devices of. Approval requests are whatever it stops on and waits for you: approvals, questions and passwords. Messages are everything else. It all stays in the app's list of notifications.",
+      empty: "No muted agents.",
+      add: "Mute an agent",
+      choose: "Notifications from {{name}}",
+      level: {
+        all: "Everything",
+        messages: "Messages only",
+        approvals: "Approval requests only",
+        none: "Nothing",
+      },
+      /** The switches on an agent's profile on the phone: on, it notifies. */
+      messagesRow: "Notify me of messages",
+      approvalsRow: "Notify me of approval requests",
+    },
     category: {
       waiting: {
         title: "Waiting for you",
@@ -27677,24 +27737,24 @@ export const enRest = {
   },
   serverOutdated: {
     label: "New server version",
-    title: "There's a new version of DougBot for this server: {{version}}.",
+    title: "There's a new version of ContoBot for this server: {{version}}.",
     sub: "Update it to get what's new.",
     howTo: "How to update",
     hide: "Hide for now",
     dialogTitle: "Update this server",
     fromTo: "From {{from}} to {{to}}",
-    run: 'On the server, in DougBot\'s folder (the one with docker-compose.yml and .env), run the command below. If it answers "permission denied", put `sudo` before each `docker compose`.',
+    run: 'On the server, in ContoBot\'s folder (the one with docker-compose.yml and .env), run the command below. If it answers "permission denied", put `sudo` before each `docker compose`.',
     /** A server held on a version by DOUGBOT_IMAGE: the command takes that line out of .env before updating. */
     runPinned:
-      'This server is held on a version (`DOUGBOT_IMAGE` in .env). If it answers "permission denied", put `sudo` before the `sed` and before each `docker compose`. In DougBot\'s folder, this takes that line out and updates:',
+      'This server is held on a version (`DOUGBOT_IMAGE` in .env). If it answers "permission denied", put `sudo` before the `sed` and before each `docker compose`. In ContoBot\'s folder, this takes that line out and updates:',
     kept: "Your settings stay in .env, and nothing is lost.",
     news: "What's new",
     guide: "Full guide",
   },
   /** Only inside the older (Tauri) desktop app on a Mac: the new app is out, and it needs macOS 13 (doug-0104). */
   macAppOutdated: {
-    label: "New DougBot app",
-    title: "There's a new DougBot app for your Mac: {{version}}.",
+    label: "New ContoBot app",
+    title: "There's a new ContoBot app for your Mac: {{version}}.",
     sub: "It needs macOS 13 or later. This one keeps working on your Mac as it is.",
     download: "See the download",
     hide: "Hide for now",
@@ -27821,9 +27881,9 @@ export const enRest = {
     noInstructions: "{{name}}'s way of working isn't written yet. Say how he should work.",
     noInstructions_female: "{{name}}'s way of working isn't written yet. Say how she should work.",
     houseInstructions:
-      "Runs with the Doug team's instructions, which stay protected. What you write here is added to them.",
+      "Runs with the ContoBot team's instructions, which stay protected. What you write here is added to them.",
     savedToast: "{{name}}'s changes saved.",
-    builtinName: "DougBot",
+    builtinName: "ContoBot",
     builtinNote: "built-in permissions",
     connectHint: "Connect services",
     subtitle: "{{role}} · owned by <b>{{owner}}</b> · {{model}} {{key}}",
@@ -27933,9 +27993,9 @@ export const enRest = {
    */
   houseAi: {
     title: "Reserve AI",
-    lead: "When every AI here fails, the Doug and WhatsApp keep answering with DeepSeek, paid in credits.",
+    lead: "When every AI here fails, the ContoBot and WhatsApp keep answering with DeepSeek, paid in credits.",
     on: "Use the reserve AI",
-    price: "Paid per use from Doug Wallet credits.",
+    price: "Paid per use from ContoBot Wallet credits.",
     buy: "Buy credits",
     monthly: "Monthly limit in credits",
     monthlyNone: "No limit",
@@ -27949,7 +28009,7 @@ export const enRest = {
     },
     unavailable: "The reserve AI isn't available here.",
     /** What answered, in the "Answered with …" line under the reply (`standInVia`). */
-    via: "DougBot's reserve AI",
+    via: "ContoBot's reserve AI",
   },
   reactions: {
     react: "React",
@@ -27962,18 +28022,18 @@ export const enRest = {
   photo: {
     agent: {
       title: "Photo",
-      help: "A real photo in place of the drawn bot. With no photo, the DougBot avatar stays.",
+      help: "A real photo in place of the drawn bot. With no photo, the ContoBot avatar stays.",
       dialogTitle: "Agent's photo",
       send: "Upload photo",
-      useBot: "Use the DougBot avatar",
+      useBot: "Use the ContoBot avatar",
       saved: "Agent's photo updated.",
-      removed: "The agent is back to the DougBot avatar.",
+      removed: "The agent is back to the ContoBot avatar.",
     },
     studio: {
       open: "Create with AI",
       title: "AI-made photo",
       description:
-        "Pick a style and the portrait comes from the agent's name and job. Then bring it to life. Paid with Doug Wallet credits.",
+        "Pick a style and the portrait comes from the agent's name and job. Then bring it to life. Paid with ContoBot Wallet credits.",
       off: "Credit-paid generation isn't available.",
       portrait: "Portrait",
       noModel: "Muse Images 1.0 isn't available right now.",
@@ -28059,8 +28119,8 @@ export const enRest = {
   limits: {
     members: {
       full: "This workspace has {{members}} of {{limit}} people.",
-      fullOne: "This workspace's DougBot plan fits 1 person.",
-      fullAdmin: "To bring more people in, see the DougBot plan's options.",
+      fullOne: "This workspace's ContoBot plan fits 1 person.",
+      fullAdmin: "To bring more people in, see the ContoBot plan's options.",
       fullMember: "Ask whoever runs the workspace to make room.",
       /** To whoever manages billing, below the plan's top. "Plan and billing" is the section in Settings. */
       fullAddSeat: "Every paid seat is taken. Add a seat in Plan and billing.",
@@ -28083,7 +28143,7 @@ export const enRest = {
       meter: "You've used {{used}} of {{limit}}.",
       near: "You've used {{used}} of {{limit}}. Uploads pause at the limit, and nothing is deleted.",
       full: "Uploads paused at {{limit}}. Nothing was deleted.",
-      fullAdmin: "Change the DougBot plan, delete files you no longer use, or connect your own bucket.",
+      fullAdmin: "Change the ContoBot plan, delete files you no longer use, or connect your own bucket.",
       dailyFull: "Today's uploads reached {{limit}}. You can upload again in a few hours.",
       connectBucket: "Connect a bucket",
     },
@@ -28130,7 +28190,7 @@ export const enRest = {
       /** Drawn large over the sky: the word itself, in capitals. */
       word: "BETA",
       title: "You're early. We're glad.",
-      text: "DougBot is in beta: you can already do real work with it, and we're still polishing.",
+      text: "ContoBot is in beta: you can already do real work with it, and we're still polishing.",
       weekly: {
         title: "It gets better every week",
         text: "New things and fixes come out all the time.",
@@ -28165,6 +28225,23 @@ export const enRest = {
       freeText: "Free models from OpenCode",
       /** A short label at the end of the free option's card. */
       noPlan: "No subscription",
+      /** For a person who subscribes to no AI (`firstAis`): the row that opens it, then each way to start, in order. */
+      first: "I don't subscribe to any AI",
+      firstText: "See where to start",
+      firstFreeTitle: "Start with the free models",
+      firstFreeText:
+        "OpenCode's free models need no subscription. Usage has a limit and each model is free for a limited time. Some keep what you send or use it to improve the model, so don't send confidential data.",
+      firstFreeAction: "Use free models",
+      firstFreeLink: "See how your data is used",
+      firstClaudeTitle: "To pay for one, choose Claude",
+      /** `plans`: the plans the connection takes ("Pro, Max, Team or Enterprise"). */
+      firstClaudeText: "The connection takes a paid plan: {{plans}}. A free Claude account doesn't work here.",
+      firstClaudeAction: "Connect Claude",
+      firstClaudeLink: "See Claude's plans",
+      firstChatgptTitle: "ChatGPT is the alternative",
+      firstChatgptText: "It connects with these plans: {{plans}}.",
+      firstChatgptAction: "Connect ChatGPT",
+      firstChatgptLink: "See ChatGPT's plans",
       without: "Without an AI, agents don't answer.",
       later: "Not now",
     } as LooseWords,
@@ -28190,8 +28267,8 @@ export const enRest = {
       computer: "From this computer",
       project: "From the project",
       empty: "No server in {{file}}.",
-      builtIn: "From DougBot",
-      builtInNote: "Its own tools, the browser and the computer join every DougBot turn, with no file.",
+      builtIn: "From ContoBot",
+      builtInNote: "Its own tools, the browser and the computer join every ContoBot turn, with no file.",
     },
     status: {
       connected: "Connected",
@@ -28203,14 +28280,14 @@ export const enRest = {
     },
     signIn: "Sign in",
     seeError: "See the error",
-    toggle: "Use {{name}} in DougBot's turns",
+    toggle: "Use {{name}} in ContoBot's turns",
     onOwnerOnly: "Only whoever connected this computer turns it back on.",
     state: {
       none: "No computer is connected to this workspace yet.",
       connect: "See the computers",
       offline: "{{name}} is offline. This is the last list it sent.",
       offlineEmpty: "{{name}} is offline. Its list shows here once it's back.",
-      outdated: "Update the DougBot app on {{name}} to see its CLIs' servers.",
+      outdated: "Update the ContoBot app on {{name}} to see its CLIs' servers.",
       systemMode: "{{name}} runs each agent as a user of its own, so each agent's CLI servers stay on the computer.",
       error: "Couldn't read the list from {{name}}.",
       readOnly: "Only whoever connected {{name}} adds or removes its servers.",
@@ -28265,7 +28342,7 @@ export const enRest = {
     removeDialog: {
       title: "Remove {{name}}?",
       description:
-        "It leaves the file of each chosen CLI on {{computer}}. The CLI stops loading it everywhere, not only in DougBot.",
+        "It leaves the file of each chosen CLI on {{computer}}. The CLI stops loading it everywhere, not only in ContoBot.",
       engines: "Remove from",
       removing: "Removing…",
       someFailed: "Not removed everywhere. See each CLI below.",
@@ -28297,7 +28374,7 @@ export const enRest = {
       valueGroup: "{{name}}: version {{group}}",
       argsGroup: "Hidden arguments: version {{group}}",
       queryGroup: "Address parameters: version {{group}}",
-      turnMixed: "In DougBot turns: on in {{on}}, off in {{off}}.",
+      turnMixed: "In ContoBot turns: on in {{on}}, off in {{off}}.",
       copyFrom: "Use config from",
       localOnly: "Secrets are copied directly on {{computer}} and never pass through the server.",
       sync: "Match the other CLIs",
@@ -28308,7 +28385,7 @@ export const enRest = {
       failed: "Not matched",
     },
     fromComputer: "CLI MCP servers",
-    fromComputerSub: "What its coding CLIs load, and which DougBot uses",
+    fromComputerSub: "What its coding CLIs load, and which ContoBot uses",
   },
   /** AI governance (docs/adr/doug-0152-auditable-ai-governance.md, part 2): Inventário, Revisões, Incidentes. Loosely typed: see `ai-gov.ts`. */
   aiGov: aiGovEn as unknown as LooseWords,
@@ -28356,7 +28433,7 @@ export const enRest = {
     less: "Show less",
     connect: "Connect {{name}}",
     authorize: "Allow agents in {{org}} to use this computer. It stays connected to {{source}}.",
-    open: "On {{name}}, open the DougBot app with the same account. Select {{org}} and allow it to use this computer.",
+    open: "On {{name}}, open the ContoBot app with the same account. Select {{org}} and allow it to use this computer.",
     here: "I'm on this computer",
     linksFrom: "From {{workspace}}",
     linksFailed: "Couldn't change it. Try again.",

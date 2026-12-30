@@ -291,6 +291,7 @@
     "tapNoteAhead": "Approuver maintenant couvre {{when}}.",
     "refuseTitle": "Refuser la demande",
     "refuseAsk": "Refuser la demande ?",
+    "over": "Cette demande a déjà été traitée ou a expiré.",
     "leaves": "sort de l'entreprise",
     "leavesPersonal": "sort de votre espace de travail",
     "refuseWhyF": "{{name}} tire des leçons du motif. Facultatif.",
@@ -1583,6 +1584,7 @@
       "todo": "À faire",
       "doneToday": "Terminées aujourd'hui"
     },
+    "unreadElsewhere": "Non lues, absentes de la liste ci-dessous",
     "filters": "Filtrer les tâches",
     "section": {
       "todo": "À faire",
@@ -3848,7 +3850,7 @@
     "meHint": "Votre photo est visible par les personnes de vos espaces de travail."
   },
   "brand": {
-    "basedOn": "Basé sur DougBot de Codari Global, LLC · AGPL-3.0",
+    "basedOn": "Basé sur agentes.chat de Codari Global, LLC · AGPL-3.0",
     "source": "Code source de ContoBot"
   },
   "live": {

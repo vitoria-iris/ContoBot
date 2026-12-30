@@ -14,6 +14,7 @@ import {
   runDevinTurn,
 } from "../../runner/brain-devin";
 import { parseDevinModels } from "../../runner/executors";
+import { MCP_NAME_MAX_ENV } from "../../runner/mcp";
 import type { Spawn } from "../../runner/scope-gate";
 import { removeDirs, tempDir } from "./helpers";
 
@@ -82,6 +83,22 @@ test("the bridge, the modes and the config by profile", () => {
   expect(devinSessionKey(SESSION, ACCOUNT, "/w")).toContain("/w");
 });
 
+test.skipIf(!posix)("on Windows the CLI keeps a console nobody sees, so what it runs opens no window", async () => {
+  for (const [platform, detached] of [
+    ["win32", false],
+    ["darwin", true],
+  ] as const) {
+    const t = setup();
+    const started: unknown[] = [];
+    const spawn = ((file, args, options) => {
+      started.push(options);
+      return fakeSpawn(file, args, options);
+    }) as typeof fakeSpawn;
+    await runDevinTurn(t.input, { ...t.opts, platform, spawn });
+    expect(started).toMatchObject([{ detached, windowsHide: true }]);
+  }
+});
+
 test("the account's folders, never the person's own Devin", () => {
   const env = devinTurnEnv({
     inherited: { HOME: "/home/p", PATH: "/bin" },
@@ -135,6 +152,8 @@ test.skipIf(!posix)(
     const created = log.find((l) => l.method === "session/new");
     expect(created.params.cwd).toBe(ws);
     expect(created.params.mcpServers[0].name).toBe("agenteschat_agentes");
+    // OpenCode's alone.
+    expect(created.params.mcpServers[0].env.map((e: { name: string }) => e.name)).not.toContain(MCP_NAME_MAX_ENV);
     expect(log.find((l) => l.method === "session/set_mode").params.modeId).toBe("bypass");
     // A new session's first prompt carries the context.
     expect(log.find((l) => l.method === "session/prompt" && l.text).text).toContain("You are Dev.");

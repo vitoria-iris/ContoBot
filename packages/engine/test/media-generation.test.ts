@@ -393,6 +393,34 @@ describe("the agents' tools", () => {
     expect(fake.state.balance).toBe(10_000 - 15);
   });
 
+  test("a picture made again with `replaces` is the next version of the same file, the one before kept", async () => {
+    const fake = fakeZim();
+    const first = await (await tool(fake.zim, GENERATE_IMAGE_TOOL)).execute(
+      { model: "gpt-image-2-5", prompt: "a red door" },
+      ctx(),
+    );
+    const before = String((first.data?.artifact as { id: string } | undefined)?.id);
+    const again = await (await tool(fake.zim, GENERATE_IMAGE_TOOL)).execute(
+      { model: "gpt-image-2-5", prompt: "a blue door", replaces: before },
+      ctx(),
+    );
+    expect(again.isError).toBeFalsy();
+    expect(again.data?.artifact).toMatchObject({ id: before, version: 2 });
+    const versions = await f.db
+      .select({ version: schema.artifactVersions.version })
+      .from(schema.artifactVersions)
+      .where(eq(schema.artifactVersions.artifactId, before));
+    expect(versions.map((v) => v.version).sort()).toEqual([1, 2]);
+    // A file that isn't there to take a version: the picture is kept on its own.
+    const lost = await (await tool(fake.zim, GENERATE_IMAGE_TOOL)).execute(
+      { model: "gpt-image-2-5", prompt: "a green door", replaces: crypto.randomUUID() },
+      ctx(),
+    );
+    expect(lost.isError).toBeFalsy();
+    expect(lost.data?.artifact).toMatchObject({ version: 1 });
+    expect((lost.data?.artifact as { id: string } | undefined)?.id).not.toBe(before);
+  });
+
   test("an image ready after its run ended comes in a message of its own, in its frame", async () => {
     const fake = fakeZim();
     const [run] = await f.db

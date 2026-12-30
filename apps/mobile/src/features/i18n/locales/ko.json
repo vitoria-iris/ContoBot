@@ -277,6 +277,7 @@
     "tapNoteAhead": "지금 승인하면 {{when}}에 실행돼요.",
     "refuseTitle": "요청 거절",
     "refuseAsk": "요청을 거절할까요?",
+    "over": "이 요청은 이미 결정되었거나 만료되었어요.",
     "leaves": "회사 밖으로 나가요",
     "leavesPersonal": "워크스페이스 밖으로 나가요",
     "refuseWhyF": "{{name}}이(가) 이유를 보고 배워요. 선택 사항이에요.",
@@ -1407,6 +1408,7 @@
       "todo": "할 일",
       "doneToday": "오늘 완료"
     },
+    "unreadElsewhere": "읽지 않음, 아래에 없는 작업",
     "filters": "작업 필터",
     "section": {
       "todo": "할 일",
@@ -3559,7 +3561,7 @@
     "meHint": "내 사진은 내 워크스페이스의 사람들에게 표시돼요."
   },
   "brand": {
-    "basedOn": "Codari Global, LLC의 DougBot 기반 · AGPL-3.0",
+    "basedOn": "Codari Global, LLC의 agentes.chat 기반 · AGPL-3.0",
     "source": "ContoBot 소스 코드"
   },
   "live": {

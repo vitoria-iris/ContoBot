@@ -30,3 +30,21 @@ Opening or returning to a workspace triggered a fan-out of parallel requests: 13
 
 - First-screen workspace load collapses 13 HTTP requests into 1 compressed payload, eliminating snapshot mount storms.
 - Socket reconnects and channel updates transfer only delta messages and the views on screen, with the first-screen lists in one read, instead of re-downloading each list and the file metadata waterfalls.
+
+## Amendment (2026-12-28): what was edited during a gap
+
+A message a person edits is replaced by another (ADR doug-0225), and the read of what is new said nothing of the one that
+left: after a short gap both stayed on screen.
+
+1. **The read of what is new says it** (`include=changes` on `GET …/messages`, `changedMessages`): for the edits of the
+   last two minutes, read from `message_versions`, the channel's top-level messages on screen now and the ids of the
+   versions that left. That holds a short gap, the silence before it is noticed and the wait of the read. It is the
+   server's clock that counts. The page kept here takes them (`withMissed`), except over what came or left live since the
+   read was asked for. No request more, on the web and on the phone; an older server says nothing, as before. The page is
+   read whole in two cases: its own first message left, or, holding fewer messages than a page, it lacks one brought back
+   before its first. A switch between versions made more than two minutes after the last edit stays unseen until the page
+   is read whole, as do a reaction or a card's state further up.
+2. **The web reads again the older pages on screen** (`olderReread` in `keys.ts`), since the read above covers the latest
+   page alone. A query stands for them, so they are read with the other queries on screen. The rows are read 200 at a
+   time, one read after the other, and it stops when the person leaves. With no older page loaded, or in a thread,
+   nothing is asked. What came live meanwhile stays over the read (`rowsReread`).

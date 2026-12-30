@@ -203,6 +203,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Serwer lub VPS**: uruchom jedną linię w jego terminalu, a potem pozwól mu dołączyć. Linia działa raz, przez 10 minut.",
             ],
           },
+          "Jeśli uruchomisz tę linię w Linuksie jako administrator (root), agenci i tak nigdy nie pracują jako root. W Debianie 13 każdy dostaje własnego użytkownika. W innym Linuksie dzielą użytkownika `dougbot`, bez `sudo` i odizolowanego od reszty serwera. Jeśli się tam nie da, serwer nie zostanie podłączony, a terminal powie, czego brakuje.",
           "Aplikacja łączy się jednym kliknięciem tylko z adresem https, na przykład adresem Tailscale kończącym się na `.ts.net`. Przy zwykłym adresie http użyj linii do terminala.",
         ],
       },
@@ -344,6 +345,8 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "export",
         heading: "Eksport przestrzeni roboczej",
         blocks: [
+          "Zanim powstanie plik, wybierasz, co do niego trafi: umiejętności, grupy, rutyny, pamięć i którzy agenci. Na początku wszystko jest zaznaczone.",
+          "**Pliki z Dysku** to osobna opcja, na początku wyłączona: pobierają się jako .zip, w swoich folderach, ze wszystkimi plikami, które widzisz na Dysku. Import ich nie przywraca.",
           "**Ustawienia › Import i eksport › Eksportuj** pobiera plik .json, żeby przenieść agentów do innej przestrzeni roboczej albo zachować kopię. W pliku są:",
           {
             list: [
@@ -451,7 +454,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Działanie we własnej skrzynce pocztowej kogoś czeka tylko na tę osobę. Nowy dostęp dla agenta czeka na tych, którzy zarządzają agentami.",
-          "Doug, twoja prawa ręka, może też zatwierdzać za ciebie nowych agentów proponowanych przez innych agentów oraz zmiany modelu, budżetu i kanałów agenta, tylko gdy prośba wyszła od ciebie. Kto cię zastępuje i co zatwierdza Doug, wybierasz w **Ustawienia\u00a0›\u00a0Twoje konto\u00a0›\u00a0Zatwierdzenia**.",
+          "ContoBot, twoja prawa ręka, może też zatwierdzać za ciebie nowych agentów proponowanych przez innych agentów oraz zmiany modelu, budżetu i kanałów agenta, tylko gdy prośba wyszła od ciebie. Kto cię zastępuje i co zatwierdza ContoBot, wybierasz w **Ustawienia\u00a0›\u00a0Twoje konto\u00a0›\u00a0Zatwierdzenia**.",
         ],
       },
       {
@@ -735,7 +738,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "Wdrożenie przez zespół",
         blocks: [
-          "Wolisz, żebyśmy zrobili to za ciebie? Zespół DougBot wdroży go w twojej firmie. Napisz na [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Wolisz, żebyśmy zrobili to za ciebie? Zespół ContoBot wdroży go w twojej firmie. Napisz na [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

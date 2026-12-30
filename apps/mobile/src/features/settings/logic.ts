@@ -170,7 +170,7 @@ export const personalSections = (org: OrgSummary | null | undefined, others: num
 export function personalAiParts(org: OrgSummary | null | undefined): SettingsEntry[] {
   const open = visibleSections(org);
   const ids = new Set<string>(open.map((s) => s.id));
-  return open.filter((s) => personalSettingsHost(s.id, ids) === "keys");
+  return open.filter((s) => personalSettingsHost(s.id, ids) === "usage");
 }
 
 // ── A team's settings in simple mode (docs/adr/doug-0045-simple-mode.md) ────
@@ -374,6 +374,7 @@ export function seenText(t: TFunction, locale: string, m: Pick<Machine, "online"
 /** "Pausado até 16:24" (another day: with the date), "Pausado"; null when not paused now. */
 export function pauseText(t: TFunction, locale: string, paused: MachinePause | null | undefined, now = new Date()) {
   if (!isPaused({ paused }, now.getTime())) return null;
+  if (paused?.asRoot) return t("devices.status.asRoot");
   const until = paused?.until;
   if (!until) return t("machines.paused");
   return t("machines.pausedUntil", { time: clockAt(locale, until, now) });

@@ -104,3 +104,11 @@ longer opens in #general), where its first task waits (docs/adr/doug-0041-doug-d
 **Stored state.** Unchanged: the screens are read from the workspace's data and the furthest stored step through
 `railState` and `onboardingStepOf`, so a workspace left on any step of this page, of the four-step one or of the
 nine-step one resumes on the screen that answers it. The phone keeps its own flow for now.
+
+## Adendo (2026-12-28): na nuvem, o computador vem antes da IA
+
+O primeiro cadastro de ponta a ponta mostrou três tropeços onde o plano traz o computador (`MACHINE_PROVISIONING=external`):
+
+- **O time antes de pagar não pede computador.** O do workspace só nasce depois do pagamento, e a tela pedia para conectar um. Agora ele já conta como o computador dos agentes, também enquanto o workspace espera o plano (`newAgentComputers`), e recebe todos quando fica pronto.
+- **A espera antes da IA.** Depois do plano, a tela mostra o computador sendo preparado (`ComputerWait`), e a IA só aparece quando ele fica pronto: o login do plano acontece nele. "Conectar depois" continua lá, para quem não quer esperar ou se o computador ficar na fila ou com problema. Onde as pessoas conectam o próprio computador, nada muda.
+- **Escritório contábil** é o primeiro tipo de empresa da lista. O time dele é, por enquanto, o do escritório de serviços: ainda não há agentes próprios de contabilidade no time da casa.

@@ -26,6 +26,7 @@ import {
   dimmedLine,
   type ExistingSignIn,
   firstAgent,
+  firstAis,
   freePlanAccount,
   gateDims,
   gateLine,
@@ -73,7 +74,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
-import { paysHere } from "@/lib/store";
+import Animated from "react-native-reanimated";
+import { openLink } from "@/lib/open-link";
 import {
   Button,
   GroupedFooter,
@@ -87,6 +89,7 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { useOpenMotion } from "@/ui/motion/light";
 import { router } from "@/ui/navigation";
 import { SetupWait } from "../computer/SetupWait";
 import { ToolOffWayOut } from "../devices/ToolOneClick";
@@ -95,6 +98,7 @@ import { AgentFace } from "../shared/Face";
 import { pickOne } from "../shared/PickerSheet";
 import { PickList } from "../shared/PickList";
 import { AddAccount } from "./AddAccount";
+import { AiTestCard } from "./AiTestCard";
 import { CliMissingCard } from "./CliMissingCard";
 import type { ConnectKey } from "./ConnectAi";
 import { EndpointForm } from "./EndpointForm";
@@ -111,6 +115,7 @@ import {
   PlanReplies,
   Step,
   StepsCard,
+  usePaysOnWeb,
   usePlanHold,
 } from "./parts";
 
@@ -331,6 +336,10 @@ export function ConnectAiFlow(props: ConnectAiFlowProps) {
   const models = useModels();
   const [login, setLogin] = useState<ExistingSignIn | null>(null);
   const [busy, setBusy] = useState(false);
+  // An account of theirs just put on the agent from the first page's rows: tested there, over the ways in.
+  const [used, setUsed] = useState<{ id: string; name: string; account: MachineAccount; scope?: BrainScope } | null>(
+    null,
+  );
   const have =
     forAgent &&
     gates.view?.agentId === forAgent.id &&
@@ -364,6 +373,7 @@ export function ConnectAiFlow(props: ConnectAiFlowProps) {
     label: string,
     run: () => Promise<unknown>,
     scope?: BrainScope,
+    account?: MachineAccount,
   ) => {
     setBusy(true);
     try {
@@ -375,7 +385,8 @@ export function ConnectAiFlow(props: ConnectAiFlowProps) {
         keys.aiStatus(orgId),
       ])
         void qc.invalidateQueries({ queryKey: key });
-      toast({ title: thinksWithLine(t, scope, to.name, label), icon: "check" });
+      if (account?.mine) setUsed({ ...to, account, ...(scope ? { scope } : {}) });
+      else toast({ title: thinksWithLine(t, scope, to.name, label), icon: "check" });
       props.onPlanDone(to.id);
     } catch (error) {
       const refusal = keyRefusal(t, error);
@@ -437,6 +448,7 @@ export function ConnectAiFlow(props: ConnectAiFlowProps) {
             ),
           ),
         gates.view?.scope,
+        a,
       );
     if (row.act === "use") return take(false);
     if (row.act === "move") {
@@ -495,8 +507,21 @@ export function ConnectAiFlow(props: ConnectAiFlowProps) {
           </Text>
         </Pressable>
       ) : null}
+      {view.page === "home" && used ? (
+        <AiTestCard
+          key={used.account.id}
+          input={{ agentId: used.id, accountId: used.account.id, ...(used.scope ? { scope: used.scope } : {}) }}
+          kind={used.account.kind}
+          account={used.account}
+          machineId={gates.view?.computer?.machineId}
+          computer={gates.view?.computer?.name}
+        >
+          {thinksWithLine(t, used.scope, used.name, used.account.label)}
+        </AiTestCard>
+      ) : null}
       {view.page === "home" ? (
         <Home
+          first={view.first === true}
           lead={
             handScope && forAgent ? (
               <>
@@ -589,6 +614,7 @@ export function ConnectAiFlow(props: ConnectAiFlowProps) {
  * in on the agent's computer says why under the rows, its rows of what they have dimmed too.
  */
 function Home({
+  first,
   lead,
   onView,
   dims,
@@ -599,6 +625,8 @@ function Home({
   busy,
   onHave,
 }: {
+  /** "I don't subscribe to any AI" is open: back from a plan picked there. */
+  first: boolean;
   lead?: ReactNode;
   onView: (v: FlowView) => void;
   dims: (choice: PlanChoice) => boolean;
@@ -675,7 +703,69 @@ function Home({
       </GroupedList>
       {noPlan ? <GroupedFooter>{dimmedWhy("claude")}</GroupedFooter> : null}
       {noPlan ? dimmedOut("claude") : null}
+      <NoSubscription first={first} dims={dims} onView={onView} />
     </View>
+  );
+}
+
+/**
+ * For a person who subscribes to no AI: where to start, opened right here (`firstAis`, the web's order and words). It
+ * connects nothing; each way's row goes on to that plan's page.
+ */
+function NoSubscription({
+  first,
+  dims,
+  onView,
+}: {
+  first: boolean;
+  dims: (choice: PlanChoice) => boolean;
+  onView: (v: FlowView) => void;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(first);
+  const moves = useOpenMotion();
+  return (
+    <>
+      <GroupedHeader>{t("arrival.connect.noPlan")}</GroupedHeader>
+      <GroupedList>
+        <GroupedRow
+          icon="help"
+          label={t("arrival.connect.first")}
+          labelLines={0}
+          sub={t("arrival.connect.firstText")}
+          expanded={open}
+          onPress={() => setOpen(!open)}
+        />
+      </GroupedList>
+      {open ? (
+        <Animated.View entering={moves.in} exiting={moves.out} style={styles.first}>
+          {firstAis(t).map((way) => (
+            <View key={way.choice} style={styles.firstWay}>
+              <View style={styles.firstWords}>
+                <Text variant="title" accessibilityRole="header">
+                  {way.title}
+                </Text>
+                <Text variant="small" tone="muted">
+                  {way.text}
+                </Text>
+              </View>
+              <GroupedList>
+                <GroupedRow
+                  leading={<ProviderLogo id={planMark(way.choice)} size="sm" off={dims(way.choice)} />}
+                  label={way.action}
+                  labelLines={0}
+                  media
+                  faint={dims(way.choice)}
+                  chevron
+                  onPress={() => onView({ page: "plan", choice: way.choice, first: true })}
+                />
+                <GroupedRow icon="globe" label={way.link} labelLines={0} media onPress={() => openLink(way.href)} />
+              </GroupedList>
+            </View>
+          ))}
+        </Animated.View>
+      ) : null}
+    </>
   );
 }
 
@@ -798,7 +888,13 @@ function PlanPage(
   const { colors: c } = useTheme();
   const { choice, agents, locked, onView, gates, agentId, onAgent } = props;
   const agent = agents.find((a) => a.id === agentId);
-  const [done, setDone] = useState<{ agentId: string; agent: string; label: string } | null>(null);
+  const [done, setDone] = useState<{
+    agentId: string;
+    agent: string;
+    label: string;
+    account: MachineAccount | null;
+  } | null>(null);
+  const [answered, setAnswered] = useState(false);
   const kind = kindOf(choice);
   const replies = useReplies(gates, agentId, kind);
   // The team's right hand's own AI for the person serves them alone: no switch.
@@ -826,11 +922,22 @@ function PlanPage(
   if (done) {
     return (
       <View style={styles.done}>
-        {/* Alive, and glad: the agent can think now (a rare moment). */}
-        <AgentFace agentId={done.agentId} size={64} expression="happy" />
-        <Text variant="title2" tone="ink" style={styles.center}>
+        {/* Alive, and glad once its AI answered: the agent can think now (a rare moment). */}
+        <AgentFace agentId={done.agentId} size={64} {...(answered ? { expression: "happy" as const } : {})} />
+        <AiTestCard
+          input={{
+            agentId: done.agentId,
+            ...(done.account ? { accountId: done.account.id } : {}),
+            ...(gates.view?.scope ? { scope: gates.view.scope } : {}),
+          }}
+          kind={kind}
+          account={done.account}
+          machineId={gates.view?.computer?.machineId}
+          computer={gates.view?.computer?.name}
+          onAnswered={() => setAnswered(true)}
+        >
           {thinksWithLine(t, gates.view?.scope, done.agent, done.label)}
-        </Text>
+        </AiTestCard>
         <View style={styles.doneReplies}>{repliesRow}</View>
       </View>
     );
@@ -918,7 +1025,12 @@ function PlanPage(
             onDone={(account) => {
               // The flow stays on that agent; another plan moves on to the next one with no AI.
               onAgent(agent.id);
-              setDone({ agentId: agent.id, agent: agent.name, label: account?.label ?? planLabel(t, choice) });
+              setDone({
+                agentId: agent.id,
+                agent: agent.name,
+                label: account?.label ?? planLabel(t, choice),
+                account,
+              });
               props.onPlanDone(agent.id);
             }}
           />
@@ -974,9 +1086,21 @@ function PlanWithoutAgent({
   if (has) {
     return (
       <View style={styles.gap}>
-        <InfoCard icon="check" live>
-          {t("connectAi.forNewAgents", { label: has.label })}
-        </InfoCard>
+        {added && !fresh ? (
+          <AiTestCard
+            input={{ accountId: added.id }}
+            kind={added.kind}
+            account={added}
+            machineId={computer?.machineId}
+            computer={name}
+          >
+            {t("connectAi.forNewAgents", { label: added.label })}
+          </AiTestCard>
+        ) : (
+          <InfoCard icon="check" live>
+            {t("connectAi.forNewAgents", { label: has.label })}
+          </InfoCard>
+        )}
         {choice === "gemini" && geminiPersonal(has) ? (
           <Note icon="info">{t("connectAi.plan.gemini.warning")}</Note>
         ) : null}
@@ -1336,6 +1460,7 @@ function GateWait({
   const machines = useMachines(orgId, edition !== null);
   const pause = useMachinePause(orgId);
   const hold = holdText(t, org?.standing);
+  const mayPay = usePaysOnWeb(org);
   const row = machines.data?.find((m) => m.id === machineId);
   // Offline or unsupported: what's going on there and what comes next (on the Cloud, by itself: the page asks again).
   const whyLine = gateLine(t, { gate, edition, kind, computer, hold, machine: row });
@@ -1355,7 +1480,7 @@ function GateWait({
   if (gate.state === "loading") wait = <ActivityIndicator color={c.muted} style={styles.loading} />;
   else if (gate.state === "billing") {
     // A hold stops the Model Gateway for keys too, and paying happens on the web.
-    wait = <InfoCard icon="pause">{planHoldPhoneLine(t, org ? paysHere(can(org, "manage_billing")) : false)}</InfoCard>;
+    wait = <InfoCard icon="pause">{planHoldPhoneLine(t, mayPay, "plan", edition)}</InfoCard>;
   } else if (gate.state === "preparing") {
     const setup = gate.view;
     // A hold decides when anything runs there: it speaks alone. The wait is the app's own (its steps, the time left,
@@ -1510,7 +1635,7 @@ function KeyPage({
 }: ConnectAiFlowProps & { onMakers: () => void }) {
   const { t } = useTranslation();
   const { orgId, org } = useAiOrg();
-  const hold = usePlanHold(orgId, org);
+  const hold = usePlanHold(org);
   const [touched, setTouched] = useState(false);
   const [opened, setOpened] = useState(false);
   const { custom } = form;
@@ -1671,6 +1796,9 @@ function KeyPage({
 const styles = StyleSheet.create({
   bold: { fontWeight: "600" },
   center: { textAlign: "center" },
+  first: { gap: 24, paddingTop: 16 },
+  firstWay: { gap: 8 },
+  firstWords: { gap: 4, paddingHorizontal: 16 },
   // Under a grouped list's footer, on its edge.
   footerOut: { paddingTop: 8, paddingHorizontal: 16 },
   gap: { gap: 10 },

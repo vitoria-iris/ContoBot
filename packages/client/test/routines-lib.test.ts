@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { Message } from "../src/index";
+import type { Message, RoutineWebhookTrigger } from "../src/index";
+import { onlyReads } from "../src/lib/routine-view";
 import {
   connectionReader,
   hookCurl,
@@ -157,4 +158,11 @@ describe("what a routine's email trigger offers for its agent", () => {
     const grants = connectionReader([{ connectionId: "c1", scope: "custom:c1:read" }]);
     expect([grants("c1"), grants("c2")]).toEqual([true, false]);
   });
+});
+
+test("a webhook routine only reads when its trigger says so; an older server's trigger says nothing", () => {
+  const trigger: RoutineWebhookTrigger = { type: "webhook", url: null, signed: false, methods: ["POST"] };
+  expect(onlyReads({ trigger })).toBe(false);
+  expect(onlyReads({ trigger: { ...trigger, readOnly: false } })).toBe(false);
+  expect(onlyReads({ trigger: { ...trigger, readOnly: true } })).toBe(true);
 });

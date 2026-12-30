@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { Approval, ApprovalCoverView, ApprovalRule, CardDelegate } from "../api/types";
+import type { Approval, ApprovalAccessLevel, ApprovalCoverView, ApprovalRule, CardDelegate } from "../api/types";
 import { serviceKey } from "./activity";
 import { aheadPhase, approvalAction, emailTitleWords, sqlReadsTarget } from "./approval-kind";
 import { CODE_APPROVAL_TOOLS, codeApprovalAction, heldCommandKind, isCodeApprovalTitle } from "./approval-lead";
@@ -202,6 +202,11 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
     if (approval.tool === "run_as_admin") return t("approval.titles.run_as_admin");
     return t("approval.titles.run_code");
   }
+  // A connector's access request says the level asked, or given once decided.
+  if (approval.tool === "request_permission" && isLevel(p.access))
+    return t(`approval.titles.request_permission_${p.access}`, {
+      permission: permissionLabel(t, say(p.permission), approval.title),
+    });
   if (OWN_TITLES.has(approval.tool))
     return t(`approval.titles.${approval.tool}`, {
       language: say(p.language),
@@ -287,9 +292,15 @@ export function digestLine(t: TFunction, counts: { waiting: number; routine: num
   return tt("common.joinSentences", { a: waiting, b: split });
 }
 
+const isLevel = (v: unknown): v is ApprovalAccessLevel => v === "read" || v === "write";
+
+/** The name in an access request's title, without the level the server writes after it (engine `accessTitle`). */
+export const accessName = (title: string) =>
+  title.replace(/^Turn on: /, "").replace(/ \((?:read only|read and write)\)$/, "");
+
 /** What `request_permission` asks to turn on: a built-in scope in the person's language, a connector by its name. */
 function permissionLabel(t: TFunction, permission: string, title: string) {
-  const fromServer = title.replace(/^Turn on: /, "");
+  const fromServer = accessName(title);
   if (!permission || permission.startsWith("connector:")) return fromServer;
   return (t as unknown as Tt)(`scopes.${permission.replace(/[^a-zA-Z0-9]/g, "_")}.label`, { defaultValue: fromServer });
 }
@@ -397,6 +408,16 @@ export function approvalCode(approval: Pick<Approval, "params">): [string, strin
   return out;
 }
 
+/** The fields a request's values are labelled by in the reader's words (`approvals.fields`). */
+const FIELDS = ["type", "title", "client", "caption", "date", "channel"] as const;
+const isField = (key: string): key is (typeof FIELDS)[number] => (FIELDS as readonly string[]).includes(key);
+
+/** `approvalValues`' `label`: a field's name in the reader's words, when the app has one. */
+export const approvalFieldLabel = (t: TFunction) => (key: string) => {
+  const k = key.replace(/_id$/, "");
+  return isField(k) ? t(`approvals.fields.${k}`) : undefined;
+};
+
 /**
  * Its values in words, label and value ("Issue id", "ACME-177"), one level into objects, without the inner
  * tool's name. Lists keep them short (`long: false`, at most `max`): without ids (a UUID says nothing to a person) and,
@@ -439,6 +460,9 @@ export function approvalValues(
   const walk = (obj: Record<string, unknown>, top: boolean) => {
     for (const [k, v] of Object.entries(obj)) {
       if (top && k === skip) continue;
+      // An access request's title says its app and its level in words.
+      if (top && approval.tool === "request_permission" && (k === "access" || say(v).startsWith("connector:")))
+        continue;
       if (!code && typeof v === "string" && isCodeKey(k)) continue;
       if (letter && (k === "subject" || k === "to" || (BODY_KEYS as readonly string[]).includes(k))) continue;
       const name = label?.(k) ?? humanize(k);

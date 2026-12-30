@@ -1,6 +1,8 @@
 import {
   ASK_AGAIN,
   commandKind,
+  gitRunsPrograms,
+  heldCommandKind,
   heldForPerson as heldMessage,
   loneMerge,
   type MergeDone,
@@ -35,12 +37,14 @@ import {
   fedByRoutine,
   MAX_AUTHORITY_CHAIN,
   type RunAuthority,
+  readOnlyRun,
   runAuthorityById,
   steeredByOf,
   transcriptKeys,
   UUID,
 } from "../authority";
 import { type CostKind, costlyGate, costlyKind, LONG_STEPS, unrequested } from "../brakes";
+import { BROWSER_SCOPE, DESKTOP_SCOPE } from "../browser/types";
 import { countToolCall } from "../connector-usage";
 import { actionLevel, nameWords, openEnded } from "../connectors/classify";
 import { activeConnections, toolPrefixOfConnection } from "../connectors/connections";
@@ -81,6 +85,15 @@ import {
   shouldScanToolForDlp,
 } from "../guardrails-dlp";
 import { HIDDEN_INSTRUCTIONS_CUE, hiddenHostsOf } from "../hidden-instructions";
+import {
+  asksForMeetingInBrowser,
+  containsMeetingCallUrl,
+  isMeetingCallUrl,
+  MEETING_BROWSER_REFUSED,
+  meetingBrowserRefusal,
+  meetingCallUrlsInText,
+  personBrowserMeetingTargets,
+} from "../meetings-web-guard";
 import { missionOfRun } from "../mission-context";
 import { oneOffTaskOf } from "../once-tasks";
 import { recordRead } from "../outbound";
@@ -94,6 +107,7 @@ import { routineReadKey } from "../routine-script";
 import type { AgentRun } from "../runs";
 import { addRunStep } from "../runs";
 import { getSandboxSettings } from "../sandbox";
+import { SANDBOX_SCOPE } from "../sandbox-scope";
 import { describeWhen } from "../schedule";
 import { REQUEST_SECRET_TOOL } from "../secrets";
 import {
@@ -106,10 +120,11 @@ import {
   summarizeCall,
   type TeamCheck,
 } from "../team-actions";
-import { carriesCredential, promptAnswer, toolCommand, toolDetail } from "../tool-detail";
+import { carriesCredential, promptAnswer, redactCredentials, toolCommand, toolDetail } from "../tool-detail";
 import { reuseUnchangedRead } from "../unchanged-read";
 import { untrustedBlock } from "../untrusted";
 import { isWhatsAppWeb, WHATSAPP_PAGE_FIRST, whatsappPageWay } from "../whatsapp/web-first";
+import { offlineHint } from "../work-place";
 import { workHomePlace } from "../works";
 import { checkToolCall } from "./checks";
 import { BROWSER_CONNECTOR_FIRST, browserFirst, browserOpens, connectorFirst } from "./connector-first";
@@ -125,7 +140,8 @@ import {
 } from "./directory";
 import { canonicalJson, validateJson } from "./json-schema";
 import { withListingMemo } from "./listing-memo";
-import { missingPermissions, REQUEST_PERMISSION_TOOL } from "./permission";
+import { missingPermissions } from "./permission";
+import { REQUEST_PERMISSION_TOOL } from "./permission-name";
 import { repairInput } from "./repair-input";
 import {
   type ApprovalsLevel,
@@ -152,6 +168,7 @@ import {
   grantKey,
   holdsConnection,
   isAllowed,
+  isPrivateConnectorScope,
   NOT_IN_ALL,
   toolAccess,
 } from "./scopes";
@@ -168,6 +185,9 @@ import type {
 
 const { approvals, agents, agentConsultations, agentRuns, agentRunSteps, messages, routines } = schema;
 type AuditOutcome = schema.AuditOutcome;
+
+/** The scopes whose tools run on a computer. */
+const COMPUTER_SCOPES: ReadonlySet<string> = new Set([SANDBOX_SCOPE, BROWSER_SCOPE, DESKTOP_SCOPE]);
 
 /**
  * The audit action of a tool result that carried hidden instructions for agents (ADR doug-0136). Not `guardrails.…`:
@@ -190,6 +210,9 @@ const sensitiveByName = (name: string, scope = "") =>
 
 export const isSensitive = (tool: Pick<ToolDefinition, "name" | "scope" | "sensitive" | "unasked">) =>
   !tool.unasked && (tool.sensitive === true || sensitiveByName(tool.name, tool.scope));
+
+/** It only reads and asks nobody: a step's calls of such tools, next to each other, run at the same time. */
+export const callsOnlyRead = (tool: ToolDefinition) => !isSensitive(tool) && toolKind(tool).kind === "read";
 
 /**
  * Also as a noun or under another name: a deployment, a build, a dispatch or a release (they start workflows), a
@@ -238,11 +261,13 @@ export const highRisk = (tool: string, scope: string) =>
  *
  * - A mailbox's tools are never kept: a rule belongs to a connector's connection and theirs is the mail account, and
  *   whether a send asks is the mailbox's own setting, with its owner the one who decides.
- * - A tool that names one exact target per call (`rememberTarget`) is kept by that target alone.
+ * - A tool that names one exact target per call (`rememberTarget`) is kept by that target alone; one whose call names
+ *   none (null: a script for a Mac, a Mac's screen) is never kept.
  * - Our tools whose job is asking (`asksByChoice`) are never kept: the agent chose to ask.
  * - A tool that runs one shell command on the agent's computer (`rememberCommand`) is kept by the command's kind
  *   (`commandKind`: `gh pr merge`), for that agent alone. Only a command with no kind (a script, a pipeline) is kept
- *   by the tool itself, and that rule covers no command that has a kind.
+ *   by the tool itself, and that rule covers no command that has a kind. One that has git run another program
+ *   (`git rebase --exec`, an alias) is never kept, nor covered: it asks each time.
  * - A tool that runs SQL (`sqlReads`) is kept by the reads of its project when the Postgres guard proves the call
  *   read-only, then by the tool itself.
  * - Any other is kept by its name and, when it runs other actions, by each action (none: the tool itself).
@@ -256,12 +281,13 @@ export async function rememberKinds(
   if (!authority || level !== "risky" || tool.scope.startsWith("mail:")) return [];
   if (tool.rememberTarget) {
     const target = tool.rememberTarget(input);
-    return target ? [{ tool: tool.name, actions: [target] }] : [];
+    if (target !== undefined) return target ? [{ tool: tool.name, actions: [target] }] : [];
   }
   if (asksByChoice(tool)) return [];
   const kinds: RememberedKind[] = [];
   if (tool.rememberCommand && !tool.connectionId) {
     const command = tool.rememberCommand(input);
+    if (command && gitRunsPrograms(command)) return [];
     const kind = command ? (commandKind(command) ?? commandKind(command, true)) : null;
     // A command with a kind of its own is kept by that kind alone: the whole-tool rule someone kept on a script's
     // card must not also cover a merge or a deploy the computer holds.
@@ -275,6 +301,24 @@ export async function rememberKinds(
   }
   kinds.push({ tool: tool.rememberAs ?? tool.name, actions: tool.actions?.(input) ?? [] });
   return kinds;
+}
+
+/**
+ * What a saved rule must name to cover a call whose command the computer held (a merge, a deploy, a delete), and what
+ * its card offers: that command's kind alone. The whole-tool rule kept on a script's card never covers it, however the
+ * command is wrapped (ADR 0173 §11). A tool that runs no command (`browser_solve`) keeps its own kind.
+ */
+async function heldKinds(
+  tool: ToolDefinition,
+  input: Record<string, unknown>,
+  authority: RunAuthority | null,
+  level: ApprovalsLevel,
+): Promise<RememberedKind[]> {
+  if (!tool.rememberCommand) return rememberKinds(tool, input, authority, level);
+  if (!authority || level !== "risky" || tool.scope.startsWith("mail:") || asksByChoice(tool)) return [];
+  const command = tool.rememberCommand(input);
+  const kind = command ? heldCommandKind(command) : null;
+  return kind ? [{ tool: COMMAND_RULE_TOOL, actions: [kind] }] : [];
 }
 
 /**
@@ -484,6 +528,13 @@ const shown = (text: string) => {
 };
 
 /**
+ * What they keep of a connected app's answer, which people read under the run: without the keys and passwords in it. The
+ * model reads it whole: it may have asked for one to use it.
+ */
+const shownOf = (tool: Pick<ToolDefinition, "external"> | null | undefined, text: string) =>
+  shown(tool?.external ? redactCredentials(text) : text);
+
+/**
  * How big a tool's whole result was, in characters and UTF-8 bytes, as the model got it: the step keeps only its first
  * 4,000 characters (`shown`), and these numbers say what that cut left out, so results' real size can be measured.
  */
@@ -584,8 +635,8 @@ const needsApproval = (tool: ToolDefinition, decision: PolicyDecision) =>
   decision.action === "approve" || isSensitive(tool);
 
 /** Whether a call of this tool waits for a person: an approval, or a built-in question. */
-const asksPerson = (tool: ToolDefinition, decision: PolicyDecision) =>
-  needsApproval(tool, decision) || (tool.name === ASK_USER && isBuiltIn(tool));
+const asksPerson = (tool: ToolDefinition, decision: PolicyDecision) => needsApproval(tool, decision) || isAskUser(tool);
+const isAskUser = (tool: ToolDefinition) => tool.name === ASK_USER && isBuiltIn(tool);
 
 /** A call that asks a person's approval because it says why (`whyAsks`: a command the computer held). */
 const asksWithWhy = (tool: ToolDefinition, input: Record<string, unknown>) =>
@@ -614,9 +665,13 @@ const heldForPerson = (output: ToolOutput) =>
 /** A check that failed for any reason never stops the action (ADR 0064): it only misses a notice. */
 const UNCHECKED: TeamCheck = { proceed: true, reason: null };
 
+/** The level a connector's tool needs, as `request_permission` takes it: anything not known to only read is a write. */
+const accessFor = (tool: Pick<ToolDefinition, "scope" | "sensitive">) =>
+  /[.:]read$/.test(tool.scope) && !tool.sensitive ? ("read" as const) : ("write" as const);
+
 /**
  * Why the agent may not call a tool that exists, in words it can pass on: turned off by name, a connector it holds
- * with less access than the tool needs (`request_permission` only offers what it has none of), or a permission it
+ * with less access than the tool needs (`request_permission` offers what it has none of or only reads), or a permission it
  * can ask for. Each says who can change it.
  */
 /**
@@ -633,13 +688,17 @@ async function refusalOf(
   if (access.state === "denied") {
     return `${of === tool ? "this tool" : of.name} is turned off for this agent, not for good: an admin can turn it back on, on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso). Say so in plain words (the person asking may be that admin), never that it can't be done`;
   }
-  if (of === tool && holdsConnection(granted, tool.connectionId)) {
+  const permission = of === tool && tool.connectionId ? `connector:${tool.connectionId}` : of.scope;
+  const offered = (await missingPermissions(ctx)).find((m) => m.id === permission);
+  // A connector it only reads: writing is asked for with a card too, never a mailbox's, which that wouldn't give.
+  const asksMore = offered?.reads === true && !isPrivateConnectorScope(tool.scope);
+  if (of === tool && !asksMore && holdsConnection(granted, tool.connectionId)) {
     const level = /^custom:[^:]+:(read|write)$/.exec(tool.scope)?.[1];
     return `${tool.name} exists, but this agent's access to ${tool.connectorLabel ?? "its connector"} doesn't cover it (it needs ${level ? `${level} access` : `the scope ${tool.scope}`}). Only an admin can change that, on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso): say so (the person asking may be that admin), never that the tool doesn't exist`;
   }
-  const permission = of === tool && tool.connectionId ? `connector:${tool.connectionId}` : of.scope;
-  if ((await missingPermissions(ctx)).some((m) => m.id === permission)) {
-    return `this agent lacks the scope ${of.scope}. If the request needs it, call ${REQUEST_PERMISSION_TOOL} now with permission "${permission}": a card asks a person and your work goes on once they decide. Never ask the person to try again`;
+  if (offered) {
+    const access = offered.connectionId ? ` and access "${accessFor(tool)}"` : "";
+    return `this agent lacks the scope ${of.scope}. If the request needs it, call ${REQUEST_PERMISSION_TOOL} now with permission "${permission}"${access}: a card asks a person and your work goes on once they decide. Never ask the person to try again`;
   }
   return `this agent lacks the scope ${of.scope}, which ${REQUEST_PERMISSION_TOOL} can't offer. Only an admin can give it, on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso): say so, never ask the person to try again`;
 }
@@ -744,7 +803,7 @@ function asListed(tool: ToolDefinition, decision: PolicyDecision, never = false)
     ...tool,
     ...(decision.action === "approve" ? { sensitive: true } : {}),
     // A tool whose own `why` is only for a command the computer held: when every call asks, the reason is required.
-    inputSchema: withWhy(tool.inputSchema, tool.whyAsks === true && needsApproval(tool, decision)),
+    inputSchema: withWhy(tool.inputSchema, tool.whyAsks === true && needsApproval(tool, decision), isAskUser(tool)),
   };
 }
 
@@ -762,7 +821,7 @@ export type InvokeResult =
   | { type: "result"; output: ToolOutput; ran?: Approval; autoApproved?: AutoApproval }
   | { type: "approval"; approval: Approval }
   /** `ask_user`: the executor posts the question and suspends the run. */
-  | { type: "question"; text: string; choices: string[] | null; requestedForUserId: string | null; why: string }
+  | ({ type: "question"; why: string } & NonNullable<ToolOutput["waitForAnswer"]>)
   /** `request_secret`: the executor posts the card and suspends the run. */
   | { type: "secret"; requestId: string };
 
@@ -824,18 +883,31 @@ export function createToolGateway(deps: {
   pubsub?: PubSub;
   /** The server has a WhatsApp gateway: WhatsApp Web in an agent's browser is refused for its page (`whatsappPageWay`). */
   whatsappPage?: boolean;
+  /** Whether the external meeting bot is configured on this server (tunes the meeting-browser refusal wording). */
+  meetingBot?: boolean;
 }) {
   const now = deps.now ?? (() => new Date());
 
   /**
    * Every source's tools, by name. `authority`: who is behind the run, as this listing or call reads it anyway, handed
    * to the sources (`ListedFor`) so none reads the run again. `claimed`: the run itself, when the caller just claimed it.
+   * `calling`: read to run a call (`ListedFor.calling`).
    */
-  async function allTools(ctx: ToolContext, authority?: Promise<RunAuthority | null>, claimed?: AgentRun) {
-    return withListingMemo(() => listAllTools(ctx, authority, claimed));
+  async function allTools(
+    ctx: ToolContext,
+    authority?: Promise<RunAuthority | null>,
+    claimed?: AgentRun,
+    calling?: true,
+  ) {
+    return withListingMemo(() => listAllTools(ctx, authority, claimed, calling));
   }
 
-  async function listAllTools(ctx: ToolContext, authority?: Promise<RunAuthority | null>, claimed?: AgentRun) {
+  async function listAllTools(
+    ctx: ToolContext,
+    authority?: Promise<RunAuthority | null>,
+    claimed?: AgentRun,
+    calling?: true,
+  ) {
     const byName = new Map<string, ToolDefinition>();
     let mission: ReturnType<typeof missionOfRun> | undefined;
     let sandbox: ReturnType<typeof getSandboxSettings> | undefined;
@@ -843,6 +915,7 @@ export function createToolGateway(deps: {
       ? {
           authority,
           claimed,
+          calling,
           mission: () => (mission ??= missionOfRun(ctx)),
           sandbox: () => (sandbox ??= getSandboxSettings(ctx.db, ctx.orgId)),
         }
@@ -929,10 +1002,15 @@ export function createToolGateway(deps: {
     const widgetGrants = new Set<string>();
     if (refreshesWidget(authority))
       for (const t of all.values()) if (await widgetGranted(ctx, authority, t, level)) widgetGrants.add(t.name);
+    // An executor of other actions (Composio's) is listed to a run that only reads for its reads: each call is judged
+    // by what it runs (`invoke`), so one that writes is refused there.
+    const readOnly = readOnlyRun(authority);
+    const judged = (t: ToolDefinition): ToolDefinition =>
+      readOnly && t.actions && t.readScope ? { ...t, scope: t.readScope, sensitive: false } : t;
     return [...all.values()]
-      .filter((t) => isAllowed(accessWithNeeds(keys, t).state))
+      .filter((t) => isAllowed(accessWithNeeds(keys, judged(t)).state))
       .flatMap((t) => {
-        const decision = policyFor(authority, t, level, decides, hand, consultation, widgetGrants.has(t.name));
+        const decision = policyFor(authority, judged(t), level, decides, hand, consultation, widgetGrants.has(t.name));
         if (decision.action !== "refuse") {
           const listed = asListed(t, decision, unaskedAtNever(level, t, authority));
           // The source's own words from the data catalog (docs/adr/doug-0152-data-foundation.md).
@@ -978,7 +1056,10 @@ export function createToolGateway(deps: {
       )
         return [];
       if (own === "denied" || needs?.state === "denied") return [{ tool, permissions: null }];
-      const asked = lacks.flatMap((id) => offered.get(id) ?? []);
+      const asked = lacks.flatMap((id) => {
+        const m = offered.get(id);
+        return m && !(m.reads && isPrivateConnectorScope(tool.scope)) ? [m] : [];
+      });
       // A connector the agent holds with less access than this tool needs: only an admin changes that.
       if (asked.length < lacks.length) {
         return !isAllowed(own) && holdsConnection(keys, tool.connectionId) ? [{ tool, permissions: [] }] : [];
@@ -986,7 +1067,11 @@ export function createToolGateway(deps: {
       // The computer's scopes ("all tools" never covers them) say what they give, for the person approving.
       const permissions = asked.map((m) => {
         const plain = NOT_IN_ALL.has(m.scope) ? BUILTIN_SCOPES[m.scope]?.description : undefined;
-        return { id: m.id, label: plain ? `${m.label}: ${plain}` : m.label };
+        return {
+          id: m.id,
+          label: plain ? `${m.label}: ${plain}` : m.label,
+          ...(m.connectionId ? { access: accessFor(tool) } : {}),
+        };
       });
       return [{ tool, permissions }];
     });
@@ -1198,6 +1283,14 @@ export function createToolGateway(deps: {
     return output;
   }
 
+  /** A computer call that failed with the person's computer gone says how to go on (docs/adr/doug-0229). */
+  async function withOfflineHint(tool: ToolDefinition, output: ToolOutput, ctx: ToolContext): Promise<ToolOutput> {
+    if (tool.connectionId || !COMPUTER_SCOPES.has(tool.scope)) return output;
+    const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
+    const hint = agent ? await offlineHint(ctx.db, agent).catch(() => "") : "";
+    return hint ? { ...output, content: `${output.content}\n${hint}` } : output;
+  }
+
   async function outputOf(tool: ToolDefinition, input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutput> {
     const done = startInFlight(`tool ${tool.name}`, ctx.runId);
     try {
@@ -1219,7 +1312,8 @@ export function createToolGateway(deps: {
         ...output,
         content: text.length > MAX_RESULT_CHARS ? `${cutText(text, MAX_RESULT_CHARS)}\n[truncated]` : text,
       };
-      return withHiddenCue(tool.external ? { ...capped, content: wrapExternal(tool.name, capped.content) } : capped);
+      const shown = tool.external ? { ...capped, content: wrapExternal(tool.name, capped.content) } : capped;
+      return withHiddenCue(shown.isError ? await withOfflineHint(tool, shown, ctx) : shown);
     } catch (error) {
       const message = pgSafeText(failureWords(error));
       // Our own reading of a failed connector call opens the message; only the rest is the server's.
@@ -1236,7 +1330,7 @@ export function createToolGateway(deps: {
         errorNumber(error, "code", -32768, -32000) ??
         errorNumber(error, "status", 100, 599);
       // An MCP server's error text is its own words too.
-      return {
+      const failed: ToolOutput = {
         content: `Tool failed: ${lead && said !== message ? `${lead}\n` : ""}${
           tool.external ? wrapExternal(tool.name, said) : said
         }${hint && `\n${hint}`}`,
@@ -1247,6 +1341,7 @@ export function createToolGateway(deps: {
           ...(error instanceof ToolOffError ? { toolOff: error.toolOff } : {}),
         },
       };
+      return withOfflineHint(tool, failed, ctx);
     } finally {
       done();
     }
@@ -1305,9 +1400,37 @@ export function createToolGateway(deps: {
     if (carriesCredential(input)) return no(CREDENTIAL_REFUSAL);
     const check = await checkToolCall(tool, input, ctx);
     if (!check.ok) return no(check.message);
-    // A one-off send meets the workspace's guardrails now, as the person sets it up, and again when it goes out.
-    const forced = oneOffSend ? await oneOffGuardrails(ctx, tool, input) : null;
-    if (forced && "refused" in forced) return no(forced.refused);
+    const hash = actionHash({
+      tool: tool.name,
+      scope: tool.scope,
+      connectionId: tool.connectionId ?? null,
+      params: input,
+    });
+    if (request.once) {
+      const [set] = await ctx.db
+        .select({ id: approvals.id, runAt: approvals.runAt, timezone: routines.timezone })
+        .from(approvals)
+        .leftJoin(routines, eq(routines.id, approvals.routineId))
+        .where(
+          and(
+            eq(approvals.orgId, ctx.orgId),
+            eq(approvals.agentId, ctx.agentId),
+            eq(approvals.actionHash, hash),
+            inArray(approvals.status, ["pending", "approved"]),
+            isNull(approvals.executedAt),
+            gt(approvals.runAt, now()),
+          ),
+        )
+        .limit(1);
+      if (set?.runAt) {
+        return no(
+          `This exact action is already set for ${describeWhen(set.runAt, set.timezone ?? "UTC")} (id ${set.id}), and goes out once then. To change its time, pass replaces: ${set.id}. If the person wants it done at both times, pass again: true.`,
+        );
+      }
+    }
+    // It meets the workspace's guardrails now, as the person sets it up, and again when it goes out.
+    const forced = await aheadGuardrails(ctx, tool, input, oneOffSend);
+    if ("refused" in forced) return no(forced.refused);
     const slot = await request.slot();
     const [owner, origin, workOrigin, level] = await Promise.all([
       ownerOf(ctx),
@@ -1316,8 +1439,8 @@ export function createToolGateway(deps: {
       effectiveApprovalsLevel(ctx.db, ctx, authority),
     ]);
     // An agent that never asks: nothing waits for approval, so the stored call is the run's to do at its time. Not
-    // when the workspace says a person approves it (DLP, a mandatory approval): then a card, now.
-    const unasked = unaskedAtNever(level, tool, authority) && !forced?.asks;
+    // when the workspace says a person approves it (DLP, a mandatory approval, a sensitive source): then a card, now.
+    const unasked = unaskedAtNever(level, tool, authority) && !forced.asks;
     const described = tool.describe?.(input) ?? { title: tool.name, detail: canonicalJson(input) };
     const connectionId = tool.connectionId ?? null;
     const [approval] = await ctx.db
@@ -1335,7 +1458,7 @@ export function createToolGateway(deps: {
         scope: tool.scope,
         connectionId,
         params: input,
-        actionHash: actionHash({ tool: tool.name, scope: tool.scope, connectionId, params: input }),
+        actionHash: hash,
         title: cutMarked(described.title, 300),
         detail: cutMarked(described.detail ?? "", APPROVAL_DETAIL_CHARS),
         why: request.why,
@@ -1392,18 +1515,20 @@ export function createToolGateway(deps: {
   }
 
   /**
-   * The workspace's guardrails for a one-off send approved ahead (docs/adr/doug-0153-one-off-scheduled-tasks.md),
-   * checked as the person sets it up: the kill switch, the recipients it allows and DLP refuse it then, not silently
-   * at its time; DLP set to ask and a mandatory approval make a card even for an agent that never asks. `asks`: null
-   * when nothing does.
+   * The workspace's guardrails for a call approved ahead, checked as the person sets it up: the recipients it allows
+   * and DLP refuse it then, not silently at its time; `asks`: DLP set to ask, a mandatory approval and a source the
+   * data catalog classifies sensitive make a card even for an agent that never asks, by the rule its run reads at that
+   * time. `oneOff`: a one-off send (docs/adr/doug-0153-one-off-scheduled-tasks.md) also meets the kill switch, asks for
+   * any mandatory approval, and is refused where DLP would redact it.
    */
-  async function oneOffGuardrails(
+  async function aheadGuardrails(
     ctx: ToolContext,
     tool: ToolDefinition,
     input: Record<string, unknown>,
+    oneOff: boolean,
   ): Promise<{ refused: string } | { asks: boolean }> {
     const guardrails = await getGuardrailsConfig(ctx.db, ctx.orgId);
-    const pause = guardrailPauseOf(guardrails, { agentId: ctx.agentId, personWaiting: false });
+    const pause = oneOff ? guardrailPauseOf(guardrails, { agentId: ctx.agentId, personWaiting: false }) : null;
     if (pause) return { refused: `${formatGuardrailPauseMessage(pause)} ${GUARDRAIL_NOTE}` };
     if (guardrails.outbound.emailDomainsMode !== "off" || guardrails.outbound.whatsappMode !== "off") {
       const verdict = checkOutboundPolicy(tool.name, tool.scope, input, guardrails.outbound);
@@ -1419,12 +1544,12 @@ export function createToolGateway(deps: {
       if (scan.matched) {
         const found = scan.findings.map((f) => `${f.detector}(${f.count})`).join(", ");
         // Redacting would change the words the person approves: a one-off send is refused instead.
-        if (guardrails.dlp.mode === "block" || guardrails.dlp.mode === "redact") {
+        if (guardrails.dlp.mode === "block" || (oneOff && guardrails.dlp.mode === "redact")) {
           return {
             refused: `Blocked by the workspace's DLP policy: sensitive data detected (${found}). Remove it and try again. ${GUARDRAIL_NOTE}`,
           };
         }
-        asks = true;
+        asks = guardrails.dlp.mode === "approve";
       }
     }
     const mandatory = matchesMandatoryApproval(
@@ -1432,24 +1557,27 @@ export function createToolGateway(deps: {
         name: tool.name,
         scope: tool.scope,
         connectionId: tool.connectionId ?? null,
-        connector: null,
+        connector: tool.connector ? { slug: tool.connector.key, tool: tool.connector.tool } : null,
         sensitive: tool.sensitive,
         opensPullRequest: tool.opensPullRequest,
       },
       input,
       guardrails.requireApproval,
     );
-    return { asks: asks || mandatory.matched };
+    // An agent that asks makes its card anyway: only what "Nunca perguntar" doesn't lift counts here.
+    if (mandatory.matched && (oneOff || guardrails.requireApproval.overrideNeverAsk)) asks = true;
+    const source = catalogEntryOf(await getDataCatalog(ctx.db, ctx.orgId), tool.connectionId);
+    return { asks: asks || asksForAccess(source) };
   }
 
   /**
    * What a person last decided ahead about this exact call (its hash) for this routine run's slot, while that slot
    * is within its grace: approved and not run yet, or refused. The latest decision wins: the same post refused and
    * then prepared again and approved goes out, and one approved and then refused on another card doesn't. One the
-   * agent set by itself while it never asked (approved, with nobody deciding) counts only while it still never asks:
-   * narrowed since, the call asks.
+   * agent set by itself while it never asked (approved, with nobody deciding) counts only while it still never asks
+   * and the workspace holds no such call for a person (`forced`): narrowed since, the call asks.
    */
-  async function aheadFor(ctx: ToolContext, brief: RoutineBrief, hash: string, level: ApprovalsLevel) {
+  async function aheadFor(ctx: ToolContext, brief: RoutineBrief, hash: string, level: ApprovalsLevel, forced = false) {
     const slot = new Date(brief.dueAt);
     if (!UUID.test(brief.routineId) || Number.isNaN(slot.getTime())) return null;
     if (slot.getTime() < now().getTime() - AHEAD_GRACE_MS) return null;
@@ -1464,7 +1592,9 @@ export function createToolGateway(deps: {
           eq(approvals.runAt, slot),
           eq(approvals.actionHash, hash),
           inArray(approvals.status, ["approved", "refused"]),
-          level === "never" ? undefined : or(eq(approvals.status, "refused"), isNotNull(approvals.decidedByUserId)),
+          level === "never" && !forced
+            ? undefined
+            : or(eq(approvals.status, "refused"), isNotNull(approvals.decidedByUserId)),
           isNull(approvals.executedAt),
         ),
       )
@@ -1721,7 +1851,8 @@ export function createToolGateway(deps: {
       if (!isAllowed(access.state))
         return `Not allowed: this agent lost the scope ${access.of.scope} since the approval. An admin can give it back on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso); then asking again runs it`;
       // Rules about the arguments again: a repository or recipient may have been removed while waiting.
-      const check = await checkToolCall(tool, approval.params, ctx);
+      // As the call it answers: a tool may read its own card (`request_permission`, one from before it had a level).
+      const check = await checkToolCall(tool, approval.params, { ...ctx, toolUseId });
       return check.ok ? null : check.message;
     };
     let output: ToolOutput;
@@ -1775,7 +1906,9 @@ export function createToolGateway(deps: {
     }
     await ctx.db
       .update(approvals)
-      .set({ result: { content: shown(output.shownContent ?? output.content), isError: output.isError === true } })
+      .set({
+        result: { content: shownOf(tool, output.shownContent ?? output.content), isError: output.isError === true },
+      })
       .where(sql`${approvals.id} = ${approval.id}`);
     recordRead(ctx.runId, approval.tool, output.content, output.data, approval.params);
     await addRunStep(ctx.db, { id: ctx.runId, orgId: ctx.orgId }, "tool_result", {
@@ -1783,7 +1916,7 @@ export function createToolGateway(deps: {
       name: approval.tool,
       approvalId: approval.id,
       isError: output.isError === true,
-      content: shown(output.shownContent ?? output.content),
+      content: shownOf(tool, output.shownContent ?? output.content),
       ...resultSize(output.content),
       ...(tool?.external ? { external: true } : {}),
       ...(output.data || outside ? { data: { ...output.data, ...(outside ? { outside: true } : {}) } } : {}),
@@ -1805,7 +1938,7 @@ export function createToolGateway(deps: {
           title: approval.title,
           input: approval.params,
           outcome,
-          reason: outcome === "done" ? null : shown(output.shownContent ?? output.content),
+          reason: outcome === "done" ? null : shownOf(tool, output.shownContent ?? output.content),
           approvalId: approval.id,
           personalOf: tool.ownerUserId ?? null,
           data: catalogLineage(catalogEntryOf(await getDataCatalog(ctx.db, ctx.orgId), tool.connectionId)),
@@ -1825,7 +1958,10 @@ export function createToolGateway(deps: {
       const requested = { ...raw, input: pgSafeJson(raw.input) };
       // Who is behind the run decides what it may do: listing already hid refused tools, this is the call.
       // Read once for the sources too.
-      const [listed, authority] = await withListingMemo(() => Promise.all([allTools(ctx), authorityOf(ctx)]));
+      const [listed, authority] = await withListingMemo(() => {
+        const behind = authorityOf(ctx);
+        return Promise.all([allTools(ctx, behind, undefined, true), behind]);
+      });
       let all = listed;
       const level = await effectiveApprovalsLevel(ctx.db, ctx, authority);
       // A directory (tools/directory.ts): `use_tool` runs the tool it names by that tool's own name, so everything
@@ -1884,7 +2020,7 @@ export function createToolGateway(deps: {
       if (unknownInDirectory) {
         const again = await reread(ctx, calledNames(sought));
         if (again.reloaded) {
-          all = await allTools(ctx);
+          all = await allTools(ctx, authorityOf(ctx), undefined, true);
           await resolveNamed();
         }
         if (unknownInDirectory && again.problems.length > 0) {
@@ -2007,7 +2143,7 @@ export function createToolGateway(deps: {
           toolUseId: call.toolUseId,
           name: call.name,
           isError: output.isError === true,
-          content: shown(output.shownContent ?? output.content),
+          content: shownOf(tool, output.shownContent ?? output.content),
           ...resultSize(output.content),
           ...(routineRead && ran && !dlpFound && !seen.isError && !seen.images?.length
             ? { routineRead, routineDigest: sha256(seen.content) }
@@ -2044,7 +2180,7 @@ export function createToolGateway(deps: {
             outcome,
             outcome === "done"
               ? { about: callSubject(output) }
-              : { reason: shown(output.shownContent ?? output.content), refusal },
+              : { reason: shownOf(tool, output.shownContent ?? output.content), refusal },
           );
         return { type: "result" as const, output, ...(autoApproved ? { autoApproved } : {}) };
       };
@@ -2113,6 +2249,7 @@ export function createToolGateway(deps: {
       // approval below is the one they gave); without that approval, it stays refused like any routine's.
       const oneOffAllowed =
         policyDecision.action === "refuse" &&
+        !readOnlyRun(authority) &&
         approvedOneOff &&
         isBuiltIn(tool) &&
         (await oneOffAheadApproved(ctx, authority, tool, call.input, level));
@@ -2179,6 +2316,41 @@ export function createToolGateway(deps: {
       if (agentBrowser && browserOpens(tool.name, call.input).some(isWhatsAppWeb)) {
         const way = await whatsappPageWay(ctx, Boolean(deps.whatsappPage)).catch(() => null);
         if (way) return finish({ content: way, isError: true, data: { code: WHATSAPP_PAGE_FIRST } }, "refused");
+      }
+      // Live external video meetings (Google Meet, Teams calls, Zoom calls): never opened or joined in a browser
+      // (docs/adr/doug-0126-meeting-bot.md). Prevents impersonating the person in calls/chat and bypassing the bot.
+      if (!tool.connectionId) {
+        const agentMeetingUrl = browserOpens(tool.name, call.input).find(isMeetingCallUrl);
+        const taskMeetingUrls = tool.name === "web_task" ? meetingCallUrlsInText(String(call.input.task ?? "")) : [];
+        const personMeetingTargets = personBrowserMeetingTargets(tool.name, call.input);
+        const personMeetingHandOver =
+          tool.name === "person_browser_hand_over" && asksForMeetingInBrowser(String(call.input.message ?? ""));
+        const meetingUrl =
+          agentMeetingUrl ??
+          taskMeetingUrls[0] ??
+          personMeetingTargets[0] ??
+          (personMeetingHandOver ? meetingCallUrlsInText(String(call.input.message ?? ""))[0] : undefined);
+        if (
+          agentMeetingUrl ||
+          taskMeetingUrls.length > 0 ||
+          (tool.name === "web_task" && containsMeetingCallUrl(String(call.input.task ?? ""))) ||
+          personMeetingTargets.length > 0 ||
+          personMeetingHandOver
+        ) {
+          const personBrowser = personMeetingTargets.length > 0 || personMeetingHandOver;
+          return finish(
+            {
+              content: meetingBrowserRefusal(ctx, {
+                botAvailable: deps.meetingBot,
+                url: meetingUrl,
+                personBrowser,
+              }),
+              isError: true,
+              data: { code: MEETING_BROWSER_REFUSED },
+            },
+            "refused",
+          );
+        }
       }
       // A page of a service we connect natively: the connector is suggested first, once per conversation.
       const opens = tool.connectionId || !deps.catalog ? [] : browserOpens(tool.name, call.input);
@@ -2442,6 +2614,7 @@ export function createToolGateway(deps: {
                 params: call.input,
               }),
               level,
+              forced !== null,
             )
           : null;
       if (ahead?.status === "refused") {
@@ -2673,15 +2846,16 @@ export function createToolGateway(deps: {
         // An agent that never asks, or a kind someone approved for good ("Aprovar sempre"): the computer ran nothing
         // when it held the command, so running it again the approved way does it once. What it never runs (a push
         // our git proxy refuses) comes back refused again.
-        const heldKinds = never ? [] : await rememberKinds(tool, call.input, authority, level);
-        if (never || (await coveredBy(heldKinds))) {
+        const kept = never ? [] : await heldKinds(tool, call.input, authority, level);
+        if (never || (await coveredBy(kept))) {
           output = withRepo(await run(tool, call.input, { ...runCtx, approved: true }));
           unasked = never;
-        } else if (held || stillAsks) {
-          return askPerson(why || (held ?? ""), heldKinds[0] ?? null);
+        } else if (held || stillAsks || (why && ctx.runId)) {
+          // With `why` given, a saved whole-tool rule let the call reach the computer, which held it: ask now.
+          return askPerson(why || (held ?? ""), kept[0] ?? null);
         }
       } else if (held || stillAsks) {
-        return askPerson(why || (held ?? ""), (await rememberKinds(tool, call.input, authority, level))[0] ?? null);
+        return askPerson(why || (held ?? ""), (await heldKinds(tool, call.input, authority, level))[0] ?? null);
       }
       const merged = mergeAlone ?? (tool.whyAsks ? (output.data?.merge as MergeDone | undefined) : null);
       if (merged && !output.isError) await recordMergeDone(ctx, merged, tool.name).catch(() => {});

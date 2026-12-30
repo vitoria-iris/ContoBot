@@ -208,6 +208,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Un serveur ou un VPS**\u00a0: lancez une ligne dans son terminal, puis laissez-le rejoindre. La ligne marche une fois, pendant 10 minutes.",
             ],
           },
+          "Si vous lancez la ligne sous Linux en administrateur (root), les agents ne travaillent jamais en root. Sous Debian 13, chacun a son propre utilisateur. Sous un autre Linux, ils partagent l’utilisateur `dougbot`, sans `sudo` et isolé du reste du serveur. Si ce n’est pas possible, le serveur n’est pas connecté et le terminal dit ce qui manque.",
           "L’app ne se connecte en un clic qu’à une adresse en https, comme une adresse Tailscale qui se termine par `.ts.net`. Sur une simple adresse http, utilisez la ligne de terminal.",
         ],
       },
@@ -349,6 +350,8 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "export",
         heading: "Exporter un espace de travail",
         blocks: [
+          "Avant de créer le fichier, vous choisissez ce qui part : compétences, groupes, routines, mémoire et quels agents. Tout est coché au départ.",
+          "Les **fichiers du Drive** sont une option à part, décochée au départ : ils se téléchargent dans un .zip, dans leurs dossiers, avec tous les fichiers que vous voyez dans le Drive. L’import ne les ramène pas.",
           "**Paramètres › Importer et exporter › Exporter** télécharge un fichier .json, pour emmener vos agents dans un autre espace de travail ou garder une copie. Dans le fichier :",
           {
             list: [
@@ -458,7 +461,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Une action dans la boîte mail de quelqu’un attend cette personne seule. Un nouvel accès pour un agent attend ceux qui gèrent les agents.",
-          "Doug, votre bras droit, peut aussi approuver pour vous les nouveaux agents que d’autres agents proposent et les changements de modèle, de budget et de canaux d’un agent, seulement quand c’est vous qui l’avez demandé. Qui vous couvre et ce que Doug approuve se choisissent dans **Paramètres\u00a0›\u00a0Votre compte\u00a0›\u00a0Approbations**.",
+          "ContoBot, votre bras droit, peut aussi approuver pour vous les nouveaux agents que d’autres agents proposent et les changements de modèle, de budget et de canaux d’un agent, seulement quand c’est vous qui l’avez demandé. Qui vous couvre et ce que ContoBot approuve se choisissent dans **Paramètres\u00a0›\u00a0Votre compte\u00a0›\u00a0Approbations**.",
         ],
       },
       {
@@ -746,7 +749,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "Mise en place par l'équipe",
         blocks: [
-          "Vous préférez qu'on s'en charge\u00a0? L'équipe DougBot le met en place dans votre entreprise. Écrivez à [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Vous préférez qu'on s'en charge\u00a0? L'équipe ContoBot le met en place dans votre entreprise. Écrivez à [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

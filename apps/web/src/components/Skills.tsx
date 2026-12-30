@@ -107,6 +107,7 @@ import { useCopyShareLink } from "@/components/marketplace/ShareLink";
 import { useMarketplaceWords } from "@/components/marketplace/words";
 import { ForWhom, type OwnerTab, OwnerTabs } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
+import { SkillsBulkRemove } from "@/components/SkillsBulkRemove";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useEdited } from "@/hooks/useEdited";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
@@ -155,13 +156,34 @@ function SourceChip({ skill }: { skill: Skill }) {
   );
 }
 
-function SkillRow({ skill, users, onOpen }: { skill: Skill; users: number | null; onOpen: () => void }) {
+function SkillRow({
+  skill,
+  users,
+  onOpen,
+  pick,
+}: {
+  skill: Skill;
+  users: number | null;
+  onOpen: () => void;
+  /** Choosing several: a box beside the name, which marks it instead of opening it. */
+  pick?: { checked: boolean; refusal?: string; onChange: (checked: boolean) => void };
+}) {
   const { t } = useTranslation();
+  const id = `skill-pick-${skill.id}`;
   return (
     <div className="ac-list__row skill-row">
-      <button type="button" className="skill-row__name" onClick={onOpen}>
-        {skill.name}
-      </button>
+      {pick ? (
+        <span className="skill-row__pick">
+          <Checkbox id={id} checked={pick.checked} onCheckedChange={pick.onChange} />
+          <label htmlFor={id} className="skill-row__name">
+            {skill.name}
+          </label>
+        </span>
+      ) : (
+        <button type="button" className="skill-row__name" onClick={onOpen}>
+          {skill.name}
+        </button>
+      )}
       <span className="skill-row__meta">
         <SourceChip skill={skill} />
         {skill.marketplace && <MarketplaceOriginChip origin={skill.marketplace} />}
@@ -178,6 +200,7 @@ function SkillRow({ skill, users, onOpen }: { skill: Skill; users: number | null
         </span>
       </span>
       <span className="small muted">{inlineWords(skill.description)}</span>
+      {pick?.refusal && <span className="small skill-row__refusal">{pick.refusal}</span>}
     </div>
   );
 }
@@ -232,6 +255,11 @@ export function SkillsSection({
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(skill ?? null);
   const [picked, setPicked] = useState<SkillScope | null>(null);
+  // Choosing several to remove: what is marked, why one was refused, and what the confirmation is about while open.
+  const [selecting, setSelecting] = useState(false);
+  const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
+  const [refusals, setRefusals] = useState<ReadonlyMap<string, string>>(new Map());
+  const [confirming, setConfirming] = useState<Skill[] | null>(null);
   const everything = skills.data ?? [];
   const scopes = skillScopes(everything, me.user.id);
   const split = skillsSplit(dir.members.length, everything);
@@ -240,12 +268,35 @@ export function SkillsSection({
   const usage = useSkillUsage(org.id, admin && everything.length > 0);
   const settings = useSkillSettings(org.id, admin);
   const action = useSkillAction(org.id);
+  const toast = useToast();
   const look = useRightHandLook();
   const marketplace = useMarketplaceWords();
   const unavailable = skills.isError && (skills.error as { status?: number }).status === 404;
   const noSkills = skills.isSuccess && list.length === 0;
   const mayInstall = scope === "personal" || admin;
   const marketplaceShown = !org.hiddenTools?.includes("marketplace");
+  const chosen = list.filter((s) => marked.has(s.id));
+  const refused = chosen.filter((s) => refusals.has(s.id)).length;
+  const stopSelecting = () => {
+    setSelecting(false);
+    setMarked(new Set());
+    setRefusals(new Map());
+  };
+  const mark = (ids: string[], on: boolean) => {
+    setMarked((m) => {
+      const next = new Set(m);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+    if (!on) setRefusals((m) => new Map([...m].filter(([id]) => !ids.includes(id))));
+  };
+  const restore = async (ids: string[]) => {
+    // One at a time, as they went. A refusal is the app's error toast, and the others still come back.
+    for (const id of ids) await action.mutateAsync({ type: "restore", id }).catch(() => {});
+  };
   const installButton = (variant?: "primary") => (
     <Button size={variant ? undefined : "sm"} variant={variant} icon="plus" onClick={() => setInstalling(true)}>
       {t("skills.install")}
@@ -269,6 +320,18 @@ export function SkillsSection({
           !noSkills &&
           (marketplaceShown || mayInstall) && (
             <span className="ac-acts skills-head__acts">
+              {mayInstall && !selecting && list.length > 1 && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    // The tab stays put while its rows leave.
+                    setPicked(scope);
+                    setSelecting(true);
+                  }}
+                >
+                  {t("skills.bulk.select")}
+                </Button>
+              )}
               {marketplaceShown && marketplaceButton("sm")}
               {mayInstall && installButton()}
             </span>
@@ -280,7 +343,10 @@ export function SkillsSection({
         <OwnerTabs
           label={t("skills.title")}
           value={scope}
-          onValueChange={setPicked}
+          onValueChange={(next) => {
+            stopSelecting();
+            setPicked(next);
+          }}
           team={scopes.team.length}
           personal={scopes.mine.length}
         />
@@ -325,14 +391,53 @@ export function SkillsSection({
           {t(scope === "personal" ? "skills.personal.emptyText" : "skills.emptyText")}
         </EmptyState>
       )}
+      {selecting && (
+        <div className="skill-bulk">
+          <span className="skill-bulk__all">
+            <Checkbox
+              id="skills-all"
+              checked={chosen.length === 0 ? false : chosen.length === list.length || "indeterminate"}
+              onCheckedChange={(on) =>
+                mark(
+                  list.map((s) => s.id),
+                  on,
+                )
+              }
+            />
+            <label htmlFor="skills-all">{t("skills.bulk.selectAll")}</label>
+          </span>
+          <span className="small muted tabular" role="status">
+            {t("skills.bulk.selected", { count: chosen.length })}
+          </span>
+          <span className="ac-acts skill-bulk__acts">
+            <Button size="sm" onClick={stopSelecting}>
+              {t("skills.bulk.done")}
+            </Button>
+            <Button size="sm" variant="danger" disabled={chosen.length === 0} onClick={() => setConfirming(chosen)}>
+              {t("skills.remove")}
+            </Button>
+          </span>
+        </div>
+      )}
+      {selecting && refused > 0 && !confirming && <Alert>{t("skills.bulk.kept", { count: refused })}</Alert>}
       {list.length > 0 && (
         <List aria-label={t("skills.title")}>
-          {list.slice(0, INLINE).map((s) => (
-            <SkillRow key={s.id} skill={s} users={usage.get(s.id)?.length ?? 0} onOpen={() => setOpen(s.id)} />
+          {(selecting ? list : list.slice(0, INLINE)).map((s) => (
+            <SkillRow
+              key={s.id}
+              skill={s}
+              users={usage.get(s.id)?.length ?? 0}
+              onOpen={() => setOpen(s.id)}
+              pick={
+                selecting
+                  ? { checked: marked.has(s.id), refusal: refusals.get(s.id), onChange: (on) => mark([s.id], on) }
+                  : undefined
+              }
+            />
           ))}
         </List>
       )}
-      {list.length > INLINE && (
+      {!selecting && list.length > INLINE && (
         <div className="row">
           <Button variant="link" onClick={() => setAll(true)}>
             {t("skills.seeAll", { count: list.length })}
@@ -362,6 +467,26 @@ export function SkillsSection({
           ))}
         </DialogSearchList>
       </Dialog>
+      {confirming && (
+        <SkillsBulkRemove
+          orgId={org.id}
+          skills={confirming}
+          users={usage}
+          onCancel={() => setConfirming(null)}
+          onRemoved={(id) => mark([id], false)}
+          onRefused={(id, message) => setRefusals((m) => new Map(m).set(id, message))}
+          onEnd={(removed) => {
+            setConfirming(null);
+            // Everything marked went: nothing left to choose.
+            if (removed.length === chosen.length) stopSelecting();
+            if (removed.length > 0)
+              toast.show(t("skills.bulk.removedCount", { count: removed.length }), "info", {
+                label: t("skills.undo"),
+                run: () => restore(removed.map((s) => s.id)),
+              });
+          }}
+        />
+      )}
       <InstallSkillDialog
         open={installing}
         onOpenChange={(o) => {
@@ -433,7 +558,7 @@ function OthersPersonal({ skills }: { skills: Skill[] }) {
         open={removing !== null}
         onOpenChange={(o) => !o && setRemoving(null)}
         title={t("skills.removeTitle", { name: removing?.name ?? "" })}
-        description={skillRemovalText(t, [])}
+        description={skillRemovalText(t, [], { theirs: true })}
         closeLabel={t("common.close")}
         width={440}
       >
@@ -1847,7 +1972,10 @@ export function SkillSheet({
                     { type: "remove", id: s.id },
                     {
                       onSuccess: () => {
-                        toast.show(t("skills.removed", { name: s.name }));
+                        toast.show(t("skills.removed", { name: s.name }), "info", {
+                          label: t("skills.undo"),
+                          run: () => action.mutate({ type: "restore", id: s.id }),
+                        });
                         onClose();
                       },
                     },

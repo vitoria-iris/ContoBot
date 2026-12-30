@@ -34,6 +34,7 @@ import {
   useToast,
 } from "@/ui";
 import { SPOKEN_ELSEWHERE, spokenActions } from "@/ui/a11y";
+import { accented } from "@/ui/accent";
 import { GlassFill } from "@/ui/GlassFill";
 import { glassInk, glassLook } from "@/ui/glass-look";
 import { LimeInput } from "@/ui/LimeInput";
@@ -149,9 +150,10 @@ export function PlanBoard({
   newListAt?: number;
 }) {
   const w = usePortalWords();
-  const { colors: c, scheme } = useTheme();
+  const { colors: c, scheme, accent } = useTheme();
   // The redesign's board (rule 14): no board color, the stage shows through; glass lists, solid cards on them.
-  const paint = useMemo(() => glassBoardPaint(scheme === "dark"), [scheme]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the paint reads the highlight color (`accented`).
+  const paint = useMemo(() => glassBoardPaint(scheme === "dark"), [scheme, accent]);
   const orgId = useOrgId();
   const qc = useQueryClient();
   const toast = useToast();
@@ -550,7 +552,7 @@ export function PlanBoard({
           </BoardZoomBox>
         </View>
         <DragOverlay
-          rim={scheme === "dark" ? GHOST_RIM_DARK : GHOST_RIM_LIGHT}
+          rim={scheme === "dark" ? accented(GHOST_RIM_DARK) : accented(GHOST_RIM_LIGHT)}
           radius={held?.kind === "list" ? 20 : 14}
         >
           {heldList ? (
@@ -1020,8 +1022,8 @@ function RenameField({
         {
           color: c.ink,
           backgroundColor: scheme === "dark" ? "rgba(0, 0, 0, 0.35)" : "#FFFFFF",
-          borderColor: "#33ACA2",
-          boxShadow: scheme === "dark" ? RENAME_GLOW_DARK : RENAME_GLOW_LIGHT,
+          borderColor: accented("#33ACA2"),
+          boxShadow: scheme === "dark" ? accented(RENAME_GLOW_DARK) : accented(RENAME_GLOW_LIGHT),
         },
       ]}
     />

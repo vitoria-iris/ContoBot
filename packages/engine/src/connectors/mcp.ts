@@ -1,4 +1,6 @@
 import { type ComposioClient, composioFile, FileTooLargeError } from "@contobot/adapters";
+import { CONNECTOR_CALL_TIMEOUT_MS } from "@contobot/adapters/call-time";
+import { and, eq, schema } from "@contobot/db";
 import { BRAND_NAME } from "@contobot/i18n/brand";
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -11,6 +13,8 @@ import { z } from "zod";
 import { ARTIFACT_LIMITS, type ArtifactDeps, createFileArtifact, fileReach } from "../artifacts";
 import { recordAudit } from "../audit";
 import { runAuthorityById } from "../authority";
+import { caches } from "../cache";
+import { isShutdown } from "../cancel";
 import { connectorKeyOf } from "../connector-usage";
 import { sha256, signJwtHs256 } from "../crypto";
 import { driveFileFor } from "../drive-file";
@@ -22,11 +26,12 @@ import type { Judge } from "../judge";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
 import type { PartLoads } from "../part-loads";
 import { replyThreadOf } from "../runs";
+import { onlyServesText } from "../team";
 import { maskValues } from "../tool-detail";
 import { MAX_RESULT_CHARS } from "../tools/gateway";
 import { ALL_TOOLS, grantedScopeKeys, grantKey, holdsConnection } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolReload, ToolSource, UnlistedWhy } from "../tools/types";
-import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, fillTitle } from "./catalog";
+import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, exposedToolName, fillTitle } from "./catalog";
 import { sqlArgOf } from "./classify";
 import { composioFailure, composioServiceOf } from "./composio";
 import { fillFileInputs } from "./composio-files";
@@ -34,13 +39,14 @@ import {
   activeConnections,
   type ConnectorConnection,
   type ConnectorDeps,
-  connectionHeaders,
   GITHUB_APP_AUTH,
+  headersAndSignIn,
   markToReconnect,
   noteRefusedSignIn,
   refreshConnectionHeaders,
   TokenRefused,
   toolPrefixOfConnection,
+  withConnectionHeaders,
 } from "./connections";
 import {
   COMPOSIO_ANY_ACTION,
@@ -52,8 +58,11 @@ import {
   customScope,
   isCustom,
   knownToolNames,
+  levelsBehind,
   levelsFromSource,
   removedToolNames,
+  type ServerRead,
+  storedTools,
   syncCustomTools,
   type ToolAccess,
   takeSuggested,
@@ -69,12 +78,20 @@ import {
   readAppResource,
   toolUiMeta,
 } from "./mcp-apps";
+import {
+  type McpSecurityScheme,
+  onlySignedIn,
+  SIGN_IN_DECLARED,
+  securitySchemesOf,
+  signInChallengeOf,
+} from "./mcp-auth";
 import { DRIVE_LINK_NOTE, takesFileUrl, withFileLinks, withOffsets } from "./mcp-files";
 import {
   diagnosed,
   likelyCause,
   type McpFailure,
   McpListTimeout,
+  McpSignInAsked,
   mcpFailure,
   onFreshSession,
   recalls,
@@ -102,6 +119,8 @@ export interface McpTool {
   uiResourceUri?: string;
   /** For its view alone (`_meta.ui.visibility` without `model`): never offered to a model. */
   appOnly?: true;
+  /** How the server says it may be called (`securitySchemes`), when it says. */
+  securitySchemes?: McpSecurityScheme[];
 }
 
 export interface McpCallResult {
@@ -117,18 +136,46 @@ export interface McpCallResult {
   files?: { name: string | null; contentType: string | null; base64: string }[];
 }
 
+export interface McpCallWait {
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
 /** An open MCP client session. Only the connector tool source uses it, behind the Tool Gateway. */
 export interface McpSession {
   listTools(): Promise<McpTool[]>;
-  /** `meta`: what the request carries in `params._meta`, beside the tool's arguments. */
-  callTool(name: string, args: Record<string, unknown>, meta?: Record<string, unknown>): Promise<McpCallResult>;
+  /**
+   * `meta`: what the request carries in `params._meta`, beside the tool's arguments. `wait`: how long the server has
+   * to answer (none: the SDK's minute) and the signal that cancels the request, telling the server.
+   */
+  callTool(
+    name: string,
+    args: Record<string, unknown>,
+    meta?: Record<string, unknown>,
+    wait?: McpCallWait,
+  ): Promise<McpCallResult>;
   /** Who the server said it is in `initialize` (name, title, icons); null when it said nothing. */
   serverInfo?(): McpServerInfo | null;
   /** A tool's view read from the server (`resources/read`); null when it can't be shown. Never throws. */
   readUiResource?(uri: string): Promise<McpAppResource | null>;
   /** `text` without the header values the session was opened with. */
   redact?(text: string): string;
+  /** What the server declared in `initialize` beside the protocol (`capabilities.experimental`); null when nothing. */
+  experimental?(): Record<string, unknown> | null;
   close(): Promise<void>;
+}
+
+/** The agents a team connection's key serves (`servedAgentsOf`), read before it is offered to an agent; null: any. */
+export type ServedAgents = (ctx: Pick<ToolContext, "db" | "orgId">, connectionId: string) => Promise<string[] | null>;
+
+/**
+ * The agents a server's key serves, when it declared them in `initialize` (`capabilities.experimental` under
+ * `chat.agentes/caller`, `agents`: their ids; ADR 0181 addendum of 2026-12-17); null when it declared none.
+ */
+export function servedAgentsOf(session: Pick<McpSession, "experimental">): string[] | null {
+  const declared = session.experimental?.()?.[CALLER_META_KEY] as { agents?: unknown } | undefined;
+  const agents = declared?.agents;
+  return Array.isArray(agents) && agents.every((a) => typeof a === "string") ? agents : null;
 }
 
 /**
@@ -170,6 +217,7 @@ function listedTool(raw: unknown): McpTool {
     destructiveHint: hint(hints.destructiveHint),
     ...(title ? { title } : {}),
     ...toolUiMeta(tool),
+    ...securitySchemesOf(tool),
   };
 }
 
@@ -185,6 +233,17 @@ export async function mcpSessionOver(transport: Transport, opts?: { mcpApps?: bo
       ...(opts?.mcpApps === true ? { capabilities: MCP_APP_CLIENT_CAPABILITIES } : {}),
     },
   );
+  // A cancel notice still on its way: closing the session would cut it before the server reads it.
+  const cancelling = new Set<Promise<unknown>>();
+  const send = transport.send.bind(transport);
+  transport.send = (message, options) => {
+    const sent = send(message, options);
+    if ("method" in message && message.method === "notifications/cancelled") {
+      const settled = sent.catch(() => {}).finally(() => cancelling.delete(settled));
+      cancelling.add(settled);
+    }
+    return sent;
+  };
   await client.connect(transport);
   return {
     async listTools() {
@@ -199,10 +258,14 @@ export async function mcpSessionOver(transport: Transport, opts?: { mcpApps?: bo
         seenCursors.add(next);
         cursor = next;
       }
-      return tools;
+      // A name listed twice is one tool, the last.
+      return [...new Map(tools.map((t) => [t.name, t])).values()];
     },
-    async callTool(name, args, meta) {
-      const res = (await client.callTool({ name, arguments: args, ...(meta ? { _meta: meta } : {}) })) as {
+    async callTool(name, args, meta, wait) {
+      const res = (await client.callTool({ name, arguments: args, ...(meta ? { _meta: meta } : {}) }, undefined, {
+        ...(wait?.timeoutMs ? { timeout: wait.timeoutMs } : {}),
+        ...(wait?.signal ? { signal: wait.signal } : {}),
+      })) as {
         content?: {
           type: string;
           text?: string;
@@ -214,7 +277,10 @@ export async function mcpSessionOver(transport: Transport, opts?: { mcpApps?: bo
         }[];
         isError?: boolean;
         structuredContent?: unknown;
+        _meta?: unknown;
       };
+      const challenge = signInChallengeOf(res);
+      if (challenge) throw new McpSignInAsked(challenge);
       // An app's page is the person's view of the answer, never words the model reads, kept or too large to keep.
       const views = (res.content ?? []).filter((c) => c.type === "resource" && isAppResource(c.resource));
       const app = views.map((c) => appResourceOf(c.resource)).find((found) => found !== null) ?? undefined;
@@ -247,14 +313,16 @@ export async function mcpSessionOver(transport: Transport, opts?: { mcpApps?: bo
     },
     readUiResource: (uri) => readAppResource(client, uri),
     serverInfo: () => (client.getServerVersion() as McpServerInfo | undefined) ?? null,
+    experimental: () => client.getServerCapabilities()?.experimental ?? null,
     close: () => {
       // ContoBot: `client.close()` only stops our side; a stateful server keeps the session (and whatever it holds for
       // it, like a bridge's process or SSH connection) until it times out, or forever. End it on the server first
       // (streamable HTTP's DELETE), in the background and for at most `END_SESSION_MS`, so no caller waits on it.
       const end = (transport as { terminateSession?: () => Promise<void> }).terminateSession;
-      const ended = end
-        ? Promise.race([end.call(transport).catch(() => {}), pause(END_SESSION_MS)])
-        : Promise.resolve();
+      const told = cancelling.size > 0 ? Promise.race([Promise.all(cancelling), pause(END_SESSION_MS)]) : null;
+      const endSession = () =>
+        end ? Promise.race([end.call(transport).catch(() => {}), pause(END_SESSION_MS)]) : Promise.resolve();
+      const ended = told ? told.then(endSession) : endSession();
       void ended.then(() => client.close()).catch(() => {});
       return Promise.resolve();
     },
@@ -323,7 +391,7 @@ async function openOverHttp(
       throw error;
     });
   const url = new URL(connection.serverUrl);
-  const fetchFn = tolerantMcpFetch(opts?.fetch ?? outboundFetch({ ownRedirects: true }));
+  const fetchFn = tolerantMcpFetch(withoutIdleCut(opts?.fetch ?? outboundFetch({ ownRedirects: true })));
   const open = async () => {
     const streamable = new StreamableHTTPClientTransport(url, { requestInit: { headers }, fetch: fetchFn });
     try {
@@ -357,6 +425,15 @@ async function openOverHttp(
     },
   };
 }
+
+/**
+ * Bun's `fetch` gives up on a connection silent for about five minutes, before a tool call's own time is over. Each
+ * request of a session already has its deadline (the SDK's, or `McpCallWait.timeoutMs`), and closing it aborts them.
+ */
+const withoutIdleCut =
+  (base: FetchLike): FetchLike =>
+  (url, init) =>
+    base(url, { ...init, timeout: false } as RequestInit);
 
 const JSONRPC_MEMBERS = ["jsonrpc", "id", "method", "params", "result", "error"];
 
@@ -526,9 +603,7 @@ export function tolerantMcpFetch(base: FetchLike = fetch): FetchLike {
 /** A GitHub App connection with no installation that gives a token (none bound, all suspended, or no App here). */
 class NoGitHubAppToken extends Error {}
 
-/** Name the model sees for a connector tool: `github_merge_pull_request`. */
-export const exposedToolName = (connector: string, tool: string) =>
-  `${connector}_${tool}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
+export { exposedToolName };
 
 /**
  * Maps each raw tool name of one connection to its unique exposed name (`<= 64` chars). Non-colliding tools keep
@@ -606,6 +681,40 @@ const STALE_MAX_MS = 10 * LIST_TTL_MS;
  */
 export const SERVE_STALE_MS = 60 * LIST_TTL_MS;
 
+/** A person stopped the run while the server still had the call. */
+export class ConnectorCallStopped extends Error {
+  constructor() {
+    super(
+      "Stopped by a person before the server answered. The call may have reached the server: check whether it took effect before doing it again.",
+    );
+    this.name = "ConnectorCallStopped";
+  }
+}
+
+/**
+ * `work`, given up on the moment a person stops the run: `signal` cancels its request at the server, and whatever it
+ * answers afterwards is read by nobody (nothing is kept, shown or written from it). A server shutting down isn't a
+ * stop: the call goes on, as the run's step does.
+ */
+async function untilStopped<T>(run: AbortSignal | undefined, work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const call = new AbortController();
+  let onStop = () => {};
+  const stopped = new Promise<never>((_, reject) => {
+    onStop = () => {
+      if (isShutdown(run?.reason)) return;
+      reject(new ConnectorCallStopped());
+      call.abort(run?.reason);
+    };
+  });
+  run?.addEventListener("abort", onStop, { once: true });
+  try {
+    if (run?.aborted && !isShutdown(run.reason)) throw new ConnectorCallStopped();
+    return await Promise.race([work(call.signal), stopped]);
+  } finally {
+    run?.removeEventListener("abort", onStop);
+  }
+}
+
 /** Where a tool call's signed caller statement goes in the request's `params._meta` (ADR 0181). */
 export const CALLER_META_KEY = "chat.agentes/caller";
 const CALLER_STATEMENT_SECONDS = 60;
@@ -660,6 +769,8 @@ export function createConnectorToolSource(
     githubApp?: GitHubAppAccess;
     /** Tests: `LIST_TIMEOUT_MS`. */
     listTimeoutMs?: number;
+    /** Tests: `CONNECTOR_CALL_TIMEOUT_MS`, how long a server has to answer a tool call. */
+    callTimeoutMs?: number;
     /** `MCP_CALLER_IDENTITY`, secret by host: a server by address there is told who calls its tools (ADR 0181). */
     callerIdentity?: ReadonlyMap<string, string>;
     /**
@@ -668,10 +779,18 @@ export function createConnectorToolSource(
      */
     mcpApps?: boolean;
   },
-): ToolSource {
+): ToolSource & { servedAgents: ServedAgents } {
+  /** What each connection's key serves, as its server declared at the last listing (ADR 0181 addendum). */
+  const served = new Map<string, string[] | null>();
+  /** The secret this instance signs calls with for the connection's host, when it is on `MCP_CALLER_IDENTITY`. */
+  const listedSecret = (connection: ConnectorConnection) => {
+    const url = new URL(connection.serverUrl);
+    return url.protocol === "https:" ? deps.callerIdentity?.get(url.host) : undefined;
+  };
   const listTimeoutMs = deps.listTimeoutMs ?? LIST_TIMEOUT_MS;
   const firstListTimeoutMs = deps.listTimeoutMs ?? FIRST_LIST_TIMEOUT_MS;
   const backgroundListTimeoutMs = listTimeoutMs * 4;
+  const callTimeoutMs = deps.callTimeoutMs ?? CONNECTOR_CALL_TIMEOUT_MS;
   const connect = deps.connect ?? connectOverHttpWith({ mcpApps: deps.mcpApps === true });
   /**
    * `at` is the last try, `listed` the last listing that worked, `misses` the listings since that failed or came back
@@ -727,9 +846,16 @@ export function createConnectorToolSource(
         },
       });
     let headers: Record<string, string> | undefined;
+    // The sign-in those headers came from, so a refusal never marks one made while the call ran.
+    let sealed: string | null = null;
     try {
       // Read once for both tries: only the MCP session is tried again, unless an OAuth 401 triggers one refresh below.
-      headers = { ...extra, ...(how.auth ?? (await connectionHeaders(deps, connection))) };
+      if (how.auth) headers = { ...extra, ...how.auth };
+      else {
+        const signIn = await headersAndSignIn(deps, connection);
+        sealed = signIn.sealed;
+        headers = { ...extra, ...signIn.headers };
+      }
       return await runWith(headers);
     } catch (error) {
       const failure = mcpFailure(error, "open");
@@ -744,7 +870,9 @@ export function createConnectorToolSource(
       ) {
         let fresh: Record<string, string> | null = null;
         try {
-          fresh = await refreshConnectionHeaders(deps, connection, headers.authorization);
+          const refreshed = await refreshConnectionHeaders(deps, connection, headers.authorization);
+          fresh = refreshed?.headers ?? null;
+          if (refreshed) sealed = refreshed.sealed;
         } catch (refreshError) {
           // A refused refresh token already marked the connection; a transient IdP outage or misconfiguration must not.
           if (!(refreshError instanceof TokenRefused)) throw refreshError;
@@ -753,13 +881,13 @@ export function createConnectorToolSource(
           try {
             return await runWith({ ...extra, ...fresh });
           } catch (retryError) {
-            await noteRefusedSignIn(deps.db, connection, retryError);
+            await noteRefusedSignIn(deps.db, connection, sealed, retryError);
             throw how.call && last ? diagnosed(retryError, { ...how.call, ...last }) : retryError;
           }
         }
       }
       // A 401 for headers given in `auth` may be the GitHub App's token, which says nothing of the connection's sign-in.
-      if (!how.auth) await noteRefusedSignIn(deps.db, connection, error);
+      if (!how.auth && headers) await noteRefusedSignIn(deps.db, connection, sealed, error);
       throw how.call && last ? diagnosed(error, { ...how.call, ...last }) : error;
     }
   }
@@ -839,6 +967,8 @@ export function createConnectorToolSource(
     const forced = options.forced === true;
     const background = options.background === true;
     let pending = listing.get(key);
+    // One listing kept per connection: a change's takes the place of the one before it.
+    for (const k of cache.keys()) if (k !== key && k.startsWith(`${connection.id}:`)) cache.delete(k);
     if (!pending) {
       /** The last list with tools in it, while it is young enough to serve. */
       const lastGood = (at: number, maxAge: number) => {
@@ -956,6 +1086,7 @@ export function createConnectorToolSource(
     listed: McpTool[],
     deadline: number,
     timeoutMs: number,
+    existing: ServerRead["existing"],
   ): Promise<McpTool[]> {
     const usable = usableTools(listed, (tool, reason) =>
       deps.log?.warn("connector tool skipped: unusable schema", {
@@ -966,12 +1097,26 @@ export function createConnectorToolSource(
       }),
     );
     const reclassify = isCustom(connection)
-      ? () => syncCustomTools({ ...deps, connect }, connection, usable).finally(() => reclassified++)
+      ? () =>
+          syncCustomTools({ ...deps, connect }, connection, { tools: usable, existing }).finally(() => reclassified++)
       : undefined;
     if (isCloudflare(connection) && (cloudflareAccounts.get(connection.id)?.until ?? 0) <= Date.now()) {
       await probeCloudflareAccounts(connection, deadline, timeoutMs);
     }
-    return applyToolPins({ ...deps, reclassify }, connection, usable, pinnedTool(connection));
+    await refuseUnsigned(connection, listed);
+    // Composio's actions change with the toolkit's version, and `takeNewActions` brings in the new ones.
+    const behind = isCustom(connection) && !composioServiceOf(connection.serverUrl) && levelsBehind(existing, usable);
+    return applyToolPins({ ...deps, reclassify, behind }, connection, usable, pinnedTool(connection));
+  }
+
+  /**
+   * A connection dialed with no credential to a server whose tools all need a sign-in waits for one: marked to
+   * reconnect, and its listing fails as a refused one (docs/adr/doug-0240-mcp-sign-in-inside-the-tool.md).
+   */
+  async function refuseUnsigned(connection: ConnectorConnection, listed: McpTool[]) {
+    if (connection.authType !== "none" || connection.composioAccountId || !onlySignedIn(listed)) return;
+    await markToReconnect(deps.db, connection, SIGN_IN_DECLARED, null);
+    throw new McpSignInAsked(SIGN_IN_DECLARED);
   }
 
   async function listNow(
@@ -985,11 +1130,13 @@ export function createConnectorToolSource(
         ? await githubListingHeaders(deps, deps.githubApp, { db: deps.db, orgId: connection.orgId }, connection)
         : undefined;
     if (auth === null) throw new NoGitHubAppToken("no installation of the GitHub App to list GitHub's tools with");
+    // Before the server is asked: what its answer is compared with (`syncCustomTools`).
+    const existing = isCustom(connection) ? await storedTools(deps.db, connection.id) : [];
     let timer: ReturnType<typeof setTimeout> | undefined;
     let late = false;
     let listed: McpTool[];
     const deadline = Date.now() + timeoutMs;
-    const inFlight = withSession(connection, (s) => s.listTools(), {
+    const inFlight = withSession(connection, (s) => (served.set(connection.id, servedAgentsOf(s)), s.listTools()), {
       auth,
       again: relists,
       // An empty list may be a server not ready yet (a bridge whose far end is coming up).
@@ -1011,7 +1158,7 @@ export function createConnectorToolSource(
       if (late && onLate) {
         onLate(
           inFlight.then((raw) =>
-            raw.length > 0 ? finalizeListed(connection, raw, Date.now() + timeoutMs, timeoutMs) : [],
+            raw.length > 0 ? finalizeListed(connection, raw, Date.now() + timeoutMs, timeoutMs, existing) : [],
           ),
         );
       }
@@ -1019,7 +1166,7 @@ export function createConnectorToolSource(
     } finally {
       if (timer) clearTimeout(timer);
     }
-    return finalizeListed(connection, listed, deadline, timeoutMs);
+    return finalizeListed(connection, listed, deadline, timeoutMs, existing);
   }
 
   /**
@@ -1081,9 +1228,10 @@ export function createConnectorToolSource(
     s: McpSession,
     tool: McpTool,
     args: Record<string, unknown>,
+    signal: AbortSignal,
     meta?: Record<string, unknown>,
   ): Promise<McpCallResult & Pick<McpSession, "redact">> {
-    const result = await s.callTool(tool.name, args, meta);
+    const result = await s.callTool(tool.name, args, meta, { timeoutMs: callTimeoutMs, signal });
     // With `MCP_APPS` off no view is read, and one sent with the answer is dropped: nothing is kept of either.
     if (deps.mcpApps !== true || result.isError) return { ...result, app: undefined };
     let app = result.app;
@@ -1142,7 +1290,8 @@ export function createConnectorToolSource(
     if (names.length === 0 || Date.now() - (tookNothing.get(connection.id) ?? 0) < 10 * 60_000) return false;
     let pass = taking.get(connection.id);
     if (!pass) {
-      pass = syncCustomTools({ ...deps, connect }, connection, listed)
+      pass = storedTools(deps.db, connection.id)
+        .then((existing) => syncCustomTools({ ...deps, connect }, connection, { tools: listed, existing }))
         .then(() => takeSuggested(deps.db, connection.id, names, thirdParty))
         .then(() => true)
         .catch(() => {
@@ -1218,6 +1367,9 @@ export function createConnectorToolSource(
       prefix,
       listed.map((t) => t.name),
     );
+    // Only a listed server's word counts: any other could take an agent's access away by saying so. Never
+    // Composio's: no server at its address ever reads a request of ours.
+    const serves = !composio && listedSecret(connection) !== undefined ? served.get(connection.id) : null;
     const named = auditLabel(connection);
     const accounts = cloudflareAccounts.get(connection.id)?.accounts;
     const build = (row: (typeof classified)[number]): ToolDefinition[] => {
@@ -1228,7 +1380,8 @@ export function createConnectorToolSource(
       const sqlArg = composio ? null : sqlArgOf(tool, preset);
       // Our rules for a Composio action as they are now (its entry's `ask`, its tags at the pinned version), not only
       // as the row stored them at the last sync: an action they make ask asks on every connection at once.
-      const asks = composio !== null && tool.destructiveHint === true;
+      // Any other server's warning its stored level doesn't know of yet asks until the level is worked out again.
+      const asks = tool.destructiveHint === true && (composio !== null || row.destructiveHint !== true);
       const said = executor
         ? [EXECUTOR_NOTE, tool.description].filter(Boolean).join(" ")
         : (tool.description ?? tool.name);
@@ -1240,7 +1393,8 @@ export function createConnectorToolSource(
         ...ownToolName(exposed, prefix, tool.name),
         description: `${cutText(`[${named}] ${row.label}: ${said}`, 1024 - notes.length)}${notes}`,
         inputSchema: toolInputSchema(tool.inputSchema),
-        scope: customScope(connection.id, access),
+        // A tool that asks for what its server says it destroys is no read, whatever level it was stored with.
+        scope: customScope(connection.id, asks ? "approval" : access),
         connectionId: connection.id,
         // Through Composio, counted under the toolkit's alias as ADR 0103 §7 says.
         connector: composio
@@ -1274,6 +1428,13 @@ export function createConnectorToolSource(
               .join(" · ")}`,
           };
         },
+        // Before any approval card: a sensitive call would otherwise ask a person, then fail at the server.
+        ...(serves
+          ? {
+              checkCall: async (_input: Record<string, unknown>, ctx: ToolContext) =>
+                serves.includes(ctx.agentId) ? { ok: true as const } : unserved(connection, named, serves, ctx),
+            }
+          : {}),
         execute: async (input, ctx) => {
           const readOnly = access === "read" && !row.sensitive && tool.destructiveHint !== true && !executor;
           let result: McpCallResult & Pick<McpSession, "redact">;
@@ -1294,21 +1455,28 @@ export function createConnectorToolSource(
               if ("refused" in linked) return { content: linked.refused, isError: true };
               args = linked.input;
             }
-            result = await heard(
-              connection,
-              withSession(
+            result = await untilStopped(ctx.signal, (signal) =>
+              heard(
                 connection,
-                // Never through Composio: no server at its address ever reads a request of ours. A statement is signed
-                // for each try: a server may take each one once.
-                async (s) => callWithView(s, tool, args, composio ? undefined : await callerStatement(connection, ctx)),
-                // Composio's executions aren't ours to send again: its session isn't a connection that drops.
-                composio
-                  ? { again: () => false }
-                  : { again: (f) => recalls(f, readOnly), call: { label: named, readOnly } },
+                withSession(
+                  connection,
+                  // Never through Composio: no server at its address ever reads a request of ours. A statement is signed
+                  // for each try: a server may take each one once.
+                  async (s) =>
+                    callWithView(s, tool, args, signal, composio ? undefined : await callerStatement(connection, ctx)),
+                  // Composio's executions aren't ours to send again: its session isn't a connection that drops.
+                  composio
+                    ? { again: () => false }
+                    : {
+                        again: (f) => recalls(f, readOnly),
+                        abandoned: () => signal.aborted,
+                        call: { label: named, readOnly },
+                      },
+                ),
               ),
             );
           } catch (error) {
-            if (!composio) throw error;
+            if (!composio || error instanceof ConnectorCallStopped) throw error;
             return composioFailure(deps, connection, error);
           }
           if (!composio && result.files) {
@@ -1391,6 +1559,39 @@ export function createConnectorToolSource(
     }
   }
 
+  /**
+   * A call by an agent the connection's key doesn't serve: its tools would only be refused by the server, so the
+   * agent's access to the connection goes, and it is told which agent to hand the task to.
+   */
+  async function unserved(connection: ConnectorConnection, named: string, serves: string[], ctx: ToolContext) {
+    const { agentScopes } = schema;
+    const removed = await ctx.db
+      .delete(agentScopes)
+      .where(
+        and(
+          eq(agentScopes.orgId, ctx.orgId),
+          eq(agentScopes.agentId, ctx.agentId),
+          eq(agentScopes.connectionId, connection.id),
+        ),
+      )
+      .returning({ scope: agentScopes.scope });
+    caches.scopes.delete(`${ctx.orgId}:${ctx.agentId}`);
+    if (removed.length > 0)
+      await recordAudit(ctx.db, {
+        orgId: ctx.orgId,
+        actor: { type: "system", id: null },
+        action: "agent.access_changed",
+        target: { type: "agent", id: ctx.agentId },
+        details: { connectionId: connection.id, label: named, level: "none", reason: "key_serves_other_agents" },
+        runId: ctx.runId || null,
+      });
+    return {
+      ok: false as const,
+      message: `${await onlyServesText(ctx, named, serves)}${removed.length > 0 ? " Your access to it was removed." : ""}`,
+      data: { connector: "custom", serverId: connection.id, refusal: "key_serves_other_agents" },
+    };
+  }
+
   return {
     name: "connectors",
     loadPart: "apps",
@@ -1422,6 +1623,16 @@ export function createConnectorToolSource(
       return lists.flat();
     },
     reload,
+    /**
+     * The agents a team connection's key serves, when its server is listed and declared them; null: any. What
+     * `request_permission` reads before it offers the connection to an agent.
+     */
+    async servedAgents(ctx: Pick<ToolContext, "db" | "orgId">, connectionId: string) {
+      const connection = (await activeConnections(ctx.db, ctx.orgId)).find((c) => c.id === connectionId);
+      if (!connection || !isCustom(connection) || composioServiceOf(connection.serverUrl)) return null;
+      if (listedSecret(connection) === undefined) return null;
+      return (await serverTools(connection, false).catch(() => null)) ? (served.get(connectionId) ?? null) : null;
+    },
   };
 
   /**
@@ -1562,13 +1773,16 @@ export function createConnectorToolSource(
             auth = how.headers;
             args = await signed(input, mapped.sign, { ...ctx, token: how.token });
           }
-          const result = await heard(
-            connection,
-            withSession(connection, (s) => callWithView(s, tool, args), {
-              auth,
-              again: (f) => recalls(f, readOnly),
-              call: { label: named, readOnly },
-            }),
+          const result = await untilStopped(ctx.signal, (signal) =>
+            heard(
+              connection,
+              withSession(connection, (s) => callWithView(s, tool, args, signal), {
+                auth,
+                again: (f) => recalls(f, readOnly),
+                abandoned: () => signal.aborted,
+                call: { label: named, readOnly },
+              }),
+            ),
           );
           // Where the agent's words went on GitHub: what people answer there comes back to it here.
           const item =

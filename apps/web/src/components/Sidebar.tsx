@@ -171,6 +171,7 @@ import { useNewAgent } from "./new-agent/NewAgentDialog";
 import { useOrg } from "./org-context";
 import { PlacesNav } from "./Places";
 import { ChannelPhoto, MyFace, OrgMark } from "./ProfilePhoto";
+import { useRowFileDrop } from "./row-file-drop";
 import { sectionName, useSectionOrder } from "./SidebarOrder";
 import {
   SIDEBAR_TOOLS,
@@ -376,7 +377,7 @@ export function Sidebar() {
   const prefetch = usePrefetchMessages(orgId);
   // …and the unread and latest ones once initial workspace UI has settled.
   const booted = useAfterBoot();
-  usePrefetchRecent(orgId, inDesktopApp() ? 14 : RECENT_PREFETCH, { enabled: booted || inDesktopApp() });
+  usePrefetchRecent(orgId, RECENT_PREFETCH, { enabled: booted || inDesktopApp() });
   // The right hand (ADR 0137): the first row of AGENTES; outside its audience, none.
   const rightHand = dir.agents.find((a) => isRightHand(a) && a.canTalk !== false);
   const dmOf = new Map((dms.data ?? []).map((d) => [d.with.id, d]));
@@ -571,6 +572,7 @@ export function Sidebar() {
   // would stop an agent; an open menu closes first), a press outside it and focus leaving it (Tab past its end would
   // land on the page under it).
   const sideRef = useRef<HTMLElement>(null);
+  const fileDrop = useRowFileDrop();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new page or width closes it
   useEffect(() => closeTabletSidebar(), [pathname, tablet]);
   useEffect(() => {
@@ -1103,6 +1105,7 @@ export function Sidebar() {
       ref={sideRef}
       // Its faces' sizes follow the mode (the agents' and New agent's, ADR 0164).
       data-personal={personal || undefined}
+      {...fileDrop}
       {...drawer?.navProps}
     >
       <div className="sidebar__top">

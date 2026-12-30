@@ -277,6 +277,7 @@
     "tapNoteAhead": "Menyetujui sekarang berlaku untuk {{when}}.",
     "refuseTitle": "Tolak permintaan",
     "refuseAsk": "Tolak permintaan ini?",
+    "over": "Permintaan ini sudah diputuskan atau sudah kedaluwarsa.",
     "leaves": "keluar dari perusahaan",
     "leavesPersonal": "keluar dari ruang kerjamu",
     "refuseWhyF": "{{name}} belajar dari alasannya. Opsional.",
@@ -1407,6 +1408,7 @@
       "todo": "Akan dikerjakan",
       "doneToday": "Selesai hari ini"
     },
+    "unreadElsewhere": "Belum dibaca, tidak tampil di bawah",
     "filters": "Saring tugas",
     "section": {
       "todo": "Akan dikerjakan",
@@ -3559,7 +3561,7 @@
     "meHint": "Foto Anda terlihat oleh orang-orang di workspace Anda."
   },
   "brand": {
-    "basedOn": "Berbasis DougBot oleh Codari Global, LLC · AGPL-3.0",
+    "basedOn": "Berbasis agentes.chat oleh Codari Global, LLC · AGPL-3.0",
     "source": "Kode sumber ContoBot"
   },
   "live": {

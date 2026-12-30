@@ -17,6 +17,7 @@ import { DB_FONTES } from "@/brand/tokens";
 import { readValue, STORED, writeValue } from "@/lib/storage";
 import { useOrg } from "@/providers/org";
 import { Button, haptics, useTheme, useToast } from "@/ui";
+import { accented } from "@/ui/accent";
 import { ContoLogo } from "@/ui/ContoLogo";
 import { GlassCard } from "@/ui/GlassCard";
 import { glassInk, glassLook } from "@/ui/glass-look";
@@ -300,7 +301,7 @@ function Field({
           multiline={multiline}
           keyboardAppearance={scheme}
           placeholderTextColor={ink.ink3}
-          selectionColor={scheme === "dark" ? "#7ADBD1" : "#0B6E6D"}
+          selectionColor={scheme === "dark" ? accented("#7ADBD1") : accented("#0B6E6D")}
           style={[styles.input, multiline ? styles.inputTall : null, { color: ink.ink }]}
         />
       </GlassCard>

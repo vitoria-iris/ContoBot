@@ -1,4 +1,5 @@
 import { type PubSub, uploadTopic } from "@contobot/adapters";
+import { privateUploadPath } from "@contobot/adapters/command-policy";
 import { and, type Database, eq, inArray, schema } from "@contobot/db";
 import { getAgentCached } from "./agents";
 import {
@@ -15,10 +16,12 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { formatBytes } from "./format";
 import { pictureSize } from "./image-size";
 import type { MachineCaller } from "./machine-hub";
+import { fileLinkLine } from "./message-links";
 import { type ComputerHandle, withConnectedMachine } from "./sandbox";
 import { BUILTIN_SCOPES, freshGrantedKeys, isAllowed, toolAccess } from "./tools/scopes";
 import type { ToolContext, ToolOutput } from "./tools/types";
 import { personCardPlace } from "./works";
+import { listZip } from "./zip";
 
 const { artifactUploads, artifacts, artifactVersions } = schema;
 
@@ -171,6 +174,16 @@ export async function completeUpload(
   };
   let artifact: ArtifactDetailView;
   try {
+    // Older computers and prebuilt archives pass through here too. Inspect names without inflating entries.
+    if (
+      privateUploadPath(row.path) ||
+      privateUploadPath(input.name) ||
+      ((/\.zip$/i.test(input.name) ||
+        (input.bytes[0] === 80 && input.bytes[1] === 75 && input.bytes[2] === 3 && input.bytes[3] === 4)) &&
+        listZip(input.bytes).some((entry) => privateUploadPath(entry.path)))
+    ) {
+      throw new ForbiddenError("Credentials and certificates cannot be uploaded to Drive");
+    }
     artifact = row.targetArtifactId
       ? await addFileVersion(deps.artifacts, actor, row.orgId, row.targetArtifactId, {
           name: input.name,
@@ -178,6 +191,7 @@ export async function completeUpload(
           contentType: input.contentType,
           note: row.note ?? `Uploaded from ${row.path}`,
           title: row.title ?? undefined,
+          remake: true,
         })
       : await createFileArtifact(deps.artifacts, actor, row.orgId, {
           title: row.title || input.name,
@@ -412,7 +426,7 @@ export async function shareSavedFile(
     return {
       content:
         landed?.channelId === ctx.channelId
-          ? `${saved.content} It is shown in this conversation: its card goes with your reply ("${done.title}" in the Drive, ${formatBytes(done.size)}, artifact ${done.id}).`
+          ? `${saved.content} It is shown in this conversation: its card goes with your reply ("${done.title}" in the Drive, ${formatBytes(done.size)}, artifact ${done.id}). ${fileLinkLine(ctx.orgId, done.id)}`
           : `${saved.content} Saved as "${done.title}" (${formatBytes(done.size)}), artifact ${done.id}. ${await fileReach(ctx.db, ctx.orgId, done.id)}`,
       data: {
         ...saved.data,

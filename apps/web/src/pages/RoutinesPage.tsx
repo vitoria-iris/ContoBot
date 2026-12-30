@@ -61,13 +61,16 @@ import {
   busyOnComputer,
   eventWebhook,
   healthWords,
+  isInLine,
   isRunAtWork,
   isStoppable,
+  onlyReads,
   pausedFix,
   type RoutineFix,
   routineStateTime,
   routineStateWords,
   runMessageLink,
+  runModels,
   runOutcome,
   runPixelStatus,
   runPixels,
@@ -90,6 +93,7 @@ import {
   timezoneName,
 } from "@contobot/client/lib/routines";
 import { shownNamesIn } from "@contobot/client/lib/shown-name";
+import { eventsHere } from "@contobot/client/lib/sidebar-items";
 import { catalogLabel } from "@contobot/client/lib/tool-labels";
 import { toolLabel } from "@contobot/client/lib/work";
 import {
@@ -128,6 +132,7 @@ import {
   SearchField,
   Segmented,
   Select,
+  SettingRow,
   Switch,
   TabPanel,
   Tabs,
@@ -167,6 +172,7 @@ import { useOrg } from "@/components/org-context";
 import { RoutineReachWarnings } from "@/components/RoutineReachWarnings";
 import { RoutineTemplateSelect } from "@/components/RoutineTemplates";
 import { SleepsNotice } from "@/components/SleepsNotice";
+import { usePortalPlaced } from "@/components/sidebar-setup-hooks";
 import { useComputerEdition, useNamesComputers } from "@/components/WorkspaceComputer";
 import { ZoneSelect } from "@/components/ZoneSelect";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -653,13 +659,16 @@ function useAgentNames(): string[] {
   return dir.agents.map((a) => a.name);
 }
 
+/** A run of it is working, not just in line: only then does anything show it running. */
+const isWorking = (r: Routine) => isRunning(r) && !isInLine(r);
+
 /** The runs as words, for the strip's label and the horizon's tooltips. */
 function useRunWords() {
   const { t, i18n } = useTranslation();
   return {
     status: (s: RunStatus) => t(`routines.statusWord.${s}`),
     caption: (r: Routine, now: Date) => {
-      if (isRunning(r)) return t("routines.runningNow");
+      if (isRunning(r)) return isInLine(r) ? t("routines.outcome.queued") : t("routines.runningNow");
       // The finished runs (one at work is the strip's own "running").
       const runs = runPixels(r.recentRuns.length > 0 ? r.recentRuns : r.lastRun ? [r.lastRun] : []);
       const last = runs[0];
@@ -689,7 +698,7 @@ function useRunWords() {
 function useNextText() {
   const { t, i18n } = useTranslation();
   return (r: Routine, now: Date) => {
-    if (isRunning(r)) return t("routines.runningNow");
+    if (isRunning(r)) return isInLine(r) ? t("routines.outcome.queued") : t("routines.runningNow");
     if (hasFired(r))
       return r.lastRun
         ? t("routines.firedAt", { when: whenAt(t, i18n.language, r.lastRun.at) })
@@ -730,7 +739,7 @@ function RoutineStateChip({ routine: r, className }: { routine: Routine; classNa
       icon={state.icon}
       tone={state.tone}
       className={className}
-      lead={r.state === "running" ? <AgentSpinner agentId={r.agentId} /> : undefined}
+      lead={isWorking(r) ? <AgentSpinner agentId={r.agentId} /> : undefined}
     >
       {say(state)}
     </Chip>
@@ -826,7 +835,7 @@ function RoutineRow({
   const done = isDoneOnce(r);
   const fired = hasFired(r);
   const paused = isPaused(r);
-  const running = isRunning(r);
+  const running = isWorking(r);
   const stoppable = isStoppable(r);
   const more = t("routines.more", { name: title });
   // Something needs a look (a reason it paused, failures, waiting for a computer or a person): a chip says it.
@@ -1159,7 +1168,7 @@ function RoutineHorizon({
       agentId,
       mine,
       nexts,
-      running: mine.some(isRunning),
+      running: mine.some(isWorking),
       future: mine.flatMap(futureOf).sort((x, y) => time(x) - time(y)),
       // Runs in the same minute share a column: a failed one is drawn last, so it shows.
       past: mine
@@ -1495,7 +1504,7 @@ function RoutineDetails({ routine: r, now, onClose }: { routine: Routine; now: D
           )}
           <RoutineName routine={r} onSaved={flashSaved} />
           <span className="routine-page__line">
-            <AgentAvatar agentId={r.agentId} name={name} size="xs" running={isRunning(r)} />
+            <AgentAvatar agentId={r.agentId} name={name} size="xs" running={isWorking(r)} />
             <b>{name}</b>
             <span className="routine-page__dot" aria-hidden="true">
               ·
@@ -1526,12 +1535,12 @@ function RoutineDetails({ routine: r, now, onClose }: { routine: Routine; now: D
             <DetailsSection title={t("routines.panel.what", agentGrammar(name))}>
               <RoutinePrompt routine={r} onSaved={flashSaved} draft={promptDraft} onDraft={setPromptDraft} />
             </DetailsSection>
-            {r.canSeeDetails && (
+            {r.canSeeDetails && !onlyReads(r) && (
               <DetailsSection title={t("routines.panel.ownActions")}>
                 <OwnActions routine={r} />
               </DetailsSection>
             )}
-            {r.canSeeDetails && <VaultKeys routine={r} />}
+            {r.canSeeDetails && !onlyReads(r) && <VaultKeys routine={r} />}
             {r.script && (
               <DetailsSection title={t("routines.script.title")}>
                 <RoutineScript routine={r} />
@@ -1551,6 +1560,7 @@ function RoutineDetails({ routine: r, now, onClose }: { routine: Routine; now: D
                     a: t("routines.webhook.every"),
                     b: t("routines.webhook.methodsLine", { methods: (r.trigger.methods ?? ["POST"]).join(", ") }),
                   })}
+                  {onlyReads(r) && ` ${t("routines.webhook.readOnlyLine")}`}
                 </p>
               ) : r.trigger.type === "event" ? (
                 <p className="small muted">{t("routines.panel.eventEvery")}</p>
@@ -2266,12 +2276,19 @@ function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) 
   const actors = useActors();
   const say = useSay();
   const pixel = runPixelStatus(x.status);
+  const models = r.canSeeDetails ? runModels(x) : "";
   const outcome = say(runOutcome(x, (id) => actors.dir.memberById.get(id)?.name ?? null));
   const words = r.canSeeDetails && (x.status === "reported" || x.status === "silent") ? x.summary.trim() : "";
   return (
     <li className="routine-runs__item">
-      <span className={`routine-runs__node routine-runs__node--${pixel ?? "running"}`}>
-        <Icon name={pixel ? RUN_NODE_ICON[pixel] : isRunAtWork(x.status) ? "play" : "dash"} size={14} />
+      {/* A run in line is drawn as waiting: only one at work gets the running mark. */}
+      <span
+        className={`routine-runs__node routine-runs__node--${pixel ?? (x.status === "queued" ? "waiting" : "running")}`}
+      >
+        <Icon
+          name={pixel ? RUN_NODE_ICON[pixel] : isRunAtWork(x.status) && x.status !== "queued" ? "play" : "dash"}
+          size={14}
+        />
       </span>
       <div>
         {x.status === "waiting" && x.approvalId ? (
@@ -2295,7 +2312,15 @@ function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) 
         )}
         <RunChatLink run={x} />
       </div>
-      <time dateTime={x.at}>{whenAt(t, i18n.language, x.at)}</time>
+      {models ? (
+        <Tip tip={models} look="ac-msg__tip" align="end" tabIndex={0} aria-description={models}>
+          <time className="routine-runs__model-time" dateTime={x.at}>
+            {whenAt(t, i18n.language, x.at)}
+          </time>
+        </Tip>
+      ) : (
+        <time dateTime={x.at}>{whenAt(t, i18n.language, x.at)}</time>
+      )}
     </li>
   );
 }
@@ -2504,6 +2529,7 @@ function WebhookPanel({ routine: r, runs }: { routine: Routine; runs: RoutineRun
           </div>
         )}
       </div>
+      <HookReadOnly routine={r} />
       <HookMethods routine={r} methods={data.methods} />
       <div className="routine-hook__part">
         <span className="ac-field__label">{t("routines.webhook.example")}</span>
@@ -2541,6 +2567,39 @@ function WebhookPanel({ routine: r, runs }: { routine: Routine; runs: RoutineRun
         )}
       </div>
     </div>
+  );
+}
+
+/** "Só leitura": a call's run gets no tool that writes, sends, publishes or runs code. */
+function HookReadOnly({ routine: r }: { routine: Routine }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const save = useRoutineAction(org.id);
+  const id = `hook-read-only-${r.id}`;
+  const saved = onlyReads(r);
+  // What was chosen shows while it saves, never the old value again.
+  const [asked, setAsked] = useState(saved);
+  const on = save.isPending ? asked : saved;
+  return (
+    <SettingRow
+      title={<span className="ac-field__label">{t("routines.webhook.readOnly")}</span>}
+      hint={{
+        name: t("common.about", { label: t("routines.webhook.readOnly") }),
+        text: t("routines.webhook.readOnlyHelp"),
+      }}
+      status={t(on ? "routines.webhook.readOnlyOn" : "routines.webhook.readOnlyOff")}
+      htmlFor={id}
+    >
+      <Switch
+        id={id}
+        checked={on}
+        disabled={save.isPending}
+        onCheckedChange={(readOnly) => {
+          setAsked(readOnly);
+          save.mutate({ type: "update", id: r.id, patch: { trigger: { type: "webhook", readOnly } } });
+        }}
+      />
+    </SettingRow>
   );
 }
 
@@ -2755,6 +2814,7 @@ export function RoutineDialog({
   const hasMail = kind === "email" || (mailboxes.data?.length ?? 0) > 0;
   // What the person typed, in any language: the server reads it (never the browser) and fills the picker.
   const [phrase, setPhrase] = useState(phraseOf(routine));
+  const portalPlaced = usePortalPlaced();
   const [event, setEvent] = useState<RoutineEvent>(
     routine?.trigger.type === "event" ? routine.trigger.event : "sentry.issue_created",
   );
@@ -3274,7 +3334,10 @@ export function RoutineDialog({
                     <Select
                       value={event}
                       onValueChange={(v) => setEvent(v as RoutineEvent)}
-                      options={ROUTINE_EVENTS.map((e) => ({ value: e, label: t(`routines.event.${e}`) }))}
+                      options={eventsHere(ROUTINE_EVENTS, portalPlaced, event).map((e) => ({
+                        value: e,
+                        label: t(`routines.event.${e}`),
+                      }))}
                     />
                   </Field>
                 )}
@@ -3342,15 +3405,17 @@ export function RoutineDialog({
                     )}
                   </Field>
                 )}
-                <div className="ac-field">
-                  <HintLine
-                    name={t("common.about", { label: t("routines.panel.ownActions") })}
-                    hint={t(routine?.ownActions?.length ? "routines.ownActions.hint" : "routines.ownActions.none")}
-                  >
-                    <span className="ac-field__label">{t("routines.panel.ownActions")}</span>
-                  </HintLine>
-                  <OwnActions routine={routine} labelled />
-                </div>
+                {!(kind === "webhook" && routine && onlyReads(routine)) && (
+                  <div className="ac-field">
+                    <HintLine
+                      name={t("common.about", { label: t("routines.panel.ownActions") })}
+                      hint={t(routine?.ownActions?.length ? "routines.ownActions.hint" : "routines.ownActions.none")}
+                    >
+                      <span className="ac-field__label">{t("routines.panel.ownActions")}</span>
+                    </HintLine>
+                    <OwnActions routine={routine} labelled />
+                  </div>
+                )}
                 <RoutineReachWarnings
                   prompt={prompt}
                   agentId={agentId || null}

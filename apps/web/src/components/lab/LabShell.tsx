@@ -128,6 +128,7 @@ const LazyNewChannelDialog = lazy(() => import("../NewChannelDialog").then((m) =
 import { AccountMenu, MenuWorkspaces } from "../AccountMenu";
 import { useOrg } from "../org-context";
 import { ChannelPhoto } from "../ProfilePhoto";
+import { type RowFileDrop, useRowFileDrop } from "../row-file-drop";
 import { openPalette, useSidebarCollapsed } from "../shell-events";
 import { useHiddenTools, useHomeWidgetsOn, useLocalAppsOn, useMediaOn, usePortalOn } from "../sidebar-setup-hooks";
 import { UpdatesPanel, useUnseenUpdates, useUpdatesWords } from "../updates/UpdatesPanel";
@@ -212,7 +213,7 @@ export function LabSidebar() {
   const listArrived = useAfterSkeleton(listLoading);
   const prefetch = usePrefetchMessages(orgId);
   const booted = useAfterBoot();
-  usePrefetchRecent(orgId, inDesktopApp() ? 14 : RECENT_PREFETCH, { enabled: booted || inDesktopApp() });
+  usePrefetchRecent(orgId, RECENT_PREFETCH, { enabled: booted || inDesktopApp() });
   const hidden = useMemo(() => hiddenAgentIds(org, dir.agents), [org, dir.agents]);
   useUnreadTitle(orgId, hidden);
   const drawer = useNavDrawer();
@@ -642,6 +643,7 @@ export function LabSidebar() {
     };
   });
   const railed = !compact && collapsed;
+  const fileDrop = useRowFileDrop();
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || !stripOn || railed) return;
@@ -706,6 +708,7 @@ export function LabSidebar() {
         loading={listLoading}
         onExpand={toggleCollapsed}
         onPrefetch={prefetch}
+        fileDrop={fileDrop}
         createItems={createItems}
         creating={
           creatingChannel ? (
@@ -719,7 +722,7 @@ export function LabSidebar() {
   }
 
   return (
-    <nav className="sidebar lab-side" aria-label={t("shell.nav")} {...drawer?.navProps}>
+    <nav className="sidebar lab-side" aria-label={t("shell.nav")} {...fileDrop} {...drawer?.navProps}>
       <div className="lab-side__top">
         <Menu
           align="start"
@@ -1560,6 +1563,7 @@ function ConversationsRail({
   loading,
   onExpand,
   onPrefetch,
+  fileDrop,
   createItems,
   creating,
 }: {
@@ -1568,6 +1572,8 @@ function ConversationsRail({
   loading: boolean;
   onExpand: () => void;
   onPrefetch: (channelId: string) => void;
+  /** A file let go on a face goes to that conversation's draft. */
+  fileDrop: RowFileDrop;
   createItems: ReactNode[];
   creating: ReactNode;
 }) {
@@ -1582,7 +1588,7 @@ function ConversationsRail({
     faces[Math.max(0, Math.min(faces.length - 1, to))]?.focus();
   };
   return (
-    <nav ref={navRef} className="sidebar lab-side lab-side--rail" aria-label={t("shell.nav")}>
+    <nav ref={navRef} className="sidebar lab-side lab-side--rail" aria-label={t("shell.nav")} {...fileDrop}>
       <Button
         variant="ghost"
         iconOnly

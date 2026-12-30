@@ -38,8 +38,8 @@ computer and process, `recordWakeWanted`). Other computers: nothing.
 
 ### 3. A run waits quietly while it wakes
 
-A run that finds its computer in standby asks for it and waits up to `COMPUTER_WAKE_WAIT_MS` (60 seconds), still
-working, nothing posted or stored, however long the computer slept (`computerBackSoon`, beside the 30-second wait for a
+A run that finds its computer in standby asks for it and waits up to `COMPUTER_WAKE_WAIT_MS` (2 minutes; 60 seconds
+until 2026-12-26, too tight for a virtual machine that boots from off), still working, nothing posted or stored, however long the computer slept (`computerBackSoon`, beside the 30-second wait for a
 computer just gone): at its start, and again when it comes back from another wait (a plan's reset, the end of a drop's
 grace). The browser's and the desktop's tools (`callWhenBack`) and the sandbox's (`withConnectedMachine`) wait the same
 way. Not back by then, something is wrong: the existing path follows (the note and the
@@ -69,7 +69,7 @@ then say `standby: true`; wake it on `machine.wake_wanted`, or when it reads `bu
 ## Consequences
 
 - An open view of the computer keeps it awake, the conversation's side panel showing the agent's screen included.
-- A wake longer than a minute reads to the run that waited as the computer not answering (its note), though the run
+- A wake longer than two minutes reads to the run that waited as the computer not answering (its note), though the run
   goes on by itself once the computer is back.
 - The throttles are per server process: with several replicas, each writes and tells on its own.
 - A hello clears the standby, so the operator says `true` after the computer is asleep, not before.

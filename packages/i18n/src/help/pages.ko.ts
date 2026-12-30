@@ -164,6 +164,7 @@ export const helpKo: Partial<Record<HelpSlug, HelpDocument>> = {
               "**서버 또는 VPS**: 그 서버의 터미널에서 한 줄을 실행하고 참여를 허락하세요. 이 줄은 10분 안에 한 번만 쓸 수 있어요.",
             ],
           },
+          "Linux에서 관리자(root)로 이 줄을 실행해도 에이전트는 root로 일하지 않아요. Debian 13에서는 에이전트마다 자기 사용자가 생겨요. 다른 Linux에서는 `sudo`가 없고 서버의 나머지와 분리된 `dougbot` 사용자를 함께 써요. 그렇게 할 수 없으면 서버가 연결되지 않고, 무엇이 부족한지 터미널에 나와요.",
           "앱이 클릭 한 번으로 연결하는 건 `.ts.net`으로 끝나는 Tailscale 주소처럼 https 주소뿐이에요. 일반 http 주소에서는 터미널 한 줄을 쓰세요.",
         ],
       },
@@ -343,6 +344,8 @@ export const helpKo: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "export",
         heading: "워크스페이스 내보내기",
         blocks: [
+          "파일을 만들기 전에 담을 것을 골라요. 스킬, 그룹, 루틴, 메모리, 그리고 어떤 에이전트인지요. 처음에는 모두 선택되어 있어요.",
+          "**드라이브 파일**은 따로 고르는 항목이고 처음에는 꺼져 있어요. 드라이브에서 보이는 모든 파일이 폴더째 .zip으로 내려받아져요. 가져오기로는 다시 들어오지 않아요.",
           "**설정 › 가져오기와 내보내기 › 내보내기**를 누르면 .json 파일을 내려받아요. 에이전트를 다른 워크스페이스로 옮기거나 사본을 보관할 때 쓰세요. 파일에 담기는 것:",
           {
             list: [
@@ -736,7 +739,7 @@ export const helpKo: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "팀의 도입 지원",
         blocks: [
-          "설치를 맡기고 싶다면 DougBot 팀이 회사에 도입해 드립니다. [contato@contobot.com.br](mailto:contato@contobot.com.br) 주소로 연락해 주세요.",
+          "설치를 맡기고 싶다면 ContoBot 팀이 회사에 도입해 드립니다. [contato@contobot.com.br](mailto:contato@contobot.com.br) 주소로 연락해 주세요.",
         ],
       },
       {

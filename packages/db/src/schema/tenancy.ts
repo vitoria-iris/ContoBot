@@ -75,6 +75,11 @@ export const organizations = pgTable("organizations", {
   standingNotice: text().$type<"shown" | "silent">().notNull().default("shown"),
   /** When `standing` last changed; null: never. */
   standingChangedAt: timestamp({ withTimezone: true }),
+  /**
+   * What the billing service says before it holds the workspace (ADR 0079 §8): the hold that is coming and the day
+   * (`YYYY-MM-DD`) its agents pause. Null: nothing to say. It stops nothing by itself.
+   */
+  billingNotice: jsonb().$type<{ reason: "payment" | "unpaid" | "ended"; pausesOn: string }>(),
   /** The furthest step its owner's onboarding reached (`done` for one set up any other way). */
   onboardingStep: text().$type<OnboardingStep>().notNull().default("done"),
   /**
@@ -144,6 +149,14 @@ export const organizationMembers = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     role: memberRoleEnum().notNull(),
+    /**
+     * Set while an admin paused this person's access to this workspace (docs/adr/doug-0226-suspend-a-member.md):
+     * they read as no member (`getMembership`), nothing of theirs is deleted. Added by `EXTRA_COLUMNS`.
+     */
+    suspendedAt: timestamp({ withTimezone: true }),
+    suspendedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /** Sessions that signed in at or before this can't open this workspace any more (same ADR). */
+    sessionsEndedAt: timestamp({ withTimezone: true }),
     /** Last time a WebSocket connection of this person to this organization closed (or opened). */
     lastSeenAt: timestamp({ withTimezone: true }),
     /** `@ana` in this organization: unique per org, from the name without accents, editable. */
@@ -164,8 +177,9 @@ export const organizationMembers = pgTable(
     /**
      * What reaches this person's devices as a notification, by category (ADR 0071 §8): `{ "threads": true }`;
      * a category not here keeps its default (`NOTICE_DEFAULTS` in packages/engine/src/notice-prefs.ts).
+     * `mutedMessages` and `mutedApprovals`: the agents they silenced (docs/adr/doug-0232-mute-an-agent.md).
      */
-    noticePrefs: jsonb().$type<Record<string, boolean>>().notNull().default({}),
+    noticePrefs: jsonb().$type<Record<string, boolean | string[]>>().notNull().default({}),
     /**
      * What opens when the app starts in this workspace (ADR 0108): `home` (Início, Conversas on the phone), `last`
      * (where the person was, which each device keeps) or `channel` (`start_channel_id`).

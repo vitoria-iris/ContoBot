@@ -380,13 +380,12 @@ describe("a long work at it in a DM with tabs", () => {
     if (wroteSince) state.messages.push(msg("again", 1, { body: "e faz também a legenda do outro vídeo" }));
   };
 
-  test("the dots say the task, its #N and Parar; the server's line draws no row", async () => {
+  test("the dots, then the task's card with #N and Parar; the server's line draws no row", async () => {
     await open(ADA_ID, seedSessions(), prepare(false));
     expect(document.querySelector('[data-message-id="anchor"]')).toBeNull();
-    const line = document.querySelector(".calm-typing") as HTMLElement;
-    expect(line.querySelector(".calm-work__text")?.textContent).toBe(
-      "Trabalhando em Subir a versão empilhada · há 6 min",
-    );
+    const line = document.querySelector(".ac-workcard") as HTMLElement;
+    expect(line.querySelector(".ac-workcard__title")?.textContent).toBe("Subir a versão empilhada");
+    expect(line.querySelector(".ac-workcard__time")?.textContent).toMatch(/^6:0\d$/);
     expect(within(line).getByRole("button", { name: "Abrir tarefa #97" })).toBeTruthy();
     expect(document.querySelector(".calm-work--ask")).toBeNull();
     expect(screen().queryByRole("button", { name: "Enviar agora" })).toBeNull();

@@ -101,6 +101,7 @@ import {
   usageReport,
   WORKSPACE_MODES,
   WORKSPACE_TOOLS,
+  workChanges,
 } from "@contobot/engine";
 import { contextWindowOf, isNewModel, nanoUsdToUsd, PROVIDERS, pricesAt, usdToNanoUsd } from "@contobot/providers";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -289,9 +290,18 @@ const Settings = z
 
 /** A member as `viewerId` sees them: a hidden person is offline to everyone else (ADR 0084). */
 const personView = (
-  { availability, statusText, statusEmoji, statusUntil, ...m }: Awaited<ReturnType<typeof listMembers>>[number],
+  {
+    availability,
+    statusText,
+    statusEmoji,
+    statusUntil,
+    suspendedAt,
+    ...m
+  }: Awaited<ReturnType<typeof listMembers>>[number],
   online: Set<string>,
   viewerId: string,
+  /** Who is suspended is said only to who manages members. */
+  manages = false,
 ) => {
   const presence = memberPresence({ availability, statusUntil }, online.has(m.userId), m.userId === viewerId);
   return {
@@ -302,6 +312,7 @@ const personView = (
     presence,
     status: memberStatus({ statusText, statusEmoji, statusUntil }),
     ...(m.userId === viewerId ? { availability: availabilityNow({ availability, statusUntil }) } : {}),
+    ...(manages && suspendedAt ? { suspended: true } : {}),
   };
 };
 
@@ -347,6 +358,9 @@ const Person = z
     timezone: z
       .string()
       .openapi({ description: "The person's time zone (the organization's if they didn't pick one)." }),
+    suspended: z.boolean().optional().openapi({
+      description: "Their access to this workspace is paused. Only there, and only for who has `manage_members`.",
+    }),
   })
   .openapi("Person");
 
@@ -660,6 +674,17 @@ export function managementRoutes(deps: AppDeps) {
   const { db, adapters, config } = deps;
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
+  app.get("/organizations/:orgId/works/:id/changes", async (c) => {
+    const result = await workChanges(
+      db,
+      c.get("user").id,
+      c.req.param("orgId"),
+      c.req.param("id"),
+      c.req.query("summary") === "1",
+    );
+    c.header("Cache-Control", "private, no-store");
+    return result ? c.json(result) : c.json({ error: { code: "not_found", message: "Work not found" } }, 404);
+  });
   const AgentParams = OrgParams.extend({ agentId: z.uuid() });
   /** What this server can do for GIFs and agents' stickers (ADR 0091 §5), so no switch does nothing. */
   const mediaAvailable = async (orgId: string) => ({
@@ -887,10 +912,11 @@ export function managementRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");
-      await requirePermission(db, c.get("user").id, orgId, "read");
+      const viewer = await requirePermission(db, c.get("user").id, orgId, "read");
+      const manages = can(viewer, "manage_members");
       const online = new Set(await adapters.presence.online(orgId));
       const rows = await listMembers(db, orgId);
-      return c.json({ people: rows.map((m) => personView(m, online, c.get("user").id)) }, 200);
+      return c.json({ people: rows.map((m) => personView(m, online, c.get("user").id, manages)) }, 200);
     },
   );
 

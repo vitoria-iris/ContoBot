@@ -1,6 +1,18 @@
 import { randomBytes } from "node:crypto";
 import type { PubSub } from "@contobot/adapters";
-import { and, asc, type Database, desc, type Executor, eq, inArray, isNull, schema, sql } from "@contobot/db";
+import {
+  and,
+  asc,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  inArray,
+  isNull,
+  schema,
+  sql,
+  type Transaction,
+} from "@contobot/db";
 import { serverText } from "@contobot/i18n";
 import { type AiStatusDeps, orgHasAi } from "./ai-status";
 import { caches } from "./cache";
@@ -135,6 +147,49 @@ function setupStatus(row: ProvisioningRow | null, org: SetupOrg, emails: boolean
     secondsWaited: Math.round((now - (row?.requestedAt ?? org.createdAt).getTime()) / 1000),
     notifyByEmail: emails,
   };
+}
+
+/** Nothing said about a computer for this long after one could be asked for: none is on its way. */
+export const UNREPORTED_WAIT_MS = 15 * 60_000;
+
+/**
+ * Whether nobody is preparing a computer for the workspace: an open one, active for a while (since it was made, its
+ * hold lifted or its computer was removed), whose provisioner said nothing. A workspace that came before the
+ * provisioner, or that its operator gives none, would otherwise read "preparing" for ever. A report at any time later
+ * brings the wait back.
+ */
+function noComputerComing(
+  row: ProvisioningRow | null,
+  org: { createdAt: Date; standingChangedAt: Date | null; open: boolean },
+  now = Date.now(),
+) {
+  if (!org.open) return false;
+  // A removal leaves `preparing` with nothing said: no step nor ready time, as old as the removal itself.
+  const unsaid =
+    !row ||
+    (row.state === "preparing" &&
+      !row.step &&
+      !row.expectedReadyAt &&
+      row.requestedAt !== null &&
+      row.requestedAt.getTime() >= row.since.getTime());
+  if (!unsaid) return false;
+  const asked = Math.max(...[org.createdAt, org.standingChangedAt, row?.requestedAt].map((d) => d?.getTime() ?? 0));
+  return now - asked > UNREPORTED_WAIT_MS;
+}
+
+/** Whether the workspace's own computer is there or may still come (`noComputerComing`), with `external`. */
+export async function computerExpected(db: Database, orgId: string) {
+  const [org] = await db
+    .select({
+      provisioning: machineProvisioning,
+      createdAt: organizations.createdAt,
+      standingChangedAt: organizations.standingChangedAt,
+      open: openOrg,
+    })
+    .from(organizations)
+    .leftJoin(machineProvisioning, eq(machineProvisioning.orgId, organizations.id))
+    .where(eq(organizations.id, orgId));
+  return !org || !noComputerComing(org.provisioning, org);
 }
 
 /** `machine.provisioning` to the workspace's members: what `GET …/computer-setup` would say now. */
@@ -334,12 +389,22 @@ export const managedMachineName = (orgName: string, locale: EmailLocale, persona
       : serverText(locale, "computerSetup.title", { org: orgName }),
   );
 
-/** The workspace was renamed: its computer, still under the name it got for the old one, takes the new one. */
-export async function followWorkspaceName(db: Executor, orgId: string, from: string, to: string) {
+/**
+ * The workspace takes the name `to`: its computer, still under the name it got for the old one, follows. Call it in
+ * the transaction that saves the name, before the save: the old name is read under the lock the save takes, since
+ * after a rename at the same moment, or from a cache, the computer would never match again. Returns the old name.
+ */
+export async function followWorkspaceName(tx: Transaction, orgId: string, to: string) {
+  const [org] = await tx
+    .select({ name: organizations.name })
+    .from(organizations)
+    .where(eq(organizations.id, orgId))
+    .for("no key update");
+  if (!org) return null;
   for (const locale of USER_LOCALES) {
-    const [old, next] = [managedMachineName(from, locale), managedMachineName(to, locale)];
+    const [old, next] = [managedMachineName(org.name, locale), managedMachineName(to, locale)];
     if (old === next) continue;
-    await db
+    await tx
       .update(machines)
       .set({ name: next, updatedAt: new Date() })
       .where(
@@ -351,6 +416,7 @@ export async function followWorkspaceName(db: Executor, orgId: string, from: str
         ),
       );
   }
+  return org.name;
 }
 
 /** Codes issued for this computer and not redeemed yet stop working (a poll with one gets `access_denied`). */
@@ -646,8 +712,8 @@ export async function computerPreparing(
   { db, workspaceComputer }: { db: Database; workspaceComputer?: unknown },
   orgId: string,
 ) {
-  // Nobody can connect one on such a server, and a paid workspace has no row until the provisioner's first report.
-  if (workspaceComputer) return true;
+  // A paid workspace has no row until the provisioner's first report, which comes soon or not at all.
+  if (workspaceComputer) return computerExpected(db, orgId);
   const [row] = await db
     .select({ state: machineProvisioning.state })
     .from(machineProvisioning)
@@ -656,7 +722,8 @@ export async function computerPreparing(
 }
 
 /**
- * `GET …/computer-setup` (every member): `pair` when people connect their own computers; `external`, how
+ * `GET …/computer-setup` (every member): `pair` when people connect their own computers, also where a provisioner
+ * makes them but none is coming for this workspace (`noComputerComing`); `external`, how
  * far the workspace's computer is and, once issued, its machine id. `emails`: the server sends email.
  */
 export async function computerSetup(
@@ -667,19 +734,23 @@ export async function computerSetup(
   emails = false,
 ) {
   await requirePermission(db, actorId, orgId, "read");
-  if (mode === "off") return { mode: "pair" as const, ...NO_WAIT, notifyByEmail: false, machineId: null };
+  const pair = { mode: "pair" as const, ...NO_WAIT, notifyByEmail: false, machineId: null };
+  if (mode === "off") return pair;
   const [row] = await db
     .select({
       provisioning: machineProvisioning,
       machineId: machines.id,
       size: machines.size,
       createdAt: organizations.createdAt,
+      standingChangedAt: organizations.standingChangedAt,
       open: openOrg,
     })
     .from(organizations)
     .leftJoin(machineProvisioning, eq(machineProvisioning.orgId, organizations.id))
     .leftJoin(machines, managedComputer)
     .where(eq(organizations.id, orgId));
+  // `server` starts every workspace's computer itself, however long its turn takes.
+  if (mode === "external" && row && noComputerComing(row.provisioning, row)) return pair;
   return {
     mode: "external" as const,
     ...setupStatus(row?.provisioning ?? null, row ?? { createdAt: new Date(), open: true }, emails),

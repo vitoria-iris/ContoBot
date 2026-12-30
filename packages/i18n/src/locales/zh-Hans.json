@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "DougBot",
-    "tabTitle": "DougBot · 你的团队和智能体，在同一对话中"
+    "name": "ContoBot",
+    "tabTitle": "ContoBot · 你的团队和智能体，在同一对话中"
   },
   "common": {
     "close": "关闭",
@@ -29,7 +29,7 @@
     "overLimit": "文本有 {{length}} 个字符，上限为 {{max}} 个。请缩短。",
     "ourSide": "我们这边出了点问题，请稍后再试。",
     "signedOut": "你的会话已结束，请重新登录以继续。",
-    "newVersion": "DougBot 有新版本了。",
+    "newVersion": "ContoBot 有新版本了。",
     "reload": "重新加载",
     "downloadedIn": "已保存到 {{folder}}",
     "showInFolder": "在文件夹中显示",
@@ -38,12 +38,12 @@
     "updateShowAll": "显示全部 {{count}} 条",
     "updateShowLess": "收起",
     "updateLater": "稍后",
-    "appUpdateTitle": "DougBot {{version}} 来了",
+    "appUpdateTitle": "ContoBot {{version}} 来了",
     "appUpdateBody": "几秒即可完成更新，并在你离开的地方重新打开。",
     "appUpdateNow": "立即更新",
     "appUpdateProgress": "正在下载 · {{percent}}%",
     "appUpdateProgressSize": "正在下载 · {{size}} MB",
-    "appUpdateReopening": "正在重新打开 DougBot…",
+    "appUpdateReopening": "正在重新打开 ContoBot…",
     "appUpdateFailed": "更新未能下载。请检查网络后重试。",
     "appUpdateInstallFailed": "无法在这里安装更新。请从网站下载新版本。",
     "appUpdateDownload": "从网站下载",
@@ -71,7 +71,7 @@
     "notAllowed": "你没有权限执行此操作。",
     "tooMany": "尝试次数过多，请稍后再试。",
     "offline": "你已离线，请检查网络连接后重试。",
-    "unreachable": "暂时无法连接 DougBot，请稍后再试。"
+    "unreachable": "暂时无法连接 ContoBot，请稍后再试。"
   },
   "auth": {
     "email": "邮箱",
@@ -101,6 +101,13 @@
     "emailConfirmed": "邮箱已确认。",
     "emailLinkExpired": "这个确认链接已失效。你的账号照常可用。",
     "sendNewLink": "发送新链接",
+    "plan": {
+      "line": "<b>{{name}}套餐</b>，每月 {{price}}",
+      "name": "<b>{{name}}套餐</b>",
+      "later": "注册的最后一步才需要付款。",
+      "change": "更改套餐",
+      "option": "{{name}}，每月 {{price}}"
+    },
     "newLinkSent": "新链接已发送到 {{email}}。",
     "unconfirmed": "这个邮箱已有一个账号，其密码尚未确认。请用密码登录，或通过邮件设置新密码。",
     "unconfirmedReset": "设置新密码",
@@ -143,18 +150,18 @@
       "newPassword": "再设置一个密码。",
       "newPasswordNamed": "好的，{{name}}。再设置一个密码。",
       "closed": "这里没有找到这个邮箱。",
-      "closedLead": "请已经和你一起使用 DougBot 的人邀请你。",
+      "closedLead": "请已经和你一起使用 ContoBot 的人邀请你。",
       "closedOn": "在 {{server}} 上没有找到这个邮箱。",
-      "closedOnDevice": "在这台{{device}}上的 DougBot 中没有找到这个邮箱。",
-      "closedOnLead": "如果你的 DougBot 在另一个地址，请到那里登录。如果不是，请已经和你一起使用它的人邀请你。",
-      "otherServer": "我的 DougBot 在另一个地址",
+      "closedOnDevice": "在这台{{device}}上的 ContoBot 中没有找到这个邮箱。",
+      "closedOnLead": "如果你的 ContoBot 在另一个地址，请到那里登录。如果不是，请已经和你一起使用它的人邀请你。",
+      "otherServer": "我的 ContoBot 在另一个地址",
       "fixEmail": "修改邮箱",
       "emailLeadSignIn": "登录你在 {{server}} 上的账号。",
-      "closedInvite": "{{server}} 仅限受邀注册。在你自己的服务器上，DougBot 免费。",
-      "closedNoSignUp": "此应用不在 {{server}} 上创建账号。在你自己的服务器上，DougBot 免费。",
+      "closedInvite": "{{server}} 仅限受邀注册。在你自己的服务器上，ContoBot 免费。",
+      "closedNoSignUp": "此应用不在 {{server}} 上创建账号。在你自己的服务器上，ContoBot 免费。",
       "ownServer": "登录我的服务器",
       "getServer": "免费安装我自己的",
-      "closedRefused": "这个邮箱在这里还没有账号。如果你的 DougBot 在另一个地址，请在那里登录。如果不是，请向已经和你一起使用 DougBot 的人要一个邀请。",
+      "closedRefused": "这个邮箱在这里还没有账号。如果你的 ContoBot 在另一个地址，请在那里登录。如果不是，请向已经和你一起使用 ContoBot 的人要一个邀请。",
       "expired": "这个邀请已过期。",
       "expiredLead": "请向 {{email}} 索取新邀请。",
       "expiredLeadAsk": "请向邀请你的人索取新邀请。",
@@ -168,11 +175,11 @@
       "openMail": "打开 {{app}}",
       "ownerWaits": "这个服务器正在等待它的所有者。",
       "ownerWaitsLead": "在这台电脑或你的手机上，打开这个服务器的所有者链接（以 /owner#claim=… 结尾）。",
-      "noPassword": "这个账号通过 DougBot 应用登录。",
+      "noPassword": "这个账号通过 ContoBot 应用登录。",
       "noPasswordLead": "在运行这个服务器的电脑上，打开应用，在 设置 › 你的账号 中选择“添加密码”。",
       "backToSignIn": "返回登录",
       "backToAccount": "返回 {{name}}",
-      "toAuthorizeApp": "用于把应用连接到 DougBot。"
+      "toAuthorizeApp": "用于把应用连接到 ContoBot。"
     },
     "desktop": {
       "browser": "在浏览器中继续",
@@ -183,11 +190,11 @@
       "otherServer": "使用其他服务器",
       "opening": "正在打开 {{provider}}…",
       "confirm": "这是你的应用吗？",
-      "confirmLead": "这个代码应与你电脑上 DougBot 应用显示的代码一致。",
+      "confirmLead": "这个代码应与你电脑上 ContoBot 应用显示的代码一致。",
       "confirmYes": "是的，让应用登录",
       "confirmNo": "不是我",
       "done": "全部就绪。",
-      "doneLead": "你已登录 DougBot 应用，可以关闭这个标签页了。",
+      "doneLead": "你已登录 ContoBot 应用，可以关闭这个标签页了。",
       "expired": "这个请求已过期。",
       "expiredLead": "请返回应用，重新选择 {{provider}}。",
       "handover": "正在用另一台设备上的账号登录…",
@@ -196,7 +203,7 @@
       "connecting": "正在完成连接…",
       "refused": "登录未完成。",
       "refusedLead": "请返回应用重试。",
-      "backToApp": "返回 DougBot 应用"
+      "backToApp": "返回 ContoBot 应用"
     },
     "refused": {
       "cancelled": "登录已取消。",
@@ -208,25 +215,25 @@
     },
     "desktopOwner": {
       "continue": "在这台{{device}}上继续",
-      "text": "你是在这台{{device}}上安装的 DougBot：无需密码。",
+      "text": "你是在这台{{device}}上安装的 ContoBot：无需密码。",
       "gone": "这个服务器的所有者删除了自己的账号，所以“在这台{{device}}上继续”无法让任何人登录。请改用你自己的邮箱登录。",
-      "none": "这台{{device}}上的 DougBot 已经没有任何账号了。请在打开的窗口里创建新的所有者。"
+      "none": "这台{{device}}上的 ContoBot 已经没有任何账号了。请在打开的窗口里创建新的所有者。"
     },
     "server": {
       "into": "正在登录 <b>{{server}}</b>",
-      "intoHere": "正在登录<b>这台 {{device}}</b> 上的 DougBot",
-      "intoCloud": "正在登录 <b>DougBot</b>",
+      "intoHere": "正在登录<b>这台 {{device}}</b> 上的 ContoBot",
+      "intoCloud": "正在登录 <b>ContoBot</b>",
       "change": "更换服务器"
     },
     "forgotHere": {
       "ownerTitle": "这里不需要密码。",
-      "ownerLead": "DougBot 是你安装在这台 {{device}} 上的。从这里进入，然后设置新密码。",
+      "ownerLead": "ContoBot 是你安装在这台 {{device}} 上的。从这里进入，然后设置新密码。",
       "notOwner": "不是安装者的账号？请向你的 workspace 所有者要一个新密码链接。",
       "title": "这台服务器不发送邮件。",
       "lead": "请向你的 workspace 所有者要一个新密码链接。所有者在「成员」中生成，链接 1 小时内有效。",
       "server": "你是这台服务器的所有者吗？请在服务器的安装目录中运行：",
       "sudo": "如果返回“permission denied”，请在命令开头加上 sudo。",
-      "which": "请使用与你的 docker-compose.yml 中名称一致的命令：现在的安装是 {{current}}，DougBot 改名之前的安装是 {{old}}。",
+      "which": "请使用与你的 docker-compose.yml 中名称一致的命令：现在的安装是 {{current}}，ContoBot 改名之前的安装是 {{old}}。",
       "back": "返回密码"
     },
     "reset": {
@@ -375,7 +382,7 @@
     "addAccount": "添加账号",
     "addAccountHint": "另一个账号，无需退出当前账号",
     "yourServer": "你的服务器",
-    "serverHere": "这台 {{device}} 上的 DougBot",
+    "serverHere": "这台 {{device}} 上的 ContoBot",
     "serverStopped": "已停止",
     "serverOffline": "自 {{time}} 起离线",
     "serverSignedOut": "未登录",
@@ -809,15 +816,41 @@
     },
     "unreadDivider": "新",
     "offline": "没有网络连接。你发送的内容会在恢复连接后自动发出。",
-    "serverReconnecting": "正在重新连接 DougBot。你发送的内容会在恢复后自动发出。",
+    "serverReconnecting": "正在重新连接 ContoBot。你发送的内容会在恢复后自动发出。",
     "backOnline": "已重新连接",
     "sendingOffline": "恢复连接后发出",
     "endOfReply": "回复结束",
     "mentionSuggestions": "提及建议"
   },
+  "marks": {
+    "list": "标出的位置",
+    "notePlaceholder": "这里要改什么？",
+    "noteLabel": "标记 #{{index}} 的备注",
+    "remove": "删除标记 #{{index}}",
+    "drop": "删除所有标记",
+    "count_other": "{{count}} 个标记",
+    "point": "标注",
+    "pointOn": "在 {{name}} 上标注",
+    "pointLine": "标注一行",
+    "done": "完成",
+    "imageTitle": "在图片上标注",
+    "imageHint": "点击某处即可编号并写备注。点击发送前不会发出任何内容。",
+    "pictureAlt": "{{name}}，按下添加标记",
+    "pin": "标记 #{{index}}，用方向键移动",
+    "codeTitle": "标注 {{name}} 的代码行",
+    "codeHint": "点按某一行即可编号并写备注。点击发送前不会发出任何内容。",
+    "line": "第 {{line}} 行：{{text}}",
+    "full": "每条消息最多 {{max}} 个标记。",
+    "cut": "只能标注前 {{max}} 行。",
+    "compare": "比较",
+    "compareTitle": "比较版本",
+    "compareWith": "比较对象",
+    "version": "版本 {{version}}",
+    "versionAlt": "{{title}}，版本 {{version}}"
+  },
   "home": {
     "apps": {
-      "title": "在 Mac、Windows 电脑和 iPhone 上使用 DougBot",
+      "title": "在 Mac、Windows 电脑和 iPhone 上使用 ContoBot",
       "action": "查看应用"
     },
     "greeting": {
@@ -1121,7 +1154,7 @@
     "crashTitle": "出了点问题",
     "crashText": "请重新加载页面以继续。",
     "crashCode": "如需求助，请提供代码 {{id}}。",
-    "unreachableTitle": "无法连接 DougBot",
+    "unreachableTitle": "无法连接 ContoBot",
     "unreachableText": "它可能正在重启。恢复后此页面会自动打开。",
     "offlineTitle": "你已离线",
     "offlineText": "恢复联网后此页面会自动打开。"
@@ -1181,6 +1214,7 @@
     "searchShort": "搜索",
     "clean": {
       "favorites": "收藏",
+      "newChat": "新对话",
       "search": "搜索或输入 @ 以开始一个主题",
       "more": "更多",
       "drawer": "位置",
@@ -1281,11 +1315,11 @@
       "me": "给我打电话",
       "other": "给别人打电话",
       "you": "你",
-      "noLineTitle": "Doug 还没有电话线路",
-      "noLineOwner": "在 设置 › AI 和套餐 › 语音 中连接一次通话服务，Doug 就能打电话。",
+      "noLineTitle": "ContoBot 还没有电话线路",
+      "noLineOwner": "在 设置 › AI 和套餐 › 语音 中连接一次通话服务，ContoBot 就能打电话。",
       "noLineMember": "电话线路由工作区所有者连接。请联系所有者。",
-      "notAllowed": "只有所有者和管理员能让 Doug 打电话。",
-      "toMine": "Doug 会拨打 {{number}} 联系你。",
+      "notAllowed": "只有所有者和管理员能让 ContoBot 打电话。",
+      "toMine": "ContoBot 会拨打 {{number}} 联系你。",
       "myNumber": "你的号码",
       "myNumberHint": "包含国家代码。会保存供下次使用。",
       "number": "号码",
@@ -1337,7 +1371,7 @@
       "media": "GIFs 和贴纸",
       "mediaSub": "智能体在聊天中发送的内容",
       "voice": "语音和通话",
-      "voiceSub": "实时语音和 Doug 的电话线路",
+      "voiceSub": "实时语音和 ContoBot 的电话线路",
       "portal": "客户门户",
       "portalSub": "你的客户及其链接",
       "valueSee": "查看",
@@ -1345,7 +1379,7 @@
       "brandSub": "颜色、语气和指南",
       "privacy": "隐私",
       "privacySub": "AI 调用去往何处，以及决策模型读取什么",
-      "brandEmpty": "还没有品牌。Doug 会在你们的对话里问。",
+      "brandEmpty": "还没有品牌。ContoBot 会在你们的对话里问。",
       "brandTone": "语气",
       "brandSite": "网站",
       "brandAudience": "面向谁",
@@ -1635,14 +1669,14 @@
       "devin": "Devin",
       "opencode": "OpenCode",
       "needs": {
-        "keys": "在电脑上更新 DougBot，即可使用套餐密钥"
+        "keys": "在电脑上更新 ContoBot，即可使用套餐密钥"
       },
       "noComputer": "账号保存在已连接的电脑上。请先连接一台你的电脑。",
       "addComputer": "连接电脑",
       "needsCloud": {
         "online": "{{computer}} 正在重启或重新连接。它回来后这里会自动更新。",
         "installing": "正在 {{computer}} 上安装 {{program}}。完成后这里会自动更新。",
-        "runnerOld": "{{computer}} 上的 DougBot 程序版本较旧，更新正在路上。完成后这里会自动更新。",
+        "runnerOld": "{{computer}} 上的 ContoBot 程序版本较旧，更新正在路上。完成后这里会自动更新。",
         "execOff": "{{computer}} 暂时还不能运行 {{program}}。我们正在处理，这里会自动更新。",
         "toolOff": "{{computer}} 上还未允许 {{program}}。这是我们这边的问题：请稍后再试。",
         "preparing": "{{computer}} 正在准备中。完成后这里会自动更新。",
@@ -1656,7 +1690,7 @@
     },
     "page": {
       "title": "你的套餐",
-      "hint": "每个套餐都保存在连接它的那台电脑上，管理那台电脑的人可以访问它。DougBot 只保存它的名称、邮箱和用量。",
+      "hint": "每个套餐都保存在连接它的那台电脑上，管理那台电脑的人可以访问它。ContoBot 只保存它的名称、邮箱和用量。",
       "emptyTitle": "使用你已付费的 AI 套餐",
       "emptyViewer": "负责工作区 AI 的成员连接套餐后，它会显示在这里。",
       "connect": "连接 AI",
@@ -2421,6 +2455,12 @@
       "keyAsk": "请让工作区的管理员添加。",
       "needsKeyTitle": "呼叫{{name}}需要 GPT-Live 密钥"
     },
+    "solo": {
+      "greeting": "你好，我已加入通话。我们要做什么？",
+      "inChat": "好了，我放在聊天里了。",
+      "busy": "这需要更长时间，完成后会出现在聊天里。",
+      "failed": "现在没能开始，请在聊天里告诉我。"
+    },
     "you": "你",
     "invite": {
       "title": "邀请成员加入通话",
@@ -2478,7 +2518,7 @@
       "inviteAgent": "邀请智能体",
       "removeAgent": "将 {{name}} 移出通话",
       "endTitle": "为所有人结束通话？",
-      "endText": "通话记录会发到对话中。Doug BOSS 会发送报告，写明已做的决定和下一步。",
+      "endText": "通话记录会发到对话中。ContoBot BOSS 会发送报告，写明已做的决定和下一步。",
       "hasWord": "{{name}} 正在发言",
       "agentsListen": "智能体正在聆听",
       "working": "正在查找…",
@@ -2489,7 +2529,7 @@
       "voiceFailed": "语音出错了",
       "ended": "通话已结束",
       "failed": "无法开始通话",
-      "report": "记录已在对话中。Doug BOSS 会把报告发到那里。",
+      "report": "记录已在对话中。ContoBot BOSS 会把报告发到那里。",
       "noNotes": "说的内容太少，无法生成记录。"
     },
     "listen": {
@@ -2536,25 +2576,13 @@
       "engine": "通话语音",
       "house": "内置语音（Qwen）",
       "gptLive": "ChatGPT (GPT-Live)",
-      "houseCredits": "用此工作区的点数支付：每分钟 {{perMinute}} 点。余额：{{balance}} 点，约 {{minutes}} 分钟。",
-      "houseNoWallet": "用点数支付，每分钟 {{perMinute}} 点。暂时无法读取余额。",
-      "gptLiveHint": "OpenAI 的语音，使用此工作区自己的密钥。每个智能体每分钟约 0.05 美元。",
-      "addCredits": "购买点数",
-      "monthly": "每月上限（点数）",
-      "monthlyNone": "不限",
-      "spent": "本月已用：{{spent}} / {{limit}} 点。",
-      "spentNoLimit": "本月已用：{{spent}} 点。只有余额用完时通话才会停止。",
-      "pickerLeadHouse": "以 {{name}} 的身份试听每个声音并选择。每次试听消耗一两个点数。",
-      "gemini": "Gemini Live",
-      "geminiOwn": "Google 的语音，使用此工作区的 Gemini 密钥。按 token 计入每个智能体的预算。",
-      "geminiPlatform": "Google 的语音，使用本次安装自己的 Gemini 密钥。按 token 计入每个智能体的预算。",
-      "geminiWallet": "通过 DougBot 使用 Google 的语音，用 Doug Wallet 的额度支付。",
-      "geminiNoKey": "Gemini Live 需要 Gemini 密钥。请添加一个，或选择其他语音。",
-      "geminiAddKey": "添加 Gemini 密钥",
-      "geminiPhone": "Gemini Live 可在网页和桌面应用中通话。在手机上，有对应密钥时通话使用 GPT-Live。",
-      "pickerLeadGemini": "以 {{name}} 的身份试听每种语音并选择一种。每次试听都是一段简短的 Gemini Live 会话。",
       "elevenLabs": "ElevenLabs",
       "elevenLabsHint": "ElevenLabs 朗读回答。请在下方选择谁来听和回答。各账户分别计费。",
+      "elevenEar": "谁来听和回答",
+      "elevenEarGpt": "ChatGPT",
+      "elevenEarSolo": "仅 ElevenLabs",
+      "elevenEarGptHint": "ChatGPT（GPT-Live）负责听和撰写回答，ElevenLabs 负责朗读。需要 OpenAI 密钥或积分。",
+      "elevenEarSoloHint": "无需 OpenAI 密钥：ElevenLabs 将您说的话转成文字，各智能体用自己的 AI 回答，因此需要更长时间。",
       "elevenKey": "ElevenLabs 连接",
       "elevenNone": "未连接",
       "elevenOk": "已连接",
@@ -2573,18 +2601,30 @@
       "elevenAuto": "自动",
       "elevenAutoHint": "账户中的一个声音，每次通话保持一致",
       "elevenPickerLead": "你的 ElevenLabs 账户中的声音。试听不消耗字符。",
-      "elevenEar": "谁来听和回答",
-      "elevenEarGpt": "ChatGPT",
-      "elevenEarSolo": "仅 ElevenLabs",
-      "elevenEarGptHint": "ChatGPT（GPT-Live）负责听和撰写回答，ElevenLabs 负责朗读。需要 OpenAI 密钥或积分。",
-      "elevenEarSoloHint": "无需 OpenAI 密钥：ElevenLabs 将您说的话转成文字，各智能体用自己的 AI 回答，因此需要更长时间。"
+      "houseCredits": "用此工作区的点数支付：每分钟 {{perMinute}} 点。余额：{{balance}} 点，约 {{minutes}} 分钟。",
+      "houseNoWallet": "用点数支付，每分钟 {{perMinute}} 点。暂时无法读取余额。",
+      "gptLiveHint": "OpenAI 的语音，使用此工作区自己的密钥。每个智能体每分钟约 0.05 美元。",
+      "addCredits": "购买点数",
+      "monthly": "每月上限（点数）",
+      "monthlyNone": "不限",
+      "spent": "本月已用：{{spent}} / {{limit}} 点。",
+      "spentNoLimit": "本月已用：{{spent}} 点。只有余额用完时通话才会停止。",
+      "pickerLeadHouse": "以 {{name}} 的身份试听每个声音并选择。每次试听消耗一两个点数。",
+      "gemini": "Gemini Live",
+      "geminiOwn": "Google 的语音，使用此工作区的 Gemini 密钥。按 token 计入每个智能体的预算。",
+      "geminiPlatform": "Google 的语音，使用本次安装自己的 Gemini 密钥。按 token 计入每个智能体的预算。",
+      "geminiWallet": "通过 ContoBot 使用 Google 的语音，用 ContoBot Wallet 的额度支付。",
+      "geminiNoKey": "Gemini Live 需要 Gemini 密钥。请添加一个，或选择其他语音。",
+      "geminiAddKey": "添加 Gemini 密钥",
+      "geminiPhone": "Gemini Live 可在网页和桌面应用中通话。在手机上，有对应密钥时通话使用 GPT-Live。",
+      "pickerLeadGemini": "以 {{name}} 的身份试听每种语音并选择一种。每次试听都是一段简短的 Gemini Live 会话。"
     },
     "phoneLine": {
       "title": "电话",
-      "lead": "在所有者或管理员提出请求、且每次通话都获批准后，你的 Doug 会给对方打电话。",
+      "lead": "在所有者或管理员提出请求、且每次通话都获批准后，你的 ContoBot 会给对方打电话。",
       "on": "已开启",
       "off": "已关闭",
-      "without": "连接你的通话服务，让你拥有的每个工作区里的 Doug 都能拨打电话。",
+      "without": "连接你的通话服务，让你拥有的每个工作区里的 ContoBot 都能拨打电话。",
       "ownerOnly": "电话线路由此工作区的所有者连接。",
       "fromHere": "从这里拨出的电话使用 {{number}}。",
       "setUp": "连接线路",
@@ -2596,7 +2636,7 @@
       "save": "连接",
       "footer": "线路属于你，而不是此工作区：它适用于你拥有的每个工作区。每次通话由你的服务计费。",
       "removeTitle": "断开你的电话线路？",
-      "removeText": "你拥有的工作区里的 Doug 将不再通过它拨打电话。",
+      "removeText": "你拥有的工作区里的 ContoBot 将不再通过它拨打电话。",
       "voice": "通话语音",
       "gptLive": "GPT-Live 1",
       "qwen": "Qwen Audio 3.1 Flash",
@@ -2604,17 +2644,17 @@
       "qwenCredits": "用此工作区的积分支付：每分钟 {{perMinute}} 积分，按秒计费。余额：{{balance}} 积分，约 {{minutes}} 分钟。",
       "qwenNoWallet": "用积分支付，但此服务器现在无法读取积分。",
       "addCredits": "购买积分",
-      "houseReady": "已就绪，可通过 DougBot 内置线路拨打电话。",
+      "houseReady": "已就绪，可通过 ContoBot 内置线路拨打电话。",
       "useOwn": "使用我自己的线路",
       "ownLineHint": "想通过自己的运营商计费？请连接你的通话服务。",
       "callerIdTitle": "使用你的号码拨打",
-      "callerIdLead": "只需验证一次手机号码，之后 Doug 拨打电话时对方就会看到你的号码。",
+      "callerIdLead": "只需验证一次手机号码，之后 ContoBot 拨打电话时对方就会看到你的号码。",
       "callerIdVerify": "致电我获取验证码",
       "callerIdPending": "请在 {{number}} 上接听来电，并在拨号键盘上输入此验证码：",
       "callerIdRetry": "发送新验证码",
       "callerIdVerified": "已验证",
       "callerIdUse": "去电时显示我的号码",
-      "callerIdBrazilNote": "由于运营商屏蔽外部主叫号码，拨往巴西 (+55) 的电话将通过 Doug 的线路呼出。",
+      "callerIdBrazilNote": "由于运营商屏蔽外部主叫号码，拨往巴西 (+55) 的电话将通过 ContoBot 的线路呼出。",
       "callerIdChange": "验证另一个号码"
     },
     "voices": {
@@ -2653,16 +2693,13 @@
       "notHost": "只有主持通话的人才能开启智能体的声音。",
       "ended": "此通话已结束。",
       "notIn": "你已不在此通话中。",
-      "noCredits": "积分不足以支付一分钟通话。请在 Doug Wallet 中添加积分。",
+      "noCredits": "积分不足以支付一分钟通话。请在 ContoBot Wallet 中添加积分。",
       "monthLimit": "通话已达到本月的点数上限。负责配置工作区的人可以在“设置 › AI 和套餐 › 语音”中调高。",
       "updateApp": "这里的通话使用内置语音。请更新应用后再拨打。",
       "noHouse": "此处无法使用内置语音。",
       "noGemini": "此处无法使用 Gemini Live。",
       "noGeminiKey": "Gemini Live 需要此工作区的 Gemini 密钥。",
       "geminiApp": "这里的通话使用 Gemini Live。请在网页或桌面应用中通话。",
-      "badLimit": "上限须为整数点数。",
-      "agentForbidden": "你无法在此与该智能体对话。",
-      "tooManyAgents": "一次通话最多只能有 5 个智能体。",
       "elevenlabsOff": "此工作区没有 ElevenLabs 密钥。请在设置 › 语音中连接，或改选其他声音。",
       "elevenlabsKeyInvalid": "ElevenLabs 拒绝了该密钥。请在设置 › 语音中添加有效密钥。",
       "elevenlabsNoAccess": "ElevenLabs 密钥缺少权限：请允许声音、文字转语音和语音转文字，然后重新保存。",
@@ -2672,13 +2709,10 @@
       "elevenlabsNoVoice": "ElevenLabs 账户中没有该声音。请在设置 › 语音中另选。",
       "elevenlabsNoSample": "该声音没有可试听的样本。",
       "elevenlabsApp": "ElevenLabs 声音适用于网页版和桌面应用。请从那里拨打，或在设置 › 语音中改选其他声音。",
-      "elevenlabsLimit": "本次通话已达到 ElevenLabs 语音上限。请重拨以继续。"
-    },
-    "solo": {
-      "greeting": "你好，我已加入通话。我们要做什么？",
-      "inChat": "好了，我放在聊天里了。",
-      "busy": "这需要更长时间，完成后会出现在聊天里。",
-      "failed": "现在没能开始，请在聊天里告诉我。"
+      "elevenlabsLimit": "本次通话已达到 ElevenLabs 语音上限。请重拨以继续。",
+      "badLimit": "上限须为整数点数。",
+      "agentForbidden": "你无法在此与该智能体对话。",
+      "tooManyAgents": "一次通话最多只能有 5 个智能体。"
     }
   },
   "missions": {
@@ -3056,7 +3090,7 @@
       "title": "专项任务文件",
       "folder": "文件夹",
       "tabs": "文件",
-      "missionSub": "计划和规则 · 由 DougBot 更新",
+      "missionSub": "计划和规则 · 由 ContoBot 更新",
       "decisionsSub": "已批准的决定",
       "notesSub": "{{executor}} 的笔记",
       "synced": "{{when}}已同步",
@@ -3129,7 +3163,7 @@
       "title": "新建专项任务",
       "text": "交给智能体的长期项目。它会提出计划，在自己的电脑上工作，并在话题中请你做决定和审核。",
       "goal": "目标",
-      "goalPlaceholder": "例如：基于现有的网页版，用 Expo 开发 DougBot 移动应用。",
+      "goalPlaceholder": "例如：基于现有的网页版，用 Expo 开发 ContoBot 移动应用。",
       "agent": "智能体",
       "computer": "电脑",
       "noMachine": "没有已连接的电脑",
@@ -3527,6 +3561,7 @@
     "audienceRoles": "角色",
     "audienceRoleDetail": "角色",
     "audienceAgentDetail": "智能体",
+    "audienceWriter": "编写了其中大部分页面",
     "audiencePeople": "成员",
     "audienceNoMatch": "没有这个名称的人。",
     "audienceSaved": "完成。访问权限已更新。",
@@ -3777,6 +3812,7 @@
     },
     "locked": "谁可以为 {{name}} 连接 AI：{{owner}} 或管理员。",
     "lockedAdmins": "只有管理员可以连接 AI。",
+    "useOwn": "使用 {{computer}} 上的 {{plan}}",
     "cheapest": {
       "action": "免费使用 OpenCode",
       "hint": "最省钱的方式：OpenCode 的免费模型，无需账号。"
@@ -3799,7 +3835,8 @@
       "plans_not_yours": "这里的 {{plan}} 只属于 {{owner}}。连接你自己的，我就会回复。",
       "plan_unattended": "{{name}} 没有回复：这个请求不是由人发出的，而工作区的套餐只回复其所有者。",
       "runner_outdated": "{{name}} 现在无法回复：套餐所在电脑上的程序需要更新。",
-      "plan_tools": "{{name}} 在回复前停下了：那台电脑上套餐的 AI 没有只使用 DougBot 的工具。",
+      "plan_tools": "{{name}} 在回复前停下了：那台电脑上套餐的 AI 没有只使用 ContoBot 的工具。",
+      "plan_toolsWhy": "{{name}} 停下了：套餐的 AI 试图使用 agentes.chat 之外的工具（{{why}}）。",
       "model_limit": "{{name}} 现在无法回答：{{model}} 已达到它在套餐中的自身上限。套餐中的其他模型仍可使用。",
       "model_region": "{{name}} 无法回答：{{model}} 需要在 OpenCode 中开启 Global 区域（Settings › Privacy）。",
       "model_off": "{{name}} 无法回复：OpenCode 拒绝了用这个密钥调用 {{model}}。请在 OpenCode 中开启该模型或账号，或选择其他模型。",
@@ -3813,16 +3850,16 @@
     "kept": {
       "title": "我保留了你的消息",
       "wait": {
-        "payment": "工作区有了 DougBot 套餐后，我会在这里回复。",
-        "unpaid": "DougBot 套餐付款成功后，我会在这里回复。",
-        "ended": "工作区重新订阅 DougBot 后，我会在这里回复。"
+        "payment": "工作区有了 ContoBot 套餐后，我会在这里回复。",
+        "unpaid": "ContoBot 套餐付款成功后，我会在这里回复。",
+        "ended": "工作区重新订阅 ContoBot 后，我会在这里回复。"
       },
-      "askAdmin": "管理员处理好 DougBot 套餐后，我会在这里回复。",
+      "askAdmin": "管理员处理好 ContoBot 套餐后，我会在这里回复。",
       "plan": "套餐包含智能体的电脑，始终开机。AI 用的是你已经付费的：Claude、ChatGPT 等，或 API 密钥。",
       "activeTitle": "套餐已生效",
       "activeLine": "连接 AI 后，{{name}} 会在这里回复。",
       "receipt": "已保留",
-      "channel": "已保留。工作区有 DougBot 套餐后，智能体就会回复。"
+      "channel": "已保留。工作区有 ContoBot 套餐后，智能体就会回复。"
     },
     "notYours": {
       "receipt": "没有人会回复：{{plan}} 只属于 {{owner}}"
@@ -3830,8 +3867,7 @@
     "chip": "无 AI",
     "accountOnHold": "{{name}} 不会回复：它用来思考的账号已被暂停。",
     "heldAccount": "{{name}} 无法思考：{{account}} 已被暂停。",
-    "heldVia": "{{account}} 已被暂停：{{name}} 暂时用 {{via}} 思考。",
-    "useOwn": "使用 {{computer}} 上的 {{plan}}"
+    "heldVia": "{{account}} 已被暂停：{{name}} 暂时用 {{via}} 思考。"
   },
   "searchPage": {
     "label": "搜索",
@@ -4053,6 +4089,7 @@
     "open": "前往，或询问智能体",
     "placeholder": "前往，或询问智能体…",
     "results": "结果",
+    "recent": "最近",
     "goTo": "前往",
     "ask": "询问智能体",
     "channel": "频道",
@@ -4158,6 +4195,7 @@
       "stoppedForF": "已停下 {{time}}",
       "stoppedForM": "已停下 {{time}}",
       "openThread": "打开对话",
+      "whole": "查看完整消息",
       "approval": "请求审批",
       "decide": "在“审批”中决定",
       "wants": "<b>{{name}}</b> 想要<b>{{action}}</b>",
@@ -4176,8 +4214,7 @@
         "send": "向外部发送消息",
         "draft": "保存草稿"
       },
-      "resolved": "{{name}} 收到了你的回复，已继续工作",
-      "whole": "查看完整消息"
+      "resolved": "{{name}} 收到了你的回复，已继续工作"
     },
     "what": {
       "mention": "<b>{{name}}</b> 提及了你",
@@ -4211,7 +4248,9 @@
       "planLent": "<b>{{name}}</b> 把你的 {{plan}} 套餐连接到了 <b>{{agent}}</b>",
       "planServes": "你的 {{plan}} 现在服务整个 workspace",
       "planModelDropped": "{{model}} 已从 {{plan}} 下架。在你选择其他模型之前，<b>{{name}}</b> 会使用 {{runs}}。",
+      "audienceNarrowed": "现在只有你能和 <b>{{name}}</b> 对话：其他人的套餐已移除，你自己的套餐只回应你。",
       "routineWaitingPlan": "<b>{{name}}</b> 正在等待套餐额度重置后运行例行工作",
+      "routineWaitingPlanAt_other": "{{count}} 项例行工作在等 {{plan}} {{when}} 恢复",
       "planResetUnknown": "{{plan}} 没有说明额度何时重置。<b>{{name}}</b> 的工作仍在等待。",
       "aiLimit": "你的账号 <b>{{name}}</b> 已达上限。使用它的智能体已停止。",
       "whatsappNeedsPerson": "<b>{{name}}</b> 把与 <b>{{chat}}</b> 的 WhatsApp 对话交给了你",
@@ -4243,7 +4282,7 @@
       "adminAskWebhook": "<b>{{name}}</b> 请你为例行任务设置 {{service}} Webhook",
       "adminAskConnector": "<b>{{name}}</b> 请你连接 {{service}}",
       "invitationAccepted": "<b>{{name}}</b> 接受了你的邀请并加入了 {{org}}",
-      "companyRequest": "<b>{{company}}</b> 申请了 DougBot：来自 <b>{{name}}</b> 的申请",
+      "companyRequest": "<b>{{company}}</b> 申请了 ContoBot：来自 <b>{{name}}</b> 的申请",
       "invitationAcceptedAny": "<b>{{name}}</b> 接受了你的邀请",
       "reaction_other": "<b>{{names}}</b> 对你的消息发了表情回应",
       "usageLimitWarning": "本月你已用掉额度的 {{percent}}%",
@@ -4251,8 +4290,7 @@
       "usageLimitReached": "<b>{{name}}</b> 已达到 {{amount}} 的额度",
       "usageLimitRequest": "<b>{{name}}</b> 已达到 {{amount}} 的额度并申请增加",
       "usageLimitRaised": "<b>{{name}}</b> 提高了你本月的额度",
-      "usageLimitRefused": "<b>{{name}}</b> 拒绝了你增加使用的申请",
-      "audienceNarrowed": "现在只有你能和 <b>{{name}}</b> 对话：其他人的套餐已移除，你自己的套餐只回应你。"
+      "usageLimitRefused": "<b>{{name}}</b> 拒绝了你增加使用的申请"
     },
     "usageLimit": {
       "runs_other": "本月 {{count}} 次请求",
@@ -4292,6 +4330,7 @@
       "plan_limit": "{{plan}} 套餐已达上限",
       "machine_offline": "电脑已离线",
       "machine_paused": "电脑已暂停",
+      "machine_as_root": "电脑需要重新连接",
       "computer_busy": "电脑一直忙于其他工作",
       "runner_outdated": "电脑上的程序需要更新",
       "budget_exceeded": "本月预算已用完",
@@ -4366,7 +4405,7 @@
       "start": "常规",
       "developer": "开发者",
       "account": "你的账号",
-      "download": "DougBot 应用",
+      "download": "ContoBot 应用",
       "general": "常规",
       "right_hand": "得力助手",
       "members": "成员",
@@ -4392,7 +4431,7 @@
       "portal": "门户客户",
       "companies": "公司申请",
       "support": "支持",
-      "about": "关于 DougBot",
+      "about": "关于 ContoBot",
       "generalPersonal": "关于你",
       "keysPersonal": "AI 和应用",
       "membersPersonal": "成员",
@@ -4409,7 +4448,7 @@
       "account": "个人资料"
     },
     "sectionText": {
-      "start": "公司的基本信息。其余的请让 Doug 处理。",
+      "start": "公司的基本信息。其余的请让 ContoBot 处理。",
       "developer": "技术设置：MCP 连接器、密钥、Webhook、计算机、每个智能体的工具和技术记录。",
       "account": "你的个人资料和应用外观。",
       "notifications": "在这里以通知形式推送给你的内容。收件箱会保留所有内容。",
@@ -4435,16 +4474,16 @@
       "apps": "从 Claude、Cursor 等应用给智能体分配任务。",
       "approvals": "当智能体请求你的批准时，替你做决定的人。",
       "portal": "审批你帖子的客户，以及各自打开的链接。",
-      "companies": "在页面上申请 DougBot 的公司。",
+      "companies": "在页面上申请 ContoBot 的公司。",
       "support": "谁维护这套系统，以及如何联系他们。",
       "about": "开发者、许可证以及源代码的位置。",
       "generalPersonal": "你的智能体对你的了解，以及这个工作区的使用方式。",
-      "usagePersonal": "你的智能体用了多少 AI，以及你的套餐。",
+      "usagePersonal": "你的 AI，以及你的智能体用了多少。",
       "connectorsPersonal": "你的应用和 MCP 服务器，连接一次即可供智能体使用。",
       "membersPersonal": "谁和你一起在这里。",
       "rolesPersonal": "这里每个人可以做什么。所有者可以做任何事。",
       "governance": "智能体可以做什么、让它们停下的开关，以及它们尝试过的事。",
-      "mcps": "每个 CLI 在电脑上加载的 MCP 服务器，以及它们的来源。在这里关闭只对 DougBot 的轮次生效。"
+      "mcps": "每个 CLI 在电脑上加载的 MCP 服务器，以及它们的来源。在这里关闭只对 ContoBot 的轮次生效。"
     },
     "support": {
       "title": "联系支持",
@@ -4570,11 +4609,11 @@
     },
     "telemetry": {
       "title": "使用统计",
-      "label": "向 DougBot 发送匿名使用统计",
+      "label": "向 ContoBot 发送匿名使用统计",
       "help": "成员数、智能体数、机器规格、使用的 AI token 数，以及智能体浏览器收发的数据量等计数。绝不包括消息、文件、名称或网站。",
       "envOff": "已在此服务器的设置中关闭（TELEMETRY=off）。",
-      "envOffDesktop": "已在此服务器所在电脑上的 DougBot 应用中关闭（偏好设置 › 服务器）。",
-      "envOffHere": "已在这台电脑的 DougBot 应用中关闭。",
+      "envOffDesktop": "已在此服务器所在电脑上的 ContoBot 应用中关闭（偏好设置 › 服务器）。",
+      "envOffHere": "已在这台电脑的 ContoBot 应用中关闭。",
       "see": "查看发送的内容",
       "dialogTitle": "发送的内容",
       "dialogText": "每天一次。下面就是下一份报告的完整内容。"
@@ -4587,7 +4626,12 @@
       "exportTitle": "导出",
       "download": "下载文件",
       "neverLine": "绝不包含密钥、密码、登录信息或对话。",
-      "whatsIn": "文件中包含什么"
+      "whatsIn": "文件中包含什么",
+      "chooseTitle": "选择要导出的内容",
+      "chooseHint": "发布到频道的重复任务只会随该频道一起导出。",
+      "driveFiles": "云端硬盘文件",
+      "driveLine": "{{size}} · 你在其中能看到的全部文件，另存为一个 .zip",
+      "driveTooLarge": "太大，无法一次下载（{{size}}）"
     },
     "readOnly": "只有管理员可以修改设置。",
     "default": "工作区默认",
@@ -4720,33 +4764,61 @@
       }
     }
   },
+  "accent": {
+    "title": "强调色",
+    "verde": "ContoBot 绿",
+    "azul": "蓝色",
+    "roxo": "紫色",
+    "rosa": "粉色",
+    "laranja": "橙色",
+    "grafite": "石墨色"
+  },
+  "workPlace": {
+    "title": "工作位置",
+    "computer_first": {
+      "title": "优先使用你的电脑",
+      "text": "电脑未连接时由服务器接手，回答中会说明缺了什么。"
+    },
+    "computer_only": {
+      "title": "仅使用你的电脑",
+      "text": "电脑断开时会告知并停止。"
+    },
+    "server": {
+      "title": "在服务器上",
+      "text": "不使用你的电脑、屏幕、登录状态或文件。"
+    },
+    "auto": {
+      "title": "由它决定",
+      "text": "需要时使用已连接的电脑。"
+    }
+  },
   "dougTeam": {
     "away": {
-      "title": "Doug 团队缺少内置资料",
-      "row": "来自 Doug 团队，暂时不可用",
+      "title": "ContoBot 团队缺少内置资料",
+      "row": "来自 ContoBot 团队，暂时不可用",
       "reply": "此回复没有用到内置资料，这台服务器目前无法打开它。",
-      "opening": "这台服务器正在打开团队，Doug 团队暂时没有内置指令和技能。",
-      "relayUnreachable": "这台服务器连不上 dougbot.app，所以 Doug 团队没有内置指令和技能。服务器会继续尝试。",
-      "relayRefused": "dougbot.app 没有向这台服务器开放团队，所以 Doug 团队没有内置指令和技能。原因在服务器日志里。",
-      "relayRefusedRetrying": "dougbot.app 没有向这台服务器开放团队，所以 Doug 团队没有内置指令和技能。服务器会继续尝试。",
-      "relayOff": "这台服务器关闭了与 dougbot.app 的连接，所以 Doug 团队没有内置指令和技能。",
-      "unreadable": "这台服务器读不出团队的文本，所以 Doug 团队没有内置指令和技能。原因在服务器日志里。"
+      "opening": "这台服务器正在打开团队，ContoBot 团队暂时没有内置指令和技能。",
+      "relayUnreachable": "这台服务器连不上 dougbot.app，所以 ContoBot 团队没有内置指令和技能。服务器会继续尝试。",
+      "relayRefused": "dougbot.app 没有向这台服务器开放团队，所以 ContoBot 团队没有内置指令和技能。原因在服务器日志里。",
+      "relayRefusedRetrying": "dougbot.app 没有向这台服务器开放团队，所以 ContoBot 团队没有内置指令和技能。服务器会继续尝试。",
+      "relayOff": "这台服务器关闭了与 dougbot.app 的连接，所以 ContoBot 团队没有内置指令和技能。",
+      "unreadable": "这台服务器读不出团队的文本，所以 ContoBot 团队没有内置指令和技能。原因在服务器日志里。"
     },
     "unavailable": {
-      "title": "Doug 团队暂时无法使用",
-      "waiting": "Doug 团队还没有到",
+      "title": "ContoBot 团队暂时无法使用",
+      "waiting": "ContoBot 团队还没有到",
       "relayRefusedRetrying": "dougbot.app 没有向这台服务器开放团队。服务器会继续尝试。",
-      "basic": "基础版，不含 Doug 团队",
+      "basic": "基础版，不含 ContoBot 团队",
       "opening": "这台服务器还在打开团队。它会继续尝试。",
       "relayUnreachable": "这台服务器连不上 dougbot.app。它会继续尝试。",
       "relayRefused": "dougbot.app 没有向这台服务器开放团队。原因见服务器日志。",
       "relayOff": "团队需要 dougbot.app，而这台服务器关闭了该连接。",
       "unreadable": "这台服务器读不了团队的文本。原因见服务器日志。"
     },
-    "name": "Doug 团队",
+    "name": "ContoBot 团队",
     "sub": "设计、视频、广告、策略、社交媒体、代码和财务",
     "desc": "整个团队都在这里，每个智能体有自己的专长、例行任务和技能，每个总部有一个频道。",
-    "lead": "{{org}} 的 Doug 团队，每个总部都有自己的频道。所有例行任务开始时都处于暂停状态。",
+    "lead": "{{org}} 的 ContoBot 团队，每个总部都有自己的频道。所有例行任务开始时都处于暂停状态。",
     "approvals": "花费、发布和对外发送都要等你同意。",
     "channels": {
       "design": "hq-design",
@@ -5137,7 +5209,7 @@
     }
   },
   "wallet": {
-    "title": "Doug Wallet",
+    "title": "ContoBot Wallet",
     "unreached": {
       "title": "钱包暂时无法使用",
       "text": "这台服务器还没有连上 dougbot.app，正在继续尝试。"
@@ -5161,7 +5233,7 @@
       "priceValue": "成本 + {{percent}}%"
     },
     "empty": {
-      "lead": "添加积分，开启 DougBot 自带的功能。",
+      "lead": "添加积分，开启 ContoBot 自带的功能。",
       "text": "{{list}}，不用粘贴任何密钥。",
       "textNone": "不用粘贴任何密钥。"
     },
@@ -5240,7 +5312,7 @@
       },
       "navigator": {
         "name": "导航器",
-        "line": "规划 Doug 在网页上的任务"
+        "line": "规划 ContoBot 在网页上的任务"
       },
       "speech": {
         "name": "转写",
@@ -5268,7 +5340,7 @@
       },
       "phone-call": {
         "name": "电话呼叫",
-        "line": "Doug 拨打人们的电话"
+        "line": "ContoBot 拨打人们的电话"
       },
       "other": {
         "name": "其他",
@@ -5311,30 +5383,30 @@
     "entry": {
       "text": "支付智能体大脑以外的服务：{{list}}。",
       "textNone": "支付智能体大脑以外的服务。",
-      "open": "打开 Doug Wallet"
+      "open": "打开 ContoBot Wallet"
     },
-    "rail": "Doug Wallet · {{credits}} 积分",
+    "rail": "ContoBot Wallet · {{credits}} 积分",
     "alert": {
       "low": "积分快用完了",
       "empty": "积分已用完",
       "topUp": "充值",
-      "lowNotice": "你的 Doug Wallet 积分快用完了（剩余 {{credits}}）",
-      "emptyNotice": "你的 Doug Wallet 积分已用完"
+      "lowNotice": "你的 ContoBot Wallet 积分快用完了（剩余 {{credits}}）",
+      "emptyNotice": "你的 ContoBot Wallet 积分已用完"
     },
     "card": {
-      "pays": "在这里由 Doug Wallet 支付。",
-      "paysPrice": "在这里由 Doug Wallet 支付：{{price}}。",
-      "open": "打开 Doug Wallet",
+      "pays": "在这里由 ContoBot Wallet 支付。",
+      "paysPrice": "在这里由 ContoBot Wallet 支付：{{price}}。",
+      "open": "打开 ContoBot Wallet",
       "ownKey": "使用我自己的密钥",
-      "ownKeyUsed": "正在使用你自己的密钥。不会向 Doug Wallet 收取任何费用。"
+      "ownKeyUsed": "正在使用你自己的密钥。不会向 ContoBot Wallet 收取任何费用。"
     }
   },
   "standing": {
-    "updating": "DougBot 正在更新。新请求会在一两分钟内开始，不会丢失任何内容。",
+    "updating": "ContoBot 正在更新。新请求会在一两分钟内开始，不会丢失任何内容。",
     "paused": "此工作区的智能体已暂停，等待审查。",
     "suspended": "此工作区暂时不可用。",
     "createRefused": "你现在无法创建工作区。",
-    "createUnpaid": "你已有一个工作区在等待选择 DougBot 套餐。请先为它选择套餐，再创建新的工作区。",
+    "createUnpaid": "你已有一个工作区在等待选择 ContoBot 套餐。请先为它选择套餐，再创建新的工作区。",
     "createUnpaidOpen": "打开 {{name}}",
     "createInactive": "你已有一个尚未激活的工作区，所以暂时无法创建新的工作区。",
     "agentPaused": "这个智能体暂时已暂停。",
@@ -5355,25 +5427,30 @@
       "active": "工作区已恢复正常",
       "agentHold": "{{name}} 已暂停",
       "billing": {
-        "payment": "工作区需要一个 DougBot 套餐",
-        "unpaid": "DougBot 套餐付款未成功",
-        "ended": "工作区的 DougBot 套餐已结束"
+        "payment": "工作区需要一个 ContoBot 套餐",
+        "unpaid": "ContoBot 套餐付款未成功",
+        "ended": "工作区的 ContoBot 套餐已结束"
       }
     },
     "billing": {
-      "payment": "此工作区还没有 DougBot 套餐。开通后，智能体就会开始工作。",
-      "unpaid": "此工作区的 DougBot 套餐付款未成功，智能体已停止工作。",
-      "ended": "此工作区的 DougBot 套餐已结束，智能体已停止工作。对话和文件仍然保留，可以阅读和下载。",
-      "sub": "你仍然可以在这里阅读和发消息。DougBot 套餐恢复正常后，智能体就会回来。",
+      "payment": "此工作区还没有 ContoBot 套餐。开通后，智能体就会开始工作。",
+      "unpaid": "此工作区的 ContoBot 套餐付款未成功，智能体已停止工作。",
+      "ended": "此工作区的 ContoBot 套餐已结束，智能体已停止工作。对话和文件仍然保留，可以阅读和下载。",
+      "sub": "你仍然可以在这里阅读和发消息。ContoBot 套餐恢复正常后，智能体就会回来。",
       "cta": {
-        "payment": "查看 DougBot 套餐",
+        "payment": "查看 ContoBot 套餐",
         "unpaid": "更新付款方式",
         "ended": "重新订阅"
       },
+      "soon": {
+        "payment": "此工作区没有 ContoBot 套餐。智能体将于 {{date}} 暂停。",
+        "unpaid": "ContoBot 套餐付款未成功。智能体将于 {{date}} 暂停。",
+        "ended": "此工作区的 ContoBot 套餐已结束。智能体将于 {{date}} 暂停。"
+      },
       "askAdmin": "此工作区的管理者可以解决这个问题。",
-      "paid": "已收到付款。DougBot 套餐马上开始。",
-      "teamReady": "你的团队已就绪。还需要一个 DougBot 套餐才能开始。",
-      "invites": "邀请随 DougBot 套餐开放。"
+      "paid": "一切就绪。ContoBot 套餐马上开始。",
+      "teamReady": "你的团队已就绪。还需要一个 ContoBot 套餐才能开始。",
+      "invites": "邀请随 ContoBot 套餐开放。"
     },
     "cloud": {
       "review": "已暂停以进行安全审查，直到我们的团队查看为止。我们的自动检查发现了可能违反服务条款（第 5 节）的活动。如有异议，请写信至 {{email}}。",
@@ -5446,7 +5523,11 @@
       "hintOne": "一个回答就能满足所有人，所以只有 {{name}} 回答了。其他智能体都读了这条消息。",
       "hintNone": "这条消息没有要求智能体做什么，所以没有智能体回答。大家都读了。"
     },
+    "why": {
+      "provider_plan_no_access": "{{provider}} 账号暂时被拒绝"
+    },
     "retry": "重试",
+    "openProviderLink": "打开链接",
     "retrying": "正在重试…",
     "platformCap": "用 @ 提及智能体，让它来回答。",
     "mentionNeeded": "不用 @ 就没有智能体会回答",
@@ -5458,11 +5539,7 @@
       "follow_up": "延续与 {{name}} 的对话",
       "default": "没有人被呼叫，所以由 {{name}} 回答",
       "lead": "{{name}} 在这里负责统筹"
-    },
-    "why": {
-      "provider_plan_no_access": "{{provider}} 账号暂时被拒绝"
-    },
-    "openProviderLink": "打开链接"
+    }
   },
   "teamPlan": {
     "start": {
@@ -5470,6 +5547,7 @@
       "templatesPersonal": "查看现成的智能体"
     },
     "business": {
+      "accounting": "会计事务所",
       "agency": "代理公司",
       "store": "网店",
       "clinic": "诊所或工作室",
@@ -5518,7 +5596,7 @@
       "createdYouPersonal": "由你创建的智能体",
       "skillsWait": "技能在等管理员。",
       "weeklyWait": "我的每周回顾在等管理我例行任务的人。",
-      "rightHandWait": "DOUG 作为管理者的角色正等待管理员确认。",
+      "rightHandWait": "ContoBot 作为管理者的角色正等待管理员确认。",
       "undone": "团队已撤销",
       "dismissed": "团队已舍弃",
       "undonePersonal": "智能体已撤销",
@@ -5881,8 +5959,8 @@
       "greetingPersonal": "你好，我是 {{name}}。我和你一起准备你的智能体。",
       "lead": "我创建智能体、连接应用、邀请成员。没有你的要求，什么都不会变，而且我只做你能做的事。",
       "leadPersonal": "我创建你的智能体、连接你的应用。没有你的要求，什么都不会变。",
-      "heldLead": "选择你的公司业务，团队就会出现在这里。工作区有 DougBot 套餐后，智能体就会开始工作。",
-      "heldLeadPersonal": "选择你想要帮忙的事，你的智能体就会出现在这里。有了 DougBot 套餐后，它们就会开始工作。",
+      "heldLead": "选择你的公司业务，团队就会出现在这里。工作区有 ContoBot 套餐后，智能体就会开始工作。",
+      "heldLeadPersonal": "选择你想要帮忙的事，你的智能体就会出现在这里。有了 ContoBot 套餐后，它们就会开始工作。",
       "connect": {
         "title": "为团队连接 AI",
         "titlePersonal": "为你的智能体连接 AI",
@@ -5984,8 +6062,8 @@
       "pickWorkspace": "没有自己套餐的人",
       "noComputer": "套餐需要一台已开机、已安装程序并已登录的电脑。主代理没有自己的电脑。",
       "noComputerAdmin": "套餐需要一台已开机、已安装程序并已登录的电脑。没有电脑时，请使用 API 密钥。",
-      "noComputerPhone": "在电脑上打开 DougBot，连接后再回到这里。套餐需要那台电脑、程序和登录。",
-      "noComputerPhoneAdmin": "在电脑上打开 DougBot，连接后再回到这里。没有电脑时，管理员可以添加 API 密钥。",
+      "noComputerPhone": "在电脑上打开 ContoBot，连接后再回到这里。套餐需要那台电脑、程序和登录。",
+      "noComputerPhoneAdmin": "在电脑上打开 ContoBot，连接后再回到这里。没有电脑时，管理员可以添加 API 密钥。",
       "locked": "只有 {{name}} 能在 {{computer}} 上登录该套餐。请 {{name}} 操作，或连接你自己的电脑。",
       "offline": "{{computer}} 已关机。打开后，这一步会从这里继续。"
     },
@@ -6621,365 +6699,29 @@
   },
   "companies": {
     "page": {
-      "title": "把 DougBot 带到你的公司",
-      "lead": "告诉我们你的公司情况以及想自动化的工作。团队会阅读每一份申请，并通过 WhatsApp 联系每家公司。",
-      "formTitle": "你的公司",
-      "name": "你的姓名",
-      "nameExample": "Ana Souza",
-      "email": "邮箱",
-      "emailExample": "ana@company.cn",
-      "whatsapp": "WhatsApp",
-      "whatsappExample": "+55 11 91234-5678",
-      "company": "公司",
-      "companyExample": "奥罗拉面包店",
-      "teamSize": "团队规模",
-      "interests": "你想自动化的工作",
-      "interestsHint": "选择所有适用的项目。",
-      "message": "其他",
-      "messageExample": "我们每周手工发布两条视频。",
-      "messageOptional": "选填",
-      "messageTooLong": "这比表单能接受的长，请缩短。",
-      "invalidField": "请检查表单的这一部分后重试。",
-      "invalidEmail": "请填写类似 ana@company.com 的邮箱。",
-      "consent": "我同意 DougBot 保存这些回答以便与我联系，具体如 <link>隐私政策</link> 所述。",
-      "consentRequired": "接受隐私政策才能继续。",
-      "submit": "发送申请",
-      "sending": "发送中…",
-      "doneTitle": "我们已收到你的申请",
-      "doneLead": "团队会阅读每一份申请，并通过 WhatsApp 与每家公司沟通。你也会收到一封邮件。",
-      "again": "再发一份申请",
       "confirmTitle": "正在确认你的邮箱…",
       "confirmLead": "请稍候。",
       "confirmFailedTitle": "此链接未知或已过期",
-      "confirmFailedLead": "请重新提交表单以获取新链接。",
-      "confirmAgain": "重新提交表单",
       "deleteTitle": "删除你的请求？",
-      "deleteLead": "这会删除该请求及其中的所有内容（包括同意），且无法恢复。如果你只想修改内容，请从邮件中重新提交表单。",
+      "deleteLead": "这会删除该请求及其中的所有内容（包括同意），且无法恢复。",
       "deleteConfirm": "删除我的请求",
       "deletedTitle": "请求已删除",
       "deletedLead": "其中的一切都不在了。不再保留任何其他内容。",
       "deleteFailedTitle": "此链接无法识别或已被使用",
       "deleteFailedLead": "没有可用它删除的内容了，或者链接已过期。",
-      "failed": "申请未能发送。请重试。",
       "privacy": "隐私政策",
       "terms": "使用条款"
     },
     "landing": {
-      "docTitle": "DougBot · 你的得力助手，带着一支 AI 团队",
-      "home": "DougBot 首页",
-      "navLabel": "页面板块",
+      "home": "ContoBot 首页",
       "nav": {
-        "difference": "区别",
-        "team": "团队",
-        "how": "如何运作",
-        "join": "实施",
-        "signIn": "登录",
-        "screens": "界面",
-        "connections": "连接",
-        "install": "安装"
+        "signIn": "登录"
       },
-      "github": "GitHub 上的 DougBot（在新标签页中打开）",
-      "appStore": {
-        "small": "下载于",
-        "label": "在 App Store 下载 iPhone 版 DougBot(在新标签页中打开)"
-      },
+      "github": "GitHub 上的 ContoBot（在新标签页中打开）",
       "self": {
-        "title": "想用自己的服务器？",
-        "lead": "完全免费。在 Linux 服务器的终端里粘贴这一行：",
-        "guide": "安装指南",
-        "apps": "下载应用",
         "jump": "在自己的服务器上运行"
       },
-      "hero": {
-        "eyebrow": "开源 · 免费自托管",
-        "title": "你的得力助手，带着一整支 AI 团队。",
-        "lead": "Doug 是你的 CEO。他打理运营，带领一支专家团队，从管理到营销机构。你可以免费安装在自己的服务器上，也可以让我们的团队为你的公司实施部署。",
-        "join": "为我的公司实施",
-        "compare": "看看如何运作",
-        "install": "免费安装",
-        "note": "由我们的团队实施，部署在只属于你的服务器上。"
-      },
-      "chat": {
-        "label": "对话示例：Ana 要一套活动方案，Doug 分配工作，Rosa 交付设计，Mark 请求批准发布。",
-        "channel": "发布",
-        "ask": "@Doug 周五的活动明天之前要准备好。",
-        "plan": "没问题。Rosa 做设计，Sony 剪视频，Mark 搭广告。",
-        "delivered": "三件作品已完成，符合品牌调性。",
-        "askApproval": "广告好了。可以发布吗？",
-        "approval": "发布 3 条广告，每天 400 元",
-        "approve": "批准",
-        "notNow": "暂不"
-      },
-      "screens": {
-        "eyebrow": "走进 DougBot",
-        "title": "真实的应用，不是效果图。",
-        "lead": "群组、任务、审阅和审批集中在一处，网页、电脑和手机上都能用。",
-        "label": "应用界面",
-        "items": {
-          "channel": {
-            "tab": "群组",
-            "caption": "群组：你来分配工作，智能体汇报进展，发布前先征求你的同意。"
-          },
-          "doug": {
-            "tab": "Doug",
-            "caption": "Doug，你的得力助手：当天的总结，以及需要你处理的事。"
-          },
-          "team": {
-            "tab": "你的团队",
-            "caption": "你的团队现在：谁在工作、在做什么、谁在等你。"
-          },
-          "video": {
-            "tab": "视频审阅",
-            "caption": "视频审阅：成员和智能体都能精确到秒地留下批注。"
-          },
-          "portal": {
-            "tab": "项目管理",
-            "caption": "项目管理：按阶段查看每个客户的作品，客户通过链接审批。"
-          },
-          "whatsapp": {
-            "tab": "WhatsApp",
-            "caption": "WhatsApp：你的号码接入工作区，由智能体或你亲自回复。"
-          }
-        }
-      },
-      "connections": {
-        "eyebrow": "连接",
-        "title": "连接你已经在用的工具。",
-        "lead": "工作区只需连接每个应用一次，每个智能体只拿到它需要的部分。任何 MCP 服务器也都能用。",
-        "label": "DougBot 可连接的应用",
-        "more": "任何 MCP 服务器",
-        "models": "使用你已经付费的 AI，通过订阅方案或 API 密钥："
-      },
-      "start": {
-        "eyebrow": "开源",
-        "title": "自己安装，完全免费。",
-        "lead": "DougBot 是开源软件（AGPL-3.0）。在你自己的服务器上运行，数据归你所有，并在每台电脑上安装应用。",
-        "label": "安装位置",
-        "server": "服务器",
-        "serverTitle": "在你的服务器或 VPS 上",
-        "serverNote": "需要 Git、带 Compose 的 Docker 和 systemd。请在 .env 中把 PUBLIC_URL 改成大家实际打开的地址。有新版本时，服务器会自行更新。",
-        "desktopTitle": "{{system}} 版应用",
-        "docs": "文档"
-      },
-      "manifesto": "你只需和 Doug 沟通。他分派工作、盯紧团队，只在要紧的事上找你。",
-      "compare": {
-        "eyebrow": "区别",
-        "title": "租来的机器人，还是自家的团队？",
-        "lead": "Grok Bot 等服务在自家云上出租目录里的机器人。DougBot 则为你的生意量身搭建。",
-        "them": "Grok Bot",
-        "themNote": "以及其他云端机器人",
-        "rows": {
-          "where": {
-            "label": "在哪里运行",
-            "them": "在他们的云上",
-            "us": "在只属于你的服务器上"
-          },
-          "talk": {
-            "label": "在哪里沟通",
-            "them": "Slack、Teams 和他们的应用",
-            "us": "应用、手机和 WhatsApp"
-          },
-          "setup": {
-            "label": "由谁搭建",
-            "them": "你自己，从目录里挑",
-            "us": "我们的团队，为你的生意定制"
-          },
-          "price": {
-            "label": "怎么付费",
-            "them": "按月订阅",
-            "us": "部署加支持"
-          }
-        }
-      },
-      "pillars": {
-        "ops": {
-          "title": "Doug 打理运营",
-          "text": "分派任务、催进度，同时照看好几家公司。"
-        },
-        "agency": {
-          "title": "内置营销机构",
-          "text": "设计、视频、广告和社交媒体，发出前都由你的团队审核。"
-        },
-        "whatsapp": {
-          "title": "在 WhatsApp 上接待",
-          "text": "用公司号码，按你的方式回复客户。"
-        },
-        "portal": {
-          "title": "客户通过链接审批",
-          "text": "无需注册账号。客户只看到团队批准过的内容。"
-        }
-      },
-      "why": {
-        "eyebrow": "为什么选 DougBot",
-        "title": "生意需要的一切，一支团队搞定。"
-      },
-      "scenes": {
-        "ops": {
-          "a": "晨光烘焙",
-          "b": "光影工作室",
-          "c": "康宁诊所",
-          "todo": "待办",
-          "doing": "进行中",
-          "done": "已完成",
-          "t1": "向 3 位客户收款",
-          "t2": "周五的帖子",
-          "t3": "年终活动",
-          "t4": "新网站",
-          "t5": "月度报告",
-          "t6": "回复评价",
-          "brief": "3 家公司，12 项任务"
-        },
-        "video": {
-          "file": "新品发布.mp4",
-          "review": "审阅",
-          "caption": "为长久而生",
-          "note1": "剪掉台词前的换气声",
-          "note2": "这里字幕再大一点",
-          "by": "Sony 剪辑",
-          "askChanges": "提出修改"
-        },
-        "whatsapp": {
-          "contact": "客户",
-          "online": "在线",
-          "ask": "你好，明天能送到吗？",
-          "answer": "可以，18 点前都能送。要我现在帮你预订吗？",
-          "via": "由智能体回复",
-          "agent": "Mark 用你的号码接待客户"
-        },
-        "portal": {
-          "url": "客户链接",
-          "title": "本周帖子",
-          "status": "等你确认",
-          "team": "团队已批准",
-          "adjust": "提出修改",
-          "by": "由 Rosa 制作"
-        }
-      },
-      "stage": {
-        "team": "团队",
-        "channels": {
-          "money": "财务",
-          "support": "客服"
-        },
-        "composer": "给团队留言…",
-        "done": "已完成",
-        "working": "进行中",
-        "waiting": "待批准"
-      },
-      "activity": {
-        "label": "团队正在做什么",
-        "items": {
-          "a": "Rosa 为光影工作室交付了 3 件作品",
-          "b": "Sony 正在剪辑晨光烘焙的视频",
-          "c": "Mark 想发布 3 条广告",
-          "d": "Kiara 向康宁诊所的客户发出了账单",
-          "e": "Junin 把店铺接入了 WhatsApp",
-          "f": "Chess 完成了竞品分析",
-          "g": "Doug 在 3 家公司分派了 12 项任务"
-        }
-      },
-      "team": {
-        "eyebrow": "Doug 的团队",
-        "title": "一位得力助手，六位专家。",
-        "lead": "你和 Doug 沟通，其余的由他带领。",
-        "chief": "带领团队",
-        "members": {
-          "doug": {
-            "role": "你的得力助手",
-            "text": "打理运营、带领团队，只在需要你拍板时找你。"
-          },
-          "rosa": {
-            "role": "设计",
-            "text": "按客户品牌制作帖子、轮播图和封面。"
-          },
-          "sony": {
-            "role": "视频",
-            "text": "剪辑 Reels 和广告视频。"
-          },
-          "mark": {
-            "role": "广告",
-            "text": "付费广告，有预算上限，还要经你批准。"
-          },
-          "chess": {
-            "role": "策略",
-            "text": "研究细分领域，撰写文案。"
-          },
-          "kiara": {
-            "role": "财务",
-            "text": "收款、账目和销售报告。"
-          },
-          "junin": {
-            "role": "网站与自动化",
-            "text": "网站、集成和自动化。"
-          }
-        },
-        "demo": {
-          "doug": {
-            "title": "运营晨报",
-            "one": "今天交付 3 项",
-            "two": "2 项等客户回复",
-            "three": "1 项卡住：缺少 logo"
-          },
-          "rosa": {
-            "label": "轮播图，5 张"
-          },
-          "mark": {
-            "cpa": "单笔销售成本",
-            "cpaValue": "128 元",
-            "roas": "回报",
-            "roasValue": "3.2 倍"
-          },
-          "chess": {
-            "hooks": "钩子",
-            "one": "代价最高的错误",
-            "two": "是时候了的 3 个信号",
-            "three": "30 秒看前后对比"
-          },
-          "kiara": {
-            "first": "发票 #1042",
-            "second": "发票 #1043",
-            "amount": "34,000 元",
-            "due": "明天到期",
-            "approve": "批准发送"
-          },
-          "junin": {
-            "deploy": "网站已发布",
-            "tests": "12 项测试通过"
-          }
-        }
-      },
-      "how": {
-        "eyebrow": "实施",
-        "title": "从留下邮箱到团队开工。",
-        "steps": {
-          "join": {
-            "title": "留下你的邮箱",
-            "text": "加入实施名单。"
-          },
-          "talk": {
-            "title": "我们沟通",
-            "text": "聊聊你的业务，以及智能体要做什么。"
-          },
-          "install": {
-            "title": "你的团队上线",
-            "text": "由我们的团队安装在只属于你的服务器上。"
-          }
-        }
-      },
       "join": {
-        "eyebrow": "实施",
-        "title": "想让我们的团队在你的公司实施吗？",
-        "lead": "DougBot 不是 SaaS。我们的团队会把它安装在只属于你公司的服务器上，按你的业务配置智能体，并持续提供支持。留下你的邮箱，我们会联系你。",
-        "points": {
-          "one": "只属于你公司的服务器",
-          "two": "为你的业务配置的智能体",
-          "three": "DougBot 团队的支持"
-        },
-        "emailLabel": "你的邮箱",
-        "submit": "申请实施",
-        "privacy": "我们只用你的邮箱沟通实施事宜。<link>隐私</link>",
-        "doneTitle": "你已加入名单。",
-        "doneLead": "请点击我们刚发到你邮箱的链接进行确认，我们的团队会与你联系。",
         "confirmedTitle": "邮箱已确认。",
         "confirmedLead": "你已加入实施名单。我们的团队会通过邮件与你联系。"
       },
@@ -7008,7 +6750,7 @@
     },
     "list": {
       "title": "公司申请",
-      "lead": "在页面上申请 DougBot 的公司。",
+      "lead": "在页面上申请 ContoBot 的公司。",
       "empty": "还没有申请。",
       "search": "搜索公司、联系人或邮箱",
       "none": "没有找到申请。",
@@ -7056,7 +6798,7 @@
       "notesTooLong": "备注超过了这里的长度，请缩短。"
     },
     "notice": {
-      "title": "{{company}} 申请了 DougBot",
+      "title": "{{company}} 申请了 ContoBot",
       "text": "{{name}} 在页面上发送了申请。"
     }
   },
@@ -7208,11 +6950,11 @@
       "title": "组建你的 AI 团队。",
       "lead": "这个空间是给谁用的？",
       "personal": "个人",
-      "personalText": "只有你和 Doug。",
+      "personalText": "只有你和 ContoBot。",
       "pro": "工作",
       "proText": "你的公司、你的同事和智能体。",
       "companyTitle": "你的公司。",
-      "companyLead": "Doug 会先读这些，再组建团队。",
+      "companyLead": "ContoBot 会先读这些，再组建团队。",
       "name": "公司名称",
       "templateTitle": "选一个现成的团队。",
       "templateLead": "已经懂行的智能体。之后都可以修改。",
@@ -7220,18 +6962,19 @@
       "agents_other": "{{count}} 个智能体",
       "allTeams": "查看所有团队",
       "pickTitle": "组建你的团队。",
-      "pickLead": "Doug 团队的智能体。适合你业务的已为你勾选。",
-      "pickGroup": "Doug 团队智能体",
+      "pickLead": "ContoBot 团队的智能体。适合你业务的已为你勾选。",
+      "pickGroup": "ContoBot 团队智能体",
       "pickCreate_other": "用 {{count}} 个智能体创建",
       "pickAll": "全部勾选",
       "pickClear": "全部取消勾选",
       "pickHere": "已在团队中",
       "pickCrew_other": "带着团队的 {{count}} 位专员一起加入",
       "skip": "跳过",
+      "computerLead": "你的智能体在这台电脑上工作。接下来连接你的 AI。",
       "aiTitle": "连接你的套餐。",
       "aiLead": "使用已有订阅、免费开始，或连接 API 密钥。",
       "next": "下一步",
-      "opening": "正在打开 DougBot…"
+      "opening": "正在打开 ContoBot…"
     },
     "stepsLabel": "入门步骤",
     "deleteLink": "删除此工作区",
@@ -7297,7 +7040,7 @@
         "team": "这是我会组建的团队。之后可以随时修改。",
         "teamMade": "团队已经组好了。准备好了我们就继续。",
         "teamMadePersonal": "你的智能体已经到了。准备好了我们就继续。",
-        "who": "Doug 团队已经懂这门手艺。现在选择谁加入，其余的以后再说。",
+        "who": "ContoBot 团队已经懂这门手艺。现在选择谁加入，其余的以后再说。",
         "brand": "在让他们开工之前，教他们你的品牌。ROSA 和 SONY 每做一条内容前都会读它。",
         "plan": "有了套餐之后，只差连接一个 AI。我会告诉你在哪里连接。",
         "planThen": "套餐开通后，下一个界面就是连接你的 AI。",
@@ -7329,7 +7072,7 @@
         "edit": "编辑头像",
         "upload": "上传照片",
         "area": "你负责哪方面的工作？",
-        "areaHint": "可选。只是想了解谁在使用 DougBot。"
+        "areaHint": "可选。只是想了解谁在使用 ContoBot。"
       },
       "area": {
         "options": {
@@ -7361,9 +7104,9 @@
           "scratchWho": "{{name}}，以及你将创建的智能体",
           "see": "查看现成的团队",
           "scratchGo": "只带着 {{name}} 继续",
-          "doug": "从 Doug 团队开始",
+          "doug": "从 ContoBot 团队开始",
           "dougBadge": "推荐",
-          "dougText": "负责 Doug 运营的团队：设计、视频、广告、策略、社交媒体、代码和财务。他们不带任何记忆，准备好学习你的公司。",
+          "dougText": "负责 ContoBot 运营的团队：设计、视频、广告、策略、社交媒体、代码和财务。他们不带任何记忆，准备好学习你的公司。",
           "dougWho_other": "{{count}} 个 智能体",
           "dougGo": "选择谁加入"
         },
@@ -7453,16 +7196,20 @@
         "asleep": "在套餐开通前休眠中",
         "price": "<b>{{name}}套餐</b> · 每月 {{price}}",
         "name": "<b>{{name}}套餐</b>",
-        "generic": "一个 DougBot 套餐",
+        "generic": "一个 ContoBot 套餐",
         "cancel": "可随时取消",
-        "cta": "开启团队",
+        "cta": "订阅并开启团队",
         "all": "查看所有套餐",
         "skip": "稍后开启，先看看工作区",
         "next": "下一步：连接你的 AI。",
         "titlePersonal": "开启你的智能体",
         "leadPersonal": "有了套餐和 AI，今天就能开工。",
         "asleepPersonal": "在套餐开通前休眠中",
-        "ctaPersonal": "开启智能体"
+        "ctaPersonal": "订阅并开启智能体",
+        "named": "{{name}}套餐",
+        "monthly": "每月 <b>{{price}}</b>",
+        "coupon": "我有优惠券",
+        "pay": "在下一页付款。可随时取消。"
       },
       "ai": {
         "titlePersonal": "连接一个 AI，让你的智能体开始思考",
@@ -7508,7 +7255,7 @@
     },
     "yourCompany": "你的公司",
     "purpose": {
-      "title": "你打算用 DougBot 做什么？",
+      "title": "你打算用 ContoBot 做什么？",
       "lead": "之后可以更改，不会丢失任何内容。",
       "personal": "给我自己用",
       "personalText": "照顾你一天的智能体。",
@@ -7591,7 +7338,7 @@
         "leadDots": "MCP 让你的 dot 通过你在 ChatGPT 中添加的插件访问本工作区，它会自己在这里创建智能体。",
         "howTo": "逐个应用的连接方法",
         "paste": "把这段请求粘贴到应用中：",
-        "prompt": "使用你刚连接的 DougBot MCP 服务器（{{url}}），把你拥有的内容迁移到 DougBot。先调用 import_summary 查看那里已有的内容，避免重复。然后，对你拥有的每个智能体、指令、技能和例行工作，用 create_agent、create_skill 和 create_routine 创建对应的内容，并用 add_memory 保存每个智能体应记住的内容。",
+        "prompt": "使用你刚连接的 ContoBot MCP 服务器（{{url}}），把你拥有的内容迁移到 ContoBot。先调用 import_summary 查看那里已有的内容，避免重复。然后，对你拥有的每个智能体、指令、技能和例行工作，用 create_agent、create_skill 和 create_routine 创建对应的内容，并用 add_memory 保存每个智能体应记住的内容。",
         "promptLabel": "给你的 AI 应用的请求",
         "copy": "复制请求",
         "copied": "现在把它粘贴到你的 AI 应用中。",
@@ -7603,7 +7350,7 @@
         "paused": "此工作区暂停期间，“通过 MCP 连接”不可用。现在请先用这种方式导入智能体。"
       },
       "otherName": "其他应用",
-      "agenteschatName": "DougBot",
+      "agenteschatName": "ContoBot",
       "where": {
         "openbotrun": "拖入 openbot-import.json（来自 OpenBot 的 Migrator）或 openbot-transfer.json（来自实例迁移），或者包含它的 .zip。",
         "openmausbot": "在 OpenMausBot 中：右键点击团队 → 分享团队… → 保存文件。",
@@ -7845,8 +7592,8 @@
     "keyStep": {
       "title": "它们将使用哪个 AI？",
       "lead": "用你的 AI 套餐登录：不需要 API 密钥。",
-      "paid": "你的 DougBot 套餐已生效。它们的电脑正在准备中。",
-      "confirming": "正在确认此工作区 DougBot 套餐的付款。",
+      "paid": "你的 ContoBot 套餐已生效。它们的电脑正在准备中。",
+      "confirming": "正在确认此工作区 ContoBot 套餐的付款。",
       "leadNoComputer": "你的智能体可以用 API 密钥思考，或者在你连接的电脑上用你的 AI 套餐思考。"
     },
     "jev": {
@@ -7857,7 +7604,7 @@
       "title": "每个智能体的支出上限",
       "label": "每个智能体每月上限（美元）",
       "perMonth": "/月",
-      "noteKey": "仅限 API 用量，由密钥的服务商收费，而不是 DougBot。智能体达到上限时会停下并告诉你。套餐不计入这里。",
+      "noteKey": "仅限 API 用量，由密钥的服务商收费，而不是 ContoBot。智能体达到上限时会停下并告诉你。套餐不计入这里。",
       "notePlatform": "仅限 API 用量。智能体达到上限时会停下并告诉你。"
     },
     "keySite": "在 {{site}} 创建密钥。",
@@ -7911,7 +7658,7 @@
     },
     "team": {
       "title": "还有谁和你一起工作？",
-      "payment": "选择 DougBot 套餐后，你就可以邀请团队了。",
+      "payment": "选择 ContoBot 套餐后，你就可以邀请团队了。",
       "lead": "通过邮件邀请他们，或分享链接。",
       "leadLink": "把邀请链接分享给他们。",
       "emails": "邮箱",
@@ -7958,7 +7705,23 @@
     "skip": "跳过这一步",
     "confirmation": {
       "sent": "我们已向 {{email}} 发送了确认链接。",
-      "first": "已经被邀请了？请先确认你的邮箱。"
+      "first": "已经被邀请了？请先确认你的邮箱。",
+      "title": "确认你的邮箱",
+      "lead": "我们已向 <b>{{email}}</b> 发送确认链接。链接一小时内有效，可在任何设备上打开。",
+      "spam": "没收到？请查看垃圾邮件文件夹。",
+      "other": "使用其他邮箱",
+      "plan": "{{name}}套餐已保存在你的账号中。打开链接后，从这里继续。",
+      "resume": "打开链接后，从这里继续。"
+    },
+    "start": {
+      "title": "{{name}}套餐用于哪个工作区？",
+      "titleAny": "套餐用于哪个工作区？",
+      "waiting": "等待选择套餐",
+      "active": "已在运行",
+      "subscribe": "订阅",
+      "see": "查看它的套餐",
+      "another": "创建另一个工作区",
+      "notNow": "暂时不要"
     }
   },
   "install": {
@@ -7970,8 +7733,8 @@
     "copied": "已复制。请粘贴到终端中。",
     "mac": {
       "why": "<b>应用还在测试阶段。</b>所以第一次打开时，Mac 会要求你确认：",
-      "drag": "把 DougBot 拖到“应用程序”。",
-      "dragLong": "打开下载的文件，把 DougBot 拖到“应用程序”。",
+      "drag": "把 ContoBot 拖到“应用程序”。",
+      "dragLong": "打开下载的文件，把 ContoBot 拖到“应用程序”。",
       "blocked": "打开应用，然后点击“完成”。",
       "blockedSub": "不要点击“移到废纸篓”。",
       "settings": "在“设置 › 隐私与安全性”中点击“仍要打开”。",
@@ -7988,8 +7751,8 @@
       "oldText": "最新版本需要 macOS 13 或更高版本。这是最后一个能在 macOS 11 和 12 上打开的版本。",
       "oldDownload": "下载 {{version}}",
       "whyChecked": "<b>已由 Apple 签名并检查。</b>第一次打开时，Mac 会像对待任何下载内容一样询问一次：",
-      "open": "打开 DougBot 并点按“打开”。",
-      "openLong": "从“应用程序”中打开 DougBot。当 Mac 提示它是从互联网下载的，点按“打开”。"
+      "open": "打开 ContoBot 并点按“打开”。",
+      "openLong": "从“应用程序”中打开 ContoBot。当 Mac 提示它是从互联网下载的，点按“打开”。"
     },
     "windows": {
       "why": "<b>应用还在测试阶段。</b>所以第一次打开时，Windows 会要求你确认：",
@@ -8005,17 +7768,17 @@
       "why": "适用于 Ubuntu、Debian 及类似系统（x64）。Linux 不需要额外确认：",
       "apt": "双击 .deb 文件安装，或在终端中安装。",
       "aptLong": "双击下载的文件并点击“安装”，或把这段粘贴到终端中：",
-      "open": "从你的应用中打开 DougBot。",
+      "open": "从你的应用中打开 ContoBot。",
       "otherTitle": "使用 Arch、Fedora 或其他不支持 .deb 的系统？",
       "otherText": "下载 AppImage：它可在任何发行版上运行，并会自动更新。然后在保存它的文件夹中，将以下内容粘贴到终端：",
       "appImage": "下载 AppImage"
     },
     "page": {
-      "docTitle": "下载应用 · DougBot",
-      "title": "下载 DougBot 应用",
+      "docTitle": "下载应用 · ContoBot",
+      "title": "下载 ContoBot 应用",
       "beta": "Beta",
       "text": "你的工作区拥有独立的窗口，并使用系统通知。只需点击一下，智能体就能在这台电脑上各自的文件夹中工作。",
-      "open": "打开 DougBot",
+      "open": "打开 ContoBot",
       "version": "版本 {{version}}",
       "versionSize": "版本 {{version}} · {{size}}",
       "soon": "还没有 {{system}} 版本。",
@@ -8023,23 +7786,23 @@
       "useX64": "下载 x64 版",
       "unavailable": "现在无法从这里下载应用。请稍后再试。",
       "installOn": "在 {{system}} 上安装",
-      "phoneTitle": "手机上的 DougBot",
+      "phoneTitle": "手机上的 ContoBot",
       "phoneText": "把工作区装进口袋，随时接收通知。",
       "phoneApkHow": "下载完成后，打开文件并允许浏览器安装。",
       "phoneTestflightHow": "从 App Store 安装 Apple 的测试版应用 TestFlight。然后打开邀请，或在其中输入代码 {{code}}。",
-      "phoneNoAndroid": "这台服务器暂未提供 Android 应用。请直接在浏览器中使用 DougBot。",
-      "phoneNoIos": "这台服务器暂未提供 iPhone 应用。请直接在浏览器中使用 DougBot。",
-      "phoneServer": "然后打开 DougBot，点按“我有自己的服务器”并输入 <0>{{host}}</0>。",
+      "phoneNoAndroid": "这台服务器暂未提供 Android 应用。请直接在浏览器中使用 ContoBot。",
+      "phoneNoIos": "这台服务器暂未提供 iPhone 应用。请直接在浏览器中使用 ContoBot。",
+      "phoneServer": "然后打开 ContoBot，点按“我有自己的服务器”并输入 <0>{{host}}</0>。",
       "phoneNeedsHttps": "手机应用仅支持通过 HTTPS 连接，而这台服务器还没有 HTTPS 地址。请联系运维人员重新运行安装程序，并选择 Tailscale 或域名。",
       "phoneBrowser": "在浏览器中使用",
       "phoneComputer": "正在寻找电脑版应用？请在电脑上打开此页面。",
       "system": "系统",
       "whyTitle": "为什么我的电脑要求确认？",
-      "whyText": "DougBot 还在测试阶段：Mac 版本还没有经过 Apple 公证，Windows 安装程序也还没有 Microsoft 证书。没有这些，电脑在打开从网上下载的应用之前会询问一次。之后它会直接打开，并自动更新。测试阶段结束前，这一步会取消。",
+      "whyText": "ContoBot 还在测试阶段：Mac 版本还没有经过 Apple 公证，Windows 安装程序也还没有 Microsoft 证书。没有这些，电脑在打开从网上下载的应用之前会询问一次。之后它会直接打开，并自动更新。测试阶段结束前，这一步会取消。",
       "openSource": "开源",
       "onlyHere": "仅在此发布",
       "signedUpdates": "签名更新",
-      "whyTextChecked": "Mac 版应用已由 Apple 签名并公证：Mac 只会请你确认是否打开下载的内容。DougBot 处于测试阶段，Windows 安装程序还没有 Microsoft 证书，因此 Windows 会请你确认一次。之后即可直接打开并自动更新。"
+      "whyTextChecked": "Mac 版应用已由 Apple 签名并公证：Mac 只会请你确认是否打开下载的内容。ContoBot 处于测试阶段，Windows 安装程序还没有 Microsoft 证书，因此 Windows 会请你确认一次。之后即可直接打开并自动更新。"
     },
     "scene": {
       "finder": "访达",
@@ -8140,7 +7903,7 @@
     },
     "ready": "预设图标",
     "names": {
-      "night": "Doug",
+      "night": "ContoBot",
       "moon": "晚安",
       "sky": "白色",
       "peekNight": "正面",
@@ -8206,11 +7969,11 @@
   "contobotUpdate": {
     "building": "正在更新…",
     "buildingPercent": "正在更新… {{percent}}%",
-    "title": "DougBot 新版本：{{version}}"
+    "title": "ContoBot 新版本：{{version}}"
   },
   "autoUpdate": {
     "title": "自动更新",
-    "help": "DougBot 每天会在所选时间检查是否有新版本。如果有，它会等智能体完成当前步骤，然后自动更新。这适用于服务器以及连接到它的桌面应用。",
+    "help": "ContoBot 每天会在所选时间检查是否有新版本。如果有，它会等智能体完成当前步骤，然后自动更新。这适用于服务器以及连接到它的桌面应用。",
     "switch": "每天更新",
     "at": "时间",
     "atHelp": "巴西利亚时间，即使电脑处于其他时区也一样。",
@@ -8218,22 +7981,22 @@
   },
   "serverUpdate": {
     "label": "更新",
-    "title": "更新 DougBot",
+    "title": "更新 ContoBot",
     "from": "从版本 {{from}} 到 {{to}}",
     "to": "新版本：{{to}}",
     "what": "它会先备份数据库，并等智能体完成手头的这一步。",
     "changes": "更新内容",
     "now": "立即更新",
     "requested": "已请求。服务器会在一分钟内开始。",
-    "updating": "正在更新。DougBot 几分钟后回来。",
-    "done": "DougBot 已是最新。",
+    "updating": "正在更新。ContoBot 几分钟后回来。",
+    "done": "ContoBot 已是最新。",
     "failed": "更新没有启动，服务器已回到之前的版本。",
-    "setup": "要从这里更新，请在服务器上的 DougBot 文件夹中运行一次：",
+    "setup": "要从这里更新，请在服务器上的 ContoBot 文件夹中运行一次：",
     "held": "更新已暂停：数据库未通过完整性检查。没有做任何更改。",
     "repair": "修复数据库",
     "repairWhat": "会先把备份保存到文件，再用该备份重建数据库并重启。当前的数据库会以另一个名称保留在旁边，不会删除任何内容。",
-    "repairing": "正在修复数据库。DougBot 几分钟后恢复。",
-    "repairFailed": "修复未完成，数据库保持原样。备份和日志（update.log）仍保留在服务器上的 DougBot 文件夹中。"
+    "repairing": "正在修复数据库。ContoBot 几分钟后恢复。",
+    "repairFailed": "修复未完成，数据库保持原样。备份和日志（update.log）仍保留在服务器上的 ContoBot 文件夹中。"
   },
   "agentGroups": {
     "group": "部门",
@@ -8271,8 +8034,8 @@
     "iphone": "iPhone",
     "iphoneText": "通过 TestFlight（Apple 的测试版应用）安装。",
     "stepTestflight": "从 App Store 安装 <0>TestFlight</0>。",
-    "stepInvite": "在 iPhone 上打开邀请，或在 TestFlight 中输入代码 <0>{{code}}</0>，然后安装 DougBot。",
-    "stepServer": "在 DougBot 中点按“更改”，选择“在你自己的服务器上”，然后输入 <0>{{host}}</0>。",
+    "stepInvite": "在 iPhone 上打开邀请，或在 TestFlight 中输入代码 <0>{{code}}</0>，然后安装 ContoBot。",
+    "stepServer": "在 ContoBot 中点按“更改”，选择“在你自己的服务器上”，然后输入 <0>{{host}}</0>。",
     "openInvite": "打开邀请",
     "android": "Android",
     "androidText": "直接通过 APK 文件安装。",
@@ -8280,10 +8043,10 @@
     "apkLink": "下载 Android 版 (APK)"
   },
   "openOnPhone": {
-    "qr": "用于登录 DougBot 应用的二维码",
+    "qr": "用于登录 ContoBot 应用的二维码",
     "making": "正在生成二维码…",
-    "stepApp": "在手机上安装 DougBot 应用。",
-    "stepAppTestflight": "在 iPhone 上通过 TestFlight 安装 DougBot（代码 {{code}}）。",
+    "stepApp": "在手机上安装 ContoBot 应用。",
+    "stepAppTestflight": "在 iPhone 上通过 TestFlight 安装 ContoBot（代码 {{code}}）。",
     "stepAndroidApk": "在 Android 手机上，用手机浏览器打开 <0>{{page}}</0>，然后安装 APK 文件。",
     "stepIphoneSoon": "iPhone 版应用暂未提供。",
     "stepAndroidSoon": "Android 版应用暂未提供。",
@@ -8295,10 +8058,10 @@
     "private": "扫描此二维码的人会以你的身份登录。",
     "failed": "无法生成二维码。",
     "localOnly": "这台服务器只能在运行它的电脑上打开，所以你的手机无法访问它。",
-    "localOnlyHow": "安装在服务器上？请再次运行安装程序，选择 Tailscale 或域名。在 DougBot 应用内运行？请在“偏好设置 › 服务器”中开启手机和团队访问。然后回到这里。",
+    "localOnlyHow": "安装在服务器上？请再次运行安装程序，选择 Tailscale 或域名。在 ContoBot 应用内运行？请在“偏好设置 › 服务器”中开启手机和团队访问。然后回到这里。",
     "localOnlyHere": "打开“从你的手机和队友那里访问”，然后回到这里。",
     "needsHttps": "手机需要 HTTPS 地址，而这台服务器位于 {{host}}，尚无 HTTPS。",
-    "needsHttpsHow": "在服务器上重新运行安装程序，选择 Tailscale（私密访问，无需域名）或你自己的域名。然后通过新地址打开 DougBot 并回到这里。"
+    "needsHttpsHow": "在服务器上重新运行安装程序，选择 Tailscale（私密访问，无需域名）或你自己的域名。然后通过新地址打开 ContoBot 并回到这里。"
   },
   "team": {
     "title": "团队",
@@ -8587,6 +8350,61 @@
       "zen": "连接 OpenCode",
       "api_key": "添加 API 密钥"
     },
+    "test": {
+      "title": {
+        "running": "正在测试连接",
+        "ok": "一切就绪",
+        "failed": "连接还不能使用",
+        "none": "已连接，但未测试"
+      },
+      "step": {
+        "computer": "电脑",
+        "program": "程序",
+        "login": "登录",
+        "test": "测试"
+      },
+      "mark": {
+        "done": "就绪",
+        "running": "正在检查",
+        "failed": "失败",
+        "waiting": "等待中",
+        "untested": "未测试"
+      },
+      "asking": "正在等待简短回复",
+      "answered": "{{seconds}} 秒后回复",
+      "cost": "测试只需一次简短回复，会计入你的套餐用量。",
+      "skip": "跳过测试",
+      "again": "重新测试",
+      "check": "重新检查",
+      "now": "立即测试",
+      "why": {
+        "no_computer": "这个智能体没有电脑。请在它的页面上选择一台。",
+        "offline": "电脑已关机或没有联网。请开机后重新检查。",
+        "paused": "电脑已暂停。请恢复后重新检查。",
+        "as_root": "电脑需要重新连接后，智能体才能在上面工作。设置 › 设备中它的页面有说明。",
+        "runner_old": "电脑上的 ContoBot 版本过旧。请在电脑上更新后重新检查。",
+        "busy": "电脑正忙于其他工作。请稍后再试。",
+        "missing": "电脑上没有这个 AI 的程序。",
+        "off": "AI 的程序在电脑上已关闭。请在电脑上打开后重新检查。",
+        "signed_out": "账号已退出登录。请重新登录。",
+        "refused": "AI 拒绝了这个账号。请重新登录。",
+        "not_served": "这个账号不能为这个智能体回复。请在智能体页面选择其他账号。",
+        "limit": "套餐已达用量上限。请在重置后重新测试。",
+        "limitUntil": "套餐已达用量上限。重置时间：{{when}}。",
+        "cap": "工作区已达用量上限。",
+        "capUntil": "工作区已达用量上限。重置时间：{{when}}。",
+        "hold": "这个工作区的智能体已暂停。请在恢复后重新测试。",
+        "policy": "此账号在 ContoBot 中的规则不允许这次回复。请在“AI 账号”中查看。",
+        "billing": "账号存在付款或余额问题。请与提供商解决后重新测试。",
+        "model": "这个账号不能使用所选模型。请在智能体页面选择其他模型。",
+        "network": "电脑无法连接到 AI。请检查电脑的网络后重新测试。",
+        "provider": "AI 服务目前不稳定。请稍后再试。",
+        "timeout": "AI 回复用时过长。请重新测试。",
+        "empty": "AI 的回复是空的。请重新测试。",
+        "unknown": "AI 没有回复。请重新测试。",
+        "no_reply": "ContoBot 没有响应。请检查你的网络后重新测试。"
+      }
+    },
     "cli": {
       "missing": "{{computer}} 上还没有 {{program}}。",
       "claudeApp": "只有 Claude 应用还不够：智能体使用在电脑上运行的 Claude Code。",
@@ -8618,7 +8436,7 @@
       "gitMissing": "{{program}} 需要 {{computer}} 上的 Git for Windows。",
       "getGit": "下载 Git for Windows",
       "cantStart": "{{program}} 在 {{computer}} 上，但无法启动：{{message}}",
-      "outdated": "更新 {{computer}} 上的 DougBot 应用，即可从这里安装。",
+      "outdated": "更新 {{computer}} 上的 ContoBot 应用，即可从这里安装。",
       "serverCommand": "在 {{computer}} 的终端中运行此命令。在 Linux 上请以 root 身份运行：",
       "asked": "请求已发送。{{name}} 会收到一个安装按钮。"
     },
@@ -8683,8 +8501,8 @@
         "unshare": "仅我自己"
       }
     },
-    "billing": "套餐登录在工作区的电脑上，而这台电脑需要有效的 DougBot 套餐才会提供。",
-    "billingWeb": "请在网页上的 DougBot 选择一个。",
+    "billing": "套餐登录在工作区的电脑上，而这台电脑需要有效的 ContoBot 套餐才会提供。",
+    "billingWeb": "请在网页上的 ContoBot 选择一个。",
     "orPayGo": "或按量付费",
     "pay": {
       "label": "你怎么付费？",
@@ -8759,7 +8577,7 @@
       "untested": "{{name}} 的模型还没有通过测试。",
       "testModels": "测试模型",
       "savedUnchecked": "已保存，但 {{provider}} 没有回应，因此无法检查这个密钥。如果它失败，对话里会说明原因。",
-      "closed": "API 密钥随工作区的 DougBot 套餐开放。",
+      "closed": "API 密钥随工作区的 ContoBot 套餐开放。",
       "notPlan": "编程套餐的密钥请填在上方它自己的选项里。",
       "billing": "请为密钥所属的项目开通结算。不开通结算的话，Google 可能会使用你的智能体发送的内容。",
       "privacy": "{{provider}} 会把你的智能体发送的内容转交给开发或托管该模型的公司，并遵循 {{provider}} 的隐私条款和设置。"
@@ -8859,6 +8677,28 @@
       "always": "{{name}} 说这类总是可以",
       "not_now": "{{name}} 说现在不要",
       "never": "{{name}} 说这类永远不要"
+    }
+  },
+  "approvalSkip": {
+    "title": "跳过审批",
+    "lead": "在您关闭之前，{{name}} 在此对话中无需先征求您的同意即可操作。仅适用于您在此处提出的请求。",
+    "passesTitle": "直接执行：",
+    "passes": "发送消息和帖子，以及在已连接的应用中创建或编辑内容。",
+    "staysTitle": "仍会询问：",
+    "stays": "删除、付款、登录信息、安全设置、合并和部署、设为始终询问的工具，以及工作区规则要求由人决定的操作。",
+    "turnOn": "跳过审批",
+    "turnOff": "关闭",
+    "on": "此对话中的审批已跳过。",
+    "allowed": "已允许：审批已跳过",
+    "failed": "无法更改，请重试。",
+    "admin": {
+      "label": "跳过审批",
+      "help": "允许负责某个代理审批的人在自己与它的对话中跳过审批。删除、付款、登录信息和安全设置仍会询问。"
+    },
+    "audit": {
+      "on": "在某个对话中跳过了审批",
+      "off": "在某个对话中重新开启了审批",
+      "setting": "更改了是否允许跳过审批"
     }
   },
   "approvalsLevel": {
@@ -8988,7 +8828,7 @@
     "modeLabel": "负责人模式",
     "modeOff": "关闭",
     "modeExplicit": "仅限选定频道",
-    "modeDougDefault": "共享频道默认由 Doug 负责",
+    "modeDougDefault": "共享频道默认由 ContoBot 负责",
     "adminsOnly": "只有可以配置工作区的人才能更改此项。",
     "failed": "保存失败，请重试。",
     "channelLeadLabel": "频道负责人",
@@ -9271,6 +9111,20 @@
     "group": "交付的内容",
     "screenshot": "截图",
     "showAll": "全部显示"
+  },
+  "deliveryCheck": {
+    "verified": "已核对",
+    "unchecked": "未核对",
+    "error": "以错误结束",
+    "stale": "核对后已更改：请重新核对",
+    "stopped": "中途停止",
+    "needs": "还需您处理：{{what}}",
+    "ran": "已运行：{{step}} → {{result}}",
+    "ranOnly": "已运行：{{step}}",
+    "open": "打开",
+    "before": "之前",
+    "after": "现在",
+    "group": "核对方式"
   },
   "hiddenInstructions": {
     "line_other": "{{sites}} 含有针对 AI 智能体的隐藏指令，这些指令已被忽略。"
@@ -9898,7 +9752,7 @@
       "removeText_other": "{{count}} 个项目将离开 Vault，你的智能体也不再使用它们。{{name}} 中不会有任何变化。",
       "removed": "已断开 {{name}}",
       "listOf": "与 {{name}} 的连接",
-      "note": "你的智能体需要时会读取那里的内容。除名称和地址外，不会向 DougBot 复制任何内容。",
+      "note": "你的智能体需要时会读取那里的内容。除名称和地址外，不会向 ContoBot 复制任何内容。",
       "leftOut": {
         "organization_other": "这里有 {{count}} 个登录项属于尚未确认此账户的 {{name}} 组织，所以智能体看不到。请组织管理员确认此账户，然后同步。",
         "unreadable_other": "这里有 {{count}} 个登录项使用了此连接无法读取的加密方式，所以智能体看不到。请在 {{name}} 中为每一项另存一份副本，然后同步。"
@@ -10008,6 +9862,11 @@
     "skipFailed": "无法跳过此问题，请重试。",
     "dismissed": "{{name}}跳过了此问题。",
     "dismissedByYou": "你跳过了此问题。",
+    "unclear": "我没看懂",
+    "recommended": "推荐",
+    "explaining": "{{name}}请求了解释。",
+    "explainingByYou": "你请求了解释。",
+    "explainFailed": "无法请求解释，请重试。",
     "answerHere": "在此卡片上回答，或在聊天中引用这个问题"
   },
   "approval": {
@@ -10021,6 +9880,18 @@
       "inDm": "{{author}} 在私信中",
       "inTask": "{{author}} 在任务 #{{number}} 中",
       "inFile": "{{author}} 在文件“{{name}}”中"
+    },
+    "access": {
+      "label": "访问级别",
+      "read": "只读",
+      "write": "读取和写入",
+      "readText": "仅查看和搜索，不会创建、更改或删除任何内容。",
+      "writeText": "可查看、创建、更改和删除。",
+      "less": "低于智能体请求的权限。",
+      "more": "高于智能体请求的权限。",
+      "only": "{{name}} 无法区分读取和写入。批准后两者都会允许。",
+      "adds": "智能体已能读取 {{name}}。批准后还可以创建、更改和删除。",
+      "gmail": "Gmail 仍保持私密。"
     },
     "expiredChip": "已过期 · {{when}}",
     "canceledChip": "已取消 · {{when}}",
@@ -10243,6 +10114,8 @@
       "run_skill_script": "使用技能 {{skill}}",
       "post_message": "在 #{{channel}} 中发布",
       "request_permission": "开启：{{permission}}",
+      "request_permission_read": "开启：{{permission}}（只读）",
+      "request_permission_write": "开启：{{permission}}（读取和写入）",
       "delete_branches_other": "删除 {{repo}} 中的 {{count}} 个分支",
       "request_branch_push": "推送到 {{repo}} 的 {{branch}}（24 小时，不允许强制推送）",
       "action": {
@@ -10409,7 +10282,7 @@
       "eyebrow": "审批请求",
       "close": "关闭",
       "exact": "具体操作",
-      "builtIn": "DougBot 工具",
+      "builtIn": "ContoBot 工具",
       "orgConnector": "你工作区的连接器",
       "bound": "仅限这些参数：任何改动都需要重新审批。",
       "why": "原因",
@@ -10557,8 +10430,6 @@
     }
   },
   "aiCockpit": {
-    "title": "AI 套餐与精细控制",
-    "subtitle": "精确设置账号顺序、单账号用量上限，以及每个智能体在不同场景下的模型规则。",
     "computerLogin": "在 VPS 上登录",
     "pickComputer": "选择 VPS 电脑",
     "hostComputer": "服务器 · {{name}}",
@@ -10567,7 +10438,6 @@
     "loginDone": "账号已在 {{name}} 上连接。",
     "connectAccount": "连接账号",
     "assignment": {
-      "emptyHere": "{{computer}} 上尚未连接任何账号。",
       "connectFirst": "先登录账号，再选择使用此账号的智能体。",
       "chooseComputer": "选择电脑",
       "missingComputer": "所选电脑已不可用。请刷新列表或选择其他电脑。",
@@ -10591,16 +10461,12 @@
       "assignLimit": "每次最多可将账号分配给 {{count}} 个智能体。",
       "assignCount_other": "分配给 {{count}} 个智能体",
       "assigned_other": "已将账号分配给 {{count}} 个智能体。",
-      "assignFailed": "无法将账号分配给 {{names}}。请重试。",
-      "usedBy": "使用者：{{names}}",
-      "unassigned": "暂无智能体"
+      "assignFailed": "无法将账号分配给 {{names}}。请重试。"
     },
     "advancedDialog": "配置向导",
-    "slotsTitle": "您的账号与备用队列",
     "computerFilter": "电脑",
     "allComputers": "全部电脑",
     "primaryBadge": "账号 #1 · 主账号",
-    "primaryShort": "主账号",
     "reserveBadge": "备用 #{{n}}",
     "isolatedBadge": "隔离 · 专用",
     "pausedBadge": "已暂停",
@@ -10616,11 +10482,7 @@
     "signInNeeded": "请重新登录以使用此账号。",
     "antigravityQuota": "Antigravity 按模型组分别计算配额，与 Gemini 应用相互独立。",
     "queueState": {
-      "active": "下一顺位",
-      "ceiling": "已达上限",
-      "near": "接近限额",
-      "limited": "已达限额",
-      "signed_out": "已退出登录"
+      "ceiling": "已达上限"
     },
     "roleIsolated": "仅限专用",
     "rolePaused": "在此暂停",
@@ -10638,12 +10500,7 @@
     "onlyOriginsPill": "仅限 {{list}}",
     "allAgentsLabel": "允许的智能体",
     "allAgentsValue": "所有智能体",
-    "ladderLabel": "当前切换链路",
-    "ladderStep": "{{pos}} {{slot}} · {{label}}",
-    "ladderEndStop": "队列终点: 等待额度重置",
-    "ladderEmpty": "连接你的第一个账号。稍后可以添加备用账号。",
     "policySaved": "账号规则已保存",
-    "matrixTitle": "智能体 × 场景矩阵",
     "selectAll": "全选可编辑智能体",
     "selectedCount": "已选 {{count}} 个",
     "batchApply": "应用到 {{count}} 个",
@@ -10672,8 +10529,9 @@
     "routinesOverridesNote": "{{count}} 个自定义",
     "contextMax": "最大窗口",
     "contextLimitValue": "上限 {{k}}k",
-    "noComputerShort": "未连接电脑",
-    "openCockpit": "打开精细控制面板"
+    "agentsTitle": "智能体",
+    "moreOptions": "更多选项",
+    "changeMany": "批量修改"
   },
   "agentPage": {
     "work": {
@@ -10911,6 +10769,7 @@
           "grokCode": "Grok 验证码",
           "deviceCodeText": "在打开的页面中输入这个验证码。",
           "starting": "正在请求 {{computer}}…",
+          "startingBack": "正在更新电脑… 稍等片刻",
           "waiting": "等待中",
           "reconnecting": "正在重新连接…",
           "failed": "无法登录该账号，请重试。",
@@ -10939,8 +10798,7 @@
           },
           "startFailed": "{{computer}} 没有响应，请稍后重试。",
           "sendFailed": "无法发送代码，请检查后重试。",
-          "done": "{{account}} 账号已在 {{computer}} 上重新登录，现在正在使用。",
-          "startingBack": "正在更新电脑… 稍等片刻"
+          "done": "{{account}} 账号已在 {{computer}} 上重新登录，现在正在使用。"
         },
         "offCloud": "{{computer}} 无响应",
         "v2": {
@@ -11011,11 +10869,11 @@
       "steps": {
         "title": "还差一步，需在 {{computer}} 本机上完成",
         "waiting": "等待中",
-        "one": "点击时钟旁的 DougBot 图标",
+        "one": "点击时钟旁的 ContoBot 图标",
         "two": "偏好设置",
         "three": "开启“浏览器”",
         "done": "完成了。此页面会自动检测，无需刷新。",
-        "menuOpen": "打开 DougBot",
+        "menuOpen": "打开 ContoBot",
         "menuPrefs": "偏好设置…",
         "menuPause": "暂停",
         "menuQuit": "退出",
@@ -11196,7 +11054,7 @@
       "setAll": "全部更改",
       "connectors": "{{org}} 的连接器",
       "connectorsPersonal": "你的连接器",
-      "builtin": "DougBot 内置",
+      "builtin": "ContoBot 内置",
       "noMatch": "没有与“{{q}}”匹配的内容",
       "noneHere": "此筛选下没有内容",
       "library": "技能库",
@@ -11315,6 +11173,7 @@
         "provider_no_credit": "{{provider}} 的余额已用完。请到那里充值，或使用其他密钥。",
         "provider_invalid_key": "{{provider}} 拒绝了这个密钥：它无效或已被撤销。请使用其他密钥。",
         "provider_no_access": "被 {{provider}} 拒绝：{{detail}}",
+        "provider_plan_no_access": "{{provider}} 暂时拒绝了这个账号：{{detail}}",
         "provider_model_unavailable": "这个模型目前在 {{provider}} 不可用。请选择其他模型。",
         "provider_rate_limit": "目前发往 {{provider}} 的请求过多。请稍后再提一次。",
         "provider_daily_quota": "{{provider}} 上此模型的每日额度已用完。请选择其他模型或连接订阅方案。",
@@ -11323,6 +11182,7 @@
         "provider_unreachable": "我们的服务器连接 {{provider}} 失败。请稍后再提一次。",
         "provider_failed": "{{provider}} 返回了错误。请稍后再提一次。",
         "provider_said": "{{provider}} 的回复：{{detail}}",
+        "provider_said_small_context": "{{provider}} 上的模型服务器给这个模型的上下文太小，不够智能体使用。请在该服务器上调大上下文大小（建议至少 32,000 个 token），或选择其他模型。",
         "canceled": "有人停止了这项任务。",
         "interrupted": "因服务器重启而中断。",
         "missing_credential": "工作区没有 {{provider}} 密钥。",
@@ -11345,11 +11205,11 @@
         "cli_stopped": "因为出错，{{brain}} 程序已停止。",
         "cli_closed": "程序 {{brain}} 意外关闭。",
         "cli_sandbox": "程序 {{brain}} 无法在这台电脑上启动它的沙盒。请在智能体设置中选择其他 AI。",
+        "cli_full": "智能体读取的内容（文件、网页或结果）对 {{brain}} 来说太大了。请分几部分再问一次，或说明哪一部分重要。",
         "account_missing": "为这个智能体选择的账号已不在它的电脑上。请在智能体设置中选择另一个账号，或重新添加。",
         "windows_sandbox": "这台 Windows 电脑无法隔离 Codex 的命令：需要 Windows 11 24H2 或更高版本。",
         "our_error": "我们这边出了点问题，任务已停止。请稍后再提一次。",
-        "unknown": "失败。",
-        "provider_plan_no_access": "{{provider}} 暂时拒绝了这个账号：{{detail}}"
+        "unknown": "失败。"
       }
     },
     "computer": {
@@ -11576,6 +11436,7 @@
       "corrected": "有人更正：{{text}}",
       "seen": "智能体多次注意到这一点。",
       "skill": "来自使用这个技能。",
+      "outside": "读取外部内容后提出。",
       "asked": "在对话中提出。",
       "budget": "本周已达到每月预算并停止。",
       "noChannel": "不在任何频道中。"
@@ -11771,10 +11632,10 @@
       "afterPlanNext": "这是开通套餐后的下一步。",
       "plan": {
         "todo": "开启团队。",
-        "todoDesc": "有了 DougBot 套餐，智能体就会开始工作。",
+        "todoDesc": "有了 ContoBot 套餐，智能体就会开始工作。",
         "action": "查看套餐",
         "todoPersonal": "开启你的智能体。",
-        "todoDescPersonal": "有了 DougBot 套餐，你的智能体就会开始工作。"
+        "todoDescPersonal": "有了 ContoBot 套餐，你的智能体就会开始工作。"
       },
       "about": {
         "action": "告诉我",
@@ -11851,6 +11712,19 @@
     }
   },
   "newAgent": {
+    "fillMyself": "自己填写",
+    "askDraft": "我想要一个新智能体来 ",
+    "computer": {
+      "label": "电脑",
+      "title": "在哪台电脑上？",
+      "lead": "新智能体在这台电脑上工作，之后可以更改。",
+      "placeholder": "选择电脑",
+      "choose": "请选择智能体要使用的电脑。",
+      "none": "每个智能体都在一台电脑上工作。请先连接一台电脑再创建。",
+      "connect": "连接电脑",
+      "failed": "无法加载电脑。",
+      "onItsWay": "准备中"
+    },
     "title": "创建智能体",
     "railOrg": "{{org}} · 你的角色是{{role}}",
     "stepsLabel": "创建智能体的步骤",
@@ -12408,6 +12282,27 @@
     }
   },
   "members": {
+    "hold": {
+      "suspended": "已停用",
+      "suspend": "停用",
+      "reactivate": "重新启用",
+      "signOut": "结束会话",
+      "suspendTitle": "要停用 {{name}} 吗？",
+      "suspendText": "在重新启用之前，{{name}} 无法访问此工作区。不会删除任何内容，{{name}} 的其他工作区保持不变。",
+      "signOutTitle": "要结束 {{name}} 的会话吗？",
+      "signOutText": "{{name}} 需要重新登录才能在浏览器、手机和电脑上打开此工作区，已连接的 AI 应用会被断开。同时属于其他工作区的人在那里仍保持登录。",
+      "suspendedToast": "已停用 {{name}} 的访问权限",
+      "reactivatedToast": "已恢复 {{name}} 的访问权限",
+      "signedOutToast": "已结束 {{name}} 的会话",
+      "pausedTitle": "你对 {{org}} 的访问权限已停用",
+      "pausedText": "没有删除任何内容。工作区管理员可以重新启用你。",
+      "endedTitle": "你在 {{org}} 的会话已结束",
+      "endedText": "重新登录即可返回。",
+      "signIn": "重新登录",
+      "errorSuspended": "你对此工作区的访问权限已停用。",
+      "errorSignedOut": "你在此工作区的会话已结束，请重新登录。",
+      "errorSelf": "不能对自己的账户执行此操作。"
+    },
     "column": {
       "label": "#{{channel}} 的成员",
       "group": "{{name}} — {{count}}",
@@ -13230,6 +13125,7 @@
       "waitingTitle_female": "{{name}} 在等你",
       "stalledTitle": "{{name}} 于 {{when}} 停止",
       "stalledTitle_female": "{{name}} 于 {{when}} 停止",
+      "downstream": "已委派的工作",
       "stalledText": "任务仍由 {{name}} 负责，但目前没有运行。",
       "stalledText_female": "任务仍由 {{name}} 负责，但目前没有运行。",
       "started": "开始于 {{when}}",
@@ -13353,6 +13249,7 @@
     "activity": "动态",
     "noActivity": "还没有内容。",
     "discussion": "讨论",
+    "unreadElsewhere_other": "有 {{count}} 个含未读消息的任务未在此处显示。",
     "conversation": {
       "button": "对话",
       "toggle_other": "对话，{{count}} 条消息",
@@ -13930,6 +13827,11 @@
       "methods": "接受的方法",
       "methodsHelp": "该地址只响应勾选的方法。使用 GET 时，URL 的查询参数就是这次调用的数据。",
       "methodsLine": "接受 {{methods}}。",
+      "readOnly": "只读",
+      "readOnlyHelp": "调用会带来外部文本。开启后，这些文本无法让智能体更改记忆、文件或应用，也无法让它给其他人发消息或运行代码。如果有事情需要处理，智能体会请人来做。",
+      "readOnlyOn": "开启：智能体只读取并汇报，不做任何更改。",
+      "readOnlyOff": "关闭：智能体可以使用它的所有工具。",
+      "readOnlyLine": "只读取。",
       "address": "地址",
       "addressHelp": "任何拥有此地址的人都能启动智能体。请像密码一样保管它，泄露后请生成新地址。",
       "copied": "地址已复制。",
@@ -14015,7 +13917,7 @@
         "open": "在 Frame.io 中打开 Settings › Webhooks,然后点击 Create Webhook(需要账户所有者或内容管理员)。",
         "openLink": "在 Frame.io 中打开",
         "url": "Webhook URL",
-        "events": "将其命名为 DougBot,选择客户上传文件的工作区,勾选 comment.created 和 file.upload.completed,然后点击 Save。",
+        "events": "将其命名为 ContoBot,选择客户上传文件的工作区,勾选 comment.created 和 file.upload.completed,然后点击 Save。",
         "secret": "Webhook 的 signing secret(如果 Frame.io 显示了的话)",
         "secretPlaceholder": "粘贴 signing secret",
         "secretSaved": "已保存。粘贴新的即可替换",
@@ -14439,11 +14341,11 @@
         "pr_opened": "GitHub 上创建了 PR"
       },
       "issue": {
-        "created": "在 DougBot 中创建了任务",
+        "created": "在 ContoBot 中创建了任务",
+        "updated": "在 agentes 中更改了任务",
         "status_changed": "任务状态已变更",
         "assigned": "任务已分配",
-        "overdue": "任务已逾期",
-        "updated": "在 agentes 中更改了任务"
+        "overdue": "任务已逾期"
       },
       "deploy": {
         "succeeded": "部署完成"
@@ -14600,6 +14502,7 @@
     "pausedReason": {
       "completed": "已结束：目标已达成",
       "creator_left": "已暂停：创建者已离开工作区",
+      "creator_suspended": "已暂停：创建者已被停用",
       "creator_no_access": "已暂停：创建者已无法在该对话中发消息",
       "agent_archived": "已暂停：智能体已归档",
       "agent_not_in_channel": "已暂停：智能体已不在该频道中",
@@ -14658,6 +14561,8 @@
       "ronda_quiet": "已跳过：没有值得处理的事",
       "ronda_judge_down": "已跳过：无法评估变化，下次巡查会再看",
       "previous_waiting": "已跳过：上一次仍在等人回复",
+      "previous_in_line": "已跳过：上一次仍在等待电脑空出位置",
+      "previous_outage": "已跳过：上一次仍在等待 AI 恢复响应",
       "waiting_computer": "已跳过：正在等待智能体的电脑",
       "waiting_plan": "已跳过：正在等待套餐",
       "waiting_budget": "已跳过：正在等待预算重置",
@@ -14668,12 +14573,14 @@
       "stopped": "被人停止",
       "stoppedBy": "被 {{name}} 停止",
       "stalled": "已释放：20 分钟内没有任何进展",
+      "ahead_lapsed": "为此时间批准的一项操作没有执行",
       "no_report": "已结束，但没有告知结果",
       "handoff_blocked": "无法告知：例行工作已暂停，或创建者已无法在那里发消息",
       "deleted": "已停止：例行工作已删除",
       "paused": "已停止：例行工作已暂停",
       "lost": "中途丢失，未能完成",
       "creator_left": "已停止：创建者已离开工作区",
+      "creator_suspended": "已停止：创建者已被停用",
       "creator_no_access": "无法告知：创建者已无法在那里发消息",
       "audience": "未运行：创建者已无法与该智能体对话",
       "agent_not_in_channel": "未运行：智能体已不在该频道中",
@@ -14693,6 +14600,7 @@
       "agent_archived": "智能体已归档",
       "interrupted": "因服务器重启而中断",
       "no_ai": "智能体当时没有可用的 AI",
+      "computer_offline": "未运行：它使用的电脑未连接",
       "person_limit": "未运行:创建者已达到本月的使用额度",
       "usage_cap": "已跳过：达到使用上限",
       "org_paused": "未运行：工作区的智能体已暂停",
@@ -14898,6 +14806,7 @@
       "nth": "{{every}}的{{nth}}{{weekday}}",
       "lastBusiness": "{{every}}的最后一个工作日",
       "yearly_other": "每 {{count}} 年的 {{date}}",
+      "yearlyIn_other": "每 {{count}} 年，{{months}}",
       "at": "{{times}}",
       "from": "从 {{time}} 开始",
       "until": "直到 {{date}}",
@@ -15075,7 +14984,7 @@
       "url": "链接",
       "upload": "已上传",
       "manual": "在这里创建",
-      "house": "Doug 的团队"
+      "house": "ContoBot 的团队"
     },
     "defaultChip": "新智能体默认开启",
     "defaultForNew": "为新智能体开启",
@@ -15143,7 +15052,7 @@
     "descriptionHelp": "一句话：智能体会根据它决定是否打开这个技能。",
     "body": "指令（Markdown）",
     "bodyHelp": "SKILL.md 的正文。",
-    "house": "Doug 团队的技能：正文受到保护，只有智能体使用。你在这里写的内容会添加进去。",
+    "house": "ContoBot 团队的技能：正文受到保护，只有智能体使用。你在这里写的内容会添加进去。",
     "writeMissing": "请填写名称、何时使用和指令。",
     "files": "文件",
     "needsSandbox": "未保存",
@@ -15242,7 +15151,25 @@
     "removeAgents_other": "{{names}} 正在使用这个技能，移除后将无法再使用。",
     "removeNone": "没有智能体使用这个技能。",
     "removeGone": "它会从工作区移除，此操作无法撤销。",
+    "removeLeaves": "它会从工作区移除。",
     "removed": "已移除 {{name}}。",
+    "bulk": {
+      "select": "选择",
+      "selectAll": "全选",
+      "selected_other": "已选 {{count}} 项",
+      "done": "完成",
+      "title_other": "删除 {{count}} 个技能？",
+      "lead_other": "它们将从工作区中删除。",
+      "leadAgents_other": "它们将从工作区中删除，列出的智能体将无法再使用。",
+      "usedBy": "{{names}} 正在使用",
+      "progress": "已完成 {{done}}/{{total}}",
+      "removing": "正在删除",
+      "removed": "已删除",
+      "refused": "未删除",
+      "stop": "停止",
+      "removedCount_other": "已删除 {{count}} 个技能。",
+      "kept_other": "{{count}} 个技能未能删除，仍保持选中。"
+    },
     "agentTitle": "技能",
     "agentSubtitle": "{{name}} 在需要时可以打开的内容。",
     "agentEmpty": "{{name}} 还没有技能。",
@@ -15278,7 +15205,7 @@
   },
   "jev": {
     "title": "Jev",
-    "about": "TypeSafe 推出的快速模型，专为快速决策而生。DougBot 会问它一些小问题，比如该由谁来回复。费用直接付给 TypeSafe，或以同样的价格通过 OpenRouter 支付。",
+    "about": "TypeSafe 推出的快速模型，专为快速决策而生。ContoBot 会问它一些小问题，比如该由谁来回复。费用直接付给 TypeSafe，或以同样的价格通过 OpenRouter 支付。",
     "lead": "帮你的智能体像团队一样协作。",
     "how": "Jev 如何工作",
     "why": {
@@ -15349,10 +15276,10 @@
       "text": "没有它，智能体也会继续工作。"
     },
     "courtesy": {
-      "offer": "免费试用 DougBot 的 Jev 7 天",
-      "offerText": "请用 DougBot 账号登录。在这一周结束前连接你自己的密钥。",
+      "offer": "免费试用 ContoBot 的 Jev 7 天",
+      "offerText": "请用 ContoBot 账号登录。在这一周结束前连接你自己的密钥。",
       "start": "免费使用 7 天",
-      "keyName": "DougBot 的 Jev，体验周",
+      "keyName": "ContoBot 的 Jev，体验周",
       "account": "账号 {{email}}",
       "daysLeft_other": "还剩 {{count}} 天",
       "lastDay": "今天结束",
@@ -15364,20 +15291,20 @@
       "failed": "体验周没有开始。请重试。",
       "banner": {
         "label": "Jev 体验周",
-        "title_other": "DougBot 的 Jev 还剩 {{count}} 天",
-        "today": "DougBot 的 Jev 今天结束",
+        "title_other": "ContoBot 的 Jev 还剩 {{count}} 天",
+        "today": "ContoBot 的 Jev 今天结束",
         "sub": "连接你自己的 Jev 密钥，让你的智能体继续以团队方式工作。",
-        "endedTitle": "DougBot 的 Jev 已结束",
+        "endedTitle": "ContoBot 的 Jev 已结束",
         "endedSub": "Jev 在这里已关闭。连接你的密钥即可重新开启。",
         "connect": "连接 Jev",
         "hide": "隐藏到明天"
       }
     },
     "consent": {
-      "title": "使用 DougBot 的 Jev 7 天",
+      "title": "使用 ContoBot 的 Jev 7 天",
       "for": "适用于 {{origin}} 的服务器",
       "text": "Jev 会为每条消息选择由哪个智能体回复。每个账号可免费使用一次，为期 7 天。之后，请在该服务器上连接你自己的密钥。",
-      "privacy": "这一周内，Jev 读取的消息会经过 DougBot。不会保存任何内容。",
+      "privacy": "这一周内，Jev 读取的消息会经过 ContoBot。不会保存任何内容。",
       "confirm": "开始 7 天",
       "useHere": "在此服务器上使用",
       "running": "你的体验周将于 {{date}} 结束。",
@@ -15848,9 +15775,9 @@
     "reasons": {
       "no_computer": "在“电脑”中选择一台已连接的电脑即可使用。",
       "exec_off": "这台电脑连接时没有授予运行程序的权限。",
-      "runner_old": "在电脑上更新 DougBot 程序即可使用。",
-      "tool_off": "{{computer}} 上的 {{program}} 已关闭。请在那台电脑上的 DougBot 应用中打开：偏好设置 → 工具。",
-      "tool_offLinux": "{{computer}} 上的 {{program}} 已关闭。请在那台电脑上的 DougBot 应用中或用 {{command}} 打开。",
+      "runner_old": "在电脑上更新 ContoBot 程序即可使用。",
+      "tool_off": "{{computer}} 上的 {{program}} 已关闭。请在那台电脑上的 ContoBot 应用中打开：偏好设置 → 工具。",
+      "tool_offLinux": "{{computer}} 上的 {{program}} 已关闭。请在那台电脑上的 ContoBot 应用中或用 {{command}} 打开。",
       "tool_offOne": "{{computer}} 上的 {{program}} 已关闭。",
       "not_installed": "{{computer}} 上没有安装 {{program}}。",
       "cant_start": "{{program}} 在 {{computer}} 上，但无法启动。",
@@ -16327,7 +16254,7 @@
   "storage": {
     "title": "存储",
     "options": "文件存放位置",
-    "agentes": "DougBot 存储",
+    "agentes": "ContoBot 存储",
     "agentesText": "你的文件保存在我们的存储中，每个工作区彼此隔离。",
     "server": "这台服务器",
     "serverText": {
@@ -16338,7 +16265,7 @@
     },
     "showFolder": "显示文件夹",
     "place": {
-      "agentes": "DougBot 存储",
+      "agentes": "ContoBot 存储",
       "server": "这台服务器"
     },
     "s3": "你自己的存储",
@@ -16456,7 +16383,7 @@
       "step": {
         "bucketTitle": "创建存储桶",
         "keyTitle": "创建访问密钥",
-        "userTitle": "创建 DougBot 专用用户",
+        "userTitle": "创建 ContoBot 专用用户",
         "r2Bucket": "在 Cloudflare 控制台中打开 <b>R2</b>，点击 <b>Create bucket</b>。名称随意。",
         "r2Key": "在 R2 页面的 <b>API Tokens</b> 下，点击 <b>Manage</b>，然后点击 <b>Create API Token</b>。选择 <b>Object Read & Write</b> 权限和你的存储桶。最后，Cloudflare 只会显示一次下面的三个值。",
         "s3Bucket": "在 AWS 控制台中打开 <b>S3</b>，点击 <b>Create bucket</b>。记下你选择的区域。",
@@ -16534,11 +16461,11 @@
   },
   "githubApp": {
     "title": "GitHub 仓库",
-    "text": "在安装了 DougBot 应用的地方，智能体以应用的身份提交 pull request、issue、评论和 commit，并附上智能体的名字和提出请求的人。",
-    "install": "安装 DougBot 应用",
+    "text": "在安装了 ContoBot 应用的地方，智能体以应用的身份提交 pull request、issue、评论和 commit，并附上智能体的名字和提出请求的人。",
+    "install": "安装 ContoBot 应用",
     "installMore": "安装到另一个账号",
     "none": "还没有 GitHub 账号。",
-    "usingAccount": "目前智能体在 GitHub 上显示为 {{account}}。安装应用后，它们会显示为 DougBot 应用。",
+    "usingAccount": "目前智能体在 GitHub 上显示为 {{account}}。安装应用后，它们会显示为 ContoBot 应用。",
     "allRepos": "所有仓库",
     "someRepos": "已选仓库",
     "suspended": "已在 GitHub 上暂停",
@@ -16547,27 +16474,27 @@
     "remove": "移除",
     "removeName": "移除 {{account}}",
     "removeTitle": "从 {{account}} 移除应用？",
-    "removeText": "DougBot 应用会从 GitHub 上的 {{account}} 卸载，智能体也不再通过它使用该账号的仓库。",
+    "removeText": "ContoBot 应用会从 GitHub 上的 {{account}} 卸载，智能体也不再通过它使用该账号的仓库。",
     "removeLast": "这是最后一个，所以在有人安装应用或连接账号之前，智能体都无法使用 GitHub。",
     "removed": "已从 {{account}} 移除应用，并在 GitHub 上卸载。",
     "notUninstalled": "已在这里移除应用，但 GitHub 没有确认从 {{account}} 卸载。请在 GitHub 上卸载。",
     "openPage": "打开",
-    "installed": "DougBot 应用已安装。",
+    "installed": "ContoBot 应用已安装。",
     "requested": "只有该 GitHub 账号的所有者可以安装应用。请让对方在这个工作区的 连接器 › GitHub 中安装。",
     "notVisible": "你的 GitHub 账号看不到那个安装。请用有权访问它的账号安装。",
     "otherWorkspace": "这个 GitHub 账号已关联到另一个工作区。请先在那里移除应用，再在这里安装。",
-    "installedOutside": "这个 GitHub 账号上的应用是在 DougBot 之外安装的。请在 GitHub 上移除它，再从 连接器 › GitHub 重新安装。",
+    "installedOutside": "这个 GitHub 账号上的应用是在 ContoBot 之外安装的。请在 GitHub 上移除它，再从 连接器 › GitHub 重新安装。",
     "ownerUnknown": "GitHub 没有说明谁是这个组织的所有者。运行服务器的人需要给 GitHub 应用添加组织权限 Members（只读），然后你再重新安装。",
     "misconfigured": "服务器上的 GitHub 应用密钥不对，所以无法完成安装。运行服务器的人需要在应用的设置中更换密钥。",
     "connectAccount": "连接 GitHub 账号",
     "ownerHint": "这台服务器的所有者可以在这里的连接器中创建 GitHub 应用。",
-    "viaApp": "通过 {{accounts}} 上的 DougBot 应用",
-    "disconnectApp": "DougBot 应用也会从 GitHub 上的 {{accounts}} 卸载。",
-    "disconnectKeepsApp": "智能体会继续通过 {{accounts}} 上的 DougBot 应用使用 GitHub。",
-    "keptApp": "GitHub 账号已断开连接。智能体会继续通过 DougBot 应用使用 GitHub。",
+    "viaApp": "通过 {{accounts}} 上的 ContoBot 应用",
+    "disconnectApp": "ContoBot 应用也会从 GitHub 上的 {{accounts}} 卸载。",
+    "disconnectKeepsApp": "智能体会继续通过 {{accounts}} 上的 ContoBot 应用使用 GitHub。",
+    "keptApp": "GitHub 账号已断开连接。智能体会继续通过 ContoBot 应用使用 GitHub。",
     "signature": {
-      "forPerson": "{{agent}}，{{person}} 在 DougBot 上的智能体",
-      "alone": "{{agent}}，DougBot 上的智能体"
+      "forPerson": "{{agent}}，{{person}} 在 ContoBot 上的智能体",
+      "alone": "{{agent}}，ContoBot 上的智能体"
     },
     "manifestPage": {
       "title": "正在创建 GitHub 应用",
@@ -16601,7 +16528,7 @@
     "cancelled": "连接已取消。没有任何改动。",
     "expired": "该链接已过期。请从“连接器”重新开始。",
     "used": "该链接已被使用过。如果没有连接成功，请从“连接器”重新开始。",
-    "otherAccount": "请用发起连接的账号完成操作。此浏览器登录的是另一个账号。",
+    "otherAccount": "请用发起连接的账号重新开始。此浏览器登录的是另一个账号。",
     "failed": "无法连接。请稍后再试。"
   },
   "repos": {
@@ -16759,8 +16686,8 @@
       "activePill": "已原生启用 · 0 积分",
       "tileAria": "{{name}}，内置免费",
       "detailCan": "内置原生能力",
-      "detail": "已在 DougBot 中原生启用，0 积分且无需 API 密钥。本地支持清晰的 Markdown 读取（`web_fetch`）、站点 URL 映射（`web_map`）、多页文档抓取（`web_crawl`）、JavaScript 渲染以及本地 PDF 与 Office 解析。",
-      "tip": "直接在聊天中粘贴链接，或让 Doug 读取、映射或抓取站点即可，无需安装。"
+      "detail": "已在 ContoBot 中原生启用，0 积分且无需 API 密钥。本地支持清晰的 Markdown 读取（`web_fetch`）、站点 URL 映射（`web_map`）、多页文档抓取（`web_crawl`）、JavaScript 渲染以及本地 PDF 与 Office 解析。",
+      "tip": "直接在聊天中粘贴链接，或让 ContoBot 读取、映射或抓取站点即可，无需安装。"
     },
     "xReplies": {
       "name": "X 上的回复",
@@ -16768,21 +16695,21 @@
       "howTitle": "运作方式",
       "how": {
         "1": "在 X 上回复。回复任意帖子，提到 @{{handle}} 并写下你的需求，比如“@{{handle}} 总结一下”。",
-        "2": "扩展程序负责发送。Chrome 版 DougBot 会读取帖子和它上面的帖子，并发给 X 智能体。X 照常发布你的回复。",
-        "3": "智能体完成工作。答案在 DougBot 侧边栏里 X 智能体的聊天中等你。DougBot 的内容不会出现在 X 上。"
+        "2": "扩展程序负责发送。Chrome 版 ContoBot 会读取帖子和它上面的帖子，并发给 X 智能体。X 照常发布你的回复。",
+        "3": "智能体完成工作。答案在 ContoBot 侧边栏里 X 智能体的聊天中等你。ContoBot 的内容不会出现在 X 上。"
       },
-      "after": "只要有 DougBot 的 Chrome 扩展程序并已登录 DougBot，任何人都能用。不会连接任何 X 账号。",
-      "step1Title": "把 DougBot 添加到 Chrome",
+      "after": "只要有 ContoBot 的 Chrome 扩展程序并已登录 ContoBot，任何人都能用。不会连接任何 X 账号。",
+      "step1Title": "把 ContoBot 添加到 Chrome",
       "step1Lead": "你用 @{{handle}} 回复时，扩展程序会读取 X 上的帖子并发给你的 X 智能体。",
       "step1": {
-        "1": "打开 Chrome 应用商店中的 DougBot 页面",
+        "1": "打开 Chrome 应用商店中的 ContoBot 页面",
         "2": "点击“添加至 Chrome”",
-        "3": "打开 DougBot 侧边栏，登录，并在提示时允许 X"
+        "3": "打开 ContoBot 侧边栏，登录，并在提示时允许 X"
       },
       "getExtension": "获取扩展程序",
       "next": "下一步",
       "step2Title": "添加 X 智能体",
-      "step2Lead": "X 会收到你从 X 发给它的帖子。DougBot 会把它添加到此工作区。",
+      "step2Lead": "X 会收到你从 X 发给它的帖子。ContoBot 会把它添加到此工作区。",
       "agentLine": "按你在提到 @{{handle}} 的 X 回复中的要求做事",
       "check": {
         "1": "收到你在 X 上用 @{{handle}} 回复的每个帖子",
@@ -16824,7 +16751,7 @@
       "key": "需要 API 密钥",
       "appPassword": "需要应用专用密码",
       "addressPassword": "需要数据库地址和密码",
-      "extension": "通过 DougBot 的 Chrome 扩展程序",
+      "extension": "通过 ContoBot 的 Chrome 扩展程序",
       "composio": "通过 Composio：在它的页面上登录"
     },
     "can": {
@@ -18470,7 +18397,7 @@
     },
     "github": {
       "how": "智能体如何访问 GitHub",
-      "app": "DougBot 应用",
+      "app": "ContoBot 应用",
       "recommended": "推荐",
       "appText": "智能体显示为应用，仓库在 GitHub 上选择。",
       "account": "GitHub 账号",
@@ -18492,7 +18419,7 @@
     "or": "或",
     "withKey": "用 API 密钥连接",
     "needsKey": "此服务器不支持 OAuth，请用 API 密钥连接。",
-    "notApproved": "{{name}} 只允许它批准过的应用登录，而 DougBot 还未获批。如果它提供 API 密钥，你可以用密钥连接。",
+    "notApproved": "{{name}} 只允许它批准过的应用登录，而 ContoBot 还未获批。如果它提供 API 密钥，你可以用密钥连接。",
     "serverSaid": "服务器返回：{{detail}}",
     "headers": {
       "title": "请求标头",
@@ -19036,6 +18963,8 @@
       "alreadyDone": "这项已被回答或已结束。请刷新查看最新状态。",
       "changed": "这项在此期间发生了变化。请刷新后重试。",
       "tooLateUndo": "这项已无法撤销。请手动修改。",
+      "versionOthers": "这条消息之后有其他人发言，因此保持原样。",
+      "versionSession": "这条消息之后开始了新会话，因此保持原样。",
       "futureTime": "请选择将来的时间。",
       "tooFar": "请选择一年内的日期。",
       "checkDate": "请检查日期和时间。",
@@ -19071,7 +19000,7 @@
       "permissionBoth": "一项权限只能允许或拒绝，不能两者都选。",
       "overridesMax": "一个频道最多有 {{max}} 个例外。请先删除一个。",
       "mcpUnreachable": "无法连接到 MCP 服务器。请检查地址后重试。",
-      "notApproved": "这项服务尚未批准 DougBot。",
+      "notApproved": "这项服务尚未批准 ContoBot。",
       "alreadyInvited": "此人已有邀请。",
       "alreadyAsked": "已有人为此人提出申请。",
       "mailboxConnected": "这个邮箱已连接。",
@@ -19090,10 +19019,9 @@
       "sendAgain": "文件没有完整送达。请重新发送。",
       "serverKey": "这个密钥在服务器的设置中。",
       "input": "没有成功。请检查填写的内容后重试。",
+      "card": "这张卡片无法按现状应用。请让代理重新发一张。",
       "conflict": "现在无法这样做。请刷新后重试。",
-      "computer": "电脑现在无法完成这项操作。请确认电脑已开机后重试。",
-      "versionOthers": "这条消息之后有其他人发言，因此保持原样。",
-      "versionSession": "这条消息之后开始了新会话，因此保持原样。"
+      "computer": "电脑现在无法完成这项操作。请确认电脑已开机后重试。"
     },
     "webhook": {
       "githubNoAccess": "这个工作区的 GitHub 无法在 {{repo}} 中创建 Webhook。请按下面的步骤手动创建。",
@@ -19157,9 +19085,9 @@
     "attachmentGone": "这里附加的一个文件已不在 Drive 中。请移除后重新附加。",
     "searchTimeout": "搜索耗时过长。请尝试更具体的词语。",
     "wallet": {
-      "off": "这里无法使用 Doug Wallet。如有自己的密钥，仍然可以使用。",
-      "unavailable": "Doug Wallet 现在没有响应。请稍后再试。",
-      "noCredits": "积分不足。请在 Doug Wallet 中添加积分后再试。",
+      "off": "这里无法使用 ContoBot Wallet。如有自己的密钥，仍然可以使用。",
+      "unavailable": "ContoBot Wallet 现在没有响应。请稍后再试。",
+      "noCredits": "积分不足。请在 ContoBot Wallet 中添加积分后再试。",
       "refused": "服务拒绝了该请求。请检查请求内容后再试。",
       "serviceUnavailable": "积分服务现在没有响应。请稍后再试。",
       "unknownService": "这不是钱包支付的服务。"
@@ -19201,7 +19129,7 @@
       "noCredits": "内置语音用点数支付，但这里没有可用的点数。",
       "aboutLong": "太长了。请用几句话说明通话目的。",
       "aboutNeeded": "请说明通话目的。",
-      "noDoug": "这个工作区没有可以打电话的 Doug。",
+      "noDoug": "这个工作区没有可以打电话的 ContoBot。",
       "noLine": "这个工作区还没有连接电话线路。",
       "notAllowed": "只有工作区的所有者和管理员可以请求通话。",
       "numberInvalid": "请带国家代码填写号码，例如 +86 138 0013 8000。",
@@ -19248,7 +19176,7 @@
       "whatsappNotFound": "该 WhatsApp 对话已不存在。"
     },
     "marketplace": {
-      "protectedHouse": "Doug 团队自有的智能体和技能无法发布。",
+      "protectedHouse": "ContoBot 团队自有的智能体和技能无法发布。",
       "personalSkill": "这是其他成员的个人技能，只有本人可以发布。",
       "reservedAuthor": "此作者名称已被保留，请换一个。"
     },
@@ -19270,7 +19198,7 @@
       "messageNotFound": "这封邮件已经不在了。",
       "attachmentNotFound": "这个附件已经不在了。",
       "addressLimit": "目前无法在此创建更多智能体地址。",
-      "relayBlocked": "DougBot 的邮件服务目前不接受来自这里的新地址。"
+      "relayBlocked": "ContoBot 的邮件服务目前不接受来自这里的新地址。"
     },
     "bugReport": {
       "inviteInvalid": "此邀请链接已失效，请重新索取一个。",
@@ -19300,12 +19228,12 @@
       "undoExpired": "这个团队创建已超过一天，无法在这里撤销。请在各智能体的页面上归档它们。"
     },
     "dougTeam": {
-      "made": "这个工作区已经有 Doug 团队了。",
+      "made": "这个工作区已经有 ContoBot 团队了。",
       "none": "至少勾选一个 智能体 加入团队。",
-      "unknown": "Doug 团队没有 {{handles}}。",
-      "unavailable": "此处无法使用 Doug 团队。",
-      "ownPath": "Doug 团队在引导流程中通过它自己的卡片创建，而不是这张卡片。",
-      "away": "Doug 团队还没有到。请稍后再试，或选择基础版。"
+      "unknown": "ContoBot 团队没有 {{handles}}。",
+      "unavailable": "此处无法使用 ContoBot 团队。",
+      "ownPath": "ContoBot 团队在引导流程中通过它自己的卡片创建，而不是这张卡片。",
+      "away": "ContoBot 团队还没有到。请稍后再试，或选择基础版。"
     },
     "brand": {
       "pending": "结束之前，把品牌教给团队：公司名称和语气。",
@@ -19325,6 +19253,7 @@
     },
     "approval": {
       "alwaysUnavailable": "这个请求不能永久批准，只能批准这一次。",
+      "accessUnavailable": "此访问级别已不可用。请检查请求后重新批准。",
       "notEditable": "这个请求没有可以修改的文字。",
       "editsOnRefuse": "拒绝时不能修改消息。请在理由里说明要改什么。",
       "fieldNotEditable": "请求的这一部分不能修改。",
@@ -19339,7 +19268,7 @@
       "fromNotAllowed": "这个智能体不能用该地址发送。"
     },
     "mail": {
-      "relayUnreachable": "DougBot 的连接器服务没有响应，暂时无法连接此应用。请几分钟后重试。",
+      "relayUnreachable": "ContoBot 的连接器服务没有响应，暂时无法连接此应用。请几分钟后重试。",
       "addressMismatch": "该 Google 账号的地址与此邮箱不一致，请使用正确的账号登录。",
       "googleDisabled": "这里尚未配置直接连接 Gmail。",
       "googleScopeMissing": "请先重新连接 Google Workspace，并允许访问 Gmail。",
@@ -19373,6 +19302,7 @@
     },
     "org": {
       "createInviteOnly": "目前创建新工作区需要邀请。",
+      "createUnconfirmed": "创建工作区之前，请先确认你的邮箱。",
       "membersFull": "这个工作区的席位目前已全部占满。请邀请你的人空出一个席位。",
       "deleting": "这个工作区正在删除中。",
       "notRestorable": "这个工作区已无法恢复。",
@@ -19394,7 +19324,7 @@
       "noComputer": "这个智能体还没有用于专项任务的电脑。",
       "computerOffline": "智能体的电脑已离线。",
       "execDisabled": "那台电脑上的命令已关闭。",
-      "runnerOutdated": "电脑上的程序版本过旧，无法运行专项任务：请在那台电脑上更新 DougBot 应用，或重新运行它的安装命令。",
+      "runnerOutdated": "电脑上的程序版本过旧，无法运行专项任务：请在那台电脑上更新 ContoBot 应用，或重新运行它的安装命令。",
       "exists": "这个话题已经有一个专项任务。",
       "closed": "这个专项任务已关闭。",
       "wrongStatus": "专项任务当前的状态不允许此操作。",
@@ -19547,6 +19477,9 @@
       "shareConnectedOnly": "只有有人连接的电脑才能与智能体共享网络。",
       "notHome": "智能体住在工作区的电脑上，点名时才使用这台电脑。"
     },
+    "brain": {
+      "workspaceNoAi": "工作区的 AI 还无法回复你：它没有 API 密钥，也没有可为你服务的套餐。请保留你自己的 AI，或先添加密钥或套餐。"
+    },
     "machine": {
       "forbidden": "只有管理员或连接这台电脑的人可以执行此操作。",
       "notFound": "这台电脑已不再连接。",
@@ -19562,10 +19495,11 @@
       "askSelf": "这是你的电脑：用按钮打开它。",
       "aiNeedsComputer": "这个 AI 需要一台已连接的电脑。请连接一台后再试。",
       "adminAskSelf": "你可以在这里自己完成。",
-      "accountMethodUnsupported": "这台电脑暂时无法用这种方式连接 Claude。请更新电脑上的 DougBot 程序，或使用 API 密钥。",
+      "accountMethodUnsupported": "这台电脑暂时无法用这种方式连接 Claude。请更新电脑上的 ContoBot 程序，或使用 API 密钥。",
       "accountCliMissing": "{{name}} 上还没有安装 {{program}}。请在那里安装后再登录。",
       "offline": "{{name}} 现在离线，等它恢复后再试。",
       "paused": "{{name}} 已暂停：恢复之前不会在上面开始新的工作。",
+      "asRoot": "{{name}} 需要重新连接后，智能体才能在上面工作。设置 › 设备中它的页面有说明。",
       "thisComputer": "这台电脑",
       "timeout": "电脑没有及时响应，请重试。",
       "mcpInvalid": "这个服务器这样无法添加。请检查各项。"
@@ -19613,6 +19547,7 @@
     "rightHand": {
       "permanent": "得力助手属于整个工作区，不加入频道。在任何频道 @提及它即可叫到它。",
       "updateApp": "此应用版本太旧，无法应用这张卡片。请更新应用，或在设置中进行更改。",
+      "browserAccess": "无法更改浏览器访问权限。请在智能体的访问设置中检查权限。",
       "nobodyNew": "这张卡片上的人都已加入或已收到邀请。请放弃这张卡片，或在“成员和邀请”中重新发送邀请。"
     },
     "agent": {
@@ -19632,7 +19567,7 @@
     },
     "channel": {
       "membersForbidden": "只有频道创建者或管理员可以添加或移除成员。",
-      "invalidLeadMode": "请选择关闭、仅限所选频道或默认使用 Doug。"
+      "invalidLeadMode": "请选择关闭、仅限所选频道或默认使用 ContoBot。"
     },
     "handle": {
       "invalid": "@ 名称需为 {{min}} 到 {{max}} 个小写字母、数字、- 或 _。",
@@ -19686,9 +19621,6 @@
     "feedback": {
       "filesGone": "你添加的文件已经不在了。请重新添加。",
       "filesPending": "等待发送的文件太多。请先发送或移除一些，然后重试。"
-    },
-    "brain": {
-      "workspaceNoAi": "工作区的 AI 还无法回复你：它没有 API 密钥，也没有可为你服务的套餐。请保留你自己的 AI，或先添加密钥或套餐。"
     }
   },
   "machines": {
@@ -19739,7 +19671,7 @@
       "ask": "请 {{name}} 打开",
       "asked": "已发送请求。{{name}} 会收到一个打开它的按钮。",
       "done": "已在 {{machine}} 上打开。",
-      "outdated": "请更新 {{machine}} 上的 DougBot 应用，才能在这里打开。",
+      "outdated": "请更新 {{machine}} 上的 ContoBot 应用，才能在这里打开。",
       "offline": "{{machine}} 已离线。它一回来，按钮就会打开{{tool}}。"
     },
     "remotePause": {
@@ -19753,7 +19685,7 @@
       "byYouUntil": "你暂停了它，直到 {{time}}。",
       "byName": "{{name}} 暂停了它。",
       "byNameUntil": "{{name}} 暂停了它，直到 {{time}}。",
-      "outdated": "更新这台电脑上的 DougBot 应用，才能从这里暂停它。",
+      "outdated": "更新这台电脑上的 ContoBot 应用，才能从这里暂停它。",
       "paused": "{{name}} 已暂停",
       "resumed": "{{name}} 已恢复工作"
     },
@@ -19808,13 +19740,13 @@
       "toolsOff": "这台{{device}}上已关闭。请在应用的偏好设置的“工具”中开启。",
       "noReport": "这台{{device}}还没有报告它允许的内容。请更新应用。",
       "update": "更新应用",
-      "outdated": "请更新这台{{device}}上的 DougBot 应用，才能从这里打开。"
+      "outdated": "请更新这台{{device}}上的 ContoBot 应用，才能从这里打开。"
     },
     "host": {
       "label": "此服务器所在的电脑",
-      "desc": "DougBot 安装所在的位置。",
-      "descUsers": "DougBot 安装所在的位置，每个智能体一个用户。",
-      "descShared": "安装 DougBot 的电脑。智能体以安装者的身份工作。",
+      "desc": "ContoBot 安装所在的位置。",
+      "descUsers": "ContoBot 安装所在的位置，每个智能体一个用户。",
+      "descShared": "安装 ContoBot 的电脑。智能体以安装者的身份工作。",
       "stop": "在此工作区停止使用",
       "stopTitle": "停止使用此服务器所在的电脑？",
       "stopText": "此工作区的智能体会立即停止使用这台电脑。你随时可以再次使用它。",
@@ -19825,7 +19757,7 @@
     },
     "download": {
       "title": "连接另一台电脑",
-      "text": "在这台电脑上安装 DougBot 应用。",
+      "text": "在这台电脑上安装 ContoBot 应用。",
       "mac": "下载 {{system}} 版应用",
       "version": "版本 {{version}}",
       "versionSize": "版本 {{version}} · {{size}}",
@@ -19836,7 +19768,7 @@
       "unavailable": "应用暂未提供。",
       "unavailableCommand": "应用暂未提供。目前请使用下面的命令。",
       "firstTime": "首次使用",
-      "step1": "打开下载的文件，把 DougBot 拖到“应用程序”中。",
+      "step1": "打开下载的文件，把 ContoBot 拖到“应用程序”中。",
       "step1Install": "打开下载的文件进行安装。",
       "otherText": "在这台电脑的终端中运行以下命令，然后确认它显示的代码。",
       "waiting": "正在等待电脑连接…"
@@ -19867,7 +19799,7 @@
       "ownFolder": "每个智能体的文件夹",
       "ownFolderText": "始终允许。智能体看不到其他智能体的文件夹。",
       "noFolders": "没有额外的文件夹。每个智能体只使用自己的文件夹。",
-      "noReport": "这台电脑还没有说明它允许的内容。请在上面更新 DougBot。",
+      "noReport": "这台电脑还没有说明它允许的内容。请在上面更新 ContoBot。",
       "hidden": "只有管理员和连接者能看到这台电脑的文件夹和工具。",
       "nobody": "还没有智能体使用它",
       "usedBy": "谁在使用 {{folder}}",
@@ -19914,7 +19846,7 @@
       "disableText": "智能体将不再在这台电脑上使用{{tool}}。要重新打开：在那台电脑上，或由连接它的人在这里打开。",
       "disabled": "{{tool}} 已关闭。",
       "grantTitle": "要允许更多",
-      "grantText": "允许操作需要在这台电脑上进行：在那台电脑上打开 DougBot 应用（偏好设置 → 文件夹）。",
+      "grantText": "允许操作需要在这台电脑上进行：在那台电脑上打开 ContoBot 应用（偏好设置 → 文件夹）。",
       "grantTextTerminal": "允许操作需要在这台电脑上进行，在它的终端中：",
       "grantTextAdmin": "允许操作需要在这台电脑上进行，以管理员身份在它的终端中：",
       "grantTerminal": "没有应用？在这台电脑的终端中：",
@@ -19925,9 +19857,21 @@
     }
   },
   "devices": {
+    "workFailed": {
+      "title_other": "{{count}} 个智能体无法在 {{computer}} 上运行任何内容",
+      "next": "命令、任务和浏览器都无法在那里启动。请重启这台电脑，如果问题仍在，请更新电脑上的 ContoBot。",
+      "said": "电脑的提示：{{error}}"
+    },
+    "asRoot": {
+      "title": "智能体正在 {{computer}} 上以管理员身份运行",
+      "next": "它们可以读取和删除这台服务器上的任何内容。请在“连接设备”中生成新的一行命令并在那里运行，它会创建一个受保护的用户。然后把智能体移到新电脑，并移除这台。",
+      "until": "它接受智能体工作的截止时间：{{date}}。",
+      "endedTitle": "{{computer}} 已不再接受智能体的工作",
+      "endedNext": "智能体在那里以管理员身份工作。请在“连接设备”中生成新的一行命令并在那里运行，它会创建一个受保护的用户。然后把智能体移到新电脑，并移除这台。上面的内容没有被删除。"
+    },
     "permission": {
       "title": "正在等待 {{computer}} 上的“{{permission}}”权限",
-      "next": "请在那台电脑上的 DougBot 应用中允许。",
+      "next": "请在那台电脑上的 ContoBot 应用中允许。",
       "askedBy": "{{agent}} 运行 {{trigger}} 时需要",
       "asked": "运行 {{trigger}} 时需要",
       "names": {
@@ -20043,7 +19987,7 @@
       "forbidden": "你不能查看这个屏幕",
       "forbiddenText": "由所有者决定谁可以使用 {{name}}。",
       "outdated": "{{host}} 上的应用版本太旧",
-      "outdatedText": "请在 {{host}} 上更新 DougBot，然后重试。",
+      "outdatedText": "请在 {{host}} 上更新 ContoBot，然后重试。",
       "unavailable": "无法显示这个屏幕",
       "unavailableText": "请确认 {{host}} 已安装 adb 或 Xcode，然后重试。",
       "needsHelper": "请在 Mac 上完成 iPhone 设置，添加所需的测试助手。",
@@ -20053,7 +19997,8 @@
       "paused": "{{host}} 已暂停，控制会等到它恢复。",
       "held": "此工作区已暂停，恢复后才能控制。",
       "lost": "控制已结束。你又在观看 {{name}} 了。",
-      "typeLabel": "在 {{name}} 上输入"
+      "typeLabel": "在 {{name}} 上输入",
+      "plainOnly": "从这里只能向 {{name}} 输入 A–Z 字母、数字和常用符号。其他内容请直接在手机上输入。"
     },
     "status": {
       "ready": "就绪",
@@ -20063,6 +20008,7 @@
       "needs": "需要你处理",
       "preparing": "准备中",
       "paused": "已暂停",
+      "asRoot": "需要重新连接",
       "offline": "离线",
       "unsupported": "不支持"
     },
@@ -20113,7 +20059,8 @@
       "tunnel_down": "与 iPhone 的 Wi-Fi 连接断了",
       "wifi_untrusted": "iPhone 不信任这台 Mac",
       "other": "设备上需要处理一些事",
-      "iosTooOld": "它运行 iOS {{version}}，智能体需要 iOS 17 或更新版本"
+      "iosTooOld": "它运行 iOS {{version}}，智能体需要 iOS 17 或更新版本",
+      "work_failed": "智能体无法在那里运行任何内容"
     },
     "fix": {
       "locked": "解锁手机",
@@ -20141,6 +20088,7 @@
       "wifi_asleep": "唤醒并解锁 iPhone",
       "tunnel_down": "放在 Mac 附近，或插上数据线",
       "wifi_untrusted": "用数据线连接一次并点按“信任”",
+      "work_failed": "重启电脑",
       "other": "查看需要什么"
     },
     "facts": {
@@ -20202,7 +20150,7 @@
       "thisMac": "这台 Mac",
       "thisPc": "这台 PC",
       "thisComputer": "这台电脑",
-      "thisLine": "通过 DougBot 应用",
+      "thisLine": "通过 ContoBot 应用",
       "openApp": "打开应用",
       "server": "服务器或 VPS",
       "serverLine": "在它的终端里粘贴一行命令",
@@ -20217,7 +20165,7 @@
     },
     "computer": {
       "title": "连接另一台电脑",
-      "step1": "在那台电脑上安装 DougBot 应用：",
+      "step1": "在那台电脑上安装 ContoBot 应用：",
       "step2": "打开应用，用你自己的账号登录。",
       "step3": "当它询问是否让 {{org}} 的智能体使用它时，点击“允许”。",
       "shows": "它会自动出现在这里，在你共享之前只有你能用。",
@@ -20227,17 +20175,17 @@
       "noApp": "无法在上面安装应用？改用终端里的一行命令"
     },
     "thisApp": {
-      "text": "DougBot 应用一键即可连接，并会先征求你的同意。",
-      "open": "打开 DougBot 应用",
+      "already": "已连接：{{name}}",
+      "text": "ContoBot 应用一键即可连接，并会先征求你的同意。",
+      "open": "打开 ContoBot 应用",
       "browserAsks": "浏览器会询问是否打开：选择“打开”，如果有“始终允许”也一并选择。",
       "noApp": "还没有应用？",
-      "afterInstall": "安装完成后，再点一次“打开 DougBot 应用”。链接只能用一次，10 分钟内有效。",
+      "afterInstall": "安装完成后，再点一次“打开 ContoBot 应用”。链接只能用一次，10 分钟内有效。",
       "waiting": "正在等待这台电脑上的应用…",
       "expired": "这个链接已过期。",
       "again": "生成新链接",
       "failed": "无法生成链接。请稍后重试。",
-      "server": "是服务器？改用终端里的一行命令",
-      "already": "已连接：{{name}}"
+      "server": "是服务器？改用终端里的一行命令"
     },
     "link": {
       "serverTitle": "连接服务器",
@@ -20310,7 +20258,7 @@
       },
       "qrLabel": "在手机上打开这些步骤的二维码",
       "qrLine": "在手机上操作",
-      "qrCaption": "扫码即可在 DougBot 应用中打开这些步骤，每项设置都有对应的按钮。",
+      "qrCaption": "扫码即可在 ContoBot 应用中打开这些步骤，每项设置都有对应的按钮。",
       "buildNumber": "版本号",
       "buildNumberSub": "BP2A.250605.031",
       "usbRow": "USB 调试",
@@ -20354,23 +20302,23 @@
       "qrCaption": "相机会显示一个名为 agentes-… 的 Wi-Fi 网络，但它并不存在。让手机保持连接电脑所在的 Wi-Fi。",
       "fail": {
         "mdns_off": "{{computer}} 无法在 Wi-Fi 中查找手机。请在那台电脑上更新 Android platform-tools，或改用数据线。",
-        "mdns_offMac": "{{computer}} 无法在 Wi-Fi 中查找手机。请在那台 Mac 的 系统设置 › 隐私与安全性 › 本地网络 中打开 DougBot，然后重试。",
+        "mdns_offMac": "{{computer}} 无法在 Wi-Fi 中查找手机。请在那台 Mac 的 系统设置 › 隐私与安全性 › 本地网络 中打开 ContoBot，然后重试。",
         "same_wifi": "无法连接到手机。它与 {{computer}} 不在同一个网络中。请把它连到同一个 Wi-Fi，然后重试。",
-        "same_wifiMac": "无法连接到手机。请把它连到与 {{computer}} 相同的 Wi-Fi。还需在那台 Mac 的 系统设置 › 隐私与安全性 › 本地网络 中打开 DougBot。",
+        "same_wifiMac": "无法连接到手机。请把它连到与 {{computer}} 相同的 Wi-Fi。还需在那台 Mac 的 系统设置 › 隐私与安全性 › 本地网络 中打开 ContoBot。",
         "refused": "手机停止了配对。请保持手机上的配对界面打开，然后重试。",
         "refusedCode": "手机没有接受这个配对码。请检查配对码和地址，然后重新配对。",
         "timed_out": "2 分钟内没有手机完成配对。如果是用相机扫描的二维码，或手机断开了 Wi-Fi，请把手机连到与 {{computer}} 相同的 Wi-Fi，并在无线调试中扫描。",
-        "timed_outMac": "2 分钟内没有手机完成配对。如果是用相机扫描的二维码，或手机断开了 Wi-Fi，请把手机连到与 {{computer}} 相同的 Wi-Fi，并在无线调试中扫描。还需在那台 Mac 的 系统设置 › 隐私与安全性 › 本地网络 中打开 DougBot。",
+        "timed_outMac": "2 分钟内没有手机完成配对。如果是用相机扫描的二维码，或手机断开了 Wi-Fi，请把手机连到与 {{computer}} 相同的 Wi-Fi，并在无线调试中扫描。还需在那台 Mac 的 系统设置 › 隐私与安全性 › 本地网络 中打开 ContoBot。",
         "outdated": "通过 Wi-Fi 配对需要 Android 14 或更高版本，并已安装 2026 年 5 月的安全更新。请更新手机，或改用数据线。",
         "adb_missing": "{{computer}} 上没有 Android platform-tools。请在那台电脑上安装 Android Studio，然后重试。",
-        "update": "通过 Wi-Fi 配对需要 {{computer}} 上的 DougBot 更新到较新版本。请更新后重试。",
+        "update": "通过 Wi-Fi 配对需要 {{computer}} 上的 ContoBot 更新到较新版本。请更新后重试。",
         "canceled": "配对已停止。请重试。",
         "failed": "配对没有成功。请重试，或改用数据线。"
       }
     },
     "iphone": {
       "title": "连接 iPhone",
-      "lead": "iPhone 通过 Mac 连接，由 Mac 上的 DougBot 应用完成设置。",
+      "lead": "iPhone 通过 Mac 连接，由 Mac 上的 ContoBot 应用完成设置。",
       "mac": "Mac",
       "noMac": "智能体只能通过 Mac 使用 iPhone，但还没有连接任何 Mac。",
       "noMacNote": "没有 Mac？请同事连接他们的 Mac。",
@@ -20409,9 +20357,9 @@
         "failedAny": "无法在 {{mac}} 上修复。",
         "stillCommandLineTools": "修复已完成，但这台 Mac 仍在使用 Command Line Tools。请重试，或在终端中运行下面的命令，它会要求输入 Mac 的密码。",
         "stillLicense": "修复已完成，但 {{mac}} 上的 Xcode 仍在等待接受其许可协议。请重试，或在终端中运行下面的命令，它会要求输入 Mac 的密码。",
-        "outdated": "在 {{mac}} 上更新 DougBot 应用，即可一键修复。或者在它的终端中运行下面的命令，它会要求输入 Mac 的密码。",
+        "outdated": "在 {{mac}} 上更新 ContoBot 应用，即可一键修复。或者在它的终端中运行下面的命令，它会要求输入 Mac 的密码。",
         "follows": "Mac 完成后，这个窗口会自动继续。",
-        "window": "DougBot 想启用 Xcode 来连接 iPhone。",
+        "window": "ContoBot 想启用 Xcode 来连接 iPhone。",
         "ok": "好"
       },
       "getXcode": "获取 Xcode",
@@ -20437,7 +20385,7 @@
         "openXcode": "打开 Xcode",
         "opened": "Xcode 已在 {{mac}} 上打开。请再看看 iPhone 的设置，之后关闭 Xcode。",
         "unlock": "已经打开并且 iPhone 重新启动了？请解锁。带有“打开”的提示只在那之后出现。",
-        "outdated": "{{mac}} 上的 DougBot 应用已过时。请更新应用，如果你是从终端安装的，就在那里运行下面的命令。"
+        "outdated": "{{mac}} 上的 ContoBot 应用已过时。请更新应用，如果你是从终端安装的，就在那里运行下面的命令。"
       },
       "uiAutomationText": "重启后，在 设置 › 开发者 中。",
       "helperText": "由 Mac 构建，并每 7 天续期一次。在 Xcode 中登录免费的 Apple 账户即可。",
@@ -20604,14 +20552,14 @@
     "reconnectDoneText": "{{name}} 已回到 {{org}}。",
     "deniedTitle": "未连接",
     "denied": "电脑没有连接。如果不是你打开的，也没有人获得访问权限。",
-    "home": "前往 DougBot"
+    "home": "前往 ContoBot"
   },
   "integrations": {
     "badge": "应用",
     "unknownApp": "某个应用",
     "appTip": "{{name}} 是连接到此工作区的应用。它以自己的身份发帖，从不以某个人的身份。",
     "sender": "来自 {{sender}}",
-    "senderTip": "由 {{sender}} 在 DougBot 之外撰写，{{name}} 转发了它。",
+    "senderTip": "由 {{sender}} 在 ContoBot 之外撰写，{{name}} 转发了它。",
     "connect": "连接应用",
     "emptyTitle": "还没有应用",
     "empty": "客服机器人、表单或监控工具以自己的身份在这里发帖，使用自己的令牌。",
@@ -20700,7 +20648,7 @@
     "useIn": {
       "row": "在 Claude 或 Gemini 中使用",
       "title": "在 Claude 或 Gemini 中使用 {{name}}",
-      "text": "把 DougBot 连接到你的 AI 应用一次。之后就能在那里请 @{{handle}} 做事，回复也会回到你那里。",
+      "text": "把 ContoBot 连接到你的 AI 应用一次。之后就能在那里请 @{{handle}} 做事，回复也会回到你那里。",
       "all": "所有 AI 应用",
       "mcpLabel": "MCP",
       "mcpValue": "Claude、Gemini…"
@@ -20771,13 +20719,13 @@
       "featured": "推荐",
       "starter": {
         "title": "连接后，试着这样问：",
-        "prompt": "用 DougBot 请 @{{handle}} 总结一下正在进行的工作，并等待回复。",
-        "anyAgent": "用 DougBot 列出我的智能体，并请最合适的那个总结一下正在进行的工作。"
+        "prompt": "用 ContoBot 请 @{{handle}} 总结一下正在进行的工作，并等待回复。",
+        "anyAgent": "用 ContoBot 列出我的智能体，并请最合适的那个总结一下正在进行的工作。"
       },
       "claude": {
         "lead": "claude.ai、Claude Desktop 和手机：一个连接器到处可用。",
         "step1": "在 claude.ai 或 Claude Desktop 中打开 自定义 › 连接器。",
-        "step2": "点击 + 添加，然后选择“添加自定义连接器”，命名为 DougBot，粘贴地址并点击“继续”。",
+        "step2": "点击 + 添加，然后选择“添加自定义连接器”，命名为 ContoBot，粘贴地址并点击“继续”。",
         "step3": "选择“立即登录”，点击“添加”，然后在打开的页面上授权。",
         "phone": "在电脑上添加后，手机上也会显示。",
         "team": "在 Team 和 Enterprise 套餐中，由 Claude 组织的所有者在 组织设置 › 连接器 中添加连接器。然后每个人在 自定义 › 连接器 中点击“连接”。",
@@ -20802,11 +20750,11 @@
         "step": "在终端中运行。Codex 会打开页面让你登录："
       },
       "t3code": {
-        "lead": "T3 Code 使用它所在电脑上 Claude Code 和 Codex 的 MCP 服务器。在那台电脑的终端里把 DougBot 加到两者中。",
+        "lead": "T3 Code 使用它所在电脑上 Claude Code 和 Codex 的 MCP 服务器。在那台电脑的终端里把 ContoBot 加到两者中。",
         "claude": "用于和 Claude 的会话，运行：",
         "signIn": "然后打开 <code>claude</code>，输入 <code>/mcp</code>，选择 doug，然后选择 Authenticate。",
         "codex": "用于和 Codex 的会话，运行下面的命令。Codex 会打开页面让你登录：",
-        "thread": "在 T3 Code 中开始一个新会话。DougBot 的工具已经在里面了。"
+        "thread": "在 T3 Code 中开始一个新会话。ContoBot 的工具已经在里面了。"
       },
       "copilotIdes": {
         "config": "在 IDE 的 GitHub Copilot 设置中打开 <code>mcp.json</code> 并粘贴："
@@ -20820,9 +20768,9 @@
         "open": "打开 {{place}}。",
         "click": "点击“{{button}}”。",
         "clickThen": "点击“{{button}}”，然后点击“{{next}}”。",
-        "name": "命名为 DougBot 并粘贴地址。",
-        "nameDescribe": "命名为 DougBot 并写一段描述。",
-        "nameConnect": "命名为 DougBot 并点击“{{button}}”。",
+        "name": "命名为 ContoBot 并粘贴地址。",
+        "nameDescribe": "命名为 ContoBot 并写一段描述。",
+        "nameConnect": "命名为 ContoBot 并点击“{{button}}”。",
         "paste": "粘贴地址。",
         "pasteIn": "把地址粘贴到“{{field}}”。",
         "choosePaste": "选择“{{option}}”并粘贴地址。",
@@ -20843,8 +20791,8 @@
         "reload": "然后在聊天中输入 <code>{{command}}</code>。",
         "loginRun": "要登录，请运行 <code>{{command}}</code>。",
         "loginType": "要登录，请在应用中输入 <code>{{command}}</code>。",
-        "signIn": "在打开的页面中用你的 DougBot 账号登录。",
-        "signInManage": "在打开的页面中用你的 DougBot 账号登录，并选择“{{access}}”。",
+        "signIn": "在打开的页面中用你的 ContoBot 账号登录。",
+        "signInManage": "在打开的页面中用你的 ContoBot 账号登录，并选择“{{access}}”。",
         "mention": "在聊天中输入 <code>@</code>，然后选择 <code>{{name}}</code>。",
         "signInFirst": "首次使用时，应用会要求你登录。",
         "token": "创建一个个人令牌，替换 {{placeholder}}。",
@@ -20897,7 +20845,7 @@
       "canRead": "读取回复以及智能体正在做的事。",
       "canManage": "以你的身份创建和编辑智能体、例行工作和技能。它创建的内容会通知你。",
       "never": "绝不",
-      "neverApprove": "批准智能体的操作。审批始终由 DougBot 中的成员负责。",
+      "neverApprove": "批准智能体的操作。审批始终由 ContoBot 中的成员负责。",
       "neverSettings": "更改设置、成员或权限。",
       "neverHidden": "查看你看不到的内容。",
       "loopbackWarning": "这台电脑上的任何程序都可能获得这项访问权限。只有当你刚刚在 Claude Code 或这台电脑上的其他应用中发起时，才继续。",
@@ -20911,7 +20859,7 @@
       "done": "你可以返回 {{app}} 了。",
       "cancelledTitle": "已取消连接",
       "cancelled": "没有分享任何内容。",
-      "goHome": "前往 DougBot",
+      "goHome": "前往 ContoBot",
       "language": "语言",
       "error": {
         "app_desconhecido": "无法识别这个应用",
@@ -21006,6 +20954,9 @@
         "joined": "加入了工作区",
         "left": "离开了工作区",
         "role_changed": "更改了一位成员的角色",
+        "suspended": "停用了一名成员",
+        "reactivated": "重新启用了一名成员",
+        "signed_out": "结束了一名成员的会话",
         "password_link": "为成员生成了新密码链接"
       },
       "role": {
@@ -21100,7 +21051,7 @@
         "credential": "一个 AI 密钥",
         "vault": "Vault",
         "video_review": "审核",
-        "wallet": "一项 Doug Wallet 服务",
+        "wallet": "一项 ContoBot Wallet 服务",
         "other": "工作区"
       },
       "guardrails": {
@@ -21316,7 +21267,7 @@
       "resume": "已恢复会话",
       "route": {
         "limit": "因套餐限额切换",
-        "ceiling": "因 DougBot 上限切换",
+        "ceiling": "因 ContoBot 上限切换",
         "near": "接近限额时切换",
         "extra": "为避免付费超额使用而切换",
         "provider": "供应商故障后切换",
@@ -21644,7 +21595,7 @@
     },
     "product_help": {
       "label": "阅读帮助页面",
-      "description": "在帮助页面中查找 DougBot 的用法，用来回答关于应用的问题。"
+      "description": "在帮助页面中查找 ContoBot 的用法，用来回答关于应用的问题。"
     },
     "remember": {
       "label": "记住",
@@ -22060,6 +22011,7 @@
       "addSiteHint": "example.com 或 *.example.com",
       "removeSite": "移除 {{site}}",
       "badSite": "这看起来不像网站。请使用 example.com 或 *.example.com。",
+      "sitesEmpty": "请至少添加一个网站。",
       "saveFailed": "无法保存，请重试。",
       "signedIn": "在这台电脑上，{{name}} 会保持他登录过的网站的登录状态。",
       "signedIn_female": "在这台电脑上，{{name}} 会保持她登录过的网站的登录状态。"
@@ -22134,7 +22086,7 @@
     "machine": {
       "ready": "就绪",
       "off": "已关闭",
-      "offHelp": "连接这台电脑的人可以在这里打开，或在那台电脑上的 DougBot 应用中打开：偏好设置 → 工具。",
+      "offHelp": "连接这台电脑的人可以在这里打开，或在那台电脑上的 ContoBot 应用中打开：偏好设置 → 工具。",
       "needsCommand": "需要运行命令",
       "notReady": "尚未就绪",
       "turnOff": "关闭",
@@ -22366,6 +22318,10 @@
       "goNotAllowed_female": "这不在 {{name}} 可以打开的网站范围内。",
       "goBadAddress": "这看起来不像地址。试试 example.com。",
       "goFailed": "网站没有打开。请检查地址。",
+      "chromeMissing": "{{computer}} 没有浏览器运行所需的 Google Chrome。请在那台电脑上安装后再试。",
+      "chromeMissingAdmin": "{{computer}} 没有浏览器运行所需的 Google Chrome。需要由管理员在那台电脑上重新运行 ContoBot 安装程序。",
+      "chromeMissingCloud": "{{computer}} 缺少 Google Chrome，这由 ContoBot 负责修复。请稍后再试。",
+      "chromeOutdated": "{{computer}} 上的 Google Chrome 比这个浏览器上次运行时的版本旧。请在那台电脑上更新后再试。",
       "backTitle": "交还给 {{name}}",
       "backTitle_female": "交还给 {{name}}",
       "backLabel": "给 {{name}} 的备注",
@@ -22432,9 +22388,9 @@
       "title": "重置工作区",
       "text": "清除其中创建的所有内容，并以同样的成员重新开始。"
     },
-    "goes": "智能体、对话、私信、文件、任务、例行任务和记忆",
+    "goes": "Conti 和其他智能体、对话、私信、文件、任务、例行任务和记忆",
     "stays": "成员、角色、邀请、AI 账号、电脑和连接器",
-    "fresh": "之后它会像新工作区一样打开，带有初始设置",
+    "fresh": "之后会打开初始设置。完成后会出现一个没有历史记录的新 Conti",
     "plan": "套餐保持不变，不会再次收费",
     "now": "立即生效，无法撤销。",
     "title": "重置 {{name}}？",
@@ -22524,7 +22480,7 @@
     "open": "打开套餐和账单",
     "opening": "正在打开…",
     "failed": "暂时无法打开，请稍后再试。",
-    "adminsOnly": "只有工作区的所有者和管理员可以管理 DougBot 套餐。",
+    "adminsOnly": "只有工作区的所有者和管理员可以管理 ContoBot 套餐。",
     "seeOptions": "查看选项",
     "people": "成员",
     "files": "文件",
@@ -22637,8 +22593,8 @@
       "screensOff": "{{computer}} 上的屏幕已关闭。请在那台电脑上开启：",
       "screensOffOne": "{{computer}} 上的屏幕已关闭。",
       "screensMissing": "{{computer}} 暂时还不能显示屏幕。请在那台电脑上：",
-      "outdated": "在 {{computer}} 上更新 DougBot，即可看到 {{name}} 的屏幕。",
-      "outdated_female": "在 {{computer}} 上更新 DougBot，即可看到 {{name}} 的屏幕。",
+      "outdated": "在 {{computer}} 上更新 ContoBot，即可看到 {{name}} 的屏幕。",
+      "outdated_female": "在 {{computer}} 上更新 ContoBot，即可看到 {{name}} 的屏幕。",
       "noScreen": "{{name}} 在这里没有可显示的屏幕",
       "noScreen_female": "{{name}} 在这里没有可显示的屏幕",
       "noScreenHelp": "在“工具和权限”中允许屏幕或浏览器。",
@@ -22768,7 +22724,7 @@
       "browser": "浏览器",
       "screen": "电脑屏幕",
       "terminal": "终端",
-      "agentes": "DougBot",
+      "agentes": "ContoBot",
       "thinking": "思考中",
       "inside": "{{program}} · {{detail}}"
     },
@@ -22953,7 +22909,7 @@
     },
     "action": {
       "signIn": "登录",
-      "open": "打开 DougBot",
+      "open": "打开 ContoBot",
       "latest": "打开最新版本",
       "file": "打开文件",
       "retry": "重试"
@@ -22993,6 +22949,11 @@
       "sub": "客户、发票和日程",
       "desc": "适合自己照顾客户和收支的自由职业者。"
     },
+    "accounting": {
+      "name": "会计事务所",
+      "sub": "社交媒体、设计、策略和财务",
+      "desc": "适合为多个客户记账并希望获得新客户的事务所。"
+    },
     "agency": {
       "name": "营销代理公司",
       "sub": "内容、广告和客户服务",
@@ -23020,7 +22981,7 @@
     },
     "services": {
       "name": "服务事务所",
-      "sub": "会计、法律、咨询",
+      "sub": "法律、咨询、建筑",
       "desc": "适合为客户预约、发送方案并收费的事务所。"
     },
     "realestate": {
@@ -23255,7 +23216,7 @@
     },
     "inviteChecking": "正在验证你的邀请…",
     "inviteOnlyTitle": "仅限受邀访问",
-    "inviteOnlyText": "此页面供受邀的合作开发者使用。请向 DougBot 的管理者索取邀请链接。",
+    "inviteOnlyText": "此页面供受邀的合作开发者使用。请向 ContoBot 的管理者索取邀请链接。",
     "inviteUsed": "此邀请已被使用",
     "inviteInvalid": "此邀请已失效",
     "signedInAs": "你已以 {{email}} 登录。",
@@ -23276,10 +23237,10 @@
       "step": "第 {{n}} 步，共 {{total}} 步",
       "welcome": {
         "title": "欢迎加入团队，合作开发者",
-        "text": "在这里描述 DougBot 的问题，编程代理 {{name}} 会在官方仓库中修复，你可以全程观看。",
+        "text": "在这里描述 ContoBot 的问题，编程代理 {{name}} 会在官方仓库中修复，你可以全程观看。",
         "p1": "它会创建分支、修复、运行测试，并以你的名义提交拉取请求。",
         "p2": "你无需克隆任何东西，也无需代码访问权限。",
-        "p3": "合并由 DougBot 的所有者在审查后完成。"
+        "p3": "合并由 ContoBot 的所有者在审查后完成。"
       },
       "tell": {
         "title": "用最快的方式描述",
@@ -23315,7 +23276,7 @@
     "mark": "Beta",
     "open": "发送反馈",
     "ask": "缺了什么、哪里坏了，或者哪里让你不顺手？",
-    "goesCloud": "你写的内容会通过邮件发给 DougBot 团队。",
+    "goesCloud": "你写的内容会通过邮件发给 ContoBot 团队。",
     "goesServer": "你写的内容会通过邮件发给管理这台服务器的人。",
     "placeholder": "随意写就好",
     "report": "在这里报告问题",
@@ -23343,14 +23304,14 @@
     "offer": {
       "group": "关于应用的报告",
       "ready": "<b>报告已备好</b>：{{summary}}",
-      "goesCloud": "会以你的名义发给 DougBot 团队",
+      "goesCloud": "会以你的名义发给 ContoBot 团队",
       "goesServer": "会以你的名义发给管理这台服务器的人",
       "see": "查看报告",
       "hide": "收起报告",
       "send": "发送",
       "notNow": "暂时不用",
       "answer": "回复会发到你的邮箱。",
-      "sentCloud": "<b>报告已发送</b>给 DougBot 团队",
+      "sentCloud": "<b>报告已发送</b>给 ContoBot 团队",
       "sentServer": "<b>报告已发送</b>给管理这台服务器的人",
       "sentAuto": "<b>报告已直接发送，未再询问</b>：{{summary}}",
       "view": "查看",
@@ -25191,6 +25152,8 @@
     "periodDailyTokens": "每日 Token",
     "periodMonthlyTokens": "每月 Token",
     "resetsAt": "于 {{when}} 重置",
+    "paceReaches": "按当前速度，将于 {{date}} 达到上限",
+    "paceLasts": "按当前速度可用到月底",
     "nearLimit": "已达 80%",
     "atLimit": "已达上限",
     "workspaceBlockedNote": "当前已达到工作区上限，后台任务将暂停至 {{when}}",
@@ -25640,7 +25603,7 @@
   "meetings": {
     "join": {
       "title": "加入外部会议",
-      "description": "DougBot Notes 公开入会，只听不说。开始转写前，它会在通话聊天中带上 <code>notes stop</code> 告知大家，结束后把纪要和完整转写稿放进 Drive。",
+      "description": "ContoBot Notes 公开入会，只听不说。开始转写前，它会在通话聊天中带上 <code>notes stop</code> 告知大家，结束后把纪要和完整转写稿放进 Drive。",
       "url": "会议链接（Google Meet 或 Microsoft Teams）",
       "name": "会议标题（可选）",
       "namePlaceholder": "例如：产品同步会",
@@ -25703,8 +25666,8 @@
       "join": "加入一场会议",
       "displayName": "会议中显示的名称",
       "displayNameHint": "不带括号，以便在 Teams 中使用。",
-      "logo": "摄像头中的 DougBot 官方标志（1 FPS）",
-      "logoHint": "即使以访客身份加入，也会在通话画面上显示 DougBot 官方图标。",
+      "logo": "摄像头中的 ContoBot 官方标志（1 FPS）",
+      "logoHint": "即使以访客身份加入，也会在通话画面上显示 ContoBot 官方图标。",
       "on": "开",
       "off": "关",
       "speech": "转写（STT）",
@@ -25729,7 +25692,7 @@
         "agents": "参会智能体"
       },
       "title": "会议",
-      "meta": "与 Doug 通话的日程、转录和会议纪要",
+      "meta": "与 ContoBot 通话的日程、转录和会议纪要",
       "tabs": {
         "upcoming": "即将开始",
         "library": "转录与纪要",
@@ -25742,7 +25705,7 @@
       "due": "截止:{{when}}",
       "today": "今天",
       "tomorrow": "明天",
-      "internalCalendar": "DougBot 日历",
+      "internalCalendar": "ContoBot 日历",
       "autoJoinMode": {
         "manual": "仅在我要求时",
         "ask_before": "先询问",
@@ -25787,16 +25750,16 @@
         "sync": "同步",
         "syncFailed": "无法同步 {{name}}。",
         "newMeeting": "新会议",
-        "rules": "Doug 何时加入",
-        "joinsIn": "Doug 加入",
+        "rules": "ContoBot 何时加入",
+        "joinsIn": "ContoBot 加入",
         "skipPrivate": "跳过私密会议",
         "skipOneOnOne": "跳过一对一",
         "noBridge": "会议机器人在这里还没有开启。",
         "emptyTitle": "未来 14 天没有会议",
-        "emptyBody": "在这里安排一个,或连接你的 Google Calendar,让 Doug 跟进你的通话。",
+        "emptyBody": "在这里安排一个,或连接你的 Google Calendar,让 ContoBot 跟进你的通话。",
         "private": "私密",
         "people_other": "{{count}} 人",
-        "dougJoins": "Doug 加入",
+        "dougJoins": "ContoBot 加入",
         "joinNow": "立即加入",
         "briefing": "通话前简报",
         "actions": "{{title}} 的操作",
@@ -25816,7 +25779,7 @@
         "nothingFound": "未找到内容",
         "clearFilters": "清除筛选",
         "emptyTitle": "还没有转录的会议",
-        "emptyBody": "Doug 加入会议后,转录和纪要会保存在这里。",
+        "emptyBody": "ContoBot 加入会议后,转录和纪要会保存在这里。",
         "lines_other": "{{count}} 条发言",
         "meeting": "会议",
         "closeTranscript": "关闭转录",
@@ -25894,7 +25857,7 @@
         "digest": "时段总结",
         "period": "时段",
         "emptyTitle": "这段时间没有会议",
-        "emptyBody": "Doug 加入会议后,主题、决定和约定会显示在这里。",
+        "emptyBody": "ContoBot 加入会议后,主题、决定和约定会显示在这里。",
         "recorded": "已记录的会议",
         "hours": "通话小时数",
         "decisions": "已记录的决定",
@@ -25944,7 +25907,7 @@
     "clearsAt": "将于 {{time}} 清除",
     "clearsOn": "将于{{when}}清除",
     "help": {
-      "auto": "打开 DougBot 时显示在线。",
+      "auto": "打开 ContoBot 时显示在线。",
       "away": "暂时离开：大家会知道你的回复可能会慢一些。",
       "busy": "所有人都会看到现在最好不要打扰你。",
       "out": "不在工作（休假、休息日）：在你的状态消失前所有人都能看到。",
@@ -26297,6 +26260,7 @@
     "blockedWeb": "麦克风已被阻止。请通过网站地址旁的锁形图标允许使用。",
     "noMic": "未找到麦克风。",
     "failed": "无法打开麦克风。请重试。",
+    "asking": "浏览器正在请求使用麦克风。请在网站地址旁允许，即可开始录音。",
     "noPlayback": "现在无法播放。你仍然可以发送，或继续录音。",
     "cantPlay": "语音播放失败。",
     "settings": {
@@ -26304,8 +26268,8 @@
       "on": "语音消息",
       "onHelp": "这个工作区的成员可以在对话中发送语音。",
       "noEngine": "这里还不能使用语音消息。",
-      "noCredits": "Doug Wallet 的积分不足，无法把语音转成文字。",
-      "noCreditsTitle": "Doug Wallet 积分不足",
+      "noCredits": "ContoBot Wallet 的积分不足，无法把语音转成文字。",
+      "noCreditsTitle": "ContoBot Wallet 积分不足",
       "noCreditsBody": "把语音转成文字需要积分。",
       "balance": "余额：{{credits}}。",
       "engineTitle": "把语音转成文字的服务",
@@ -26319,8 +26283,7 @@
       "sealed": "加密保存在你的服务器上，不会再次显示。",
       "leaves": "语音消息的音频会发送到 {{name}} 转成文字。",
       "invalid": "保存的密钥无法在这台服务器上打开。请重新粘贴。"
-    },
-    "asking": "浏览器正在请求使用麦克风。请在网站地址旁允许，即可开始录音。"
+    }
   },
   "look": {
     "mascot": {
@@ -26518,6 +26481,11 @@
       "stepsAll": "步骤 · {{count}}",
       "working": "进行中"
     },
+    "progress": {
+      "stage": "{{agent}}：{{step}}",
+      "steer": "调整方向",
+      "elapsed": "已用时间：{{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "正在处理 {{title}}",
@@ -26530,7 +26498,6 @@
       "waitingOther": "等待 {{name}}",
       "queued": "排队中 · #{{position}}",
       "waitingComputerRetrying": "已暂停 · 电脑恢复后继续",
-      "stripMore": "还有 {{count}} 项",
       "seeInChat": "在聊天中查看"
     },
     "shareEveryone": "对所有人显示",
@@ -26730,7 +26697,7 @@
         "comment": "{{who}} 在 GitHub 上评论了 PR #{{number}}（{{repo}}）",
         "commentIssue": "{{who}} 在 GitHub 上评论了 issue #{{number}}（{{repo}}）",
         "commentDiscussion": "{{who}} 在 GitHub 上评论了讨论 #{{number}}（{{repo}}）",
-        "opened": "{{who}} 在 GitHub 的 #{{number}}（{{repo}}）中呼叫了 DougBot 应用",
+        "opened": "{{who}} 在 GitHub 的 #{{number}}（{{repo}}）中呼叫了 ContoBot 应用",
         "reviewed": "{{who}} 在 GitHub 上审查了 PR #{{number}}（{{repo}}）",
         "approved": "{{who}} 在 GitHub 上批准了 PR #{{number}}（{{repo}}）",
         "changes": "{{who}} 在 GitHub 上要求修改 PR #{{number}}（{{repo}}）",
@@ -27178,8 +27145,12 @@
       "machine_offline": "{{computer}} 已离线。",
       "brain_unavailable": "{{brain}} 暂时无法回答。恢复后我会回复。",
       "brain_unavailable_paused": "{{brain}} 运行的电脑已暂停。恢复后我会回复。",
+      "brain_unavailable_as_root": "我的电脑需要重新连接后，我才能在上面工作。负责它的人可以在设置 › 设备中它的页面上查看方法。",
       "brain_unavailable_commands_off": "我的电脑上 {{brain}} 已关闭。负责这台电脑的人打开后我会回复。",
       "brain_unavailable_outdated": "我电脑上的程序需要更新，{{brain}} 才能回答。更新后我会立即回复。",
+      "brain_update_app": "新版 agentes.chat 应用已解决这个问题。要更新它，请在 {{computer}} 上打开应用的设置，然后进入“更新”。",
+      "brain_update_command": "新版 agentes.chat 程序已解决这个问题。要更新它，请在 {{computer}} 上运行 `dougbot-runner update`。",
+      "brain_update_installer": "新版 agentes.chat 程序已解决这个问题。要更新它，请在 {{computer}} 上以 root 身份重新运行安装命令。",
       "brain_unavailable_plan_owner": "{{brain}} 使用的账号只供连接者自己的智能体使用。请在我的页面上选择其他账号。",
       "provider_unavailable": "我的 AI 服务商暂时没有响应。恢复后我会尽快回复。",
       "provider_wait_rate_limit": "{{provider}} 正在限制这个密钥的请求。一旦放开我会尽快回复。",
@@ -27200,12 +27171,14 @@
       "brain_interrupted": "{{brain}} 在完成前停止了。已完成的不会重复：{{tools}}。",
       "plan_limit_cut": "我在 {{plan}} 套餐的限额处停了下来。{{when}}重置后，我会从停下的地方继续。",
       "plan_limit_cut_unknown": "我在 {{plan}} 套餐的限额处停了下来。重置后我会立即从停下的地方继续。",
-      "plan_ceiling_wait": "{{plan}} 账号已达到在 DougBot 中设置的 {{window}} {{percent}}% 上限。我将在 {{when}} 重试。",
-      "plan_ceiling_wait_unknown": "{{plan}} 账号已达到在 DougBot 中设置的 {{window}} {{percent}}% 上限。目前尚无确认的重置时间。",
+      "plan_ceiling_wait": "{{plan}} 账号已达到在 ContoBot 中设置的 {{window}} {{percent}}% 上限。我将在 {{when}} 重试。",
+      "plan_ceiling_wait_unknown": "{{plan}} 账号已达到在 ContoBot 中设置的 {{window}} {{percent}}% 上限。目前尚无确认的重置时间。",
       "plan_limit_wait": "{{plan}} 套餐已达到限额。我将在 {{when}} 重试，或在额度恢复时提前继续。",
       "plan_limit_wait_unknown": "{{plan}} 套餐已达限额。重置后我会立即回复。",
+      "plan_limit_week_wait_unknown": "已达到 {{plan}} 的每周上限。重置后我会立即回复。",
+      "plan_limit_week_cut_unknown": "已达到 {{plan}} 的每周上限。重置后我会立即从停下的地方继续。",
       "plan_account_moved": "{{from}} 账号已达限额。我改用 {{to}} 账号继续。",
-      "plan_account_moved_ceiling": "{{from}} 账号已达到在 DougBot 中设置的上限。我将改用 {{to}} 继续。",
+      "plan_account_moved_ceiling": "{{from}} 账号已达到在 ContoBot 中设置的上限。我将改用 {{to}} 继续。",
       "plan_account_moved_line": "{{from}} 账号快到上限了。我改用 {{to}} 账号继续。",
       "plan_account_moved_extra": "{{from}} 账号会进入付费额外用量。我改用 {{to}} 账号继续。",
       "plan_limit_all_wait": "所有 {{accounts}} 个账号均已达到限额。下一次重试预计在 {{when}} 使用 {{plan}}。",
@@ -27239,6 +27212,10 @@
       "work_end_canceled": "{{minutes}} 分钟后停止。",
       "work_end_canceledBy": "{{minutes}} 分钟后由 {{name}} 停止。",
       "work_computer_dropped": "我的电脑在工作途中掉线了，恢复后我会马上继续。",
+      "computer_only_offline": "我没有执行：电脑 {{computer}} 未连接，而我只在它上面工作。等它恢复后再让我做，或更改我的工作位置。",
+      "computer_only_none": "我没有执行：我只在你的电脑上工作，但目前没有连接任何电脑。请连接一台，或更改我的工作位置。",
+      "computer_only_dropped": "我已停止：电脑 {{computer}} 已断开，而我只在它上面工作。已完成且不会重复：{{done}}。",
+      "file_delivery_pending": "无法确认 {{files}} 是否已保存到 ContoBot Drive。工作尚未完成。",
       "work_computer_resumed": "我回来了，正在继续之前未完成的工作。",
       "no_ai": "我暂时无法回答：我还没有连接 AI。",
       "person_limit": "提出请求的人已达到本月的使用额度。",
@@ -27254,7 +27231,8 @@
       "no_ai_plans_not_yours": "这里的 {{plan}} 只属于 {{owner}}。连接你自己的，我就会回复。",
       "no_ai_plan_unattended": "我没有回复：这个请求不是由人发出的，而工作区的套餐只回复其所有者。",
       "no_ai_runner_outdated": "我现在无法回复：我的套餐所在电脑上的程序需要更新。",
-      "no_ai_plan_tools": "我在回复前停下了：那台电脑上我的套餐的 AI 没有只使用 DougBot 的工具。",
+      "no_ai_plan_tools": "我在回复前停下了：那台电脑上我的套餐的 AI 没有只使用 ContoBot 的工具。",
+      "no_ai_plan_toolsWhy": "我停下了：我套餐的 AI 试图使用 agentes.chat 之外的工具（{{why}}）。",
       "no_ai_model_limit": "我现在无法回答：{{model}} 已达到它在我套餐中的自身上限。",
       "no_ai_model_region": "我无法回答：{{model}} 需要在 OpenCode 中开启 Global 区域（Settings › Privacy）。",
       "no_ai_model_off": "我无法回复：OpenCode 拒绝了用我的密钥调用 {{model}}。请在 OpenCode 中开启该模型或账号，或更换我的模型。",
@@ -27264,7 +27242,7 @@
       "no_ai_plan_inactive": "我无法回复：我的密钥所属的 OpenCode 账号没有启用 OpenCode Go。请在 OpenCode 中检查 Go 订阅，或连接拥有 Go 的账号的密钥。",
       "no_ai_commands_off": "我现在无法回答：我套餐所在电脑上的命令已关闭。",
       "no_ai_cli_missing": "我还无法回答：我的 AI 程序没有安装在我的电脑上。",
-      "no_ai_plan_hold": "我保留了你的消息。 工作区有了 DougBot 套餐并连接 AI 后，我会在这里回复。",
+      "no_ai_plan_hold": "我保留了你的消息。 工作区有了 ContoBot 套餐并连接 AI 后，我会在这里回复。",
       "no_ai_no_computer": "我还无法回答：我的 AI 需要一台电脑，而我没有。",
       "redacted": "[已删除：看起来像登录信息或密钥]",
       "action_connect_ai": "连接 AI",
@@ -27313,6 +27291,13 @@
     }
   },
   "contextMenu": {
+    "editResend": "编辑并重新发送",
+    "editField": "你的消息",
+    "editSend": "发送",
+    "editNote": "重新发送会从这里重新开始。已经完成的操作不会撤销。",
+    "versionPrevious": "上一个版本",
+    "versionNext": "下一个版本",
+    "versionOf": "第 {{number}} 版，共 {{count}} 版",
     "label": "操作",
     "react": "回应",
     "reply": "回复",
@@ -27345,11 +27330,15 @@
     "reload": "重新加载",
     "search": "搜索或提问…",
     "look": "右键菜单",
-    "lookOurs": "DougBot",
+    "lookOurs": "ContoBot",
     "lookSystem": "系统",
     "markRead": "标为已读",
     "muteChannel": "将频道设为静音",
     "unmuteChannel": "取消频道静音",
+    "muteMessages": "将消息设为静音",
+    "unmuteMessages": "取消消息静音",
+    "muteApprovals": "将审批设为静音",
+    "unmuteApprovals": "取消审批静音",
     "mention": "提及",
     "copyHandle": "复制 @{{handle}}",
     "handleCopied": "@ 已复制。",
@@ -27359,14 +27348,7 @@
     "openPage": "打开完整页面",
     "moveUp": "上移",
     "moveDown": "下移",
-    "restoreOrder": "恢复默认顺序",
-    "editResend": "编辑并重新发送",
-    "editField": "你的消息",
-    "editSend": "发送",
-    "editNote": "重新发送会从这里重新开始。已经完成的操作不会撤销。",
-    "versionPrevious": "上一个版本",
-    "versionNext": "下一个版本",
-    "versionOf": "第 {{number}} 版，共 {{count}} 版"
+    "restoreOrder": "恢复默认顺序"
   },
   "widgets": {
     "tab": "小组件",
@@ -27432,6 +27414,7 @@
       "waiting_plan": "{{name}} 的套餐已达上限。",
       "waiting_budget": "{{name}} 的预算已达上限。",
       "creator_left": "设置它的人已离开工作区。",
+      "creator_suspended": "设置它的人已被停用。",
       "creator_no_access": "设置它的人已无法再使用它。",
       "agent_archived": "{{name}} 已归档。",
       "audience": "设置它的人已无法再与 {{name}} 对话。",
@@ -27608,7 +27591,7 @@
       "address": "服务器地址",
       "connect": "连接",
       "invalid": "这不是一个地址。请像在浏览器中一样输入，例如 agentes.example.com。",
-      "unreachable": "在 {{host}} 没有找到 DougBot。请检查地址以及服务器是否开机。",
+      "unreachable": "在 {{host}} 没有找到 ContoBot。请检查地址以及服务器是否开机。",
       "none": "还没有服务器？",
       "noneLink": "看看如何免费拥有自己的服务器"
     },
@@ -27681,6 +27664,21 @@
     "on": "开启",
     "failed": "无法保存。请重试。",
     "loadFailed": "暂时无法加载你的选择。",
+    "agents": {
+      "title": "按智能体设置通知",
+      "help": "选择每个智能体在你的设备上通知哪些内容。审批是指它停下来等你处理的一切：审批、提问和密码。消息是其他所有内容。所有内容仍会保留在应用的通知列表中。",
+      "empty": "没有静音的智能体。",
+      "add": "将智能体设为静音",
+      "choose": "{{name}}的通知",
+      "level": {
+        "all": "全部",
+        "messages": "仅消息",
+        "approvals": "仅审批",
+        "none": "无"
+      },
+      "messagesRow": "通知我消息",
+      "approvalsRow": "通知我审批"
+    },
     "category": {
       "waiting": {
         "title": "等你处理",
@@ -27734,21 +27732,21 @@
   },
   "serverOutdated": {
     "label": "服务器新版本",
-    "title": "此服务器有 DougBot 新版本：{{version}}。",
+    "title": "此服务器有 ContoBot 新版本：{{version}}。",
     "sub": "更新以获取新功能。",
     "howTo": "如何更新",
     "hide": "暂时隐藏",
     "dialogTitle": "更新此服务器",
     "fromTo": "从 {{from}} 到 {{to}}",
-    "run": "在服务器上 DougBot 的文件夹（含 docker-compose.yml 和 .env 的那个）中运行下面的命令。如果提示“permission denied”，请在每条 `docker compose` 前加上 `sudo`。",
-    "runPinned": "这台服务器固定在某个版本上（.env 中的 `DOUGBOT_IMAGE`）。如果提示“permission denied”，请在 `sed` 和每条 `docker compose` 前加上 `sudo`。在 DougBot 文件夹中运行以下命令，会删除该行并更新：",
+    "run": "在服务器上 ContoBot 的文件夹（含 docker-compose.yml 和 .env 的那个）中运行下面的命令。如果提示“permission denied”，请在每条 `docker compose` 前加上 `sudo`。",
+    "runPinned": "这台服务器固定在某个版本上（.env 中的 `DOUGBOT_IMAGE`）。如果提示“permission denied”，请在 `sed` 和每条 `docker compose` 前加上 `sudo`。在 ContoBot 文件夹中运行以下命令，会删除该行并更新：",
     "kept": "你的设置保留在 .env 中，不会丢失任何内容。",
     "news": "新功能",
     "guide": "完整指南"
   },
   "macAppOutdated": {
-    "label": "新的 DougBot 应用",
-    "title": "你的 Mac 有新的 DougBot 应用了：{{version}}。",
+    "label": "新的 ContoBot 应用",
+    "title": "你的 Mac 有新的 ContoBot 应用了：{{version}}。",
     "sub": "它需要 macOS 13 或更高版本。现在这个应用会在你的 Mac 上照常使用。",
     "download": "查看下载",
     "hide": "暂时隐藏"
@@ -27854,10 +27852,10 @@
     "ownKey": "自己的密钥",
     "noInstructions": "{{name}} 还没有指令。说说他应该怎么工作。",
     "noInstructions_female": "{{name}} 还没有指令。说说她应该怎么工作。",
-    "houseInstructions": "使用 Doug 团队的指令运行，这些指令受到保护。你在这里写的内容会添加到其中。",
+    "houseInstructions": "使用 ContoBot 团队的指令运行，这些指令受到保护。你在这里写的内容会添加到其中。",
     "savedToast": "已保存 {{name}} 的更改。",
     "savedToast_female": "已保存 {{name}} 的更改。",
-    "builtinName": "DougBot",
+    "builtinName": "ContoBot",
     "builtinNote": "内置权限",
     "connectHint": "连接服务",
     "subtitle": "{{role}} · 所有者 <b>{{owner}}</b> · {{model}} {{key}}",
@@ -27960,9 +27958,9 @@
   },
   "houseAi": {
     "title": "备用 AI",
-    "lead": "这里的所有 AI 都失效时，Doug 和 WhatsApp 会继续用 DeepSeek 回复，用积分付费。",
+    "lead": "这里的所有 AI 都失效时，ContoBot 和 WhatsApp 会继续用 DeepSeek 回复，用积分付费。",
     "on": "使用备用 AI",
-    "price": "按用量从 Doug Wallet 积分中扣费。",
+    "price": "按用量从 ContoBot Wallet 积分中扣费。",
     "buy": "购买积分",
     "monthly": "每月积分上限",
     "monthlyNone": "不设上限",
@@ -27975,7 +27973,7 @@
       "limit": "本月上限已用完。"
     },
     "unavailable": "这里无法使用备用 AI。",
-    "via": "DougBot 备用 AI"
+    "via": "ContoBot 备用 AI"
   },
   "reactions": {
     "react": "回应",
@@ -27987,17 +27985,17 @@
   "photo": {
     "agent": {
       "title": "照片",
-      "help": "用真实照片代替绘制的机器人。没有照片时，继续使用 DougBot 头像。",
+      "help": "用真实照片代替绘制的机器人。没有照片时，继续使用 ContoBot 头像。",
       "dialogTitle": "智能体的照片",
       "send": "上传照片",
-      "useBot": "使用 DougBot 头像",
+      "useBot": "使用 ContoBot 头像",
       "saved": "智能体的照片已更新。",
-      "removed": "智能体已恢复为 DougBot 头像。"
+      "removed": "智能体已恢复为 ContoBot 头像。"
     },
     "studio": {
       "open": "用 AI 创建",
       "title": "AI 生成的照片",
-      "description": "选一种风格，肖像会根据智能体的名字和职能生成。然后让它动起来。用 Doug Wallet 的点数支付。",
+      "description": "选一种风格，肖像会根据智能体的名字和职能生成。然后让它动起来。用 ContoBot Wallet 的点数支付。",
       "off": "用点数付费的生成不可用。",
       "portrait": "肖像",
       "noModel": "Muse Images 1.0 现在不可用。",
@@ -28074,8 +28072,8 @@
   "limits": {
     "members": {
       "full": "此工作区已有 {{members}} 人，上限 {{limit}} 人。",
-      "fullOne": "此工作区的 DougBot 套餐只容纳 1 人。",
-      "fullAdmin": "要邀请更多人加入，请查看 DougBot 套餐的选项。",
+      "fullOne": "此工作区的 ContoBot 套餐只容纳 1 人。",
+      "fullAdmin": "要邀请更多人加入，请查看 ContoBot 套餐的选项。",
       "fullMember": "请联系工作区的负责人腾出名额。",
       "fullAddSeat": "已付费的席位都已占满。请在“套餐和账单”中添加席位。",
       "fullTop": "当前套餐无法再容纳更多成员。请在“套餐和账单”中更换套餐。",
@@ -28091,7 +28089,7 @@
       "meter": "已使用 {{used}}，共 {{limit}}。",
       "near": "已使用 {{used}}，共 {{limit}}。达到上限后上传会暂停，不会删除任何内容。",
       "full": "上传已在 {{limit}} 处暂停。没有删除任何内容。",
-      "fullAdmin": "更换 DougBot 套餐、删除不再使用的文件，或连接你自己的存储桶。",
+      "fullAdmin": "更换 ContoBot 套餐、删除不再使用的文件，或连接你自己的存储桶。",
       "dailyFull": "今天的上传量已达 {{limit}}。几小时后可以再次上传。",
       "connectBucket": "连接存储桶"
     }
@@ -28132,7 +28130,7 @@
     "beta": {
       "word": "BETA",
       "title": "你来得很早，真好。",
-      "text": "DougBot 还在测试阶段：已经可以用它做真正的工作，我们也还在继续打磨。",
+      "text": "ContoBot 还在测试阶段：已经可以用它做真正的工作，我们也还在继续打磨。",
       "weekly": {
         "title": "每周都在变好",
         "text": "新功能和修复会不断推出。"
@@ -28164,6 +28162,20 @@
       "free": "免费开始",
       "freeText": "OpenCode 免费模型",
       "noPlan": "无需订阅",
+      "first": "我没有订阅任何 AI",
+      "firstText": "看看从哪里开始",
+      "firstFreeTitle": "先从免费模型开始",
+      "firstFreeText": "OpenCode 的免费模型无需订阅。用量有上限，每个模型只在限定时间内免费。部分模型会保留你发送的内容或用它来改进模型，因此请不要发送机密数据。",
+      "firstFreeAction": "使用免费模型",
+      "firstFreeLink": "查看你的数据如何被使用",
+      "firstClaudeTitle": "如果愿意付费，选择 Claude",
+      "firstClaudeText": "连接需要付费套餐：{{plans}}。Claude 免费账号在这里不可用。",
+      "firstClaudeAction": "连接 Claude",
+      "firstClaudeLink": "查看 Claude 的套餐",
+      "firstChatgptTitle": "ChatGPT 是另一个选择",
+      "firstChatgptText": "可用这些套餐连接：{{plans}}。",
+      "firstChatgptAction": "连接 ChatGPT",
+      "firstChatgptLink": "查看 ChatGPT 的套餐",
       "without": "没有 AI，智能体不会回复。",
       "later": "暂时不用"
     }
@@ -28188,8 +28200,8 @@
       "computer": "来自这台电脑",
       "project": "来自项目",
       "empty": "{{file}} 中没有服务器。",
-      "builtIn": "来自 DougBot",
-      "builtInNote": "它自己的工具、浏览器和电脑会进入 DougBot 的每一轮，无需文件。"
+      "builtIn": "来自 ContoBot",
+      "builtInNote": "它自己的工具、浏览器和电脑会进入 ContoBot 的每一轮，无需文件。"
     },
     "status": {
       "connected": "已连接",
@@ -28201,14 +28213,14 @@
     },
     "signIn": "登录",
     "seeError": "查看错误",
-    "toggle": "在 DougBot 的轮次中使用 {{name}}",
+    "toggle": "在 ContoBot 的轮次中使用 {{name}}",
     "onOwnerOnly": "只有连接这台电脑的人才能重新开启。",
     "state": {
       "none": "这个工作区还没有连接电脑。",
       "connect": "查看电脑",
       "offline": "{{name}} 已离线。这是它最后发来的列表。",
       "offlineEmpty": "{{name}} 已离线。它回来后列表会显示在这里。",
-      "outdated": "更新 {{name}} 上的 DougBot 应用，即可查看其 CLI 的服务器。",
+      "outdated": "更新 {{name}} 上的 ContoBot 应用，即可查看其 CLI 的服务器。",
       "systemMode": "{{name}} 以单独的用户运行每个智能体，因此每个智能体的 CLI 服务器留在电脑上。",
       "error": "无法读取 {{name}} 的列表。",
       "readOnly": "只有连接 {{name}} 的人才能添加或移除服务器。",
@@ -28261,7 +28273,7 @@
     },
     "removeDialog": {
       "title": "移除 {{name}}？",
-      "description": "它会从 {{computer}} 上所选每个 CLI 的文件中移除。CLI 将在所有地方停止加载它，而不只是 DougBot。",
+      "description": "它会从 {{computer}} 上所选每个 CLI 的文件中移除。CLI 将在所有地方停止加载它，而不只是 ContoBot。",
       "engines": "移除自",
       "removing": "正在移除…",
       "someFailed": "并未全部移除。请查看下方每个 CLI。",
@@ -28293,7 +28305,7 @@
       "valueGroup": "{{name}}：版本 {{group}}",
       "argsGroup": "隐藏参数：版本 {{group}}",
       "queryGroup": "地址参数：版本 {{group}}",
-      "turnMixed": "在 DougBot 回合中：{{on}} 已开启，{{off}} 已关闭。",
+      "turnMixed": "在 ContoBot 回合中：{{on}} 已开启，{{off}} 已关闭。",
       "copyFrom": "使用以下 CLI 的配置",
       "localOnly": "密钥直接在 {{computer}} 上复制，不会经过服务器。",
       "sync": "同步到其他 CLI",
@@ -28304,7 +28316,7 @@
       "failed": "未同步"
     },
     "fromComputer": "CLI 的 MCP 服务器",
-    "fromComputerSub": "它的编程 CLI 加载的内容，以及 DougBot 使用的内容"
+    "fromComputerSub": "它的编程 CLI 加载的内容，以及 ContoBot 使用的内容"
   },
   "aiGov": {
     "errors": {
@@ -28579,32 +28591,10 @@
     "less": "收起",
     "connect": "连接 {{name}}",
     "authorize": "允许 {{org}} 的智能体使用这台电脑。与 {{source}} 的连接会保留。",
-    "open": "在 {{name}} 上用同一账号打开 DougBot 应用，选择 {{org}}，然后允许使用这台电脑。",
+    "open": "在 {{name}} 上用同一账号打开 ContoBot 应用，选择 {{org}}，然后允许使用这台电脑。",
     "here": "我正在使用这台电脑",
     "linksFrom": "来自 {{workspace}}",
     "linksFailed": "无法更改。请再试一次。",
     "sameWorkspace": "这台电脑已经在这个工作区里了。"
-  },
-  "approvalSkip": {
-    "title": "跳过审批",
-    "lead": "在您关闭之前，{{name}} 在此对话中无需先征求您的同意即可操作。仅适用于您在此处提出的请求。",
-    "passesTitle": "直接执行：",
-    "passes": "发送消息和帖子，以及在已连接的应用中创建或编辑内容。",
-    "staysTitle": "仍会询问：",
-    "stays": "删除、付款、登录信息、安全设置、合并和部署、设为始终询问的工具，以及工作区规则要求由人决定的操作。",
-    "turnOn": "跳过审批",
-    "turnOff": "关闭",
-    "on": "此对话中的审批已跳过。",
-    "allowed": "已允许：审批已跳过",
-    "failed": "无法更改，请重试。",
-    "admin": {
-      "label": "跳过审批",
-      "help": "允许负责某个代理审批的人在自己与它的对话中跳过审批。删除、付款、登录信息和安全设置仍会询问。"
-    },
-    "audit": {
-      "on": "在某个对话中跳过了审批",
-      "off": "在某个对话中重新开启了审批",
-      "setting": "更改了是否允许跳过审批"
-    }
   }
 }

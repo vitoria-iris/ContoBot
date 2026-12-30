@@ -9,7 +9,7 @@ import {
 } from "@contobot/client";
 import { formatBytes } from "@contobot/client/lib/files";
 import { whenAt } from "@contobot/client/lib/format";
-import { runMessageLink } from "@contobot/client/lib/routine-view";
+import { onlyReads, runMessageLink } from "@contobot/client/lib/routine-view";
 import { hookCurl, isRefusedHookCall } from "@contobot/client/lib/routines";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -90,6 +90,7 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
       { onError: failed },
     );
   };
+  const readOnly = onlyReads(r);
   const ask = (what: keyof typeof QUESTIONS) =>
     confirmAction({
       title: t(QUESTIONS[what].title),
@@ -144,6 +145,27 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
           <CommandBlock command={secret} copiedTitle={t("routines.webhook.secretCopied")} />
         </>
       ) : null}
+
+      <View style={styles.gap} />
+      <GroupedList>
+        <GroupedRow
+          icon="eye"
+          label={t("routines.webhook.readOnly")}
+          hint={{
+            name: t("common.about", { label: t("routines.webhook.readOnly") }),
+            text: t("routines.webhook.readOnlyHelp"),
+          }}
+          toggle={readOnly}
+          disabled={save.isPending}
+          onPress={() =>
+            save.mutate(
+              { type: "update", id: r.id, patch: { trigger: { type: "webhook", readOnly: !readOnly } } },
+              { onError: failed },
+            )
+          }
+        />
+      </GroupedList>
+      <GroupedFooter>{t(readOnly ? "routines.webhook.readOnlyOn" : "routines.webhook.readOnlyOff")}</GroupedFooter>
 
       <GroupedHeader
         hint={{

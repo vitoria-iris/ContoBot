@@ -258,31 +258,24 @@ describe("the look", () => {
     expect(html).toContain('<meta name="color-scheme" content="light only">');
     expect(html).toContain('<meta name="supported-color-schemes" content="light dark">');
     expect(html).toContain(":root{color-scheme:light dark;");
-    expect(html).toContain("@media (prefers-color-scheme:dark){.bg{background:#0a0a0a!important}");
+    expect(html).toContain("@media (prefers-color-scheme:dark){.bg{background:#0e1114!important}");
     expect(html).toContain("[data-ogsb] .logo-ink{display:none!important}");
     expect(html).toContain('<!--[if !mso]><!--><img class="logo-bone"');
   });
 
-  test("the button is the app's primary at its large size, in layers a client can drop one by one", () => {
+  test("the button is the app's primary at its large size, flat in every client", () => {
     const { html } = renderEmail(EMAIL_SAMPLES["join_request.en"] as EmailTemplate, art);
-    const lift =
-      "inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(63,102,0,.22),0 1px 2px rgba(10,10,10,.14),0 8px 18px -8px rgba(63,102,0,.55)";
-    // The flat green and the lift inline; the gradient only where a client reads the colour scheme.
-    expect(html).toContain(`background-color:#9cfa05;border:1px solid #9cfa05;border-radius:14px;box-shadow:${lift}`);
     expect(html).toContain(
-      "@media (prefers-color-scheme:light){.btn{background-image:linear-gradient(180deg,#c5ff52 0%,#9cfa05 55%,#84e407 100%)!important}}",
+      "background-color:#0e7c7b;border:1px solid #0e7c7b;border-radius:14px;box-shadow:0 1px 2px rgba(11,59,60,.18)",
     );
-    expect(html).not.toMatch(/style="[^"]*background-image/);
+    expect(html).not.toContain("gradient");
     expect(html).toContain("font-size:15px;line-height:20px;font-weight:600;text-decoration:none;padding:13px 15px");
-    // Dark: the same green wherever our dark applies, and its gradient in a block of its own after Outlook's hooks.
-    expect(html).toContain(".btn{background:#9cfa05!important;color:#0a0a0a!important;border-color:#9cfa05!important}");
-    const gradient =
-      "<style>\n@media (prefers-color-scheme:dark){.btn{background-image:linear-gradient(180deg,#c5ff52 0%,#9cfa05 55%,#84e407 100%)!important}}\n</style>";
-    expect(html.indexOf(gradient)).toBeGreaterThan(html.lastIndexOf("[data-ogsb] "));
+    // Dark: the dark stage's teal wherever our dark applies.
+    expect(html).toContain(".btn{background:#33aca2!important;color:#0e1114!important;border-color:#33aca2!important}");
     // Classic Outlook: its spacers in em at the 15 px label, both labels raised alike, no exact line height on a link.
     expect(html).toContain('<i style="mso-font-width:107%;mso-text-raise:187%" hidden>&emsp;</i>');
     expect(html).toContain('<i style="mso-font-width:107%" hidden>&emsp;&#8203;</i>');
-    expect(html).toContain('<span style="mso-text-raise:93%;color:#0a0a0a">Approve</span>');
+    expect(html).toContain('<span style="mso-text-raise:93%;color:#ffffff">Approve</span>');
     expect(html).toContain('<span style="mso-text-raise:93%">Deny</span>');
     expect(html).not.toMatch(/<a [^>]*mso-line-height-rule:exactly/);
     // Deny 16 px after the button, as the app spaces its actions. Four spaces where the width is ignored.
@@ -293,11 +286,11 @@ describe("the look", () => {
 
   test("the app's primary button is still the one the emails copy", () => {
     const styles = resolve(import.meta.dir, "../../ui/src/styles");
-    // The identity's green button: its three greens, and the ink on it.
+    // The identity's button: its teal, and the ink on it.
     const identity = readFileSync(`${styles}/contobot-tokens.css`, "utf8");
-    expect(identity).toContain("--db-verde-botao: linear-gradient(180deg, #c5ff52, #9cfa05 55%, #84e407);");
-    expect(identity).toContain("--db-verde-tinta: #0a0a0a;");
-    const css = readFileSync(`${styles}/doug.css`, "utf8");
+    expect(identity).toContain("--db-verde-botao: var(--cb-primaria);");
+    expect(identity).toContain("--db-verde-tinta: var(--cb-primaria-tinta);");
+    const css = readFileSync(`${styles}/contobot.css`, "utf8");
     // The kit's styles sit in the web's `base` layer, so the identity's rule wins at no weight of its own (`:where`).
     const at = css.indexOf(":where([data-theme] .ac-btn--primary) {");
     expect(at).toBeGreaterThan(-1);
@@ -313,25 +306,28 @@ describe("the look", () => {
     const identity = readFileSync(resolve(import.meta.dir, "../../ui/src/styles/contobot-tokens.css"), "utf8");
     const [darkStage, lightStage = ""] = identity.split('[data-theme="light"]');
     const { html } = renderEmail(verify, art);
-    // Light, inline: the page, the card, its edge, the words.
+    // Light, inline: the page, the card, its edge, the words, the action.
     for (const [token, used] of [
-      ["--db-palco: #f4f6f2;", `<body class="body bg" style="margin:0;padding:0;width:100%;background:#f4f6f2;`],
-      ["--db-palco-2: #ffffff;", `<td class="card" style="background:#ffffff;border:1px solid #dde0d8;`],
-      ["--db-linha: #dde0d8;", "border:1px solid #dde0d8;"],
-      ["--db-texto: #0a0a0a;", "font-weight:700;letter-spacing:-0.02em;color:#0a0a0a"],
-      ["--db-texto-2: #565a52;", "color:#565a52"],
-      ["--db-texto-leve: #62665e;", "color:#62665e"],
+      ["--cb-trilho: #eef0f2;", `<body class="body bg" style="margin:0;padding:0;width:100%;background:#eef0f2;`],
+      ["--cb-fundo: #ffffff;", `<td class="card" style="background:#ffffff;border:1px solid #e6eaeb;`],
+      ["--cb-linha: #e6eaeb;", "border:1px solid #e6eaeb;"],
+      ["--cb-tinta: #0b3b3c;", "font-weight:700;letter-spacing:-0.02em;color:#0b3b3c"],
+      ["--cb-texto: #1f2b2d;", "color:#1f2b2d"],
+      ["--cb-texto-suave: #596466;", "color:#596466"],
+      ["--cb-primaria: #0e7c7b;", "background-color:#0e7c7b"],
+      ["--cb-primaria-tinta: #ffffff;", "mso-text-raise:93%;color:#ffffff"],
     ] as const) {
       expect(lightStage).toContain(token);
       expect(html).toContain(used);
     }
     // Dark, by class.
     for (const [token, used] of [
-      ["--db-palco: #0a0a0a;", ".bg{background:#0a0a0a!important}"],
-      ["--db-palco-2: #121212;", ".card{background:#121212!important;border-color:#262626!important}"],
-      ["--db-texto: #ededed;", ".ink{color:#ededed!important}"],
-      ["--db-texto-2: #999999;", ".mu{color:#999999!important}"],
-      ["--db-texto-leve: #8a8a8a;", ".fa{color:#8a8a8a!important}"],
+      ["--cb-trilho: #0e1114;", ".bg{background:#0e1114!important}"],
+      ["--cb-fundo: #1a1f24;", ".card{background:#1a1f24!important;border-color:#2e3640!important}"],
+      ["--cb-tinta: #e6eaee;", ".ink{color:#e6eaee!important}"],
+      ["--cb-texto: #c9d0d6;", ".tx{color:#c9d0d6!important}"],
+      ["--cb-texto-suave: #9ba6b0;", ".mu{color:#9ba6b0!important}"],
+      ["--cb-primaria: #33aca2;", ".btn{background:#33aca2!important"],
     ] as const) {
       expect(darkStage).toContain(token);
       expect(html).toContain(used);
@@ -339,6 +335,7 @@ describe("the look", () => {
     // The headline in the identity's title face, the words in its text face.
     expect(html).toContain("<h1 class=\"h1 ink\" style=\"margin:0 0 16px;font-family:'Manrope','Inter',");
     // Nothing of the look this one replaced.
+    expect(html).not.toMatch(/9cfa05|c5ff52|84e407/i);
     expect(html).not.toMatch(/sky-band|logo-ink-tile|Source Sans|alt="agentes\.chat"|Sent by agentes/);
   });
 
@@ -413,7 +410,7 @@ describe("the look", () => {
       expect(e.subject).toBe(subject);
       expect(e.text).toContain(`\n\n${body} Acme evil.${BREAK}com.\n\n482913\n\n`);
       expect(e.html).toContain(
-        'letter-spacing:8px;font-variant-numeric:tabular-nums;color:#0a0a0a;text-align:center">482913</td>',
+        'letter-spacing:8px;font-variant-numeric:tabular-nums;color:#0b3b3c;text-align:center">482913</td>',
       );
       expect(e.html).toContain('<table width="100%" class="well"');
       expect(e.html).not.toContain('class="btn"');
@@ -483,7 +480,7 @@ describe("the look", () => {
     expect(html("join_code.en")).toContain(`Souza Bakery ${nobr}on ContoBot.</span></p>`);
     // A name in bold moves down with its period, still bold.
     expect(html("join_code.en")).toContain(
-      `to ask to join ${nobr}<b class="ink" style="font-weight:600;color:#0a0a0a">Souza Bakery</b>.</span></p>`,
+      `to ask to join ${nobr}<b class="ink" style="font-weight:600;color:#0b3b3c">Souza Bakery</b>.</span></p>`,
     );
     expect(html("computer_ready-ai.pt-BR")).toContain(`dos seus agentes ${nobr}está pronto</span></h1>`);
     // Headlines and paragraphs of every kind, the fallback's words before its address (which breaks anywhere); the
@@ -686,7 +683,7 @@ describe("the picture over the headline", () => {
 
 describe("where the pictures come from", () => {
   test("every picture an email names is listed, and the web app has each one", () => {
-    expect(EMAIL_PICTURES).toContain("doug-logo-ink-2.png");
+    expect(EMAIL_PICTURES).toContain("doug-logo-ink-3.png");
     expect(EMAIL_PICTURES).toContain("bot-doug-2.png");
     // The team's seven, and every free bot: seven forms, four colours, four pairs of eyes.
     expect(EMAIL_PICTURES).toHaveLength(2 + 7 + 7 * 4 * 4);
@@ -713,7 +710,7 @@ describe("where the pictures come from", () => {
     expect(html).toContain('src="cid:bot-rosa-1@contobot.com.br"');
     expect(html).not.toContain('src="http');
     expect(inline.map((p) => p.filename)).toEqual([
-      "doug-logo-ink-2.png",
+      "doug-logo-ink-3.png",
       "doug-logo-bone-2.png",
       "bot-doug-2.png",
       "bot-rosa-1.png",
@@ -723,7 +720,7 @@ describe("where the pictures come from", () => {
 
   test("linked from this server's /email/, with the web font", () => {
     const { html, inline } = renderEmail(EMAIL_SAMPLES["verify_email.en"] as EmailTemplate, art);
-    expect(html).toContain('src="https://x.test/email/doug-logo-ink-2.png"');
+    expect(html).toContain('src="https://x.test/email/doug-logo-ink-3.png"');
     expect(html).toContain('alt="ContoBot"');
     expect(html).toContain("src:url('https://x.test/email/inter-latin.woff2')");
     expect(html).toContain("src:url('https://x.test/email/manrope-latin.woff2')");
@@ -777,9 +774,9 @@ describe("where the pictures come from", () => {
       },
       attached,
     );
-    expect(html).toContain('src="cid:doug-logo-ink-2@contobot.com.br"');
-    expect(inline.map((p) => p.filename)).toEqual(["doug-logo-ink-2.png", "doug-logo-bone-2.png", "bot-rosa-1.png"]);
-    expect(inline[0]).toMatchObject({ cid: "doug-logo-ink-2@contobot.com.br", contentType: "image/png" });
+    expect(html).toContain('src="cid:doug-logo-ink-3@contobot.com.br"');
+    expect(inline.map((p) => p.filename)).toEqual(["doug-logo-ink-3.png", "doug-logo-bone-2.png", "bot-rosa-1.png"]);
+    expect(inline[0]).toMatchObject({ cid: "doug-logo-ink-3@contobot.com.br", contentType: "image/png" });
     expect([...(inline[0]?.content ?? []).slice(1, 4)].map((c) => String.fromCharCode(c)).join("")).toBe("PNG");
   });
 
@@ -875,7 +872,7 @@ describe("outbox delivery", () => {
     const attached: EmailArt = await emailArtFor("http://localhost:3000", WEB_DIR, "attach");
     await sendQueuedEmail(sender, { key: "k", to: ["a@b.c"], template: EMAIL_SAMPLES["verify_email.en"] }, attached);
     expect(sender.sent[0]?.inline?.map((p) => p.cid)).toEqual([
-      "doug-logo-ink-2@contobot.com.br",
+      "doug-logo-ink-3@contobot.com.br",
       "doug-logo-bone-2@contobot.com.br",
     ]);
     await sendQueuedEmail(sender, { key: "k2", to: ["a@b.c"], template: EMAIL_SAMPLES["verify_email.en"] }, art);

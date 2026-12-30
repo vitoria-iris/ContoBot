@@ -133,6 +133,13 @@ describe("classifyTurnFailure", () => {
     expect(classifyTurnFailure(new BrainFailure("tools_not_locked", "locked", false))).toBe("other");
   });
 
+  test("a passing failure is read by its words first: no credit stays no credit, only unmapped words are an outage", () => {
+    expect(classifyTurnFailure(new BrainFailure("claude_failed", "402 Payment Required", true))).toBe("billing");
+    expect(classifyTurnFailure(new BrainFailure("claude_failed", "Something went sideways", true))).toBe(
+      "provider_unavailable",
+    );
+  });
+
   test("distinguishes post-work vs pre-work failover eligibility", () => {
     for (const c of CONTINUE_AFTER_WORK_CAUSES) {
       expect(isFailoverEligible(c, true)).toBe(true);
@@ -140,7 +147,7 @@ describe("classifyTurnFailure", () => {
     }
     expect(PRE_WORK_FAILOVER_CAUSES.has("billing")).toBe(true);
     expect(isFailoverEligible("billing", false)).toBe(true);
-    expect(isFailoverEligible("billing", true)).toBe(false);
+    expect(isFailoverEligible("billing", true)).toBe(true);
     expect(isFailoverEligible("model_not_found", false)).toBe(true);
     expect(isFailoverEligible("model_not_found", true)).toBe(false);
     expect(isFailoverEligible("other", false)).toBe(false);

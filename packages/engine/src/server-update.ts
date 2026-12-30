@@ -35,8 +35,15 @@ export const CHANGES_SHOWN = 12;
 export const UPDATE_COMMAND =
   "sudo sh deploy/update/doug-update.sh install && sudo sh deploy/update/doug-update.sh now";
 
-/** ContoBot's image, published once a day (`.github/workflows/publish-image.yml`). */
+/** ContoBot's stable image, what every install runs unless its `.env` says otherwise (doug-0242). */
 export const PUBLISHED_IMAGE = "ghcr.io/vitoria-iris/contobot:latest";
+
+/** Everything that reached `main`, published once a day: only for who names it in `CONTOBOT_IMAGE`. */
+export const CONTINUOUS_IMAGE = "ghcr.io/vitoria-iris/contobot:continua";
+
+/** The image to compare a server with: an install on the continuous one follows it with that one setting. */
+export const followedImage = (updateImage: string | undefined, runs: string | undefined) =>
+  updateImage === PUBLISHED_IMAGE && runs === CONTINUOUS_IMAGE ? CONTINUOUS_IMAGE : updateImage;
 
 /** An image of this machine, which the updater still builds from Git: no version held. */
 export const LOCAL_IMAGE = "contobot:local";
@@ -52,7 +59,7 @@ export function holdsVersion(image: string | undefined) {
   if (!image || image === LOCAL_IMAGE || image === "contbot:local") return false;
   if (image.includes("@") || !image.includes("/")) return true;
   const tag = image.slice(image.lastIndexOf("/") + 1).split(":")[1];
-  return tag !== undefined && tag !== "latest" && tag !== "edge";
+  return tag !== undefined && tag !== "latest" && tag !== "edge" && tag !== "continua";
 }
 
 /**
@@ -290,7 +297,9 @@ export async function serverUpdateView(deps: ServerUpdateDeps): Promise<ServerUp
     if (latest !== null && current !== null && !sameCommit(current, latest))
       ({ behind, changes } = await changesBetween(deps.sourceUrl, current, latest, fetcher));
   }
-  const available = latest !== null && (current === null || !sameCommit(current, latest));
+  // `behind` 0 with another commit: this server is past the published one (it left the continuous version, or the
+  // stable one hasn't caught up). Never offered, since an older version refuses a database a newer one migrated.
+  const available = latest !== null && (current === null || (!sameCommit(current, latest) && behind !== 0));
 
   let updater = false;
   let state: UpdateState = "idle";

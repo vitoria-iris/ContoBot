@@ -15,6 +15,7 @@ import { ConflictError } from "./errors";
 import { publishMessageCreated } from "./events";
 import { firstName } from "./format";
 import { getMessage, insertMessage, messageView } from "./messages";
+import { newAgentComputer } from "./new-agent-computer";
 import { requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { personLocale } from "./requester";
@@ -155,6 +156,7 @@ const MEMBERS: Record<Member, { name: string; look: AgentAppearance; cron: strin
 
 /** Each business's team on a server without ContoBot team's texts. */
 const BUSINESS_TEAMS: Record<Business, BusinessMember[]> = {
+  accounting: ["nina", "theo", "caio"],
   agency: ["lia", "theo", "iara"],
   store: ["iara", "otto", "lia"],
   clinic: ["nina", "caio", "iara"],
@@ -358,7 +360,8 @@ export async function useTeamTemplate(
   // the texts opened since it was read.
   if (!isPersonalTemplate(id) && !options.basic && dougTeamTextsLoaded())
     return useDougTeam(deps, userId, orgId, { handles: dougPicksFor(id), locale: preferred });
-  await requirePermission(deps.db, userId, orgId, "create_agents");
+  const membership = await requirePermission(deps.db, userId, orgId, "create_agents");
+  await newAgentComputer(deps.db, userId, membership);
   // While ContoBot team is on its way, the one kept in code is made only for who asked for it as such
   // (docs/adr/doug-0136-sony-video-studio-and-encrypted-craft.md): never in its place without a word.
   if (!isPersonalTemplate(id) && !options.basic && dougTextsState()?.state === "waiting")

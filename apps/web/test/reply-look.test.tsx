@@ -126,13 +126,13 @@ async function open(showActivity = false, movedAtWork = false) {
 }
 
 describe("the technical view: work under a reply (showActivity on)", () => {
-  test("long work at it: what's left, the step, Passos, Tarefa and Parar", async () => {
+  test("long work at it: the card, its step, Passos, Tarefa and Parar", async () => {
     await open(true);
-    const working = document.querySelector(".work-chat-line--working") as HTMLElement;
-    expect(working.querySelector(".work-chat-line__text")?.textContent).toBe(
-      "Buscando filmes de referência com cenas de perseguição noturna em ruas molhadas",
+    const working = document.querySelector(".ac-workcard") as HTMLElement;
+    expect(working.querySelector(".ac-workcard__stage")?.textContent).toBe(
+      "Ada: Buscando filmes de referência com cenas de perseguição noturna em ruas molhadas",
     );
-    expect(working.querySelector(".work-chat-line__meta")?.textContent).toBe("faltam ~8 min");
+    expect(working.querySelectorAll(".ac-workcard__seg")).toHaveLength(4);
     expect(working.textContent).not.toContain("Em segundo plano");
     expect(within(working).getByRole("button", { name: "Passos · 1 de 4" })).toBeTruthy();
     expect(within(working).getByRole("button", { name: "Abrir tarefa #97" })).toBeTruthy();
@@ -140,7 +140,6 @@ describe("the technical view: work under a reply (showActivity on)", () => {
     expect(within(working).queryByRole("button", { name: "Abrir thread" })).toBeNull();
     await act(async () => fireEvent.click(within(working).getByRole("button", { name: "Passos · 1 de 4" })));
     expect(working.querySelectorAll(".reply-card__plan-step")).toHaveLength(4);
-    expect(document.querySelector(".active-work-strip")).toBeTruthy();
   });
 
   test("done: the Pronto line with #97 and Ver resultado; every proof chip, the task's too", async () => {
@@ -154,7 +153,7 @@ describe("the technical view: work under a reply (showActivity on)", () => {
 
   test("the mark keeps a column of its own: the words and the actions start on one edge", async () => {
     await open(true);
-    const working = document.querySelector(".work-chat-line--working") as HTMLElement;
+    const working = document.querySelector(".work-chat-line--done") as HTMLElement;
     const body = working.querySelector(":scope > .work-chat-line__body") as HTMLElement;
     expect(working.querySelector(":scope > .work-chat-line__mark")).toBeTruthy();
     expect(body.querySelector(".work-chat-line__head")).toBeTruthy();
@@ -163,31 +162,28 @@ describe("the technical view: work under a reply (showActivity on)", () => {
 });
 
 describe("calm chat: the reply speaks for itself (ADR doug-0046 addendum 2026-12-04)", () => {
-  test("long work at it: the dots say the task it is on, its #N and Parar; no bar over the composer", async () => {
+  test("long work at it: the dots, then the task's card with #N and Parar", async () => {
     await open();
-    // Under its anchor: nothing; the bar over the composer stays away.
+    // Under its anchor: no line.
     expect(document.querySelector(".work-chat-line--working")).toBeNull();
-    expect(document.querySelector(".active-work-strip")).toBeNull();
     const dots = document.querySelectorAll<HTMLElement>(".calm-typing");
     expect(dots).toHaveLength(1);
     const pill = dots[0] as HTMLElement;
     expect(pill.querySelectorAll(".calm-typing__dots > span")).toHaveLength(3);
     expect(pill.querySelector('[role="status"]')?.textContent).toBe("Filmes de referência");
-    // What it is on (ADR 0121 addendum 2026-12-11): the task, its clock, #97 and Parar.
-    expect(pill.querySelector(".calm-work__text")?.textContent).toBe(
-      "Trabalhando em Filmes de referência · faltam ~8 min",
-    );
-    expect(within(pill).getByRole("button", { name: "Abrir tarefa #97" })).toBeTruthy();
-    expect(within(pill).getByRole("button", { name: "Parar" })).toBeTruthy();
-    // Steps stay out of calm chat; nobody wrote since, so no new-ask line.
-    expect(pill.textContent).not.toContain("Passos");
+    // What it is on (ADR 0121 addendum 2026-12-28): the card under the dots, with the task, #97 and Parar.
+    const card = document.querySelector(".ac-workcard") as HTMLElement;
+    expect(card.querySelector(".ac-workcard__title")?.textContent).toBe("Filmes de referência");
+    expect(within(card).getByRole("button", { name: "Abrir tarefa #97" })).toBeTruthy();
+    expect(within(card).getByRole("button", { name: "Parar" })).toBeTruthy();
+    // Steps stay a bar in calm chat, never a list; nobody wrote since, so no new-ask line.
+    expect(card.textContent).not.toContain("Passos");
     expect(document.querySelector(".calm-work--ask")).toBeNull();
   });
 
-  test("switched on, the technical view keeps the line under the anchor and the bar over the composer", async () => {
+  test("switched on, the technical view keeps the card under the anchor", async () => {
     await open(true);
-    expect(document.querySelector(".work-chat-line--working")).not.toBeNull();
-    expect(document.querySelector(".active-work-strip")).not.toBeNull();
+    expect(document.querySelector(".ac-workcard")).not.toBeNull();
     expect(document.querySelector(".calm-typing")).toBeNull();
   });
 

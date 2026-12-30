@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { TFunction } from "i18next";
 import { ApiError } from "../src/api/http";
 import type { AppNotification } from "../src/api/types";
-import { BILLING_HOLDS, billingHoldOf, planOfferOf } from "../src/lib/billing";
+import { BILLING_HOLDS, billingHoldOf, planKey, planListOf, planOfferOf } from "../src/lib/billing";
 import { errorText, holdText, restrictionLine } from "../src/lib/errors";
 import { workspaceHeadline } from "../src/lib/notifications";
 import { can } from "../src/lib/permissions";
@@ -73,6 +73,41 @@ describe("the plan the onboarding offers (the billing service's plan list)", () 
       { key: "team", name: "Equipe", price: "$49", period: "month" },
     ]);
     expect(planOfferOf(json)).toEqual({ key: "team", name: "Equipe", price: "$49" });
+  });
+
+  test("the one picked on the way in, while it is sold; else the recommended", () => {
+    const json = list([
+      { key: "personal", name: "Pessoal", price: "$29" },
+      { key: "team", name: "Equipe", price: "$49" },
+    ]);
+    expect(planOfferOf(json, "personal")).toEqual({ key: "personal", name: "Pessoal", price: "$29" });
+    expect(planOfferOf(json, "gone")?.key).toBe("team");
+    expect(planOfferOf(json, null)?.key).toBe("team");
+  });
+
+  test("what it includes and coupons, only as the list says them", () => {
+    const plan = { key: "team", name: "Equipe", includes: ["Até 3 pessoas", 8, "", "x".repeat(61)] };
+    expect(planOfferOf({ ...list([plan]), coupons: true })).toEqual({
+      key: "team",
+      name: "Equipe",
+      includes: ["Até 3 pessoas"],
+      coupons: true,
+    });
+    expect(planOfferOf({ ...list([{ ...plan, includes: "tudo" }]), coupons: "yes" })).toEqual({
+      key: "team",
+      name: "Equipe",
+    });
+    expect(planListOf(list([plan, { key: "Bad key", name: "x" }, null])).map((p) => p.key)).toEqual(["team"]);
+  });
+
+  test("a plan's key in an address, or nothing", () => {
+    expect([planKey("essencial"), planKey("Essencial"), planKey("a b"), planKey(3), planKey(undefined)]).toEqual([
+      "essencial",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 
   test("a plan with no price is named alone", () => {

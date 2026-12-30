@@ -1,7 +1,8 @@
 import type { TFunction } from "i18next";
 import type { AppNotification, UsageCapBucketTotals, UsageCapLimits, UsageCapState } from "../api/types";
-import { formatPercent, formatTokensShort, formatUsd, upcomingAt } from "./format";
-import { parseAmount } from "./text";
+import { formatPercent, formatShortDate, formatTokensShort, formatUsd, upcomingAt } from "./format";
+import { amountText, parseAmount } from "./text";
+import { dailyPace } from "./usage-pace";
 
 export type UsageCapFieldKey = keyof UsageCapLimits;
 
@@ -66,11 +67,12 @@ const PERIOD_LABELS: Record<
 
 export function capFormFromLimits(limits?: UsageCapLimits): UsageCapFormValues {
   return {
-    dailyUsd: typeof limits?.dailyUsd === "number" && limits.dailyUsd > 0 ? String(limits.dailyUsd) : "",
-    monthlyUsd: typeof limits?.monthlyUsd === "number" && limits.monthlyUsd > 0 ? String(limits.monthlyUsd) : "",
-    dailyTokens: typeof limits?.dailyTokens === "number" && limits.dailyTokens > 0 ? String(limits.dailyTokens) : "",
+    dailyUsd: typeof limits?.dailyUsd === "number" && limits.dailyUsd > 0 ? amountText(limits.dailyUsd) : "",
+    monthlyUsd: typeof limits?.monthlyUsd === "number" && limits.monthlyUsd > 0 ? amountText(limits.monthlyUsd) : "",
+    dailyTokens:
+      typeof limits?.dailyTokens === "number" && limits.dailyTokens > 0 ? amountText(limits.dailyTokens) : "",
     monthlyTokens:
-      typeof limits?.monthlyTokens === "number" && limits.monthlyTokens > 0 ? String(limits.monthlyTokens) : "",
+      typeof limits?.monthlyTokens === "number" && limits.monthlyTokens > 0 ? amountText(limits.monthlyTokens) : "",
   };
 }
 
@@ -131,6 +133,33 @@ export function capProgressLine(t: TFunction, locale: string, state: UsageCapSta
 
 export const capResetLine = (t: TFunction, locale: string, resetsAt: string): string =>
   t("usageCaps.resetsAt", { when: upcomingAt(t, locale, resetsAt) });
+
+/**
+ * Whether a monthly cap lasts until it resets at the pace of this month's use, or when it is reached before that. Null
+ * where there is nothing to foresee: a daily cap, one already reached, no use, under a week of it (`dailyPace`), or a
+ * month that is over (an app left open past its turn, until it reads the new one).
+ */
+export function capForecast(
+  state: UsageCapState,
+  now = new Date(),
+): { kind: "reaches"; at: string } | { kind: "lasts" } | null {
+  if (state.period !== "month" || state.reached || state.used >= state.limit || !state.since) return null;
+  const resets = Date.parse(state.resetsAt);
+  if (!(now.getTime() < resets)) return null;
+  const pace = dailyPace(state.used, state.since, now);
+  if (pace === null) return null;
+  const at = now.getTime() + ((state.limit - state.used) / pace) * 86_400_000;
+  return at < resets ? { kind: "reaches", at: new Date(at).toISOString() } : { kind: "lasts" };
+}
+
+/** The forecast in words, its day in UTC as the month the cap counts. */
+export function capForecastLine(t: TFunction, locale: string, state: UsageCapState, now = new Date()): string | null {
+  const forecast = capForecast(state, now);
+  if (!forecast) return null;
+  return forecast.kind === "lasts"
+    ? t("usageCaps.paceLasts")
+    : t("usageCaps.paceReaches", { date: formatShortDate(locale, forecast.at, false, "UTC") });
+}
 
 export function capTotalsSummary(
   t: TFunction,

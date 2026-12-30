@@ -9,6 +9,7 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lt,
   ne,
@@ -17,6 +18,13 @@ import {
   schema,
   sql,
 } from "@contobot/db";
+import {
+  type AccessChoice,
+  type AccessLevel,
+  accessChoices,
+  requestedConnection,
+  withChosenAccess,
+} from "./access-requests";
 import { approvalActionTitle } from "./approval-action-title";
 import { type ActiveCover, activeCoversFrom, activeCoversTo } from "./approval-covers";
 import {
@@ -26,7 +34,13 @@ import {
   type DraftField,
   editableDrafts,
 } from "./approval-drafts";
-import { addApprovalRules, addRoutineOwnActions, type RememberedKind, rememberedKindOf } from "./approval-rules";
+import {
+  addApprovalRules,
+  addRoutineOwnActions,
+  coveringRules,
+  type RememberedKind,
+  rememberedKindOf,
+} from "./approval-rules";
 import { queueApprovalsDigest } from "./approvals-digest";
 import { ACCESS_COLUMNS, managesAgent, managesAgentSql, managesRoutinesOf, REACH_COLUMNS } from "./audience";
 import { recordAudit } from "./audit";
@@ -45,14 +59,21 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { publishChannelEvent, publishUserEvent } from "./events";
 import { cutMarked } from "./format";
 import { type MailPreview, parseMailDetail, withoutReplyPrefix } from "./mail/preview";
-import { notifyApproval, notifyNewcomers, resolveApprovalNotifications } from "./notification-producers";
+import {
+  notifyApproval,
+  notifyNewcomers,
+  notifyRoutineFailed,
+  resolveApprovalNotifications,
+} from "./notification-producers";
 import { can, type Membership, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { quietEnd, withMootRequest } from "./parked-asks";
 import { maySql, type RolePermission } from "./permissions";
 import { type PostDraft, postDrafts } from "./post-drafts";
-import { accountInUse } from "./standing";
+import { keysOfCall, routineOwnsActions } from "./routine-keys";
+import { memberInUse } from "./standing";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
+import { redactCredentials } from "./tool-detail";
 import {
   AHEAD_GRACE_MS,
   APPROVAL_DETAIL_CHARS,
@@ -135,6 +156,8 @@ export interface ApprovalView {
   /** Canceled because the agent asked for the same action again in a later turn: that newer request. */
   supersededById: string | null;
   reason: string | null;
+  /** A connector's access request (`request_permission`), waiting: the level asked and the ones it may be given at. */
+  access: AccessChoice | null;
   /** Whether the person asking may approve or refuse it. */
   canDecide: boolean;
   /** The agent's owner at request time (they and admins may decide). */
@@ -329,12 +352,13 @@ async function approvalContexts(db: Database, rows: Approval[]): Promise<Map<str
   };
   const issueOfRun = new Map(runs.map((r) => [r.id, issueRows.find((i) => i.id === r.issueId) ?? null]));
   for (const row of rows) {
-    // The narration of every turn before this approval's step.
+    // The narration of every turn before this approval's step, without credentials.
     const trail: ApprovalContext["trail"] = [];
     for (const s of steps) {
       if (s.runId !== row.runId) continue;
       if (s.kind === "approval" && s.approvalId === row.id) break;
-      if (s.kind === "model_call" && s.narration) trail.push({ text: s.narration, at: s.createdAt.toISOString() });
+      if (s.kind === "model_call" && s.narration)
+        trail.push({ text: redactCredentials(s.narration), at: s.createdAt.toISOString() });
     }
     const connection = row.connectionId ? connectionOf.get(row.connectionId) : undefined;
     const mailbox = row.connectionId ? mailboxOf.get(row.connectionId) : undefined;
@@ -545,12 +569,13 @@ async function viewsOf(
   trail = false,
   viewer?: string,
 ) {
-  const [contexts, cardThreads, routine, drafts, posts] = await Promise.all([
+  const [contexts, cardThreads, routine, drafts, posts, access] = await Promise.all([
     approvalContexts(db, rows).catch(() => new Map<string, ApprovalContext>()),
     approvalCardThreads(db, rows).catch(() => new Map<string, string | null>()),
     routineIds(db, rows).catch(() => new Set<string>()),
     editableDrafts(db, rows.filter(canDecide)).catch(() => new Map<string, ApprovalDraft>()),
     postDrafts(db, rows).catch(() => new Map<string, PostDraft>()),
+    accessChoicesOf(db, rows).catch(() => new Map<string, AccessChoice>()),
   ]);
   return rows.map((r) => {
     const {
@@ -572,8 +597,23 @@ async function viewsOf(
     }
     const editableDraft = drafts.get(r.id) ?? null;
     const post = posts.get(r.id) ?? null;
-    return { ...view, threadId, ...context, editableDraft, post, ...(trail ? { trail: steps } : {}) };
+    return {
+      ...view,
+      threadId,
+      ...context,
+      access: access.get(r.id) ?? null,
+      editableDraft,
+      post,
+      ...(trail ? { trail: steps } : {}),
+    };
   });
+}
+
+/** The levels each waiting access request to a connector may be given at (`accessChoices`): only those rows are read. */
+async function accessChoicesOf(db: Database, rows: Approval[]) {
+  const asked = rows.filter((r) => r.status === "pending" && requestedConnection(r));
+  const [first] = asked;
+  return first ? accessChoices(db, first.orgId, asked) : new Map<string, AccessChoice>();
 }
 
 /** Top-level scalar inputs of an approved action ("pullNumber", "owner", "repo", "environment"…), short. */
@@ -613,6 +653,7 @@ export const approvalView = (a: Approval, canDecide = false, routine = false): A
   ownerUserId: a.ownerUserId,
   executedAt: a.executedAt ? a.executedAt.toISOString() : null,
   result: resultOf(a),
+  access: null,
   connector: null,
   connectorAccount: null,
   email: null,
@@ -788,7 +829,7 @@ export async function approverIds(db: Database, approval: Askable, notified = fa
     })
     .from(organizationMembers)
     .innerJoin(users, eq(users.id, organizationMembers.userId))
-    .where(and(eq(organizationMembers.orgId, approval.orgId), accountInUse));
+    .where(and(eq(organizationMembers.orgId, approval.orgId), memberInUse));
   const admins = members.filter((m) => m.admin).map((m) => m.userId);
   const member = new Set(members.map((m) => m.userId));
   const named = approval.approvers;
@@ -958,7 +999,10 @@ export async function cancelOpenApprovals(tx: Executor, orgId: string, actorId: 
   return rows;
 }
 
-/** Params that name what an action is about (a message, a recipient, a pull request), besides any `…_id`/`…Id`. */
+/**
+ * Params that name what an action is about (a message, a recipient, a pull request), besides any `…_id`/`…Id`. An
+ * item's own title counts: two emails to one person, or two issues in one repository, are two actions.
+ */
 const TARGET_KEYS = new Set([
   "to",
   "channel",
@@ -972,6 +1016,10 @@ const TARGET_KEYS = new Set([
   "path",
   "branch",
   "environment",
+  "subject",
+  "title",
+  "summary",
+  "range",
 ]);
 const isTargetKey = (key: string) => TARGET_KEYS.has(key) || /(_id|Id)$/.test(key);
 
@@ -1120,9 +1168,11 @@ async function enqueueResume(tx: Executor, row: Pick<Approval, "id" | "orgId" | 
  * the run then executes exactly the hashed action, or tells the model it was
  * refused (with the reason). `always` ("Aprovar sempre", only where the
  * approval offers it) also keeps its kind for good in the same transaction:
- * the agent's next calls of that kind run without asking; on a routine's card
- * ("Sempre nesta rotina"), that routine's next runs only. `edits` (approving only): the approver's changes to an
- * outbound message (`approval-drafts.ts`), written into the stored call and its hash in this transaction.
+ * the agent's next calls of that kind run without asking, and its requests of that
+ * kind already waiting are approved too (`waitingCovered`); on a routine's card
+ * ("Sempre nesta rotina"), that routine's only. `edits` (approving only): the approver's changes to an
+ * outbound message (`approval-drafts.ts`), written into the stored call and its hash in this transaction. `access`
+ * (approving a connector's access request only): the level given, whatever the agent asked, written the same way.
  */
 export async function decideApproval(
   /** `memory`: how the lesson from a refusal is judged (context/items.ts `MemoryJudging`). */
@@ -1131,8 +1181,18 @@ export async function decideApproval(
   orgId: string,
   approvalId: string,
   /** `via`: the card message it was decided from (the audit's "via", `approvalCardVia`). */
-  input: { decision: "approve" | "refuse"; reason?: string; always?: boolean; via?: string; edits?: ApprovalEdits },
+  input: {
+    decision: "approve" | "refuse";
+    reason?: string;
+    always?: boolean;
+    via?: string;
+    edits?: ApprovalEdits;
+    access?: AccessLevel;
+  },
 ): Promise<ApprovalView> {
+  if (input.access !== undefined && input.decision !== "approve") {
+    throw new ValidationError("Only an approval gives access", "approval.access_unavailable");
+  }
   if (input.edits !== undefined && input.decision !== "approve") {
     throw new ValidationError("Only an approval can carry edits", "approval.edits_on_refuse");
   }
@@ -1176,19 +1236,26 @@ export async function decideApproval(
     const expired = row.expiresAt <= at;
     // Read under the row's lock: what is hashed is these edits on the call as it waits.
     const edit = !expired && input.edits ? await applyDraftEdits(tx, row, input.edits) : null;
-    const rewritten = edit
-      ? {
-          params: edit.params,
-          title: cutMarked(edit.title, 300),
-          detail: cutMarked(edit.detail, APPROVAL_DETAIL_CHARS),
-          actionHash: actionHash({
-            tool: row.tool,
-            scope: row.scope,
-            connectionId: row.connectionId,
+    const given = !expired && input.access ? await withChosenAccess(tx, orgId, row, input.access) : null;
+    // What the card offered moved while it was read (the connector's tools, the agent's access): nothing is decided.
+    if (!expired && input.access && !given) {
+      throw new ConflictError("This request can't be given at that level", "approval.access_unavailable");
+    }
+    const rewritten = given
+      ? rewrittenAccess(row, given)
+      : edit
+        ? {
             params: edit.params,
-          }),
-        }
-      : {};
+            title: cutMarked(edit.title, 300),
+            detail: cutMarked(edit.detail, APPROVAL_DETAIL_CHARS),
+            actionHash: actionHash({
+              tool: row.tool,
+              scope: row.scope,
+              connectionId: row.connectionId,
+              params: edit.params,
+            }),
+          }
+        : {};
     const [updated] = await tx
       .update(approvals)
       .set(
@@ -1241,11 +1308,70 @@ export async function decideApproval(
   });
   if (outcome.row) await publishApproval(deps, outcome.row, "approval.decided");
   if (outcome.error || !outcome.row) throw new ConflictError(outcome.error ?? "approval vanished");
+  if (kind) {
+    const ids = await waitingCovered(db, actorId, membership, outcome.row, kind, at).catch(() => []);
+    if (ids.length > 0) await decideApprovals(deps, actorId, orgId, { ids, decision: "approve" }).catch(() => null);
+  }
   // A refusal (with its reason) becomes an outcome and a lesson for the agent.
   if (outcome.row.status === "refused") await learnFromRefusal(deps, outcome.row).catch(() => null);
   // The person who decided may decide it: an action they approved ahead, they may still withdraw.
   const [view = approvalView(outcome.row, true)] = await viewsOf(db, [outcome.row], () => true, false, actorId);
   return view;
+}
+
+/** An access request's columns with the level given: its call, its title and the hash of what will run. */
+const rewrittenAccess = (row: Approval, given: { params: Record<string, unknown>; title: string }) => ({
+  params: given.params,
+  title: cutMarked(given.title, 300),
+  actionHash: actionHash({
+    tool: row.tool,
+    scope: row.scope,
+    connectionId: row.connectionId,
+    params: given.params,
+  }),
+});
+
+/**
+ * What `row`'s agent already waits on that the "Aprovar sempre" just kept on it (`kind`) covers, asked again now: only
+ * what this person decides in their own right and could keep for good themselves. A request offered nothing for good (a
+ * mailbox's, a run outside text feeds) keeps waiting, as do one approved ahead and a command with Vault keys, whose
+ * keys ask on their own.
+ */
+async function waitingCovered(
+  db: Database,
+  actorId: string,
+  membership: Membership | null,
+  row: Approval,
+  kind: RememberedKind,
+  now: Date,
+): Promise<string[]> {
+  const waiting = await db
+    .select()
+    .from(approvals)
+    .where(
+      and(
+        eq(approvals.orgId, row.orgId),
+        eq(approvals.agentId, row.agentId),
+        row.connectionId ? eq(approvals.connectionId, row.connectionId) : isNull(approvals.connectionId),
+        eq(approvals.status, "pending"),
+        gt(approvals.expiresAt, now),
+        isNotNull(approvals.runId),
+        isNull(approvals.runAt),
+        sql`${approvals.approveAlways} ->> 'tool' = ${kind.tool}`,
+      ),
+    );
+  const at = { orgId: row.orgId, agentId: row.agentId };
+  const ids: string[] = [];
+  for (const a of waiting) {
+    const theirs = alwaysKindOf(a);
+    if (!theirs || theirs.routineId !== kind.routineId || keysOfCall(a.params).length > 0) continue;
+    if (!decides(a, actorId, membership, null) || (a.approvers && !a.approvers.userIds.includes(actorId))) continue;
+    const covered = theirs.routineId
+      ? await routineOwnsActions(db, { ...at, routineId: theirs.routineId }, theirs.actions)
+      : await coveringRules(db, { ...at, connectionId: a.connectionId }, theirs);
+    if (covered) ids.push(a.id);
+  }
+  return ids;
 }
 
 /**
@@ -1254,12 +1380,21 @@ export async function decideApproval(
  * this person may decide are decided (`decides`, per item); the rest come back in `skipped`. Each run that
  * asked resumes once, after all of its items here are decided in the same transaction. `only: "routine"` (the right
  * hand's digest) decides the plain ones among them (`routineIds`) and leaves every other waiting, in `skipped` too.
+ * Each access request is given at the level it asked for (its title says which); `readOnly` (a yes in words: "pode, mas
+ * só leitura") gives a connector's at reading alone, and one that can't be stays waiting, in `skipped`.
  */
 export async function decideApprovals(
   deps: { db: Database; pubsub: PubSub; now?: () => Date; memory?: MemoryJudging },
   actorId: string,
   orgId: string,
-  input: { ids: string[]; decision: "approve" | "refuse"; reason?: string; via?: string; only?: "routine" },
+  input: {
+    ids: string[];
+    decision: "approve" | "refuse";
+    reason?: string;
+    via?: string;
+    only?: "routine";
+    readOnly?: boolean;
+  },
 ): Promise<{ approvals: ApprovalView[]; skipped: string[] }> {
   const { db } = deps;
   const at = deps.now?.() ?? new Date();
@@ -1292,12 +1427,16 @@ export async function decideApprovals(
     const routine = input.only ? await routineIds(tx, mine) : null;
     for (const row of routine ? mine.filter((r) => routine.has(r.id)) : mine) {
       const expired = row.expiresAt <= at;
+      const asksAccess = !expired && input.readOnly && input.decision === "approve" && requestedConnection(row);
+      const given = asksAccess ? await withChosenAccess(tx, orgId, row, "read") : null;
+      if (asksAccess && !given) continue;
       const [updated] = await tx
         .update(approvals)
         .set(
           expired
             ? { status: "expired" }
             : {
+                ...(given ? rewrittenAccess(row, given) : {}),
                 status: input.decision === "approve" ? "approved" : "refused",
                 decidedByUserId: actorId,
                 decidedForUserId: forUserOf(row),
@@ -1329,6 +1468,54 @@ export async function decideApprovals(
 }
 
 /**
+/**
+ * The agent takes back its own request nobody decided yet (`withdraw_request`, which checks it may from there): the
+ * action never runs, its card closes and the run waiting on it goes on. A person deciding at the same moment wins.
+ */
+export async function withdrawApproval(
+  deps: { db: Database; pubsub?: PubSub },
+  by: { orgId: string; agentId: string },
+  approvalId: string,
+  reason: string | null,
+): Promise<boolean> {
+  const row = await deps.db.transaction(async (tx) => {
+    const [canceled] = await tx
+      .update(approvals)
+      .set({ status: "canceled", decidedAt: new Date(), reason })
+      .where(
+        and(
+          eq(approvals.orgId, by.orgId),
+          eq(approvals.agentId, by.agentId),
+          eq(approvals.id, approvalId),
+          eq(approvals.status, "pending"),
+        ),
+      )
+      .returning();
+    if (!canceled) return null;
+    if (canceled.runId) {
+      const [run] = await tx
+        .select({ transcript: agentRuns.transcript })
+        .from(agentRuns)
+        .where(and(eq(agentRuns.id, canceled.runId), inArray(agentRuns.status, ["waiting_approval", "waiting_input"])));
+      if (run) {
+        const text = `You withdrew this request yourself${reason ? ` (${reason})` : ""}, in your newer turn here, which answers the person: it was not done and nobody waits on it. Go on without it only with work left to do; otherwise ${quietEnd(run)}.`;
+        await tx
+          .update(agentRuns)
+          .set({ transcript: withMootRequest(canceled.id, text, true) })
+          .where(eq(agentRuns.id, canceled.runId));
+      }
+    }
+    await enqueueResume(tx, canceled);
+    await settleAheadRoutine(tx, canceled);
+    await auditDecision(tx, canceled, null);
+    return canceled;
+  });
+  if (row) await publishApproval(deps, row, "approval.decided").catch(() => {});
+  return row !== null;
+}
+
+/**
+
  * An approval's ending in the audit log: the person who approved or refused it, or the system when it
  * expired unanswered. The action it then ran is the agent's own row (`tool.call`, agent-audit.ts). A card of a
  * person's own connection names it as others do (`auditLabel`), its current name when it was renamed since; anyone
@@ -1390,7 +1577,7 @@ async function auditDecision(
  * their run asks a person again.
  */
 export async function expireApprovals(deps: { db: Database; pubsub: PubSub }, now = new Date()) {
-  const expired = await deps.db.transaction(async (tx) => {
+  const { expired, lapsed } = await deps.db.transaction(async (tx) => {
     const rows = await tx
       .update(approvals)
       .set({ status: "expired" })
@@ -1412,11 +1599,43 @@ export async function expireApprovals(deps: { db: Database; pubsub: PubSub }, no
       )
       .returning();
     for (const row of lapsed) await auditDecision(tx, row, null);
-    return [...rows, ...lapsed];
+    return { expired: [...rows, ...lapsed], lapsed };
   });
   for (const row of expired) await publishApproval(deps, row, "approval.decided");
+  for (const row of lapsed) await tellLapsed(deps, row).catch(() => {});
   await resolveStaleApprovalNotifications(deps).catch(() => {});
   return expired.length;
+}
+
+/**
+ * An action approved ahead whose time passed without it: whoever set its routine up hears it, since they count on it
+ * being done. Not when they know already: the routine is deleted, its run failed (told by itself) or was stopped, or
+ * the same action was asked again since.
+ */
+async function tellLapsed(deps: { db: Database; pubsub: PubSub }, row: Approval) {
+  if (!row.routineId || !row.runAt) return;
+  const { routineRuns } = schema;
+  const [known] = await deps.db
+    .select({ id: routines.id })
+    .from(routines)
+    .where(
+      and(
+        eq(routines.id, row.routineId),
+        eq(routines.orgId, row.orgId),
+        isNull(routines.deletedAt),
+        sql`not exists (select 1 from ${routineRuns} rr where rr.routine_id = ${row.routineId}
+          and rr.at = ${row.runAt.toISOString()}::timestamptz and rr.status in ('failed', 'canceled'))`,
+        sql`not exists (select 1 from ${approvals} a where a.org_id = ${row.orgId} and a.agent_id = ${row.agentId}
+          and a.action_hash = ${row.actionHash} and a.created_at > ${row.createdAt.toISOString()}::timestamptz)`,
+      ),
+    );
+  if (!known) return;
+  await notifyRoutineFailed(deps, {
+    orgId: row.orgId,
+    routineId: row.routineId,
+    streakKey: `ahead:${row.id}`,
+    reason: "ahead_lapsed",
+  });
 }
 
 /**

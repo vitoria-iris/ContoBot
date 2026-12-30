@@ -1,6 +1,7 @@
 import type { ComputerDevice, DeviceAudience, Machine, PermissionNeed, PhoneDevice } from "@contobot/client";
 import { useMachinePause, useMachines } from "@contobot/client";
 import {
+  asRootText,
   deviceName,
   findPhone,
   iosOf,
@@ -12,8 +13,10 @@ import {
   phoneLink,
   phoneSystem,
   shareInternetText,
+  shownStatus,
   statusLook,
   statusSentence,
+  workFailedLines,
 } from "@contobot/client/lib/devices";
 import { errorText } from "@contobot/client/lib/errors";
 import { clockAt } from "@contobot/client/lib/format";
@@ -300,12 +303,37 @@ function PermissionWait({ need, computer }: { need: PermissionNeed; computer: st
   );
 }
 
+/** Agents that can't run anything here, though the computer is online: how many, what to do, and what it said. */
+function WorkFailed({ failed, computer }: { failed: NonNullable<ComputerDevice["workFailed"]>; computer: string }) {
+  const { t } = useTranslation();
+  const words = workFailedLines(t, failed, computer);
+  return (
+    <Alert tone="danger" className="dv-permission">
+      <strong className="dv-permission__title">{words.title}</strong>
+      {words.next}
+      {words.said && <small className="dv-permission__asked">{words.said}</small>}
+    </Alert>
+  );
+}
+
+/** A server whose runner is root: what that means, until when it takes agents' work and how to connect it again. */
+function AsRoot({ device }: { device: ComputerDevice }) {
+  const { t, i18n } = useTranslation();
+  const { title, text } = asRootText(t, i18n.language, device);
+  return (
+    <Alert tone="danger" className="dv-permission">
+      <strong className="dv-permission__title">{title}</strong>
+      {text}
+    </Alert>
+  );
+}
+
 const TASKS = ["1", "2", "3", "4", "6", "8"] as const;
 
 /**
- * A computer someone connected: its state and one action, facts and toolchains; who can use it, how many tasks at once
- * and whether it belongs to the workspace; the phones it reaches; then its folders and tools; Remove. The workspace
- * computer keeps its own page.
+ * A computer someone connected: its state and one action; its facts and toolchains, for who may change it; who can use
+ * it, how many tasks at once and whether it belongs to the workspace; the phones it reaches; then its folders and
+ * tools; Remove. The workspace computer keeps its own page.
  */
 function ComputerPage({ machineId }: { machineId: string }) {
   const { t, i18n } = useTranslation();
@@ -329,7 +357,11 @@ function ComputerPage({ machineId }: { machineId: string }) {
   // The computer's own events patch the machines list at once (a pause, going offline): the line follows them.
   const status: ComputerDevice["status"] =
     machine && isPaused(machine)
-      ? { kind: "paused", until: machine.paused?.until ?? null }
+      ? {
+          kind: "paused",
+          until: machine.paused?.until ?? null,
+          ...(machine.paused?.asRoot ? { asRoot: true as const } : {}),
+        }
       : machine && !machine.online && d.status.kind !== "offline"
         ? {
             kind: "offline",
@@ -344,7 +376,9 @@ function ComputerPage({ machineId }: { machineId: string }) {
   // Someone else's lends now: its owner may pick this one instead (on again moves it first).
   const mayPick = internet?.on === true && !internet.inUse && lending !== null && owner;
   const pausedFromApps = status.kind === "paused" ? pausedByText(t, i18n.language, machine?.paused, me.user.id) : null;
-  const pausable = machine?.canManage && machine.online ? machine : null;
+  // Not a pause to resume: it is to be connected again.
+  const toReconnect = status.kind === "paused" && status.asRoot === true;
+  const pausable = machine?.canManage && machine.online && !toReconnect ? machine : null;
   const save = (input: Parameters<typeof update.mutate>[0], done?: string) =>
     update.mutate(input, {
       onSuccess: () => done && toast.show(done),
@@ -374,7 +408,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
           chips={
             <>
               <OwnerChip userId={d.belongsToWorkspace ? null : d.ownerUserId} />
-              <StatusPill status={status} />
+              <StatusPill status={shownStatus({ ...d, status })} />
             </>
           }
           onRename={d.mayManage ? () => setRenaming(target) : undefined}
@@ -410,19 +444,27 @@ function ComputerPage({ machineId }: { machineId: string }) {
           }
         />
         <StatusLine status={status} text={pausedFromApps} />
+        {d.workFailed && status.kind !== "offline" && <WorkFailed failed={d.workFailed} computer={d.name} />}
+        {d.asRoot && <AsRoot device={d} />}
         {(d.permissions ?? []).map((need) => (
           <PermissionWait key={need.permission} need={need} computer={d.name} />
         ))}
         {pausable && !pausable.remotePause && <span className="small muted">{t("machines.remotePause.outdated")}</span>}
         <Facts facts={facts} />
-        {status.kind === "paused" && !pausedFromApps && <span className="small muted">{t("machines.pausedHint")}</span>}
-        {machine && <MachineFactsExtra machine={machine} />}
-        {d.systemMode ? (
-          <p className="ac-setnote ac-iconline">
-            <Icon name="code" size={14} />
-            <span>{t("machines.agentUsers")}</span>
-          </p>
-        ) : null}
+        {status.kind === "paused" && !toReconnect && !pausedFromApps && (
+          <span className="small muted">{t("machines.pausedHint")}</span>
+        )}
+        {d.mayManage && (
+          <>
+            {machine && <MachineFactsExtra machine={machine} />}
+            {d.systemMode ? (
+              <p className="ac-setnote ac-iconline">
+                <Icon name="code" size={14} />
+                <span>{t("machines.agentUsers")}</span>
+              </p>
+            ) : null}
+          </>
+        )}
         {machine && <MachineAgents machine={machine} />}
         {machine && <AgentComputerList machineId={machine.id} />}
       </Card>
@@ -669,7 +711,7 @@ function PhonePage({ phoneId }: { phoneId: string }) {
   const forgetWords = iphoneOverWifi(p) ? t("devices.iphone.wifi.stop") : t("devices.forget");
   const facts = [
     { label: t("devices.facts.system"), value: phoneSystem(t, p) },
-    { label: t("devices.facts.model"), value: p.model },
+    ...(p.model ? [{ label: t("devices.facts.model"), value: p.model }] : []),
     ...(link ? [{ label: t("devices.facts.connection"), value: link }] : []),
   ];
   return (

@@ -17,6 +17,7 @@ import { LOCALE_CODES } from "@contobot/i18n/locale";
 import { unplainLeaves } from "../../i18n/test/plain-marks";
 import {
   addChannelMember,
+  agentsMuted,
   approvalIsHighRisk,
   createJobHandlers,
   createLocalKeyWrapper,
@@ -26,6 +27,7 @@ import {
   listPushDevices,
   markChannelRead,
   markNotificationRead,
+  type NotificationActor,
   noticeCategoryOf,
   noticePrefsOf,
   noticePrefsView,
@@ -37,10 +39,12 @@ import {
   pushLocale,
   pushQuote,
   pushStrings,
+  readNoticePrefs,
   registerPushDevice,
   remindNotifications,
   renderPush,
   sealSecret,
+  setAgentNotices,
   setNoticePref,
   snoozeNotification,
   unregisterPushDevice,
@@ -421,6 +425,85 @@ describe("push delivery", () => {
     // The inbox keeps both either way.
     const rows = await f.db.select().from(schema.notifications).where(eq(schema.notifications.userId, bia.id));
     expect(rows.map((r) => r.kind).sort()).toEqual(["mention", "thread_reply"]);
+  });
+
+  test("an agent's messages and its requests are silenced apart; the inbox keeps everything (doug-0232)", async () => {
+    f = await setup();
+    const { bia, push, drain } = await withPhone();
+    const { id: agentId } = f.agent;
+    const alerts: (boolean | undefined)[] = [];
+    const say = (kind: "agent_reply" | "approval" | "thread_reply", actor: NotificationActor, groupKey: string) =>
+      notify(deps(), {
+        orgId: f.org.id,
+        userIds: [bia.id],
+        kind,
+        waiting: kind === "approval",
+        groupKey,
+        actor,
+        source: {},
+        latest: { text: "Pronto" },
+      });
+    const off = f.pubsub.subscribe(userTopic(f.org.id, bia.id), (m) => {
+      const e = m as { type: string; alert?: boolean };
+      if (e.type === "notification.upserted") alerts.push(e.alert);
+    });
+    await setNoticePref(f.db, f.org.id, bia.id, "threads", true);
+    const chosen = (notices: { messages?: boolean; approvals?: boolean }) =>
+      setAgentNotices(f.db, f.org.id, bia.id, agentId, notices);
+    // Its messages alone: a request still rings. Twice is once, and the categories chosen stay.
+    await chosen({ messages: false });
+    const view = await chosen({ messages: false });
+    expect(view.agents).toEqual([{ id: agentId, messages: false, approvals: true }]);
+    expect(view.categories.find((c) => c.id === "threads")?.on).toBe(true);
+    expect((await readNoticePrefs(f.db, f.org.id, bia.id)).mutedMessages).toEqual([agentId]);
+
+    const agent = { type: "agent" as const, id: agentId };
+    await say("agent_reply", agent, "g1");
+    await say("approval", agent, "g2");
+    await say("thread_reply", agent, "g3");
+    await drain();
+    expect(push.sent.map((m) => m.data?.kind)).toEqual(["approval"]);
+    expect(alerts).toEqual([false, true, false]);
+    expect(await f.db.select().from(schema.notifications).where(eq(schema.notifications.userId, bia.id))).toHaveLength(
+      3,
+    );
+
+    // Someone else answers the thread only it had written in: that one rings.
+    await say("thread_reply", { type: "user", id: f.owner.id }, "g3");
+    await drain();
+    expect(push.sent.map((m) => m.data?.kind)).toEqual(["approval", "thread_reply"]);
+    expect(alerts.at(-1)).toBe(true);
+
+    // The other way round, in one call: its messages ring, its requests don't.
+    expect((await chosen({ messages: true, approvals: false })).agents).toEqual([
+      { id: agentId, messages: true, approvals: false },
+    ]);
+    await say("agent_reply", agent, "g4");
+    await say("approval", agent, "g5");
+    await drain();
+    expect(push.sent.map((m) => m.data?.kind)).toEqual(["approval", "thread_reply", "agent_reply"]);
+    expect(alerts.slice(-2)).toEqual([true, false]);
+
+    expect((await chosen({ approvals: true })).agents).toEqual([]);
+    await say("approval", agent, "g6");
+    await drain();
+    expect(push.sent.at(-1)?.data?.kind).toBe("approval");
+    expect(push.sent).toHaveLength(4);
+    off();
+  });
+
+  test("silenced: only when every actor is a silenced agent", () => {
+    const prefs = noticePrefsOf({ mutedMessages: ["a", 3, "b"], mutedApprovals: "a" });
+    expect(prefs).toEqual({ mutedMessages: ["a", "b"] });
+    const reply = { kind: "agent_reply", waiting: false };
+    const a = { type: "agent" as const, id: "a" };
+    expect(agentsMuted(prefs, reply, [a])).toBe(true);
+    expect(agentsMuted(prefs, reply, [a, { type: "user", id: "u" }])).toBe(false);
+    expect(agentsMuted(prefs, reply, [])).toBe(false);
+    expect(agentsMuted({}, reply, [a])).toBe(false);
+    // Whatever waits on the person is a request, a question in a thread included.
+    expect(agentsMuted(prefs, { kind: "approval", waiting: true }, [a])).toBe(false);
+    expect(agentsMuted({ mutedApprovals: ["a"] }, { kind: "thread_reply", waiting: true }, [a])).toBe(true);
   });
 
   test("categories: anything waiting is `waiting`; unknown kinds and stored junk notify nothing", () => {

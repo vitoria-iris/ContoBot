@@ -9,7 +9,7 @@ import { NoticeIsland } from "@/components/NoticeIsland";
 import { PushOpens } from "@/components/NotificationOpen";
 import { useOrg } from "@/components/org-context";
 import { ServerOutdatedBanner } from "@/components/ServerOutdated";
-import { HoldBanner, UpdatingBanner } from "@/components/Standing";
+import { BillingNoticeBanner, HoldBanner, UpdatingBanner } from "@/components/Standing";
 import { ComputerSetupNotice } from "@/components/WorkspaceComputer";
 import { useFollowPickedAgent } from "@/hooks/useFollowPickedAgent";
 
@@ -22,6 +22,7 @@ export function ShellTopBanners() {
       <MacAppOutdatedBanner />
       <JevCourtesyBanner />
       <HoldBanner />
+      <BillingNoticeBanner />
       <ComputerSetupNotice />
       <HouseTextsNotice />
       <OutageNotices />

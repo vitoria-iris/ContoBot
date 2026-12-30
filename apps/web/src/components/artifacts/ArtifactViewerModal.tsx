@@ -32,13 +32,16 @@ import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { openLivePage } from "@/components/live/open";
 import { SaveAsApp } from "@/components/local-apps/SaveAsApp";
+import { MarkImageDialog } from "@/components/marks/MarkImageDialog";
 import { useOrg } from "@/components/org-context";
 import { useLocalAppsOn } from "@/components/SidebarSetup";
 import { useMatchMedia } from "@/hooks/useMatchMedia";
 import { copyText } from "@/lib/context-menu";
+import { useCanMark } from "@/lib/marks";
 import { useToast } from "@/lib/toast";
 import { ArtifactMoreMenu, type DownloadFormat, useArtifactDownload, useDeleteArtifact } from "./ArtifactActions";
 import { useAuthorName, type ViewerItem } from "./ArtifactViewer";
+import { CompareDialog } from "./CompareDialog";
 import { ImageLightbox } from "./ImageLightbox";
 import { useFileShare } from "./ShareDialog";
 import { UploadButton, useDriveUpload } from "./Upload";
@@ -74,6 +77,9 @@ export function ArtifactViewer({
   const channels = useChannels(org.id);
   const query = useArtifact(org.id, id, version);
   const [editing, setEditing] = useState(false);
+  const canMark = useCanMark();
+  const [marking, setMarking] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const remover = useDeleteArtifact(onClose);
   const a = query.data;
   const navigate = useNavigate();
@@ -315,6 +321,8 @@ export function ArtifactViewer({
         onDownload={download}
         onShare={a.inDrive !== false ? () => share.open(a) : null}
         onClose={onClose}
+        onMark={canMark && !video ? () => setMarking(true) : null}
+        onCompare={!video && a.version > 1 ? () => setComparing(true) : null}
         notes={
           old && (
             <div className="row lightbox__old" role="status">
@@ -347,6 +355,26 @@ export function ArtifactViewer({
           <>
             {remover.dialog}
             {share.dialog}
+            {marking && (
+              <MarkImageDialog
+                artifactId={a.id}
+                version={a.shownVersion}
+                name={a.title}
+                // Done: back to the conversation, where the pins wait over the composer.
+                onClose={() => {
+                  setMarking(false);
+                  onClose();
+                }}
+              />
+            )}
+            {comparing && (
+              <CompareDialog
+                artifactId={a.id}
+                title={a.title}
+                shown={a.shownVersion}
+                onClose={() => setComparing(false)}
+              />
+            )}
           </>
         }
       />

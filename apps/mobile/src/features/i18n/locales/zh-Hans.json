@@ -277,6 +277,7 @@
     "tapNoteAhead": "现在批准将覆盖{{when}}。",
     "refuseTitle": "拒绝请求",
     "refuseAsk": "拒绝请求？",
+    "over": "该请求已有人处理，或已过期。",
     "leaves": "会发到公司外部",
     "leavesPersonal": "会发到你的工作区外部",
     "refuseWhyF": "{{name}} 会从原因中学习。可选。",
@@ -1407,6 +1408,7 @@
       "todo": "待办",
       "doneToday": "今天完成"
     },
+    "unreadElsewhere": "未读，未在下方显示",
     "filters": "筛选任务",
     "section": {
       "todo": "待办",
@@ -3559,7 +3561,7 @@
     "meHint": "你的照片会向你所在工作区的成员显示。"
   },
   "brand": {
-    "basedOn": "基于 Codari Global, LLC 的 DougBot · AGPL-3.0",
+    "basedOn": "基于 Codari Global, LLC 的 agentes.chat · AGPL-3.0",
     "source": "ContoBot 源代码"
   },
   "live": {

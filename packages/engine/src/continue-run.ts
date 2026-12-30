@@ -3,7 +3,7 @@ import { and, type Database, eq, gte, inArray, schema, sql } from "@contobot/db"
 import { recordAudit } from "./audit";
 import { AUTO_CONTINUE_MAX, autoContinueLine } from "./auto-continue";
 import { runBrainOf } from "./brains/select";
-import { canceledBy, mayStopRun, runRequester } from "./cancel";
+import { canceledBy, mayContinueRun, runRequester, stillReads } from "./cancel";
 import { catchUpText } from "./catch-up";
 import { ANSWER_ANYWAY_MS, type ClosedNote } from "./catch-up-triage";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
@@ -26,7 +26,7 @@ const { agentRuns, agents, messages, channels, users } = schema;
  * "Continuar" under a reply a person stopped (`POST …/runs/{runId}/continue`):
  * a new run of the same agent, in the same conversation, picks up from the
  * stopped run's conversation plus "[Ana asked you to continue from where you
- * stopped.]". Same people as stopping it (`mayStopRun`). Only a run a person
+ * stopped.]". Same people as stopping it (`mayContinueRun`). Only a run a person
  * stopped while it ran, one that ended at its step limit (its reply has
  * `meta.stepLimit`), or long work its AI provider cut off (its end home has
  * `meta.workEnd`); that reply is the new run's trigger, so it continues once,
@@ -61,7 +61,7 @@ export async function continueRun(
   // A catch-up the check skipped (ADR 0136): "Responder mesmo assim" on its note, for everyone who asked in it too.
   const skipped = stopped.status === "done" && carriedAtStart?.catchUpTriage?.outcome === "closed";
   const asked = skipped && carriedAtStart?.catchUpTriage?.askers?.some((a) => a.userId === userId);
-  if (!asked && !(await mayStopRun(db, userId, membership, row)))
+  if (!(asked && (await stillReads(db, userId, stopped))) && !(await mayContinueRun(db, userId, membership, row)))
     throw skipped
       ? new ForbiddenError("Only who asked, the agent's owner or an admin can ask for this", "run.answer_forbidden")
       : new ForbiddenError("Only who asked, the agent's owner or an admin can continue it", "run.continue_forbidden");
@@ -70,7 +70,8 @@ export async function continueRun(
   const byPerson = stopped.status === "canceled";
   // Long work its AI provider cut off (ADR 0121): its end, posted home, is where it goes on from.
   const providerCut = stopped.status === "failed";
-  if (!(byPerson || providerCut || stopped.status === "done") || !stopped.transcript) throw notContinuable();
+  if (!(byPerson || providerCut || stopped.status === "done")) throw notContinuable();
+  if (!stopped.transcript || stopped.transcript.pruned) throw notContinuable();
   const [work] = stopped.workId
     ? await db.select().from(schema.agentWorks).where(eq(schema.agentWorks.id, stopped.workId))
     : [];

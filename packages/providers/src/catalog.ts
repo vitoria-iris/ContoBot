@@ -348,7 +348,19 @@ export const MODEL_CATALOG: Record<string, ModelInfo> = {
   // reported). Argon and 3.8 Flash cost half until the day in `intro`. Gemini 4 Hydrogen (GA 2026-11-12, the Flash
   // tier of Gemini 4) is at 3.8 Flash's list price with no intro discount, and is the line's recommended model.
   // Gemini 4 Neon (2026-11-18): $3 / $15, $0.15 cached, one price across the whole window and no free tier; listed
-  // after Argon so Automático's large tier stays on Argon.
+  // after Carbon so Automático's large tier stays on Carbon.
+  // Gemini 4 Carbon, Google's strongest reasoning model, took Argon's place at Argon's prices: Automatic's large one.
+  "gemini-4-carbon": {
+    provider: "gemini",
+    label: "Gemini 4 Carbon",
+    prices: { input: 4000, output: 20000, cacheRead: 200, cacheWrite: 4000 },
+    intro: { until: "2026-12-01", prices: { input: 2000, output: 10000, cacheRead: 100, cacheWrite: 2000 } },
+    contextWindow: 1_048_576,
+    serverSideFallback: false,
+    tier: "large",
+  },
+  // Deprecated (aistudio.google.com/docs/deprecations, 2026-12-27): since 2026-12-15 Google answers an older project's
+  // Argon calls with Carbon, at Carbon's rates, and refuses a new project's. No tier; kept for the agents that name it.
   "gemini-4-argon": {
     provider: "gemini",
     label: "Gemini 4 Argon",
@@ -356,7 +368,6 @@ export const MODEL_CATALOG: Record<string, ModelInfo> = {
     intro: { until: "2026-12-01", prices: { input: 2000, output: 10000, cacheRead: 100, cacheWrite: 2000 } },
     contextWindow: 1_048_576,
     serverSideFallback: false,
-    tier: "large",
   },
   "gemini-4-neon": {
     provider: "gemini",
@@ -1181,3 +1192,16 @@ export function outputTokensWithin(model: string, promptTokens: number, nanoUsd:
 
 export const nanoUsdToUsd = (nano: number) => nano / 1e9;
 export const usdToNanoUsd = (usd: number) => Math.round(usd * 1e9);
+
+/** An OpenRouter model id (`z-ai/glm-5.3`, `~z-ai/glm-latest`): the catalog's ids have a slash only on Command Code's. */
+export const isOpenRouterModel = (model: string) =>
+  model.includes("/") && !isCustomModel(model) && !model.startsWith("commandcode:");
+
+/**
+ * A model's provider: a workspace endpoint's by its id, the catalog's or the list's, else OpenRouter's by the id's
+ * shape (its list not read yet).
+ */
+export const modelProvider = (model: string) =>
+  isCustomModel(model)
+    ? "custom"
+    : (modelInfo(model)?.provider ?? (isOpenRouterModel(model) ? "openrouter" : undefined));

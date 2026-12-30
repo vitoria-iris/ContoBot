@@ -206,6 +206,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Ein Server oder VPS**: Führe eine Zeile in seinem Terminal aus und lass ihn dann beitreten. Die Zeile funktioniert einmal, 10 Minuten lang.",
             ],
           },
+          "Führst du die Zeile unter Linux als Administrator (root) aus, arbeiten die Agenten trotzdem nie als root. Unter Debian 13 bekommt jeder einen eigenen Benutzer. Unter einem anderen Linux teilen sie sich den Benutzer `dougbot`, ohne `sudo` und abgeschirmt vom Rest des Servers. Geht das dort nicht, wird der Server nicht verbunden und das Terminal sagt, was fehlt.",
           "Mit einem Klick verbindet sich die App nur mit einer Adresse mit https, etwa einer von Tailscale, die auf `.ts.net` endet. Bei einer einfachen http-Adresse nimm die Zeile fürs Terminal.",
         ],
       },
@@ -347,6 +348,8 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "export",
         heading: "Einen Workspace exportieren",
         blocks: [
+          "Bevor die Datei erstellt wird, wählst du aus, was hineinkommt: Fähigkeiten, Gruppen, Routinen, Gedächtnis und welche Agenten. Anfangs ist alles ausgewählt.",
+          "Die **Drive-Dateien** sind eine eigene Option, anfangs aus: Sie werden als .zip in ihren Ordnern heruntergeladen, mit allen Dateien, die du im Drive siehst. Ein Import bringt sie nicht zurück.",
           "**Einstellungen\u00a0›\u00a0Import und Export\u00a0›\u00a0Export** lädt eine .json-Datei herunter, um deine Agenten in einen anderen Workspace mitzunehmen oder eine Kopie zu behalten. In der Datei:",
           {
             list: [
@@ -456,7 +459,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Eine Aktion im eigenen Postfach von jemandem wartet nur auf diese Person. Neuer Zugriff für einen Agenten wartet auf die, die Agenten verwalten.",
-          "Doug, deine rechte Hand, kann außerdem für dich neue Agenten freigeben, die andere Agenten vorschlagen, und Änderungen an Modell, Budget und Kanälen eines Agenten, nur wenn du darum gebeten hast. Wer dich vertritt und was Doug freigibt, legst du unter **Einstellungen\u00a0›\u00a0Dein Konto\u00a0›\u00a0Freigaben** fest.",
+          "ContoBot, deine rechte Hand, kann außerdem für dich neue Agenten freigeben, die andere Agenten vorschlagen, und Änderungen an Modell, Budget und Kanälen eines Agenten, nur wenn du darum gebeten hast. Wer dich vertritt und was ContoBot freigibt, legst du unter **Einstellungen\u00a0›\u00a0Dein Konto\u00a0›\u00a0Freigaben** fest.",
         ],
       },
       {
@@ -744,7 +747,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "Einrichtung durch das Team",
         blocks: [
-          "Sollen wir das übernehmen? Das DougBot-Team richtet es in deinem Unternehmen ein. Schreib an [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Sollen wir das übernehmen? Das ContoBot-Team richtet es in deinem Unternehmen ein. Schreib an [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

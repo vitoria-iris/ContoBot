@@ -200,10 +200,10 @@ test("a server people outside can't reach attaches the pictures to each email", 
   await t.drain();
   const sent = t.email.sent.at(-1);
   expect(sent?.subject).toBe("Confirme seu e-mail no ContoBot");
-  expect(sent?.html).toContain('src="cid:doug-logo-ink-2@contobot.com.br"');
+  expect(sent?.html).toContain('src="cid:doug-logo-ink-3@contobot.com.br"');
   expect(sent?.html).not.toContain(`${ORIGIN}/email/`);
   expect(sent?.inline?.map((p) => [p.cid, p.filename, p.contentType])).toEqual([
-    ["doug-logo-ink-2@contobot.com.br", "doug-logo-ink-2.png", "image/png"],
+    ["doug-logo-ink-3@contobot.com.br", "doug-logo-ink-3.png", "image/png"],
     ["doug-logo-bone-2@contobot.com.br", "doug-logo-bone-2.png", "image/png"],
   ]);
 });

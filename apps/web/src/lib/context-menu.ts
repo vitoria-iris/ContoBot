@@ -197,7 +197,7 @@ export function setMenuHost(host: ((menu: OpenMenu | null) => void) | null) {
     const queued = pendingOpen;
     if (queued) {
       pendingOpen = null;
-      openContextMenu(queued.x, queued.y, queued.raw, queued.target, queued.opener, queued.ours);
+      openContextMenu(queued.x, queued.y, queued.raw, queued.target, queued.opener, queued.ours, true);
     }
   } else delete w.__agentesContextMenu;
 }
@@ -211,8 +211,24 @@ export function setMenuReporter(next: typeof reporter) {
   reporter = next;
 }
 
+/** How far the pointer may drift, in px, between the press that opened a menu and letting go of it. */
+const RELEASE_SLOP = 5;
+
 /**
- * `target`: what the right click landed on; with it the menu ends in the report entry. A button's menu has none.
+ * On a Mac and on Linux the menu opens as the right button goes down, so letting go of it lands on the menu, and a menu
+ * item takes a release as a pick. The next release, where the press was, picks nothing; one further away still picks
+ * what it is on (press, drag, let go).
+ */
+function ignoreOpeningRelease(x: number, y: number) {
+  const onRelease = (e: PointerEvent) => {
+    if (Math.hypot(e.clientX - x, e.clientY - y) < RELEASE_SLOP) e.preventDefault();
+  };
+  window.addEventListener("pointerup", onRelease, { capture: true, once: true });
+}
+
+/**
+ * `target`: what the right click landed on; with it the menu ends in the report entry, and letting go of the button
+ * that opened it picks nothing. A button's or a key's menu has none.
  * `opener`: what the keys were on when they opened it (the menu key on a thing, a button), which gets them back when
  * it closes (ui-polish rule 76). The system's menu never takes them.
  */
@@ -224,6 +240,8 @@ export function openContextMenu(
   opener?: HTMLElement | null,
   /** Always our menu: one that opens by itself (a selection's) never pops the system's under the pointer. */
   ours = false,
+  /** Asked before the menu's host had loaded: the release was already being waited for then. */
+  queued = false,
 ) {
   const report = reporter;
   // Read now: choosing an entry may drop the selection.
@@ -244,6 +262,8 @@ export function openContextMenu(
       : raw,
   );
   if (!entries.length) return;
+  // A selection's menu opens once the button is up: it has no release to skip.
+  if (target && !ours && !queued) ignoreOpeningRelease(x, y);
   const invoke = tauriInvoke();
   if (look === "system" && invoke && !ours) {
     const { items, runs } = toSystem(entries);

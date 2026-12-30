@@ -201,6 +201,40 @@ describe("PostgreSQL aggregation & CRUD visibility", () => {
     });
   });
 
+  test("the views say each monthly cap's first use this month, as the cap counts it, and nothing with no use", async () => {
+    f = await setup();
+    const infra = await addInfra(f);
+    const now = new Date("2026-08-20T12:00:00.000Z");
+    const on = (day: string) => new Date(`2026-08-${day}T10:00:00.000Z`);
+    await seedUsage(f, { costUsd: 9, inputTokens: 900, createdAt: new Date("2026-07-31T23:59:59.000Z") });
+    await seedUsage(f, { costUsd: 1, inputTokens: 10, provider: WEB_USAGE_PROVIDER, createdAt: on("01") });
+    // A plan's call costs no dollars: the dollar cap's pace starts at the first that did.
+    await seedUsage(f, { costUsd: 0, inputTokens: 100, createdAt: on("03") });
+    await seedUsage(f, { costUsd: 2, inputTokens: 100, createdAt: on("06") });
+    await setUsageCaps(f.db, f.owner.id, f.org.id, {
+      workspace: { monthlyUsd: 50, monthlyTokens: 9000, dailyTokens: 5000 },
+    });
+    await setAgentUsageCaps(f.db, f.owner.id, f.org.id, infra.id, { monthlyTokens: 1000 });
+
+    const since = (states: { id: string; since?: string }[]) => Object.fromEntries(states.map((s) => [s.id, s.since]));
+    const empty = await getAgentUsageCapsView(f.db, f.owner.id, f.org.id, infra.id, now);
+    expect(since(empty.states)).toEqual({ [`agent:${infra.id}:monthlyTokens`]: undefined });
+
+    await seedUsage(f, { agentId: infra.id, inputTokens: 50, createdAt: on("15") });
+    const view = await getUsageCapsView(f.db, f.owner.id, f.org.id, now);
+    expect(since(view.states)).toEqual({
+      "workspace:monthlyUsd": on("06").toISOString(),
+      "workspace:monthlyTokens": on("03").toISOString(),
+      "workspace:dailyTokens": undefined,
+      [`agent:${infra.id}:monthlyTokens`]: on("15").toISOString(),
+    });
+    const agent = await getAgentUsageCapsView(f.db, f.owner.id, f.org.id, infra.id, now);
+    expect(since(agent.states)).toEqual({ [`agent:${infra.id}:monthlyTokens`]: on("15").toISOString() });
+    // The month's turn starts over.
+    const next = await getUsageCapsView(f.db, f.owner.id, f.org.id, new Date("2026-09-01T00:00:00.000Z"));
+    expect(next.states.every((s) => s.since === undefined && s.used === 0)).toBe(true);
+  });
+
   test("members without view_usage cannot write caps and never see USD caps/totals in views", async () => {
     f = await setup();
     const member = await addMember(f.db, f.org.id, "member", "Ana");

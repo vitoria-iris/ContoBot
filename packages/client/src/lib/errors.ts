@@ -68,6 +68,10 @@ const KNOWN = {
   "live_room.bad_audio": "liveVoice.errors.badAudio",
   "live_room.not_in": "liveVoice.errors.notIn",
   "live_room.too_many_agents": "liveVoice.errors.tooManyAgents",
+  // A member suspended or signed out of one workspace (docs/adr/doug-0226-suspend-a-member.md).
+  "membership.suspended": "members.hold.errorSuspended",
+  "membership.signed_out": "members.hold.errorSignedOut",
+  "member.self": "members.hold.errorSelf",
   // A new-password link an owner can't make (ADR 0158).
   "password_link.email": "errors.passwordLink.email",
   "password_link.server_owner": "errors.passwordLink.serverOwner",
@@ -84,6 +88,8 @@ const KNOWN = {
   "session.not_allowed": "places.session.notAllowed",
   "channel.permission_forbidden": "channel.perms.forbidden",
   "agent.handle_taken": "newAgent.errors.handleTaken",
+  "agent.computer_required": "newAgent.computer.choose",
+  "agent.no_computer": "newAgent.computer.none",
   "agent.right_hand_permanent": "errors.rightHand.permanent",
   "agent.not_owner": "errors.agent.ownerOrAdmin",
   "usage_queue.cancel_forbidden": "errors.agent.ownerOrAdmin",
@@ -108,6 +114,7 @@ const KNOWN = {
   "proposal.not_requester": "errors.agentProposal.notRequester",
   "agent_proposal.decided": "errors.agentProposal.decided",
   "approval.always_unavailable": "errors.approval.alwaysUnavailable",
+  "approval.access_unavailable": "errors.approval.accessUnavailable",
   "approval.not_editable": "errors.approval.notEditable",
   "approval.edits_on_refuse": "errors.approval.editsOnRefuse",
   "approval.field_not_editable": "errors.approval.fieldNotEditable",
@@ -220,7 +227,9 @@ const KNOWN = {
   // A computer that can't take the request now (`MachineOfflineError`, `MachinePausedError`: `name`), or its own
   // refusal (`MachineRequestError`, as `machine.<code>`).
   "machine.offline": "errors.machine.offline",
+  "browser.sites_empty": "browser.agent.sitesEmpty",
   "machine.paused": "errors.machine.paused",
+  "machine.as_root": "errors.machine.asRoot",
   "machine.timeout": "errors.machine.timeout",
   "machine.mcp_invalid": "errors.machine.mcpInvalid",
   "machine.exec_disabled": "errors.mission.execDisabled",
@@ -398,6 +407,7 @@ const KNOWN = {
   "email.undo_taken": "emailUndo.takenLead",
   "invitation.ask_to_join": "errors.invitation.askToJoin",
   "org.create_invite_only": "errors.org.createInviteOnly",
+  "org.create_unconfirmed": "errors.org.createUnconfirmed",
   "org.not_restorable": "errors.org.notRestorable",
   "account.not_restorable": "errors.account.notRestorable",
   "issue.assignee_outside": "errors.issue.assigneeOutside",
@@ -733,6 +743,7 @@ const KNOWN = {
   "action_card.decided": "errors.said.alreadyDone",
   // A card that names all it does (an invite's addresses, a key) is applied only by an app that words it.
   "action_card.update_app": "errors.rightHand.updateApp",
+  "agent.browser_access": "errors.rightHand.browserAccess",
   "action_card.nobody_new": "errors.rightHand.nobodyNew",
   "agent_proposal.asked": "errors.said.alreadyDone",
   "approval.not_ahead": "errors.said.alreadyDone",
@@ -1115,7 +1126,7 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
   // Own keys only: a code from an address (`/login?error=toString`) names no line of Object's.
   const key = Object.hasOwn(KNOWN, error.code) ? KNOWN[error.code as keyof typeof KNOWN] : undefined;
   // Never leak raw `{{name}}` when a computer error arrives without its name (e.g. an older server or runner refusal).
-  if ((error.code === "machine.paused" || error.code === "machine.offline") && key) {
+  if (["machine.paused", "machine.as_root", "machine.offline"].includes(error.code) && key) {
     const name =
       typeof error.params?.name === "string" && error.params.name.trim()
         ? error.params.name
@@ -1175,6 +1186,8 @@ function untranslatedText(t: TFunction, error: ApiError): string {
   if (!told || !error.message) return t("common.ourSide");
   if (isGone(error)) return t("errors.said.gone");
   if (readsEnglish(t)) return error.message;
+  // An agent's card (`cardRefusal`): the person filled nothing in there.
+  if (error.code === "card.not_applicable") return t("errors.said.card");
   if (error.status >= 500) return t("errors.said.computer");
   return t(error.status === 409 ? "errors.said.conflict" : "errors.said.input");
 }
@@ -1384,8 +1397,10 @@ export const planLinkOf = (failure: { code?: string | null; params?: Record<stri
 export function failedRunFix(
   code: string | null | undefined,
   who: { keys: boolean; admin: boolean; owner: boolean },
+  params?: Record<string, unknown>,
 ): "useKey" | "changeModel" | "changeAccount" | null {
   if (
+    params?.why === "small_context" ||
     code === "run.model_unlisted" ||
     code === "run.provider_model_unavailable" ||
     code === "run.provider_daily_quota" ||
@@ -1407,7 +1422,10 @@ export function runErrorText(t: TFunction, code: string | null | undefined, para
   const key = code?.replace(/^run\./, "");
   if (!key || key === "failed") return null;
   const say = t as unknown as (key: string, options: Record<string, unknown>) => string;
-  return say(`agentPage.activity.errors.${key}`, { ...params, defaultValue: "" }) || null;
+  // `provider_said` with the cause its words name, where that has a line of its own.
+  const why = typeof params?.why === "string" ? params.why : "";
+  const own = why ? say(`agentPage.activity.errors.${key}_${why}`, { ...params, defaultValue: "" }) : "";
+  return own || say(`agentPage.activity.errors.${key}`, { ...params, defaultValue: "" }) || null;
 }
 
 /**

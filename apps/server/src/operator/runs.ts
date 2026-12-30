@@ -183,7 +183,7 @@ const Ask = z
     tool: z.string().nullable().openapi({ description: "An approval's: the tool it would run." }),
     status: z.string().openapi({
       description:
-        "An approval's `pending`, `approved`, `refused`, `expired` or `canceled`; a question's `open`, `answered`, `expired`, `canceled` or `dismissed`; a secret's `pending`, `delivered`, `declined`, `expired` or `canceled`.",
+        "An approval's `pending`, `approved`, `refused`, `expired` or `canceled`; a question's `open`, `answered`, `expired`, `canceled`, `dismissed` or `unclear`; a secret's `pending`, `delivered`, `declined`, `expired` or `canceled`.",
     }),
     createdAt: Time,
     expiresAt: Time,

@@ -15,7 +15,7 @@ import {
   sql,
 } from "@contobot/db";
 import { audienceSql } from "./audience";
-import { messageRoot, personOfMessage, routinePostRun, runAuthorityById } from "./authority";
+import { feedingBrief, messageRoot, personOfMessage, readOnlyRun, routinePostRun, runAuthorityById } from "./authority";
 import { effectiveBusyMessageModeInTx } from "./busy-mode";
 import { agentLineRank, frontOfLine } from "./computer-queue";
 import { dmAgents, isAgentOnlyDm } from "./dms";
@@ -142,6 +142,30 @@ export interface StartRunOptions {
    * did (`placeAfter`), and the message joins only the agent's active run there.
    */
   after?: Pick<AgentRun, "threadRootId" | "replyInThread">;
+}
+
+/**
+ * Whether the agent already works on as many tasks as `agents.task_limit` lets it: its queued and running runs, less
+ * the ones in a person's main DM with it.
+ */
+export async function atTaskLimit(db: Executor, orgId: string, agentId: string): Promise<boolean> {
+  const [row] = rowsOf<{ task_limit: number | null; active_count: number }>(
+    await db.execute(sql`select
+      (select a.task_limit from ${agents} a where a.org_id = ${orgId}::uuid and a.id = ${agentId}::uuid) as task_limit,
+      (select count(*)::int from ${agentRuns} r
+        join ${channels} c on c.id = r.channel_id and c.org_id = r.org_id
+        where r.org_id = ${orgId}::uuid
+          and r.agent_id = ${agentId}::uuid
+          and r.status in ('queued', 'running')
+          and not (
+            r.background = false
+            and c.kind = 'dm'
+            and coalesce(c.dm_key, '') like '%u:%'
+            and r.thread_root_id = r.trigger_message_id
+          )) as active_count`),
+  );
+  const limit = Math.max(1, Number(row?.task_limit ?? AGENT_TASK_LIMIT_DEFAULT));
+  return Number(row?.active_count ?? 0) >= limit;
 }
 
 /**
@@ -323,23 +347,7 @@ export async function startOrJoinRun(
   const isMainPersonDm = !options.background && !message.threadId && chan?.kind === "dm" && !isAgentOnlyDm(chan);
   if (!isMainPersonDm) {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`task_limit:${message.orgId}:${agentId}`}))`);
-    const [limitRow] = rowsOf<{ task_limit: number | null; active_count: number }>(
-      await tx.execute(sql`select
-        (select a.task_limit from ${agents} a where a.org_id = ${message.orgId}::uuid and a.id = ${agentId}::uuid) as task_limit,
-        (select count(*)::int from ${agentRuns} r
-          join ${channels} c on c.id = r.channel_id and c.org_id = r.org_id
-          where r.org_id = ${message.orgId}::uuid
-            and r.agent_id = ${agentId}::uuid
-            and r.status in ('queued', 'running')
-            and not (
-              r.background = false
-              and c.kind = 'dm'
-              and coalesce(c.dm_key, '') like '%u:%'
-              and r.thread_root_id = r.trigger_message_id
-            )) as active_count`),
-    );
-    const taskLimit = Math.max(1, Number(limitRow?.task_limit ?? AGENT_TASK_LIMIT_DEFAULT));
-    if (Number(limitRow?.active_count ?? 0) >= taskLimit) {
+    if (await atTaskLimit(tx, message.orgId, agentId)) {
       const look = options.park ?? 1;
       await enqueue(tx, {
         orgId: message.orgId,
@@ -653,7 +661,8 @@ const byPerson = async (tx: Executor, message: Pick<Message, "id" | "orgId">) =>
  * run works for one person, and background work, which only its asker's join (ADR 0121). Another agent's message for a person, and work coming back to a person's run (a
  * note's reply, a task that ended, a folder decision), joins only a run working for that same person. A
  * routine's report joins only a run such news woke: never one working for a person, nor the agent's own work
- * (a mission's); it starts a run of its own. What nobody is behind still goes to whatever run works there.
+ * (a mission's); it starts a run of its own. A run that only reads takes neither a person's words nor another
+ * routine's news that may act, and its own news joins only its like. What nobody is behind still goes to whatever run works there.
  */
 export async function mayJoin(
   tx: Executor,
@@ -688,7 +697,9 @@ export async function mayJoin(
       .from(agentRuns)
       .innerJoin(agentWorks, eq(agentWorks.id, agentRuns.workId))
       .where(eq(agentRuns.id, runId));
-    return !work || work.asker === author.userId;
+    if (work) return work.asker === author.userId;
+    // A run that only reads can do nothing they ask, and holds what came from outside: they get a run of their own.
+    return !readOnlyRun(await runAuthorityById(tx, message.orgId, runId));
   }
   const root = await messageRoot(tx, message.orgId, message.id);
   if (root.kind === "agent" && !agentsDm) return true;
@@ -697,7 +708,10 @@ export async function mayJoin(
   if (root.kind === "agent") return behind.personId === null;
   // An integration app's message joins only a run that answers that same app (ADR 0251).
   if (root.kind === "app") return behind.kind === "unattended" && behind.appId === root.appId;
-  return behind.kind === "unattended" && behind.reason !== "agent" && behind.reason !== "app";
+  if (behind.kind !== "unattended" || behind.reason === "agent" || behind.reason === "app") return false;
+  // What a run that only reads found never reaches one that may act, nor the other way round.
+  const brief = await feedingBrief(tx, message.orgId, root);
+  return (brief?.readOnly === true) === readOnlyRun(behind);
 }
 
 /** Whether the run acts for the person behind the message, or both for nobody. A DM keeps its own rule. */

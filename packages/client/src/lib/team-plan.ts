@@ -21,6 +21,7 @@ import { can } from "./permissions";
 
 /** What the business does, the first run's row 1 (ADR 0155 §6): `other` asks for a sentence. */
 export const BUSINESS_TYPES = [
+  "accounting",
   "agency",
   "store",
   "clinic",

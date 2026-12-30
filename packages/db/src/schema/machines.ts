@@ -120,6 +120,8 @@ export interface MachineExecutors {
    * Disk Access, Screen Recording…), one each, with what asked and when; absent: none reported.
    */
   permissions?: { permission: string; trigger: string; agentId?: string; since: string }[];
+  /** `hello.workersFailed` and `workers.changed` (system mode): the agents whose worker can't start there, and why. */
+  workersFailed?: { agentId: string; since: string; error: string }[];
   /** The usage of the computer's own sign-ins (protocol 19), by brain; kept across reconnects. */
   ownUsage?: {
     claude_code?: MachinePlanUsage;
@@ -277,6 +279,11 @@ export const machines = pgTable(
     pausedUntil: timestamp({ withTimezone: true }),
     /** Who paused it from the apps (`REMOTE_PAUSE_PROTOCOL`); null when paused on the computer itself. */
     pausedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /**
+     * When its people were first asked to connect it again because its runner is root: it takes agents' work for 30 days
+     * from then (`machine-as-root.ts`, docs/adr/doug-0108-contained-runner-everywhere.md). Kept from then on.
+     */
+    asRootNoticedAt: timestamp({ withTimezone: true }),
     /** Folders and tools the machine allows (protocol 10); null: its runner doesn't report them. */
     access: jsonb().$type<MachineAccess>(),
     /** Its size (protocol 22, kept from the last runner that said); null: unknown. */

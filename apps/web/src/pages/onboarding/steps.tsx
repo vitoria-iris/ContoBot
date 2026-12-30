@@ -41,6 +41,8 @@ export function PlanStep({
   const routines = useRoutines(orgId).data;
   const turnOn = useOpenBilling(orgId, "onboarding", offer?.key);
   const allPlans = useOpenBilling(orgId, "onboarding");
+  const coupon = useOpenBilling(orgId, "coupon", offer?.key);
+  const leaving = turnOn.isPending || allPlans.isPending || coupon.isPending;
   return (
     <>
       <section
@@ -60,36 +62,60 @@ export function PlanStep({
             {t(personal ? "onboarding.flow.plan.asleepPersonal" : "onboarding.flow.plan.asleep")}
           </Chip>
         </div>
-        <ul className="onb__plan-week">
-          {team.map((a) => {
-            // The right hand has no role of its own: it is said as what it is to the person. Nothing to say, no dot.
-            const job = firstJob(a, routines) || (isRightHand(a) ? t("rightHand.labelCapitalized") : "");
-            return (
-              <li key={a.id} className="ac-iconline">
-                <Icon name="check" size={14} />
+        {offer?.includes ? (
+          <>
+            <div className="onb__plan-offer">
+              <h2>{t("onboarding.flow.plan.named", { name: offer.name })}</h2>
+              {offer.price && (
                 <span>
-                  <b>{shownName(a.name)}</b>
-                  {job && ` · ${job}`}
+                  <Trans
+                    i18nKey="onboarding.flow.plan.monthly"
+                    values={{ price: offer.price }}
+                    components={{ b: <b /> }}
+                  />
                 </span>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="onb__plan-price">
-          {/* Why the Cloud costs, where the price is: one's own server is free, said here and nowhere louder. */}
-          <HintLine name={t("hosting.whyPaid")} hint={t("hosting.whyPaidText")}>
-            {offer ? (
-              <Trans
-                i18nKey={offer.price ? "onboarding.flow.plan.price" : "onboarding.flow.plan.name"}
-                values={{ name: offer.name, price: offer.price }}
-                components={{ b: <b /> }}
-              />
-            ) : (
-              t("onboarding.flow.plan.generic")
-            )}
-          </HintLine>
-          <span className="muted">{t("onboarding.flow.plan.cancel")}</span>
-        </div>
+              )}
+            </div>
+            <ul className="onb__plan-has">
+              {offer.includes.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <>
+            <ul className="onb__plan-week">
+              {team.map((a) => {
+                // The right hand has no role of its own: it is said as what it is to the person. Nothing to say, no dot.
+                const job = firstJob(a, routines) || (isRightHand(a) ? t("rightHand.labelCapitalized") : "");
+                return (
+                  <li key={a.id} className="ac-iconline">
+                    <Icon name="check" size={14} />
+                    <span>
+                      <b>{shownName(a.name)}</b>
+                      {job && ` · ${job}`}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="onb__plan-price">
+              {/* Why the Cloud costs, where the price is: one's own server is free, said here and nowhere louder. */}
+              <HintLine name={t("hosting.whyPaid")} hint={t("hosting.whyPaidText")}>
+                {offer ? (
+                  <Trans
+                    i18nKey={offer.price ? "onboarding.flow.plan.price" : "onboarding.flow.plan.name"}
+                    values={{ name: offer.name, price: offer.price }}
+                    components={{ b: <b /> }}
+                  />
+                ) : (
+                  t("onboarding.flow.plan.generic")
+                )}
+              </HintLine>
+              <span className="muted">{t("onboarding.flow.plan.cancel")}</span>
+            </div>
+          </>
+        )}
         {confirming ? (
           // Back from paying: the billing service lifts the hold on its next pass, and the next step opens then. A line
           // of the card in place of its buttons, never a box inside it.
@@ -99,23 +125,46 @@ export function PlanStep({
           </p>
         ) : (
           <div className="onb__plan-acts">
-            <Button variant="primary" loading={turnOn.isPending} disabled={skipping} onClick={() => turnOn.mutate()}>
+            <Button
+              variant="primary"
+              size="lg"
+              block
+              loading={turnOn.isPending}
+              disabled={skipping || leaving}
+              onClick={() => turnOn.mutate()}
+            >
               {t(personal ? "onboarding.flow.plan.ctaPersonal" : "onboarding.flow.plan.cta")}
             </Button>
             {offer && (
-              <button
-                type="button"
-                className="ac-link"
-                disabled={allPlans.isPending || skipping}
-                onClick={() => allPlans.mutate()}
-              >
-                {t("onboarding.flow.plan.all")}
-              </button>
+              <div className="frun__pair">
+                {offer.coupons && (
+                  <button
+                    type="button"
+                    className="ac-link"
+                    disabled={leaving || skipping}
+                    onClick={() => coupon.mutate()}
+                  >
+                    {t("onboarding.flow.plan.coupon")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="ac-link"
+                  disabled={leaving || skipping}
+                  onClick={() => allPlans.mutate()}
+                >
+                  {t("onboarding.flow.plan.all")}
+                </button>
+              </div>
             )}
-            {next && <span className="muted">{t("onboarding.flow.plan.next")}</span>}
           </div>
         )}
       </section>
+      {!confirming && (
+        <p className="onb__plan-note muted">
+          {t("onboarding.flow.plan.pay")} {next && t("onboarding.flow.plan.next")}
+        </p>
+      )}
       {!confirming && (
         <p className="onb__skip">
           <button type="button" className="ac-link" disabled={skipping || turnOn.isPending} onClick={onSkip}>

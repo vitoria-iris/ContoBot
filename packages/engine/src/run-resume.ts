@@ -1,7 +1,8 @@
 import type { PubSub } from "@contobot/adapters";
-import { and, type Database, type Executor, eq, schema, sql } from "@contobot/db";
+import { and, type Database, type Executor, eq, inArray, schema, sql } from "@contobot/db";
+import { OWN_SIGN_IN } from "@contobot/providers/plans";
 import { routineBriefOfRun } from "./background";
-import type { ToolResult } from "./brains/types";
+import type { BrainKind, ToolResult } from "./brains/types";
 import { deliverNotice, publishDelivery } from "./delivery";
 import { pgSafeJson } from "./format";
 import type { Message } from "./messages";
@@ -11,8 +12,9 @@ import { missStaleRoutineRun } from "./routine-firing";
 import { holdsMessages } from "./run-hold";
 import { type AgentRun, replyThreadOf } from "./runs";
 import { runStretchOf } from "./stretch";
+import { REPARK_STEADY_MS } from "./usage-pause";
 
-const { agentRuns, messages } = schema;
+const { agentRuns, agents, messages } = schema;
 
 /** A wait the run stopped waiting on (`waits.ts` `detachWait`): its result comes later as a notice. */
 export interface DetachedWait {
@@ -266,26 +268,48 @@ export function forPeople(notice: Notice) {
  * reconnects while the job is still queued don't add more. A routine's run
  * whose slot is more than 12 hours old doesn't run late: it is missed
  * (`missStaleRoutineRun`, ADR 0053 §6.4). A run parked on its CLI's failure (`parkOutage`) whose agent's sign-in
- * never answered a turn stays on its own resume: the computer coming back changes nothing there. Returns the runs
- * queued again.
+ * never answered a turn stays on its own resume: the computer coming back changes nothing there.
+ *
+ * `ai`: the computer never left, and one sign-in there is known to work (`accountId` absent: the computer's own): a
+ * turn of `agentId` went through on it, or (no `agentId`) someone just signed in. Only the runs that waited on that
+ * sign-in or its program (`AI_WAIT_CODES`) go on. A turn proves nothing for another agent refused the plan itself
+ * (`plan_not_owner`). One refused again since its last such wait (`steady`) looks at most every `REPARK_STEADY_MS`
+ * after a turn, and never again once its CLI was stopped twice for a tool of its own: that look costs a whole turn.
+ * Returns the runs queued again, oldest first.
  */
 export async function resumeRunsWaitingForMachine(
   db: Database,
   machineId: string,
-  options: { pubsub?: PubSub; now?: Date } = {},
+  options: { pubsub?: PubSub; now?: Date; ai?: { kind: BrainKind; accountId?: string; agentId?: string } } = {},
 ): Promise<string[]> {
+  const { ai } = options;
+  // Imported on use: `brains/select.ts` first would load the engine's import cycle from the wrong side.
+  const aiCodes = ai ? [...(await import("./brains/select")).AI_WAIT_CODES] : [];
+  const wait = sql`${agentRuns.transcript}->'waitingForBrain'`;
   const rows = await db
     .select({
       id: agentRuns.id,
       orgId: agentRuns.orgId,
       background: agentRuns.background,
-      waitId: sql<string | null>`${agentRuns.transcript}->'waitingForBrain'->>'waitId'`,
+      waitId: sql<string | null>`${wait}->>'waitId'`,
+      steadyAt: sql<string | null>`case when ${wait} ? 'steady' then ${wait}->>'at' end`,
       updatedAt: agentRuns.updatedAt,
     })
     .from(agentRuns)
+    .innerJoin(agents, eq(agents.id, agentRuns.agentId))
     .where(
       and(
-        eq(agentRuns.waitingMachineId, machineId),
+        ai
+          ? and(
+              eq(agentRuns.waitingMachineId, machineId),
+              inArray(sql`${wait}->>'code'`, aiCodes),
+              sql`${wait}->>'kind' = ${ai.kind}`,
+              // Waits stored without their sign-in: the agent's own.
+              sql`coalesce(${wait}->>'account', ${agents.brainAccountId}::text, ${OWN_SIGN_IN}) = ${ai.accountId ?? OWN_SIGN_IN}`,
+              sql`(${wait}->>'code' <> 'plan_not_owner' or ${agentRuns.agentId} = ${ai.agentId ?? null}::uuid)`,
+              sql`not (${wait}->>'code' = 'tools_not_locked' and ${wait} ? 'steady')`,
+            )
+          : eq(agentRuns.waitingMachineId, machineId),
         eq(agentRuns.status, "waiting_input"),
         // The computer coming back says nothing about a plan's limit or a budget.
         sql`coalesce(${agentRuns.transcript}->'waitingForBrain'->>'code', '') not in ('plan_limit', 'budget', 'usage_pause')`,
@@ -297,17 +321,21 @@ export async function resumeRunsWaitingForMachine(
           and coalesce(ma.last_success_at, ma.last_used_at) is null))`,
       ),
     )
+    .orderBy(agentRuns.createdAt)
     .limit(200);
+  const now = (options.now ?? new Date()).getTime();
   const resumed: string[] = [];
   for (const r of rows) {
     if (r.background && (await missStaleRoutineRun({ db, pubsub: options.pubsub }, r.id, options.now))) continue;
     resumed.push(r.id);
+    const later = ai?.agentId && r.steadyAt ? Number(r.steadyAt) + REPARK_STEADY_MS : 0;
     await enqueue(db, {
       orgId: r.orgId,
       kind: "agent_run.execute",
       payload: { runId: r.id, ...(r.waitId ? { wait: r.waitId } : {}) },
+      ...(later > now ? { runAt: new Date(later) } : {}),
       // The wait's own id (older waits: when the run started waiting, which no reconnect changes).
-      dedupeKey: `agent_run.execute:${r.id}:brain_back:${r.waitId ?? r.updatedAt.getTime()}`,
+      dedupeKey: `agent_run.execute:${r.id}:${later > now ? "ai_later" : "brain_back"}:${r.waitId ?? r.updatedAt.getTime()}`,
       maxAttempts: 4,
     });
   }

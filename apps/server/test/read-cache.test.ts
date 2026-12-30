@@ -293,3 +293,21 @@ test("READ_CACHE=off: every read comes from the database, none is kept", async (
     await off.close();
   }
 });
+
+test("the confirmation link opened on another device: the one that waits reads it at once; a broken link changes nothing", async () => {
+  const ana = browser(t);
+  await signUp(ana, "ana@example.com");
+  const verified = async () => {
+    const res = await ana("/api/app/me");
+    return { cache: cacheOf(res), is: ((await res.json()) as { user: { emailVerified: boolean } }).user.emailVerified };
+  };
+  await verified();
+  const phone = browser(t);
+  await phone("/api/auth/verify-email?token=nope&callbackURL=%2F");
+  expect(await verified()).toEqual({ cache: "HIT", is: false });
+  await t.drain();
+  const text = t.email.sent.map((m) => m.text).join("\n");
+  const link = new URL(/https?:\/\/\S*\/api\/auth\/verify-email\S*/.exec(text)?.[0] ?? "");
+  await phone(`${link.pathname}${link.search}`);
+  expect(await verified()).toEqual({ cache: "MISS", is: true });
+});

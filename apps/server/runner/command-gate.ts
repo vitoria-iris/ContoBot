@@ -1,4 +1,5 @@
 import { open, stat } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import {
   approvalNeeded,
@@ -54,11 +55,15 @@ const once = <T>(read: () => Promise<T>) => {
   };
 };
 
+/** A path with the shell's `~` as the person's home. */
+const atHome = (p: string) => (p === "~" || p.startsWith("~/") ? path.join(os.homedir(), p.slice(1)) : p);
+
 /** `RepoFacts` for the repository at `dir`, read with git when a decision needs them. */
 export function repoFacts(dir: string): RepoFacts {
   const current = once(async () => (await git(dir, ["symbolic-ref", "--quiet", "--short", "HEAD"])) || null);
   const defaults = new Map<string, Promise<string | null>>();
   const proxies = new Map<string, Promise<boolean>>();
+  const aliases = new Map<string, Promise<string | null>>();
   return {
     current,
     pushTarget: once(async () => {
@@ -120,6 +125,17 @@ export function repoFacts(dir: string): RepoFacts {
       }
       return known;
     },
+    // Read where the command would use it, its own `-C` followed; git's config has no other program to run here.
+    alias(name, at) {
+      const key = JSON.stringify([name, ...at]);
+      let known = aliases.get(key);
+      if (!known) {
+        const read = (setting: string) => git(dir, [...at.map(atHome), "config", "--get", setting]);
+        known = (async () => (await read(`alias.${name}`)) || (await read(`alias.${name}.command`)) || null)();
+        aliases.set(key, known);
+      }
+      return known;
+    },
   };
 }
 
@@ -174,7 +190,7 @@ export async function commandApproval(
   const facts = new Map<string, RepoFacts>();
   const factsAt = (dir: string | null): RepoFacts => {
     if (cwd === null || dir === null) return UNKNOWN;
-    const abs = path.resolve(cwd, dir);
+    const abs = path.resolve(cwd, atHome(dir));
     let known = facts.get(abs);
     if (!known) {
       known = repoFacts(abs);

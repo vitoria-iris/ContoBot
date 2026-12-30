@@ -318,7 +318,7 @@ export function TeamServerPage() {
     const check = await checkServer(server);
     if (!check.ok) {
       haptics.warning();
-      setError(t(problemText(check.problem, check.server), { host: serverHost(check.server) }));
+      setError(t(problemText(check.problem, check.server, true), { host: serverHost(check.server) }));
       return setBusy(false);
     }
     if (signedInServers().some((place) => serverOf(place) === check.server))

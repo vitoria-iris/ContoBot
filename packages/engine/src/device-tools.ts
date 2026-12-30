@@ -18,6 +18,7 @@ import {
   type DeviceTarget,
   deviceRoster,
   firstNames,
+  mayStillUseComputer,
   noteDeviceInUse,
   phoneAliases,
   phoneReasonText,
@@ -122,14 +123,20 @@ export function createDeviceToolSource(deps: DeviceToolDeps): ToolSource {
         `${phone.name} isn't connected to any computer right now (${seenAgo(phone.lastSeenAt)}). Ask the person to plug it into a connected computer. ${waitHint(phone.name)}`,
         "device.phone_missing",
       );
-    const status = await hub.status(host.id);
-    if (!status?.online)
+    const status = await hub.status(host.id, { runId: ctx.runId });
+    if (!status?.online) {
+      // Its phone may be all the person may use of it.
+      const seen = (await mayStillUseComputer(ctx, host.id)) ? ` (${seenAgo(host.lastSeenAt)})` : "";
       return refusal(
-        `${host.name} is offline (${seenAgo(host.lastSeenAt)}), so ${phone.name} on it can't be reached. ${waitHint(phone.name)}`,
+        `${host.name} is offline${seen}, so ${phone.name} on it can't be reached. ${waitHint(phone.name)}`,
         "device.offline",
       );
+    }
     if (status.paused)
-      return refusal(pausedMessage(host.name, status.paused.until, status.paused.timezone), "device.paused");
+      return refusal(
+        pausedMessage(host.name, status.paused.until, status.paused.timezone, status.paused.asRoot),
+        "device.paused",
+      );
     if (status.protocol < PHONES_PROTOCOL)
       return refusal(
         `The ${BRAND_NAME} app on ${host.name} is too old to reach phones. ${runnerUpdateWay(status)}`,

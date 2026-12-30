@@ -16,7 +16,7 @@ import type {
 } from "../api/types";
 import { DESKTOP_CLOSE, type DesktopMode, type DesktopRetry } from "../desktop";
 import { type SocketBase, socketUrl } from "../realtime/connection";
-import { clockAt, firstName } from "./format";
+import { clockAt, firstName, formatShortDate, formatTime } from "./format";
 import { computerKind, type Platform } from "./machines";
 import { norm as fold } from "./tool-review";
 
@@ -60,7 +60,7 @@ export function statusPill(t: TFunction, s: DeviceStatus): string {
     case "preparing":
       return t("devices.status.preparing");
     case "paused":
-      return t("devices.status.paused");
+      return t(s.asRoot ? "devices.status.asRoot" : "devices.status.paused");
     case "offline":
       return t("devices.status.offline");
     case "unsupported":
@@ -102,6 +102,7 @@ const REASONS = new Set([
   "no_driver",
   "os_too_old",
   "adb_offline",
+  "work_failed",
   ...IPHONE_WIFI_REASONS,
 ]);
 /** A reason's key. A phone with no driver reads by the host's system: Windows wants its maker's driver, Linux udev rules. */
@@ -233,6 +234,25 @@ export function computerLine(t: TFunction, d: ComputerDevice): string {
     .join(" · ");
 }
 
+/**
+ * A computer's state as its row and its page's pill say it: online but with agents that can't run anything there, it
+ * needs someone, not "Ready". Busy stays: other agents work there now.
+ */
+export const shownStatus = (d: Pick<ComputerDevice, "status" | "workFailed">): DeviceStatus =>
+  d.workFailed && d.status.kind === "ready" ? { kind: "needs_you", reason: "work_failed" } : d.status;
+
+/**
+ * Agents that can't run anything on a computer that is online: how many and where, what to do, and what the computer
+ * said, for who manages it (null for everyone else).
+ */
+export function workFailedLines(t: TFunction, failed: NonNullable<ComputerDevice["workFailed"]>, computer: string) {
+  return {
+    title: t("devices.workFailed.title", { count: failed.agentIds.length, computer }),
+    next: t("devices.workFailed.next"),
+    said: failed.error ? t("devices.workFailed.said", { error: failed.error }) : null,
+  };
+}
+
 /** ADR 0237: people's computers here lend their internet, so a computer that joins does too (an older server: its own computer). */
 export const lendsInternet = (list: Pick<DevicesList, "devices" | "lendsInternet"> | undefined): boolean =>
   list?.lendsInternet ?? list?.devices.some((d) => d.machineKind === "managed") === true;
@@ -254,9 +274,9 @@ export const lendingDevice = (devices: readonly ComputerDevice[] | undefined) =>
 export const spillDeviceText = (t: TFunction, d: ComputerDevice, plan: string | null) =>
   [statusPill(t, d.status), computerLine(t, d), plan && t("queue.spill.plan", { plan })].filter(Boolean).join(" · ");
 
-/** "Android 16" or "iOS 27.1". */
+/** "Android 16" or "iOS 27.1"; "iOS" alone where the version isn't known or isn't this person's to read. */
 export const phoneSystem = (t: TFunction, p: Pick<PhoneDevice, "platform" | "osVersion">) =>
-  t(p.platform === "ios" ? "devices.system.ios" : "devices.system.android", { version: p.osVersion });
+  t(p.platform === "ios" ? "devices.system.ios" : "devices.system.android", { version: p.osVersion }).trim();
 
 /** How it's reached: "USB", "Wi-Fi", or what it is when it lives on the computer ("Emulator", "Simulator"). */
 export function phoneLink(t: TFunction, p: Pick<PhoneDevice, "phoneKind" | "transport">): string | null {
@@ -1036,7 +1056,7 @@ export function phoneCloseState(
       return { state: "ended", retry: "never" };
     case DESKTOP_CLOSE.refused:
       if (reason === "unsupported") return watchAgain("unsupported");
-      if (reason === "machine_paused") return watchAgain("paused");
+      if (reason === "machine_paused" || reason === "machine_as_root") return watchAgain("paused");
       // The workspace is on hold: nothing new starts on its computers, control included.
       if (reason === "held") return watchAgain("held");
       if (reason === "phone_busy") return watchAgain("someone");
@@ -1154,6 +1174,10 @@ export function mayTakePhone(p: Pick<PhoneDevice, "mayUse" | "mayManage" | "stat
   return p.mayManage || s.userId === userId;
 }
 
+/** Whether the phone can't take `text` typed from here: Android's `input text` fails on anything but ASCII. */
+export const phoneCantType = (p: Pick<PhoneDevice, "platform">, text: string) =>
+  p.platform === "android" && /\P{ASCII}/u.test(text);
+
 /** A tap, or a swipe from where the finger (or the pointer) went down: a hold in place is a long press. */
 export function screenGesture(
   from: { x: number; y: number; at: number },
@@ -1259,5 +1283,29 @@ export function deviceNoticeOf(
     tool,
     path: kind === "device.folder_request" ? str(l.title) : null,
     askerId: tool ? (n.actors?.find((a) => a.type === "user")?.id ?? null) : null,
+  };
+}
+
+/** What the page of a server whose runner is root says: until when it takes agents' work, or that it no longer does. */
+export function asRootText(
+  t: TFunction,
+  locale: string,
+  d: Pick<ComputerDevice, "name" | "asRootUntil">,
+  now = new Date(),
+): { title: string; text: string; ended: boolean } {
+  const until = d.asRootUntil ?? null;
+  if (until && Date.parse(until) <= now.getTime())
+    return {
+      title: t("devices.asRoot.endedTitle", { computer: d.name }),
+      text: t("devices.asRoot.endedNext"),
+      ended: true,
+    };
+  const next = t("devices.asRoot.next");
+  // The whole date, on its last day too.
+  const date = until ? `${formatShortDate(locale, until, true)} ${formatTime(locale, until)}` : null;
+  return {
+    title: t("devices.asRoot.title", { computer: d.name }),
+    text: date ? `${t("devices.asRoot.until", { date })} ${next}` : next,
+    ended: false,
   };
 }

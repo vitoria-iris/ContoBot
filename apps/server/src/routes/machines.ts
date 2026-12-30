@@ -99,6 +99,9 @@ const MachinePause = z
       .object({ id: z.string(), name: z.string() })
       .nullable()
       .openapi({ description: "Who paused it from the apps; null: paused on the computer itself." }),
+    asRoot: z.literal(true).optional().openapi({
+      description: "Not a pause: it takes no agents' work until it is connected again with a user of its own.",
+    }),
   })
   .openapi("MachinePause");
 
@@ -586,6 +589,8 @@ export function machineAppRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "Connected computers of the organization (every member)",
+      description:
+        "A connected computer's `hostname`, `arch`, `model`, `runnerVersion`, `lastSeenAt`, `codexSandbox` and browser versions come empty or null unless you paired it or may configure the workspace (`canManage`).",
       request: { params: OrgParams },
       responses: { 200: json(z.object({ machines: z.array(Machine) })), ...errors },
     }),

@@ -52,6 +52,8 @@ export function ImageLightbox({
   onJump,
   onDownload,
   onShare,
+  onMark,
+  onCompare,
   onClose,
 }: {
   artifact: ArtifactDetail;
@@ -78,6 +80,10 @@ export function ImageLightbox({
   onJump: (item: ViewerItem) => void;
   onDownload: () => void;
   onShare: (() => void) | null;
+  /** Point at places on this picture for the next message; null without a conversation to send to. */
+  onMark: (() => void) | null;
+  /** Beside the version before; null for a picture with no history. */
+  onCompare: (() => void) | null;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -203,6 +209,8 @@ export function ImageLightbox({
           </div>
           <footer className="lightbox__foot">
             <div className="lightbox__bar ac-acts" role="toolbar" aria-label={t("mediaGen.viewerActions")}>
+              {onMark && <Bar icon="pin" label={t("marks.point")} onClick={onMark} />}
+              {onCompare && <Bar icon="waiting" label={t("marks.compare")} onClick={onCompare} />}
               {mediaOn && !video && (
                 <>
                   {g && <Bar icon="shuffle" label={t("mediaGen.viewerVary")} onClick={() => make("vary")} />}
@@ -334,7 +342,7 @@ function Bar({
   label,
   onClick,
 }: {
-  icon: "shuffle" | "edit" | "video" | "sparkle";
+  icon: "shuffle" | "edit" | "video" | "sparkle" | "pin" | "waiting";
   label: string;
   onClick: () => void;
 }) {

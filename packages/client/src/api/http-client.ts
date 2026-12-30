@@ -43,6 +43,7 @@ import type {
   Member,
   Message,
   MessageCards,
+  MessageChanges,
   Model,
   NotificationCount,
   NotificationPage,
@@ -181,6 +182,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
       updateMe: (input) => request<void>("/api/app/me", { method: "PATCH", json: input }),
       setWorkArea: (area) => request<void>("/api/app/me/work-area", { method: "PUT", json: { area } }),
+      setPlan: (plan) => request<void>("/api/app/me/plan", { method: "PUT", json: { plan } }),
     }),
     push: lazyNamespace(loadFeatures, "push", {
       webKey: async () =>
@@ -296,20 +298,25 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         (await request<{ members: ChannelMember[] }>(`${org(orgId)}/channels/${enc(channelId)}/members`)).members,
       messages: async (orgId, channelId, options = {}) => {
         const path = `${org(orgId)}/channels/${enc(channelId)}/messages`;
-        const include = options.onCards ? "cards" : undefined;
+        const include = [options.onCards && "cards", options.onChanges && "changes"].filter(Boolean).join(",");
         const query = {
           threadId: options.threadId,
           before: options.before,
           after: options.after,
           limit: options.limit,
-          include,
+          include: include || undefined,
         };
-        const { messages, cards } = await request<{ messages: Message[]; cards?: MessageCards }>(path, {
+        const { messages, cards, changed } = await request<{
+          messages: Message[];
+          cards?: MessageCards;
+          changed?: MessageChanges;
+        }>(path, {
           query,
           askAgainAfterMs: ASK_AGAIN_MS,
         });
         getRealtimeSeedHooks().seedMessages?.(channelId, messages);
         if (cards) options.onCards?.(cards);
+        if (changed) options.onChanges?.(changed);
         return messages;
       },
       post: async (orgId, channelId, input) => {
@@ -409,7 +416,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     reminders: lazyNamespace(loadFeatures, "reminders"),
     roles: lazyNamespace(loadFeatures, "roles"),
     agentGroups: lazyNamespace(loadFeatures, "agentGroups"),
-    imports: lazyNamespace(loadFeatures, "imports", { exportUrl: (orgId) => `${base}${org(orgId)}/export` }),
+    imports: lazyNamespace(loadFeatures, "imports", {
+      exportUrl: (orgId) => `${base}${org(orgId)}/export`,
+      driveExportUrl: (orgId) => `${base}${org(orgId)}/export/drive`,
+    }),
     fixedIp: lazyNamespace(loadFeatures, "fixedIp"),
     houseAi: lazyNamespace(loadFeatures, "houseAi"),
     liveVoice: lazyNamespace(loadFeatures, "liveVoice"),

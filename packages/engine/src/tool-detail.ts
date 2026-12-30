@@ -3,10 +3,12 @@ import {
   commandWords,
   errorLineOf,
   KEY_SHAPES,
+  keyShapes,
   normalizedCommand,
   PERMISSION_TOOL,
   PRIVATE_KEY,
   redactCommon,
+  replaceShapes,
   SIGNED_SHAPES,
 } from "@contobot/adapters";
 import { and, type Database, eq, isNull, schema } from "@contobot/db";
@@ -158,7 +160,12 @@ export function toolDetail(name: string, input: Record<string, unknown> | undefi
     case "browser_open":
     case "browser_tabs":
     // The public web (docs/adr/doug-0113-firecrawl-local.md): the same, the site and its path alone.
-    case "web_fetch":
+    // Several pages at once: their first site and how many more, "lonelyplanet.com +4", in any language.
+    case "web_fetch": {
+      const sites = [i.url, ...(Array.isArray(i.urls) ? i.urls : [])].flatMap((u) => siteOf(u) ?? []);
+      const hosts = [...new Set(sites.map((s) => (s.split("/")[0] ?? s).replace(/^www\./, "")))];
+      return hosts.length > 1 ? `${short(hosts[0])} +${hosts.length - 1}` : sites[0];
+    }
     case "web_map":
     case "web_crawl":
       return siteOf(i.url);
@@ -226,9 +233,9 @@ export async function artifactToolDetail(
 }
 
 /** Things that look like credentials, masked in previews and live output (agents should never have any). */
-const SECRET = new RegExp(`${KEY_SHAPES.source}|${SIGNED_SHAPES.source}`, "g");
+const SECRET = keyShapes(...KEY_SHAPES, ...SIGNED_SHAPES);
 
-export const maskSecrets = (text: string) => text.replace(SECRET, "••••");
+export const maskSecrets = (text: string) => replaceShapes(text, SECRET, "••••");
 
 /** `text` with each of `values` masked wherever it appears, the longest first: secrets known by value, of any shape. */
 export const maskValues = (text: string, values: readonly string[]) =>
@@ -243,7 +250,7 @@ export const maskValues = (text: string, values: readonly string[]) =>
  */
 export function carriesCredential(value: unknown): boolean {
   const text = typeof value === "string" ? value : (JSON.stringify(value) ?? "");
-  return PRIVATE_KEY.test(text) || text.replace(SECRET, "") !== text;
+  return PRIVATE_KEY.test(text) || replaceShapes(text, SECRET, "") !== text;
 }
 
 const PRIVATE_KEY_BLOCK = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)/g;
@@ -254,7 +261,7 @@ export const maskCredentials = (text: string) => maskSecrets(text).replace(PRIVA
 /** `maskCredentials`, except a credential that appears word for word in `pasted` (what people wrote themselves). */
 export const maskCredentialsExcept = (text: string, pasted: string) => {
   const keep = (found: string) => (pasted.includes(found) ? found : "••••");
-  return text.replace(SECRET, keep).replace(PRIVATE_KEY_BLOCK, keep);
+  return replaceShapes(text, SECRET, keep).replace(PRIVATE_KEY_BLOCK, keep);
 };
 
 /**
@@ -277,15 +284,14 @@ export function scrubSignIns(text: string, note: string): { text: string; found:
     found++;
     return note;
   };
-  const out = text
+  const fields = text
     // A value already scrubbed stays as it is, so scrubbing twice changes nothing: only when what matched is the
     // note's own start and nothing more (the note in front of a real value hides nothing).
     .replace(SIGN_IN_FIELD, (match, field: string, value: string, at: number, all: string) =>
       note.startsWith(value) && all.startsWith(note, at + field.length) ? match : `${field}${hit()}`,
     )
-    .replace(PRIVATE_KEY_BLOCK, hit)
-    .replace(SECRET, hit)
-    .replace(SIGN_IN_SHAPES, hit);
+    .replace(PRIVATE_KEY_BLOCK, hit);
+  const out = replaceShapes(fields, SECRET, hit).replace(SIGN_IN_SHAPES, hit);
   return { text: out, found };
 }
 

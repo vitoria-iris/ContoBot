@@ -572,6 +572,7 @@ describe("Configurações do workspace", () => {
       "Atlas · semana 11% · 600 mil tokens",
     ]);
     expect(plans.textContent).toContain("5,1 mi tokens este mês · ≈ US$\u00a092,00 pelo preço da API");
+    await click(screen().getByRole("button", { name: "Avançado" }));
     const api = screen().getByRole("region", { name: "API do workspace" });
     expect(api.textContent).toContain("23% do orçamento");
     expect(api.textContent).toContain("US$\u00a011,50 de US$\u00a050,00 (padrão do workspace)");
@@ -597,6 +598,26 @@ describe("Configurações do workspace", () => {
     });
     // An admin who isn't the server's owner: no Jev anywhere (its key is the owner's, jev.test.tsx).
     expect(document.body.textContent).not.toMatch(/jev|typesafe/i);
+  });
+
+  test("a default budget in the thousands opens as saved, with nothing to save, and keeps its thousands", async () => {
+    for (const saved of [1000, 1500, 1.125]) {
+      const state = seedState();
+      state.defaultAgentBudgetUsd = saved;
+      await renderApp(`/org/${ORG_ID}/settings/usage#advanced`, { api: createFakeApi(state) });
+      await settle(6);
+      const card = screen().getByRole("region", { name: "Orçamento padrão dos agentes" });
+      const save = within(card).getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
+      expect(save.disabled).toBe(true);
+      const field = within(card).getByLabelText("Orçamento mensal por agente (US$)") as HTMLInputElement;
+      await act(async () => fireEvent.change(field, { target: { value: "2.500" } }));
+      await click(save);
+      await settle(4);
+      expect(state.calls.findLast((c) => c.method === "orgs.updateSettings")?.args[1]).toEqual({
+        defaultAgentBudgetUsd: 2500,
+      });
+      cleanup();
+    }
   });
 
   test("on the Cloud, Jev is named only in who picks the agents: no card, no TypeSafe", async () => {
@@ -683,7 +704,7 @@ describe("Configurações do workspace", () => {
     expect(screen().queryByRole("button", { name: "Conectar um app" })).toBeNull();
     cleanup();
     // IA e uso: the plans in percentages, never the workspace's keys, money or report.
-    await go(state, "settings/usage");
+    await go(state, "settings/usage#advanced");
     const plans = screen().getByRole("region", { name: "Contas" });
     expect(within(plans).getByRole("meter", { name: "5 horas" }).getAttribute("aria-valuenow")).toBe("62");
     expect(screen().queryByRole("region", { name: "Chaves de provedor" })).toBeNull();
@@ -712,9 +733,9 @@ describe("Configurações do workspace", () => {
     const state = seedState();
     state.authConfig = { ...state.authConfig, billingUrl: "https://billing.example.com" };
     await go(state, "settings/billing");
-    // Its own address opens it alone, on the entry that holds it.
-    expect(nav().queryByRole("link", { name: "Plano e cobrança" })).toBeNull();
-    expect(nav().getByRole("link", { name: "IA e plano" }).getAttribute("aria-current")).toBe("page");
+    // An entry of its own, which its address marks.
+    expect(nav().getByRole("link", { name: "Plano e cobrança" }).getAttribute("aria-current")).toBe("page");
+    expect(nav().getByRole("link", { name: "IA e plano" }).getAttribute("aria-current")).toBeNull();
     expect(screen().getByRole("heading", { level: 2, name: "Plano e cobrança" })).toBeTruthy();
     expect(document.body.textContent).toContain("O plano, o cartão e as faturas, numa página nossa fora do app.");
     await click(screen().getByRole("button", { name: "Abrir plano e cobrança" }));
@@ -730,7 +751,7 @@ describe("Configurações do workspace", () => {
   });
 
   test("AI and usage: the plans' estimate is their title's ⓘ, no card has a subtitle or footer; no plans, one line", async () => {
-    await go(seedState(), "settings/usage");
+    await go(seedState(), "settings/usage#advanced");
     const plans = screen().getByRole("region", { name: "Contas" });
     expect(hintOf("Contas", plans)).toMatchObject({
       text: "Os planos só dizem quanto a conta inteira usou. A parte de cada agente é uma estimativa, pelo que cada um gastou nela.",
@@ -742,7 +763,7 @@ describe("Configurações do workspace", () => {
     cleanup();
     const api = createFakeApi(seedState());
     api.orgs.planUsage = async () => ({ month: "2026-10", money: true, accounts: [], api: [] });
-    await renderApp(`/org/${ORG_ID}/settings/usage`, { api });
+    await renderApp(`/org/${ORG_ID}/settings/usage#advanced`, { api });
     await settle(5);
     const empty = screen().getByRole("region", { name: "Contas" });
     expect(shownText(empty)).toBe(
@@ -778,7 +799,7 @@ describe("a plan account's agents (IA e uso › Contas)", () => {
   };
 
   test("the bar split in each agent's color, then one list biggest share first, then when it renews and the month", async () => {
-    await renderApp(`/org/${ORG_ID}/settings/usage`, { api: crowded() });
+    await renderApp(`/org/${ORG_ID}/settings/usage#advanced`, { api: crowded() });
     await settle(5);
     const plans = screen().getByRole("region", { name: "Contas" });
     await click(within(plans).getByRole("button", { name: /^Claude/ }));

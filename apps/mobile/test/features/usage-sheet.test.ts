@@ -111,3 +111,9 @@ describe("the usage ring's sheet", () => {
     expect(src("features/shell/HeaderUsageRing.tsx")).toContain('router.push("/usage-sheet")');
   });
 });
+
+test("the caps card says a monthly cap's forecast under its meter, in the shared words, and only when there is one", () => {
+  const card = src("features/usage/UsageCapsCard.tsx");
+  expect(card).toContain("const forecast = capForecastLine(t, i18n.language, s);");
+  expect(card).toMatch(/\{forecast \? \(\s*<Text variant="caption" tone="muted">\s*\{forecast\}/);
+});

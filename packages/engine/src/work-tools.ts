@@ -8,8 +8,10 @@ import { listsEveryTool } from "./tools/directory";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import {
   cleanPlan,
-  liveWorksHere,
+  liveWorksNote,
+  liveWorksReached,
   moveToBackground,
+  NO_SUCH_WORK,
   POST_UPDATE_TOOL,
   postWorkUpdate,
   STEER_WORK_TOOL,
@@ -65,7 +67,7 @@ async function runOf(ctx: ToolContext, claimed?: AgentRun) {
 }
 
 /**
- * `runOf` for deciding which tools a run lists: only what `workEligible` and `liveWorksHere` read, its transcript's
+ * `runOf` for deciding which tools a run lists: only what `workEligible` and `liveWorksReached` read, its transcript's
  * keys that say who wrote into it (a whole transcript is large, and every turn lists its tools).
  */
 async function listingRunOf(ctx: ToolContext) {
@@ -100,8 +102,9 @@ export async function workMayStart(ctx: ToolContext, claimed?: AgentRun) {
 /**
  * Long work's tools (ADR 0121), the same on every brain (the bridge lists them to Claude Code, Codex and Cursor):
  * `work_in_background` and `post_update` for a person's run in a conversation people read, `steer_work` and
- * `stop_work` for a run there while the agent has background work in that conversation. They act only on the
- * run's own work (`self` in the run policy).
+ * `stop_work` for a run there while it reaches some of the agent's background work (`liveWorksReached`). They act only on the
+ * run's own work (`self` in the run policy). A call finds all four whatever is listed (`ListedFor.calling`): the work
+ * may have ended, or the run moved to the background itself, since the agent was told of them.
  */
 export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
   const move: ToolDefinition = {
@@ -175,7 +178,7 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
     describe: (input) => ({ title: "Progress update", detail: str(input.text) }),
     async execute(input, ctx) {
       const run = await runOf(ctx);
-      if (!run) return refused("Only background work posts updates.");
+      if (!run) return refused("Not posted: this run isn't background work. Say it in your reply.");
       const out = await postWorkUpdate({ db: ctx.db, pubsub: deps.pubsub }, run.id, {
         text: str(input.text),
         ...(typeof input.next_update_minutes === "number" ? { nextUpdateMin: input.next_update_minutes } : {}),
@@ -188,23 +191,36 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
       return { content: `Posted.${due ? ` Your next update is due at ${due} UTC.` : ""} Keep working.` };
     },
   };
+  /**
+   * No `required` and no length: a call that names no work is answered by the tool, with the works there are, where the
+   * schema's refusal would ask for an id that may not exist.
+   */
+  const workIdSchema = {
+    type: "object",
+    properties: { work_id: { type: "string" } },
+    additionalProperties: false,
+  } as const;
   const steer: ToolDefinition = {
     name: STEER_WORK_TOOL,
     description:
       'Pass the person\'s message on, unchanged, to your background work it is about (by its id in "# Your background work here"). From who asked for the work, the work reads it as their words at its next step and keeps going; from anyone else, it runs once the work ends or is stopped, as them. Then tell them which in one short line, in their language.',
     scope: "",
-    inputSchema: {
-      type: "object",
-      properties: { work_id: { type: "string", minLength: 36, maxLength: 36 } },
-      required: ["work_id"],
-      additionalProperties: false,
-    },
+    inputSchema: workIdSchema,
     describe: () => ({ title: "Pass on to background work" }),
     async execute(input, ctx) {
       const run = await runOf(ctx);
-      if (!run) return refused("Only a conversation's run can pass a message on.");
+      if (!run) return refused("Only a conversation's run can pass a message on: do what this run asks here.");
+      if (run.workId)
+        return refused(
+          "Not passed on: this run is background work itself, so what the people wrote to it is yours to do here. Keep going, and say what came of it in your report.",
+        );
       const out = await steerWork({ db: ctx.db, pubsub: deps.pubsub }, run, str(input.work_id));
-      if (!out.ok) return refused(out.reason);
+      if (!out.ok)
+        return refused(
+          out.gone
+            ? `${out.reason} ${await liveWorksNote(ctx.db, run, str(input.work_id))} Nothing took their message: unless it is about one of those, do what it asks yourself in this run (${WORK_IN_BACKGROUND_TOOL} first if it takes long), or answer it.`
+            : out.reason,
+        );
       const pause = out.paused;
       const passed =
         out.delivered === 0
@@ -227,20 +243,21 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
     description:
       'Stop one of your background works here (by its id in "# Your background work here") when the person asks you to. Only who asked for it, your owner or an admin may stop it.',
     scope: "",
-    inputSchema: {
-      type: "object",
-      properties: { work_id: { type: "string", minLength: 36, maxLength: 36 } },
-      required: ["work_id"],
-      additionalProperties: false,
-    },
+    inputSchema: workIdSchema,
     describe: () => ({ title: "Stop background work" }),
     async execute(input, ctx) {
       const run = await runOf(ctx);
-      if (!run) return refused("Only a conversation's run can stop background work.");
+      if (!run)
+        return refused("Only a conversation's run can stop background work: say in your result what should stop.");
+      if (run.workId && run.workId === str(input.work_id))
+        return refused("This run is that work: to end it, stop here and make your final message its report.");
       const personId = (await runAuthority(ctx.db, run)).personId;
       if (!personId) return refused("No person asked for this stop.");
-      const target = await workRunId(ctx.db, run.orgId, run.agentId, str(input.work_id));
-      if (!target) return refused("No background work of yours here has that id, or it already ended.");
+      const target = await workRunId(ctx.db, run, str(input.work_id), personId);
+      if (!target)
+        return refused(
+          `Nothing was stopped: ${NO_SUCH_WORK} It may have ended, or the person's message replies to another one. ${await liveWorksNote(ctx.db, run, str(input.work_id))} If none is the one they mean, tell them it isn't running.`,
+        );
       try {
         await cancelRun({ db: ctx.db, pubsub: deps.pubsub }, personId, run.orgId, target, { tell: false });
       } catch (error) {
@@ -256,15 +273,15 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
   return {
     name: "work",
     async tools(ctx, listed) {
-      // A run that lists every tool has both whatever the run is: each says why when it doesn't apply.
-      const every = listsEveryTool(ctx);
+      if (listed?.calling) return [move, update, steer, stop];
+      // A run that lists every tool has them all whatever the run is: each says why when it doesn't apply.
+      if (listsEveryTool(ctx)) return [move, update, steer, stop];
       const run = listed?.claimed ? await runOf(ctx, listed.claimed) : await listingRunOf(ctx);
-      if (!run) return every ? [move, update] : [];
+      if (!run) return [];
       const out: ToolDefinition[] = [];
-      if (every) out.push(move, update);
-      else if (run.workId) out.push(update);
+      if (run.workId) out.push(update);
       else if (await workEligible(ctx.db, run)) out.push(move, update);
-      if (!run.workId && (await liveWorksHere(ctx.db, run)).length > 0) out.push(steer, stop);
+      if (!run.workId && (await liveWorksReached(ctx.db, run)).length > 0) out.push(steer, stop);
       return out;
     },
   };

@@ -293,6 +293,8 @@ export const featureKeysEn = {
     refuseTitle: "Decline the request",
     /** The system alert from the card's "Decline": the reason is optional. */
     refuseAsk: "Decline the request?",
+    /** Someone else decided it, or its time ran out, before this tap arrived. */
+    over: "This request was already decided, or it expired.",
     /** On a high-risk request's top line, after its kind: it acts outside the workspace. */
     leaves: "goes outside the company",
     /** The same in a personal workspace (ADR 0159): one person's, not a company's. */
@@ -1600,6 +1602,8 @@ export const featureKeysEn = {
       todo: "To do",
       doneToday: "Done today",
     },
+    /** A section over the list and the board: tasks with unread messages that neither shows below. */
+    unreadElsewhere: "Unread, not shown below",
     filters: "Filter tasks",
     section: {
       todo: "To do",
@@ -3910,7 +3914,7 @@ export const featureKeysEn = {
   },
   /** ContoBot: the fork's credit in About (AGPL-3.0). */
   brand: {
-    basedOn: "Based on DougBot by Codari Global, LLC · AGPL-3.0",
+    basedOn: "Based on agentes.chat by Codari Global, LLC · AGPL-3.0",
     source: "ContoBot source code",
   },
   /** Live files on the phone (ADR 0196): their bar, who is here, the spreadsheet. */

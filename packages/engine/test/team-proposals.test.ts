@@ -11,6 +11,7 @@ import {
   DOUG_TEMPLATE,
   denyTeam,
   dougPicksFor,
+  drainOutbox,
   listTeamTemplates,
   NEW_AGENT_DEFAULTS,
   OFFER_ANSWERS_TOOL,
@@ -216,6 +217,42 @@ describe("the right hand's team setup tools", () => {
     const dm = { orgId: f.org.id, agent: lodi, personId: f.owner.id, inDm: true };
     expect(await rightHandPrompt({ db: f.db }, dm)).toContain(TEAM_INTERVIEW);
     expect(await rightHandPrompt({ db: f.db }, { ...dm, inDm: false })).not.toContain(TEAM_INTERVIEW);
+  });
+
+  describe("a question with answers to tap is its whole turn: it ends without a word and nothing failed", () => {
+    const PROMISE = "Boa! Vou montar o seu time.";
+    const ASKS = {
+      chunks: [],
+      toolUses: [
+        {
+          name: OFFER_ANSWERS_TOOL,
+          input: {
+            text: "**O que mais toma o seu tempo hoje?**",
+            choices: ["Clientes", "Outra coisa"],
+            step: 1,
+            of: 3,
+          },
+        },
+      ],
+    };
+    const cases: [name: string, turns: { chunks: string[] }[]][] = [
+      ["with nothing said before it", [ASKS]],
+      ["below a promise it posted", [{ chunks: [PROMISE] }, ASKS]],
+    ];
+    for (const [name, turns] of cases)
+      test(name, async () => {
+        f = await setup({
+          rightHand: true,
+          toolSources: [createSetupToolSource({})],
+          judge: (kind, _id, state) => (kind === "follow_through" && state.reply === PROMISE ? "continue" : undefined),
+          reply: (_req, n) => turns[n - 1] ?? { chunks: [""] },
+        });
+        const { runId } = await lodiRun(f, f.owner.id, "monta o meu time");
+        await drainOutbox(f.db, f.handlers);
+        const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
+        // The closing turn is its last: asked nothing more.
+        expect([run?.status, run?.error, f.provider.calls.length]).toEqual(["done", null, turns.length + 1]);
+      });
   });
 });
 

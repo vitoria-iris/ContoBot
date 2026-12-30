@@ -11,12 +11,14 @@ import {
   previewType,
 } from "@contobot/client/lib/files";
 import { usePreviewGivesWay, VIEW_WAIT_MS } from "@contobot/client/lib/preview-wait";
-import { Icon, Spinner, Tip, VideoPlayer, type VideoPlayerLabels } from "@contobot/ui";
+import { Button, Icon, Spinner, Tip, VideoPlayer, type VideoPlayerLabels } from "@contobot/ui";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { CodeBlock } from "@/components/CodeBlock";
+import { linesOf, MarkCodeDialog } from "@/components/marks/MarkCodeDialog";
 import { useOrg } from "@/components/org-context";
+import { useCanMark } from "@/lib/marks";
 import { ImageZoom } from "./ImageZoom";
 import { objectUrls } from "./object-urls";
 
@@ -230,13 +232,38 @@ export function FileView({
       {kind === null &&
         content.text !== undefined &&
         (isJsonFile(content.name, content.contentType) ? (
-          <CodeBlock lang="json" text={content.text} />
+          <CodeBlock lang="json" text={content.text} source={content.name} />
         ) : (
-          <pre className="file-view__text">
-            <code>{content.text}</code>
-          </pre>
+          <TextFile name={content.name} text={content.text} />
         ))}
       {kind === null && content.text === undefined && <p className="small muted">{t("files.downloadOnly")}</p>}
     </div>
+  );
+}
+
+/** A text or code file as it is, its lines open to be pointed at where a conversation is there to send to. */
+function TextFile({ name, text }: { name: string; text: string }) {
+  const { t } = useTranslation();
+  const canMark = useCanMark();
+  const [marking, setMarking] = useState(false);
+  return (
+    <>
+      {canMark && (
+        <Button size="sm" variant="ghost" icon="pin" className="file-view__point" onClick={() => setMarking(true)}>
+          {t("marks.pointLine")}
+        </Button>
+      )}
+      <pre className="file-view__text">
+        <code>{text}</code>
+      </pre>
+      {marking && (
+        <MarkCodeDialog
+          source={name}
+          lang={name.split(".").pop() ?? ""}
+          lines={linesOf(text)}
+          onClose={() => setMarking(false)}
+        />
+      )}
+    </>
   );
 }

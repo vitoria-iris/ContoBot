@@ -1,4 +1,4 @@
-/**
+import { accented } from "@/ui/accent"; /**
  * The conversation's texture, the parts with no React Native in them (`ChatBackdrop` draws them): the site's dot grid
  * (dougbot.app's `radial-gradient` of the ink, 1 px dots) and a soft glow from the top in the bot's color, the lime
  * for ContoBot and in groups. Quiet enough that words over it keep their contrast in both themes: the dots stay under 8%
@@ -28,7 +28,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
  * pages take a stronger glow, since a lime wash over white reads fainter than over the dark stage.
  */
 export function backdropTones(dark: boolean, accent?: string | null): BackdropTones {
-  const glow = accent && HEX.test(accent) ? accent : BRAND_GREEN;
+  const glow = accent && HEX.test(accent) ? accent : accented(BRAND_GREEN);
   return dark
     ? { dot: "#FFFFFF", dotOpacity: 0.07, glow, glowOpacity: 0.11 }
     : { dot: "#0A0A0A", dotOpacity: 0.075, glow, glowOpacity: 0.15 };

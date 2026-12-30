@@ -1,15 +1,16 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { createHash } from "node:crypto";
 import {
   createFakeErrorReporter,
   MACHINE_PROTOCOL_VERSION,
   orgTopic,
+  type PubSub,
   RUNNER_STOPPED_CLOSE,
   type ServerFrame,
   sealSecret,
   secretAad,
 } from "@contobot/adapters";
-import { and, eq, isNull, schema } from "@contobot/db";
+import { and, eq, isNull, queryTotals, schema } from "@contobot/db";
 import { systemText } from "@contobot/providers";
 import {
   authenticateMachine,
@@ -64,6 +65,7 @@ import { until } from "./stream-fixtures";
 let f: Fixture;
 const hubs: MachineHub[] = [];
 afterEach(async () => {
+  setSystemTime();
   for (const hub of hubs.splice(0)) await hub.stop();
   await f?.machineHub?.stop();
   const current = f;
@@ -241,6 +243,95 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
     expect(
       offlineCause({ kind: "connected", disconnects, lastSeenAt: new Date("2026-01-01T10:05:00Z") }, false),
     ).toBeNull();
+  });
+
+  test("an answer that comes after its caller gave up is not written to machine_rpc", async () => {
+    f = await setup({ machines: true });
+    const hubA = f.machineHub as MachineHub;
+    const hubB = createMachineHub({
+      db: f.db,
+      pubsub: f.pubsub,
+      replicaId: "replica-b",
+      rpcPollMs: 10,
+      rpcLivenessMs: 20,
+    });
+    hubs.push(hubB);
+    const paired = await pair();
+    const runner = fakeRunner(hubA);
+    await runner.hello(paired.token);
+    const turn = within(hubB.call(paired.machineId, brainTurn()), 2000);
+    const asked = () => runner.sent.find((s) => s.type === "request" && s.op === "brain.turn") as Request | undefined;
+    await until(() => !!asked(), "the turn");
+    const [rpc] = await f.db.select().from(schema.machineRpc);
+    // Said once the other replica's write is over.
+    let written = false;
+    const off = f.pubsub.subscribe(`machine-rpc-reply:${rpc?.id}`, () => {
+      written = true;
+    });
+    // For the caller the computer left that replica, which still runs the turn and answers it.
+    await f.db
+      .update(schema.machines)
+      .set({ connectedReplica: "replica-c" })
+      .where(eq(schema.machines.id, paired.machineId));
+    expect(await turn).toBeInstanceOf(MachineDroppedError);
+    const data = { final: { type: "done", text: "The zebra?" } };
+    await runner.frame({ type: "result", id: asked()?.id, ok: true, data });
+    await until(() => written, "the late reply");
+    off();
+    const [row] = await f.db.select().from(schema.machineRpc);
+    expect(row).toMatchObject({ status: "failed", reply: null });
+  });
+
+  test("another replica gets the answer of a turn that worked for hours", async () => {
+    f = await setup({ machines: true });
+    const hubA = f.machineHub as MachineHub;
+    const hubB = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-b", rpcPollMs: 20 });
+    hubs.push(hubB);
+    const paired = await pair();
+    const runner = fakeRunner(hubA);
+    await runner.hello(paired.token);
+
+    const runId = crypto.randomUUID();
+    const turn = hubB.call(paired.machineId, brainTurn(runId));
+    turn.catch(() => {});
+    const asked = () => runner.sent.find((s) => s.type === "request" && s.op === "brain.turn") as Request | undefined;
+    while (!asked()) await Bun.sleep(5);
+    const later = new Date(Date.now() + 5 * 3600_000);
+    // Its computer was online all along.
+    await f.db.update(schema.machines).set({ lastSeenAt: later });
+    setSystemTime(later);
+    // Another request has the old rows pruned.
+    await hubB.call(paired.machineId, { op: "read", path: "notes.txt", maxBytes: 1 });
+    expect(await within(turn, 100)).toBe("pending");
+    await runner.frame({
+      type: "result",
+      id: asked()?.id ?? "",
+      ok: true,
+      data: { runId, final: { type: "done", text: "ok" } },
+    });
+    expect(await within(turn, 2000)).toBe("resolved");
+    expect(await turn).toMatchObject({ final: { type: "done" } });
+  });
+
+  test("a turn another replica never heard of ends long before the longest turn", async () => {
+    f = await setup({ machines: true });
+    const hubA = f.machineHub as MachineHub;
+    // The signal that tells the holder of a new request is lost.
+    const lossy: PubSub = {
+      publish: (topic, event) => (event.type === "machine.rpc" ? Promise.resolve() : f.pubsub.publish(topic, event)),
+      subscribe: (topic, handler) => f.pubsub.subscribe(topic, handler),
+    };
+    const hubB = createMachineHub({ db: f.db, pubsub: lossy, replicaId: "replica-b", rpcPollMs: 20 });
+    hubs.push(hubB);
+    const paired = await pair();
+    await fakeRunner(hubA).hello(paired.token);
+
+    const turn = hubB.call(paired.machineId, brainTurn());
+    expect(await within(turn, 100)).toBe("pending");
+    const later = new Date(Date.now() + 3600_000);
+    await f.db.update(schema.machines).set({ lastSeenAt: later });
+    setSystemTime(later);
+    expect(await within(turn, 2000)).toMatchObject({ code: "timeout" });
   });
 
   test("a silent runner is dropped two heartbeats after its last pong, as the runner drops a silent server", async () => {
@@ -804,6 +895,45 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
     });
     expect(await alive).toMatchObject({ final: { type: "done" } });
   });
+
+  test("a turn waiting on a command of ours is alive until it answers; quiet after that, it fails", async () => {
+    f = await setup({ machines: true });
+    const answers = new Map<string, () => void>();
+    const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-i", brainIdleMs: 200 });
+    hubs.push(hub);
+    hub.setMissionHooks({
+      mcp: (_machineId, frame) =>
+        new Promise((resolve) => {
+          answers.set(frame.callId, () => resolve({ ok: true, text: "built" }));
+        }),
+    });
+    const paired = await pair();
+    const runner = fakeRunner(hub);
+    await runner.hello(paired.token);
+    const runId = crypto.randomUUID();
+    let ended: unknown;
+    const turn = hub.call(paired.machineId, brainTurn(runId)).catch((error) => {
+      ended = error;
+    });
+    await Bun.sleep(5);
+    const req = [...runner.sent].reverse().find((s) => s.type === "request" && s.op === "brain.turn") as Request;
+    await runner.frame({
+      type: "mcp.call",
+      callId: "long",
+      taskId: runId,
+      tool: "run_code",
+      args: { timeout_seconds: 700 },
+      token: req.op === "brain.turn" ? req.mcp.token : "",
+    });
+    // Not a word from the computer for three times the idle window.
+    await Bun.sleep(600);
+    expect(ended).toBeUndefined();
+    expect(runner.sent.some((s) => s.type === "cancel")).toBe(false);
+    answers.get("long")?.();
+    await turn;
+    expect(runner.sent).toContainEqual(expect.objectContaining({ type: "mcp.result", callId: "long", ok: true }));
+    expect((ended as MachineRequestError).code).toBe("timeout");
+  });
 });
 
 // Connecting a computer (the device-code flow) is covered in desktop.test.ts.
@@ -1141,6 +1271,158 @@ describe("hub", () => {
     await expect(hubB.call(paired.machineId, { op: "list", path: "", depth: 1 })).rejects.toThrow(MachineOfflineError);
   });
 
+  /** `count` computers on a replica that serves nothing, and another replica to `ask` each of them for a file. */
+  async function onDeafReplica(count: number, options: { rpcPollMs: number; rpcLivenessMs: number }) {
+    f = await setup({ machines: true });
+    let failing = false;
+    let hanging = 0;
+    let reads = 0;
+    const db = new Proxy(f.db, {
+      get(target, prop) {
+        const value = Reflect.get(target, prop, target);
+        if (prop !== "select") return typeof value === "function" ? value.bind(target) : value;
+        const down = { from: () => ({ where: () => Promise.reject(new Error("read ECONNRESET")) }) };
+        const hung = { from: () => ({ where: () => new Promise(() => {}) }) };
+        return (...args: unknown[]) => {
+          reads++;
+          // Only the shared reads: the one of a request's own takes the reply.
+          if (hanging > 0 && !("reply" in Object(args[0]))) {
+            hanging--;
+            return hung;
+          }
+          return failing ? down : value.apply(target, args);
+        };
+      },
+    });
+    const hub = createMachineHub({ db, pubsub: f.pubsub, replicaId: "replica-b", ...options });
+    hubs.push(hub);
+    const ids = Array.from({ length: count }, () => crypto.randomUUID());
+    await f.db.insert(schema.machines).values(
+      ids.map((id, i) => ({
+        id,
+        orgId: f.org.id,
+        name: `Box ${i}`,
+        tokenHash: id,
+        online: true,
+        connectedReplica: "gone",
+        lastSeenAt: new Date(),
+        protocol: MACHINE_PROTOCOL_VERSION,
+      })),
+    );
+    /** The request, once its row is there. */
+    const ask = async (i: number, timeoutMs?: number) => {
+      const call = hub.call(ids[i] ?? "", { op: "read", path: "notes.txt", maxBytes: 100 }, { timeoutMs });
+      call.catch(() => {});
+      const mine = eq(schema.machineRpc.machineId, ids[i] ?? "");
+      await until(async () => (await f.db.select().from(schema.machineRpc).where(mine)).length === 1, "the request");
+      return { call };
+    };
+    const askAll = async () => (await Promise.all(ids.map((_, i) => ask(i)))).map(({ call }) => call);
+    return {
+      ask,
+      askAll,
+      row: (i: number, patch: Partial<typeof schema.machines.$inferInsert>) =>
+        f.db
+          .update(schema.machines)
+          .set(patch)
+          .where(eq(schema.machines.id, ids[i] ?? "")),
+      rpc: (i: number, patch: Partial<typeof schema.machineRpc.$inferInsert>) =>
+        f.db
+          .update(schema.machineRpc)
+          .set(patch)
+          .where(eq(schema.machineRpc.machineId, ids[i] ?? "")),
+      readsFail: (on: boolean) => {
+        failing = on;
+      },
+      /** The next `count` shared reads never come back. */
+      readsHang: (count: number) => {
+        hanging = count;
+      },
+      reads: () => reads,
+    };
+  }
+
+  test("requests waiting on other replicas are read together: their number adds no statement", async () => {
+    const { askAll } = await onDeafReplica(80, { rpcPollMs: 100, rpcLivenessMs: 100 });
+    const calls = await askAll();
+    // Past each one's own first look.
+    await Bun.sleep(300);
+    const before = queryTotals.count;
+    await Bun.sleep(1_000);
+    const statements = queryTotals.count - before;
+    // Two for each of the 10 or 11 looks in that second.
+    expect(statements).toBeGreaterThan(0);
+    expect(statements).toBeLessThanOrEqual(22);
+    expect(await within(Promise.race(calls), 20)).toBe("pending");
+  });
+
+  test("requests read together end each by its own rows, and a read that fails ends none", async () => {
+    const { askAll, row, rpc, readsFail } = await onDeafReplica(6, { rpcPollMs: 20, rpcLivenessMs: 20 });
+    const calls = await askAll();
+    readsFail(true);
+    // No signal says any of it: only a look at the rows can.
+    await rpc(0, { status: "done", reply: { ok: true, data: { base64: "aGk=", size: 2 } } });
+    await rpc(1, { status: "failed", reply: { ok: false, error: { code: "too_large", message: "too big" } } });
+    await row(2, { connectedReplica: "replica-c" });
+    await rpc(3, { status: "running" });
+    await row(3, { online: false });
+    await row(4, { deletedAt: new Date() });
+    expect(await within(Promise.race(calls), 150)).toBe("pending");
+    readsFail(false);
+    const ended = (i: number, ms: number) => within(calls[i] as Promise<unknown>, ms);
+    expect(await calls[0]).toEqual({ base64: "aGk=", size: 2 });
+    expect(await ended(1, 2_000)).toMatchObject({ code: "too_large", message: "too big" });
+    expect(await ended(2, 2_000)).toBeInstanceOf(MachineOfflineError);
+    expect(await ended(3, 2_000)).toBeInstanceOf(MachineDroppedError);
+    expect(await ended(4, 2_000)).toBeInstanceOf(MachineOfflineError);
+    expect(await ended(5, 100)).toBe("pending");
+  });
+
+  test("a shared read that never comes back holds nobody: it is asked again at the same pace", async () => {
+    const { askAll, row, rpc, readsHang } = await onDeafReplica(3, { rpcPollMs: 50, rpcLivenessMs: 50 });
+    const calls = await askAll();
+    readsHang(2);
+    await rpc(0, { status: "done", reply: { ok: true, data: { base64: "aGk=", size: 2 } } });
+    await row(1, { connectedReplica: "replica-c" });
+    expect(await within(calls[0] as Promise<unknown>, 3_000)).toBe("resolved");
+    expect(await within(calls[1] as Promise<unknown>, 3_000)).toBeInstanceOf(MachineOfflineError);
+    expect(await within(calls[2] as Promise<unknown>, 20)).toBe("pending");
+  });
+
+  test("a request ends at its deadline while a read shared with others never comes back", async () => {
+    const { ask, readsHang } = await onDeafReplica(1, { rpcPollMs: 2_000, rpcLivenessMs: 2_000 });
+    // 10 s are added to what a request is given. Its first look, 2 s from now, hangs until it is asked again at 4 s.
+    const { call } = await ask(0, -7_500);
+    readsHang(2);
+    expect(await within(call, 3_500)).toMatchObject({ code: "timeout" });
+  });
+
+  test("the looks that fell due while the database was slow are not made up for once it is back", async () => {
+    const { ask, reads, readsHang } = await onDeafReplica(1, { rpcPollMs: 100, rpcLivenessMs: 100 });
+    await ask(0);
+    readsHang(Number.POSITIVE_INFINITY);
+    await Bun.sleep(2_000);
+    readsHang(0);
+    const before = reads();
+    await Bun.sleep(500);
+    // Two for each of at most 6 looks. Those missed were 19 more.
+    expect(reads() - before).toBeLessThanOrEqual(14);
+  });
+
+  test("a request whose computer leaves right after it was sent still gets its replica's answer, whoever else waits", async () => {
+    const { ask, row, rpc } = await onDeafReplica(6, { rpcPollMs: 1_500, rpcLivenessMs: 1_500 });
+    // Sent at moments spread over the time between two shared looks.
+    const answers = Array.from({ length: 6 }, async (_, i) => {
+      await Bun.sleep(i * 250);
+      const { call } = await ask(i);
+      await row(i, { connectedReplica: "replica-c" });
+      await Bun.sleep(700);
+      await rpc(i, { status: "done", reply: { ok: true, data: { base64: null, size: 0 } } });
+      return call;
+    });
+    expect(await Promise.all(answers)).toEqual(answers.map(() => ({ base64: null, size: 0 })));
+  });
+
   test("docs/adr/doug-0152-cli-mcps.md: a CLI server's values reach the computer, never a `machine_rpc` row", async () => {
     f = await setup({ machines: true });
     const hubA = f.machineHub as MachineHub;
@@ -1231,6 +1513,60 @@ describe("tools on a connected machine", () => {
     return outcome.output;
   };
 
+  test("the Claude Code session id comes in the turn, never in run_code's description, so tools match across conversations", async () => {
+    f = await setup({ machines: true, reply: () => ({ chunks: ["ok"] }) });
+    const hub = f.machineHub as MachineHub;
+    await grantScopes(f.db, f.org.id, f.agent.id, SANDBOX);
+    const paired = await pair();
+    await fakeRunner(hub).hello(paired.token);
+    await setAgentComputerTarget(deps(), f.owner.id, f.org.id, f.agent.id, paired.machineId);
+    const asking = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev oi",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const firstNotes = f.provider.calls.at(-1)?.request.notes?.text ?? "";
+    const following = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev e na thread?",
+      threadId: asking.id,
+    });
+    await drainOutbox(f.db, f.handlers);
+    const secondNotes = f.provider.calls.at(-1)?.request.notes?.text ?? "";
+    const runOf = async (triggerMessageId: string) => {
+      const [run] = await f.db
+        .select()
+        .from(schema.agentRuns)
+        .where(eq(schema.agentRuns.triggerMessageId, triggerMessageId));
+      if (!run) throw new Error("no run");
+      return run;
+    };
+    const first = await runOf(asking.id);
+    const second = await runOf(following.id);
+    // Flat in the channel: the conversation is the channel, stable across messages and across both runs' tools.
+    const listedFor = async (run: typeof first) =>
+      (
+        await f.tools?.list({
+          db: f.db,
+          orgId: f.org.id,
+          agentId: f.agent.id,
+          runId: run.id,
+          channelId: run.channelId,
+          threadRootId: run.threadRootId,
+          triggerMessageId: run.triggerMessageId,
+          replyInThread: run.replyInThread,
+        })
+      )?.find((t) => t.name === "run_code");
+    const one = await listedFor(first);
+    const two = await listedFor(second);
+    expect(one?.description).toContain('claude -p --session-id <id> "<task>"');
+    expect(one?.description).toBe(two?.description);
+    expect(one?.description).not.toContain(f.general.id);
+    expect(one?.description).not.toContain(asking.id);
+    // f.handlers runs without `deps.machines`: the turn block follows the run_code it actually listed, not a
+    // separate status lookup.
+    expect(firstNotes).toContain(`## Claude Code session\n\`${f.general.id}\``);
+    expect(secondNotes).toContain(`## Claude Code session\n\`${asking.id}\``);
+  });
+
   test("run_code, files and upload_file go to the machine; offline is explained", async () => {
     f = await setup({ machines: true, reply: () => ({ chunks: ["ok"] }) });
     const hub = f.machineHub as MachineHub;
@@ -1268,9 +1604,11 @@ describe("tools on a connected machine", () => {
     const listed = await f.tools?.list(ctx);
     const runCode = listed?.find((t) => t.name === "run_code");
     expect(runCode?.description).toContain('connected computer "Build box"');
-    // Claude Code keeps one session per conversation, and connected computers allow an hour.
-    expect(runCode?.description).toContain(`claude -p --session-id ${ctx.threadRootId}`);
-    expect(runCode?.description).toContain(`claude -p --resume ${ctx.threadRootId}`);
+    // Claude Code keeps one session per conversation, and connected computers allow an hour. The id itself stays
+    // out of the description, so the tools are the same in every conversation (ADR 0050).
+    expect(runCode?.description).toContain('claude -p --session-id <id> "<task>"');
+    expect(runCode?.description).toContain('claude -p --resume <id> "<follow-up>"');
+    expect(runCode?.description).not.toContain(ctx.threadRootId);
     expect(runCode?.description).toContain("at most 3600 s");
     expect(runCode?.inputSchema).toMatchObject({ properties: { timeout_seconds: { maximum: 3600 } } });
 

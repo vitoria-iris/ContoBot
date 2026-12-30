@@ -26,7 +26,9 @@ import {
   setAgentComputerTarget,
   setOrgStanding,
   setProvisioning,
+  UNREPORTED_WAIT_MS,
   updateOrganization,
+  updateOrgSettings,
 } from "../src";
 import { addMember, addUser, type Fixture, setup } from "./fixtures";
 
@@ -536,9 +538,16 @@ describe("external provisioning", () => {
     expect(await name()).toBe("Computador da Acme Labs");
     await updateOrganization(f.db, f.owner.id, f.org.id, { context: "Clinics." });
     expect(await name()).toBe("Computador da Acme Labs");
+    // From the workspace's settings too, where the assistant and other apps change them.
+    await updateOrgSettings(f.db, f.owner.id, f.org.id, { name: " Acme Studio " });
+    expect(await name()).toBe("Computador da Acme Studio");
+    await updateOrgSettings(f.db, f.owner.id, f.org.id, { context: "Clinics." });
+    expect(await name()).toBe("Computador da Acme Studio");
     // A name someone gave it stays.
     await renameMachine(deps(), f.owner.id, f.org.id, issued.machineId, { name: "Servidor" });
     await updateOrganization(f.db, f.owner.id, f.org.id, { name: "Acme" });
+    expect(await name()).toBe("Servidor");
+    await updateOrgSettings(f.db, f.owner.id, f.org.id, { name: "Acme Labs" });
     expect(await name()).toBe("Servidor");
 
     const ana = await addUser(f.db, "ana");
@@ -559,6 +568,44 @@ describe("external provisioning", () => {
     expect(await name(personal.machineId)).toBe("Your agents' computer");
     await updateOrganization(f.db, bia.id, home.id, { name: "Home" });
     expect(await name(personal.machineId)).toBe("Your agents' computer");
+  });
+
+  test("two renames at the same moment leave the computer under the workspace's last name", async () => {
+    f = await setup();
+    const issued = await issueManagedMachine(deps(), f.org.id);
+    if (!issued) throw new Error("no org");
+    for (const [rename, first, last] of [
+      [updateOrgSettings, "Acme Labs", "Acme Studio"],
+      [updateOrganization, "Acme Norte", "Acme Sul"],
+    ] as const) {
+      const read = Promise.withResolvers<void>();
+      const gate = Promise.withResolvers<void>();
+      // It checked who asks, and read the workspace as it was, before the other rename was saved.
+      const late = rename(readThenWait(f.db, read.resolve, gate.promise), f.owner.id, f.org.id, { name: last });
+      await read.promise;
+      await updateOrganization(f.db, f.owner.id, f.org.id, { name: first });
+      gate.resolve();
+      await late;
+      expect((await machineRow(issued.machineId)).name).toBe(`Computador da ${last}`);
+    }
+  });
+
+  test("a rename its computer can't follow is not saved, so trying again renames both", async () => {
+    f = await setup();
+    const issued = await issueManagedMachine(deps(), f.org.id);
+    if (!issued) throw new Error("no org");
+    await f.db.execute(sql`create function no_rename() returns trigger language plpgsql as
+      $$ begin raise exception 'connection lost'; end $$`);
+    await f.db.execute(sql`create trigger no_rename before update on machines
+      for each row execute function no_rename()`);
+    for (const rename of [updateOrganization, updateOrgSettings]) {
+      await expect(rename(f.db, f.owner.id, f.org.id, { name: "Acme Labs" })).rejects.toThrow();
+      const [org] = await f.db.select().from(schema.organizations).where(eq(schema.organizations.id, f.org.id));
+      expect(org?.name).toBe("Acme");
+    }
+    await f.db.execute(sql`drop trigger no_rename on machines`);
+    await updateOrganization(f.db, f.owner.id, f.org.id, { name: "Acme Labs" });
+    expect((await machineRow(issued.machineId)).name).toBe("Computador da Acme Labs");
   });
 
   test("an issued code that expires leaves the managed row; a new code still connects it", async () => {
@@ -717,7 +764,7 @@ describe("external provisioning", () => {
         specs: null,
         needsAi: false,
         hasAgents: true,
-        crew: [{ name: "Dev", handle: "dev", role: "Developer" }],
+        crew: [expect.objectContaining({ name: "Dev", handle: "dev", role: "Developer" })],
         url: `https://chat.example.com/org/${f.org.id}`,
       },
     });
@@ -863,6 +910,46 @@ describe("external provisioning", () => {
     expect(await requested()).toEqual([]);
     await setOrgStanding(deps(), f.org.id, { state: "active", reason: "Reviewed", notice: "silent" });
     expect(await requested()).toEqual(["Acme"]);
+  });
+
+  test("nothing said for a while: no computer is coming, so people connect theirs, until the provisioner speaks", async () => {
+    f = await setup();
+    const setupOf = (mode: "external" | "server" = "external") => computerSetup(f.db, mode, f.owner.id, f.org.id, true);
+    const coming = () => computerPreparing({ db: f.db, workspaceComputer: { billing: true } }, f.org.id);
+    const later = (ms: number) => setSystemTime(new Date(Date.now() + ms));
+    expect(await setupOf()).toMatchObject({ mode: "external", state: "preparing" });
+    expect(await coming()).toBe(true);
+    later(UNREPORTED_WAIT_MS + 60_000);
+    expect(await setupOf()).toMatchObject({ mode: "pair", state: null, notifyByEmail: false });
+    expect(await coming()).toBe(false);
+    // Still a request the provisioner lists, and a server that starts them itself keeps the wait.
+    expect(await requested()).toEqual(["Acme"]);
+    expect(await setupOf("server")).toMatchObject({ mode: "external", state: "preparing" });
+
+    // Paid long after it was made: the wait counts from the hold lifting.
+    await setOrgStanding(deps(), f.org.id, { state: "hold", reason: "payment", notice: "shown" });
+    later(60 * 60_000);
+    expect(await setupOf()).toMatchObject({ mode: "external", state: null });
+    await setOrgStanding(deps(), f.org.id, { state: "active", reason: "paid", notice: "shown" });
+    expect(await setupOf()).toMatchObject({ mode: "external", state: "preparing" });
+
+    // Whatever was said stays, however long it takes.
+    await setProvisioning(deps(), f.org.id, { state: "waiting", reason: "capacity" });
+    later(48 * 60 * 60_000);
+    expect(await setupOf()).toMatchObject({ mode: "external", state: "waiting" });
+    expect(await coming()).toBe(true);
+
+    // Ready stays ready; removed and never replaced, none is coming.
+    const { machineId, token } = await enrolled();
+    await hello(token);
+    later(60 * 60_000);
+    expect(await setupOf()).toMatchObject({ mode: "external", state: "ready" });
+    await revokeManagedMachine(deps(), f.org.id, machineId);
+    expect(await setupOf()).toMatchObject({ mode: "external", state: "preparing" });
+    later(UNREPORTED_WAIT_MS + 60_000);
+    expect(await setupOf()).toMatchObject({ mode: "pair", state: null });
+    await setProvisioning(deps(), f.org.id, { state: "preparing", step: "starting" });
+    expect(await setupOf()).toMatchObject({ mode: "external", state: "preparing", step: "starting" });
   });
 
   test("a report sent as the workspace is held never brings the wait back", async () => {

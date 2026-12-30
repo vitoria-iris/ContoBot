@@ -45,7 +45,7 @@ never sent to browsers.
 On the server:
 
 ```sh
-git clone https://github.com/vitoria-iris/ContoBot.git contobot
+git clone --branch estavel https://github.com/vitoria-iris/ContoBot.git contobot
 cd contobot
 (umask 077 && printf 'CONTOBOT_SECRET=%s\nPOSTGRES_PASSWORD=%s\nPUBLIC_URL=http://localhost:3000\n' "$(openssl rand -base64 48)" "$(openssl rand -hex 24)" > .env)
 sudo sh deploy/update/doug-update.sh install
@@ -69,6 +69,20 @@ Tailscale (This machine only, and by hand), a public domain (Caddy) or your own 
 
 </details>
 
+### Optional parts, off by default
+
+Set these in `.env` and run `docker compose up -d`. Off, the part doesn't show anywhere in the app and its addresses
+answer "not found". Nothing is deleted: turned on again, what was there is back.
+
+| Variable | What it turns on |
+|---|---|
+| `APPROVAL_PORTAL_EMBEDDED=true` | The approval portal kept in this server's database: **Gestão**, the clients' settings and each client's own page at `/p/<token>`. Not needed with a bridge (`APPROVAL_PORTAL_URL` and `APPROVAL_PORTAL_TOKEN`), which works the same with or without it. |
+| `COMPANY_REQUESTS=true` | The company requests: the routes that take, confirm and erase one, and the owner's list in **Settings › Company requests**. Requests already kept are still deleted after `COMPANY_REQUESTS_RETENTION_DAYS`, on or off. |
+
+**Updating a server that already used one of them:** both were always on before. Set the variable before you update,
+or the part goes away until you do (its data stays). While `COMPANY_REQUESTS` is off, the link in the emails that lets
+a person erase their request answers "not found" too, so erase by hand what someone asks you to.
+
 ### Updating
 
 The product lives in the server: the desktop app loads your server's own site and the phone app reads its API, so new
@@ -88,10 +102,23 @@ the top of the app, with **How to update**, and a row in **You** on the phone. C
 loads again: it comes back until the server is updated. `SERVER_UPDATE_CHECK=off` in `.env` turns the check and the
 notice off (docs/adr/doug-0071-outdated-server-notice.md).
 
+#### Stable or continuous
+
+Every install runs the **stable** version: what was tried and promoted. To get every change as soon as it is ready,
+which can break, ask for the **continuous** version. In `.env`:
+
+```sh
+CONTOBOT_IMAGE=ghcr.io/vitoria-iris/contobot:continua
+```
+
+then `docker compose pull && docker compose up -d`. To go back, take the line out. The server keeps the version it has
+until the stable one catches up with it: an older version can't open a database a newer one changed, so don't pull before
+the app offers the update. On the Mac app, it is **ContoBot › Get every update (continuous version)** in the menu bar.
+
 <details>
 <summary><b>Updates from the app</b></summary>
 
-GitHub Actions builds ContoBot's image once a day (`ghcr.io/vitoria-iris/contobot:latest`) and the server pulls it.
+GitHub Actions publishes ContoBot's stable image (`ghcr.io/vitoria-iris/contobot:latest`) and the server pulls it.
 It does not build on this machine. The server can't replace its own container, so a small updater does the swap, run
 every minute by a systemd timer. Turn it on once, in the folder with `docker-compose.yml` and `.env`:
 
@@ -441,7 +468,7 @@ where others can reach ContoBot's port too, list your proxy in `TRUSTED_PROXIES`
 To try ContoBot at http://localhost:3000 without the updater, by hand:
 
 ```sh
-git clone https://github.com/vitoria-iris/ContoBot.git contobot
+git clone --branch estavel https://github.com/vitoria-iris/ContoBot.git contobot
 cd contobot
 (umask 077 && printf 'CONTOBOT_SECRET=%s\nPOSTGRES_PASSWORD=%s\nPUBLIC_URL=http://localhost:3000\n' "$(openssl rand -base64 48)" "$(openssl rand -hex 24)" > .env)
 docker compose up -d
@@ -1078,6 +1105,11 @@ then a second listener on `OPERATOR_API_PORT` (3001) serves `/api/operator/v1`, 
 `Authorization: Bearer <token>`, and its OpenAPI document is at `/api/operator/v1/openapi.json`. That
 port reaches every workspace, so never publish it or put it behind your proxy: the compose file
 doesn't publish it, and containers on the same Docker network reach it as `http://dougbot:3001`.
+Where the host forwards one port per service and 3001 can't be reached, `OPERATOR_API_INTERNAL_HOST` (the private
+name and port the caller uses, e.g. `contobot:3000`) also serves it on the main port, for that name alone and never
+through a proxy. Prefer the port of its own wherever you can
+([doug-0226](docs/adr/doug-0226-operator-api-internal-host.md)).
+
 For a caller that only looks things up, set `OPERATOR_API_READ_TOKEN` too (a different value, same
 length): it is accepted for `GET` requests alone and never for `GET /review/...`, and anything else
 it asks for is refused (403). It still reads names, emails and IP addresses, so keep it as private.
@@ -1232,7 +1264,10 @@ There are two ways to set the app up:
   app**, chooses **Create the app on GitHub**. GitHub creates the app under their GitHub account with everything
   filled in, and sends them back; the app's keys are kept sealed in the database (they open only with this
   `CONTOBOT_SECRET`). To own it under a GitHub organization, transfer it on GitHub afterwards. Only the server's
-  owner sees the card. The phone app's **Create in the browser** opens it on the web.
+  owner sees the card. The phone app's **Create in the browser** opens it on the web. A server GitHub can't reach
+  (localhost, a private network, no https) gets an app without a webhook or events: it hears nothing from GitHub, and
+  reading the GitHub panel brings its installations up to date. Once it is public, delete the app on GitHub, remove it
+  here and create it again.
 - **With environment variables** (they win when set): register a GitHub App by hand and set `GITHUB_APP_ID`,
   `GITHUB_APP_PRIVATE_KEY` (the PEM, raw or base64), `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`,
   `GITHUB_APP_CLIENT_SECRET` and, with a webhook, `GITHUB_APP_WEBHOOK_SECRET`. Register it with:
@@ -1362,7 +1397,18 @@ one profile for it, `/etc/apparmor.d/dougbot-pasta`; the system's restriction
 allowance, as with Ubuntu's own profiles of this kind; `sudo apparmor_parser -R /etc/apparmor.d/dougbot-pasta && sudo rm
 /etc/apparmor.d/dougbot-pasta` takes it back, and the box with it. On the server's own computer the setup ends by saying
 what the box's check really found: on, or why it stayed off and the command to type.
-Commands run as the user that runs the runner, so give it a dedicated user or a VM.
+Commands run as the user that runs the runner, so give it a dedicated user or a VM. Run as root on Linux without
+`--system`, the installer (a connect link's line included) does that itself: where systemd can keep agents apart
+(Debian 13), a link's line installs `--system`; anywhere else agents work as `dougbot`, a user without sudo it makes,
+and only inside the box above. It installs the box's packages, checks the box before the computer connects and refuses,
+saying what is missing, where the box doesn't work (Ubuntu 22.04 has no `passt`, SELinux enforcing); that runner also never
+starts later without its box. To give the
+agents of a computer already connected with root a user of their own, connect it again: its page under
+**Settings › Devices** and its log say when that applies. Run a new line there, move the agents to the new computer that
+appears beside it, then turn the first one off with `/root/.dougbot-runner/bin/dougbot-runner service uninstall` (its
+files in `/root` stay). A computer connected with root takes agents' work for 30 days from the first time it connects to a
+server with this version: its page says the date. After it, what is already running finishes, nothing new starts there, and
+nothing is deleted. It works again once connected as an ordinary user.
 On a computer connected before the ContoBot name, the `dougbot-runner` command is `agentes-runner`.
 `dougbot-runner tools disable commands` (or `claude`, `codex`, `cursor`, `opencode`, `grok`, `antigravity` or `devin`) turns a capability off on that
 computer, and `dougbot-runner folders allow <path>` shares a folder besides the agents' own.
@@ -1906,6 +1952,10 @@ where it can reach them (`S3_*`, or Postgres without `FILES_DIR`), and one on th
 outside Docker a `PORT` of its own. The built-in database (on this computer, without Docker) belongs
 to one process and takes no worker.
 
+A worker whose memory keeps it from taking the runs that wait, for two minutes, stops on its own as for a
+deploy (its log says `starts over`) and hands its work back: `restart: unless-stopped`, as above, starts
+it again. Elsewhere, have your supervisor start it again after any exit, a clean one too.
+
 </details>
 
 <details>
@@ -1914,7 +1964,7 @@ to one process and takes no worker.
 To run your own changes, build the image from a checkout. You need Git and Docker:
 
 ```sh
-git clone https://github.com/vitoria-iris/ContoBot.git contobot
+git clone --branch estavel https://github.com/vitoria-iris/ContoBot.git contobot
 cd contobot
 docker build -t contobot:local .
 ```

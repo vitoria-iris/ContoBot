@@ -18,7 +18,7 @@ import {
   useReduceMachineAccess,
 } from "@contobot/client";
 import { computerName, setupView, specsValues } from "@contobot/client/lib/computer";
-import { offlineCauseText } from "@contobot/client/lib/devices";
+import { offlineCauseText, shownStatus } from "@contobot/client/lib/devices";
 import { errorText } from "@contobot/client/lib/errors";
 import { clockAt, firstName, formatTime, joinNames } from "@contobot/client/lib/format";
 import { agentGrammar } from "@contobot/client/lib/grammar";
@@ -79,7 +79,7 @@ import { Note } from "../ai/parts";
 import { openComputer } from "../computer/AgentComputerRow";
 import { ComputerSection } from "../devices/ComputerSection";
 import { findDevice } from "../devices/logic";
-import { PermissionWaits, StatusLine } from "../devices/parts";
+import { AsRoot, PermissionWaits, StatusLine, WorkFailed } from "../devices/parts";
 import { useDevices } from "../devices/queries";
 import { MachineToolButton } from "../devices/ToolOneClick";
 import { AgentFace } from "../shared/Face";
@@ -199,7 +199,8 @@ export function MachineScreen({ machineId }: { machineId: string }) {
     );
   const pausedNow = isPaused(m);
   // Pause from here: whoever connected it and admins, while it's online; never the workspace's own computer.
-  const pausable = m.canManage && m.online && !managed;
+  // One to connect again isn't paused: there is nothing to resume.
+  const pausable = m.canManage && m.online && !managed && !m.paused?.asRoot;
 
   const chips: { icon: IconName; label: string }[] = [
     ...(m.kind === "host" && m.name ? [{ icon: "server" as const, label: t("machines.host.label") }] : []),
@@ -229,7 +230,9 @@ export function MachineScreen({ machineId }: { machineId: string }) {
           seen: seenText(t, i18n.language, m),
         }),
     managed && !m.online ? seenText(t, i18n.language, m) : null,
-    isPaused(m) ? (pausedByText(t, i18n.language, m.paused, meId ?? "") ?? t("machines.pausedHint")) : null,
+    isPaused(m) && !m.paused?.asRoot
+      ? (pausedByText(t, i18n.language, m.paused, meId ?? "") ?? t("machines.pausedHint"))
+      : null,
     // System mode: each agent works in its own home, never in the folder the computer was connected from.
     m.mode === "system" && !managed && m.kind !== "host" ? t("machines.agentUsers") : null,
     // A person's computer lends its internet (ADR 0237): which one.
@@ -246,7 +249,7 @@ export function MachineScreen({ machineId }: { machineId: string }) {
     <SettingsPage title={title}>
       <View style={styles.head}>
         <ComputerPortrait kind={computerKind(m.os)} state={computerState(m)} size={96} />
-        {device ? <StatusLine status={device.status} center text={causeLine} /> : null}
+        {device ? <StatusLine status={shownStatus(device)} center text={causeLine} /> : null}
         <View style={styles.chips}>
           {chips.map((x) => (
             <Chip key={x.label} icon={x.icon} label={x.label} />
@@ -290,6 +293,20 @@ export function MachineScreen({ machineId }: { machineId: string }) {
           </Text>
         ) : null}
       </View>
+
+      {device?.workFailed && m.online ? (
+        <>
+          <Gap />
+          <WorkFailed device={device} />
+        </>
+      ) : null}
+
+      {device?.asRoot ? (
+        <>
+          <Gap />
+          <AsRoot device={device} />
+        </>
+      ) : null}
 
       {device?.permissions?.length ? (
         <>

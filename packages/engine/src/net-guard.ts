@@ -369,6 +369,8 @@ export function publicHttpsFetch(
           ...(family ? {} : { servername: host }),
           headers,
           lookup: pinnedLookup(pinned.address, pinned.family) as never,
+          // A model call sent again asks for a new connection (`withFirstByteDeadline`).
+          ...(init.keepalive === false ? { agent: false } : {}),
         },
         (res) => {
           const status = res.statusCode ?? 0;
@@ -376,6 +378,13 @@ export function publicHttpsFetch(
             res.resume();
             req.destroy();
             reject(new TypeError("A redirect isn't followed for this address"));
+            return;
+          }
+          // Some sites refuse robots with a status of their own (999), which `Response` throws on: thrown in here, it
+          // would reach nobody and the caller would wait forever.
+          if (status < 200 || status > 599) {
+            res.destroy();
+            reject(new TypeError(`${host} answered with status ${status}`));
             return;
           }
           const out = new Headers();

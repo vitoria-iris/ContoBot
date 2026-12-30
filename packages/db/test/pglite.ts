@@ -1,10 +1,11 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite-pgvector";
-import { sql } from "drizzle-orm";
+import { type Logger, sql } from "drizzle-orm";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import { drizzle as drizzlePostgres } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -12,6 +13,24 @@ import { applyExtraSchema, type Database, EXTRA_COLUMNS, migrateInSteps, migrati
 import { StatementCachePGlite } from "../src/pglite-statements";
 import * as schema from "../src/schema";
 import { tracingLogger } from "../src/trace";
+import { CapturingFs, readTemplate, type Template, TemplateFs } from "./template-fs";
+
+// pg_prepared_statements sees only the current connection. Observe the actual statements on every
+// connection used by the test, without recording parameter values or concurrent tests' queries.
+const capture = new AsyncLocalStorage<string[]>();
+const trace: Logger = tracingLogger;
+const testLogger: Logger = {
+  logQuery(statement, params) {
+    trace.logQuery(statement, params);
+    capture.getStore()?.push(statement);
+  },
+};
+
+export async function statementsDuring(run: () => Promise<unknown>): Promise<string[]> {
+  const statements: string[] = [];
+  await capture.run(statements, run);
+  return statements;
+}
 
 /**
  * Fresh database with all migrations applied, for tests.
@@ -27,8 +46,12 @@ export async function createTestDatabase(): Promise<{ db: Database; close: () =>
   if (serverUrl) return createOnServer(serverUrl);
 
   // The built-in database's engine (`openPglite`): PGlite keeping its statements.
-  const client = new StatementCachePGlite({ extensions: { vector }, loadDataDir: await migratedTemplate() });
-  const db = drizzlePglite(client, { schema, casing: "snake_case", logger: tracingLogger });
+  const client = new StatementCachePGlite({
+    extensions: { vector },
+    fs: new TemplateFs(await migratedTemplate()),
+    startParams: START_PARAMS,
+  });
+  const db = drizzlePglite(client, { schema, casing: "snake_case", logger: testLogger });
   const opened = trackOpen();
   let closing: Promise<void> | undefined;
   return {
@@ -39,10 +62,16 @@ export async function createTestDatabase(): Promise<{ db: Database; close: () =>
 }
 
 /**
- * A PGlite holds about 450 MB while it lives (its WebAssembly memory plus the data directory). A test that leaves
- * one open keeps all of it for the rest of the process, and a few test files did (about 90 databases between them,
- * more than 40 GB). So every open database is counted: past `TEST_MAX_OPEN_DBS` (default 12) in one process the next
- * one fails with the places that opened the oldest ones, instead of eating the machine.
+ * Postgres's own memory, 128 MB by default, fills up as a test reads and writes; the files are in memory already, so
+ * a second copy of them there only costs. The planner does not look at it: the plans are the same.
+ */
+const START_PARAMS = [...PGlite.defaultStartParams, "-c", "shared_buffers=16MB"];
+
+/**
+ * A PGlite holds memory while it lives (its WebAssembly memory plus the files it changed). A test that leaves one
+ * open keeps all of it for the rest of the process, and a few test files did (about 90 databases between them, more
+ * than 40 GB at the time). So every open database is counted: past `TEST_MAX_OPEN_DBS` (default 12) in one process
+ * the next one fails with the places that opened the oldest ones, instead of eating the machine.
  */
 const openDatabases = new Map<symbol, string>();
 
@@ -78,8 +107,8 @@ function closed(id: symbol) {
  * temporary folder, named after the migrations and the PGlite version: `bun test --parallel` gives every test
  * file modules of its own, so without the file each one would migrate again.
  */
-let template: Promise<Blob> | undefined;
-function migratedTemplate(): Promise<Blob> {
+let template: Promise<Template> | undefined;
+function migratedTemplate(): Promise<Template> {
   template ??= loadTemplate().catch((error) => {
     // A failed build is not kept: the next database tries again.
     template = undefined;
@@ -88,19 +117,27 @@ function migratedTemplate(): Promise<Blob> {
   return template;
 }
 
-async function loadTemplate(): Promise<Blob> {
+async function loadTemplate(): Promise<Template> {
   const file = join(tmpdir(), `agenteschat-test-template-${templateKey()}.tar`);
-  if (existsSync(file)) return new Blob([readFileSync(file)]);
+  if (existsSync(file)) return readTemplate(readFileSync(file));
 
-  const client = new PGlite({ extensions: { vector } });
+  // Its files are taken as it closes: everything is in the tables by then and the next start has no log to replay.
+  // Old log segments are dropped instead of kept for later (`wal_recycle`), which would be 16 MB of nothing each.
+  const fs = new CapturingFs();
+  const client = new PGlite({
+    extensions: { vector },
+    fs,
+    startParams: [...START_PARAMS, "-c", "wal_recycle=off", "-c", "min_wal_size=32MB"],
+  });
   await migrateInSteps(drizzlePglite(client, { schema, casing: "snake_case" }), migrationsFolder);
-  const dump = await client.dumpDataDir("none");
   await client.close();
+  if (!fs.tar) throw new Error("The test database's template was not kept");
+  const built = readTemplate(fs.tar);
   // Written beside its final name and moved there: a process starting meanwhile never reads half a file.
   const partial = `${file}.${process.pid}.${crypto.randomUUID()}`;
-  writeFileSync(partial, Buffer.from(await dump.arrayBuffer()));
+  writeFileSync(partial, fs.tar);
   renameSync(partial, file);
-  return dump;
+  return built;
 }
 
 /** What the template depends on: every migration, their journal and the PGlite version this package pins. */
@@ -110,6 +147,8 @@ function templateKey(): string {
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
   };
+  // How the template is made (`loadTemplate`): a change there makes another one.
+  hash.update("closed-1");
   hash.update(JSON.stringify([pins.dependencies, pins.devDependencies]));
   hash.update(readFileSync(join(migrationsFolder, "meta", "_journal.json")));
   hash.update(EXTRA_COLUMNS.join(";")).update(String(applyExtraSchema));
@@ -138,7 +177,7 @@ async function createOnServer(serverUrl: string) {
   const url = new URL(serverUrl);
   url.pathname = `/${name}`;
   const client = postgres(url.toString(), { max: 5, onnotice: () => {} });
-  const db = drizzlePostgres(client, { schema, casing: "snake_case", logger: tracingLogger });
+  const db = drizzlePostgres(client, { schema, casing: "snake_case", logger: testLogger });
   await migrateInSteps(db, migrationsFolder);
 
   return {

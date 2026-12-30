@@ -82,7 +82,7 @@ describe("a link opened in a browser that the API refuses: our page, same status
     expect(html).toContain('<span class="logo" role="img" aria-label="ContoBot"><svg ');
     expect(html).toContain('<span aria-hidden="true"><b>ContoBot</b></span>');
     expect(html).not.toContain('class="sky"');
-    expect(html).toContain("--db-palco:#0a0a0a");
+    expect(html).toContain("--db-palco:#0e1114");
     expect(html).toContain("prefers-color-scheme:light");
   });
 

@@ -4,6 +4,7 @@ import { memoryReviewSettingsOf } from "../context/memory-review";
 import { skillBodyOf } from "../doug-team/protected";
 import { T3_CODER_HEADING } from "../t3-code/playbook";
 import { WHO_GIVES_WORK_HEADING } from "../who-gives-work";
+import { type MemoryLine, memoryLineOf } from "./held-memory";
 import { contextSections } from "./turn-context";
 
 /**
@@ -20,13 +21,6 @@ export const ESSENTIAL_MEMORY_BUDGET = 8_000;
 /** Most skills one agent's CLI holds, the ones of its job first. */
 export const SKILLS_MAX_PER_AGENT = 20;
 export const ESSENTIAL_HEADING = "# Your memory (essential)";
-export const DELIVERY_HEADING = "# Delivering files";
-/**
- * Every CLI session's rule on files (doug-0068 addendum 2026-12-01), the lab's own: a file the agent makes on its
- * computer is delivered by attaching it, never by a path or by its content pasted in the reply.
- */
-export const DELIVERY_RULE = `${DELIVERY_HEADING}
-A file you make or change on your computer (a script, a CSV, a chart, a document) reaches the person only when you attach it with upload_file (or save it with create_artifact) before your final answer, each file the work produced. A path on your computer is not something they can open: never answer with only a path, or with a file's content pasted instead of the file.`;
 
 /** Sections a CLI session never reads in its system text: the CLI does these itself, or the agent asks for them. */
 const LEFT_OUT: readonly RegExp[] = [
@@ -168,11 +162,18 @@ export async function essentialMemory(
   db: Executor,
   where: { orgId: string; agentId: string; channelId: string },
   budget = ESSENTIAL_MEMORY_BUDGET,
-): Promise<string | null> {
+): Promise<{ text: string; lines: MemoryLine[] } | null> {
   const { contextItems } = schema;
   const reviewActive = (await memoryReviewSettingsOf(db, where.orgId)).interval > 0;
   const rows = await db
-    .select({ kind: contextItems.kind, title: contextItems.title, content: contextItems.content })
+    .select({
+      id: contextItems.id,
+      inclusion: contextItems.inclusion,
+      pinned: contextItems.pinned,
+      createdAt: contextItems.createdAt,
+      title: contextItems.title,
+      content: contextItems.content,
+    })
     .from(contextItems)
     .where(
       and(
@@ -200,18 +201,31 @@ export async function essentialMemory(
       desc(contextItems.updatedAt),
     )
     .limit(200);
-  const lines: string[] = [];
+  const kept: { row: (typeof rows)[number]; line: string }[] = [];
   let room = budget;
   for (const r of rows) {
-    const text = r.content.replace(/\s+/g, " ").trim();
-    if (!text) continue;
-    const line = `- ${r.title ? `${r.title.trim()}: ` : ""}${text}`;
+    const line = memoryLineOf(r);
+    if (!line) continue;
     if (line.length + 1 > room) continue;
-    lines.push(line);
+    kept.push({ row: r, line });
     room -= line.length + 1;
   }
+  // Which ones go in follows their use; the order they are written in doesn't, or each item read would move the
+  // others and the session would be told the same memory again.
+  const first = (r: (typeof rows)[number]) => (r.inclusion === "essential" ? 2 : 0) + (r.pinned ? 1 : 0);
+  const lines = kept
+    .sort(
+      (a, b) =>
+        first(b.row) - first(a.row) ||
+        a.row.createdAt.getTime() - b.row.createdAt.getTime() ||
+        a.row.id.localeCompare(b.row.id),
+    )
+    .map((k) => ({ id: k.row.id, line: k.line }));
   return lines.length > 0
-    ? `${ESSENTIAL_HEADING}\nWhat you keep in mind in every conversation. For anything else, search your memory with search_context before you decide.\n${lines.join("\n")}`
+    ? {
+        text: `${ESSENTIAL_HEADING}\nWhat you keep in mind in every conversation. For anything else, search your memory with search_context before you decide.\n${lines.map((l) => l.line).join("\n")}`,
+        lines,
+      }
     : null;
 }
 

@@ -11,6 +11,7 @@ import {
   type PhoneTarget,
   type PubSub,
   parsePermissionNeeds,
+  parseWorkerFailures,
   type RateLimiter,
   type RunnerPhone,
   STREAM_CLOSE,
@@ -23,6 +24,7 @@ import { actingFor } from "./audit-chain";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
 import { usesFixedIp } from "./fixed-ip";
+import { asRootDeadline, runsAsRoot } from "./machine-as-root";
 import type { MachineCaller, MachineHub } from "./machine-hub";
 import {
   borrowsInternet,
@@ -78,7 +80,8 @@ export type DeviceStatus =
   | { kind: "busy"; running: number; max: number }
   | { kind: "needs_you"; reason: PhoneReason | string }
   | { kind: "preparing"; reason: PhoneReason | string }
-  | { kind: "paused"; until: string | null }
+  /** `asRoot`: not a pause, its runner is root and it is to be connected again before it takes agents' work. */
+  | { kind: "paused"; until: string | null; asRoot?: true }
   /** `withHost`: a phone whose host is offline. `cause`: a computer's, as `offlineCause` reads it. */
   | { kind: "offline"; lastSeenAt: string | null; withHost?: boolean; cause?: OfflineCause }
   | { kind: "unsupported"; reason: PhoneReason | string };
@@ -125,6 +128,13 @@ export interface ComputerDevice {
   shareInternet: { on: boolean; inUse: boolean } | null;
   /** Each agent works as its own OS user there (a server install). */
   systemMode: boolean;
+  /**
+   * The runner on this Linux computer is root: connecting it again gives agents a user of their own
+   * (docs/adr/doug-0108-contained-runner-everywhere.md, addendum 2026-12-29). Said only to who manages it.
+   */
+  asRoot: boolean;
+  /** When it stops taking agents' work for that (`machine-as-root.ts`); null: not root, or it hasn't connected since. */
+  asRootUntil: string | null;
   audience: DeviceAudience;
   status: DeviceStatus;
   /** Background tasks it runs at once. */
@@ -132,6 +142,11 @@ export interface ComputerDevice {
   toolchains: Record<string, string>;
   /** The OS permissions its agents' work waits on there, each asked in its ContoBot app (`OS_PERMISSIONS_PROTOCOL`). */
   permissions: PermissionNeed[];
+  /**
+   * System mode: the agents that can't run anything there, since when, and what the first one's start said (for who
+   * manages the computer; null for everyone else). Null: none, or offline.
+   */
+  workFailed: { agentIds: string[]; since: string; error: string | null } | null;
   /** A Mac whose app opens Xcode and looks at its iPhone again for the iPhone guide (`IPHONE_DEV_MODE_PROTOCOL`). */
   opensXcode: boolean;
   lastSeenAt: string | null;
@@ -273,6 +288,33 @@ export const mayManageDevice = (
   ownerUserId: string | null,
 ) => ownerUserId === userId || can(membership, "configure");
 
+const unseen = (s: DeviceStatus): DeviceStatus => (s.kind === "offline" ? { ...s, lastSeenAt: null } : s);
+
+/**
+ * A connected computer as someone who may not manage it reads it: its name, system, owner, state and rule, none of its
+ * details (host name, hardware, versions, tools, when it was last seen), nor its phones', but of those `seen`.
+ */
+const withoutDetails = (d: ComputerDevice, seen: (x: ComputerDevice | PhoneDevice) => boolean): ComputerDevice => ({
+  ...d,
+  ...(seen(d)
+    ? {}
+    : {
+        hostname: "",
+        arch: "",
+        cpus: null,
+        memoryGb: null,
+        toolchains: {},
+        permissions: [],
+        lastSeenAt: null,
+        status: unseen(d.status),
+      }),
+  phones: d.phones.map((p) => {
+    if (!seen(p)) return { ...p, model: "", osVersion: "", lastSeenAt: null, status: unseen(p.status) };
+    // Offline with its computer, it says when the computer was last seen (`phoneStatus`).
+    return p.status.kind === "offline" && p.status.withHost && !seen(d) ? { ...p, status: unseen(p.status) } : p;
+  }),
+});
+
 /** The holder a phone op runs for. */
 export const phoneHolder = (h: Omit<PhoneHolder, "since"> & { since?: string }): PhoneHolder => ({
   ...h,
@@ -325,7 +367,7 @@ function computerStatus(m: MachineRow, running: number, now: Date): DeviceStatus
     return { kind: "offline", lastSeenAt: iso(m.lastSeenAt), ...(cause ? { cause } : {}) };
   }
   const pause = machinePause(m, now);
-  if (pause) return { kind: "paused", until: pause.until };
+  if (pause) return { kind: "paused", ...pause };
   if (running > 0) return { kind: "busy", running, max: DEFAULT_MAX_TASKS };
   return { kind: "ready" };
 }
@@ -365,13 +407,17 @@ function phoneStatus(
 
 /**
  * `GET …/devices`: the workspace's computers (the workspace's own first) with the phones they reach, as `viewerUserId`
- * sees them. Every member sees every device, its owner and status; join requests only their link's maker and admins.
+ * sees them. Every member sees every device, its owner and status; a connected computer's details only who may manage
+ * it (`withoutDetails`), or with `forAgent` who may use it too: an agent picks a computer by them. The workspace's own
+ * belongs to nobody, and its size is its plan's: every member's to read. Join requests only their link's maker and
+ * admins.
  */
 export async function listDevices(
   db: Database,
   orgId: string,
   viewerUserId: string,
   now = new Date(),
+  { forAgent = false }: { forAgent?: boolean } = {},
 ): Promise<DevicesList> {
   const membership = await requirePermission(db, viewerUserId, orgId, "read");
   const admin = can(membership, "configure");
@@ -415,7 +461,18 @@ export async function listDevices(
         gt(deviceAccessRequests.expiresAt, now),
       ),
     );
-  const agentIds = [...new Set(phones.map((p) => p.holder?.agentId).filter((id): id is string => !!id))];
+  const failing = new Map(
+    rows
+      // The workspace's own computer is a service people use, not a box they look after.
+      .filter((m) => m.kind !== "managed" && machineOnline(m, now))
+      .map((m) => [m.id, parseWorkerFailures(m.executors?.workersFailed)]),
+  );
+  const agentIds = [
+    ...new Set([
+      ...phones.map((p) => p.holder?.agentId).filter((id): id is string => !!id),
+      ...[...failing.values()].flat().map((f) => f.agentId),
+    ]),
+  ];
   const userIds = [...new Set(phones.map((p) => p.holder?.userId).filter((id): id is string => !!id))];
   const names = {
     agents: new Map(
@@ -451,7 +508,12 @@ export async function listDevices(
     const rule = machineRule(m);
     const mayUse =
       audienceAllows(rule.audience, rule.ownerUserId, person, rule.belongsToWorkspace) || grantedMachines.has(m.id);
-    return {
+    const mayManage = !managed && mayManageDevice(membership, viewerUserId, m.pairedByUserId);
+    // An agent deleted meanwhile has no work to run.
+    const failed = (failing.get(m.id) ?? [])
+      .filter((f) => names.agents.has(f.agentId))
+      .sort((a, b) => Date.parse(a.since) - Date.parse(b.since));
+    const device: ComputerDevice = {
       id: m.id,
       machineKind: m.kind,
       name: m.name,
@@ -467,16 +529,25 @@ export async function listDevices(
       shareInternet:
         lendsInternet && m.kind === "connected" ? { on: m.egressShare, inUse: m.egressShare && lentLately(m) } : null,
       systemMode: m.executors?.mode === "system",
+      asRoot: mayManage && runsAsRoot(m),
+      asRootUntil: mayManage ? iso(asRootDeadline(m)) : null,
       audience: rule.audience,
       status: computerStatus(m, busy.get(m.id) ?? 0, now),
       maxTasks: null,
       toolchains: m.executors?.toolchains ?? {},
       // Kept in the runner's memory: an offline computer's last list may be over, and nothing there asks now.
       permissions: online ? parsePermissionNeeds(m.executors?.permissions) : [],
+      workFailed: failed[0]
+        ? {
+            agentIds: failed.map((f) => f.agentId),
+            since: failed[0].since,
+            error: mayManage ? failed[0].error || null : null,
+          }
+        : null,
       opensXcode: !managed && m.os === "darwin" && m.protocol >= IPHONE_DEV_MODE_PROTOCOL,
       lastSeenAt: iso(m.lastSeenAt),
       mayUse,
-      mayManage: !managed && mayManageDevice(membership, viewerUserId, m.pairedByUserId),
+      mayManage,
       phones: phones
         .filter((p) => p.machineId === m.id)
         .map((p): PhoneDevice => {
@@ -502,6 +573,7 @@ export async function listDevices(
           };
         }),
     };
+    return managed || mayManage ? device : withoutDetails(device, (x) => x.mayManage || (forAgent && x.mayUse));
   });
 
   const asking = await db

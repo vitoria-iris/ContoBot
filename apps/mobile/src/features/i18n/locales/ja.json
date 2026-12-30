@@ -277,6 +277,7 @@
     "tapNoteAhead": "今承認すると、{{when}}の分も対象になります。",
     "refuseTitle": "リクエストを却下",
     "refuseAsk": "リクエストを却下しますか？",
+    "over": "このリクエストはすでに決定済みか、期限切れです。",
     "leaves": "社外に出ます",
     "leavesPersonal": "ワークスペースの外に出ます",
     "refuseWhyF": "{{name}}は理由から学びます。任意です。",
@@ -1407,6 +1408,7 @@
       "todo": "未着手",
       "doneToday": "今日完了"
     },
+    "unreadElsewhere": "未読（下に表示されていないもの）",
     "filters": "タスクを絞り込む",
     "section": {
       "todo": "未着手",
@@ -3559,7 +3561,7 @@
     "meHint": "あなたの写真はワークスペースのメンバーに表示されます。"
   },
   "brand": {
-    "basedOn": "Codari Global, LLC の DougBot をベースにしています · AGPL-3.0",
+    "basedOn": "Codari Global, LLC の agentes.chat をベースにしています · AGPL-3.0",
     "source": "ContoBotのソースコード"
   },
   "live": {

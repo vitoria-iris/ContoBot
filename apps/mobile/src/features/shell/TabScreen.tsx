@@ -29,6 +29,7 @@ import { TAB_BADGE } from "@/lib/nav";
 import { uiThreadCaught } from "@/lib/ui-thread-errors";
 import { useOrg } from "@/providers/org";
 import { Count, type HeaderAction, Icon, PersonAvatar, TabFoot, useReducedMotion, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { ContoLogo } from "@/ui/ContoLogo";
 import { Glass, liquidHere } from "@/ui/Glass";
 import { androidGlassBarTint, barTint, focusRim, glassInk, glassLook } from "@/ui/glass-look";
@@ -44,12 +45,13 @@ import { Stage } from "@/ui/Stage";
 import { useSettledFocus } from "@/ui/settled-focus";
 import { useReducedTransparency } from "@/ui/transparency";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
+import { usePortalPlaced } from "../portal/hooks";
 import { OrgAvatar } from "../shared/OrgAvatar";
 import { SectionErrorBoundary } from "../shared/SectionErrorBoundary";
 import { useMyFace } from "../shared/tabHeader";
 import { HeaderStatusPill } from "./HeaderStatusPill";
 import { HeaderUsageRing } from "./HeaderUsageRing";
-import { NOTICES_ROUTE, PLACES, searchTabShown, tabRootEnd } from "./places";
+import { NOTICES_ROUTE, placesHere, searchTabShown, tabRootEnd } from "./places";
 import { useNoticesButton } from "./useTabPlaces";
 
 export { TOP_BOTTOM, TOP_GAP, TOP_ROW, tabHeaderHeight, tabRootEnd };
@@ -279,7 +281,7 @@ export function TitleRow({
   large?: boolean;
 }) {
   const { t } = useTranslation();
-  const { scheme } = useTheme();
+  const { colors, scheme } = useTheme();
   const ink = glassInk(scheme);
   const wellLook = glassLook(scheme, "well");
   const well = { ...wellLook.rim, borderWidth: wellLook.rimWidth, backgroundColor: wellLook.solid };
@@ -303,9 +305,9 @@ export function TitleRow({
             accessibilityRole="button"
             accessibilityLabel={a.label}
             hitSlop={6}
-            style={styles.action}
+            style={[styles.action, a.main ? [styles.main, { backgroundColor: colors.green }] : null]}
           >
-            <Icon name={a.icon} size={18} color={ink.ink2} />
+            <Icon name={a.icon} size={18} color={a.main ? colors.greenInk : ink.ink2} />
           </Pressable>
         ))}
       </View>
@@ -431,7 +433,7 @@ function SearchInPlace({
     input.current?.blur();
     setOpen(false);
   };
-  const lime = scheme === "dark" ? "#7ADBD1" : ink.green;
+  const lime = scheme === "dark" ? accented("#7ADBD1") : ink.green;
   return (
     <View>
       <View
@@ -556,7 +558,7 @@ export function SmallSearchField({
         autoCorrect={false}
         maxFontSizeMultiplier={CHROME_MAX_SCALE}
         keyboardAppearance={scheme}
-        selectionColor={scheme === "dark" ? "#7ADBD1" : ink.green}
+        selectionColor={scheme === "dark" ? accented("#7ADBD1") : ink.green}
         style={[styles.searchText, styles.searchInput, { color: ink.ink }]}
       />
     </View>
@@ -650,7 +652,7 @@ export function TabScreen({
   // its title (`SearchUnderTitle`): never from the top bar, which keeps the bell, the face and the name's room.
   const underSearch = large && search && !noSearch ? search : null;
   const headerH = tabHeaderHeight(safe.top);
-  const hasSearchTab = searchTabShown(liquidHere, PLACES.length);
+  const hasSearchTab = searchTabShown(liquidHere, placesHere(usePortalPlaced()).length);
   const underBarGlow = tabBarUnderGlowLayout(Platform.OS, Platform.Version, hasSearchTab);
   const headIn = useEntranceStyle(0, focused);
   const bodyIn = useEntranceStyle(1, focused);
@@ -779,6 +781,7 @@ const styles = StyleSheet.create({
   // Where the title is measured on one line: far wider than any screen, never seen.
   measure: { position: "absolute", left: 0, top: 0, width: 4000, flexDirection: "row", opacity: 0 },
   action: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  main: { borderRadius: 16 },
   search: {
     marginLeft: "auto",
     width: 148,

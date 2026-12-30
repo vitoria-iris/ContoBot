@@ -17,6 +17,7 @@ beforeEach(async () => {
               why: "I need a person's answer before I go on: this decides what I change next.",
               question: "Qual ambiente?",
               choices: ["staging", "production"],
+              choice_notes: [{ choice: "production", consequence: "Everyone gets it at once.", recommended: true }],
             },
           },
         ],
@@ -42,7 +43,16 @@ test("questions API: the card's answer resumes the agent; a second answer is a c
   expect(card?.meta.question?.status).toBe("open");
   const id = card?.meta.questionId;
 
-  expect(await (await api(`/questions/${id}`)).json()).toMatchObject({ id, status: "open", threadId: null });
+  // What a choice leads to comes beside the plain choices, which an installed app reads as before.
+  expect(await (await api(`/questions/${id}`)).json()).toMatchObject({
+    id,
+    status: "open",
+    threadId: null,
+    choices: ["staging", "production"],
+    choiceNotes: [{ choice: "production", consequence: "Everyone gets it at once.", recommended: true }],
+    // The card's reason comes with it, for a list that shows the card outside its conversation.
+    why: "I need a person's answer before I go on: this decides what I change next.",
+  });
   expect((await api(`/questions/${id}/answer`, { json: {} })).status).toBe(400);
   expect((await api(`/questions/${id}/answer`, { json: { text: "x".repeat(100_001) } })).status).toBe(400);
   const res = await api(`/questions/${id}/answer`, { json: { choice: "production" } });
@@ -98,4 +108,27 @@ test("questions API: one for someone else is refused to anyone else, the workspa
   expect((await api(`/questions/${q?.id}/answer`, { json: { choice: "production" } })).status).toBe(403);
   expect((await api(`/questions/${q?.id}/dismiss`, { json: {} })).status).toBe(403);
   expect((await t.db.select().from(schema.agentQuestions))[0]?.status).toBe("open");
+});
+
+test('questions API: "I don\'t understand" closes the card with no answer, twice is the same card, and only its person may', async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, channelId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}${path}`, init);
+  await api(`/channels/${channelId}/messages`, { json: { body: "@dev deploy it" } });
+  await t.drain();
+  const [q] = await t.db.select().from(schema.agentQuestions);
+  expect(await (await api(`/questions/${q?.id}`)).json()).toMatchObject({ status: "open", explainable: true });
+  await t.db.update(schema.agentQuestions).set({ requestedForUserId: "someone-else" });
+  expect((await api(`/questions/${q?.id}/explain`, { json: {} })).status).toBe(403);
+  await t.db.update(schema.agentQuestions).set({ requestedForUserId: null });
+  for (let i = 0; i < 2; i++) {
+    const res = await api(`/questions/${q?.id}/explain`, { json: {} });
+    expect(res.status).toBe(200);
+    // An app from before reads a question closed with no answer: never an answer nor a skip.
+    expect(await res.json()).toMatchObject({ status: "answered", answer: null, unclear: true });
+  }
+  expect((await api(`/questions/${q?.id}/answer`, { json: { choice: "staging" } })).status).toBe(409);
+  expect((await api(`/questions/${q?.id}/dismiss`, { json: {} })).status).toBe(409);
 });

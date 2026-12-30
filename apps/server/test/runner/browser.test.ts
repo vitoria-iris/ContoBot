@@ -949,6 +949,69 @@ test("fill clicks the field, selects it and types over it with a person's gaps; 
   expect(asGiven).toEqual([["fill", "@e2", "oi"]]);
 });
 
+describe("several keys sent as one burst", () => {
+  /** Ten arrow keys going in at `keyMs` each, as the server's browser tools send them. */
+  const burst = async (keyMs: number, request: { allowedDomains?: string[]; signal?: AbortSignal } = {}) => {
+    const t = setup();
+    await t.act("open", ["https://game.example/"]);
+    t.page({ keyMs, pressTo: { key: "ArrowDown", url: "https://other.example/" } });
+    const folder = await t.folder();
+    const { signal, ...rest } = request;
+    const link: BrowserLink = {
+      act: () => Promise.reject(new Error("a batch is enough")),
+      batch: async (commands) =>
+        (await t.manager.batch(dev, folder, { op: "browser.batch", commands, ...rest }, signal)).answers.map((a) =>
+          a.success ? { ok: true, data: a.data } : { ok: false, text: a.error ?? "" },
+        ),
+      capture: async () => null,
+    };
+    const judge = { name: "none", ask: () => Promise.reject(new Error("no judge here")) };
+    const keys = (names: string[]) =>
+      runPlan(
+        { judge, orgId: "o", surface: browserSurface({ link, bursts: true }), scope: "s" },
+        names.map((key) => ({ do: "press" as const, key })),
+      );
+    const file = path.join(t.home, "ab-state.json.keys");
+    const pressed = () => (existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : []);
+    return { t, keys, pressed };
+  };
+  const TEN = Array<string>(10).fill("ArrowUp");
+
+  test("a person taking control stops it between two keys", async () => {
+    const { t, keys, pressed } = await burst(150);
+    const going = keys(TEN);
+    await waitFor(() => pressed().length === 3);
+    t.manager.setHandoff(dev.id, { status: "active", controller: "Maria" });
+    const report = await going;
+    expect(report.stopped?.reason).toContain("A person took control of your browser");
+    await Bun.sleep(500);
+    // One more at most: the key under way as they took it.
+    expect(pressed().length).toBeLessThanOrEqual(4);
+  });
+
+  test("a stop of the agent's run stops it between two keys", async () => {
+    const stop = new AbortController();
+    const { keys, pressed } = await burst(150, { signal: stop.signal });
+    const going = keys(TEN);
+    await waitFor(() => pressed().length === 3);
+    stop.abort();
+    expect((await going).stopped).toBeDefined();
+    await Bun.sleep(500);
+    expect(pressed().length).toBeLessThanOrEqual(4);
+  });
+
+  test("a key that leaves the agent's sites is the last one, and the page goes back", async () => {
+    const { t, keys, pressed } = await burst(1, { allowedDomains: ["game.example"] });
+    const report = await keys(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+    expect(pressed()).toEqual(["ArrowUp", "ArrowDown"]);
+    expect(report.stopped).toMatchObject({
+      index: 1,
+      reason: "The page went to other.example, outside the sites this agent may use; it went back",
+    });
+    expect(JSON.parse(readFileSync(path.join(t.home, "ab-state.json"), "utf8")).url).toBe("https://game.example/");
+  });
+});
+
 describe("a person takes control while the agent's pointer and keys are going", () => {
   const typingPage = {
     boxes: { "@e2": { x: 100, y: 100, width: 300, height: 30 } },
@@ -1503,9 +1566,12 @@ test("a normal Chrome user agent for the platform, and the whole launch line per
   expect(args.at(-1)).toBe("about:blank");
   // Headless: our user agent, as "HeadlessChrome" would be refused. Headed (the agent's desktop): Chrome's own.
   expect(args).toContain("--headless=new");
+  // Nobody hears a headless page, and it would play on the speakers of the person whose computer this is.
+  expect(args).toContain("--mute-audio");
   expect(args.some((a) => a.startsWith("--user-agent=") && a.includes("Chrome/155.0.0.0"))).toBe(true);
   const headed = chromeLaunchArgs(version, "/p", "linux", null, true);
   expect(headed).not.toContain("--headless=new");
+  expect(headed).not.toContain("--mute-audio");
   expect(headed.some((a) => a.startsWith("--user-agent"))).toBe(false);
   // The automation flag's bar hidden; no flag only Chrome for Testing knew, nothing starting Google's updater.
   expect(headed).toContain("--test-type");
@@ -2497,6 +2563,138 @@ test.if(posix)(
     expect(t.chromes[1]?.killed).toBe(false);
   },
 );
+
+/** `leaves(port)`: that Chrome closes its debugging port and its process hasn't ended yet, so nobody told the runner. */
+function setupLeaving(over: Partial<BrowserManagerOptions> = {}) {
+  const gone: number[] = [];
+  const t = setup({
+    fetch: ((url: string) =>
+      gone.some((port) => url.includes(`:${port}/`))
+        ? Promise.reject(new Error("Unable to connect"))
+        : Promise.resolve(new Response("[]"))) as unknown as typeof fetch,
+    ...over,
+  });
+  const leaves = (...ports: number[]) => {
+    gone.push(...ports);
+    t.page({ gone });
+  };
+  /** The ports `command` was tried on. */
+  const triedOn = (command: string) =>
+    t
+      .logged()
+      .filter((l) => l.args.includes(command))
+      .map((l) => Number(l.args[l.args.indexOf("--cdp") + 1]));
+  return { ...t, leaves, triedOn };
+}
+
+const PAGE_READ = [
+  { command: "wait", args: ["100"], timeoutSeconds: 5, tolerate: true },
+  { command: "snapshot", args: ["-i"], timeoutSeconds: 15 },
+];
+
+test.if(posix)("a page opened as its Chrome closes opens in a new Chrome, and the agent sees no error", async () => {
+  const t = setupLeaving();
+  await t.act("open", ["https://a.example"]);
+  t.leaves(9300);
+  expect(await t.act("open", ["https://b.example"])).toMatchObject({ success: true });
+  expect(t.chromes).toHaveLength(2);
+  expect(t.chromes[0]?.killed).toBe(true);
+  expect(t.triedOn("https://b.example")).toEqual([9300, 9301]);
+  // The new one stays the agent's.
+  expect(await t.act("get", ["url"])).toMatchObject({ success: true, data: { url: "https://b.example" } });
+  expect(t.chromes).toHaveLength(2);
+
+  // As the server asks for a page: opened, settled and read in one process.
+  t.leaves(9301);
+  const { answers } = await t.manager.batch(dev, await t.folder(), {
+    op: "browser.batch",
+    commands: [{ command: "open", args: ["https://c.example"], timeoutSeconds: 30 }, ...PAGE_READ],
+  });
+  expect(answers.map((a) => a.success)).toEqual([true, true, true]);
+  expect(t.triedOn("https://c.example")).toEqual([9301, 9302]);
+});
+
+test.if(posix)("a page whose Chrome ends just before the command reaches it opens in a new one too", async () => {
+  let ends = () => {};
+  const t = setup({
+    // Asked for its tabs, after the runner found it running and before the page opens.
+    fetch: (() => {
+      ends();
+      return Promise.resolve(new Response("[]"));
+    }) as unknown as typeof fetch,
+  });
+  await t.act("open", ["https://a.example"]);
+  ends = () => t.chromes[0]?.close();
+  expect(await t.act("open", ["https://b.example"])).toMatchObject({ success: true });
+  expect(t.chromes).toHaveLength(2);
+});
+
+test.if(posix)("a page that can't reach the new Chrome either isn't tried a third time", async () => {
+  const t = setupLeaving();
+  await t.act("open", ["https://a.example"]);
+  t.leaves(9300, 9301);
+  expect(await t.act("open", ["https://b.example"])).toMatchObject({
+    success: false,
+    error: expect.stringContaining("CDP connection failed"),
+  });
+  expect(t.chromes).toHaveLength(2);
+  expect(t.triedOn("https://b.example")).toEqual([9300, 9301]);
+});
+
+test.if(posix)("a click, a key or a read meant for a page that went with its Chrome is never repeated", async () => {
+  const t = setupLeaving();
+  for (const [n, [command, args]] of (
+    [
+      ["click", ["@e1"]],
+      ["press", ["Enter"]],
+      ["get", ["text", "@e1"]],
+    ] as const
+  ).entries()) {
+    await t.act("open", [`https://a${n}.example`]);
+    t.leaves(9300 + n);
+    expect(await t.act(command, [...args])).toMatchObject({
+      success: false,
+      error: "The browser isn't open: open a page first",
+    });
+    expect(t.triedOn(command)).toEqual([9300 + n]);
+    expect(t.chromes).toHaveLength(n + 1);
+    expect(t.chromes[n]?.killed).toBe(true);
+  }
+});
+
+test.if(posix)("a Chrome that is still there, or a connection lost under a command, repeats nothing", async () => {
+  const json = { silent: false };
+  const t = setup({
+    fetch: ((url: string, init?: RequestInit) =>
+      json.silent && url.endsWith("/json/version")
+        ? new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("Timed out"))))
+        : Promise.resolve(new Response("[]"))) as unknown as typeof fetch,
+  });
+  await t.act("open", ["https://a.example"]);
+  const opens = () => t.logged().filter((l) => l.args.includes("https://b.example")).length;
+  const refused = "CDP connection failed: All CDP discovery methods failed for 127.0.0.1:9300";
+  // It answers.
+  t.page({ fail: { command: "open", error: refused } });
+  expect(await t.act("open", ["https://b.example"])).toMatchObject({ success: false, error: refused });
+  // It takes the connection and says nothing: busy, not gone.
+  json.silent = true;
+  expect(await t.act("open", ["https://b.example"])).toMatchObject({ success: false, error: refused });
+  expect(opens()).toBe(2);
+  expect(t.chromes).toHaveLength(1);
+  expect(t.chromes[0]?.killed).toBe(false);
+
+  // The page may have had it: whatever became of that Chrome, the answer stands.
+  const under = setupLeaving();
+  await under.act("open", ["https://a.example"]);
+  under.leaves(9300);
+  under.page({ gone: [], fail: { command: "open", error: "CDP connection closed" } });
+  expect(await under.act("open", ["https://b.example"])).toMatchObject({
+    success: false,
+    error: "CDP connection closed",
+  });
+  expect(under.triedOn("https://b.example")).toEqual([9300]);
+  expect(under.chromes).toHaveLength(1);
+});
 
 test.if(posix)("an idle browser's Chrome stops, but not while someone watches or a help request is open", async () => {
   let now = 1_000_000;

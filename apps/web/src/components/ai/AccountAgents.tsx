@@ -11,6 +11,7 @@ import { LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
+import { AiTestCard } from "./AiTestCard";
 
 /**
  * An account's "Agentes" (docs/adr/doug-0175-ai-accounts-without-api-keys.md, decision 3): one sign-in, then the agents
@@ -130,6 +131,15 @@ export function AccountAgentsDialog({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={title} closeLabel={t("common.close")} width={520}>
       <DialogBody>
+        {fresh && login?.mine && (
+          <AiTestCard
+            input={{ accountId: login.id }}
+            kind={login.kind}
+            account={login}
+            machineId={login.machineId}
+            computer={login.computer}
+          />
+        )}
         {loading ? (
           <LoadingLine />
         ) : rows.length === 0 ? (

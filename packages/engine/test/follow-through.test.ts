@@ -209,6 +209,129 @@ test("a long reply ending in a question stays done when the ask check fails: no 
   expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("done");
 });
 
+/** A long message handing its review to another agent, its last question with no @ of its own. */
+const handedToBia = `@bia o relatório de custos ficou pronto e preciso da tua revisão. ${"Conferi os totais por área, os meses e a moeda de cada linha. ".repeat(8).trim()}\n\nOs números de novembro batem com os teus?`;
+/** The same length, naming her only for what she did. */
+const biaInPassing = `O relatório de custos ficou pronto, com os totais que @bia conferiu ontem. ${"Conferi também os meses e a moeda de cada linha da tabela. ".repeat(8).trim()}\n\nPosso enviar para a diretoria?`;
+
+/** Bia, another agent of the workspace, in the channel unless `here` is false. */
+async function addBia(fx: Fixture, { here = true } = {}) {
+  const [bia] = await fx.db
+    .insert(schema.agents)
+    .values({
+      orgId: fx.org.id,
+      name: "Bia",
+      handle: "bia",
+      instructions: "Você é a Bia.",
+      model: fx.agent.model,
+      credentialId: fx.agent.credentialId,
+    })
+    .returning();
+  if (!bia) throw new Error("no agent");
+  if (here)
+    await fx.db.insert(schema.channelMembers).values({ channelId: fx.general.id, agentId: bia.id, orgId: fx.org.id });
+  return bia;
+}
+
+for (const judged of ["done", "ask"] as const)
+  test(`a closing question for an agent mentioned earlier stays in the message, and no card holds the run (${judged})`, async () => {
+    f = await setup({
+      judge: (kind, _id, state) => {
+        // The mention hands Bia something: it wakes her.
+        if (kind === "mention_needs_nothing") return 0.1;
+        if (kind === "follow_through") return String(state.reply).startsWith("@bia") ? judged : "done";
+        if (kind !== "ask_check") return undefined;
+        // Told who the message mentions, with the words around it: the question alone shows no agent.
+        const [bia] = (state.agents ?? []) as string[];
+        return bia?.startsWith("@bia: @bia o relatório de custos ficou pronto e preciso da tua revisão.")
+          ? "agent"
+          : "person";
+      },
+      reply: (request) => ({
+        chunks: [systemText(request.system).includes("Você é a Bia.") ? "Batem, pode fechar." : handedToBia],
+      }),
+    });
+    const bia = await addBia(f);
+    await ask(f, "@dev fecha o relatório de custos");
+    await drainOutbox(f.db, f.handlers);
+
+    expect(await f.db.select().from(schema.agentQuestions)).toEqual([]);
+    const [asked] = (await agentMessages(f)).filter((m) => m.authorAgentId === f.agent.id);
+    expect(asked?.body.endsWith("Os números de novembro batem com os teus?")).toBe(true);
+    const runs = await f.db.select().from(schema.agentRuns);
+    expect(runs.find((r) => r.agentId === f.agent.id)?.status).toBe("done");
+    // Bia is woken by the message that holds the question.
+    expect(runs.find((r) => r.agentId === bia.id)?.triggerMessageId).toBe(asked?.id as string);
+  });
+
+test("a long reply that hands an agent work and closes with a question for the person is still the person's card", async () => {
+  const closing = "Posso enviar para a diretoria?";
+  const long = `@bia o relatório de custos ficou pronto e preciso da tua revisão. ${"Conferi os totais por área, os meses e a moeda de cada linha. ".repeat(20).trim()}\n\n${closing}`;
+  expect(long.length).toBeGreaterThan(1000);
+  const read: string[] = [];
+  f = await setup({
+    judge: (kind, _id, state) => {
+      if (kind === "mention_needs_nothing") return 0.1;
+      if (kind === "follow_through") return String(state.reply).startsWith("@bia") ? "ask" : "done";
+      if (kind !== "ask_check") return undefined;
+      read.push(String(state.question));
+      // The whole reply is cut before its closing question: all it shows is the work handed to Bia.
+      return state.question === closing ? "person" : "agent";
+    },
+    reply: (request) => ({
+      chunks: [systemText(request.system).includes("Você é a Bia.") ? "Vou revisar." : long],
+    }),
+  });
+  await addBia(f);
+  await ask(f, "@dev fecha o relatório de custos");
+  await drainOutbox(f.db, f.handlers);
+
+  expect(read[0]).not.toContain(closing);
+  expect(read).toContain(closing);
+  expect((await f.db.select().from(schema.agentQuestions)).map((q) => q.text)).toEqual([closing]);
+  const runs = await f.db.select().from(schema.agentRuns);
+  expect(runs.find((r) => r.agentId === f.agent.id)?.status).toBe("waiting_input");
+});
+
+test("a closing question for the person is still a card when the message only names an agent", async () => {
+  const offered: unknown[] = [];
+  f = await setup({
+    judge: (kind, _id, state) => {
+      if (kind === "follow_through") return "done";
+      if (kind !== "ask_check") return undefined;
+      offered.push(state.agents);
+      return "person";
+    },
+    reply: () => ({ chunks: [biaInPassing] }),
+  });
+  await addBia(f);
+  await ask(f, "@dev fecha o relatório de custos");
+  await drainOutbox(f.db, f.handlers);
+  expect((await f.db.select().from(schema.agentQuestions)).map((q) => q.text)).toContain(
+    "Posso enviar para a diretoria?",
+  );
+  expect(offered[0]).toHaveLength(1);
+});
+
+test("an agent the mention doesn't reach is never who a closing question is for: the person keeps the card", async () => {
+  const offered: unknown[] = [];
+  f = await setup({
+    judge: (kind, _id, state) => {
+      if (kind === "follow_through") return "done";
+      if (kind !== "ask_check") return undefined;
+      offered.push(state.agents);
+      return "person";
+    },
+    reply: () => ({ chunks: [handedToBia] }),
+  });
+  // In the workspace, not in the channel.
+  await addBia(f, { here: false });
+  await ask(f, "@dev fecha o relatório de custos");
+  await drainOutbox(f.db, f.handlers);
+  expect(offered).toEqual([undefined]);
+  expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("waiting_input");
+});
+
 test("a reply that ends with an optional offer stays the answer: no card waits on it", async () => {
   const reply = `O alerta do Sentry está configurado para erros novos. ${"Cada erro novo abre um aviso com o link do evento. ".repeat(7).trim()} Quer que eu também avise no #ops?`;
   f = await setup({
@@ -1892,4 +2015,64 @@ test("one naming the same alert or pull request as another due within 10 minutes
   expect((await set(inDm.id, 40, "Look at PR #4821 once more.", "rever o #4821")).result.content).toContain("set for");
   expect(await lines()).toHaveLength(3);
   expect(await wakes()).toHaveLength(3);
+});
+
+describe("what a run promised and never told", () => {
+  const turn = (over: Partial<TurnEnd> = {}): TurnEnd => ({
+    state: { count: 0 },
+    kind: "conversation",
+    executed: 0,
+    bound: null,
+    quiet: false,
+    decided: null,
+    unanswered: false,
+    unreached: "",
+    judged: "Vou checar o deploy e já volto.",
+    mission: false,
+    wakesLater: async () => false,
+    comesBack: async () => false,
+    verdict: async () => "continue",
+    ...over,
+  });
+
+  test("work done past a promise and never told is asked for once, whatever its nudges, then fails the run", async () => {
+    const owed = (over: Partial<TurnEnd> = {}) =>
+      turn({
+        state: { count: 2, executedAtNudge: 2 },
+        executed: 2,
+        judged: "",
+        owed: "Vou conferir o resto.",
+        ...over,
+      });
+    const first = await decideTurnEnd(owed());
+    expect(first).toMatchObject({ outcome: "continue", rule: "owed" });
+    expect(first.nudge).toContain("Vou conferir o resto.");
+    const state = advance({ count: 2, executedAtNudge: 2 }, first, 2);
+    expect(state).toEqual({ count: 2, executedAtNudge: 2, owedNudged: true });
+    expect(await decideTurnEnd(owed({ state }))).toEqual({ outcome: "done", rule: "owed_cap" });
+    // No turn left to ask in.
+    expect(await decideTurnEnd(owed({ lastTurn: true }))).toEqual({ outcome: "done", rule: "owed_cap" });
+    // Something brings it back: nothing is owed now.
+    expect(await decideTurnEnd(owed({ wakesLater: async () => true }))).toMatchObject({ rule: "wakes_later" });
+    expect(await decideTurnEnd(owed({ comesBack: async () => true }))).toMatchObject({ rule: "comes_back" });
+    // So does the task it left running.
+    expect(await decideTurnEnd(owed({ taskRuns: async () => true }))).toEqual({
+      outcome: "waiting",
+      rule: "comes_back",
+    });
+    // What it did shows somewhere else: still asked to say so, then done, never failed.
+    const shownElsewhere = async () => true;
+    expect(await decideTurnEnd(owed({ shownElsewhere }))).toMatchObject({ outcome: "continue", rule: "owed" });
+    for (const end of [{ state }, { lastTurn: true }])
+      expect(await decideTurnEnd(owed({ ...end, shownElsewhere }))).toEqual({ outcome: "done", rule: "owed_shown" });
+    // Not past a promise it still holds: nobody here read it, and ending as done would send it as the answer.
+    for (const end of [{ state }, { lastTurn: true }])
+      expect(await decideTurnEnd(owed({ ...end, owedHeld: true, shownElsewhere }))).toEqual({
+        outcome: "done",
+        rule: "owed_cap",
+      });
+    // A long message is quoted cut.
+    const long = await decideTurnEnd(owed({ owed: "a".repeat(5000) }));
+    expect((long.nudge ?? "").length).toBeLessThan(1200);
+  });
 });

@@ -1,5 +1,5 @@
 import type { AiAccounts, PlanAccountInfo, PlanAccountUsage, PlanServes, PlanUseKind } from "@contobot/client";
-import { keys, useAiAccounts, useApi, useModels, usePlanUsage } from "@contobot/client";
+import { keys, useAiAccounts, useAiCockpit, useApi, useModels, usePlanUsage } from "@contobot/client";
 import { breakableEmail, removableLogins } from "@contobot/client/lib/ai-accounts";
 import type { SlottedAccount } from "@contobot/client/lib/ai-cockpit";
 import { computerNameOf } from "@contobot/client/lib/computer";
@@ -31,13 +31,16 @@ import {
   Segmented,
   Select,
 } from "@contobot/ui";
+import { blockingWindow, usageForModel } from "@contobot/ui/plan-state";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { AccountAgentsDialog } from "@/components/ai/AccountAgents";
 import {
   type AccountSlots,
+  type BrainModelChoiceList,
   SlotBadge,
   SlotControls,
   SlotTags,
@@ -46,6 +49,7 @@ import {
   useAccountSlots,
 } from "@/components/ai/AccountSlots";
 import { AccountActions } from "@/components/ai/AiAccounts";
+import { ComputerLoginDialog } from "@/components/ai/ConnectAiSteps";
 import { PlanHold, usePlanHold } from "@/components/ai/plan-hold";
 import { useConnectAi, useMayConnectAi } from "@/components/ConnectAi";
 import { ErrorState, LoadingList } from "@/components/Loading";
@@ -133,8 +137,14 @@ export function PlanUsageCards() {
   const connectAi = useConnectAi();
   const mayConnect = useMayConnectAi();
   const hold = usePlanHold();
-  const slots = useAccountSlots(mine.data?.accounts ?? []);
   const [computerId, setComputerId] = useState("all");
+  const all = mine.data?.accounts ?? [];
+  // Moving swaps with the neighbour on screen, also while a computer filters the list.
+  const onScreen = all.filter((a) => a.machineId === computerId);
+  const slots = useAccountSlots(all, onScreen.length > 0 ? onScreen : all);
+  const models = useStandInModels(org.id);
+  const [computerLogin, setComputerLogin] = useState(false);
+  const [pickAgents, setPickAgents] = useState<{ machineId: string; accountId: string } | null>(null);
   // Looking at the plans: their usage is looked up again (it comes back as `machine.updated`).
   useEffect(() => {
     void api.machines.refreshAccountUsage(org.id).catch(() => undefined);
@@ -176,6 +186,12 @@ export function PlanUsageCards() {
       {t("aiAccounts.page.connect")}
     </Button>
   );
+  // Signing in on a chosen computer (the VPS): only where there is one this person may add to.
+  const login = mayConnect && !hold && mine.data?.computers.some((c) => c.canAdd) && (
+    <Button size="sm" icon="computer" onClick={() => setComputerLogin(true)}>
+      {t("aiCockpit.computerLogin")}
+    </Button>
+  );
   return (
     <Card aria-labelledby="sec-usage-plans">
       <CardHeader
@@ -184,28 +200,39 @@ export function PlanUsageCards() {
         title={t("usageViews.accounts.title")}
         hint={{ name: t("common.about", { label: t("usageViews.accounts.title") }), text: t("usageViews.estimate") }}
         action={
-          accounts.length > 0 ? (
-            <div className="slots-head-acts">
-              {several && (
-                <Select
-                  size="sm"
-                  aria-label={t("aiCockpit.computerFilter")}
-                  value={shown}
-                  onValueChange={setComputerId}
-                  options={[
-                    { value: "all", label: t("aiCockpit.allComputers") },
-                    ...computers.map(([value, name]) => ({
-                      value,
-                      label: computerNameOf(t, org.name, name, isPersonal(org)),
-                    })),
-                  ]}
-                />
-              )}
-              {connect}
-            </div>
-          ) : undefined
+          <div className="slots-head-acts">
+            {several && accounts.length > 0 && (
+              <Select
+                size="sm"
+                aria-label={t("aiCockpit.computerFilter")}
+                value={shown}
+                onValueChange={setComputerId}
+                options={[
+                  { value: "all", label: t("aiCockpit.allComputers") },
+                  ...computers.map(([value, name]) => ({
+                    value,
+                    label: computerNameOf(t, org.name, name, isPersonal(org)),
+                  })),
+                ]}
+              />
+            )}
+            {login}
+            {accounts.length > 0 && connect}
+          </div>
         }
       />
+      {computerLogin && (
+        <ComputerLoginDialog
+          key={org.id}
+          onClose={() => setComputerLogin(false)}
+          onAdded={(added) => {
+            setComputerLogin(false);
+            setPickAgents(added);
+          }}
+        />
+      )}
+      {/* One sign-in, then the agents that think with it (docs/adr/doug-0175-ai-accounts-without-api-keys.md). */}
+      {pickAgents && <AccountAgentsDialog {...pickAgents} fresh onClose={() => setPickAgents(null)} />}
       {/* What comes first: an invitation to connect a plan would contradict it. */}
       {hold && <PlanHold hold={hold} />}
       {accounts.length === 0 && !hold && (
@@ -233,6 +260,7 @@ export function PlanUsageCards() {
               account={a}
               own={own}
               slots={slots}
+              models={models}
               money={money}
               computer={several ? computerNameOf(t, org.name, a.machineName, isPersonal(org)) : null}
             />
@@ -268,6 +296,7 @@ function AccountRow({
   account,
   own,
   slots,
+  models,
   money,
   computer,
 }: {
@@ -275,6 +304,7 @@ function AccountRow({
   /** The viewer's logins on it, in the queue's order. */
   own: readonly Slot[];
   slots: AccountSlots;
+  models: BrainModelChoiceList;
   money: boolean;
   computer: string | null;
 }) {
@@ -425,7 +455,7 @@ function AccountRow({
                 <WhoUses accountId={account.accountId} account={account} />
               )}
               {own.map((slot) => (
-                <QueuePlace key={slot.account.id} slot={slot} slots={slots} several={own.length > 1} />
+                <QueuePlace key={slot.account.id} slot={slot} slots={slots} models={models} several={own.length > 1} />
               ))}
               {account.mine && account.accountId && (
                 <AccountActions machineId={account.machineId} accountId={account.accountId} />
@@ -438,13 +468,47 @@ function AccountRow({
   );
 }
 
-/** A login's place in the backup queue, with what changes it: how hard it thinks there, up, down and its rules. */
-function QueuePlace({ slot, slots, several }: { slot: Slot; slots: AccountSlots; several: boolean }) {
-  const { t } = useTranslation();
+/** The models each program offers, for the one an account runs as a backup. */
+function useStandInModels(orgId: string): BrainModelChoiceList {
+  const models: BrainModelChoiceList = {};
+  const agents = useAiCockpit(orgId).data?.agents ?? [];
+  for (const agent of agents) {
+    for (const o of agent.options) {
+      if (o.kind !== "model" && o.models.length > 0 && !models[o.kind])
+        models[o.kind] = o.models.map((m) => ({ value: m.value, label: m.label }));
+    }
+  }
+  return models;
+}
+
+/**
+ * A login's place in the backup queue, with what changes it: how hard it thinks there, up, down and its rules. A login
+ * held at its own ceiling says which window reached it.
+ */
+function QueuePlace({
+  slot,
+  slots,
+  models,
+  several,
+}: {
+  slot: Slot;
+  slots: AccountSlots;
+  models: BrainModelChoiceList;
+  several: boolean;
+}) {
+  const { t, i18n } = useTranslation();
+  const { account } = slot;
   // An account of several logins says which each line is, by the agents on it.
-  const who = several ? joinNames(slot.account.usedBy, t) : "";
+  const who = several ? joinNames(account.usedBy, t) : "";
+  const ceiling = account.policy?.maxWindowPercent ?? null;
+  const blocker =
+    account.usage && ceiling !== null
+      ? blockingWindow(usageForModel(account.usage, account.kind, account.standInModel), ceiling)
+      : undefined;
+  const text = planMeterText(t, i18n.language);
+  const unplaced = account.mine && slot.role === "queue" && slot.queueSlot === null;
   return (
-    <div className="plan-serves">
+    <div className="plan-serves" data-account-id={account.id}>
       <span className="plan-serves__label">
         {[t("aiCockpit.roleQueue"), who].filter(Boolean).join(" · ")}
         {several && slotSays(slot) && (
@@ -454,8 +518,16 @@ function QueuePlace({ slot, slots, several }: { slot: Slot; slots: AccountSlots;
           </>
         )}
       </span>
-      <SlotTags account={slot.account} />
-      <SlotControls slot={slot} slots={slots} />
+      {blocker && (
+        <span className="plan-acct__sub">
+          {[t("aiCockpit.queueState.ceiling"), text.window(blocker), blocker.resetsAt && text.resets(blocker.resetsAt)]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      )}
+      {unplaced && slots.full && <span className="plan-acct__sub">{t("aiCockpit.queueFull")}</span>}
+      <SlotTags account={account} />
+      <SlotControls slot={slot} slots={slots} modelOptionsByKind={models} />
     </div>
   );
 }

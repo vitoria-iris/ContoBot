@@ -1,4 +1,5 @@
 import { BRAND_NAME } from "@contobot/i18n/brand";
+import { updateWords } from "@contobot/i18n/update";
 /**
  * The app's menus: the menu bar (with the servers it opens), the tray's own menu on Windows and Linux (tray.ts), and the
  * site's right-click menu when the person chose the system's look. The popover sends every label in the app's language
@@ -20,6 +21,7 @@ import { systemNotify } from "./notify";
 import { isMac } from "./paths";
 import { runners } from "./runners";
 import * as servers from "./servers";
+import { setUpdateChannel, type UpdateChannel, updateChannel } from "./update-channel";
 import { serverName } from "./workspaces";
 
 /** Menu bar items the site handles, with their shortcut (the site's own keys win: it handles them first). */
@@ -267,8 +269,10 @@ export function appMenuTemplate(
   orgs: ReadonlyArray<readonly [string, string]>,
   agentsWork: boolean,
   appName: string = BRAND_NAME,
+  channel: UpdateChannel = "estavel",
 ): Template[] {
   const l = say(labelsIn);
+  const words = updateWords(labelsIn.language);
   const site = (key: string): Template => {
     const shortcut = SITE_ACTIONS.find(([action]) => action === key)?.[1] ?? null;
     return item(`app:${key}`, l(key), shortcut);
@@ -283,9 +287,16 @@ export function appMenuTemplate(
       githubUpdateBuilding()
         ? { label: buildingLabel(), enabled: false }
         : {
-            label: "Atualizar pela main do GitHub…",
+            label: words.look,
             click: () => void import("./github-update").then((m) => m.githubUpdate()),
           },
+      {
+        label: words.continuous,
+        type: "checkbox",
+        checked: channel === "continua",
+        enabled: !githubUpdateBuilding(),
+        click: (item) => setUpdateChannel(item.checked ? "continua" : "estavel"),
+      },
       {
         label: "Abrir pasta de dados",
         click: () => void import("./paths").then((m) => api().shell.openPath(m.serverFolder())),
@@ -388,7 +399,7 @@ export function rebuild(): void {
       "ContoBot · Derivado de DougBot © 2026 ZIM INOVA SIMPLES (I.S.)\nBased on agentes.chat by Codari Global, LLC\nCopyright © 2026 Codari Global, LLC and contributors\nAGPL-3.0-only, with no warranty",
   });
   Menu.setApplicationMenu(
-    Menu.buildFromTemplate(appMenuTemplate(labelsNow, orgsOf(), runners.anyPaired(), app.getName())),
+    Menu.buildFromTemplate(appMenuTemplate(labelsNow, orgsOf(), runners.anyPaired(), app.getName(), updateChannel())),
   );
 }
 

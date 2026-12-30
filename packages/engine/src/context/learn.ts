@@ -1,10 +1,11 @@
-import type { ErrorTags } from "@contobot/adapters";
-import { and, type Database, desc, type Executor, eq, inArray, isNull, lte, ne, or, schema, sql } from "@contobot/db";
+import { type ErrorTags, ROUTE_LIMITS } from "@contobot/adapters";
+import { and, type Database, desc, type Executor, eq, inArray, isNull, lt, ne, or, schema, sql } from "@contobot/db";
 import { modelInfo } from "@contobot/providers";
 import { recordAgentActions } from "../agent-actions";
-import { steeredByOthers } from "../authority";
+import { readOnlyRun, runAuthorityById, steeredByOthers } from "../authority";
 import { isChannelIsolated } from "../channel-policies";
 import { callLine, type LearnSignal, type RunCall, runCalls } from "../continuation";
+import { MissingCredentialError } from "../errors";
 import { cutText, cutTextEnd } from "../format";
 import { agentBudgetState } from "../gateway";
 import { enqueueLearnedLine } from "../learned-words";
@@ -13,6 +14,7 @@ import { enqueue } from "../outbox";
 import { runReadOutsideById } from "../outside";
 import { lineLocale, typedPersonBehindCall } from "../requester";
 import { isRightHand } from "../right-hand";
+import { answerOnPlan } from "../router-plan";
 import { addRunStep } from "../runs";
 import type { ToolContext } from "../tools/types";
 import { isPersonalWorkspace } from "../workspace-mode";
@@ -30,7 +32,14 @@ import {
 import { changeSkillAsAgent } from "./learned-skills";
 import { memoryReviewSettingsOf } from "./memory-review";
 import { heldByPersonRuleSkill, holdsPersonRules } from "./skill-rules";
-import { type ContextDeps, isTrustedMessage, judgeOf, memoryJudging, resolveSummaryModel } from "./summaries";
+import {
+  type ContextDeps,
+  isTrustedMessage,
+  judgeOf,
+  memoryJudging,
+  resolveSummaryModel,
+  summaryModelReady,
+} from "./summaries";
 
 const {
   agentQuestions,
@@ -189,7 +198,14 @@ export async function ownWords(
   const [answered] = await ctx.db
     .select({ id: agentQuestions.id })
     .from(agentQuestions)
-    .where(and(eq(agentQuestions.runId, ctx.runId), ne(agentQuestions.answeredByUserId, person)))
+    .where(
+      and(
+        eq(agentQuestions.runId, ctx.runId),
+        ne(agentQuestions.answeredByUserId, person),
+        // "I don't understand" carries no words of theirs.
+        ne(agentQuestions.status, "unclear"),
+      ),
+    )
     .limit(1);
   if (answered) return null;
   return (await steeredByOthers(ctx.db, ctx.orgId, person, [ctx.runId])) ? null : person;
@@ -217,6 +233,8 @@ export async function afterTurnDone(
 ) {
   try {
     const { db } = deps;
+    // A run that only reads leaves nothing in memory, by its own hand or ours (docs/adr/doug-0245-read-only-runs.md).
+    if (readOnlyRun(await runAuthorityById(db, run.orgId, run.id))) return false;
     // When the background memory reviewer is enabled (docs/adr/doug-0096-memory-reviewer.md), `executor.ts` calls
     // `recordReviewTurn` on run completion and legacy `context.learn` / `agents.learned` stay off.
     if ((await memoryReviewSettingsOf(db, run.orgId)).interval > 0) return false;
@@ -227,7 +245,18 @@ export async function afterTurnDone(
       await db
         .update(contextItems)
         .set({ recurrence: sql`${contextItems.recurrence} + 1`, updatedAt: new Date() })
-        .where(inArray(contextItems.id, usedHowTos));
+        .where(
+          inArray(
+            contextItems.id,
+            // Locked in one order: two turns that used the same how-tos would each wait for the other's.
+            db
+              .select({ id: contextItems.id })
+              .from(contextItems)
+              .where(inArray(contextItems.id, usedHowTos))
+              .orderBy(contextItems.id)
+              .for("update"),
+          ),
+        );
       await addRunStep(db, run, "context", { [HOW_TOS_COUNTED]: true });
     }
     // A skill made or changed in the turn: "Aprendi a fazer isso" may follow (ADR 0120, addendum 2026-11-20). Keyed by
@@ -413,7 +442,16 @@ function parseLearnOutput(text: string): { items: LearnedItem[]; skillFixes: { s
 
 export interface LearnResult {
   /** `running`: the run took more messages after the turn that queued this; the job retries (`jobs.ts`). */
-  skipped?: "missing" | "cap_reached" | "busy" | "running" | "budget" | "no_model" | "model_failed" | "right_hand";
+  skipped?:
+    | "missing"
+    | "cap_reached"
+    | "busy"
+    | "running"
+    | "budget"
+    | "no_model"
+    | "model_failed"
+    | "right_hand"
+    | "read_only";
   saved: { id: string; action: string; trust: string; scopeType: string }[];
   rejected: { content: string; reason: "no_sources" | "secret" | "refused" | "held_by_skill" }[];
   skills: { slug: string; action: string }[];
@@ -422,6 +460,7 @@ export interface LearnResult {
 /** Earlier messages of the conversation a learning job reads, at most. */
 const LEARN_MESSAGES = 20;
 const LEARN_INPUT_CHARS = 30_000;
+const LEARN_PLAN_WAIT_MS = 20 * 60_000;
 const ACTIVE = ["queued", "running", "waiting_approval", "waiting_input"] as const;
 
 /**
@@ -447,6 +486,7 @@ export async function learnRun(
   if (!run) return { ...out, skipped: "missing" };
   // Before the daily count: the run's last turn end finds the whole run, not just its first turn.
   if (run.status === "queued" || run.status === "running") return { ...out, skipped: "running" };
+  if (readOnlyRun(await runAuthorityById(db, run.orgId, run.id))) return { ...out, skipped: "read_only" };
   const [busy] = await db
     .select({ id: agentRuns.id })
     .from(agentRuns)
@@ -557,41 +597,81 @@ export async function learnRun(
     `Already in memory: ${known.map((k) => k.title || k.subject).join("; ") || "nothing"}.`,
   ].join("\n");
 
-  let model: string;
-  try {
-    model = await resolveSummaryModel(deps, run.orgId);
-  } catch {
-    return { ...out, skipped: "no_model" };
+  const system = (await isPersonalWorkspace(deps.db, run.orgId)) ? LEARN_SYSTEM_PERSONAL : LEARN_SYSTEM;
+  let rawText: string | null = null;
+  if (await summaryModelReady(deps, run.orgId)) {
+    let model: string;
+    try {
+      model = await resolveSummaryModel(deps, run.orgId);
+    } catch {
+      return { ...out, skipped: "no_model" };
+    }
+    try {
+      const result = await deps.gateway.complete({
+        orgId: run.orgId,
+        agentId: agent.id,
+        runId: run.id,
+        kind: "summary",
+        model,
+        system,
+        messages: [{ role: "user", content: `<turn>\n${cutTextEnd(text, LEARN_INPUT_CHARS)}\n</turn>` }],
+        maxTokens: 3000,
+        effort: "low",
+        outputSchema: LEARN_SCHEMA,
+      });
+      rawText = result.text;
+    } catch (error) {
+      // A rate limit or an overload: the outbox tries again later.
+      if ((error as { retryable?: unknown } | null)?.retryable === true) throw error;
+      // A key gone since it was checked: a plan answers below.
+      if (!(error instanceof MissingCredentialError)) {
+        const provider = modelInfo(model)?.provider ?? "unknown";
+        reportLearnFailure(deps, "learn_call", error, {
+          org_id: run.orgId,
+          agent_id: agent.id,
+          run_id: run.id,
+          provider,
+          model,
+          account: "api_key",
+        });
+        return { ...out, skipped: "model_failed" };
+      }
+    }
   }
-  let result: Awaited<ReturnType<typeof deps.gateway.complete>>;
-  try {
-    result = await deps.gateway.complete({
-      orgId: run.orgId,
-      agentId: agent.id,
-      runId: run.id,
-      kind: "summary",
-      model,
-      system: (await isPersonalWorkspace(deps.db, run.orgId)) ? LEARN_SYSTEM_PERSONAL : LEARN_SYSTEM,
-      messages: [{ role: "user", content: `<turn>\n${cutTextEnd(text, LEARN_INPUT_CHARS)}\n</turn>` }],
-      maxTokens: 3000,
-      effort: "low",
-      outputSchema: LEARN_SCHEMA,
-    });
-  } catch (error) {
-    // A rate limit or an overload: the outbox tries again later.
-    if ((error as { retryable?: unknown } | null)?.retryable === true) throw error;
-    const provider = modelInfo(model)?.provider ?? "unknown";
-    reportLearnFailure(deps, "learn_call", error, {
-      org_id: run.orgId,
-      agent_id: agent.id,
-      run_id: run.id,
-      provider,
-      model,
-      account: "api_key",
-    });
-    return { ...out, skipped: "model_failed" };
+  if (rawText === null) {
+    if (!deps.plans) return { ...out, skipped: "no_model" };
+    const person = runTrust.person ?? (await runAuthorityById(db, run.orgId, run.id)).personId ?? agent.ownerUserId;
+    if (!person) return { ...out, skipped: "no_model" };
+    const prompt = `<turn>\n${cutTextEnd(text, Math.min(LEARN_INPUT_CHARS, ROUTE_LIMITS.prompt - 20))}\n</turn>`;
+    const answer = await answerOnPlan(
+      { db, hub: deps.plans },
+      run.orgId,
+      { userId: person, agentIds: [], thinkingAgentId: agent.id },
+      { system, prompt, schema: LEARN_SCHEMA },
+    ).catch(() => "failed" as const);
+    if (answer === "busy") {
+      const since = (run.finishedAt ?? run.updatedAt ?? run.createdAt).getTime();
+      if (Date.now() - since < LEARN_PLAN_WAIT_MS) {
+        // Queued again in a minute. The wait for a free plan doesn't count against the day's cap.
+        await db
+          .update(agentLearningDays)
+          .set({ jobs: sql`greatest(${agentLearningDays.jobs} - 1, 0)` })
+          .where(and(eq(agentLearningDays.agentId, agent.id), eq(agentLearningDays.day, today())));
+        await enqueue(db, {
+          orgId: run.orgId,
+          kind: LEARN_JOB,
+          payload: { runId: run.id, signal: input.signal || "code" },
+          dedupeKey: `${LEARN_JOB}:${run.id}:plan:${Date.now()}`,
+          runAt: new Date(Date.now() + 60_000),
+        });
+      }
+      return { ...out, skipped: "busy" };
+    }
+    if (answer === "none") return { ...out, skipped: "no_model" };
+    if (answer === "failed") return { ...out, skipped: "model_failed" };
+    rawText = JSON.stringify(answer.json);
   }
-  const parsed = parseLearnOutput(result.text);
+  const parsed = parseLearnOutput(rawText);
   const now = new Date().toISOString();
   // Who holds what reaches every channel from a public one; from a DM, a private channel or a task it stays there.
   const [where] = parsed.items.some((i) => i.kind === "access" || i.kind === "how_to")
@@ -786,7 +866,8 @@ async function conversationOf(db: Database, run: typeof agentRuns.$inferSelect) 
         eq(messages.orgId, run.orgId),
         eq(messages.channelId, run.channelId),
         threadId ? or(eq(messages.threadId, threadId), eq(messages.id, threadId)) : isNull(messages.threadId),
-        lte(messages.createdAt, until),
+        // A `Date` keeps milliseconds and the column microseconds: all of that millisecond is in.
+        lt(messages.createdAt, new Date(until.getTime() + 1)),
       ),
     )
     .orderBy(desc(messages.createdAt))

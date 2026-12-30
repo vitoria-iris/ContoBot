@@ -237,7 +237,7 @@ describe("the agent's AI", () => {
   test("under a hold, Uso's empty plans card says what comes first and invites no plan", async () => {
     // The screens are components the tests can't render: what they wire in, as text.
     const usage = await Bun.file(new URL("../../src/features/usage/UsageScreen.tsx", import.meta.url).pathname).text();
-    expect(usage).toContain("usePlanHold(orgId, org)");
+    expect(usage).toContain("usePlanHold(org)");
     expect(usage.indexOf("<PlanHoldNote")).toBeGreaterThan(-1);
     expect(usage.indexOf("<PlanHoldNote")).toBeLessThan(usage.indexOf('place="ai"'));
     expect(usage).toContain("data.accounts.length === 0 && hold ?");
@@ -1039,6 +1039,11 @@ describe("Back in Connect an AI", () => {
     expect(flowBack({ page: "makers" }, false)).toEqual({ page: "key" });
     expect(flowBack({ page: "key" }, false)).toEqual({ page: "home" });
     expect(flowBack({ page: "home" }, false)).toBeNull();
+  });
+  test('a plan picked under "I don\'t subscribe to any AI" goes back there, still open', () => {
+    const back = flowBack({ page: "plan", choice: "zen", first: true }, false);
+    expect(back).toEqual({ page: "home", first: true });
+    expect(back && flowBack(back, false)).toBeNull();
   });
 });
 

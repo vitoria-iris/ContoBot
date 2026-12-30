@@ -164,6 +164,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Server atau VPS**: jalankan satu baris di terminalnya, lalu izinkan server itu bergabung. Baris itu hanya berlaku sekali, selama 10 menit.",
             ],
           },
+          "Kalau baris itu dijalankan di Linux sebagai administrator (root), agen tetap tidak pernah bekerja sebagai root. Di Debian 13, tiap agen mendapat pengguna sendiri. Di Linux lain, mereka berbagi pengguna `dougbot`, tanpa `sudo` dan terpisah dari bagian lain server. Kalau itu tidak bisa di sana, server tidak dihubungkan dan terminal memberi tahu apa yang kurang.",
           "Aplikasi terhubung dengan satu klik hanya ke alamat https, seperti alamat Tailscale yang diakhiri `.ts.net`. Untuk alamat http biasa, pakai baris terminal.",
         ],
       },
@@ -346,6 +347,8 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "export",
         heading: "Ekspor ruang kerja",
         blocks: [
+          "Sebelum file dibuat, kamu memilih apa yang ikut: keahlian, grup, rutinitas, memori, dan agen mana saja. Awalnya semuanya terpilih.",
+          "**File Drive** adalah opsi terpisah yang awalnya mati: diunduh sebagai .zip, dalam foldernya, berisi semua file yang kamu lihat di Drive. Impor tidak mengembalikannya.",
           "**Pengaturan › Impor dan ekspor › Ekspor** mengunduh file .json, untuk membawa agen-agenmu ke ruang kerja lain atau menyimpan salinannya. Isi filenya:",
           {
             list: [
@@ -453,7 +456,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Tindakan di kotak surat milik seseorang hanya menunggu orang itu. Akses baru untuk agen menunggu orang yang mengelola agen.",
-          "Doug, tangan kananmu, juga bisa menyetujui untukmu agen baru yang diusulkan agen lain dan perubahan model, anggaran, serta kanal sebuah agen, hanya kalau kamu yang memintanya. Siapa yang menggantikanmu dan apa yang disetujui Doug dipilih di **Pengaturan\u00a0›\u00a0Akunmu\u00a0›\u00a0Persetujuan**.",
+          "ContoBot, tangan kananmu, juga bisa menyetujui untukmu agen baru yang diusulkan agen lain dan perubahan model, anggaran, serta kanal sebuah agen, hanya kalau kamu yang memintanya. Siapa yang menggantikanmu dan apa yang disetujui ContoBot dipilih di **Pengaturan\u00a0›\u00a0Akunmu\u00a0›\u00a0Persetujuan**.",
         ],
       },
       {
@@ -739,7 +742,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "Penerapan oleh tim",
         blocks: [
-          "Lebih suka kami yang mengerjakannya? Tim DougBot memasangnya di perusahaanmu. Tulis ke [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Lebih suka kami yang mengerjakannya? Tim ContoBot memasangnya di perusahaanmu. Tulis ke [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

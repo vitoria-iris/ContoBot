@@ -455,6 +455,8 @@ test("pictures on a plan (protocol 82): Codex with its image tool alone, Gemini 
   for (const feature of CODEX_IMAGE_OFF) expect(args).toContain(feature);
   expect(args.slice(args.indexOf("--enable"), args.indexOf("--enable") + 2)).toEqual(["--enable", "image_generation"]);
   expect(args).toContain("--ephemeral");
+  for (const line of [args, codexRouteArgs({ model: "m", schemaFile: "/s", lastFile: "/l" })])
+    expect(line[line.indexOf('approval_policy="never"') - 1]).toBe("-c");
   expect(args).not.toContain("--output-schema");
   const agy = agyRouteArgs({ prompt: "p", image: true });
   expect(agy[agy.indexOf("--agent") + 1]).toBe(AGY_IMAGE_AGENT);

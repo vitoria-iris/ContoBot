@@ -51,6 +51,7 @@
       "certificate": "Das Zertifikat von {{host}} ist ungültig. Sprich mit der Person, die den Server betreibt.",
       "notAgentes": "{{host}} ist kein agentes.chat-Server. Prüf die Adresse.",
       "needsHttps": "{{host}} hat kein HTTPS, und die Handy-App braucht es. Führe den Installer auf dem Server erneut aus und wähle Tailscale oder eine Domain.",
+      "localNoHttps": "Wir erreichen {{host}} nicht über https. Die App verbindet sich nur über https: Schalte HTTPS auf dem Server ein (die Einrichtung macht das mit Tailscale) und nutze die https://-Adresse, die sie zeigt.",
       "serverTooOld": "{{host}} braucht ein Update, um mit dieser App zu funktionieren.",
       "appTooOld": "Aktualisiere die agentes-App, um {{host}} zu nutzen.",
       "down": {

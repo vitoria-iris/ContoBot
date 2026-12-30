@@ -195,6 +195,11 @@ ON CONFLICT DO NOTHING`;
 
 /** Idempotent: a database that has them already is left as it is. */
 export const EXTRA_COLUMNS = [
+  // Suspending a member and ending their sessions in one workspace (docs/adr/doug-0226-suspend-a-member.md).
+  `ALTER TABLE "organization_members" ADD COLUMN IF NOT EXISTS "suspended_at" timestamptz`,
+  `ALTER TABLE "organization_members" ADD COLUMN IF NOT EXISTS "suspended_by_user_id" text REFERENCES "users"("id") ON DELETE SET NULL`,
+  `ALTER TABLE "organization_members" ADD COLUMN IF NOT EXISTS "sessions_ended_at" timestamptz`,
+  `ALTER TABLE "push_devices" ADD COLUMN IF NOT EXISTS "signed_in_at" timestamptz`,
   // What a signed webhook call said, so the same content isn't run twice (ADR 0106, addendum 2026-12-24).
   `ALTER TABLE "routine_hook_calls" ADD COLUMN IF NOT EXISTS "body_hash" text`,
   `CREATE INDEX IF NOT EXISTS "routine_hook_calls_routine_id_body_hash_index" ON "routine_hook_calls" ("routine_id", "body_hash")`,
@@ -764,9 +769,10 @@ export const EXTRA_COLUMNS = [
   // The delete link the confirmation email carries (the person's own erasure, apart from the team's token).
   `ALTER TABLE "company_requests" ADD COLUMN IF NOT EXISTS "delete_token_hash" text`,
   `ALTER TABLE "company_requests" ADD COLUMN IF NOT EXISTS "delete_token_at" timestamp with time zone`,
-  // A request written before the confirmation existed counts as confirmed at its own date.
+  // A request written before the confirmation existed counts as confirmed at its own date. One whose confirmation email
+  // went out (`confirm_sent_at`) is waiting for its person's answer, and this runs at every start: it stays pending.
   `UPDATE "company_requests" SET "confirmed_at" = "created_at", "confirmed_updated_at" = "created_at"
-     WHERE "confirmed_at" IS NULL`,
+     WHERE "confirmed_at" IS NULL AND "confirm_sent_at" IS NULL`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "company_requests_email" ON "company_requests" ("email")`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "company_requests_client_code"
      ON "company_requests" ("client_code") WHERE "client_code" IS NOT NULL`,
@@ -1903,6 +1909,8 @@ export const EXTRA_COLUMNS = [
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "brain" jsonb`,
   // An event routine's cooldown (docs/adr/doug-0128-finite-routines-and-cooldown.md).
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "cooldown_minutes" integer`,
+  // A routine whose runs only read (docs/adr/doug-0245-read-only-runs.md).
+  `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "read_only" boolean NOT NULL DEFAULT false`,
   // A one-off task's moment, kept through a pause (docs/adr/doug-0153-one-off-scheduled-tasks.md).
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "once_at" timestamptz`,
   // Common instructions across all agents and agent groups (docs/adr/doug-0086-common-agent-instructions.md).
@@ -2028,6 +2036,8 @@ export const EXTRA_COLUMNS = [
   // Busy-message steering mode (docs/adr/doug-0091-steer-like-lab.md): workspace default and per-agent override.
   `ALTER TABLE "organization_settings" ADD COLUMN IF NOT EXISTS "busy_message_mode" text NOT NULL DEFAULT 'steer'`,
   `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "busy_message_mode" text`,
+  // Where an agent works (docs/adr/doug-0229-where-an-agent-works.md).
+  `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "work_place" text`,
   // Background memory and skill reviewer (docs/adr/doug-0096-memory-reviewer.md): workspace settings, memory
   // inclusion/user control, review epoch, per-conversation state, immutable skill revisions and reversible cleanup.
   `ALTER TABLE "organization_settings" ADD COLUMN IF NOT EXISTS "memory_review_interval" integer`,
@@ -2526,6 +2536,8 @@ export const EXTRA_COLUMNS = [
   // marks its hold taken, and the charges' rows are found by when they were taken.
   `ALTER TABLE "wallet_relay_holds" ADD COLUMN IF NOT EXISTS "taken_at" timestamp with time zone`,
   `CREATE INDEX IF NOT EXISTS "wallet_charges_sent_index" ON "wallet_charges" ("wallet", "sent_at")`,
+  // A batch marked sent, found by its key instead of by reading every charge.
+  `CREATE INDEX IF NOT EXISTS "wallet_charges_batch_index" ON "wallet_charges" ("batch_id") WHERE "batch_id" IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS "wallet_relay_ai_charges_charged_index" ON "wallet_relay_ai_charges" ("wallet", "charged_at")`,
   // A voice session's heartbeat, so the sweep picks up one a restart lost at its next tick, and a session whose charge
   // the wallet service refused for good, parked and holding nothing (docs/adr/doug-0135-doug-wallet.md §6, §8.2, §8.3).
@@ -3152,6 +3164,12 @@ export const EXTRA_COLUMNS = [
     CONSTRAINT "vault_drive_scopes_connection_id_folder_id_pk" PRIMARY KEY ("connection_id", "folder_id")
   )`,
   `CREATE INDEX IF NOT EXISTS "vault_drive_scopes_org_id_index" ON "vault_drive_scopes" ("org_id")`,
+  // The notice a billing service shows before a billing hold (ADR 0079 §8, `schema/tenancy.ts`).
+  `ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "billing_notice" jsonb`,
+  // The plan someone picked before having an account (`/signup?plan=`), kept until a workspace of theirs has one.
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "picked_plan" text`,
+  // When a computer's people were first asked to connect it again (docs/adr/doug-0108-contained-runner-everywhere.md).
+  `ALTER TABLE "machines" ADD COLUMN IF NOT EXISTS "as_root_noticed_at" timestamp with time zone`,
 ];
 
 /** The advisory lock every process takes around its migrations (`DatabaseHandle.migrate`). */

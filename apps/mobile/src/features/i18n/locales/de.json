@@ -284,6 +284,7 @@
     "tapNoteAhead": "Eine Freigabe jetzt gilt für {{when}}.",
     "refuseTitle": "Anfrage ablehnen",
     "refuseAsk": "Anfrage ablehnen?",
+    "over": "Über diese Anfrage wurde schon entschieden, oder sie ist abgelaufen.",
     "leaves": "verlässt das Unternehmen",
     "leavesPersonal": "verlässt deinen Workspace",
     "refuseWhyF": "{{name}} lernt aus der Begründung. Optional.",
@@ -1497,6 +1498,7 @@
       "todo": "Zu erledigen",
       "doneToday": "Heute erledigt"
     },
+    "unreadElsewhere": "Ungelesen, unten nicht angezeigt",
     "filters": "Aufgaben filtern",
     "section": {
       "todo": "Zu erledigen",
@@ -3711,7 +3713,7 @@
     "meHint": "Dein Foto sehen die Personen in deinen Workspaces."
   },
   "brand": {
-    "basedOn": "Basiert auf DougBot von Codari Global, LLC · AGPL-3.0",
+    "basedOn": "Basiert auf agentes.chat von Codari Global, LLC · AGPL-3.0",
     "source": "Quellcode von ContoBot"
   },
   "live": {

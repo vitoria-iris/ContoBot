@@ -29,8 +29,8 @@ of failures:
   `authentication`, `server_error`, `provider_unavailable`, `network`, `timeout`, `cli_crash`, `context_overflow`,
   `empty_reply`, `budget_exceeded`, `person_limit`, `canceled`, and `unknown`.
 - `CONTINUE_AFTER_WORK_CAUSES` (`rate_limit`, `usage_limit`, `authentication`, `server_error`, `provider_unavailable`,
-  `network`, `timeout`, `cli_crash`) may fail over after tools ran; `PRE_WORK_FAILOVER_CAUSES` additionally includes
-  `empty_reply`. `budget_exceeded`, `person_limit`, `canceled`, `context_overflow`, and `unknown` never trigger
+  `network`, `timeout`, `cli_crash`, and since 2026-12-29 `billing`, an account or key out of credit) may fail over
+  after tools ran; `PRE_WORK_FAILOVER_CAUSES` additionally includes `empty_reply`. `budget_exceeded`, `person_limit`, `canceled`, `context_overflow`, and `unknown` never trigger
   failover.
 - `packages/engine/src/brains/select.ts` maintains an in-memory failure cooldown (`PROVIDER_FAILURE_HOLD_MS = 10 min`,
   exponential backoff 5–60 min for authentication refusals) keyed by account (`accountFailureKey`) or API model
@@ -114,3 +114,11 @@ of failures:
   transparently without losing completed work or polluting WhatsApp DMs with internal status noise.
 - Failure cooldowns are held per server process in memory (consistent with `notePlanLimit`), resetting cleanly on
   restart or on the next successful turn.
+
+## Addendum 2026-12-29: a passing failure with no known words
+
+A CLI's failure the runner marks `retryable`, with no cause and in words `classifyTurnFailure` doesn't map, read as
+`other`: the run waited it out as a provider outage without asking the next account of the order. It now reads as
+`provider_unavailable`, before and after the turn worked, so the order is walked first and the run waits only when no
+account can take it. Safety refusals, the codes that never fail over and failures not marked `retryable` stay as they
+were, and so do pinned agents.

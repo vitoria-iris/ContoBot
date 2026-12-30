@@ -284,6 +284,7 @@
     "tapNoteAhead": "Nu goedkeuren geldt voor {{when}}.",
     "refuseTitle": "Het verzoek weigeren",
     "refuseAsk": "Het verzoek weigeren?",
+    "over": "Over dit verzoek is al beslist, of het is verlopen.",
     "leaves": "gaat buiten het bedrijf",
     "leavesPersonal": "gaat buiten je werkruimte",
     "refuseWhyF": "{{name}} leert van de reden. Optioneel.",
@@ -1497,6 +1498,7 @@
       "todo": "Te doen",
       "doneToday": "Vandaag afgerond"
     },
+    "unreadElsewhere": "Ongelezen, niet hieronder",
     "filters": "Taken filteren",
     "section": {
       "todo": "Te doen",
@@ -3711,7 +3713,7 @@
     "meHint": "Je foto is zichtbaar voor de mensen in je workspaces."
   },
   "brand": {
-    "basedOn": "Gebaseerd op DougBot van Codari Global, LLC · AGPL-3.0",
+    "basedOn": "Gebaseerd op agentes.chat van Codari Global, LLC · AGPL-3.0",
     "source": "Broncode van ContoBot"
   },
   "live": {

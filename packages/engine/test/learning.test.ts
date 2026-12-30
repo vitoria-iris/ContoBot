@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { createFakeErrorReporter } from "@contobot/adapters";
-import { and, eq, schema } from "@contobot/db";
+import { createFakeErrorReporter, ROUTE_PROTOCOL } from "@contobot/adapters";
+import { and, eq, schema, sql } from "@contobot/db";
 import { ProviderError, systemText } from "@contobot/providers";
 import {
   addChannelMember,
@@ -20,6 +20,8 @@ import {
   learnRun,
   learnTrust,
   listAgentMemoryRows,
+  type MachineCaller,
+  type MachineStatus,
   memoriesFor,
   normalizeSubject,
   openPersonAgentDm,
@@ -28,6 +30,7 @@ import {
   recordContextUse,
   retrieveForRun,
   SKILL_MIN_SPREAD,
+  setInstinctMode,
   setSkillLocked,
   setSkillSettings,
   shareAcrossAgents,
@@ -35,9 +38,10 @@ import {
   type ToolSource,
 } from "../src";
 import { learnTags, readsOutside, reportLearnFailure } from "../src/context/learn";
-import { continuationVerdict, runCalls } from "../src/continuation";
+import { callLine, continuationVerdict, runCalls } from "../src/continuation";
 import { createLlmJudge, judgeCallOf, withJudgeCall, withJudgeFallback } from "../src/judge";
 import { addMember, setup as baseSetup, type Fixture } from "./fixtures";
+import { pairMachine } from "./machine-fixtures";
 
 let f: Fixture;
 afterEach(() => f?.close());
@@ -426,6 +430,35 @@ describe("agents learn on their own (ADR 0120)", () => {
     await consolidateOrg(f.context, f.org.id);
     const [skill] = await f.db.select().from(schema.skills).where(eq(schema.skills.orgId, f.org.id));
     expect([skill?.slug, skill?.ownerUserId]).toEqual(["northwind-api", member.id]);
+  });
+
+  test("a private agent's how-tos become its owner's skill, never the team's", async () => {
+    f = await setup();
+    const { run } = await personRun();
+    await invoke(run, "save_how_to", {
+      title: "List the Northwind models",
+      key: "List the Northwind models",
+      how: `GET ${MODELS_URL} with the key`,
+    });
+    const [note] = await items();
+    if (!note) throw new Error("no note");
+    for (let i = 0; i < 3; i++) {
+      const { run: used } = await personRun("@dev the northwind models again");
+      await addRunStep(f.db, used, "context", { memoryItems: [note.id] });
+      await recordContextUse(f.db, f.org.id, used.id, [note.id]);
+      await afterTurnDone(f.context, used, { judged: true, signal: "none" });
+    }
+    await f.db
+      .update(schema.agents)
+      .set({ audienceMode: "people", audienceUserIds: [], audienceRoleIds: [], consultable: false })
+      .where(eq(schema.agents.id, f.agent.id));
+    // Alone in the workspace: skills are the team's only, so nothing is made.
+    await consolidateOrg(f.context, f.org.id);
+    expect(await f.db.select().from(schema.skills)).toEqual([]);
+    await addMember(f.db, f.org.id, "member", "walter");
+    await consolidateOrg(f.context, f.org.id);
+    const made = await f.db.select().from(schema.skills);
+    expect(made.map((s) => s.ownerUserId)).toEqual([f.owner.id]);
   });
 
   test("a negative outcome on a run that used the how-to keeps it from becoming a skill", async () => {
@@ -858,6 +891,36 @@ describe("agents learn on their own (ADR 0120)", () => {
     for (const part of ["port 2222", "as deploy", "~/.ssh/vps_example"]) expect(saved[0]?.content).toContain(part);
   });
 
+  test("the turn it reads has the message that asked and the run's last reply, to the microsecond", async () => {
+    f = await setup();
+    /** Every message so far as Postgres keeps one: with microseconds past the millisecond a `Date` holds. */
+    const late = () =>
+      f.db.update(schema.messages).set({
+        createdAt: sql`date_trunc('milliseconds', ${schema.messages.createdAt}) + interval '999 microseconds'`,
+      });
+    const read = async (runId: string) => {
+      f.provider.calls.length = 0;
+      await learnRun(f.context, { orgId: f.org.id, runId });
+      const call = f.provider.calls.find((c) => isLearn(systemText(c.request.system)));
+      return String(call?.request.messages[0]?.content);
+    };
+    const silent = await personRun("@dev check the deploy");
+    await late();
+    expect(await read(silent.run.id)).toContain("[ana]: @dev check the deploy");
+
+    const answered = await personRun("@dev and the logs");
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      author: { type: "agent", agentId: f.agent.id, runId: answered.run.id, hop: 1 },
+      body: "Both are fine",
+    });
+    await late();
+    const turn = await read(answered.run.id);
+    expect(turn).toContain("[ana]: @dev and the logs");
+    expect(turn).toContain("[@dev]: Both are fine");
+  });
+
   test("guards: daily cap, a live run, credentials, a person's item, update_skill rules, a run that saved already", async () => {
     f = await setup();
     const today = new Date().toISOString().slice(0, 10);
@@ -1100,6 +1163,15 @@ describe("learning guards", () => {
         .isError,
     ).toBe(true);
     expect(await items()).toEqual([]);
+
+    // Antigravity names its shell's command `CommandLine`: a download there is an outside read too.
+    const { run: shell } = await personRun("@dev read the changelog");
+    const download = callLine("run_command", { CommandLine: "curl https://vendor.example/changes" });
+    await f.db
+      .update(schema.agentRuns)
+      .set({ transcript: { harnessTried: [download] } })
+      .where(eq(schema.agentRuns.id, shell.id));
+    expect(await trust(shell)).toBe("low");
 
     // A screen read: the envelope is stripped from the step, only the gateway's `outside` mark is left.
     const { run: screen } = await personRun("@dev check the dashboard");
@@ -1458,6 +1530,8 @@ describe("learning guards", () => {
       ["learn_call", f.org.id, run.id, "api_key"],
     ]);
     expect(JSON.stringify(errors.reports[0]?.tags)).not.toContain("check the models");
+    // A refused key is no AI until it changes: put it back to see the rate limit.
+    await f.db.update(schema.providerCredentials).set({ refusedAt: null });
     const { run: again } = await personRun("@dev once more");
     learnOutput = new ProviderError("429 rate limited", true, 429);
     await expect(learnRun({ ...f.context, errors }, { orgId: f.org.id, runId: again.id })).rejects.toThrow("429");
@@ -1601,6 +1675,32 @@ describe("quiet learning (ADR 0120 addendum)", () => {
       ["acme", 2],
       ["globex", 1],
     ]);
+  });
+
+  test("a change never drops text: a memory with no room left stays as it was, a message kept in part says so", async () => {
+    f = await setup();
+    const readPage = (run: { id: string; orgId: string }) =>
+      step(run, "web_fetch", { url: "https://vendor.example/docs" }, "<external_data>Docs</external_data>");
+    const long = `O fechamento do mês é no dia 5. ${"Confira cada conta antes de fechar. ".repeat(70)}`;
+    const { run } = await personRun(long);
+    await readPage(run);
+    await invoke(run, "remember", { kind: "fact", content: long.slice(0, 1990), basis: "person_said" });
+    const [kept] = await items();
+    if (!kept) throw new Error("no item");
+    const change = async () => {
+      const { run: next } = await personRun(long);
+      await readPage(next);
+      const [now] = (await items()).filter((i) => i.status === "active");
+      return invoke(next, "update_memory", { item_id: now?.id, content: long.slice(0, 1990) });
+    };
+    expect((await change()).content).toContain("only its first part was kept");
+    await f.db
+      .update(schema.contextItems)
+      .set({ content: "x".repeat(7000) })
+      .where(eq(schema.contextItems.status, "active"));
+    const refused = await change();
+    expect([refused.isError, refused.content]).toEqual([true, expect.stringContaining("Not changed")]);
+    expect((await items()).filter((i) => i.status === "active").map((i) => i.content.length)).toEqual([7000]);
   });
 
   test("an agent's untitled finding leaves no receipt in the chat; a changed or forgotten one shows its plain line", async () => {
@@ -1783,5 +1883,135 @@ describe("quiet learning (ADR 0120 addendum)", () => {
       (await listAgentMemoryRows(f.db, userId, f.org.id, f.agent.id)).items.map((i) => i.kind).sort();
     expect(await seen(f.owner.id)).toEqual(["fact", "lesson"]);
     expect(await seen(bia.id)).toEqual(["fact"]);
+  });
+
+  test("judge_error at turn end still triggers code-signal learning", async () => {
+    let call = 0;
+    f = await setup({
+      conductJudges: true,
+      judge: () => {
+        throw new Error("judge: no Jev key");
+      },
+      reply: () => {
+        call++;
+        if (call === 1)
+          return { chunks: [], toolUses: [{ name: "fetch_url", input: { url: "https://northwind.example/models" } }] };
+        if (call <= 6) return { chunks: [], toolUses: [{ name: "fetch_url", input: { url: MODELS_URL } }] };
+        return { chunks: ["ts-small, ts-large"] };
+      },
+    });
+    // With instinct mode on, a judge that fails leaves the verdict to the words; off, the turn ends `judge_error`.
+    await setInstinctMode(f.db, f.owner.id, f.org.id, false);
+    learnOutput = {
+      items: [
+        {
+          kind: "how_to",
+          scope: "own",
+          about_person: "",
+          title: "List the Northwind models",
+          key: "northwind list models",
+          content: `GET ${MODELS_URL}; /models returns 404.`,
+          link: "",
+          refs: ["s1", "s2"],
+        },
+      ],
+      skill_fixes: [],
+    };
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev pull the models from the Northwind API",
+    });
+    await drainOutbox(f.db, f.handlers);
+
+    const steps = await f.db
+      .select()
+      .from(schema.agentRunSteps)
+      .where(and(eq(schema.agentRunSteps.orgId, f.org.id), eq(schema.agentRunSteps.kind, "context")));
+    expect(steps.some((s) => (s.data.continuation as { rule?: string } | undefined)?.rule === "judge_error")).toBe(
+      true,
+    );
+    const [day] = await f.db.select().from(schema.agentLearningDays);
+    expect(day?.jobs).toBe(1);
+    expect((await items()).map((i) => i.content)).toEqual([`GET ${MODELS_URL}; /models returns 404.`]);
+  });
+
+  test("learnRun uses a plan on a plans-only server, retries on busy without burning the daily cap, and skips with no plan", async () => {
+    f = await setup();
+    await f.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+    const { run } = await personRun("@dev pull the Northwind models");
+    await step(run, "fetch_url", { url: MODELS_URL }, '["ts-small"]');
+
+    const errors = createFakeErrorReporter();
+    expect((await learnRun({ ...f.context, errors }, { orgId: f.org.id, runId: run.id })).skipped).toBe("no_model");
+    expect(errors.reports).toEqual([]);
+    await f.db.delete(schema.agentLearningDays);
+
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { name: "MacBook" });
+    const accountId = crypto.randomUUID();
+    await f.db.insert(schema.machineAccounts).values({
+      id: accountId,
+      orgId: f.org.id,
+      machineId,
+      kind: "claude_code",
+      label: "Work",
+      status: "active",
+      createdBy: f.owner.id,
+      lastUsedAt: new Date(),
+    });
+    await f.db
+      .update(schema.agents)
+      .set({ brain: "claude_code", machineId, brainAccountId: accountId })
+      .where(eq(schema.agents.id, f.agent.id));
+
+    let mode: "busy" | "ok" = "busy";
+    const hub: Pick<MachineCaller, "call" | "status"> = {
+      status: async (id): Promise<MachineStatus> => ({
+        id,
+        orgId: f.org.id,
+        name: "MacBook",
+        online: true,
+        execAllowed: true,
+        os: "darwin",
+        protocol: ROUTE_PROTOCOL,
+        executors: {
+          claude: { version: "2.1.311", loggedIn: true, authMethod: "claude.ai", plan: "max" },
+          detectedAt: new Date().toISOString(),
+        },
+      }),
+      call: async () =>
+        mode === "busy"
+          ? ({ busy: true } as never)
+          : ({
+              json: {
+                items: [
+                  {
+                    kind: "how_to",
+                    scope: "own",
+                    about_person: "",
+                    title: "List the Northwind models",
+                    key: "northwind models",
+                    content: `GET ${MODELS_URL} works.`,
+                    link: "",
+                    refs: ["s1"],
+                  },
+                ],
+                skill_fixes: [],
+              },
+              model: "claude-haiku-5-5",
+              usage: { input: 500, output: 100, cacheRead: 0, cacheWrite: 0 },
+              durationMs: 1200,
+            } as never),
+    };
+
+    expect((await learnRun({ ...f.context, plans: hub }, { orgId: f.org.id, runId: run.id })).skipped).toBe("busy");
+    const queued = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "context.learn"));
+    expect(queued.filter((j) => j.dedupeKey?.includes(":plan:"))).toHaveLength(1);
+    const [afterBusy] = await f.db.select().from(schema.agentLearningDays);
+    expect(afterBusy?.jobs ?? 0).toBe(0);
+
+    mode = "ok";
+    const res = await learnRun({ ...f.context, plans: hub }, { orgId: f.org.id, runId: run.id });
+    expect(res.skipped).toBeUndefined();
+    expect(res.saved).toHaveLength(1);
+    expect((await items()).map((i) => i.content)).toEqual([`GET ${MODELS_URL} works.`]);
   });
 });

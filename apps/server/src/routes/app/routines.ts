@@ -203,6 +203,9 @@ const RoutineRun = z
       .optional()
       .openapi({ description: "Recent runs only: cost (tokens on a plan) as a share of the priciest recent run." }),
     brain: z.string().nullable().openapi({ description: "The brain that ran it, or `script` for a proved run." }),
+    models: z.array(z.string()).optional().openapi({
+      description: "Actual agent models recorded for this run, only with current model and record access.",
+    }),
     script: z
       .object({
         version: z.number().int(),
@@ -274,6 +277,9 @@ const Routine = z
         }),
         signed: z.boolean().openapi({ description: "Calls must carry an HMAC-SHA256 signature of the body." }),
         methods: z.array(HookMethodSchema).openapi({ description: "The HTTP methods its address answers." }),
+        readOnly: z.boolean().openapi({
+          description: "Its runs only read: no tool that writes, sends, publishes or runs code.",
+        }),
       }),
       z.object({
         type: z.literal("connector"),
@@ -459,6 +465,10 @@ const TriggerInput = z.union([
       type: z.literal("webhook"),
       methods: z.array(HookMethodSchema).min(1).max(HOOK_METHODS.length).optional().openapi({
         description: "The HTTP methods its address answers (default POST; left out on a change, what it had).",
+      }),
+      readOnly: z.boolean().optional().openapi({
+        description:
+          "Its runs only read: no tool that writes, sends, publishes or runs code (default false; left out on a change, what it had).",
       }),
     })
     .openapi({ description: "A call to an address of its own (`GET …/hook` gives it to who manages the routine)." }),

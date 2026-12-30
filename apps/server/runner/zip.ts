@@ -1,7 +1,7 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { deflateRawSync } from "node:zlib";
-import { inBrowserProfile } from "@contobot/adapters/command-policy";
+import { inBrowserProfile, privateUploadPath } from "@contobot/adapters/command-policy";
 import { RunnerError } from "./errors";
 import { isInside } from "./paths";
 
@@ -227,6 +227,11 @@ export async function zipFolder(
         zip.addDirectory(name, st.mtime);
         await walk(childAbs, childRel);
       } else if (item.isFile()) {
+        if (privateUploadPath(childRel))
+          throw new RunnerError(
+            "not_allowed",
+            "Folder contains a credential or certificate. Send only the intended files.",
+          );
         const st = await stat(childAbs);
         read += st.size;
         if (read > maxRead) throw tooLarge("The folder is too large to zip");

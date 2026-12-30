@@ -3,15 +3,15 @@ import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
 
-import type { DougTeamTemplate, DougTemplateMember, TeamTemplate } from "@contobot/client";
+import type { DougTeamTemplate, DougTemplateMember, MachineAccount, TeamTemplate } from "@contobot/client";
 import { ApiError, keys } from "@contobot/client";
 import type { OnboardingStepId } from "@contobot/client/lib/onboarding";
 import { browserTimezone } from "@contobot/client/lib/routines";
-import { act, cleanup, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { connectRequest } from "@/pages/onboarding/AiStep";
 import {
-  createFakeApi,
+  createFakeApiWithComputer,
   type FakeState,
   fakeAgentBrain,
   fakeMachinesOf,
@@ -180,7 +180,7 @@ const landed = (router: Router) => router.state.location.pathname;
 describe("Pessoal or Profissional", () => {
   test("the team over the title, two cards, nothing made until one is tapped", async () => {
     const state = newcomer();
-    await renderApp("/onboarding", { api: createFakeApi(state) });
+    await renderApp("/onboarding", { api: createFakeApiWithComputer(state) });
     await settle(10);
     expect(heading()).toBe(TYPE);
     const forms = (selector: string) =>
@@ -208,7 +208,7 @@ describe("Pessoal or Profissional", () => {
 
   test("Pessoal: one call makes it, no company; Pular and Conectar depois open the conversation with the Doug", async () => {
     const state = newcomer();
-    const { router } = await renderApp("/onboarding", { api: createFakeApi(state) });
+    const { router } = await renderApp("/onboarding", { api: createFakeApiWithComputer(state) });
     await settle(10);
     await click(button(/Pessoal/), 20);
     expect(calls(state, "orgs.create").map((c) => c.args[0])).toEqual([
@@ -229,7 +229,7 @@ describe("Pessoal or Profissional", () => {
 
   test("Profissional: the company makes it with its context; a ready-made team in one tap; then the AI and the people", async () => {
     const state = newcomer();
-    const { router } = await renderApp("/onboarding", { api: createFakeApi(state) });
+    const { router } = await renderApp("/onboarding", { api: createFakeApiWithComputer(state) });
     await settle(10);
     await click(button(/Profissional/), 8);
     expect(heading()).toBe(COMPANY);
@@ -273,7 +273,7 @@ describe("Pessoal or Profissional", () => {
     const state = settingUp({ context: "Loja online.", step: "workspace" });
     state.dougTemplate = undefined;
     state.dougUnavailable = { cause: "relay_unreachable", retrying: true };
-    await renderApp("/onboarding", { api: createFakeApi(state) });
+    await renderApp("/onboarding", { api: createFakeApiWithComputer(state) });
     await settle(20);
     expect(heading()).toBe(TEMPLATES);
     const away = document.querySelector(".frun__grid > .doug-away");
@@ -296,7 +296,7 @@ describe("Pessoal or Profissional", () => {
     state.dougTemplate = undefined;
     state.dougUnavailable = { cause: "relay_unreachable", retrying: true };
     state.teamTemplates = (state.teamTemplates ?? []).map((x) => ({ ...x, basic: true }));
-    await renderApp("/onboarding", { api: createFakeApi(state) });
+    await renderApp("/onboarding", { api: createFakeApiWithComputer(state) });
     await settle(20);
     const cards = [...document.querySelectorAll(".frun__tpl")];
     expect(cards.length).toBeGreaterThan(0);
@@ -313,7 +313,7 @@ describe("Pessoal or Profissional", () => {
     const here = state.teamTemplates ?? [];
     state.dougTemplate = DOUG;
     state.teamTemplates = here.map((x) => ({ ...x, basic: true }));
-    const api = createFakeApi(state);
+    const api = createFakeApiWithComputer(state);
     const read = api.agents.teamTemplates;
     api.agents.teamTemplates = async (...args) => {
       const answered = await read(...args);
@@ -331,7 +331,7 @@ describe("Pessoal or Profissional", () => {
 
   test("a workspace that thinks already never asks for an AI", async () => {
     const state = newcomer({ thinks: true });
-    const { router } = await renderApp("/onboarding", { api: createFakeApi(state) });
+    const { router } = await renderApp("/onboarding", { api: createFakeApiWithComputer(state) });
     await settle(10);
     await click(button(/Pessoal/), 20);
     await click(button("Pular"), 40);
@@ -342,7 +342,7 @@ describe("Pessoal or Profissional", () => {
 describe("a workspace being set up resumes from its data", () => {
   test("a new workspace offers my other computers without granting access or blocking Skip", async () => {
     const state = settingUp({ personal: true });
-    const api = createFakeApi(state);
+    const api = createFakeApiWithComputer(state);
     const source = {
       id: "source-pc",
       name: "Mac da Ana",
@@ -393,7 +393,7 @@ describe("a workspace being set up resumes from its data", () => {
   test("a computer paired before picking the team can be assigned at the AI step without another pairing", async () => {
     const state = settingUp({ personal: true, step: "agents" });
     state.agents.push(...seedState().agents);
-    const api = createFakeApi(state);
+    const api = createFakeApiWithComputer(state);
     const local = { id: "local-computer", name: "Studio", os: "darwin" as const, online: true };
     fakeMachinesOf.get(api)?.pair({ ...local, kind: "connected" });
     api.machines.accountMachines = async () => [
@@ -423,7 +423,7 @@ describe("a workspace being set up resumes from its data", () => {
       // An older page's step names: "brand" read as "agents".
       [{ context: "Loja online.", step: "brand" }, AI],
     ] as const) {
-      await renderApp("/onboarding", { api: createFakeApi(settingUp(opts)) });
+      await renderApp("/onboarding", { api: createFakeApiWithComputer(settingUp(opts)) });
       await settle(14);
       expect({ opts, at: heading() }).toEqual({ opts, at });
       cleanup();
@@ -436,7 +436,7 @@ describe("a workspace being set up resumes from its data", () => {
     const realFetch = globalThis.fetch;
     globalThis.fetch = (async () => new Response("", { status: 404 })) as unknown as typeof fetch;
     try {
-      await renderApp("/onboarding", { api: createFakeApi(state) });
+      await renderApp("/onboarding", { api: createFakeApiWithComputer(state) });
       await settle(14);
       expect(heading()).toBe("Ligue o time");
       expect(calls(state, "orgs.saveOnboarding").map((c) => c.args[1])).toEqual([{ step: "plan" }]);
@@ -447,13 +447,87 @@ describe("a workspace being set up resumes from its data", () => {
   });
 });
 
+describe("I don't subscribe to any AI, at the AI step", () => {
+  const open = async () => {
+    const state = settingUp({ context: "Loja online.", step: "agents" });
+    const app = await renderApp("/onboarding", { api: createFakeApiWithComputer(state) });
+    await settle(14);
+    expect(heading()).toBe(AI);
+    return { ...app, state };
+  };
+  const row = () => button(/^Não assino nenhuma IA/);
+  const help = () => document.getElementById(row().getAttribute("aria-controls") ?? "") as HTMLElement;
+
+  test("opens and closes in place, connecting nothing", async () => {
+    const { state, router } = await open();
+    expect(row().getAttribute("aria-expanded")).toBe("false");
+    expect(help().hidden).toBe(true);
+    await click(row());
+    expect(row().getAttribute("aria-expanded")).toBe("true");
+    expect(help().hidden).toBe(false);
+    snapshot();
+    expect(screen().queryByRole("dialog")).toBeNull();
+    expect(landed(router)).toBe("/onboarding");
+    expect(calls(state, "agents.setBrain")).toHaveLength(0);
+    expect(calls(state, "machines.startLogin")).toHaveLength(0);
+    await click(row());
+    expect(help().hidden).toBe(true);
+    expect(help().textContent).toBe("");
+  });
+
+  test("the free models, then Claude, then ChatGPT, with the notices and the official pages", async () => {
+    await open();
+    await click(row());
+    const ways = within(help()).getAllByRole("listitem");
+    expect(ways.map((w) => w.querySelector("b")?.textContent)).toEqual([
+      "Comece pelos modelos grátis",
+      "Se quiser pagar, escolha o Claude",
+      "O ChatGPT é a alternativa",
+    ]);
+    expect(ways[0]?.textContent).toContain("O uso tem limite");
+    expect(ways[0]?.textContent).toContain("não envie dados confidenciais");
+    expect(ways[1]?.textContent).toContain("A conta grátis do Claude não serve aqui");
+    expect(help().textContent).not.toMatch(/R\$|US\$|\$/);
+    const links = within(help()).getAllByRole("link") as HTMLAnchorElement[];
+    expect(links.map((a) => a.href)).toEqual([
+      "https://opencode.ai/docs/console/models/#privacy",
+      "https://claude.com/pricing",
+      "https://chatgpt.com/pricing/",
+    ]);
+    for (const a of links) expect([a.target, a.rel]).toEqual(["_blank", "noopener noreferrer"]);
+  });
+
+  for (const [action, card] of [
+    ["Usar modelos grátis", /^Começar grátis/],
+    ["Conectar o Claude", /^Claude/],
+    ["Conectar o ChatGPT", /^ChatGPT/],
+  ] as const)
+    test(`"${action}" opens the same connection as its card`, async () => {
+      await open();
+      await click(row());
+      await click(within(help()).getByRole("button", { name: action }), 10);
+      const fromHelp = screen().getByRole("dialog").textContent;
+      cleanup();
+      await open();
+      await click(button(card), 10);
+      expect(fromHelp).toBe(screen().getByRole("dialog").textContent);
+    });
+
+  test("Connect later still goes on, with the help open", async () => {
+    await open();
+    await click(row());
+    await click(button("Conectar depois"), 24);
+    expect(heading()).not.toBe(AI);
+  });
+});
+
 describe("the first screen's other cases", () => {
   test("where new workspaces take an invitation: said, and the cards stay off", async () => {
     const state = newcomer();
     if (!state.me) throw new Error("no me");
     state.me.user = { ...state.me.user, canCreateWorkspace: false, emailVerified: true };
     state.authConfig = { ...state.authConfig, supportEmail: "suporte@dougbot.app" };
-    await renderApp("/onboarding", { api: createFakeApi(state) });
+    await renderApp("/onboarding", { api: createFakeApiWithComputer(state) });
     await settle(8);
     expect([...document.querySelectorAll(".frun__note")].map((n) => n.textContent)).toEqual([
       "Novos workspaces precisam de convite por enquanto. Peça um em suporte@dougbot.app.",
@@ -464,7 +538,7 @@ describe("the first screen's other cases", () => {
 
   test("owning a workspace that waits for its plan: another is refused, with the way to that one", async () => {
     const state = newcomer();
-    const api = createFakeApi(state);
+    const api = createFakeApiWithComputer(state);
     api.orgs.create = async () => {
       throw new ApiError(402, "org.create_unpaid", "Pay first", { orgId: "org-unpaid" });
     };
@@ -482,7 +556,7 @@ describe("the first screen's other cases", () => {
       await signOut();
       state.me = null;
     };
-    const { router } = await renderApp("/onboarding", { api: createFakeApi(state), auth });
+    const { router } = await renderApp("/onboarding", { api: createFakeApiWithComputer(state), auth });
     await settle(4);
     const me = button("Sua conta");
     me.focus();
@@ -508,7 +582,7 @@ describe("installing the plan's CLI during onboarding", () => {
   const computer = { machineId: "studio", name: "Estúdio", online: true };
   const open = async (cli: "claude" | "codex" | "antigravity" | "opencode", os = "linux", present = false) => {
     const state = settingUp({ personal: true, step: "agents" });
-    const api = createFakeApi(state);
+    const api = createFakeApiWithComputer(state);
     const machines = fakeMachinesOf.get(api);
     const { machineId: id, name } = computer;
     machines?.pair({ id: "other", name: "Outro computador", os: "windows", cliInstall: true });
@@ -596,6 +670,48 @@ describe("installing the plan's CLI during onboarding", () => {
       expect(screen().queryByRole("button", { name: "Instalar" })).toBeNull();
     });
   }
+
+  test("the team thinks as soon as it is connected, and the step waits for the AI's test to be seen", async () => {
+    const { dialog, machines, state, api } = await open("opencode", "linux", true);
+    const setBrain = api.agents.setBrain;
+    api.agents.setBrain = async (orgId, agentId, input) => {
+      const view = await setBrain(orgId, agentId, input);
+      Object.defineProperty(state, "aiStatus", {
+        configurable: true,
+        get: () => ({ any: true, agents: state.agents.map((a) => ({ agentId: a.id, state: "ready" as const })) }),
+      });
+      return view;
+    };
+    machines?.endLogin("login_1", {
+      state: "done",
+      account: {
+        id: "acct_new",
+        kind: "opencode",
+        label: "OpenCode",
+        email: null,
+        plan: null,
+        status: "active",
+        ownerId: "u-walter",
+        ownerName: "Walter",
+        mine: true,
+        usedBy: [],
+        provider: null,
+        keyHint: null,
+      } as unknown as MachineAccount,
+    });
+    const key = within(dialog).getByLabelText("Chave do OpenCode");
+    await act(async () => fireEvent.change(key, { target: { value: `sk-${"a1B2".repeat(12)}` } }));
+    await click(within(dialog).getByRole("button", { name: "Enviar ao Estúdio" }));
+    await waitFor(() => expect(dialog.querySelector(".ai-test")).not.toBeNull(), { timeout: 10_000 });
+    await settle(20);
+    expect(calls(state, "machines.testAi")).toHaveLength(1);
+    expect(dialog.isConnected).toBe(true);
+    expect(dialog.textContent).toContain("Tudo certo");
+    expect(heading()).toBe(AI);
+    await click(within(dialog).getByRole("button", { name: "Pronto" }), 20);
+    expect(screen().queryByRole("dialog")).toBeNull();
+    expect(heading()).not.toBe(AI);
+  });
 
   test("a finished install checks that computer again and proceeds to sign-in without leaving the dialog", async () => {
     const { machines, dialog, found, poll, state, starts } = await open("codex");

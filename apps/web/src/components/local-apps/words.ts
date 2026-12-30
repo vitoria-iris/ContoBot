@@ -69,7 +69,7 @@ const en = {
   connectors: {
     label: (n: number) => plural(n, "connector", "connectors"),
     title: "Connected apps available",
-    note: "Credentials stay on the DougBot server. Calls only run tools you authorized.",
+    note: "Credentials stay on the ContoBot server. Calls only run tools you authorized.",
   },
   frame: {
     loading: "Loading mini-app...",
@@ -148,7 +148,7 @@ const pt: typeof en = {
   connectors: {
     label: (n: number) => plural(n, "conector", "conectores"),
     title: "Apps conectados liberados",
-    note: "As credenciais ficam no servidor do DougBot. As chamadas só rodam ferramentas que você autorizou.",
+    note: "As credenciais ficam no servidor do ContoBot. As chamadas só rodam ferramentas que você autorizou.",
   },
   frame: {
     loading: "Carregando mini-app...",

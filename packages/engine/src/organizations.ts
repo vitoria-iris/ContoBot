@@ -77,10 +77,12 @@ import {
   accountInUse,
   assertCanWork,
   type BillingHold,
+  type BillingNotice,
   closedOrg,
   closedRefusal,
   cloudNotice,
   isUserBlocked,
+  memberInUse,
   openOrg,
   readRefusal,
   refusesNewWorkspace,
@@ -132,6 +134,8 @@ export interface Membership {
   orgCreatedAt?: Date;
   /** The workspace's standing (`standing.ts`). */
   standing?: WorkspaceStanding;
+  /** The billing hold on its way (`setBillingNotice`), for whoever manages billing. */
+  billingNotice?: BillingNotice;
   /** What opens when the app starts here (listMemberships). */
   start?: StartChoice;
   /** Whether the person sees what agents did under each reply (listMemberships, `setShowActivity`). */
@@ -195,6 +199,7 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
       orgLogo: organizations.logo,
       orgCreatedAt: organizations.createdAt,
       standing: STANDING_COLUMNS,
+      billingNotice: organizations.billingNotice,
       startPage: organizationMembers.startPage,
       startChannelId: organizationMembers.startChannelId,
       showActivity: organizationMembers.showActivity,
@@ -208,10 +213,11 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
     .innerJoin(organizations, eq(organizations.id, organizationMembers.orgId))
     .innerJoin(users, eq(users.id, organizationMembers.userId))
     .leftJoin(schema.organizationSettings, eq(schema.organizationSettings.orgId, organizations.id))
-    .where(and(eq(organizationMembers.userId, userId), accountInUse))
+    .where(and(eq(organizationMembers.userId, userId), memberInUse))
     .orderBy(asc(organizations.createdAt));
-  return rows.map(({ startPage, startChannelId, chatPrefs, mode, hiddenTools, ...row }) => ({
+  return rows.map(({ startPage, startChannelId, chatPrefs, mode, hiddenTools, billingNotice, ...row }) => ({
     ...withPermissions(row),
+    ...(billingNotice ? { billingNotice } : {}),
     hiddenTools: hiddenToolsOf(hiddenTools),
     chatPrefs: chatPrefsOf(chatPrefs),
     mode: isWorkspaceMode(mode) ? mode : "team",
@@ -220,8 +226,8 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
 }
 
 /**
- * A person's membership, or null. A blocked account (`standing.ts`) has none, so every permission check
- * refuses it at once; `includeBlocked` is for acting on them (removing them, changing their role).
+ * A person's membership, or null. A blocked account (`standing.ts`) or a suspended member has none, so every
+ * permission check refuses it at once; `includeBlocked` is for acting on them (removing them, changing their role).
  */
 export async function getMembership(
   db: Executor,
@@ -245,7 +251,7 @@ export async function getMembership(
         and(
           eq(organizationMembers.userId, userId),
           eq(organizationMembers.orgId, orgId),
-          options.includeBlocked ? undefined : accountInUse,
+          options.includeBlocked ? undefined : memberInUse,
         ),
       );
     return row ? withPermissions(row) : null;
@@ -308,6 +314,8 @@ export function assertInviting(membership: Membership) {
  * deleted waits for none, so restoring it is what checks that.
  * With `needsAllowance` (`needsWorkspaceAllowance`) early access must have allowed the account, else
  * `org.create_invite_only` and nothing is made. An allowed account's first workspace is recorded on its invitation.
+ * With `needsConfirmedEmail` the account's address must be confirmed, else `org.create_unconfirmed`: whoever pays gets
+ * the receipts and the notices there.
  * `holdForPayment`: the workspace starts on the `payment` hold (ADR 0079), with no audit row or notification.
  * With `onboarding` (the app's), its owner sets it up in the onboarding, already past its first step; while they
  * have one they haven't finished, that one comes back (`existing`) instead of a new one, even one waiting for its
@@ -317,7 +325,12 @@ export async function createOrganization(
   db: Database,
   userId: string,
   input: { name: string; context?: string; mode?: WorkspaceMode },
-  options: { holdForPayment?: boolean; needsAllowance?: boolean; onboarding?: boolean } = {},
+  options: {
+    holdForPayment?: boolean;
+    needsAllowance?: boolean;
+    needsConfirmedEmail?: boolean;
+    onboarding?: boolean;
+  } = {},
 ) {
   if (input.mode !== undefined && !isWorkspaceMode(input.mode))
     throw new ValidationError(`mode must be one of ${WORKSPACE_MODES.join(", ")}`);
@@ -326,7 +339,11 @@ export async function createOrganization(
     // deletion of the account waits for this workspace, or this finds the account gone (a cached session cookie
     // outlives it).
     await lockWorkspacesOf(tx, userId);
-    const [me] = await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
+    const [me] = await tx
+      .select({ id: users.id, verified: users.emailVerified })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("update");
     if (!me) throw new UnauthorizedError();
     const theirs = await tx
       .select({ id: organizations.id, role: organizationMembers.role, standing: STANDING_COLUMNS })
@@ -336,6 +353,8 @@ export async function createOrganization(
       .orderBy(asc(organizations.createdAt));
     if (theirs.some((o) => refusesNewWorkspace(o.standing)) || (await accountClosed(tx, userId)))
       throw new ForbiddenError("You can't create a workspace right now", "org.create_refused", cloudNotice());
+    if (options.needsConfirmedEmail && !me.verified)
+      throw new ForbiddenError("Confirm your email address before making a workspace", "org.create_unconfirmed");
     if (options.needsAllowance && !(await hasWorkspaceAllowance(tx, userId)))
       throw new ForbiddenError("New workspaces need an invitation for now", "org.create_invite_only");
     if (options.onboarding) {
@@ -497,23 +516,26 @@ export async function updateOrganization(
   orgId: string,
   input: { name?: string; context?: string },
 ) {
-  const before = await requirePermission(db, actorId, orgId, "configure");
-  const [row] = await db.update(organizations).set(input).where(eq(organizations.id, orgId)).returning();
-  if (row && row.name !== before.orgName) await followWorkspaceName(db, orgId, before.orgName, row.name);
-  if (row) {
+  await requirePermission(db, actorId, orgId, "configure");
+  const { name } = input;
+  const row = await db.transaction(async (tx) => {
+    const from = name === undefined ? null : await followWorkspaceName(tx, orgId, name);
+    const [saved] = await tx.update(organizations).set(input).where(eq(organizations.id, orgId)).returning();
+    if (!saved) return undefined;
     // The context goes into every agent's prompt: the audit says it changed, not what it says.
-    await recordAudit(db, {
+    await recordAudit(tx, {
       orgId,
       ...actingFor(actorId),
       action: "organization.updated",
       target: { type: "organization", id: orgId },
       details: {
-        name: row.name,
-        ...(row.name !== before.orgName ? { from: before.orgName } : {}),
+        name: saved.name,
+        ...(from !== null && from !== saved.name ? { from } : {}),
         ...(input.context !== undefined ? { contextChanged: true } : {}),
       },
     });
-  }
+    return saved;
+  });
   caches.orgs.delete(`${orgId}:`);
   caches.membership.deletePrefix(`${orgId}:`);
   return row;
@@ -756,6 +778,8 @@ export async function listMembers(db: Database, orgId: string) {
         /** Their roles (`org_roles`), not `everyone`; ordered by the apps. */
         roleIds: MEMBER_ROLE_IDS,
         joinedAt: organizationMembers.createdAt,
+        /** Set while an admin paused their access here (docs/adr/doug-0226-suspend-a-member.md). */
+        suspendedAt: organizationMembers.suspendedAt,
         lastSeenAt: organizationMembers.lastSeenAt,
         handle: organizationMembers.handle,
         availability: organizationMembers.availability,
@@ -979,8 +1003,14 @@ export async function setMyWorkArea(db: Database, userId: string, area: string) 
   await db.update(users).set({ workArea: area }).where(eq(users.id, userId));
 }
 
+/** Keeps the plan the person picked on the way in (a key the route checked, `PLAN_CLAIM`), or with null forgets it. */
+export async function setMyPlan(db: Database, userId: string, plan: string | null) {
+  await db.update(users).set({ pickedPlan: plan }).where(eq(users.id, userId));
+}
+
 /**
- * The person's name and photo as saved, their language and whether it follows each device's, and their area.
+ * The person's name and photo as saved, their language and whether it follows each device's, their area and the plan
+ * they picked.
  */
 export async function myAccount(db: Database, userId: string) {
   const [row] = await db
@@ -990,6 +1020,7 @@ export async function myAccount(db: Database, userId: string) {
       locale: users.locale,
       localeAuto: users.localeAuto,
       workArea: users.workArea,
+      pickedPlan: users.pickedPlan,
       deletionDueAt: users.deletionDueAt,
       deletionRequestedAt: users.deletionRequestedAt,
     })
@@ -1003,6 +1034,7 @@ export async function myAccount(db: Database, userId: string) {
     locale: row?.locale ?? null,
     localeAuto: row?.localeAuto ?? true,
     workArea: row?.workArea ?? null,
+    pickedPlan: row?.pickedPlan ?? null,
   };
 }
 
@@ -1038,7 +1070,13 @@ async function ownerCount(db: Pick<Database, "select">, orgId: string) {
     .from(organizationMembers)
     .innerJoin(users, eq(users.id, organizationMembers.userId))
     .where(
-      and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.role, "owner"), isNull(users.deletionDueAt)),
+      and(
+        eq(organizationMembers.orgId, orgId),
+        eq(organizationMembers.role, "owner"),
+        isNull(users.deletionDueAt),
+        // A suspended owner can't run it (docs/adr/doug-0226-suspend-a-member.md).
+        isNull(organizationMembers.suspendedAt),
+      ),
     );
   return row?.n ?? 0;
 }
@@ -1086,7 +1124,7 @@ export async function announceProfile(db: Database, pubsub: PubSub | undefined, 
  * A change to who is in the workspace, in the audit log: the person's name and address as they were then
  * (the row outlives the account).
  */
-async function auditMember(
+export async function auditMember(
   tx: Executor,
   orgId: string,
   actorId: string,
@@ -1146,7 +1184,7 @@ export async function changeMemberRole(
  * The member someone may remove, or themselves leaving: refused unless the actor may (`manage_members`, owners only by
  * `manage_owners`, and only someone above them, ADR 0085). Null when they aren't a member.
  */
-async function removableMember(db: Database, actorId: string, orgId: string, targetUserId: string) {
+export async function removableMember(db: Database, actorId: string, orgId: string, targetUserId: string) {
   // Admins can remove a blocked member; a blocked person can't act, not even to leave.
   const target = await getMembership(db, targetUserId, orgId, { includeBlocked: actorId !== targetUserId });
   if (!target) return null;
@@ -1180,7 +1218,7 @@ async function heirOf(db: Executor, actorId: string, orgId: string, targetUserId
         ne(organizationMembers.userId, targetUserId),
       ),
     )
-    .orderBy(sql`not ${accountInUse}`, asc(organizationMembers.createdAt))
+    .orderBy(sql`not ${memberInUse}`, asc(organizationMembers.createdAt))
     .limit(1);
   return owner?.userId ?? null;
 }
