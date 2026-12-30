@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
+import { AiTestCard } from "./AiTestCard";
 import "./account-assignment.css";
 
 export function AccountAssignmentDialog({
@@ -93,6 +94,15 @@ export function AccountAssignmentDialog({
             </span>
           </div>
         </div>
+        {justConnected && (
+          <AiTestCard
+            input={{ accountId: login.id }}
+            kind={login.kind}
+            account={login}
+            machineId={login.machineId}
+            computer={login.computer}
+          />
+        )}
         {loading ? (
           <Spinner />
         ) : unavailable ? (

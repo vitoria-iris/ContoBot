@@ -3,11 +3,11 @@ import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
 
-import type { DougTeamTemplate, DougTemplateMember, TeamTemplate } from "@contobot/client";
+import type { DougTeamTemplate, DougTemplateMember, MachineAccount, TeamTemplate } from "@contobot/client";
 import { ApiError, keys } from "@contobot/client";
 import type { OnboardingStepId } from "@contobot/client/lib/onboarding";
 import { browserTimezone } from "@contobot/client/lib/routines";
-import { act, cleanup, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { connectRequest } from "@/pages/onboarding/AiStep";
 import {
@@ -596,6 +596,48 @@ describe("installing the plan's CLI during onboarding", () => {
       expect(screen().queryByRole("button", { name: "Instalar" })).toBeNull();
     });
   }
+
+  test("the team thinks as soon as it is connected, and the step waits for the AI's test to be seen", async () => {
+    const { dialog, machines, state, api } = await open("opencode", "linux", true);
+    const setBrain = api.agents.setBrain;
+    api.agents.setBrain = async (orgId, agentId, input) => {
+      const view = await setBrain(orgId, agentId, input);
+      Object.defineProperty(state, "aiStatus", {
+        configurable: true,
+        get: () => ({ any: true, agents: state.agents.map((a) => ({ agentId: a.id, state: "ready" as const })) }),
+      });
+      return view;
+    };
+    machines?.endLogin("login_1", {
+      state: "done",
+      account: {
+        id: "acct_new",
+        kind: "opencode",
+        label: "OpenCode",
+        email: null,
+        plan: null,
+        status: "active",
+        ownerId: "u-walter",
+        ownerName: "Walter",
+        mine: true,
+        usedBy: [],
+        provider: null,
+        keyHint: null,
+      } as unknown as MachineAccount,
+    });
+    const key = within(dialog).getByLabelText("Chave do OpenCode");
+    await act(async () => fireEvent.change(key, { target: { value: `sk-${"a1B2".repeat(12)}` } }));
+    await click(within(dialog).getByRole("button", { name: "Enviar ao Estúdio" }));
+    await waitFor(() => expect(dialog.querySelector(".ai-test")).not.toBeNull(), { timeout: 10_000 });
+    await settle(20);
+    expect(calls(state, "machines.testAi")).toHaveLength(1);
+    expect(dialog.isConnected).toBe(true);
+    expect(dialog.textContent).toContain("Tudo certo");
+    expect(heading()).toBe(AI);
+    await click(within(dialog).getByRole("button", { name: "Pronto" }), 20);
+    expect(screen().queryByRole("dialog")).toBeNull();
+    expect(heading()).not.toBe(AI);
+  });
 
   test("a finished install checks that computer again and proceeds to sign-in without leaving the dialog", async () => {
     const { machines, dialog, found, poll, state, starts } = await open("codex");

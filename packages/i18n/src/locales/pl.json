@@ -9398,6 +9398,60 @@
       "zen": "Połącz OpenCode",
       "api_key": "Dodaj klucz API"
     },
+    "test": {
+      "title": {
+        "running": "Testowanie połączenia",
+        "ok": "Wszystko gotowe",
+        "failed": "Połączenie jeszcze nie działa",
+        "none": "Połączono, ale bez testu"
+      },
+      "step": {
+        "computer": "Komputer",
+        "program": "Program",
+        "login": "Logowanie",
+        "test": "Test"
+      },
+      "mark": {
+        "done": "Gotowe",
+        "running": "Sprawdzanie",
+        "failed": "Niepowodzenie",
+        "waiting": "Oczekuje",
+        "untested": "Bez testu"
+      },
+      "asking": "Czekamy na krótką odpowiedź",
+      "answered": "Odpowiedź po {{seconds}} s",
+      "cost": "Test to jedna krótka odpowiedź i wlicza się do użycia Twojego planu.",
+      "skip": "Pomiń test",
+      "again": "Testuj ponownie",
+      "check": "Sprawdź ponownie",
+      "now": "Testuj teraz",
+      "why": {
+        "no_computer": "Ten agent nie ma komputera. Wybierz go na stronie agenta.",
+        "offline": "Komputer jest wyłączony lub nie ma internetu. Włącz go i sprawdź ponownie.",
+        "paused": "Komputer jest wstrzymany. Wznów go i sprawdź ponownie.",
+        "runner_old": "ContoBot na komputerze jest nieaktualny. Zaktualizuj go tam i sprawdź ponownie.",
+        "busy": "Komputer jest zajęty inną pracą. Spróbuj ponownie za chwilę.",
+        "missing": "Na komputerze nie ma programu AI.",
+        "off": "Program AI jest wyłączony na komputerze. Włącz go tam i sprawdź ponownie.",
+        "signed_out": "Konto jest wylogowane. Zaloguj się ponownie.",
+        "refused": "AI odrzuciła to konto. Zaloguj się ponownie.",
+        "not_served": "To konto nie może odpowiadać za tego agenta. Wybierz inne na stronie agenta.",
+        "limit": "Plan osiągnął limit użycia. Przetestuj ponownie, gdy się odnowi.",
+        "limitUntil": "Plan osiągnął limit użycia. Odnowi się {{when}}.",
+        "cap": "Przestrzeń robocza osiągnęła limit użycia.",
+        "capUntil": "Przestrzeń robocza osiągnęła limit użycia. Odnowi się {{when}}.",
+        "hold": "Agenci w tej przestrzeni roboczej są wstrzymani. Przetestuj ponownie, gdy wrócą.",
+        "policy": "Reguły tego konta w ContoBot nie pozwalają na tę odpowiedź. Sprawdź je w Kontach AI.",
+        "billing": "Konto ma problem z płatnością lub środkami. Rozwiąż go u dostawcy i przetestuj ponownie.",
+        "model": "To konto nie może używać wybranego modelu. Wybierz inny na stronie agenta.",
+        "network": "Komputer nie mógł połączyć się z AI. Sprawdź jego internet i przetestuj ponownie.",
+        "provider": "Usługa AI jest teraz niestabilna. Spróbuj ponownie za chwilę.",
+        "timeout": "AI odpowiadała zbyt długo. Przetestuj ponownie.",
+        "empty": "AI przysłała pustą odpowiedź. Przetestuj ponownie.",
+        "unknown": "AI nie odpowiedziała. Przetestuj ponownie.",
+        "no_reply": "ContoBot nie odpowiedział. Sprawdź swój internet i przetestuj ponownie."
+      }
+    },
     "cli": {
       "missing": "{{program}} nie ma jeszcze na {{computer}}.",
       "claudeApp": "Sama aplikacja Claude nie wystarczy: agenci używają Claude Code, który działa na komputerze.",

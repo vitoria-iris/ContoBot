@@ -8676,6 +8676,60 @@
       "zen": "OpenCode verbinden",
       "api_key": "API-Schlüssel hinzufügen"
     },
+    "test": {
+      "title": {
+        "running": "Verbindung wird getestet",
+        "ok": "Alles bereit",
+        "failed": "Die Verbindung funktioniert noch nicht",
+        "none": "Verbunden, aber nicht getestet"
+      },
+      "step": {
+        "computer": "Computer",
+        "program": "Programm",
+        "login": "Anmeldung",
+        "test": "Test"
+      },
+      "mark": {
+        "done": "Bereit",
+        "running": "Wird geprüft",
+        "failed": "Fehlgeschlagen",
+        "waiting": "Wartet",
+        "untested": "Nicht getestet"
+      },
+      "asking": "Wartet auf eine kurze Antwort",
+      "answered": "Antwort nach {{seconds}} s",
+      "cost": "Der Test ist eine kurze Antwort und zählt zur Nutzung deines Abos.",
+      "skip": "Test überspringen",
+      "again": "Erneut testen",
+      "check": "Erneut prüfen",
+      "now": "Jetzt testen",
+      "why": {
+        "no_computer": "Dieser Agent hat keinen Computer. Wähle einen auf seiner Seite.",
+        "offline": "Der Computer ist aus oder hat kein Internet. Schalte ihn ein und prüfe erneut.",
+        "paused": "Der Computer ist pausiert. Setze ihn fort und prüfe erneut.",
+        "runner_old": "ContoBot ist auf dem Computer veraltet. Aktualisiere es dort und prüfe erneut.",
+        "busy": "Der Computer ist mit anderer Arbeit beschäftigt. Versuche es gleich noch einmal.",
+        "missing": "Das Programm der KI ist nicht auf dem Computer.",
+        "off": "Das Programm der KI ist auf dem Computer ausgeschaltet. Schalte es dort ein und prüfe erneut.",
+        "signed_out": "Das Konto ist abgemeldet. Melde dich erneut an.",
+        "refused": "Die KI hat dieses Konto abgelehnt. Melde dich erneut an.",
+        "not_served": "Dieses Konto kann nicht für diesen Agenten antworten. Wähle ein anderes auf der Seite des Agenten.",
+        "limit": "Das Abo hat sein Nutzungslimit erreicht. Teste erneut, wenn es zurückgesetzt wird.",
+        "limitUntil": "Das Abo hat sein Nutzungslimit erreicht. Es wird {{when}} zurückgesetzt.",
+        "cap": "Der Workspace hat sein Nutzungslimit erreicht.",
+        "capUntil": "Der Workspace hat sein Nutzungslimit erreicht. Es wird {{when}} zurückgesetzt.",
+        "hold": "Die Agenten in diesem Workspace sind pausiert. Teste erneut, wenn sie wieder arbeiten.",
+        "policy": "Die Regeln dieses Kontos in ContoBot erlauben diese Antwort nicht. Prüfe sie unter KI-Konten.",
+        "billing": "Das Konto hat ein Zahlungs- oder Guthabenproblem. Kläre es mit dem Anbieter und teste erneut.",
+        "model": "Dieses Konto kann das gewählte Modell nicht nutzen. Wähle ein anderes auf der Seite des Agenten.",
+        "network": "Der Computer konnte die KI nicht erreichen. Prüfe sein Internet und teste erneut.",
+        "provider": "Der KI-Dienst ist gerade instabil. Versuche es gleich noch einmal.",
+        "timeout": "Die KI hat zu lange gebraucht. Teste erneut.",
+        "empty": "Die KI hat leer geantwortet. Teste erneut.",
+        "unknown": "Die KI hat nicht geantwortet. Teste erneut.",
+        "no_reply": "ContoBot hat nicht geantwortet. Prüfe dein Internet und teste erneut."
+      }
+    },
     "cli": {
       "missing": "{{program}} ist noch nicht auf {{computer}}.",
       "claudeApp": "Die Claude-App reicht nicht: Agenten nutzen Claude Code, das auf dem Computer läuft.",

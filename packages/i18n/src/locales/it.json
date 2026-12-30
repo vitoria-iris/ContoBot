@@ -9063,6 +9063,60 @@
       "zen": "Collega OpenCode",
       "api_key": "Aggiungi una chiave API"
     },
+    "test": {
+      "title": {
+        "running": "Test della connessione",
+        "ok": "Tutto pronto",
+        "failed": "La connessione non funziona ancora",
+        "none": "Collegata, ma non testata"
+      },
+      "step": {
+        "computer": "Computer",
+        "program": "Programma",
+        "login": "Accesso",
+        "test": "Test"
+      },
+      "mark": {
+        "done": "Pronto",
+        "running": "Verifica in corso",
+        "failed": "Non riuscito",
+        "waiting": "In attesa",
+        "untested": "Non testato"
+      },
+      "asking": "In attesa di una risposta breve",
+      "answered": "Ha risposto in {{seconds}} s",
+      "cost": "Il test è una risposta breve e conta nell'uso del tuo piano.",
+      "skip": "Salta il test",
+      "again": "Testa di nuovo",
+      "check": "Verifica di nuovo",
+      "now": "Testa ora",
+      "why": {
+        "no_computer": "Questo agente non ha un computer. Scegline uno nella sua pagina.",
+        "offline": "Il computer è spento o senza internet. Accendilo e verifica di nuovo.",
+        "paused": "Il computer è in pausa. Riattivalo e verifica di nuovo.",
+        "runner_old": "ContoBot non è aggiornato sul computer. Aggiornalo lì e verifica di nuovo.",
+        "busy": "Il computer è occupato con un altro lavoro. Riprova tra poco.",
+        "missing": "Il programma dell'IA non è sul computer.",
+        "off": "Il programma dell'IA è disattivato sul computer. Attivalo lì e verifica di nuovo.",
+        "signed_out": "L'account è disconnesso. Accedi di nuovo.",
+        "refused": "L'IA ha rifiutato questo account. Accedi di nuovo.",
+        "not_served": "Questo account non può rispondere per questo agente. Scegline un altro nella pagina dell'agente.",
+        "limit": "Il piano ha raggiunto il limite di utilizzo. Testa di nuovo quando si rinnova.",
+        "limitUntil": "Il piano ha raggiunto il limite di utilizzo. Si rinnova {{when}}.",
+        "cap": "Lo spazio di lavoro ha raggiunto il limite di utilizzo.",
+        "capUntil": "Lo spazio di lavoro ha raggiunto il limite di utilizzo. Si rinnova {{when}}.",
+        "hold": "Gli agenti sono in pausa in questo spazio di lavoro. Testa di nuovo quando tornano.",
+        "policy": "Le regole di questo account in ContoBot non consentono questa risposta. Controllale in Account IA.",
+        "billing": "L'account ha un problema di pagamento o di credito. Risolvilo con il fornitore e testa di nuovo.",
+        "model": "Questo account non può usare il modello scelto. Scegline un altro nella pagina dell'agente.",
+        "network": "Il computer non è riuscito a raggiungere l'IA. Controlla la sua connessione e testa di nuovo.",
+        "provider": "Il servizio dell'IA è instabile in questo momento. Riprova tra poco.",
+        "timeout": "L'IA ha impiegato troppo a rispondere. Testa di nuovo.",
+        "empty": "L'IA ha dato una risposta vuota. Testa di nuovo.",
+        "unknown": "L'IA non ha risposto. Testa di nuovo.",
+        "no_reply": "ContoBot non ha risposto. Controlla la tua connessione e testa di nuovo."
+      }
+    },
     "cli": {
       "missing": "{{program}} non è ancora su {{computer}}.",
       "claudeApp": "L'app di Claude non basta: gli agenti usano Claude Code, che gira sul computer.",

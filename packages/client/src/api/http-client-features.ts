@@ -113,6 +113,7 @@ import type {
   AiAccounts,
   AiCockpit,
   AiCockpitBatchResult,
+  AiConnectionTest,
   AiLimit,
   AiPrivacy,
   AppConsent,
@@ -2226,6 +2227,8 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
       aiAccounts: (orgId) => request<AiAccounts>(`${org(orgId)}/ai-accounts`),
       recheckAccount: (orgId, accountId) =>
         request<void>(`${org(orgId)}/ai-accounts/${enc(accountId)}/recheck`, { json: {} }),
+      testAi: (orgId, input, signal) =>
+        request<AiConnectionTest>(`${org(orgId)}/ai-accounts/test`, { json: input, ...(signal ? { signal } : {}) }),
       takeBackPlan: (orgId, accountId, agentId) =>
         request<{ agentIds: string[] }>(`${org(orgId)}/ai-accounts/${enc(accountId)}/take-back`, {
           json: agentId ? { agentId } : {},

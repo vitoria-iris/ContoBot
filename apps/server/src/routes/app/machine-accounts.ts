@@ -1,5 +1,7 @@
 import { ACCOUNT_LOGIN_FAILURES } from "@contobot/adapters";
 import {
+  AI_TEST_CAUSES,
+  AI_TEST_STEPS,
   accountLoginStatus,
   aiLimitAlertsFor,
   beginAccountLogin,
@@ -20,6 +22,7 @@ import {
   setAccountServes,
   setStandInOrder,
   takeBackPlan,
+  testAiConnection,
   ValidationError,
 } from "@contobot/engine";
 import { STAND_IN_ORDER_MAX } from "@contobot/providers/plans";
@@ -52,6 +55,18 @@ const MachineParams = OrgParams.extend({ machineId: z.uuid() });
 const LoginParams = MachineParams.extend({ loginId: z.uuid() });
 const AccountParams = MachineParams.extend({ accountId: z.uuid() });
 const PlanParams = OrgParams.extend({ accountId: z.uuid() });
+
+const AiConnectionTest = z
+  .union([
+    z.object({ ok: z.literal(true), ms: z.number().int().openapi({ description: "How long the answer took." }) }),
+    z.object({
+      ok: z.literal(false),
+      step: z.enum(AI_TEST_STEPS).openapi({ description: "The first step that failed." }),
+      cause: z.enum(AI_TEST_CAUSES),
+      resetsAt: z.string().optional().openapi({ description: "A limit's end, when known." }),
+    }),
+  ])
+  .openapi("AiConnectionTest");
 
 const AccountLogin = z
   .object({
@@ -367,6 +382,39 @@ export function machineAccountRoutes(deps: AppDeps) {
       const { orgId, accountId } = c.req.valid("param");
       await recheckAiAccount(withHub(), c.get("user").id, orgId, accountId);
       return c.body(null, 202);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/ai-accounts/test",
+      tags,
+      security,
+      summary: "Ask a plan just connected for one short answer (its owner)",
+      description:
+        "ADR 0059, addendum 2026-12-29: the computer, the program and the sign-in are checked, then the AI answers one locked turn by a conversation's path, its usage recorded. A failure is an answer too (`ok: false`, the step and why). Closing the request stops the turn.",
+      request: {
+        params: OrgParams,
+        body: body(
+          z
+            .object({
+              accountId: z.uuid().optional(),
+              agentId: z.uuid().optional().openapi({ description: "Tested with exactly what this agent thinks with." }),
+              scope: z.enum(["mine", "workspace"]).optional().openapi({ description: "The right hand's." }),
+            })
+            .refine((v) => v.accountId || v.agentId, "Give an account or an agent"),
+        ),
+      },
+      responses: { 200: json(AiConnectionTest), ...errors },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      const result = await testAiConnection(withHub(), c.get("user").id, orgId, {
+        ...c.req.valid("json"),
+        signal: c.req.raw.signal,
+      });
+      return c.json(result, 200);
     },
   );
 
