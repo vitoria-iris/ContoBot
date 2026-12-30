@@ -24,3 +24,8 @@ test("every place a plan is connected shows the card, which keeps no rule of its
   expect(source("AiTestCard.tsx")).toContain('t("connectAi.test.skip")');
   for (const place of ["ConnectAiSteps.tsx", "AccountAssignment.tsx"]) expect(source(place)).toContain("<AiTestCard");
 });
+
+test("the agent's face is glad only once its AI answered", () => {
+  expect(source("ConnectAiSteps.tsx")).toContain("onAnswered={() => setAnswered(true)}");
+  expect(source("ConnectAiSteps.tsx")).toContain('answered ? { expression: "happy" as const } : {}');
+});

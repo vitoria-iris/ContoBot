@@ -824,6 +824,7 @@ function PlanPage(
     label: string;
     account: MachineAccount | null;
   } | null>(null);
+  const [answered, setAnswered] = useState(false);
   const kind = kindOf(choice);
   const replies = useReplies(gates, agentId, kind);
   // The team's right hand's own AI for the person serves them alone: no switch.
@@ -851,11 +852,8 @@ function PlanPage(
   if (done) {
     return (
       <View style={styles.done}>
-        {/* Alive, and glad: the agent can think now (a rare moment). */}
-        <AgentFace agentId={done.agentId} size={64} expression="happy" />
-        <Text variant="title2" tone="ink" style={styles.center}>
-          {thinksWithLine(t, gates.view?.scope, done.agent, done.label)}
-        </Text>
+        {/* Alive, and glad once its AI answered: the agent can think now (a rare moment). */}
+        <AgentFace agentId={done.agentId} size={64} {...(answered ? { expression: "happy" as const } : {})} />
         <AiTestCard
           input={{
             agentId: done.agentId,
@@ -866,7 +864,10 @@ function PlanPage(
           account={done.account}
           machineId={gates.view?.computer?.machineId}
           computer={gates.view?.computer?.name}
-        />
+          onAnswered={() => setAnswered(true)}
+        >
+          {thinksWithLine(t, gates.view?.scope, done.agent, done.label)}
+        </AiTestCard>
         <View style={styles.doneReplies}>{repliesRow}</View>
       </View>
     );

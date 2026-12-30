@@ -13,7 +13,7 @@ import {
 } from "@contobot/client/lib/connection-test";
 import { installableCli } from "@contobot/client/lib/machines";
 import { signInProviderOf } from "@contobot/client/lib/plans";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Button, type IconName, LineIcon, Text, useTheme } from "@/ui";
@@ -40,6 +40,7 @@ export function AiTestCard({
   machineId,
   computer = "",
   children,
+  onAnswered,
 }: {
   input: AiConnectionTestInput;
   kind: MachineAccountKind;
@@ -47,8 +48,10 @@ export function AiTestCard({
   account: Pick<MachineAccount, "id" | "email" | "provider"> | null;
   machineId: string | null | undefined;
   computer?: string;
-  /** What was connected, in the place's own words, where nothing over the card says it. */
+  /** What was connected, in the place's own words. Unsaid while it doesn't work. */
   children?: ReactNode;
+  /** The AI answered: "All set" shows. */
+  onAnswered?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const { orgId } = useAiOrg();
@@ -57,6 +60,11 @@ export function AiTestCard({
   const machine = machines.data?.find((m) => m.id === machineId);
   const { state, run, skip } = useAiConnectionTest(orgId, input);
   const [signingIn, setSigningIn] = useState(false);
+  const answered = state.at === "ok";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: said once per answer, whatever the caller's closure
+  useEffect(() => {
+    if (answered) onAnswered?.();
+  }, [answered]);
   const failed = state.at === "failed" ? state : null;
   const cli = installableCli(kind);
   const installs = machine !== undefined && machine.kind !== "managed" && cli !== null;
