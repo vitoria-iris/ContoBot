@@ -19887,6 +19887,9 @@
       "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir.",
       "stopReasonForbidden": "Nedenini yalnızca durduran kişi söyleyebilir."
     },
+    "localApp": {
+      "usesNotDeclared": "Bu sayfaya bağlı araçları yalnızca onu oluşturan ajan ekleyebilir. Eklemesini iste, sonra yeniden kaydet."
+    },
     "artifact": {
       "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} MB'ı aşıyor.",
       "notVersioned": "Bir görselin, videonun veya kaydın sürümü olmaz. Yeni bir dosya olarak gönder.",

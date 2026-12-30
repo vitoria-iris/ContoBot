@@ -19280,6 +19280,9 @@
       "answerForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 할 수 있어요.",
       "stopReasonForbidden": "멈춘 사람만 이유를 말할 수 있어요."
     },
+    "localApp": {
+      "usesNotDeclared": "이 페이지를 만든 에이전트만 연결된 도구를 추가할 수 있어요. 에이전트에게 추가를 요청한 다음 다시 저장하세요."
+    },
     "artifact": {
       "fileTooLarge": "파일이 파일당 한도인 {{max}}MB를 넘어요.",
       "notVersioned": "이미지, 동영상, 녹음에는 버전이 없어요. 새 파일로 보내 주세요.",

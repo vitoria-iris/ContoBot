@@ -21222,6 +21222,9 @@
       "answerForbidden": "Może to zrobić tylko osoba, która prosiła, właściciel agenta albo administrator.",
       "stopReasonForbidden": "Tylko osoba, która zatrzymała, może podać powód."
     },
+    "localApp": {
+      "usesNotDeclared": "Tylko agent, który utworzył tę stronę, może dodać do niej połączone narzędzia. Poproś go o ich dodanie, a potem zapisz ponownie."
+    },
     "artifact": {
       "fileTooLarge": "Plik przekracza {{max}} MB, czyli limit na plik.",
       "notVersioned": "Obraz, wideo ani nagranie nie mają wersji. Wyślij jako nowy plik.",

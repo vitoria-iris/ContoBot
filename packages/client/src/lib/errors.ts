@@ -162,6 +162,7 @@ const KNOWN = {
   "artifact.version_not_found": "errors.artifact.versionNotFound",
   "artifact.format_unavailable": "errors.artifact.formatUnavailable",
   "artifact.sharing_open": "errors.artifact.sharingOpen",
+  "local_app.uses_not_declared": "errors.localApp.usesNotDeclared",
   "artifact.sharing_forbidden": "errors.artifact.sharingForbidden",
   "artifact.sharing_empty": "errors.artifact.sharingEmpty",
   "artifact.time_zone": "errors.artifact.timeZone",

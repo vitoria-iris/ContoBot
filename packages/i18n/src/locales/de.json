@@ -19950,6 +19950,9 @@
       "answerForbidden": "Nur wer gefragt hat, der Inhaber des Agenten oder ein Admin kann das tun.",
       "stopReasonForbidden": "Nur wer gestoppt hat, kann den Grund angeben."
     },
+    "localApp": {
+      "usesNotDeclared": "Nur der Agent, der diese Seite erstellt hat, kann verbundene Tools hinzufügen. Bitte ihn, sie hinzuzufügen, und speichere dann noch einmal."
+    },
     "artifact": {
       "fileTooLarge": "Die Datei ist größer als {{max}} MB, das Limit pro Datei.",
       "notVersioned": "Ein Bild, ein Video oder eine Aufnahme hat keine Versionen. Sende es als neue Datei.",
