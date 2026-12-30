@@ -1355,6 +1355,8 @@ export const enRest = {
     open: "Go to, or ask an agent",
     placeholder: "Go to, or ask an agent…",
     results: "Results",
+    /** The heading over the latest conversations, as the palette opens. */
+    recent: "Recent",
     goTo: "Go to",
     ask: "Ask an agent",
     channel: "group",
