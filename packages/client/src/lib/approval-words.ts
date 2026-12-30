@@ -397,6 +397,16 @@ export function approvalCode(approval: Pick<Approval, "params">): [string, strin
   return out;
 }
 
+/** The fields a request's values are labelled by in the reader's words (`approvals.fields`). */
+const FIELDS = ["type", "title", "client", "caption", "date", "channel"] as const;
+const isField = (key: string): key is (typeof FIELDS)[number] => (FIELDS as readonly string[]).includes(key);
+
+/** `approvalValues`' `label`: a field's name in the reader's words, when the app has one. */
+export const approvalFieldLabel = (t: TFunction) => (key: string) => {
+  const k = key.replace(/_id$/, "");
+  return isField(k) ? t(`approvals.fields.${k}`) : undefined;
+};
+
 /**
  * Its values in words, label and value ("Issue id", "ACME-177"), one level into objects, without the inner
  * tool's name. Lists keep them short (`long: false`, at most `max`): without ids (a UUID says nothing to a person) and,

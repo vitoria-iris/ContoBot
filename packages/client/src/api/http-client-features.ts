@@ -3092,6 +3092,7 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
         request<void>(`${org(orgId)}/connectors/custom/${enc(serverId)}`, { method: "DELETE" }),
     },
     questions: {
+      get: (orgId, questionId) => request<AgentQuestion>(`${org(orgId)}/questions/${enc(questionId)}`),
       answer: (orgId, questionId, input) =>
         request<AgentQuestion>(`${org(orgId)}/questions/${enc(questionId)}/answer`, { json: input }),
       dismiss: (orgId, questionId) =>

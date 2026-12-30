@@ -3149,6 +3149,9 @@
   "places.clean.favorites": {
     "value": "Favorites"
   },
+  "places.clean.newChat": {
+    "value": "New conversation"
+  },
   "places.clean.search": {
     "value": "Search or type @ to start a topic"
   },
@@ -29730,6 +29733,12 @@
   },
   "agentSetup.firstRun.asks.whoPersonal": {
     "value": "Which agent does what?"
+  },
+  "newAgent.fillMyself": {
+    "value": "Fill it in myself"
+  },
+  "newAgent.askDraft": {
+    "value": "I want a new agent to "
   },
   "newAgent.computer.label": {
     "value": "Computer"

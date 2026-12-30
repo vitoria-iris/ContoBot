@@ -62,10 +62,10 @@ describe("Atividade", () => {
     // The kinds the chat asks keep the chat's words and icons ("Pede sua autorização" with the shield).
     expect(screen).toContain("label: t(`ask.kind.");
     expect(screen).toContain("icon: ASK_ICON[ask]");
-    // One request this person may decide is decided on its row (Aprovar in green); the rest open where they are
-    // decided (docs/adr/doug-0057-redesign-vidro-celular.md), and money going out is seen there first ("Ver").
-    expect(screen).toContain("request?.canDecide && onCard <= 1 && !spends(request) ? request : null");
-    expect(screen).toContain("<ApproveHere approval={decidable} />");
+    // A common request this person may decide is decided on its row, with Recusar and the why; the rest open where they
+    // are decided (`approvalInList`, docs/adr/doug-0045-simple-mode.md, addendum 2026-12-30).
+    expect(screen).toContain('if (request && approvalInList(request, { onCard }) !== "open") return <WaitingApproval');
+    expect(screen).not.toContain("useApproveNow");
     // How many wait is said once, on the Tudo chip ("Tudo · 4"), never again on a section over the rows.
     expect(screen).toContain('t("mobile.vidro.places.chipAll", { count: waitingCount })');
     expect(screen).not.toContain('t("mobile.activityNow.needsYou")');

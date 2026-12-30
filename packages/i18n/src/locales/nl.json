@@ -1249,6 +1249,7 @@
     "searchShort": "Zoeken",
     "clean": {
       "favorites": "Favorieten",
+      "newChat": "Nieuw gesprek",
       "search": "Zoek of typ @ om een onderwerp te starten",
       "more": "Meer",
       "drawer": "Plekken",
@@ -12125,6 +12126,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Zelf invullen",
+    "askDraft": "Ik wil een nieuwe agent om ",
     "computer": {
       "label": "Computer",
       "title": "Op welke computer?",

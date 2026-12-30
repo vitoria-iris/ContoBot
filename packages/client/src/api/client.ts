@@ -2516,6 +2516,8 @@ export interface ApiClient {
     reads(orgId: string, channelId: string): Promise<DmRead[]>;
   };
   questions: {
+    /** One question as it stands now, with its reason: its card where its message isn't on screen. */
+    get(orgId: string, questionId: string): Promise<AgentQuestion>;
     /** Answers an agent's question with a choice or free text. */
     answer(orgId: string, questionId: string, input: { choice?: string; text?: string }): Promise<AgentQuestion>;
     /** Skips it: the agent goes on without an answer. */

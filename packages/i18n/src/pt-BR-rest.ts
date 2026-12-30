@@ -8197,6 +8197,8 @@ export const ptBRRest = {
     },
   },
   newAgent: {
+    fillMyself: "Preencher eu mesmo",
+    askDraft: "Quero um agente novo para ",
     computer: {
       label: "Computador",
       title: "Em qual computador?",

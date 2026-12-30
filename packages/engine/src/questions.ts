@@ -538,6 +538,7 @@ export async function resolveStaleQuestionNotifications(deps: { db: Database; pu
   return stale.length;
 }
 
+/** One question as its card shows it, with the agent's reason (`why`), for whoever reads its conversation. */
 export async function getQuestion(db: Database, actorId: string, orgId: string, questionId: string) {
   const [row] = await db
     .select()
@@ -545,5 +546,13 @@ export async function getQuestion(db: Database, actorId: string, orgId: string, 
     .where(and(eq(agentQuestions.id, questionId), eq(agentQuestions.orgId, orgId)));
   if (!row) throw new NotFoundError("Question not found");
   await requireChannelAccess(db, actorId, orgId, row.channelId);
-  return questionView(row);
+  // The reason stays on the card's message (`questionCardMeta`): a list that shows the card outside it needs both.
+  const [card] = row.messageId
+    ? await db
+        .select({ meta: messages.meta })
+        .from(messages)
+        .where(and(eq(messages.id, row.messageId), eq(messages.orgId, orgId)))
+    : [];
+  const why = card?.meta?.why;
+  return { ...questionView(row), ...(typeof why === "string" && why ? { why } : {}) };
 }

@@ -632,3 +632,30 @@ IA e plano keeps its name: the plan there is the AI's own (Claude, ChatGPT), and
 A personal workspace's line under IA e uso stopped promising "o seu plano", which the page no longer shows. Held by
 `apps/web/test/settings-entries.test.tsx`, `settings-personal.test.tsx`, `account-sheet.test.tsx` and
 `apps/mobile/test/features/simple-mode.test.ts`.
+
+## Addendum 2026-12-30: a common request is also settled where it is listed
+
+Section 3 of the addendum of 2026-11-26 said a decision is made on its card in the agent's conversation, and the list of
+what waits only opened it. On the phone that meant finding the card again in the conversation for every small request.
+
+- **What the list does with a request is one rule** for the web and the phone (`approvalInList`,
+  `packages/client/src/lib/approval-in-list.ts`). A common one is approved or refused on its row, which says what will be
+  done, where and why. A high-risk one, one that goes to production, spends money, gives an access (its level is chosen
+  where it opens), sends a post or has words the person changed, and several on one card, only open: a high-risk one is
+  still held on its own screen, never approved by a tap on the list. Who may not decide reads who it waits for, and a
+  decided or expired one says how it ended.
+- **A question is answered on the conversation's own card**, "I don't understand" and the agent's reason included
+  (docs/adr/doug-0243-explain-a-question.md). `GET …/questions/{id}` gives the reason with it (`why`). On a server that
+  can't, the phone's row opens the conversation as before.
+- **The card in the conversation shows the same decision**: both read one request. A decision is sent once, whichever
+  screen it was tapped on, and one that arrives late (decided by someone else, expired) says so and reads the list again.
+- **On the site** a row of Decisões already decided a common request. At a phone's width a high-risk one now opens its card
+  instead of holding its slider on the row, and a question's card has the reason and "I don't understand" at every width.
+- **Conversas has "New conversation"** at its top, on the phone (the New screen: a new group, the agents, the people, then
+  what else to start) and on the site at a phone's width (the palette).
+- **Creating an agent on the phone offers two ways**: asking the right hand, first, and the form. With no right hand to
+  ask, the form opens at once. The site at a phone's width offers the same two.
+
+The rest of that section stands: Decisões and Pedidos de autorização stay out of the navigation. Held by
+`packages/client/test/approval-in-list.test.ts`, `apps/mobile/test/features/waiting-rows.test.ts` and
+`apps/web/test/phone-waiting.test.tsx`.

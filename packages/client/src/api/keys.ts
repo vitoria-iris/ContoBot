@@ -85,6 +85,8 @@ export const keys = {
     ["org", orgId, "channel", channelId, "thread", rootId] as const,
   approvals: (orgId: string) => ["org", orgId, "approvals"] as const,
   approval: (orgId: string, approvalId: string) => ["org", orgId, "approvals", approvalId] as const,
+  /** Under `notifications`: whatever refreshes what waits reads a question shown there again. */
+  question: (orgId: string, questionId: string) => ["org", orgId, "notifications", "question", questionId] as const,
   approvalSource: (orgId: string, approvalId: string) => ["org", orgId, "approval-source", approvalId] as const,
   catalog: ["connector-catalog"] as const,
   connections: (orgId: string) => ["org", orgId, "connections"] as const,

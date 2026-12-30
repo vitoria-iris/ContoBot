@@ -1209,6 +1209,7 @@
     "searchShort": "검색",
     "clean": {
       "favorites": "즐겨찾기",
+      "newChat": "새 대화",
       "search": "검색하거나 @를 입력해 주제를 시작하세요",
       "more": "더보기",
       "drawer": "장소",
@@ -11546,6 +11547,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "직접 입력하기",
+    "askDraft": "새 에이전트가 필요해요. 할 일: ",
     "computer": {
       "label": "컴퓨터",
       "title": "어느 컴퓨터에서 작업할까요?",

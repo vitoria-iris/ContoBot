@@ -5,7 +5,12 @@ import { useApprovalDraftsState } from "@contobot/client/lib/approval-draft";
 import { fromMailbox } from "@contobot/client/lib/approval-email";
 import { approvalAction, approvalRisk } from "@contobot/client/lib/approval-kind";
 import { CODE_APPROVAL_TOOLS } from "@contobot/client/lib/approval-lead";
-import { approvalCode, approvalReadsOnly, approvalValues } from "@contobot/client/lib/approval-words";
+import {
+  approvalCode,
+  approvalFieldLabel,
+  approvalReadsOnly,
+  approvalValues,
+} from "@contobot/client/lib/approval-words";
 import { fromServer, itemName } from "@contobot/client/lib/connected";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { connectorName } from "@contobot/client/lib/scopes";
@@ -132,10 +137,6 @@ export function ConnectorMark({ approval }: { approval: Approval }) {
 /** A value longer than this (a message, a command with its flags) takes a row of its own in the details, whole. */
 const LONG_VALUE = 80;
 
-/** The fields a request's values are labelled by in the reader's words (`approvals.fields`). */
-const FIELDS = ["type", "title", "client", "caption", "date", "channel"] as const;
-const isField = (key: string): key is (typeof FIELDS)[number] => (FIELDS as readonly string[]).includes(key);
-
 export function ExactAction({
   approval,
   max,
@@ -153,10 +154,7 @@ export function ExactAction({
   const simple = simpleScreens(useOrg().org);
   if (approval.email) return <EmailLetter email={approval.email} full={!max} />;
   const full = max === undefined;
-  const label = (key: string) => {
-    const k = key.replace(/_id$/, "");
-    return isField(k) ? t(`approvals.fields.${k}`) : undefined;
-  };
+  const label = approvalFieldLabel(t);
   const opts = full ? { long: true, code: false, label, ids: !simple } : { max, code: false, label, ids: !simple };
   const omitted = without
     ? approvalValues(
