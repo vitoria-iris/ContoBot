@@ -21,11 +21,11 @@ import type { CheckStep } from "./run-delivery";
 import { goalForJudge, goalReminder, type RunGoal } from "./run-goal";
 import { deliverNoticeToRun } from "./run-resume";
 import { type AgentRun, parseGuardrailPausedRunError } from "./runs";
-import { isSayNow } from "./say-now";
+import { isSayNow, isWorkCall } from "./say-now";
 import { standingErrorDetail } from "./standing";
 import { runStretchOf } from "./stretch";
 import { HAND_OVER_STEP, HARNESS_PREFIX } from "./tools/directory";
-import { neutralizeUntrusted, untrustedBlock } from "./untrusted";
+import { neutralizeUntrusted, untrustedBlock, withoutMarkers } from "./untrusted";
 import { parseUsageCapRunError } from "./usage-caps";
 import { WHATSAPP_PAGE_FIRST } from "./whatsapp/web-first";
 import { TURNED_AWAY_MAX, TURNED_AWAY_NUDGE, turnsAwayWhoAsked } from "./who-gives-work";
@@ -87,6 +87,8 @@ export interface ContinuationState {
   turnedAway?: number;
   /** It was told once to post what it asks people to approve (`UNPOSTED_NUDGE`): the next such reply is posted. */
   unpostedNudged?: boolean;
+  /** It was told once that it never wrote the answer it promised (`owedNudge`): the next such turn end fails the run. */
+  owedNudged?: boolean;
 }
 
 /** `leave`: it only asked leave for what it could settle itself, judged in instinct mode alone (`instinct.ts`). */
@@ -141,6 +143,29 @@ const INSTINCT_ESCALATION =
  */
 export const heldNudge = (nudge: string) =>
   `Not posted yet: nobody has seen your reply above. ${nudge} If that reply already gives them what they asked, end your turn without any text and it is posted as it is; otherwise write the whole reply they will read.`;
+
+/** The run's last message as a nudge quotes it: enough to tell a line on the way from an answer. */
+const QUOTED_MAX_CHARS = 600;
+const quoted = (message: string) =>
+  `"${message.length > QUOTED_MAX_CHARS ? `${message.slice(0, QUOTED_MAX_CHARS)}…` : message}"`;
+
+/**
+ * A nudge to go on when what the turn wrote only repeated its last message word for word and was not posted again: it
+ * is told so, with that message, and to write the result whole.
+ */
+export const droppedNudge = (nudge: string, last: string) =>
+  `Not posted: what you just wrote adds nothing to your last message, which is still all they have read: ${quoted(last)}. ${nudge} What you write next goes out below that message: write the result whole.`;
+
+/**
+ * What a run reads, once, when it said it would do more, went on working and ended without a word: what it found is
+ * only in its own work, and the message that promised it would stand as the answer.
+ */
+export const owedNudge = (last: string) =>
+  `You said you would do more, went on working and ended without writing anything. Your last message is all they have read: ${quoted(last)}. Write the answer to what they asked now, whole, with what you found. If you couldn't finish, say what you have and what is missing. If that message already gives them everything, say so in one line.`;
+
+/** The same when that promise was held for its wording, unsent: nobody read it. */
+export const owedHeldNudge = (held: string) =>
+  `You said you would do more, went on working and ended without writing anything. Nobody has read what you wrote last, and it is no answer to send: ${quoted(held)}. Write the answer to what they asked now, whole, with what you found and whatever of that still holds. If you couldn't finish, say what you have and what is missing.`;
 
 /** What a run posts after a reply it held back: its new words alone, both, or only the held ones. */
 export type HeldReplyRead = "reply" | "both" | "held";
@@ -746,7 +771,10 @@ const LEARN_QUESTION_PERSONAL = {
   },
 };
 
-/** One tool call as the judge reads it: `name(argument) → outcome`, short. */
+/**
+ * One tool call as the judge reads it: `name(argument) → outcome`, short. A run of code shows its code and what it
+ * printed: with neither, a reply that gives the result reads as backed by nothing.
+ */
 export function callLine(name: string, input: unknown, result?: { content: string; isError?: boolean } | null) {
   const i = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   // `use_tool` runs another tool: the judge reads that one.
@@ -757,20 +785,29 @@ export function callLine(name: string, input: unknown, result?: { content: strin
   // the site", and a reply saying it clicked and found the price was judged unbacked and redone (measured end to end).
   if (Array.isArray(i.steps)) {
     const steps = i.steps.map(planStepWords).filter(Boolean).join("; ");
-    const outcome = !result ? "" : ` → ${result.isError ? "failed: " : ""}${planOutcome(result.content) || "(empty)"}`;
+    const outcome = !result
+      ? ""
+      : ` → ${result.isError ? "failed: " : ""}${planOutcome(withoutMarkers(result.content)) || "(empty)"}`;
     return `${name}(${oneLineCut(steps, 240)})${outcome}`;
   }
   // A card of several questions (ask_choices) reads as its questions.
   const asked = Array.isArray(i.questions)
     ? i.questions.map((q) => (q as { question?: unknown } | null)?.question).filter((q) => typeof q === "string")
     : [];
-  const arg = ["query", "url", "command", "q", "prompt", "question", "message", "text", "path", "name"]
-    .map((k) => i[k])
+  // A skill's script (run_skill_script) reads as what ran: its skill, its path and its arguments.
+  const script =
+    typeof i.skill === "string" && typeof i.path === "string"
+      ? [`${i.skill}/${i.path}`, ...(Array.isArray(i.args) ? i.args : [])].join(" ")
+      : "";
+  // Antigravity capitalizes its own tools' arguments (`CommandLine`, `Path`).
+  const keys = "query url command CommandLine q prompt question message text path Path name code".split(" ");
+  const arg = [script, ...keys.map((k) => i[k])]
     .concat(asked.join(" / "), Array.isArray(i.urls) ? i.urls.join(" ") : "")
     .find((v): v is string => typeof v === "string" && v.trim() !== "");
+  const said = withoutMarkers(result?.content ?? "");
   const outcome = !result
     ? ""
-    : ` → ${result.isError ? `failed: ${oneLineCut(result.content, 500) || "(empty)"}` : oneLineHeadTail(result.content, 360) || "(empty)"}`;
+    : ` → ${result.isError ? `failed: ${oneLineCut(said, 500) || "(empty)"}` : oneLineHeadTail(said, 360) || "(empty)"}`;
   return `${name}${arg ? `(${oneLineCut(arg, 120)})` : ""}${outcome}`;
 }
 
@@ -875,6 +912,7 @@ export async function repeatedCalls(db: Database, run: { id: string; orgId: stri
   const done = new Set<string>();
   let repeated = 0;
   for (const call of await runCalls(db, run)) {
+    if (!isWorkCall(call.name)) continue;
     const { why: _, ...input } = (
       call.input && typeof call.input === "object" ? call.input : { value: call.input }
     ) as Record<string, unknown>;
@@ -947,6 +985,15 @@ export interface TurnEnd {
    */
   unanswered: boolean;
   /**
+   * It promised more in its last message, or in a reply held for its wording, worked since, and this turn wrote
+   * nothing: that promise, all it has told of its work ("" or none: it owes nothing).
+   */
+  owed?: string;
+  /** `owed` is still held, unsent: it goes out only if the run ends on it. */
+  owedHeld?: boolean;
+  /** The run has no turn left after this one. */
+  lastTurn?: boolean;
+  /**
    * Its answer names agents or people outside the conversation (`unreachedNote`, "" none): the mention reached nobody.
    * Judged: a hand-off or a message by that mention goes on with this note, a mention that only names them ends as
    * judged.
@@ -974,6 +1021,13 @@ export interface TurnEnd {
   wakesLater(): Promise<boolean>;
   /** Whatever run set it, something brings it back to this conversation (`comesBackHere`), read on a promise. */
   comesBack?(): Promise<boolean>;
+  /** A task it started is still at work, and its end wakes it here (`taskStillRuns`), read on work it owes. */
+  taskRuns?(): Promise<boolean>;
+  /**
+   * What it did since its last message shows somewhere else (`shownSinceLastMessage`), read before failing it. Never
+   * read past a promise it still holds (`owedHeld`).
+   */
+  shownElsewhere?(): Promise<boolean>;
   /** The judgment; null when the workspace has no judge. */
   verdict: (() => Promise<ContinuationVerdict>) | null;
   /** What an `untried` turn is reminded of (`untriedNudge`): its means and what it tried, filled by `verdict`. */
@@ -1004,6 +1058,8 @@ export type TurnEndDecision = {
    * (ADR 0097 addendum 2026-11-20): kept on the run's `continuation` step, so the report tells it from the ceiling.
    */
   stalled?: boolean;
+  /** Held for its wording, the reply was also a promise it was about to be sent to keep (`TurnEnd.owedHeld`). */
+  promised?: boolean;
 };
 
 /**
@@ -1014,7 +1070,9 @@ export type TurnEndDecision = {
  */
 export async function decideTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
   const d = await answerTurnEnd(t);
-  return (!UNPOSTED.has(d.rule) && wordingHold(t)) || withGoal(d, t.goal);
+  const hold = UNPOSTED.has(d.rule) ? null : wordingHold(t);
+  if (hold) return d.rule === "promise" ? { ...hold, promised: true } : hold;
+  return withGoal(d, t.goal);
 }
 
 /** The judged nudges that send it back to the work: they carry the goal it set (docs/adr/doug-0042). */
@@ -1039,6 +1097,9 @@ const goalOfJudged = (g: RunGoal) => {
  * comes, so only a reply about to be posted can be held for it.
  */
 const UNPOSTED = new Set([
+  "owed",
+  "owed_cap",
+  "owed_shown",
   "stuck",
   "step_limit",
   "widget",
@@ -1083,6 +1144,23 @@ async function answerTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
   if (t.widgetOwed && canBlindNudge) return { outcome: "continue", rule: "widget", nudge: WIDGET_NUDGE };
   if (t.quiet) return { outcome: "done", rule: "quiet" };
   if (t.decided && canBlindNudge) return { outcome: "continue", rule: "decision", nudge: decisionNudge(t.decided) };
+  // Its work went on past its promise and reached nobody. Asked once for the answer, whatever nudges it had before: each
+  // of them needed new work, and this is where that work is told. Still none, the run failed, never done, unless people
+  // see what it did somewhere else (a message it sent, a reminder it set). Not past a promise it still holds: this
+  // conversation read nothing from it, and ending as done would send that promise as its answer.
+  if (t.owed) {
+    const [wakes, comesBack, taskRuns] = await Promise.all([
+      t.wakesLater().catch(() => false),
+      t.comesBack ? t.comesBack().catch(() => false) : false,
+      t.taskRuns ? t.taskRuns().catch(() => false) : false,
+    ]);
+    if (wakes) return { outcome: "waiting", rule: "wakes_later" };
+    if (comesBack || taskRuns) return { outcome: "waiting", rule: "comes_back" };
+    if (!t.state.owedNudged && !t.lastTurn)
+      return { outcome: "continue", rule: "owed", nudge: (t.owedHeld ? owedHeldNudge : owedNudge)(t.owed) };
+    const shown = !t.owedHeld && t.shownElsewhere ? await t.shownElsewhere().catch(() => false) : false;
+    return { outcome: "done", rule: shown ? "owed_shown" : "owed_cap" };
+  }
   if (t.unanswered && canBlindNudge) return { outcome: "continue", rule: "answer", nudge: ANSWER_NUDGE };
   if (t.openRequest && !t.state.requestNudged)
     return { outcome: "continue", rule: "open_request", nudge: t.openRequest };
@@ -1191,6 +1269,7 @@ export function advance(state: ContinuationState, d: TurnEndDecision, executed: 
   if (d.rule === "secret") return { ...rest, secretNudged: true };
   if (d.rule === "turned_away") return { ...rest, turnedAway: (state.turnedAway ?? 0) + 1 };
   if (d.rule === "open_request") return { ...rest, requestNudged: true };
+  if (d.rule === "owed") return { ...rest, owedNudged: true };
   // A reply held for its wording answers no ask: one it was told to ask still becomes the question card.
   if (d.rule === "local_paths") return { ...state, pathsNudged: true };
   if (d.rule === "tool_names") return { ...state, toolsNudged: true };

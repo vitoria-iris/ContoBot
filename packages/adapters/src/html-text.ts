@@ -34,7 +34,10 @@ const SKIPPED_IN_MARKERS =
   // biome-ignore lint/suspicious/noMisleadingCharacterClass: tested on one code point at a time, never on a sequence
   /[\u00AD\u034F\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u3164\uFE00-\uFE0F\uFEFF]|[\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/u;
 
-/** Look-alikes NFKC leaves alone, for the characters of envelope markers (Cyrillic, Greek, angle brackets, slashes). */
+/**
+ * Look-alikes NFKC leaves alone, for the characters of envelope markers (Cyrillic, Greek, angle brackets, slashes), and
+ * the full-width and small angle brackets it does fold: every marker has two, and a lookup costs far less.
+ */
 const CONFUSABLES: Record<string, string> = {
   а: "a",
   с: "c",
@@ -73,10 +76,14 @@ const CONFUSABLES: Record<string, string> = {
   "〈": "<",
   "⟨": "<",
   "˂": "<",
+  "＜": "<",
+  "﹤": "<",
   "›": ">",
   "〉": ">",
   "⟩": ">",
   "˃": ">",
+  "＞": ">",
+  "﹥": ">",
   "∕": "/",
   "⁄": "/",
   "⧸": "/",
@@ -92,18 +99,41 @@ export function foldDisguised(text: string): string {
   return out;
 }
 
+/** From a `<`, or a character that folds to it, up to the first `>` or one that folds to that, with something between. */
+const MARKER_ROOM =
+  /[<\u02C2\u2039\u27E8\u3008\uFE64\uFF1C][^>\u02C3\u203A\u27E9\u3009\uFE65\uFF1E]+[>\u02C3\u203A\u27E9\u3009\uFE65\uFF1E]?/g;
+/** Any character but ASCII and the accented letters À to ÿ, which fold to themselves. */
+const MAY_FOLD = /[^\0-\x7F\u00C0-\u00FF]/;
+
 /**
  * Where `pattern` (global) matches the folded copy of `text` (`foldDisguised`), as spans of `text` as written, the
- * disguise included. In order, none overlapping.
+ * disguise included. In order, none overlapping. `pattern` starts with `<`, needs more than a `>` after it, and
+ * matches nothing after the first `>`: only that much of the text is read, and folded only where it holds a character
+ * folding may change.
  */
 export function disguisedSpans(text: string, pattern: RegExp): { start: number; end: number }[] {
+  const out: { start: number; end: number }[] = [];
+  for (const { 0: room, index } of text.matchAll(MARKER_ROOM)) {
+    if (MAY_FOLD.test(room)) {
+      for (const s of foldedSpans(room, pattern)) out.push({ start: index + s.start, end: index + s.end });
+    } else {
+      for (const m of room.matchAll(pattern)) {
+        out.push({ start: index + m.index, end: index + m.index + m[0].length });
+      }
+    }
+  }
+  return out;
+}
+
+/** `disguisedSpans`, for any pattern, reading every character of the text. */
+export function foldedSpans(text: string, pattern: RegExp): { start: number; end: number }[] {
   let folded = "";
   const from: number[] = [];
   const to: number[] = [];
   let i = 0;
   for (const ch of text) {
     const end = i + ch.length;
-    const f = foldedChar(ch);
+    const f = MAY_FOLD.test(ch) ? foldedChar(ch) : ch;
     folded += f;
     for (let k = 0; k < f.length; k++) {
       from.push(i);

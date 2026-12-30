@@ -19,7 +19,13 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ASK_AGAIN, PUSH_ASK_RULES, SENSITIVE_ASK_RULES, TOKEN_DENY_RULES } from "@contobot/adapters/command-policy";
+import {
+  ASK_AGAIN,
+  GIT_PROGRAM_ASK_RULES,
+  PUSH_ASK_RULES,
+  SENSITIVE_ASK_RULES,
+  TOKEN_DENY_RULES,
+} from "@contobot/adapters/command-policy";
 import {
   type AccountKind,
   type AgentScope,
@@ -53,7 +59,7 @@ import {
   yieldRoute,
 } from "./accounts";
 import { codexThreadKey, unwrapShell } from "./brain-codex";
-import { CODEX_EXEC_NO_ANALYTICS } from "./brain-route";
+import { CODEX_EXEC_NEVER_ASKS, CODEX_EXEC_NO_ANALYTICS } from "./brain-route";
 import { coAuthorLines } from "./co-authors";
 import { commandApproval, ownBranches } from "./command-gate";
 import { RunnerError } from "./errors";
@@ -570,7 +576,7 @@ export function executorCommand(
   }
   // `extra`: a mission task's MCP server and rules (already quoted for the shell).
   if (executor === "codex") {
-    // `codex exec` (JSONL events) runs unattended with approval_policy=never: the sandbox is the limit, so
+    // `codex exec` (JSONL events) runs unattended and never asks: the sandbox is the limit, so
     // workspace-write with network (git push, installs) for work, read-only for a plan. No `--full-auto` (removed).
     // Nothing in the Codex home lifts it: no one's own rules (an allow there runs a command outside it), no folder
     // but the agent's. Global options go before `resume`; the prompt comes on stdin (`-`). Always resumed by id.
@@ -584,6 +590,8 @@ export function executorCommand(
       "--ignore-rules",
       "-c",
       q(CODEX_EXEC_NO_ANALYTICS),
+      "-c",
+      q(CODEX_EXEC_NEVER_ASKS),
       ...(c ? ["-C", q(c.cwd), "--sandbox", c.sandbox] : []),
       ...(c?.sandbox === "workspace-write"
         ? ["-c", q("sandbox_workspace_write.network_access=true"), "-c", q(codexWritableRoots(addDirs))]
@@ -1338,7 +1346,10 @@ export class TaskManager {
       writeFileSync(
         settingsFile,
         JSON.stringify({
-          permissions: { ask: [...PUSH_ASK_RULES, ...SENSITIVE_ASK_RULES], deny: [...TOKEN_DENY_RULES] },
+          permissions: {
+            ask: [...PUSH_ASK_RULES, ...GIT_PROGRAM_ASK_RULES, ...SENSITIVE_ASK_RULES],
+            deny: [...TOKEN_DENY_RULES],
+          },
           ...accountSettings,
         }),
         { mode: 0o600 },

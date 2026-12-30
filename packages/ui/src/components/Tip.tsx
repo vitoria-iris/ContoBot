@@ -132,6 +132,11 @@ export function Tip({
       // A finger leaves as its tap ends: the tip the tap's focus opened stays until the focus goes.
       if (hoverPointer(e.pointerType)) close();
     },
+    onContextMenu: (e) => {
+      rest.onContextMenu?.(e);
+      // Its menu takes the tip's place, waiting or open. One on the tip itself (its link) comes through React: it stays.
+      if (e.target instanceof Node && e.currentTarget.contains(e.target)) close();
+    },
     onFocus: (e) => {
       rest.onFocus?.(e);
       // A tap on a button acts: its focus opens nothing there (its long press does).

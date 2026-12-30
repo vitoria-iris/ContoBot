@@ -129,3 +129,11 @@ new, so the repetition signs never fired. Claude, asked the same 30 times, used 
 ## Addendum (2026-12-23): the agent takes back its own request
 
 `withdraw_request` takes back an approval too, where before only a decision or its expiry ended one: the person changed their mind and its card went on asking. Only the agent's own, still undecided, asked in the same conversation (the same channel, as for its questions). It is canceled, never decided: the action doesn't run, the audit names no person, and the run that waited reads that it withdrew it (`withdrawApproval`). A person deciding at the same moment wins.
+
+## Addendum (2026-12-29): how git commands are read
+
+Git commands are read in one place, `packages/adapters/src/git-programs.ts`, used by the server and by the computer.
+
+- **The whole command.** A git command that starts another command is read together with it, by the checks each would have alone (`gitRunsPrograms` in `command-policy.ts`). An alias is read as what it stands for in the repository.
+- **Asked each time.** Such a command has no kind, so its card has no "Aprovar sempre" and kept rules are for the other commands. A mission's rules for git name the subcommand, and the server applies those whose subcommand can start another command.
+- **What stays.** An agent or a mission set to never ask still doesn't ask, except for what the computer holds; everyday git asks nothing new.

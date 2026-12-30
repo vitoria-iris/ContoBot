@@ -18,7 +18,7 @@ import {
   queueMachineTask,
 } from "./machine-tasks";
 import { MachineOfflineError, MachinePausedError } from "./machines";
-import { missionAllowRules } from "./mission-command-rules";
+import { missionSettingsRules } from "./mission-command-rules";
 import { MISSION_RULES } from "./mission-rules";
 import {
   deliverInbox,
@@ -485,7 +485,7 @@ async function queueItem(deps: MissionDeps, mission: MissionRow, input: ItemInpu
               id: mission.id,
               rules: MISSION_RULES,
               branchPrefix: missionBranchPrefix(mission.id),
-              allow: await missionAllowRules(deps.db, mission.id),
+              allow: await missionSettingsRules(deps.db, mission.id),
               // Read items run with the planning turn's read-only permissions.
               ...(input.mode === "read" ? { mode: "plan" as const } : {}),
             },
@@ -892,7 +892,7 @@ const readsOnly = async (db: Executor, mission: MissionRow) =>
 export async function missionTurnPermissions(db: Executor, turn: Turn) {
   const mission = await turnMission(db, turn);
   if (!mission) return null;
-  const [plan, allow] = await Promise.all([readsOnly(db, mission), missionAllowRules(db, mission.id)]);
+  const [plan, allow] = await Promise.all([readsOnly(db, mission), missionSettingsRules(db, mission.id)]);
   return {
     mode: plan ? ("plan" as const) : ("work" as const),
     branchPrefix: missionBranchPrefix(mission.id),

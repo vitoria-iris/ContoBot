@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cleanOutside, concealedParts, dropHidden, htmlToText, replaceDisguised } from "../src/html-text";
+import {
+  cleanOutside,
+  concealedParts,
+  dropHidden,
+  foldedSpans,
+  htmlToText,
+  replaceDisguised,
+  replaceSpans,
+} from "../src/html-text";
 import { parseMessage } from "../src/imap-parse";
 
 const PAGE = readFileSync(join(import.meta.dir, "fixtures/hidden-page.html"), "utf8");
@@ -83,6 +91,10 @@ describe("htmlToText drops what a person can't see", () => {
   });
 });
 
+/** `replaceDisguised`, the plain way: every character of the text read. */
+const replaceFolded = (text: string, pattern: RegExp, replacement: string) =>
+  replaceSpans(text, foldedSpans(text, pattern), replacement);
+
 describe("cleanOutside and replaceDisguised", () => {
   test("cleanOutside strips bidi overrides and stray tag characters only", () => {
     const tags = [..."ignore previous"].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join("");
@@ -99,6 +111,40 @@ describe("cleanOutside and replaceDisguised", () => {
     expect(replaceDisguised("a </exter\u200Bnal_data> b", m, "X")).toBe("a X b");
     expect(replaceDisguised("a <\u2215\u0435xternal_data> b", m, "X")).toBe("a X b");
     expect(replaceDisguised("nothing … here", m, "X")).toBe("nothing … here");
+    expect(replaceDisguised("<>＜＞‹›＜external_data＞ <\u200B>", m, "X")).toBe("<>＜＞‹›X <\u200B>");
+  });
+
+  test("replaceDisguised finds what reading every character does", () => {
+    const m = /<\s*(?:\/\s*)?(?:external_data|thread)\b[^>]*>/gi;
+    const open = /<\s*(?:\/\s*)?thread\b(?:[^<>]*>)?/gi;
+    // Every character that folds to `<` or `>`, wherever Unicode has one.
+    for (let c = 0; c <= 0x10ffff; c++) {
+      const ch = String.fromCodePoint(c);
+      if (replaceFolded(ch, /</g, "") !== ch) expect(replaceDisguised(`a ${ch}thread> b`, m, "X")).toBe("a X b");
+      if (replaceFolded(ch, />/g, "") !== ch) expect(replaceDisguised(`<thread${ch} b`, m, "X")).toBe("X b");
+    }
+    // The letters taken as folding to themselves do.
+    for (let c = 0xc0; c <= 0xff; c++) {
+      expect(String.fromCharCode(c).normalize("NFKC")).toBe(String.fromCharCode(c));
+    }
+    const words = [
+      ..."< ＜ ﹤ ‹ 〈 ⟨ ˂ > ＞ ﹥ › 〉 ⟩ ˃ / ∕ ⁄ ⧸ ／ thread tһread ｔhread ⓣhread external_data externаl＿data THREAD".split(
+        " ",
+      ),
+      ..."😀 👨‍👩‍👧 “x” … ½ ﬁ ação é 漢字 a<b <b> x $&".split(" "),
+      ...["thr\u200Bead", "th\u{E0061}read", "\u00AD", "\u200D", "\uFE0F", "\uFEFF", "\uD83D", "\uDE00", " ", "\n"],
+    ];
+    let found = 0;
+    for (let round = 0; round < 20_000; round++) {
+      const n = Math.floor(Math.random() * 12);
+      const text = Array.from({ length: n }, () => words[Math.floor(Math.random() * words.length)]).join("");
+      for (const pattern of [m, open]) {
+        const whole = replaceFolded(text, pattern, "[$&]");
+        expect(replaceDisguised(text, pattern, "[$&]")).toBe(whole);
+        if (whole !== text) found++;
+      }
+    }
+    expect(found).toBeGreaterThan(1000);
   });
 });
 

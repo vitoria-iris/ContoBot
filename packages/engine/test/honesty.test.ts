@@ -1,8 +1,9 @@
 import { afterEach, expect, test } from "bun:test";
 import { schema } from "@contobot/db";
 import { type ModelRequest, textOf } from "@contobot/providers";
-import { cancelRun, drainOutbox, postPersonMessage } from "../src";
-import { decideTurnEnd, UNBACKED_NUDGE } from "../src/continuation";
+import { addRunStep, cancelRun, drainOutbox, postPersonMessage } from "../src";
+import { decideTurnEnd, triedCalls, UNBACKED_NUDGE } from "../src/continuation";
+import { untrustedBlock } from "../src/untrusted";
 import { type Fixture, setup } from "./fixtures";
 
 /**
@@ -119,4 +120,22 @@ test("a held reply is never shown in what a stopped run wrote", async () => {
   expect(stopped).toBeDefined();
   expect(stopped?.body).not.toContain("Pronto!");
   expect(JSON.stringify(stopped?.meta.canceled)).not.toContain("Pronto!");
+});
+
+test("the judge reads the code a run ran and what it printed, not the envelope around it (#1137)", async () => {
+  f = await setup({ reply: () => ({ chunks: ["ok"] }) });
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body: "@dev oi" });
+  await drainOutbox(f.db, f.handlers);
+  const [run] = await f.db.select().from(schema.agentRuns);
+  if (!run) throw new Error("no run");
+  const toolUseId = crypto.randomUUID();
+  const input = { language: "bash", code: "uname -r" };
+  // As run_code answers: its exit code first, then what the command printed inside the envelope.
+  const printed = untrustedBlock("run_code output", "stdout:\n6.8.0-149-generic");
+  const content = `run_code bash: exit code 0 (0 s)\n${printed}`;
+  await addRunStep(f.db, run, "tool_call", { toolUseId, name: "run_code", input });
+  await addRunStep(f.db, run, "tool_result", { toolUseId, name: "run_code", isError: false, content });
+  expect(await triedCalls(f.db, run)).toEqual([
+    "run_code(uname -r) → run_code bash: exit code 0 (0 s) stdout: 6.8.0-149-generic",
+  ]);
 });

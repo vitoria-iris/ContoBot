@@ -877,6 +877,12 @@ export async function buildRunContext(
     routine?: boolean;
     /** Nobody called it by name (`replyPolicyFor`): it may `pass`, and the prompt says why it is here. */
     mayPass?: boolean;
+    /**
+     * `run_code`'s description points to the conversation's Claude Code session id in `# This turn`: give the turn that
+     * id (`claudeCodeSessionText`). The executor passes this from the `run_code` it listed, so the block and the
+     * description always follow the same condition.
+     */
+    claudeCodeSession?: boolean;
     /** Computers' status (the machine hub): what the other agents' computers serve them (`rosterScopeNames`). */
     machines?: Pick<MachineCaller, "status"> | null;
     /** What tells whether an agent has an AI: with it, the agents listed get their state now (`teammatesNowPrompt`). */
@@ -1746,6 +1752,9 @@ export async function buildRunContext(
       text: nowLine(nowFor.zone, nowFor.who, nowFor.gapMs === null ? null : new Date(Date.now() - nowFor.gapMs)),
       now: nowFor,
     },
+    ...(options.claudeCodeSession
+      ? [{ turn: true, text: claudeCodeSessionText(replyThreadOf(run) ?? run.channelId) }]
+      : []),
     ...(routine ? [{ turn: true, text: routine.timeLine }] : []),
     ...(options.memoryReview?.pendingSuggestionNote
       ? [{ turn: true, text: options.memoryReview.pendingSuggestionNote }]
@@ -2810,6 +2819,11 @@ export function vaultSecretsText(summary: UsableVaultSecrets): string {
     );
   }
   return lines.join("\n");
+}
+
+/** The turn block that gives the conversation's Claude Code session id, kept out of `run_code`'s description. */
+export function claudeCodeSessionText(sessionId: string) {
+  return `# Claude Code session\n\`${sessionId}\``;
 }
 
 /** The block about the agent's connected computer: the folders the machine allows it and the tools that are off. */
