@@ -519,7 +519,9 @@ describe("the paragraphs that depend on the installation", () => {
     };
     const pt = privacy(relayed);
     expect(pt).toContain("**Integrador de serviços (Composio), por um serviço intermediário**");
-    expect(pt).toContain("em `apps.example.com`, e depois pelo Composio");
+    expect(pt).toContain("em `apps.example.com`, e depois pela Composio");
+    // A company, so feminine in Portuguese.
+    expect(pt).not.toMatch(/\b(o|do|pelo|no|ao) Composio\b/);
     expect(pt).toContain("e-mails) passa pelos dois");
     expect(pt).toMatch(/\| Intermediário do integrador [^\n]*\| Ligado \|/);
     // The host is this installation's setting, never assumed.
