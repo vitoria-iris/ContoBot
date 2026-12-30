@@ -72,6 +72,8 @@ export interface UsageCapState {
   warn: boolean;
   reached: boolean;
   resetsAt: string;
+  /** In the views alone: a monthly cap's first use this month, which the apps count its pace from. */
+  since?: string;
 }
 
 export interface UsageCapLog {
@@ -407,6 +409,38 @@ export async function orgUsageCapTotals(db: Executor, orgId: string, now = new D
   return { workspace, agents: agentMap };
 }
 
+/**
+ * The views' states with each monthly cap's first use this UTC month, counted as the cap counts (no web search, dollars
+ * from the first call that cost any). Apart from the totals, which every model call reads: only the apps need it.
+ */
+async function withFirstUse(db: Executor, orgId: string, states: UsageCapState[], now: Date): Promise<UsageCapState[]> {
+  if (!states.some((s) => s.period === "month" && s.used > 0)) return states;
+  const firstMs = (counts: ReturnType<typeof sql>) =>
+    sql<string | null>`extract(epoch from min(${usageRecords.createdAt}) filter (where ${counts})) * 1000`;
+  const rows = await db
+    .select({
+      agentId: usageRecords.agentId,
+      usd: firstMs(sql`${usageRecords.costNanoUsd} > 0`),
+      tokens: firstMs(sql`${usageRecords.inputTokens} + ${usageRecords.outputTokens} > 0`),
+    })
+    .from(usageRecords)
+    .where(
+      and(
+        eq(usageRecords.orgId, orgId),
+        gte(usageRecords.createdAt, monthStartUtc(now)),
+        sql`${usageRecords.provider} <> ${WEB_USAGE_PROVIDER}`,
+      ),
+    )
+    .groupBy(usageRecords.agentId);
+  return states.map((s) => {
+    if (s.period !== "month") return s;
+    const first = rows
+      .filter((r) => s.scope === "workspace" || r.agentId === s.agentId)
+      .flatMap((r) => (r[s.unit] === null ? [] : [Number(r[s.unit])]));
+    return first.length > 0 ? { ...s, since: new Date(Math.min(...first)).toISOString() } : s;
+  });
+}
+
 function stripMoneyFromLimits(limits: UsageCapLimits): UsageCapLimits {
   const out: UsageCapLimits = {};
   if (limits.dailyTokens !== undefined) out.dailyTokens = limits.dailyTokens;
@@ -444,6 +478,8 @@ export async function getUsageCapsView(
     allStates.push(...capStatesFor("agent", agentId, limits, bucket, now));
   }
 
+  const states = await withFirstUse(db, orgId, money ? allStates : stripMoneyFromStates(allStates), now);
+
   const blockedUnattended = blockingCap(wsStates);
   const blockedEverything = config.stops === "everything" ? blockedUnattended : null;
   const agentTotals: UsageCapsView["agentTotals"] = {};
@@ -461,7 +497,7 @@ export async function getUsageCapsView(
     ),
     totals: formatBucketView(totals.workspace, money),
     agentTotals,
-    states: money ? allStates : stripMoneyFromStates(allStates),
+    states,
     blockedUnattended: blockedUnattended && (money || blockedUnattended.unit === "tokens") ? blockedUnattended : null,
     blockedEverything: blockedEverything && (money || blockedEverything.unit === "tokens") ? blockedEverything : null,
   };
@@ -488,6 +524,8 @@ export async function getAgentUsageCapsView(
   const workspaceBlocking = blockingCap(wsStates);
   const blockedAll = blockingCap([...wsStates, ...agentStates]);
 
+  const states = await withFirstUse(db, orgId, money ? agentStates : stripMoneyFromStates(agentStates), now);
+
   const visibleBlock = blockedAll && (money || blockedAll.unit === "tokens") ? blockedAll : null;
 
   return {
@@ -497,7 +535,7 @@ export async function getAgentUsageCapsView(
     canEdit,
     limits: money ? limits : stripMoneyFromLimits(limits),
     totals: formatBucketView(bucket, money),
-    states: money ? agentStates : stripMoneyFromStates(agentStates),
+    states,
     workspaceBlocking: workspaceBlocking && (money || workspaceBlocking.unit === "tokens") ? workspaceBlocking : null,
     blockedUnattended: visibleBlock,
     blockedEverything: config.stops === "everything" ? visibleBlock : null,

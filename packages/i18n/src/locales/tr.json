@@ -25567,6 +25567,8 @@
     "periodDailyTokens": "Günlük token",
     "periodMonthlyTokens": "Aylık token",
     "resetsAt": "{{when}} sıfırlanır",
+    "paceReaches": "Mevcut hızla sınıra {{date}} tarihinde ulaşılır",
+    "paceLasts": "Mevcut hızla ay sonuna kadar yeter",
     "nearLimit": "%80 ulaşıldı",
     "atLimit": "Sınıra ulaşıldı",
     "workspaceBlockedNote": "Bir çalışma alanı sınırına ulaşıldı, otonom görevler {{when}} tarihine kadar engellendi",

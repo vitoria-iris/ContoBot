@@ -1,3 +1,4 @@
+import { dailyPace } from "../lib/usage-pace";
 import type { WalletHistory, WalletServiceId, WalletServiceView, WalletView } from "./types";
 
 /*
@@ -148,19 +149,14 @@ export const marginPercent = (pricing: WalletView["pricing"]) => Math.round(pric
 /** How long the balance lasts at the month's pace, as the apps say it. */
 export type WalletPace = { unit: "days" | "weeks" | "months"; count: number } | { unit: "year" };
 
-/** The fewest days of the month gone before its pace says anything: a first week's spend says too little. */
-export const PACE_MIN_DAYS = 7;
-
 /**
  * How long the balance lasts at the pace of this month's spend: the month's credits over the days since its start,
  * only with at least `PACE_MIN_DAYS` gone, some spend and some balance. Otherwise null, never a guess.
  */
 export function walletPace(view: Pick<WalletView, "balance" | "month">, now = new Date()): WalletPace | null {
-  const since = Date.parse(view.month.since);
-  const days = (now.getTime() - since) / 86_400_000;
-  if (!Number.isFinite(days) || days < PACE_MIN_DAYS) return null;
-  if (!(view.month.credits > 0) || view.balance === null || view.balance <= 0) return null;
-  const lasts = view.balance / (view.month.credits / days);
+  const pace = dailyPace(view.month.credits, view.month.since, now);
+  if (pace === null || view.balance === null || view.balance <= 0) return null;
+  const lasts = view.balance / pace;
   if (lasts >= 365) return { unit: "year" };
   if (lasts >= 60) return { unit: "months", count: Math.round(lasts / 30) };
   if (lasts >= 14) return { unit: "weeks", count: Math.round(lasts / 7) };
