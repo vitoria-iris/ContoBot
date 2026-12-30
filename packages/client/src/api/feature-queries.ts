@@ -2057,7 +2057,7 @@ export function useHostComputerOn(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.machines.hostOn(orgId),
+    mutationFn: (password: string) => api.machines.hostOn(orgId, password),
     meta: { silent: true },
     onSuccess: (state) => {
       qc.setQueryData(keys.hostComputer(orgId), state);

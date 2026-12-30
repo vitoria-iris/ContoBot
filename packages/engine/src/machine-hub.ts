@@ -2423,6 +2423,11 @@ export function createMachineHub(deps: MachineHubDeps) {
           ? IPHONE_WIFI_PROTOCOL
           : PHONES_PROTOCOL;
       if (conn) {
+        // This server's own computer, turned off: it takes nothing, even while its program is still connected.
+        if (conn.kind === "host") {
+          const row = await getMachineById(db, machineId);
+          if (!row || row.deletedAt) throw new MachineOfflineError(row?.name ?? conn.name, "host");
+        }
         if (phoneOp && conn.protocol < phonesNeed) throw phonesTooOld(conn.name);
         if (isNewWork(request)) {
           // A workspace on hold or suspended, or a held agent, starts nothing (`standing.ts`).

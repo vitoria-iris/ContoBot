@@ -2222,8 +2222,8 @@ export interface ApiClient {
     remove(orgId: string, machineId: string): Promise<void>;
     /** The server's own computer in this organization; null when the server has none or doesn't serve it. */
     host(orgId: string): Promise<HostComputer | null>;
-    /** Uses the server's computer again (admins); `remove` is how it stops. */
-    hostOn(orgId: string): Promise<HostComputer>;
+    /** Turns the server's computer on (who installed the server, with their password); `remove` is how it stops. */
+    hostOn(orgId: string, password: string): Promise<HostComputer>;
     /** ADR 0056 §10: whether the workspace gets its own computer, and how far it is (every member). */
     computerSetup(orgId: string): Promise<ComputerSetup>;
     /**

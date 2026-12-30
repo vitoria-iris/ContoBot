@@ -195,6 +195,8 @@ const KNOWN = {
   "office.encrypted": "errors.office.encrypted",
   "office.too_large_to_edit": "errors.office.tooLargeToEdit",
   "machine.forbidden": "errors.machine.forbidden",
+  "machine.host_owner": "machines.host.onlyOwner",
+  "machine.host_not_yours": "errors.machine.hostNotYours",
   "device.forbidden": "errors.machine.forbidden",
   "device.link_not_found": "errors.machine.pairingInvalid",
   "device.not_link_maker": "errors.device.notLinkMaker",

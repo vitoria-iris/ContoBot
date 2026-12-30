@@ -73,6 +73,7 @@ import {
 } from "@contobot/engine";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import { installScript, withoutTrailingSlashes } from "../../runner/install-script";
+import { passwordProof } from "../auth";
 import { requestIp, requestLimitIp } from "../http/client-ip";
 import { apiError, domainErrorResponse, errorResponse } from "../http/errors";
 import {
@@ -172,6 +173,10 @@ export const Machine = z
     kind: z.enum(["connected", "host", "managed"]).openapi({
       description:
         "`connected`: a person paired it; `host`: this server's own computer (`HOST_COMPUTER_TOKEN`); `managed`: the workspace's own computer (ADR 0056 §10), which people can't remove and whose hostname, OS and arch aren't shown.",
+    }),
+    mayUse: z.boolean().openapi({
+      description:
+        "Whether you may give it agents. false only for this server's own computer, for someone its owner didn't choose (Settings › Devices).",
     }),
     online: z.boolean().openapi({ description: "Runner connected now. Changes come as `machine.status` events." }),
     standby: z.boolean().openapi({
@@ -304,7 +309,11 @@ export const ComputerTarget = z
   .openapi("ComputerTarget");
 
 const HostComputer = z
-  .object({ machineId: z.uuid(), on: z.boolean().openapi({ description: "false: an admin stopped it here." }) })
+  .object({
+    machineId: z.uuid(),
+    on: z.boolean().openapi({ description: "false: an admin stopped it here." }),
+    canTurnOn: z.boolean().openapi({ description: "You installed this server: only you turn it on." }),
+  })
   .openapi("HostComputer");
 
 const MachineParams = OrgParams.extend({ machineId: z.uuid() });
@@ -1484,14 +1493,20 @@ export function machineAppRoutes(deps: AppDeps) {
       tags,
       security,
       summary:
-        "Use this server's computer again in the organization (admins); it connects at its next sync. Stopping is removing its row (`DELETE …/machines/{machineId}`)",
-      request: { params: OrgParams },
+        "Turn this server's computer on again in the organization (only who installed the server, giving their `password` again: 403 `machine.host_owner`, `reauth.password`); it connects at its next sync. It installs nothing. Stopping is removing its row (`DELETE …/machines/{machineId}`)",
+      request: {
+        params: OrgParams,
+        body: { content: { "application/json": { schema: z.object({ password: z.string().max(1000).optional() }) } } },
+      },
       responses: { 200: json(HostComputer), ...errors },
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");
       if (!deps.config.HOST_COMPUTER_TOKEN) return noHost(c);
-      return c.json(await restoreHostComputer({ db, pubsub }, c.get("user").id, orgId), 200);
+      const userId = c.get("user").id;
+      const { password } = c.req.valid("json");
+      const prove = () => passwordProof(deps.auth, deps.adapters, c.req.raw.headers, userId, password);
+      return c.json(await restoreHostComputer({ db, pubsub }, userId, orgId, prove), 200);
     },
   );
 

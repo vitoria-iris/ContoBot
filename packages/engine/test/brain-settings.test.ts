@@ -375,7 +375,10 @@ describe("Criar agente: what a new agent could think with", () => {
     // Ana's Mac is hers: Bia's new agent can't live there.
     expect(await newAgentBrainMachines(deps, bia.id, fx.org.id)).toEqual([]);
     // The server's own computer is recorded as its owner's, yet it is the workspace's: Bia's agent may live there.
-    await fx.db.update(schema.machines).set({ kind: "host" }).where(eq(schema.machines.id, machineId));
+    await fx.db
+      .update(schema.machines)
+      .set({ kind: "host", audienceMode: "everyone" })
+      .where(eq(schema.machines.id, machineId));
     expect((await newAgentBrainMachines(deps, bia.id, fx.org.id)).map((m) => m.machineId)).toEqual([machineId]);
     await everyoneWithout(fx.db, fx.org.id, "create_agents");
     await expect(newAgentBrainMachines(deps, bia.id, fx.org.id)).rejects.toBeInstanceOf(ForbiddenError);
@@ -1125,7 +1128,10 @@ describe("what the agent thinks with changes: its computer waits look again", ()
 describe("an agent with no computer given a plan's account", () => {
   test("moves to the account's computer, with the workspace's other agents that have none when it is the workspace's", async () => {
     const { fx, deps, machineId, account, row, audits } = await world();
-    await fx.db.update(schema.machines).set({ kind: "host" }).where(eq(schema.machines.id, machineId));
+    await fx.db
+      .update(schema.machines)
+      .set({ kind: "host", audienceMode: "everyone" })
+      .where(eq(schema.machines.id, machineId));
     await account(ANAS, fx.owner.id);
     await fx.db.update(schema.agents).set({ machineId: null }).where(eq(schema.agents.id, fx.agent.id));
     const [theo] = await fx.db
@@ -1163,7 +1169,10 @@ describe("an agent with no computer given a plan's account", () => {
 
   test("a save refused by its checks moves nothing", async () => {
     const { fx, deps, machineId, account, row } = await world();
-    await fx.db.update(schema.machines).set({ kind: "host" }).where(eq(schema.machines.id, machineId));
+    await fx.db
+      .update(schema.machines)
+      .set({ kind: "host", audienceMode: "everyone" })
+      .where(eq(schema.machines.id, machineId));
     await account(ANAS, fx.owner.id);
     await fx.db.update(schema.agents).set({ machineId: null }).where(eq(schema.agents.id, fx.agent.id));
     const refused = await setAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id, {

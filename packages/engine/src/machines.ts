@@ -39,6 +39,7 @@ import { actingFor } from "./audit-chain";
 import { isSandboxedBrain } from "./brains/types";
 import { caches } from "./cache";
 import { isCoderRole } from "./coder-role";
+import { mayUseHost } from "./devices";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
 import { untilClock } from "./format";
@@ -580,6 +581,8 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
     rightHand && homeRow && (can(membership, "control_computers") || rightHand.owner === actorId)
       ? { machineId: homeRow.id, agentId: rightHand.id }
       : null;
+  const hostRow = rows.find((r) => r.machine.kind === "host")?.machine;
+  const hostOk = !hostRow || (await mayUseHost(db, hostRow, actorId));
   // A person's computer online to lend its internet (ADR 0237): the agents' next connections go out through it.
   const lenderOnline = rows.some(
     ({ machine: r }) =>
@@ -614,6 +617,8 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
       /** ADR 0237: the person's computer whose internet this computer's agents' web traffic uses now. */
       egressVia: via ? { machineId: via.machine.id, name: via.machine.name, userName: via.pairedByName } : null,
       lastSeenAt: details ? (m.lastSeenAt?.toISOString() ?? null) : null,
+      /** This server's own computer is only for the people its owner chose: whether you may give it agents. */
+      mayUse: m.kind !== "host" || hostOk,
       hostname: managed || !details ? "" : m.hostname,
       os: managed ? "other" : m.os,
       arch: managed || !details ? "" : m.arch,
@@ -1150,6 +1155,13 @@ export const mayBeHomeFor = (
   administrator: boolean,
 ) => !m.deletedAt && (mayBeHome(m) || administrator || (!!m.pairedByUserId && m.pairedByUserId === actorId));
 
+/** This server's own computer is for the people its owner chose (docs/adr/doug-0247-server-computer-switch.md). */
+export const hostRefused = () =>
+  new ForbiddenError(
+    "This server's computer is only for the people its owner chose. Ask them to let you use it.",
+    "machine.host_not_yours",
+  );
+
 /**
  * Points an agent at a connected machine, or at none with null. Who manages it (`managesAgent`, ADR 0085 addendum of
  * 2026-11-17) may; so may the agent's owner when they paired that machine or it is the workspace's own (leaving it with
@@ -1178,6 +1190,7 @@ export async function setAgentComputerTarget(
       "device.not_home",
     );
   }
+  if (machine && machine.id !== agent.machineId && !(await mayUseHost(deps.db, machine, actorId))) throw hostRefused();
   if (!admin) {
     if (agent.ownerUserId !== actorId) {
       throw new ForbiddenError("Only an admin or the agent's owner can choose its computer", "machine.forbidden");

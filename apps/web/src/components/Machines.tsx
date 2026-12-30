@@ -2,10 +2,7 @@ import type { Machine, MachineAccessReduce, MachinePause, MachineToolName } from
 import {
   profilesApply,
   useAllAgents,
-  useAuthConfig,
   useDesktopStatus,
-  useHostComputer,
-  useHostComputerOn,
   useMachineAction,
   useMachines,
   useReduceMachineAccess,
@@ -27,7 +24,6 @@ import {
   sharedFolderFacts,
   sharedFolderOf,
 } from "@contobot/client/lib/machines";
-import { can } from "@contobot/client/lib/permissions";
 import { type Seat, SHARED_SEAT } from "@contobot/client/lib/seat";
 import { SeatContext, useSeat } from "@contobot/client/lib/seat-context";
 import {
@@ -56,7 +52,7 @@ import {
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useOpenComputer } from "@/components/computer/open";
 import { MachineToolButton, useToolOneClick } from "@/components/devices/ToolOneClick";
@@ -131,110 +127,6 @@ function MachineMenu({
         </>
       )}
     </Menu>
-  );
-}
-
-function MachineRow({
-  machine: m,
-  onRename,
-  onRemove,
-}: {
-  machine: Machine;
-  onRename: () => void;
-  onRemove: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const { org } = useOrg();
-  const facts = [
-    t(`machines.os.${osOf(m.os)}`),
-    m.runnerVersion ? t("machines.versionShort", { version: m.runnerVersion }) : null,
-    seenText(t, i18n.language, m),
-    m.pairedBy ? t("machines.pairedBy", { name: m.pairedBy.name }) : null,
-  ].filter(Boolean);
-  return (
-    <div className="ac-list__row machine-row ac-mediarow">
-      <span className="machine-row__pic ac-mediarow__face">
-        <ComputerPortrait kind={computerKind(m.os)} state={computerState(m)} />
-      </span>
-      <span className="ac-mediarow__head">
-        <span className="list-title">
-          <Link
-            to="/org/$orgId/settings/devices/$deviceId"
-            params={{ orgId: org.id, deviceId: m.id }}
-            className="machine-row__name"
-            aria-label={t("machines.open", { name: machineTitle(m, t("machines.host.label")) })}
-          >
-            {machineTitle(m, t("machines.host.label"))}
-          </Link>
-          {m.kind === "host" && m.name && <Chip icon="computer">{t("machines.host.label")}</Chip>}
-          <MachineChip online={m.online} />
-          <PausedChip paused={m.paused} />
-          {!m.execAllowed && <Chip icon="block">{t("machines.execOff")}</Chip>}
-        </span>
-      </span>
-      <span className="ac-mediarow__body small muted">
-        {m.kind === "host" ? t(`machines.host.${hostDescKey(m.os)}`) : facts.join(" · ")}
-      </span>
-      <span className="ac-mediarow__end">
-        <span className="machine-row__agents">
-          {m.agents.length > 0 ? (
-            <span
-              className="row"
-              style={{ gap: 4 }}
-              title={t("machines.usedBy", {
-                names: joinNames(
-                  m.agents.map((a) => a.name),
-                  t,
-                ),
-              })}
-            >
-              {m.agents.slice(0, 4).map((a) => (
-                <AgentAvatar key={a.id} agentId={a.id} size="sm" name={a.name} />
-              ))}
-            </span>
-          ) : (
-            <span className="small muted">{t("machines.noAgents")}</span>
-          )}
-        </span>
-        {m.canManage && <MachineMenu machine={m} onRename={onRename} onRemove={onRemove} />}
-      </span>
-    </div>
-  );
-}
-
-/** The server's computer an admin stopped in this organization, and the way back. */
-function HostOffRow() {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const toast = useToast();
-  const turnOn = useHostComputerOn(org.id);
-  return (
-    <div className="ac-list__row machine-row ac-mediarow">
-      <span className="machine-row__pic ac-mediarow__face">
-        <ComputerPortrait kind="linux" state="offline" />
-      </span>
-      <span className="ac-mediarow__head">
-        <b className="list-title machine-row__name">{t("machines.host.label")}</b>
-      </span>
-      <span className="ac-mediarow__body small muted">{t("machines.host.offText")}</span>
-      {can(org, "configure") && (
-        <span className="ac-mediarow__end ac-mediarow__end--wrap">
-          <Button
-            size="sm"
-            loading={turnOn.isPending}
-            disabled={turnOn.isPending}
-            onClick={() =>
-              turnOn.mutate(undefined, {
-                onSuccess: () => toast.show(t("machines.host.used")),
-                onError: (err) => toast.show(errorText(t, err), "error"),
-              })
-            }
-          >
-            {t("machines.host.use")}
-          </Button>
-        </span>
-      )}
-    </div>
   );
 }
 
@@ -343,51 +235,6 @@ function RemoveDialog({
         </Button>
       </DialogFooter>
     </Dialog>
-  );
-}
-
-/**
- * Configurações → Computadores, first: this server's computer (`HOST_COMPUTER_TOKEN`), the machine DougBot
- * is installed on. An admin who stopped it here can use it again; with none, admins read how to make it one,
- * but only while sign-up is closed (with open sign-up the server refuses one).
- */
-export function HostComputerCard({ onlyOff = false }: { onlyOff?: boolean } = {}) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const machines = useMachines(org.id);
-  const host = useHostComputer(org.id);
-  const auth = useAuthConfig();
-  const [renaming, setRenaming] = useState<Machine | null>(null);
-  const [removing, setRemoving] = useState<Machine | null>(null);
-  const m = (machines.data ?? []).find((x) => x.kind === "host");
-  const off = host.data?.on === false;
-  const missing = host.isSuccess && host.data === null && can(org, "configure") && auth.data?.signupOpen === false;
-  // The Devices list shows it when it's there: this card says only that it was stopped, or how to make one.
-  if ((!m && !off && !missing) || (onlyOff && m)) return null;
-  return (
-    <Card aria-labelledby="sec-host-computer">
-      <h2 id="sec-host-computer" className="ac-visually-hidden">
-        {t("machines.host.label")}
-      </h2>
-      {m ? (
-        <List className="machine-list" aria-label={t("machines.host.label")}>
-          <MachineRow machine={m} onRename={() => setRenaming(m)} onRemove={() => setRemoving(m)} />
-        </List>
-      ) : off ? (
-        <List className="machine-list" aria-label={t("machines.host.label")}>
-          <HostOffRow />
-        </List>
-      ) : (
-        <p className="small" style={{ margin: 0 }}>
-          <Trans
-            i18nKey="computers.hostMissing"
-            components={{ guide: <HelpLink slug="install-on-a-server" section="computers" /> }}
-          />
-        </p>
-      )}
-      <RenameDialog machine={renaming} onClose={() => setRenaming(null)} />
-      <RemoveDialog machine={removing} onClose={() => setRemoving(null)} />
-    </Card>
   );
 }
 

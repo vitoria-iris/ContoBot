@@ -1,6 +1,7 @@
 import { and, type Database, type Executor, eq, isNotNull, isNull, schema } from "@contobot/db";
 import { workspaceHomeId } from "./agents";
 import { osName } from "./device-resolve";
+import { mayUseHost } from "./devices";
 import { type MachineRow, machineOnline, machinePause } from "./machines";
 import { isRightHand } from "./right-hand";
 
@@ -82,6 +83,13 @@ async function personComputer(db: Executor, agent: PlacedAgent, home: MachineRow
   return best ? personComputerOf(best) : null;
 }
 
+/** The workspace's own computer for an agent that lives elsewhere: this server's only when its person may use it. */
+async function serverFor(db: Executor, agent: PlacedAgent): Promise<string | null> {
+  const id = await workspaceHomeId(db as Database, agent.orgId);
+  const [row] = id ? await db.select().from(machines).where(eq(machines.id, id)) : [];
+  return row && (await mayUseHost(db, row, agent.ownerUserId)) ? row.id : null;
+}
+
 /** Where this agent works now. Read from the database each time: the computer comes and goes under a live session. */
 export async function placeAgent(db: Executor, agent: PlacedAgent): Promise<Placement> {
   const [home = null] = agent.machineId
@@ -96,7 +104,7 @@ export async function placeAgent(db: Executor, agent: PlacedAgent): Promise<Plac
   if (preference === "computer_only")
     return { preference, computer, machineId: computer?.id ?? null, away: !computer?.online };
   // The server: the workspace's own computer (the agent's home when it already is one), or none.
-  const server = home && home.kind !== "connected" ? home.id : await workspaceHomeId(db as Database, agent.orgId);
+  const server = home && home.kind !== "connected" ? home.id : await serverFor(db, agent);
   if (preference === "computer_first" && computer?.online)
     return { preference, computer, machineId: computer.id, away: false };
   return { preference, computer, machineId: server, away: preference === "computer_first" };
