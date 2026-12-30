@@ -184,7 +184,7 @@ function workspaceScreen(rest: string[], q: Record<string, string>): Record<stri
     case "members":
       return "/me/members";
     case "settings":
-      if (id === undefined) return "/settings";
+      if (id === undefined) return "/tools";
       if (WEB_ONLY_QUERIES.some((key) => key in q)) return null;
       if (id === "general" && "delete" in q) return "/settings/delete";
       if (id === "account") return accountScreen(q.account) ?? SETTINGS_SCREENS.account ?? null;

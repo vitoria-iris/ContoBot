@@ -210,17 +210,15 @@ function Frame({
   );
 }
 
-/** The system tab bar, as the app sets it (`(tabs)/_layout.tsx`): the redesign's five places, Android's glyphs. */
+/** The system tab bar, as the app sets it (`(tabs)/_layout.tsx`): its four places, Android's glyphs. */
 const TAB_LABEL: Partial<Record<TabGlyph, string>> = {
   chat: "Conversas",
-  portal: "Portal",
-  decisions: "Decisões",
-  review: "Revisão",
-  tools: "Ferramentas",
+  agents: "Agentes",
+  decisions: "Pendências",
+  tools: "Mais",
 };
-/** The bar's five, as the app shows them outside the lab's shape. */
-const BAR_GLYPHS: readonly TabGlyph[] = ["chat", "portal", "decisions", "review", "tools"];
-const TAB_BADGES: Partial<Record<TabGlyph, number>> = { chat: 3, decisions: 2, review: 4 };
+const BAR_GLYPHS: readonly TabGlyph[] = ["chat", "agents", "decisions", "tools"];
+const TAB_BADGES: Partial<Record<TabGlyph, number>> = { chat: 3, decisions: 2, tools: 4 };
 
 export function TabBar({ on }: { on: string }) {
   const { colors, scheme } = useTheme();

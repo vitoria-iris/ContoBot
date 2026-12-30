@@ -7,17 +7,16 @@ import { teamLast } from "../../src/features/chats/logic";
 import {
   DEFAULT_HOME_WIDGETS,
   DEFAULT_HOME_WIDGETS_NO_PORTAL,
-  dropIndex,
   HOME_WIDGETS,
   type HomeWidget,
   homeWidgetsOf,
   localWidgetsOf,
   moveWidget,
   readWidgets,
+  stepWidget,
   toggleWidget,
   weekBars,
   widgetChoices,
-  widgetPages,
   widgetsShown,
   withLocalWidgets,
 } from "../../src/features/home/widgets";
@@ -29,8 +28,8 @@ import {
   callRouteMissing,
   phoneNumberOf,
 } from "../../src/features/phone-call/logic";
-import { PLACES, placeItems } from "../../src/features/shell/places";
-import { devSectionShown, sheetSections } from "../../src/features/shell/settings-sheet";
+import { devSectionShown } from "../../src/features/shell/dev-section";
+import { MORE_ROUTE, PENDING_ROUTE, PLACES, placeItems } from "../../src/features/shell/places";
 import { TOOLS_FIRST, toolLiveLine, toolTiles } from "../../src/features/shell/tools";
 import { glassBox, glassInk, glassLook, stageLook } from "../../src/ui/glass-look";
 import { translator } from "./fixtures";
@@ -38,25 +37,21 @@ import { translator } from "./fixtures";
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 
 describe("the places (rule 3)", () => {
-  test("Início, Conversas, Gestão, Revisão and Ferramentas, in that order: what waits is the top bar's bell", () => {
-    expect(PLACES.map((p) => p.place)).toEqual(["home", "chats", "portal", "review", "tools"]);
-    // Links that already open Revisão keep working; Notificações (`/activity`) is pushed from the top bar.
-    expect(PLACES.map((p) => p.route)).toEqual(["(home)", "chats", "portal", "reviews", "tools"]);
+  test("Conversas, Agentes, Pendências and Mais, in that order, at the addresses links already open", () => {
+    expect(PLACES.map((p) => p.place)).toEqual(["chats", "agents", "pending", "more"]);
+    expect(PLACES.map((p) => p.route)).toEqual(["(home)", "agents", "activity", "tools"]);
+    expect([PENDING_ROUTE, MORE_ROUTE]).toEqual(["/activity", "/tools"]);
   });
 
-  test("a badge where something waits; Portal in every workspace, with none where the portal isn't this one's", async () => {
+  test("a badge where something waits, nothing at zero", async () => {
     const t = await translator("pt-BR");
-    const items = placeItems(t, { home: 0, chats: 0, portal: 2, review: 3, tools: 0 }, true);
-    expect(items.map((i) => i.badge)).toEqual([undefined, undefined, "2", "3", undefined]);
-    expect(items.map((i) => i.label)).toEqual(["Início", "Conversas", "Gestão", "Revisão", "Ferramentas"]);
-    expect(items[3]?.a11y).toBe("3 esperando");
-    // Without the portal the tab stays (it says "Em breve"), never with a dot or a count, whatever was counted.
-    const off = placeItems(t, { home: 0, chats: 0, portal: 2, review: 0, tools: 0 }, false);
-    expect(off.map((i) => i.key)).toEqual(["(home)", "chats", "portal", "reviews", "tools"]);
-    expect(off[2]).toEqual({ key: "portal", label: "Gestão" });
-    // A server with no approval portal at all has no such tab (doug-0031, off by default).
-    const none = placeItems(t, { home: 0, chats: 0, portal: 2, review: 0, tools: 0 }, false, false);
-    expect(none.map((i) => i.key)).toEqual(["(home)", "chats", "reviews", "tools"]);
+    const items = placeItems(t, { chats: 0, agents: 0, pending: 3, more: 2 });
+    expect(items.map((i) => i.badge)).toEqual([undefined, undefined, "3", "2"]);
+    expect(items.map((i) => i.label)).toEqual(["Conversas", "Agentes", "Pendências", "Mais"]);
+    expect(items[2]?.a11y).toBe("3 esperando");
+    // The tab's number and the list's heading are one read, so they never differ.
+    expect(src("features/shell/useTabPlaces.ts")).toContain("const pending = usePendingCount();");
+    expect(src("features/activity/ActivityScreen.tsx")).toContain("const pending = usePendingCount();");
   });
 
   test("Portal without the approval portal: 'Em breve' in one glass card, no data, nothing to press", async () => {
@@ -67,7 +62,7 @@ describe("the places (rule 3)", () => {
     expect(screen).toContain("const off = (known && !on) || isPortalOff(overview.error);");
     expect(screen).toContain("if (off) return <PortalSoon title={w.title} />;");
     const soon = screen.slice(screen.indexOf("function PortalSoon("), screen.indexOf("const ClientCard"));
-    expect(soon).toContain("<TabScreen title={title} noSearch>");
+    expect(soon).toContain("<PushedPlace title={title}>");
     expect(soon).toContain("<ContoLogo size={56} />");
     for (const part of ["Pressable", "Button", "refreshControl", "find=", "onPress"]) expect(soon).not.toContain(part);
     for (const lang of ["pt-BR", "en"] as const) {
@@ -84,23 +79,12 @@ describe("the places (rule 3)", () => {
   });
 });
 
-describe("Ferramentas (rule 2: nothing deleted, it moves)", () => {
-  test("the mockup's eight first, then every other tool, places and Buscar left out", () => {
+describe("Mais' tools (nothing deleted, it moves)", () => {
+  test("the two that wait first, then the day's, then every other; what has a place elsewhere left out", () => {
     const tiles = toolTiles(TOOLS).map((t) => t.key);
     expect(tiles.slice(0, TOOLS_FIRST.length)).toEqual([...TOOLS_FIRST]);
-    expect(tiles).not.toContain("review");
-    expect(tiles).not.toContain("portal");
-    expect(tiles).not.toContain("search");
-    // Everything else the old sheet and tabs reached is still a tile.
-    for (const t of TOOLS) if (!["review", "portal", "search"].includes(t.key)) expect(tiles).toContain(t.key);
-  });
-});
-
-describe("the settings sheet (rule 4)", () => {
-  test("its three workspace sections, in order, only those the person opens", () => {
-    const main = [{ id: "usage" }, { id: "account" }, { id: "members" }, { id: "connectors" }];
-    expect(sheetSections(main).map((s) => s.id)).toEqual(["members", "connectors", "usage"]);
-    expect(sheetSections([{ id: "usage" }]).map((s) => s.id)).toEqual(["usage"]);
+    const elsewhere = ["search", "team", "vault", "computer", "people", "settings"];
+    for (const t of TOOLS) expect([t.key, tiles.includes(t.key)]).toEqual([t.key, !elsewhere.includes(t.key)]);
   });
 
   test("Modo Dev is the existing per-person choice (doug-0045's `advanced`): Desenvolvedor follows it", () => {
@@ -108,9 +92,8 @@ describe("the settings sheet (rule 4)", () => {
     expect(devSectionShown({ chatPrefs: { advanced: true } })).toBe(true);
     // A server that can't keep the choice shows every option, as before.
     expect(devSectionShown({} as never)).toBe(true);
-    // Switched in Geral (Sua conta for who can't open Geral), as the mockup's sheet has no switch of its own.
+    // Switched in Geral (Sua conta for who can't open Geral).
     expect(src("features/settings/DevModeSwitch.tsx")).toContain("{ advanced: !on }");
-    expect(src("features/shell/SettingsSheet.tsx")).not.toContain("toggle=");
   });
 });
 
@@ -138,7 +121,6 @@ describe("the home's widgets (rule 11)", () => {
     const here = new Set<HomeWidget>(["decisions", "changes", "working", "deliveries", "aiUsage", "tasks"]);
     const shown = widgetsShown(DEFAULT_HOME_WIDGETS, here, true);
     expect(shown).toEqual(["decisions", "changes", "working", "deliveries"]);
-    expect(widgetPages(shown).every((p) => p.length === 2)).toBe(true);
     // A person's own choice shows as it is.
     expect(widgetsShown(["decisions", "agenda", "working"], here)).toEqual(["decisions", "working"]);
   });
@@ -151,30 +133,32 @@ describe("the home's widgets (rule 11)", () => {
     expect(noPortal.has("changes") || noPortal.has("portal")).toBe(false);
     const shown = widgetsShown(homeWidgetsOf(undefined, null, false), noPortal, true);
     expect(shown).toEqual(["decisions", "working", "agenda", "tasks"]);
-    expect(widgetPages(shown)[0]).toEqual(["decisions", "working"]);
     expect(src("features/home/WidgetBodies.tsx")).toContain("widgetChoices(portal)");
     expect(src("features/home/AddWidgetSheet.tsx")).toContain("HOME_WIDGETS.filter((w) => available.has(w))");
     // While the person never chose, an edit (the sheet's tap, a "−", a drag) starts from the row as it shows, Time
     // agora and the widget that closed the row included, never from the defaults with Alterações hidden in them.
-    const row = src("features/home/HomeWidgets.tsx");
+    const row = src("features/chats/TodayStrip.tsx");
     expect(row).toContain("const base = defaults ? shown : widgets;");
     expect(row).toContain("chosen={base}");
-    expect(row).toContain("setWidgets(base.filter((w) => w !== id));");
+    expect(row).toContain("setWidgets(base.filter((w) => w !== id))");
   });
 
-  test("two to a page, toggled at the end, moved among the others", () => {
-    expect(widgetPages(["decisions", "changes", "working"])).toEqual([["decisions", "changes"], ["working"]]);
+  test("toggled at the end, moved among the others", () => {
     expect(toggleWidget(["decisions"], "review")).toEqual(["decisions", "review"]);
     expect(toggleWidget(["decisions", "review"], "decisions")).toEqual(["review"]);
     expect(moveWidget(["decisions", "changes", "working"], "working", 0)).toEqual(["working", "decisions", "changes"]);
     expect(moveWidget(["decisions", "changes"], "decisions", 9)).toEqual(["changes", "decisions"]);
   });
 
-  test("a drag lands a whole slot away, never past either end", () => {
-    expect(dropIndex(0, 180, 180, 4)).toBe(1);
-    expect(dropIndex(0, 60, 180, 4)).toBe(0);
-    expect(dropIndex(1, -900, 180, 4)).toBe(0);
-    expect(dropIndex(2, 2000, 180, 4)).toBe(3);
+  test("held, a widget steps one place among the ones shown, never past either end", () => {
+    const list: HomeWidget[] = ["decisions", "changes", "working", "tasks"];
+    const shown: HomeWidget[] = ["decisions", "working", "tasks"];
+    // Alterações can't show here: it keeps its place in the person's list while the shown ones pass it.
+    expect(stepWidget(list, shown, "decisions", 1)).toEqual(["changes", "working", "decisions", "tasks"]);
+    expect(stepWidget(list, shown, "working", -1)).toEqual(["working", "decisions", "changes", "tasks"]);
+    expect(stepWidget(list, shown, "decisions", -1)).toBeNull();
+    expect(stepWidget(list, shown, "tasks", 1)).toBeNull();
+    expect(stepWidget(list, shown, "changes", 1)).toBeNull();
   });
 
   test("only what this workspace can show", () => {
@@ -335,7 +319,6 @@ describe("the glass costs nothing per frame", () => {
       "features/shared/parts.tsx",
       "features/chat/ChatScreen.tsx",
       "features/home/WidgetBodies.tsx",
-      "features/home/HomeWidgets.tsx",
       "features/shell/ToolsScreen.tsx",
       "ui/GlassCard.tsx",
       "ui/GlassMenu.tsx",
@@ -346,18 +329,18 @@ describe("the glass costs nothing per frame", () => {
 });
 
 describe("search in place (Procurar grows over the title)", () => {
-  test("each place filters itself as the words come, never a page of its own; Notificações too, pushed", () => {
+  test("each place filters itself as the words come, never a page of its own; Pendências too", () => {
     for (const file of [
       "features/chats/ChatsScreen.tsx",
       "features/portal/PortalScreen.tsx",
       "features/review/ReviewsScreen.tsx",
       "features/shell/ToolsScreen.tsx",
+      "features/shell/MoreScreen.tsx",
+      "features/agents/TeamNowScreen.tsx",
+      "features/activity/ActivityScreen.tsx",
     ]) {
       expect(src(file)).toContain("find={");
     }
-    expect(src("features/activity/ActivityScreen.tsx")).toContain(
-      "<SmallSearchField value={query} onChangeText={setQuery}",
-    );
     const tab = src("features/shell/TabScreen.tsx");
     // The caret and the selection in the lime; "Cancelar" clears the words and puts the title back.
     expect(tab).toContain("selectionColor={lime}");

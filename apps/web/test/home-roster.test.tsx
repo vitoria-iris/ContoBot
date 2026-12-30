@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
@@ -14,6 +14,14 @@ import { renderApp, settle } from "./render";
  * where there is no client yet (a new workspace sees the team it just made), after the clients' rooms otherwise. A
  * clients' read that fails shows the groups as Grupos and no Alterações widget, never a bar or "0 de clientes".
  */
+
+/*
+ * Drawn as the desktop app's narrow window, whose Início has it (a phone browser's Conversas draws the same blocks by
+ * "Agrupar por tipo", held by four-tabs.test.tsx).
+ */
+beforeEach(() => {
+  (window as { __agentesDesktop?: unknown }).__agentesDesktop = { platform: "mac", renderer: "gpu" };
+});
 
 let media: ReturnType<typeof spyOn> | null = null;
 
@@ -32,6 +40,7 @@ const talked = (state: ReturnType<typeof seedState>) => {
 };
 afterEach(() => {
   cleanup();
+  delete (window as { __agentesDesktop?: unknown }).__agentesDesktop;
   media?.mockRestore();
   media = null;
 });

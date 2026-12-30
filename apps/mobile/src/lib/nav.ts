@@ -32,6 +32,33 @@ export { contrastRatio } from "@contobot/ui/sky/math";
  */
 export const TAB_BADGE = { background: light.danger, text: "#ffffff" } as const;
 
+/** The tab bar's places by address, and the old addresses that lead to one (`LEGACY_REDIRECTS` in app.config.ts). */
+const TAB_PATHS: ReadonlySet<string> = new Set([
+  "/",
+  "/agents",
+  "/activity",
+  "/tools",
+  "/home",
+  "/chats",
+  "/you",
+  "/settings",
+  "/settings-sheet",
+]);
+
+/**
+ * Whether an address is a place of the tab bar. One is gone to, whatever is open over it: pushed, the stack would
+ * lay a second tab bar over the first.
+ */
+export function isTabHref(href: unknown): boolean {
+  const path =
+    typeof href === "string"
+      ? href
+      : href && typeof href === "object" && "pathname" in href && typeof href.pathname === "string"
+        ? href.pathname
+        : null;
+  return path !== null && TAB_PATHS.has(path.replace(/[?#].*$/, "").replace(/(.)\/$/, "$1"));
+}
+
 /** A quick double tap's two presses fall within this. */
 export const AGAIN_MS = 600;
 

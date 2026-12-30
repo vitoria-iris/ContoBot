@@ -2754,6 +2754,7 @@ export function RoutineDialog({
   open,
   onClose,
   routine,
+  startAgentId,
   part,
   onSaved,
   onWebhook,
@@ -2761,6 +2762,8 @@ export function RoutineDialog({
   open: boolean;
   onClose: () => void;
   routine?: Routine;
+  /** A new one opened from an agent's page: that agent, picked already. */
+  startAgentId?: string;
   /** With `routine`: only this part of the form. */
   part?: RoutinePart;
   /** A part was saved. */
@@ -2783,7 +2786,7 @@ export function RoutineDialog({
   const myZone = actors.dir.memberById.get(me.user.id)?.timezone || browserTimezone() || "America/Sao_Paulo";
   const savedZone = zoneOf(routine);
   const wasUtc = editing && routine !== undefined && !isEventDriven(routine) && isUtc(savedZone);
-  const [agentId, setAgentId] = useState(routine?.agentId ?? "");
+  const [agentId, setAgentId] = useState(routine?.agentId ?? startAgentId ?? "");
   const [target, setTarget] = useState(targetChoice(routine?.target));
   const [prompt, setPrompt] = useState(routine?.prompt ?? "");
   const promptLimit = useTextLimit(FIELD_LIMITS.routinePrompt);
@@ -2899,7 +2902,7 @@ export function RoutineDialog({
   const info = described.data?.ok ? described.data : null;
   // The picker opens on demand ("Ajustar"); the sentence and next runs always show.
   const [pickerOpen, setPickerOpen] = useState(false);
-  const defaultAgentId = editing ? (routine?.agentId ?? "") : (agents[0]?.id ?? "");
+  const defaultAgentId = editing ? (routine?.agentId ?? "") : (startAgentId ?? agents[0]?.id ?? "");
   const defaultTarget = editing ? targetChoice(routine?.target) : (channels.data?.[0]?.id ?? "");
   const unsaved = useEdited(open, [
     prompt,

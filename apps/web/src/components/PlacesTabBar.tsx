@@ -8,7 +8,6 @@ import { inDesktopApp } from "@/lib/desktop-env";
 import { type MobileTabId, mobileTabItems } from "./mobile-tab-items";
 import { useNavDrawer } from "./NavDrawer";
 import { useOrg } from "./org-context";
-import { usePortalPlaced } from "./sidebar-setup-hooks";
 
 const LazyPlacesTabBarBadges = lazy(() =>
   import("./PlacesTabBarBadges").then((m) => ({ default: m.PlacesTabBarBadges })),
@@ -47,7 +46,7 @@ function useKeyboardOpen(enabled: boolean): boolean {
   return open;
 }
 
-const ZERO_COUNTS: Record<MobileTabId, number> = { home: 0, conversations: 0, portal: 0, review: 0, tools: 0 };
+const ZERO_COUNTS: Record<MobileTabId, number> = { conversations: 0, agents: 0, pending: 0, more: 0 };
 
 /**
  * The phone browser's floating iOS Liquid Glass tab bar: exact same four places, order, names, glyphs, and
@@ -61,33 +60,29 @@ export function PlacesTabBar() {
   const shown = Boolean(drawer?.compact && !inDesktopApp());
   const badgesReady = useAfterBoot();
   const [counts, setCounts] = useState<Record<MobileTabId, number>>(ZERO_COUNTS);
-  const [portalOn, setPortalOn] = useState(true);
-  const portalPlaced = usePortalPlaced();
   const handleCounts = useCallback((next: Record<MobileTabId, number>) => {
     setCounts((prev) =>
-      prev.home === next.home &&
       prev.conversations === next.conversations &&
-      prev.portal === next.portal &&
-      prev.review === next.review &&
-      prev.tools === next.tools
+      prev.agents === next.agents &&
+      prev.pending === next.pending &&
+      prev.more === next.more
         ? prev
         : next,
     );
   }, []);
 
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const lab = labShape(org);
   const keyboardOpen = useKeyboardOpen(shown);
 
   if (!shown) return null;
 
-  const items = mobileTabItems(t, org.id, pathname, counts, { portalOn, lab, portalPlaced });
+  const items = mobileTabItems(t, org.id, pathname, counts, labShape(org));
 
   return (
     <>
       {badgesReady && (
         <Suspense fallback={null}>
-          <LazyPlacesTabBarBadges orgId={org.id} onCounts={handleCounts} onPortalOn={setPortalOn} />
+          <LazyPlacesTabBarBadges orgId={org.id} onCounts={handleCounts} />
         </Suspense>
       )}
       <MobileTabBar

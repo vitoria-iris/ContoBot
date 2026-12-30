@@ -68,8 +68,9 @@ describe("Atividade", () => {
       /if \(request && \(approvalInList\(request, \{ onCard \}\) !== "open" \|\| approvalLeaves\(request\)\)\)\s+return <WaitingApproval/,
     );
     expect(screen).not.toContain("useApproveNow");
-    // How many wait is said once, on the Tudo chip ("Tudo · 4"), never again on a section over the rows.
-    expect(screen).toContain('t("mobile.vidro.places.chipAll", { count: waitingCount })');
+    // How many wait is said once, over the rows, and is the tab's own number.
+    expect(screen).toContain("const pending = usePendingCount();");
+    expect(screen).toContain("{ count: pending }");
     expect(screen).not.toContain('t("mobile.activityNow.needsYou")');
   });
 

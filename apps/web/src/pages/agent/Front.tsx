@@ -53,6 +53,7 @@ import { HouseAwayAlert } from "@/components/HouseTexts";
 import { PublishMarketplaceDialog } from "@/components/marketplace/PublishMarketplaceDialog";
 import { useCopyShareLink } from "@/components/marketplace/ShareLink";
 import { useMarketplaceWords } from "@/components/marketplace/words";
+import { useNavDrawer } from "@/components/NavDrawer";
 import { NoAiChip } from "@/components/NoAi";
 import { useOrg } from "@/components/org-context";
 import { UsageQueueChip } from "@/components/UsageQueue";
@@ -66,6 +67,7 @@ import { HandsetIcon } from "@/live-voice/icons";
 import { NeedsKeyDialog, useLiveVoiceActions } from "@/live-voice/LiveVoice";
 import { OLD_LINKS } from "./ComputerNow";
 import { LabProfile } from "./LabProfile";
+import { PhoneRoutines, PhoneSessions } from "./PhoneProfile";
 import { RunIcon } from "./pieces";
 import "./front.css";
 
@@ -133,6 +135,7 @@ function AgentFrontFull({
     clearAsked(null);
   }, [asked, clearAsked, openComputer, agent.id]);
   const unified = !showsAdvanced(org);
+  const phone = useNavDrawer()?.mobileWeb === true;
   const rightHand = isRightHand(agent);
   const moreMenu = (
     <Menu
@@ -253,6 +256,12 @@ function AgentFrontFull({
 
         {/* Simple mode (docs/adr/doug-0045-simple-mode.md): four blocks, and Advanced (the full page) at the end. */}
         <AllFront agent={agent} viewer={viewer} onOpen={onOpen} dir={dir} />
+        {phone && (
+          <>
+            {!rightHand && <PhoneRoutines agent={agent} />}
+            <PhoneSessions agent={agent} />
+          </>
+        )}
       </div>
       {publishDialog}
     </>

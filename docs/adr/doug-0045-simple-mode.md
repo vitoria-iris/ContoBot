@@ -692,3 +692,39 @@ leaving, and opens anything else that isn't a read. An app from before the field
 one button is the server's word, so it holds there too. A request's risk (`approvalRisk`) doesn't change, nor does what
 high risk does on a wide window. Held by `packages/engine/test/approval-leaves.test.ts`,
 `packages/engine/test/approvals-digest.test.ts` and the tests of the addendum above.
+
+## Addendum 2026-12-30c: four places on the phone
+
+The app opened on five tabs, with a bell and a face at the top of each and a menu in Conversas. The same screen could be
+reached by three or four of them, and what each held was not said by its name. The owner chose, among drawn options, one
+bar of four places, the same in the app and on the site at a phone's width. A wide window doesn't change, nor does the
+desktop app's narrow one.
+
+1. **Conversas, Agentes, Pendências, Mais** (`apps/mobile/src/features/shell/places.ts`,
+   `apps/web/src/components/mobile-tab-items.ts`, held equal by `apps/web/test/mobile-tab-bar.test.tsx`). The bell, the
+   face and the menu leave the top, and each row they had is in one of the four. iOS 26's round search stays beside them.
+   This replaces the bar and the top buttons of section 1 of "Conversas from the owner's reference" above, and the five
+   places of docs/adr/doug-0057-redesign-vidro-celular.md.
+2. **Conversas** starts with "Hoje", closed: what was Início (the greeting, the day, the person's widgets and the way to
+   choose them) opens there and is remembered. Under it the favorites and one list, the latest first, whose chips only
+   narrow it: what is unread, the agents, the clients or groups, the people, the folders. Grouping by type brings the
+   blocks back.
+3. **Agentes** has the right hand first, then who waits for the person, who works, who stopped and who is free, and the
+   button that makes a new one.
+4. **Pendências** is what waits on the person, the posts ready to schedule (its number already counted them), who is
+   working and the day's notices. Its number and its list read one count (`usePendingCount`). What a row may do is the
+   two addenda above, unchanged. With Modo Dev it is Decisões, and the inbox stays a tool in Mais.
+5. **Mais** has the person, Gestão, Revisão and the tools as icons, the rest under "Ver todas", then every setting once
+   in three groups: the person's, what all agents share, the company's (`more-rows.ts` of each). Who may open a setting
+   is still its own rule. A section the settings gain with no place given stands under the company, so none is lost.
+6. **An agent's page** says what each row is for in one sentence, lists its routines with their switches and the way to
+   make one, and has the earlier conversations. A tap on the name in a conversation opens that page. New session and
+   earlier sessions stay in the conversation.
+7. **Addresses from before open the place that holds them now**: the app's by its redirects (`LEGACY_REDIRECTS`), the
+   site's by its routes (`/home`, a widget's link, `/waiting`, `/settings`). A notice or a widget goes to a place of the
+   bar, never over another one (`isTabHref`).
+8. **The side drawer never opens in a phone browser**: its sidebar isn't drawn there, and asking for it left the page
+   dimmed with nothing over it.
+
+Held by `apps/mobile/test/features/four-tabs.test.ts`, `apps/web/test/four-tabs.test.tsx`,
+`apps/web/test/more-page.test.tsx`, `apps/web/test/phone-agent-page.test.tsx` and `apps/web/test/nav-drawer.test.tsx`.

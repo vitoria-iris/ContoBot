@@ -122,3 +122,115 @@
   margin: 0 16px 8px;
   color: var(--vd-ink-3);
 }
+/* "Hoje" over the list: one line, a finger high, and what was Início under it once open. */
+.vd-today {
+  margin: 8px 16px 0;
+}
+.vd-today__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--vd-pill);
+  box-shadow: var(--vd-pill-shadow);
+  color: var(--vd-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+.vd-today__head > span {
+  flex: 1;
+  min-width: 0;
+  color: var(--vd-ink-2);
+}
+.vd-today__chev {
+  flex: none;
+  transition: transform 160ms ease;
+}
+.vd-today__head[aria-expanded="true"] .vd-today__chev {
+  transform: rotate(180deg);
+}
+.vd-today__body {
+  padding: 16px 0 8px;
+}
+/* The page inside keeps no scroll, no edges and no room for the bar of its own. */
+[data-theme] .shell .vd-today__body > :is(.lab-home, .page) {
+  height: auto;
+  padding: 0;
+  overflow: visible;
+}
+.vd-list {
+  margin-top: 14px;
+}
+.vd-list__chips {
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--page-x)) 6px;
+  padding: 2px var(--page-x);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.vd-list__chips::-webkit-scrollbar {
+  display: none;
+}
+.vd-list__chip {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-pill);
+  box-shadow: var(--vd-pill-shadow);
+  color: var(--vd-ink-2);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* The finger's reach past the 32 plate. */
+.vd-list__chip::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+.vd-list__chip[aria-pressed="true"] {
+  background: var(--vd-chosen);
+  color: var(--vd-ink);
+  font-weight: 600;
+}
+.vd-list__chip-count {
+  font-variant-numeric: tabular-nums;
+}
+html:not([data-pointer]) :is(.vd-list__chip, .vd-today__head):focus-visible {
+  outline: 2px solid var(--vd-accent);
+  outline-offset: 2px;
+}
+.vd-list__none {
+  margin: 24px 0;
+  color: var(--vd-ink-3);
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vd-today__chev {
+    transition: none;
+  }
+}
+/* On a phone browser the title, "Hoje", the list and the search start on one line. */
+.vd-clean--phone .vd-clean__bar {
+  padding: 0;
+}
+.vd-clean--phone .vd-today {
+  margin-inline: 0;
+}
+.vd-clean--phone .vd-clean__search {
+  margin-inline: 0;
+}

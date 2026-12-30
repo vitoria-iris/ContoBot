@@ -5,48 +5,26 @@ import type { TabGlyph } from "@/ui/tabGlyphs";
 
 /**
  * The places of the system's tab bar, in its order, with their routes under `(tabs)`. Pure, so the order and the
- * badges are unit-tested. Five: Início (the summary), Conversas, Gestão, Revisão, Ferramentas. What waits on the
- * person (Notificações, Decisões with Modo Dev) stays the round button at the top (`NOTICES_ROUTE`, `noticesButton`).
- * Five places leave no room for iOS 26's round search beside the bar (`searchTabShown`). The route names stay what
- * links already open (`/reviews` is Revisão); Conversas is `/chats`; Ferramentas is `/tools`. Each has its SF Symbol
- * (iOS's tab bar; the selected one is its `.fill`) and our glyph (Android's, docs/adr/doug-0070-native-chrome.md).
+ * badges are unit-tested. Four (docs/adr/doug-0045-simple-mode.md, addendum 2026-12-30): Conversas (the app's home,
+ * `/`, with "Hoje" on top), Agentes, Pendências (what waits on the person) and Mais (the tools and every setting).
+ * Four leave room for iOS 26's round search beside the bar (`searchTabShown`). The addresses links already open stay:
+ * `/agents`, `/activity`, `/tools`. Each has its SF Symbol (iOS's tab bar; the selected one is its `.fill`) and our
+ * glyph (Android's, docs/adr/doug-0070-native-chrome.md).
  */
-export type Place = "home" | "chats" | "portal" | "review" | "tools";
+export type Place = "chats" | "agents" | "pending" | "more";
 
 export const PLACES: readonly { place: Place; route: string; sf: SFSymbolName; glyph: TabGlyph }[] = [
-  { place: "home", route: "(home)", sf: "sun.max", glyph: "home" },
-  { place: "chats", route: "chats", sf: "bubble.left.and.bubble.right", glyph: "chat" },
-  { place: "portal", route: "portal", sf: "house", glyph: "portal" },
-  { place: "review", route: "reviews", sf: "play.rectangle", glyph: "review" },
-  { place: "tools", route: "tools", sf: "square.grid.2x2", glyph: "tools" },
+  { place: "chats", route: "(home)", sf: "bubble.left.and.bubble.right", glyph: "chat" },
+  { place: "agents", route: "agents", sf: "person.2", glyph: "agents" },
+  { place: "pending", route: "activity", sf: "checkmark.circle", glyph: "decisions" },
+  { place: "more", route: "tools", sf: "square.grid.2x2", glyph: "tools" },
 ];
 
-/**
- * What waits on the person, a pushed page (`app/(app)/activity.tsx`, with the way back) opened from the top bar's round
- * button beside their face, on every tab root. Links that opened it as a tab (`/activity`) open it the same way.
- */
-export const NOTICES_ROUTE = "/activity";
+/** What waits on the person: the Pendências tab. Links, notices and widgets that open `/activity` land on it. */
+export const PENDING_ROUTE = "/activity";
 
-/**
- * The top bar's button for what waits: the bell for Notificações in the lab's shape (a decision is made on its card in
- * the conversation, docs/adr/doug-0045-simple-mode.md, addendum 2026-11-26, §3), the check for Decisões with Modo Dev;
- * the count of what waits as the tab's badge was (nothing at zero), and what a screen reader hears of both.
- */
-export function noticesButton(
-  t: TFunction,
-  count: number,
-  lab: boolean,
-): { icon: "bell" | "checkc"; label: string; count: number; badge?: string } {
-  const n = Math.max(0, Math.floor(count || 0));
-  const word = lab ? t("notifications.title") : t("mobile.vidro.place.decisions");
-  const badge = tabBadge(n);
-  return {
-    icon: lab ? "bell" : "checkc",
-    label: badge ? `${word}, ${t("mobile.vidro.waiting", { count: n })}` : word,
-    count: n,
-    ...(badge ? { badge } : {}),
-  };
-}
+/** Every tool and every setting: the Mais tab. The old Ferramentas', Ajustes' and Você's addresses lead here. */
+export const MORE_ROUTE = "/tools";
 
 /** A place in the system's tab bar: its word, its badge (nothing at zero) and what a screen reader hears of it. */
 export interface PlaceItem {
@@ -55,9 +33,6 @@ export interface PlaceItem {
   badge?: string;
   a11y?: string;
 }
-
-/** Legacy tab routes kept reachable by deep link or address, hidden from both the native and web tab bars. */
-export const HIDDEN_TAB_ROUTES = ["you"] as const;
 
 /**
  * Buscar's tab (the owner, 4 December 2026): on iOS 26 the system's search tab, a round button apart beside the tab
@@ -120,23 +95,6 @@ const IOS_TAB_PILL_PAD = 42;
 const IOS_TAB_SLOT_SLACK = 8;
 /** Minimum content footprint in ems (~26 pt SF Symbol icon width at 10 pt) so short labels still account for icons. */
 const IOS_TAB_MIN_CONTENT_EMS = 2.6;
-/** Width ceiling (in ems) above which the tools tab uses the localized compact label on iOS 26 beside Search. */
-const IOS_COMPACT_LABEL_MAX_EMS = 4.8;
-
-/**
- * On iOS 26 beside the detached Search circle, UIKit sizes each tab's Liquid Glass active capsule to `label + ~42 pt`.
- * Long words on the overflow tab ("Ferramentas", "Herramientas", "Инструменты") expand the capsule past adjacent tab
- * slots and overlap red badges; swap only `tools` to the short localized word ("Mais", "Más", "Ещё") when narrower.
- */
-export function iosCompactTabLabel(place: Place, label: string, compactMore: string): string {
-  if (place !== "tools") return label;
-  const compact = compactMore.trim();
-  if (labelEms(label) > IOS_COMPACT_LABEL_MAX_EMS && compact.length > 0 && labelEms(compact) < labelEms(label)) {
-    return compact;
-  }
-  return label;
-}
-
 /**
  * Picks a compact label `fontSize` (in pt, within `[8, 10)`) for iOS 26 Liquid Glass tabs when default 10 pt labels
  * would expand active selection capsules past adjacent tab slots and overlap badges. Returns `undefined` when 10 pt
@@ -173,14 +131,9 @@ export function nativeTabBarChrome(
   };
 }
 
-/**
- * Screen-reader label for a native tab trigger: includes the waiting badge detail when present, or falls back to the
- * full place label when the bar shows a compact label (so VoiceOver always reads "Ferramentas").
- */
-export function tabTriggerAccessibilityLabel(fullLabel: string, barLabel: string, a11y?: string): string | undefined {
-  if (a11y) return `${fullLabel}, ${a11y}`;
-  if (barLabel !== fullLabel) return fullLabel;
-  return undefined;
+/** What a screen reader hears of a tab whose badge says something waits; without one, the bar's own word. */
+export function tabTriggerAccessibilityLabel(label: string, a11y?: string): string | undefined {
+  return a11y ? `${label}, ${a11y}` : undefined;
 }
 
 /** The selected tab in the brand's lime, readable on each theme's bar. */
@@ -236,41 +189,23 @@ export interface ResolvedPlace extends PlaceItem {
   glyph: TabGlyph;
 }
 
-/** The places of this server's bar: Gestão only where the server has an approval portal (`portalPlaced`). */
-export const placesHere = (portalPlaced: boolean) => PLACES.filter((p) => p.place !== "portal" || portalPlaced);
-
-/**
- * The bar's items: each place's word, its badge (what waits there) and what a screen reader hears of it. A server with
- * an approval portal has Gestão in every workspace: where the portal isn't this one's (`portalOn` false) it opens "Em
- * breve", with no badge. A server with none (`portalPlaced` false) has no such place.
- */
-export function placeItems(
-  t: TFunction,
-  counts: Record<Place, number>,
-  portalOn: boolean,
-  portalPlaced = true,
-): PlaceItem[] {
-  return placesHere(portalPlaced).map((p) => {
-    const count = p.place === "portal" && !portalOn ? 0 : Math.max(0, Math.floor(counts[p.place] || 0));
-    const label = p.place === "home" ? t("home.start.home") : t(`mobile.vidro.place.${p.place}`);
+/** The bar's items: each place's word, its badge (what waits there) and what a screen reader hears of it. */
+export function placeItems(t: TFunction, counts: Record<Place, number>): PlaceItem[] {
+  return PLACES.map((p) => {
+    const count = Math.max(0, Math.floor(counts[p.place] || 0));
     const badge = tabBadge(count);
     return {
       key: p.route,
-      label,
+      label: t(`phoneNav.${p.place}`),
       ...(badge ? { badge, a11y: t("mobile.vidro.waiting", { count }) } : {}),
     };
   });
 }
 
 /** Resolves the places in bar order with their icons, labels, badges and a11y copy for both native and web bars. */
-export function resolvedPlaces(
-  t: TFunction,
-  counts: Record<Place, number>,
-  portalOn: boolean,
-  portalPlaced = true,
-): ResolvedPlace[] {
-  const items = placeItems(t, counts, portalOn, portalPlaced);
-  return placesHere(portalPlaced).map((p, i) => {
+export function resolvedPlaces(t: TFunction, counts: Record<Place, number>): ResolvedPlace[] {
+  const items = placeItems(t, counts);
+  return PLACES.map((p, i) => {
     const item = items[i] ?? { key: p.route, label: "" };
     return { ...item, place: p.place, route: p.route, sf: p.sf, glyph: p.glyph };
   });

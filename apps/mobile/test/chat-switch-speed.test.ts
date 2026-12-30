@@ -20,7 +20,7 @@ describe("what a change of screen draws again", () => {
     for (const [file, name] of [
       ["features/chats/ChatsScreen.tsx", "Home"],
       ["features/shell/TabScreen.tsx", "TabScreen"],
-      ["features/me/MeScreen.tsx", "MeScreen"],
+      ["features/me/PreferencesScreen.tsx", "PreferencesScreen"],
       ["ui/LargeTitleScreen.tsx", "LargeTitleScreen"],
       ["features/shared/parts.tsx", "FocusLive"],
     ] as const) {

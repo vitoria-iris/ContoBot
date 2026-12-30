@@ -1,9 +1,6 @@
-import { MeScreen } from "@/features/me/MeScreen";
+import { PreferencesScreen } from "@/features/me/PreferencesScreen";
 
-/**
- * Você, pushed: "Sua conta" in the settings sheet (the redesign moved Configurações from the tab bar to the person's
- * face, docs/adr/doug-0057-redesign-vidro-celular.md). The old tab's address (`/you`) still opens it too.
- */
+/** Aparência e preferências, pushed from Mais. */
 export default function MeRoute() {
-  return <MeScreen />;
+  return <PreferencesScreen />;
 }

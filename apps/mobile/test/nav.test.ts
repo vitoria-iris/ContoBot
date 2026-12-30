@@ -73,8 +73,8 @@ describe("cover parallax", () => {
 });
 
 describe("tab glyphs", () => {
-  test("the redesign's places (Conversas, Portal, Decisões, Revisão, Ferramentas) and the lab's Notificações", () => {
-    expect([...TAB_GLYPHS]).toEqual(["home", "chat", "portal", "decisions", "review", "tools", "bell"]);
+  test("the four places, and the glyphs their pages keep", () => {
+    expect([...TAB_GLYPHS]).toEqual(["home", "chat", "agents", "portal", "decisions", "review", "tools", "bell"]);
   });
 
   test("every glyph in both states is a 24×24 SVG with finite numbers", () => {

@@ -79,7 +79,8 @@ import "./notifications.css";
 
 type Dir = ReturnType<typeof useDirectory>;
 
-export function HomePage() {
+/** `embedded`: opened inside Conversas' "Hoje" at a phone's width, over the list the roster would repeat. */
+export function HomePage({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
@@ -148,6 +149,7 @@ export function HomePage() {
   return (
     <div className="page page--list home">
       <PageHeader
+        level={embedded ? 2 : 1}
         title={t(`home.greeting.${dayPart(new Date(now).getHours())}`, { name: firstName(me.user.name) })}
         meta={loaded && summary}
         actions={
@@ -337,7 +339,7 @@ export function HomePage() {
         </>
       )}
 
-      <HomeRoster />
+      {!embedded && <HomeRoster />}
     </div>
   );
 }

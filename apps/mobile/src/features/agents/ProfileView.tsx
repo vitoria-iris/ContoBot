@@ -41,21 +41,6 @@ export interface ProfileToday {
   onPress?: () => void;
 }
 
-/**
- * The four blocks of simple mode (docs/adr/doug-0045-simple-mode.md): what it does, what it may use, its AI said
- * exactly, what it spent. Each action only for who may take it.
- */
-export interface ProfileSimple {
-  /** Its instructions as written; `onEdit` for who may change them. */
-  does: { text: string; empty: string; onEdit?: () => void };
-  /** The apps it may use, by name; `onConnect` for who gives it more. Null: not shown to this viewer. */
-  uses: { apps: string[]; empty: string; onConnect?: () => void } | null;
-  /** "IA Claude · Modelo Opus 5.5 · Esforço alto", the maker's mark, and `onChange` for who picks its AI. */
-  ai: { line: string; mark: string | null; onChange?: () => void };
-  /** The month's share and its words; null: nothing to show this viewer. */
-  spend: { percent: number | null; text: string; onPress?: () => void } | null;
-}
-
 export interface ProfileViewProps {
   face: ProfileFace;
   name: string;
@@ -80,11 +65,8 @@ export interface ProfileViewProps {
   top?: number;
   /** Shown over the screen's top (the board's stand-in bar). */
   header?: ReactNode;
-  /**
-   * Simple mode: these four blocks under the name, and "Avançado" opening the rest of the page in place (the actions,
-   * who it answers to, the note and its day). Absent: the whole page, as with "Mostrar opções avançadas" on.
-   */
-  simple?: ProfileSimple;
+  /** Simple mode: the page ends with the menus; else who it answers to and its day follow. */
+  simple?: boolean;
   /** The right hand: its face is ContoBot's logo (rule 6 of the redesign). */
   doug?: boolean;
   /**
@@ -96,7 +78,9 @@ export interface ProfileViewProps {
   onConnectApps?: () => void;
   /** "Como trabalha": its approvals, its AI, what it knows, each opening its own screen. */
   how?: ProfileHow[];
-  /** Grouped glass menus for the organized profile layout. */
+  /** Its routines, each with its switch, over the menus. */
+  routines?: ReactNode;
+  /** Grouped glass menus: each row says in one sentence what it opens. */
   menu?: ProfileMenuSection[];
 }
 
@@ -229,6 +213,7 @@ export function ProfileView(p: ProfileViewProps) {
         </View>
         <View style={styles.sections}>
           {p.note}
+          {p.routines}
           {p.menu
             ? p.menu
                 .filter((s) => s.rows.length > 0)
@@ -246,7 +231,7 @@ export function ProfileView(p: ProfileViewProps) {
                           strong
                           icon={r.icon}
                           label={r.label}
-                          {...(r.sub ? { sub: r.sub } : {})}
+                          {...(r.sub ? { sub: r.sub, subLines: 3 } : {})}
                           {...(r.value ? { value: r.value } : {})}
                           {...(r.toggle !== undefined ? { toggle: r.toggle } : {})}
                           {...(r.danger ? { danger: true } : {})}
@@ -328,28 +313,8 @@ function Rest({ p, simple }: { p: ProfileViewProps; simple: boolean }) {
   const extra = p.uses ? p.uses.length - TAGS_SHOWN : 0;
   return (
     <>
-      <View style={styles.acts}>
-        {/* Ligar is beside Conversar under the name: the rest of its ways here (Tarefas, Ajustes). */}
-        {p.actions
-          .filter((a) => a.key !== "call")
-          .map((a) => (
-            <PressScale
-              key={a.key}
-              onPress={a.onPress}
-              disabled={a.disabled}
-              accessibilityRole="button"
-              accessibilityLabel={a.label}
-              style={[styles.act, a.disabled ? styles.off : null]}
-            >
-              <GlassCard kind="clear" radius={22} style={styles.actIn}>
-                <Icon name={a.icon} size={20} color={c.ink} />
-                <RNText numberOfLines={1} style={[styles.actText, { color: c.ink }]}>
-                  {a.label}
-                </RNText>
-              </GlassCard>
-            </PressScale>
-          ))}
-      </View>
+      {/* With the menus, its tasks and its settings are rows of them. */}
+      {p.menu ? null : <Acts actions={p.actions.filter((a) => a.key !== "call")} />}
 
       {(simple ? p.reportsTo : (p.uses && !p.apps) || p.month || p.reportsTo) ? (
         <GlassCard radius={22} style={styles.box}>
@@ -442,8 +407,31 @@ function Rest({ p, simple }: { p: ProfileViewProps; simple: boolean }) {
   );
 }
 
-/** Lines of the instructions shown before a tap shows them whole. */
-const _DOES_LINES = 6;
+/** Tarefas and Ajustes as two buttons, where the page has no menus (its owner's alone). Ligar is under the name. */
+function Acts({ actions }: { actions: ProfileViewProps["actions"] }) {
+  const c = useColors();
+  return (
+    <View style={styles.acts}>
+      {actions.map((a) => (
+        <PressScale
+          key={a.key}
+          onPress={a.onPress}
+          disabled={a.disabled}
+          accessibilityRole="button"
+          accessibilityLabel={a.label}
+          style={[styles.act, a.disabled ? styles.off : null]}
+        >
+          <GlassCard kind="clear" radius={22} style={styles.actIn}>
+            <Icon name={a.icon} size={20} color={c.ink} />
+            <RNText numberOfLines={1} style={[styles.actText, { color: c.ink }]}>
+              {a.label}
+            </RNText>
+          </GlassCard>
+        </PressScale>
+      ))}
+    </View>
+  );
+}
 
 function Line({
   label,

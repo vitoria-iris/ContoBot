@@ -1,6 +1,6 @@
-import { ToolsScreen } from "@/features/shell/ToolsScreen";
+import { MoreScreen } from "@/features/shell/MoreScreen";
 
-/** Ferramentas (`/tools`). */
-export default function ToolsTab() {
-  return <ToolsScreen />;
+/** Mais: the tools as icons, then every setting once, in three groups. */
+export default function MoreTab() {
+  return <MoreScreen />;
 }

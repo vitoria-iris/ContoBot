@@ -27,7 +27,6 @@ import { useClientChanges, useDecisions } from "../activity/useDecisions";
 import { todayGlance } from "../calendar/agenda";
 import { useAgenda } from "../calendar/hooks";
 import { type ToolShown, useAllTools } from "../chats/AllSheet";
-import { adjustmentsHref } from "../chats/glance";
 import { usePortalOn } from "../portal/hooks";
 import { AgentFace } from "../shared/Face";
 import { useDirectory, useOrgId } from "../shared/hooks";
@@ -526,37 +525,6 @@ const BODIES: Record<HomeWidget, ((p: { lit: boolean }) => ReactNode) | null> = 
   tasks: Tasks,
   routines: Routines,
 };
-
-/** Where a widget's tap goes: the place that holds what it shows. */
-export function widgetHref(
-  id: HomeWidget,
-  portalClients: readonly { client: string; counts: { adjusting?: number } }[],
-): string {
-  switch (id) {
-    case "decisions":
-      return "/activity";
-    case "changes":
-      return adjustmentsHref(portalClients);
-    case "working":
-      return "/task-manager";
-    case "portal":
-      return "/portal";
-    case "review":
-      return "/reviews";
-    case "deliveries":
-      return "/drive";
-    case "aiUsage":
-      return "/usage";
-    case "whatsapp":
-      return "/whatsapp";
-    case "tasks":
-      return "/issues";
-    case "routines":
-      return "/routines";
-    case "agenda":
-      return "/calendar";
-  }
-}
 
 /** One widget's body by its id. */
 export const WidgetBody = memo(function WidgetBody({ id, lit }: { id: HomeWidget; lit: boolean }) {

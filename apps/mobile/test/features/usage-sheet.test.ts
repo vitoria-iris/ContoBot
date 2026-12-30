@@ -95,7 +95,7 @@ describe("the usage ring's sheet", () => {
     expect(page).not.toContain("kindFacts(");
   });
 
-  test("IA e uso: the 5 hours once, the address's start, whose said once, the ring opening its sheet", () => {
+  test("IA e uso: the 5 hours once, the address's start, whose said once, Pendências' line opening its sheet", () => {
     const page = src("features/usage/UsageScreen.tsx");
     expect(page).toContain("{line?.top && !open ? (");
     expect(page).toContain("emailStart(account.email)");
@@ -108,7 +108,7 @@ describe("the usage ring's sheet", () => {
     expect(parts).toContain('level === "ok" ? (scheme === "dark" ? c.green : c.greenText) : c[PLAN_TONE[level]]');
     for (const file of ["features/usage/UsageScreen.tsx", "features/usage/UsageSheet.tsx", "features/ai/AiPanel.tsx"])
       expect(src(file)).not.toContain("PLAN_TONE[");
-    expect(src("features/shell/HeaderUsageRing.tsx")).toContain('router.push("/usage-sheet")');
+    expect(src("features/activity/ActivityScreen.tsx")).toContain('router.push("/usage-sheet")');
   });
 });
 

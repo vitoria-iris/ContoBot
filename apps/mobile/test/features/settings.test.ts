@@ -208,15 +208,14 @@ describe("a personal workspace's settings on the phone (ADR 0159 §3): one short
       "members",
       "invites",
       "roles",
-      "skills",
       "access",
       "apps",
       "storage",
       "import",
       "audit",
     ]);
-    // Every section is in one place: the voice on the AI accounts screen, the others in one list or the other.
-    expect([...main, ...advanced].length + 1).toBe(visibleSections(owner("personal")).length);
+    // Every section is in one place: Mais has Skills, the voice on the AI accounts screen, the others in one list or the other.
+    expect([...main, ...advanced].length + 2).toBe(visibleSections(owner("personal")).length);
     expect(ids(personalAiParts(owner("personal")))).toEqual(["voice"]);
   });
 
@@ -238,21 +237,18 @@ describe("a personal workspace's settings on the phone (ADR 0159 §3): one short
     const { main, advanced } = personalSections({ ...member, mode: "personal" }, 1);
     // No About you (the workspace's context is who configures it).
     expect(ids(main)).toEqual(["members", "usage", "connectors", "vault", "computers"]);
-    expect(ids(advanced)).toEqual(["skills", "apps"]);
-    expect(new Set([...ids(main), ...ids(advanced)])).toEqual(
+    expect(ids(advanced)).toEqual(["apps"]);
+    expect(new Set([...ids(main), ...ids(advanced), "skills"])).toEqual(
       new Set(ids(visibleSections({ ...member, mode: "personal" }))),
     );
   });
 
-  test("the settings screen picks the short list in a personal workspace; a team's keeps its groups", () => {
-    const screen = src("settings/WorkspaceScreen.tsx");
-    expect(screen).toContain("if (personal) return <PersonalSettingsList others={others} />;");
-    // A team's: the five sections in both modes, Desenvolvedor while Modo Dev is on (rule 4 of the redesign).
-    expect(screen).toContain("return <TeamSettingsList />;");
-    // Your account first (the person's own page), then the sections in a personal workspace's names, then Advanced.
-    expect(screen).toContain('onPress={() => router.push("/me/account")}');
-    expect(screen).toContain("label={t(settingsSectionNameKey(org, s.id))}");
-    expect(screen).toContain('onPress={() => router.push("/settings/advanced")}');
+  test("Mais picks the short list in a personal workspace, in its own names; a team's keeps its groups", () => {
+    const rows = src("shell/more-rows.ts");
+    expect(rows).toContain("(personal ? personalSections(org, others) : simpleSections(org)).advanced");
+    expect(rows).toContain('settingsSectionNameKey(org, "general")');
+    expect(rows).toContain('href: "/settings/advanced"');
+    expect(src("shell/MoreScreen.tsx")).toContain('router.push("/me/account")');
     const advanced = src("settings/AdvancedScreen.tsx");
     expect(advanced).toContain("<SectionGroups");
     // Its own group is the screen's title, never a header saying "Avançado" again under it.
@@ -298,8 +294,8 @@ describe("a personal workspace's settings on the phone (ADR 0159 §3): one short
     // Answers other people on a plan: hidden while off, but on the agent's Advanced, where the switch always is.
     expect(src("ai/parts.tsx")).toContain("if (solo && !on && !keep) return null;");
     expect(src("ai/AgentAdvancedScreen.tsx")).toMatch(/disabled=\{busy\}\s+keep\s+\/>/);
-    // Delegated approvals move from You to Advanced in a personal workspace.
-    expect(src("me/MeScreen.tsx")).toMatch(/\{personal \? null : \(\s+<GroupedRow\s+key="approvals"/);
+    // Delegated approvals move from Preferências to Advanced in a personal workspace.
+    expect(src("me/PreferencesScreen.tsx")).toMatch(/\{personal \? null : \(\s+<GroupedRow\s+key="approvals"/);
   });
 
   test("the switch says what changes in the person's language", async () => {
@@ -719,7 +715,7 @@ test("the export's file name, as the web saves it", () => {
   expect(exportFileName(new Date("2026-10-28T12:00:00.000Z"))).toBe("dougbot-2026-10-28.json");
 });
 
-test("Sobre o ContoBot in Você: on every server, old ones and the Cloud too", () => {
+test("Sobre o ContoBot in Mais: on every server, old ones and the Cloud too", () => {
   const server = (cloud?: boolean): AuthConfig => ({
     socialProviders: { google: false, github: false },
     signupOpen: false,
@@ -731,10 +727,8 @@ test("Sobre o ContoBot in Você: on every server, old ones and the Cloud too", (
   expect(showsAbout(server(true))).toBe(true);
   // Only the server's config is waited for.
   expect(showsAbout(undefined)).toBe(false);
-  const me = readFileSync(join(import.meta.dir, "..", "..", "src", "features", "me", "MeScreen.tsx"), "utf8");
-  expect(me).toContain("const about = showsAbout(useAuthConfig().data);");
-  expect(me).toContain("{about ? (");
-  expect(me).toContain('onPress={() => open("/me/about")}');
+  const me = readFileSync(join(import.meta.dir, "..", "..", "src", "features", "shell", "MoreScreen.tsx"), "utf8");
+  expect(me).toContain("const about = showsAbout(config);");
 });
 
 test("Auditoria's row screen: the call's title in words, and what the tool said only in the technical group", () => {
@@ -744,31 +738,17 @@ test("Auditoria's row screen: the call's title in words, and what the tool said 
   expect(tech).toContain('label={t("audit.panel.techSaid")} sub={said}');
 });
 
-test("my photo on Você changes it with a tap, through Conta's own Alterar foto", () => {
-  const read = (file: string) => readFileSync(join(import.meta.dir, "..", "..", "src", "features", "me", file), "utf8");
-  const me = read("MeScreen.tsx");
-  // One button around the photo and its presence badge, named as Conta's link, off while a photo uploads.
-  const button = me.slice(me.indexOf("onPress={changePhoto}"), me.indexOf("</Pressable>"));
-  expect(button).toContain("disabled={uploading}");
-  expect(button).toContain('accessibilityRole="button"');
-  expect(button).toContain('accessibilityLabel={t("mobile.me.account.changePhoto")}');
-  expect(button).toContain('<PersonAvatar name={name || "?"} size={PHOTO} photo={photo} />');
-  // A touch screen has no hover: the photo badge always says the face changes it, on the top corner, ringed in the
-  // page as the photo is, and for the eyes only (the button already says what it does).
-  expect(button).toContain("styles.photoBadge, { backgroundColor: c.action, borderColor: c.raised }");
-  expect(button).toContain('pointerEvents="none"');
-  expect(button).toContain('<Icon name="image" size={PHOTO_BADGE_ICON} color={c.onAction} />');
-  expect(me).toContain("const PHOTO_BADGE_AT = ((PHOTO + 6) / 2) * (1 - Math.SQRT1_2) - PHOTO_BADGE / 2;");
-  // My name and the @ under it wrap whole, never cut to a line or two (the profile card, before my status).
-  const cover = me.slice(me.indexOf("</Pressable>"), me.indexOf('<StatusRow key="status" />'));
-  expect(cover).toContain('<Text variant="title2">{name}</Text>');
-  expect(cover).not.toContain("numberOfLines");
-  // One flow: the sheet, the upload and the refresh live in `useChangePhoto`, which Conta's link opens too.
-  expect(me).toContain("const { changePhoto, uploading } = useChangePhoto();");
-  const account = read("AccountPage.tsx");
+test("my photo changes in Conta, which the card at the top of Mais opens", () => {
+  const read = (file: string) => readFileSync(join(import.meta.dir, "..", "..", "src", "features", file), "utf8");
+  const more = read("shell/MoreScreen.tsx");
+  expect(more).toContain('open: () => router.push("/me/account")');
+  expect(more).toContain("<Identity onPress={account.open} />");
+  // My name wraps whole, never cut to a line.
+  expect(more).toContain("<RNText style={[styles.name, { color: ink.ink }]}>{me.name}</RNText>");
+  const account = read("me/AccountPage.tsx");
   expect(account).toContain("const { changePhoto, uploading } = useChangePhoto();");
   expect(account).not.toContain("ImagePicker");
-  const parts = read("parts.tsx");
+  const parts = read("me/parts.tsx");
   expect(parts).toContain("export function useChangePhoto()");
   expect(parts).toContain('...(hasPhoto ? [t("mobile.me.account.removePhoto")] : [])');
 });

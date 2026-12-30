@@ -75,6 +75,8 @@ export const useCalendarOn = (): boolean => true;
 export interface ToolShown extends ToolDef {
   label: string;
   count: number;
+  /** Mentions of the person not read in it (a task's conversation): its count is these, in red. */
+  mentions?: number;
 }
 
 /**
@@ -142,11 +144,8 @@ export function useAllTools({ whatsappCount }: { whatsappCount: boolean }) {
   return { tools, front, pins: pins ?? front, setPins, counts };
 }
 
-/** Opens a tool: a tab is gone to, any other screen pushed over this one. */
-export function openTool(tool: ToolDef) {
-  if (tool.tab) router.navigate(tool.href as never);
-  else router.push(tool.href as never);
-}
+/** Opens a tool over this screen; one that is a place of the tab bar is gone to (`router`). */
+export const openTool = (tool: ToolDef) => router.push(tool.href as never);
 
 // ── The sheet ────────────────────────────────────────────────────────────────
 

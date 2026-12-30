@@ -82,7 +82,6 @@ const HANDLERS: Record<string, { sharedValues: string[]; worklets: string[] }> =
   "apps/mobile/src/ui/cover.tsx": { sharedValues: ["y", "restOffset"], worklets: [] },
   "apps/mobile/src/ui/auth/AuthScaffold.tsx": { sharedValues: ["scrolled"], worklets: ["setStageLift"] },
   "apps/mobile/src/features/shell/TabScreen.tsx": { sharedValues: ["y"], worklets: [] },
-  "apps/mobile/src/features/home/HomeWidgets.tsx": { sharedValues: ["x"], worklets: [] },
   "apps/mobile/src/features/chat/MessageSpans.tsx": { sharedValues: ["x"], worklets: [] },
 };
 

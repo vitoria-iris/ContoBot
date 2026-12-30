@@ -40,18 +40,21 @@ import { MarketplaceOriginChip } from "@/components/marketplace/OriginBanner";
 import { PublishMarketplaceDialog } from "@/components/marketplace/PublishMarketplaceDialog";
 import { useCopyShareLink } from "@/components/marketplace/ShareLink";
 import { useMarketplaceWords } from "@/components/marketplace/words";
+import { useNavDrawer } from "@/components/NavDrawer";
 import { NoAiChip } from "@/components/NoAi";
 import { useOrg } from "@/components/org-context";
 import { RightHandMineRow } from "@/components/RightHandSettings";
 import type { useDirectory } from "@/hooks/useDirectory";
 import { type AgentSection, type AgentTab, thisMonth } from "@/lib/agent-edit";
+import { PhoneRoutines, PhoneSessions } from "./PhoneProfile";
 import { useVisibleChannels } from "./pieces";
 import "./lab-profile.css";
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+/** `quiet`: its title goes unsaid to the eye, under the one before it (a phone's "Como trabalha"). */
+function Group({ title, quiet = false, children }: { title: string; quiet?: boolean; children: ReactNode }) {
   return (
     <section className="lab-prof__group" aria-label={title}>
-      <h2 className="lab-prof__group-title">{title}</h2>
+      <h2 className={quiet ? "ac-visually-hidden" : "lab-prof__group-title"}>{title}</h2>
       <ul className="lab-prof__rows">{children}</ul>
     </section>
   );
@@ -60,6 +63,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 function Row({
   icon,
   label,
+  sub,
   value,
   danger,
   onClick,
@@ -67,10 +71,13 @@ function Row({
   /** An icon by name, or what stands in its place (an AI's logo). */
   icon: IconName | ReactNode;
   label: string;
+  /** What the row is for, in a sentence: said at a phone's width, as the app's page. */
+  sub?: string;
   value?: ReactNode;
   danger?: boolean;
   onClick: () => void;
 }) {
+  const phone = useNavDrawer()?.mobileWeb === true;
   return (
     <li>
       <button
@@ -79,7 +86,10 @@ function Row({
         onClick={onClick}
       >
         {typeof icon === "string" ? <Icon name={icon as IconName} size={18} /> : icon}
-        <span className="lab-prof__label">{label}</span>
+        <span className="lab-prof__label">
+          {label}
+          {phone && sub && <small className="lab-prof__sub">{sub}</small>}
+        </span>
         {value != null && value !== "" && <span className="lab-prof__value">{value}</span>}
         <Icon name="chevronRight" size={16} className="lab-prof__chevron" />
       </button>
@@ -128,21 +138,57 @@ function LabProfileAdvanced({
       <Row
         icon="edit"
         label={t("agentPage.settings.editors")}
+        sub={t("phoneNav.agent.editorsSub")}
         value={editorsValue}
         onClick={() => onOpen("settings", "editors")}
       />
-      <Row icon="computer" label={t("agentPage.settings.computer")} onClick={() => onOpen("settings", "computer")} />
-      <Row icon="routines" label={t("ronda.title")} onClick={() => onOpen("settings", "ronda")} />
-      <Row icon="shield" label={t("brakes.title")} onClick={() => onOpen("settings", "brakes")} />
-      {showTwins && <Row icon="layers" label={t("agentTwins.title")} onClick={() => onOpen("settings", "twins")} />}
-      {showMedia && <Row icon="image" label={t("mediaGen.agent.title")} onClick={() => onOpen("settings", "media")} />}
+      <Row
+        icon="computer"
+        label={t("agentPage.settings.computer")}
+        sub={t("phoneNav.agent.computerSub")}
+        onClick={() => onOpen("settings", "computer")}
+      />
+      <Row
+        icon="routines"
+        label={t("ronda.title")}
+        sub={t("phoneNav.agent.rondaSub")}
+        onClick={() => onOpen("settings", "ronda")}
+      />
+      <Row
+        icon="shield"
+        label={t("brakes.title")}
+        sub={t("phoneNav.agent.brakesSub")}
+        onClick={() => onOpen("settings", "brakes")}
+      />
+      {showTwins && (
+        <Row
+          icon="layers"
+          label={t("agentTwins.title")}
+          sub={t("phoneNav.agent.twinsSub")}
+          onClick={() => onOpen("settings", "twins")}
+        />
+      )}
+      {showMedia && (
+        <Row
+          icon="image"
+          label={t("mediaGen.agent.title")}
+          sub={t("phoneNav.agent.mediaSub")}
+          onClick={() => onOpen("settings", "media")}
+        />
+      )}
       {showMarketplace && (
-        <Row icon="store" label={marketplace.publishing.cardTitle} onClick={() => onOpen("settings", "marketplace")} />
+        <Row
+          icon="store"
+          label={marketplace.publishing.cardTitle}
+          sub={t("phoneNav.agent.marketSub")}
+          onClick={() => onOpen("settings", "marketplace")}
+        />
       )}
       {viewer === "admin" && (
         <Row
           icon="archive"
           label={t("agentPage.settings.danger")}
+          sub={t("phoneNav.agent.dangerSub")}
           danger
           onClick={() => onOpen("settings", "danger")}
         />
@@ -174,6 +220,8 @@ export function LabProfile({
   const { org } = useOrg();
   const navigate = useNavigate();
   const openPanel = useOpenAgentPanel();
+  // At a phone's width its routines come first, and what follows is one "Como trabalha".
+  const phone = useNavDrawer()?.mobileWeb === true;
   const rightHand = isRightHand(agent);
   const picksAi = viewer !== "member";
   const models = useModels().data?.models ?? [];
@@ -261,7 +309,9 @@ export function LabProfile({
       <HouseAwayAlert house={agent.houseInstructions} />
       <AgentSetupCard agent={agent} place="profile" />
 
-      <Group title={t("lab.agent.brain")}>
+      {phone && !rightHand && <PhoneRoutines agent={agent} />}
+
+      <Group title={t(phone ? "phoneNav.agent.works" : "lab.agent.brain")}>
         {rightHand ? (
           // The right hand thinks, in each person's DM, with that person's own AI (ADR 0137 §11): "Sua IA" and its
           // dialog, never the agents' model picker.
@@ -282,6 +332,7 @@ export function LabProfile({
               )
             }
             label={t("agentFront.ai")}
+            sub={t("phoneNav.agent.aiSub")}
             value={
               account ? (
                 <span className="lab-prof__brain-val">
@@ -301,6 +352,7 @@ export function LabProfile({
           <Row
             icon="layers"
             label={t("agentFallback.title")}
+            sub={t("phoneNav.agent.fallbackSub")}
             value={fallbackSummary(
               t,
               brain?.fallbackMode ?? agent.brain?.fallbackMode ?? (brain?.accountPinned ? "pinned" : "inherit"),
@@ -313,6 +365,7 @@ export function LabProfile({
           <Row
             icon="wallet"
             label={t("agentPage.settings.budget")}
+            sub={t("phoneNav.agent.budgetSub")}
             value={
               viewer === "admin" ? (
                 <AdminBudgetValue orgId={org.id} agentId={agent.id} detail={detail.data} />
@@ -325,11 +378,12 @@ export function LabProfile({
         )}
       </Group>
 
-      <Group title={t("lab.agent.knows")}>
+      <Group title={t("lab.agent.knows")} quiet={phone}>
         {!rightHand && (
           <Row
             icon="document"
             label={t("lab.agent.instructions")}
+            sub={t("phoneNav.agent.instructionsSub")}
             value={
               houseAway
                 ? t("dougTeam.away.row")
@@ -344,6 +398,7 @@ export function LabProfile({
         <Row
           icon="book"
           label={t("lab.memory")}
+          sub={t("phoneNav.agent.memorySub")}
           value={
             memories === undefined && pending === 0 ? undefined : (
               <span className="lab-prof__value-group">
@@ -354,17 +409,41 @@ export function LabProfile({
           }
           onClick={() => onOpen("memory")}
         />
-        {!rightHand && <Row icon="drive" label={t("shell.drive")} onClick={() => onOpen("files")} />}
+        {!rightHand && (
+          <Row
+            icon="drive"
+            label={t("shell.drive")}
+            sub={t("phoneNav.agent.filesSub")}
+            onClick={() => onOpen("files")}
+          />
+        )}
       </Group>
 
-      <Group title={t("lab.agent.does")}>
-        <Row icon="plug" label={t("agentFront.canUse")} value={String(apps)} onClick={() => onOpen("access")} />
-        {onMcp && <Row icon="link" label={t("apps.useIn.mcpLabel")} value={t("apps.useIn.mcpValue")} onClick={onMcp} />}
-        {!rightHand && <Row icon="chart" label={t("lab.usage")} onClick={() => onOpen("usage")} />}
+      <Group title={t("lab.agent.does")} quiet={phone}>
+        <Row
+          icon="plug"
+          label={t("agentFront.canUse")}
+          sub={t("phoneNav.agent.appsSub")}
+          value={String(apps)}
+          onClick={() => onOpen("access")}
+        />
+        {onMcp && (
+          <Row
+            icon="link"
+            label={t("apps.useIn.mcpLabel")}
+            sub={t("phoneNav.agent.mcpSub")}
+            value={t("apps.useIn.mcpValue")}
+            onClick={onMcp}
+          />
+        )}
+        {!rightHand && (
+          <Row icon="chart" label={t("lab.usage")} sub={t("phoneNav.agent.usageSub")} onClick={() => onOpen("usage")} />
+        )}
         {!rightHand && viewer !== "member" && (
           <Row
             icon="routines"
             label={t("agent.viewRuns")}
+            sub={t("phoneNav.agent.tasksSub")}
             value={
               failures > 0 ? (
                 <span className="lab-prof__fail">{t("agentPage.activity.failuresCount", { count: failures })}</span>
@@ -377,24 +456,32 @@ export function LabProfile({
 
       <Group title={t("lab.agent.rules")}>
         {rightHand ? (
-          <Row icon="settings" label={t("agentPage.tabs.settings")} onClick={() => onOpen("settings")} />
+          <Row
+            icon="settings"
+            label={t("agentPage.tabs.settings")}
+            sub={t("phoneNav.agent.settingsSub")}
+            onClick={() => onOpen("settings")}
+          />
         ) : (
           <>
             <Row
               icon="members"
               label={t("lab.agent.audience")}
+              sub={t("phoneNav.agent.audienceSub")}
               value={audienceSummary(t, agent, (id) => dir.memberById.get(id)?.name, dir.roleName, org)}
               onClick={() => onOpen("settings", "audience")}
             />
             <Row
               icon="person"
               label={t("lab.agent.owner")}
+              sub={t("phoneNav.agent.ownerSub")}
               value={owner ?? t("lab.agent.none")}
               onClick={() => onOpen("settings", "owner")}
             />
             <Row
               icon="channel"
               label={t("agentPage.settings.channels")}
+              sub={t("phoneNav.agent.channelsSub")}
               value={channelsValue}
               onClick={() => onOpen("settings", "channels")}
             />
@@ -402,12 +489,18 @@ export function LabProfile({
               <Row
                 icon="sparkle"
                 label={marketplace.publishing.fromBotButton}
+                sub={t("phoneNav.agent.publishSub")}
                 value={marketplace.title}
                 onClick={() => setPublishing(true)}
               />
             )}
             {canPublish && (
-              <Row icon="link" label={marketplace.share.copy} onClick={() => share.copy({ agentId: agent.id })} />
+              <Row
+                icon="link"
+                label={marketplace.share.copy}
+                sub={t("phoneNav.agent.shareSub")}
+                onClick={() => share.copy({ agentId: agent.id })}
+              />
             )}
           </>
         )}
@@ -423,12 +516,17 @@ export function LabProfile({
             onClick={() => setAdvancedOpen((o) => !o)}
           >
             <Icon name="settings" size={18} />
-            <span className="lab-prof__label">{t("agentPage.tabs.advanced")}</span>
+            <span className="lab-prof__label">
+              {t("agentPage.tabs.advanced")}
+              {phone && <small className="lab-prof__sub">{t("phoneNav.agent.advancedSub")}</small>}
+            </span>
             <Icon name="chevronRight" size={16} className="lab-prof__chevron" />
           </button>
           {advancedOpen && <LabProfileAdvanced agent={agent} viewer={viewer} dir={dir} onOpen={onOpen} />}
         </div>
       )}
+
+      {phone && <PhoneSessions agent={agent} />}
 
       {picking && (
         <ModelPickerDialog

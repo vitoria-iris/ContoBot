@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  HIDDEN_TAB_ROUTES,
-  PLACES,
   resolvedPlaces,
   TAB_INDICATOR,
   TAB_LIME,
@@ -21,29 +19,23 @@ const mobileRoot = join(import.meta.dir, "../..");
 const readMobile = (path: string) => readFileSync(join(mobileRoot, path), "utf8");
 
 describe("shared tab places for native and web layouts", () => {
-  test("resolves the five places in order with labels, icons and badges", async () => {
+  test("resolves the four places in order with labels, icons and badges", async () => {
     const t = await translator("pt-BR");
-    const standard = resolvedPlaces(t, { home: 0, chats: 2, portal: 1, review: 120, tools: 0 }, true);
-    expect(standard.map((p) => p.route)).toEqual(["(home)", "chats", "portal", "reviews", "tools"]);
-    expect(standard.map((p) => p.label)).toEqual(["Início", "Conversas", "Gestão", "Revisão", "Ferramentas"]);
-    expect(standard.map((p) => p.glyph)).toEqual(["home", "chat", "portal", "review", "tools"]);
+    const standard = resolvedPlaces(t, { chats: 2, agents: 0, pending: 120, more: 1 });
+    expect(standard.map((p) => p.route)).toEqual(["(home)", "agents", "activity", "tools"]);
+    expect(standard.map((p) => p.label)).toEqual(["Conversas", "Agentes", "Pendências", "Mais"]);
+    expect(standard.map((p) => p.glyph)).toEqual(["chat", "agents", "decisions", "tools"]);
     expect(standard.map((p) => p.sf)).toEqual([
-      "sun.max",
       "bubble.left.and.bubble.right",
-      "house",
-      "play.rectangle",
+      "person.2",
+      "checkmark.circle",
       "square.grid.2x2",
     ]);
-    expect(standard.map((p) => p.badge)).toEqual([undefined, "2", "1", "99+", undefined]);
-    expect(standard[1]?.a11y).toBe("2 esperando");
-    // Portal badge stays suppressed when the approval portal is not enabled for the workspace.
-    const off = resolvedPlaces(t, { home: 0, chats: 2, portal: 3, review: 0, tools: 0 }, false);
-    expect(off.map((p) => p.route)).toEqual(PLACES.map((p) => p.route));
-    expect(off[2]?.badge).toBeUndefined();
+    expect(standard.map((p) => p.badge)).toEqual(["2", undefined, "99+", "1"]);
+    expect(standard[0]?.a11y).toBe("2 esperando");
   });
 
-  test("hidden legacy routes and active colors are shared constants", () => {
-    expect([...HIDDEN_TAB_ROUTES]).toEqual(["you"]);
+  test("active colors are shared constants", () => {
     expect(TAB_LIME.dark).toBe("#7ADBD1");
     expect(TAB_LIME.light).toBe("#0E7C7B");
     expect(TAB_INDICATOR.dark).toContain("122, 219, 209");
@@ -85,16 +77,14 @@ describe("web bottom tab bar layout choice and safe-area geometry", () => {
     expect(nativeLayout).toContain('from "expo-router/native-tabs"');
     expect(nativeLayout).toContain("<NativeTabs");
     expect(nativeLayout).toContain("useTabPlaces()");
-    expect(nativeLayout).toContain("HIDDEN_TAB_ROUTES");
     expect(nativeLayout).not.toContain("WebTabBar");
     expect(nativeLayout).not.toContain('from "expo-router/tabs"');
 
-    // Web layout uses expo-router Tabs + WebTabBar, reusing the exact same places, hidden routes and listeners.
+    // Web layout uses expo-router Tabs + WebTabBar, reusing the exact same places and listeners.
     expect(webLayout).toContain('from "expo-router/tabs"');
     expect(webLayout).toContain("<Tabs");
     expect(webLayout).toContain("<WebTabBar");
     expect(webLayout).toContain("useTabPlaces()");
-    expect(webLayout).toContain("HIDDEN_TAB_ROUTES");
     expect(webLayout).toContain('recordAction("Tabs", "select")');
     expect(webLayout).toContain("haptics.selection()");
     expect(webLayout).not.toContain("<NativeTabs");

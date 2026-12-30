@@ -232,3 +232,35 @@ html:not([data-pointer]) .lab-prof__row:focus-visible {
     flex-wrap: wrap;
   }
 }
+
+/* At a phone's width a row says what it is for, under its name; the agent's routines have their switches. */
+.lab-prof__sub,
+.lab-prof__lead {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+.lab-prof__sub {
+  display: block;
+}
+.lab-prof__lead {
+  margin: 0 0 8px;
+}
+/* The value goes under the sentence, close to it. */
+.lab-prof__row:has(.lab-prof__sub) {
+  row-gap: 2px;
+}
+.lab-prof__label:has(> .lab-prof__sub) {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+}
+.lab-prof__rows--routines > .dm-side__row {
+  min-height: 56px;
+  padding: 8px 16px;
+}
+.lab-prof__rows a.lab-prof__row {
+  box-sizing: border-box;
+  text-decoration: none;
+}

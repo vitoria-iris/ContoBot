@@ -38,12 +38,12 @@ afterEach(() => {
   restore = null;
 });
 
-describe("phone: five tabs, summary on Início, conversations on Conversas", () => {
-  test("the tab bar lists Início, Conversas, Gestão, Revisão, Ferramentas", () => {
-    expect(MOBILE_TABS.map((t) => t.id)).toEqual(["home", "conversations", "portal", "review", "tools"]);
+describe('phone: four tabs, "Hoje" and every conversation on Conversas', () => {
+  test("the tab bar lists Conversas, Agentes, Pendências, Mais", () => {
+    expect(MOBILE_TABS.map((t) => t.id)).toEqual(["conversations", "agents", "pending", "more"]);
   });
 
-  test("Início shows the greeting summary; Conversas lists loose agents, nested/empty folders and all groups, and switching tabs works", async () => {
+  test('one list with every conversation; "Hoje" opens the old Início; by type, loose agents, folders and all groups', async () => {
     onPhone();
     const state = seedState();
     const agent = state.agents.find((a) => !isRightHand(a) && a.canTalk !== false);
@@ -71,35 +71,41 @@ describe("phone: five tabs, summary on Início, conversations on Conversas", () 
 
     await renderApp(`/org/${ORG_ID}/home`, { api });
     await settle(12);
-    expect(document.body.textContent).toMatch(/Bom dia|Boa tarde|Boa noite/);
-    expect(document.body.textContent).toContain("Personalizar");
-    expect(document.querySelector(".vd-roster")).not.toBeNull();
-
-    const bar = () => document.querySelector(".vd-tabbar.ac-tabbar") as HTMLElement;
-    expect([...bar().querySelectorAll(".ac-tabbar__label")].map((el) => el.textContent?.trim())).toEqual([
-      "Início",
-      "Conversas",
-      "Gestão",
-      "Revisão",
-      "Ferramentas",
-    ]);
-    expect(
-      within(bar())
-        .getByRole("link", { name: /^Início/ })
-        .getAttribute("aria-current"),
-    ).toBe("page");
-
-    // Switch to Conversas via the bottom tab bar.
-    await act(async () => {
-      fireEvent.click(within(bar()).getByRole("link", { name: /^Conversas/ }));
-    });
-    await settle(12);
+    const press = async (el: Element | null | undefined) => {
+      if (!el) throw new Error("nothing to press");
+      await act(async () => {
+        fireEvent.click(el);
+      });
+      await settle(12);
+    };
+    // The old Início's address opens Conversas: "Hoje" closed over one list, the quiet group in it too.
     expect(document.body.textContent).not.toMatch(/Bom dia|Boa tarde|Boa noite/);
-    expect(document.querySelector(".vd-roster")).not.toBeNull();
-    expect([...document.querySelectorAll(".vd-roster .qg__name")].map((el) => el.textContent)).toEqual([
-      "Atendimento",
-      "Pasta vazia",
-    ]);
+    const listed = () => [...document.querySelectorAll(".vd-list .vd-roster__row b")].map((el) => el.textContent);
+    expect(listed()).toContain("planejamento");
+    expect(listed().length).toBeGreaterThan(2);
+    // A folder's chip narrows it to what the folder holds, its subfolders' too.
+    const chip = (name: string) =>
+      [...document.querySelectorAll(".vd-list__chips button")].find((b) => b.textContent === name);
+    await press(chip("Atendimento"));
+    expect(listed()).toEqual([agent.name]);
+    await press(chip("Todas"));
+    expect(listed()).toContain("planejamento");
+
+    // "Hoje" opens what Início had, its widgets and their Personalizar.
+    const today = () => document.querySelector(".vd-today__head") as HTMLElement;
+    expect(today().getAttribute("aria-expanded")).toBe("false");
+    await press(today());
+    expect(today().getAttribute("aria-expanded")).toBe("true");
+    expect(document.body.textContent).toContain("Personalizar");
+    await press(today());
+
+    // "Agrupar por tipo" keeps the blocks: the folders' tree, the loose agents, every group.
+    await press(document.querySelector('.vd-clean__bar button[aria-label="Mais"]'));
+    await press([...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Agrupar por tipo"));
+    const folders = () => [...document.querySelectorAll(".vd-roster .qg__name")].map((el) => el.textContent);
+    expect(folders()).toEqual(["Atendimento"]);
+    await press(document.querySelector(".vd-roster .qg__toggle"));
+    expect(folders()).toEqual(["Atendimento", "Pasta vazia"]);
     const loose = [...document.querySelectorAll('.vd-roster section[aria-label="Agentes"] .vd-roster__row b')].map(
       (el) => el.textContent,
     );
@@ -108,14 +114,8 @@ describe("phone: five tabs, summary on Início, conversations on Conversas", () 
       (el) => el.textContent,
     );
     expect(groups).toContain("planejamento");
-    expect(
-      within(bar())
-        .getByRole("link", { name: /^Conversas/ })
-        .getAttribute("aria-current"),
-    ).toBe("page");
-
-    // Switch across the three preserved tabs: Gestão, Revisão, Ferramentas.
-    for (const label of ["Gestão", "Revisão", "Ferramentas"]) {
+    const bar = () => document.querySelector(".vd-tabbar.ac-tabbar") as HTMLElement;
+    for (const label of ["Agentes", "Pendências", "Mais", "Conversas"]) {
       await act(async () => {
         fireEvent.click(within(bar()).getByRole("link", { name: new RegExp(`^${label}`) }));
       });

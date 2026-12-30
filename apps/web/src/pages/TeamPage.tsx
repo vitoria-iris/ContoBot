@@ -13,7 +13,7 @@ import { can, makesAgents } from "@contobot/client/lib/permissions";
 import { settingsSectionNameKey } from "@contobot/client/lib/personal-view";
 import { isRightHand } from "@contobot/client/lib/right-hand";
 import { modeKey } from "@contobot/client/lib/workspace-mode";
-import { Button, Card, EmptyState, Icon, PageHeader, Segmented } from "@contobot/ui";
+import { Button, Card, Dialog, DialogBody, EmptyState, Icon, PageHeader, Segmented } from "@contobot/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,6 +22,7 @@ import { CommonInstructionsDialog } from "@/components/CommonInstructionsCard";
 import { DeleteAgentDialog } from "@/components/DeleteAgentDialog";
 import { ErrorState, LoadingCards } from "@/components/Loading";
 import { useMarketplaceWords } from "@/components/marketplace/words";
+import { useNavDrawer } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { TeamTemplatesDialog } from "@/components/TeamPlan";
 import { TeamChart } from "@/components/team/TeamChart";
@@ -80,8 +81,11 @@ export function TeamPage({ view, onView }: { view: TeamView; onView: (view: Team
   const marketplace = useMarketplaceWords();
   // Its words match its button: one who may not make agents now (a workspace being deleted) reads a viewer's.
   const maker = makesAgents(org);
+  // On a phone browser this is the Agentes tab: creating is the one button, the rest behind "···".
+  const phone = useNavDrawer()?.mobileWeb === true;
+  const [moreOpen, setMoreOpen] = useState(false);
   // The empty state takes over the head's buttons: one way in, in the middle of the page.
-  const makes = maker && (
+  const imports = maker && (
     <>
       <Button asChild icon="archiveBox">
         <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "import" }}>
@@ -95,13 +99,18 @@ export function TeamPage({ view, onView }: { view: TeamView; onView: (view: Team
           </Link>
         </Button>
       )}
+    </>
+  );
+  const makes = maker && (
+    <>
+      {imports}
       <CreateAgentButton />
     </>
   );
   return (
     <div className="page team">
       <PageHeader
-        title={view === "now" ? t("teamNow.title") : t("team.title")}
+        title={phone ? t("phoneNav.agents") : view === "now" ? t("teamNow.title") : t("team.title")}
         count={
           !!data &&
           [
@@ -111,19 +120,32 @@ export function TeamPage({ view, onView }: { view: TeamView; onView: (view: Team
           ].join(" · ")
         }
         actions={
-          <>
-            {canEditCommon && (
-              <Button icon="document" onClick={() => setCommonOpen(true)}>
-                {t("commonInstructions.shortTitle")}
+          phone ? (
+            <>
+              {!noAgents && maker && <CreateAgentButton />}
+              <Button
+                variant="ghost"
+                iconOnly
+                icon="more"
+                aria-label={t("places.clean.more")}
+                onClick={() => setMoreOpen(true)}
+              />
+            </>
+          ) : (
+            <>
+              {canEditCommon && (
+                <Button icon="document" onClick={() => setCommonOpen(true)}>
+                  {t("commonInstructions.shortTitle")}
+                </Button>
+              )}
+              {!noAgents && makes}
+              <Button asChild icon="bolt">
+                <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "usage" }}>
+                  {t(settingsSectionNameKey(org, "usage"))}
+                </Link>
               </Button>
-            )}
-            {!noAgents && makes}
-            <Button asChild icon="bolt">
-              <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "usage" }}>
-                {t(settingsSectionNameKey(org, "usage"))}
-              </Link>
-            </Button>
-          </>
+            </>
+          )
         }
       >
         <Segmented
@@ -142,6 +164,36 @@ export function TeamPage({ view, onView }: { view: TeamView; onView: (view: Team
       )}
       {view !== "usage" && data && agents.length > 0 && lookupFailed && (
         <ErrorState error={lookupFailed.error} onRetry={() => void lookupFailed.refetch()} />
+      )}
+      {phone && (
+        <Dialog
+          open={moreOpen}
+          onOpenChange={setMoreOpen}
+          title={t("places.clean.more")}
+          closeLabel={t("common.close")}
+        >
+          <DialogBody>
+            <div className="team-more">
+              {canEditCommon && (
+                <Button
+                  icon="document"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setCommonOpen(true);
+                  }}
+                >
+                  {t("commonInstructions.shortTitle")}
+                </Button>
+              )}
+              {!noAgents && imports}
+              <Button asChild icon="bolt">
+                <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "usage" }}>
+                  {t(settingsSectionNameKey(org, "usage"))}
+                </Link>
+              </Button>
+            </div>
+          </DialogBody>
+        </Dialog>
       )}
       {maker && <TeamTemplatesDialog open={templates} onClose={() => setTemplates(false)} />}
       {noAgents && (

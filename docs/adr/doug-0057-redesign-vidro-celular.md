@@ -132,3 +132,9 @@ schedule list now holds its own week: `PortalList.week`, its first and last day,
 
 Rule 1 (our own floating bar) and the tab bar's blur in rule 3 are replaced by docs/adr/doug-0070-native-chrome.md: the
 five places, their order and routes stay, in the system's tab bar (`NativeTabs`), with count badges instead of dots.
+
+## Addendum 2026-12-30: four places
+
+The five places of rule 1, the face and the settings sheet of rule 2 give way to four places (Conversas, Agentes,
+Pendências, Mais), in docs/adr/doug-0045-simple-mode.md, addendum 2026-12-30c. The addresses above still open the place
+that holds each now.

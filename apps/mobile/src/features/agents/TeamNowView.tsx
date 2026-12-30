@@ -1,17 +1,17 @@
 import type { BotKitState } from "@contobot/client/lib/bot-state";
-import type { ReactNode } from "react";
-import { Pressable, Text as RNText, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, Text as RNText, StyleSheet, View } from "react-native";
 import type { AgentLookInput } from "@/agent/looks";
 import { DB_FONTES } from "@/brand/tokens";
 import { AgentAvatar, type AgentMode } from "@/ui";
+import { SCREEN_X } from "@/ui/rhythm";
+import { SectionLabel } from "../home/SectionLabel";
 import { useColors } from "../shared/hooks";
 import { card } from "./ProfileView";
 
 /*
- * "Seu time agora" on the phone: the right hand on top with how many agents it coordinates, then each agent with its
- * face, name and trade, what it is on now and how far (a bar when its work has a plan), or that it waits on you or is
- * stopped. Drawn from plain values (the screen reads them; the board shows samples).
+ * Agentes' content: the main agent on top with how many it coordinates, then the others in groups, each with its face,
+ * its name, what it does, and what it is on now and how far (a bar when its work has a plan), or that it waits on you
+ * or is stopped. Drawn from plain values (the screen reads them).
  */
 
 export interface TeamNowRow {
@@ -20,11 +20,11 @@ export interface TeamNowRow {
   mode: AgentMode;
   estado?: BotKitState | undefined;
   name: string;
-  /** Its trade in plain words ("design"). */
+  /** What it does ("Design dos posts"). */
   trade: string | null;
   /** What it is on, or its state ("Parada"). */
   line: string;
-  /** Under it: since when, "espera você" (amber) or why it stopped. */
+  /** Beside it: since when, "espera você" (amber) or why it stopped. */
   sub: string | null;
   waiting: boolean;
   /** 0–1: its work's plan done. Null: no bar. */
@@ -34,44 +34,32 @@ export interface TeamNowRow {
 
 export interface TeamNowViewProps {
   lead: { look: AgentLookInput; title: string; sub: string | null; onPress?: () => void } | null;
-  rows: TeamNowRow[];
-  /** Words for a team with no agents yet. */
-  empty: string;
-  /** Room above the content for the bar. */
-  top?: number;
-  header?: ReactNode;
+  groups: { key: string; title: string; rows: TeamNowRow[] }[];
 }
 
-export function TeamNowView({ lead, rows, empty, top = 0, header }: TeamNowViewProps) {
+export function TeamNowView({ lead, groups }: TeamNowViewProps) {
   const c = useColors();
-  const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.screen, { backgroundColor: c.bg }]}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.page, { paddingTop: top + 12, paddingBottom: insets.bottom + 24 }]}
-      >
-        {lead ? (
-          <Pressable
-            onPress={lead.onPress}
-            disabled={!lead.onPress}
-            accessibilityRole={lead.onPress ? "button" : undefined}
-            style={({ pressed }) => [styles.lead, pressed ? styles.pressed : null]}
-          >
-            <AgentAvatar agent={lead.look} size={46} name={lead.look.name} />
-            <View style={styles.grow}>
-              <RNText style={[styles.leadTitle, { color: c.ink }]}>{lead.title}</RNText>
-              {lead.sub ? <RNText style={[styles.leadSub, { color: c.muted }]}>{lead.sub}</RNText> : null}
-            </View>
-          </Pressable>
-        ) : null}
-        <View style={[styles.list, card(c)]}>
-          {rows.length === 0 ? (
-            <View style={styles.row}>
-              <RNText style={[styles.sub, { color: c.muted }]}>{empty}</RNText>
-            </View>
-          ) : (
-            rows.map((r, i) => (
+    <View style={styles.page}>
+      {lead ? (
+        <Pressable
+          onPress={lead.onPress}
+          disabled={!lead.onPress}
+          accessibilityRole={lead.onPress ? "button" : undefined}
+          style={({ pressed }) => [styles.lead, card(c), pressed ? styles.pressed : null]}
+        >
+          <AgentAvatar agent={lead.look} size={46} name={lead.look.name} />
+          <View style={styles.grow}>
+            <RNText style={[styles.leadTitle, { color: c.ink }]}>{lead.title}</RNText>
+            {lead.sub ? <RNText style={[styles.leadSub, { color: c.muted }]}>{lead.sub}</RNText> : null}
+          </View>
+        </Pressable>
+      ) : null}
+      {groups.map((g) => (
+        <View key={g.key}>
+          <SectionLabel text={`${g.title} · ${g.rows.length}`} flush />
+          <View style={[styles.list, card(c)]}>
+            {g.rows.map((r, i) => (
               <Pressable
                 key={r.key}
                 onPress={r.onPress}
@@ -83,20 +71,20 @@ export function TeamNowView({ lead, rows, empty, top = 0, header }: TeamNowViewP
                   pressed ? styles.pressed : null,
                 ]}
               >
-                <AgentAvatar agent={r.look} size={38} mode={r.mode} estado={r.estado} name={r.name} />
+                <AgentAvatar agent={r.look} size={42} mode={r.mode} estado={r.estado} name={r.name} />
                 <View style={styles.grow}>
-                  <RNText numberOfLines={1} style={[styles.name, { color: c.ink }]}>
-                    {r.name}
-                    {r.trade ? <RNText style={[styles.trade, { color: c.muted }]}>{` · ${r.trade}`}</RNText> : null}
-                  </RNText>
-                  <RNText numberOfLines={2} style={[styles.line, { color: c.ink }]}>
-                    {r.line}
-                  </RNText>
-                  {r.sub ? (
-                    <RNText numberOfLines={1} style={[styles.sub, { color: r.waiting ? c.amberInk : c.muted }]}>
-                      {r.sub}
+                  <RNText style={[styles.name, { color: c.ink }]}>{r.name}</RNText>
+                  {r.trade ? (
+                    <RNText numberOfLines={2} style={[styles.line, { color: c.muted }]}>
+                      {r.trade}
                     </RNText>
                   ) : null}
+                  <RNText numberOfLines={2} style={[styles.line, { color: c.ink }]}>
+                    {r.line}
+                    {r.sub ? (
+                      <RNText style={{ color: r.waiting ? c.amberInk : c.muted }}>{` · ${r.sub}`}</RNText>
+                    ) : null}
+                  </RNText>
                   {r.progress !== null ? (
                     <View style={[styles.bar, { backgroundColor: c.plate }]}>
                       <View
@@ -106,29 +94,25 @@ export function TeamNowView({ lead, rows, empty, top = 0, header }: TeamNowViewP
                   ) : null}
                 </View>
               </Pressable>
-            ))
-          )}
+            ))}
+          </View>
         </View>
-      </ScrollView>
-      {header}
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  page: { paddingHorizontal: 16, gap: 10 },
+  page: { paddingHorizontal: SCREEN_X, paddingTop: 4 },
   grow: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.6 },
-  lead: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, paddingHorizontal: 4 },
+  lead: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 22 },
   leadTitle: { fontFamily: DB_FONTES.titulo700, fontSize: 16, lineHeight: 22 },
   leadSub: { fontFamily: DB_FONTES.texto400, fontSize: 13, lineHeight: 18 },
   list: { borderRadius: 22, paddingHorizontal: 14, paddingVertical: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11, minHeight: 60 },
-  name: { fontFamily: DB_FONTES.titulo700, fontSize: 15, lineHeight: 19 },
-  trade: { fontFamily: DB_FONTES.texto400, fontSize: 13 },
-  line: { fontFamily: DB_FONTES.texto400, fontSize: 13.5, lineHeight: 17, marginTop: 1 },
-  sub: { fontFamily: DB_FONTES.texto400, fontSize: 12.5, lineHeight: 16 },
+  name: { fontFamily: DB_FONTES.titulo700, fontSize: 15, lineHeight: 20 },
+  line: { fontFamily: DB_FONTES.texto400, fontSize: 13.5, lineHeight: 18, marginTop: 1 },
   bar: { height: 4, borderRadius: 2, marginTop: 6, overflow: "hidden" },
   done: { height: "100%", borderRadius: 2 },
 });

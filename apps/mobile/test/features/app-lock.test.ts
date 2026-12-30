@@ -488,10 +488,8 @@ describe("App Lock wiring invariants", () => {
     expect(lockScreen).toContain('BackHandler.addEventListener("hardwareBackPress", () => true)');
   });
 
-  test("MeScreen and SettingsSheet both expose navigation to /me/app-lock", () => {
-    const me = readFileSync(join(MOBILE, "src/features/me/MeScreen.tsx"), "utf8");
-    const sheet = readFileSync(join(MOBILE, "src/features/shell/SettingsSheet.tsx"), "utf8");
-    expect(me).toContain('open("/me/app-lock")');
-    expect(sheet).toContain('open("/me/app-lock")');
+  test("Mais opens /me/app-lock", () => {
+    const rows = readFileSync(join(MOBILE, "src/features/shell/more-rows.ts"), "utf8");
+    expect(rows).toContain('href: "/me/app-lock"');
   });
 });

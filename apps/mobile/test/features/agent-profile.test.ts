@@ -3,7 +3,7 @@ import type { AgentAccess, AgentForYouItem, AgentWork, Memory, OrgSummary, PlanU
 import { listsAgent, mailLossText, widenQuestion } from "@contobot/client/lib/audience";
 import { planMeterText } from "@contobot/client/lib/plan-usage";
 import { planLine } from "@contobot/ui/plan-state";
-import { heldWords, monthShare, TEAM_ORDER, teamNowOf, todayRows } from "../../src/features/agents/lite";
+import { heldWords, monthShare, TEAM_GROUP, TEAM_GROUPS, teamNowOf, todayRows } from "../../src/features/agents/lite";
 import {
   aiValue,
   byPlaybook,
@@ -451,11 +451,15 @@ describe("the light profile (the phone keeps no agents' setup)", () => {
     });
     expect(teamNowOf({ presence: "out", work: [], waiting: [] })).toEqual({ kind: "stopped", why: "out" });
     expect(teamNowOf({ presence: "online", work: [], waiting: [] })).toEqual({ kind: "free" });
-    expect(TEAM_ORDER.waiting).toBe(TEAM_ORDER.working);
-    expect(TEAM_ORDER.working).toBeLessThan(TEAM_ORDER.free);
-    expect(TEAM_ORDER.free).toBeLessThan(TEAM_ORDER.stopped);
-    expect(TEAM_ORDER.working).toBeLessThan(TEAM_ORDER.held);
-    expect(TEAM_ORDER.held).toBeLessThan(TEAM_ORDER.free);
+    // Who waits for the person first, then who works (held up is still work), who stopped, who is free.
+    expect([...TEAM_GROUPS]).toEqual(["waiting", "working", "stopped", "free"]);
+    expect(TEAM_GROUP).toEqual({
+      waiting: "waiting",
+      working: "working",
+      held: "working",
+      stopped: "stopped",
+      free: "free",
+    });
   });
 
   test("Seu time agora: an agent paused by a spent quota or a provider that is down has no question for you", async () => {

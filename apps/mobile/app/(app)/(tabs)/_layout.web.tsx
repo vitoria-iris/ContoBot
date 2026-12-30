@@ -1,6 +1,6 @@
 import { type BottomTabBarProps, Tabs } from "expo-router/tabs";
 import { useCallback } from "react";
-import { HIDDEN_TAB_ROUTES, PLACES, SEARCH_TAB_ROUTE } from "@/features/shell/places";
+import { PLACES, SEARCH_TAB_ROUTE } from "@/features/shell/places";
 import { useTabPlaces } from "@/features/shell/useTabPlaces";
 import { WebTabBar } from "@/features/shell/WebTabBar";
 import { recordAction } from "@/lib/breadcrumbs";
@@ -33,16 +33,9 @@ export default function WebTabsLayout() {
       tabBar={renderTabBar}
     >
       {PLACES.map((p) => (
-        <Tabs.Screen
-          key={p.route}
-          name={p.route}
-          {...(tabs.some((tab) => tab.route === p.route) ? {} : { options: { href: null } })}
-        />
+        <Tabs.Screen key={p.route} name={p.route} />
       ))}
       <Tabs.Screen name={SEARCH_TAB_ROUTE} options={{ href: null }} />
-      {HIDDEN_TAB_ROUTES.map((route) => (
-        <Tabs.Screen key={route} name={route} options={{ href: null }} />
-      ))}
     </Tabs>
   );
 }

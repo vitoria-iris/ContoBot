@@ -173,7 +173,7 @@ export function planLimitBars(
   return bars;
 }
 
-export type MoreActionId = "agent" | "folder" | "channel" | "sort" | "read" | "archived";
+export type MoreActionId = "agent" | "folder" | "channel" | "sort" | "group" | "read" | "archived";
 
 /** The "…" actions that have a real counterpart; a missing permission or empty archive leaves the row out. */
 export function moreActionIds(input: {
@@ -186,34 +186,7 @@ export function moreActionIds(input: {
   if (input.canAgent) ids.push("agent");
   if (input.canFolder) ids.push("folder");
   if (input.canChannel) ids.push("channel");
-  ids.push("sort", "read");
+  ids.push("sort", "group", "read");
   if (input.archived > 0) ids.push("archived");
   return ids;
-}
-
-export type DrawerPlaceId =
-  | "tasks"
-  | "calendar"
-  | "routines"
-  | "dashboards"
-  | "marketplace"
-  | "usage"
-  | "wiki"
-  | "computer"
-  | "members";
-
-/** Drawer entries that open a real screen; a hidden tool is left out. */
-export function drawerPlaceIds(hidden: readonly string[] = []): DrawerPlaceId[] {
-  const all: { id: DrawerPlaceId; tool?: string }[] = [
-    { id: "tasks", tool: "issues" },
-    { id: "calendar", tool: "calendar" },
-    { id: "routines", tool: "routines" },
-    { id: "dashboards", tool: "dashboards" },
-    { id: "marketplace", tool: "marketplace" },
-    { id: "usage" },
-    { id: "wiki", tool: "wiki" },
-    { id: "computer" },
-    { id: "members" },
-  ];
-  return all.filter((p) => !p.tool || !hidden.includes(p.tool)).map((p) => p.id);
 }

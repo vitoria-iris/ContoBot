@@ -3465,35 +3465,6 @@ html:not([data-pointer]) .vd-tabbar.ac-tabbar .ac-tabbar__item:focus-visible {
   width: 28px;
   height: 28px;
 }
-/* The bell of what waits on the person, before the face, out of the phone's tab bar as in the app (the owner,
-   4 December 2026): the tab bar's red count on its corner, a little past its edge; the lime while its page is open. */
-[data-theme] .shell__bar-bell {
-  position: relative;
-  text-decoration: none;
-}
-[data-theme] .shell__bar-bell[aria-current="page"] {
-  color: var(--vd-accent);
-}
-[data-theme] .shell__bar-count {
-  position: absolute;
-  top: -3px;
-  right: -5px;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4.5px;
-  box-sizing: border-box;
-  border-radius: 999px;
-  background: #d92d20;
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 17px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 0 1.5px var(--vd-base);
-  pointer-events: none;
-}
-
 /* The right hand's request cards in the conversation (`.rq`: an approval, a question) are glass cards like the mock's, in
    both themes, not a flat fill. */
 [data-theme] .rh-cards > .rq {

@@ -6,9 +6,9 @@ import { type ReactNode, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ActivityScreen } from "@/features/activity/ActivityScreen";
 import { AboutPage } from "@/features/me/AboutPage";
-import { MeScreen } from "@/features/me/MeScreen";
 import { ScheduleOneSheet } from "@/features/portal/ScheduleOneSheet";
 import { SheetHostProvider } from "@/features/shared/SheetHost";
+import { MoreScreen } from "@/features/shell/MoreScreen";
 import { FixedOrg } from "@/providers/org";
 import { SheetSurface, ToastHost, useTheme } from "@/ui";
 import { TabBar } from "./telas";
@@ -320,7 +320,7 @@ export function Pendentes() {
   return (
     <Server>
       <ActivityScreen />
-      <TabBar on="waiting" />
+      <TabBar on="decisions" />
     </Server>
   );
 }
@@ -329,7 +329,7 @@ export function PendentesVazio() {
   return (
     <Server kind="vazio">
       <ActivityScreen />
-      <TabBar on="waiting" />
+      <TabBar on="decisions" />
     </Server>
   );
 }
@@ -359,8 +359,8 @@ function SheetPage({ children }: { children: ReactNode }) {
 export function Ajustes() {
   return (
     <Server>
-      <MeScreen tab />
-      <TabBar on="settings" />
+      <MoreScreen />
+      <TabBar on="tools" />
     </Server>
   );
 }

@@ -177,8 +177,8 @@ describe("the screens guard what they draw", () => {
     expect(tab.indexOf("<TabTop")).toBeGreaterThan(tab.indexOf("TabScreenContent"));
   });
 
-  test("the home's widgets are guarded where the chats around them aren't", () => {
-    expect(read("../src/features/chats/ChatsScreen.tsx")).toContain('<SectionErrorBoundary component="HomeWidgets"');
+  test("Hoje and its widgets are guarded where the chats around them aren't", () => {
+    expect(read("../src/features/chats/ChatsScreen.tsx")).toContain('<SectionErrorBoundary component="TodayStrip"');
   });
 
   test("the launch's animation failing leaves the splash and the curtain usable", () => {

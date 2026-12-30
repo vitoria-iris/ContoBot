@@ -69,9 +69,9 @@ describe("the tools in Tudo", () => {
     expect(gridOf(tools, true).map((t) => t.key)).toContain("search");
   });
 
-  test("tabs are gone to, the rest pushed", () => {
+  test("every tool is pushed: none is a tab", () => {
     const tabs = toolsHere(ALL_ON).filter((t) => t.tab);
-    expect(tabs.map((t) => t.href)).toEqual(["/reviews", "/portal"]);
+    expect(tabs.map((t) => t.href)).toEqual([]);
   });
 });
 

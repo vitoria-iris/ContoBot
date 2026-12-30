@@ -5,13 +5,19 @@ import { glassInk } from "@/ui/glass-look";
 import { SCREEN_X } from "@/ui/rhythm";
 
 /** A section's tiny label of the redesign (`.lbl`: "FIXADO", "CLIENTES"), quiet and spaced. */
-export function SectionLabel({ text }: { text: string }) {
+export function SectionLabel({
+  text,
+  flush = false,
+}: {
+  text: string /** Inside a page that has its own sides. */;
+  flush?: boolean;
+}) {
   const { scheme } = useTheme();
   return (
     <RNText
       accessibilityRole="header"
       maxFontSizeMultiplier={1.3}
-      style={[styles.label, { color: glassInk(scheme).ink3 }]}
+      style={[styles.label, flush ? styles.flush : null, { color: glassInk(scheme).ink3 }]}
     >
       {text.toUpperCase()}
     </RNText>
@@ -27,4 +33,5 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 4,
   },
+  flush: { paddingHorizontal: 6, paddingTop: 18, paddingBottom: 6 },
 });

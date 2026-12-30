@@ -18,7 +18,7 @@ import { memo, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, RefreshControl, Text as RNText, StyleSheet, View } from "react-native";
 import { DB_FONTES } from "@/brand/tokens";
-import { Button, EmptyState, Icon, PULL_TINT, PullOrbit, SkeletonList, useTheme } from "@/ui";
+import { Button, EmptyState, Icon, PULL_TINT, SkeletonList, useTheme } from "@/ui";
 import { accented } from "@/ui/accent";
 import { ContoLogo } from "@/ui/ContoLogo";
 import { GlassCard } from "@/ui/GlassCard";
@@ -27,11 +27,10 @@ import { router } from "@/ui/navigation";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { matches } from "../search/logic";
 import { useOrgId, usePullRefresh, useWhen } from "../shared/hooks";
+import { PushedPlace } from "../shared/PushedPlace";
 import { usePersonPhoto } from "../shared/photo";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { RetryLine } from "../shared/TeamSkyEmpty";
-import { useTabHeader } from "../shared/tabHeader";
-import { TabScreen } from "../shell/TabScreen";
 import { ClientEditSheet } from "./ClientEditSheet";
 import { GlassChips, GlassLabel, ProgressRing } from "./glass-parts";
 import { usePortalKnown, usePortalOn, usePortalRights, usePortalWords } from "./hooks";
@@ -43,7 +42,7 @@ import { shortWhen } from "./short-when";
 type View3 = "clients" | "answers" | "scheduled";
 
 /**
- * Portal (ADR 9001) as a tab, in the redesign (docs/adr/doug-0057-redesign-vidro-celular.md, rule 15): chips for the clients,
+ * Gestão (ADR 9001), pushed from Mais, in the redesign (docs/adr/doug-0057-redesign-vidro-celular.md, rule 15): chips for the clients,
  * the answers the clients sent and what is scheduled; a glass card per client with its approved share as a ring, its
  * one most pressing line and a green count while something of theirs waits on the team, who waits first; then the
  * last client answer with "Responder". A card opens the client's board; for who may change the portal, a long press
@@ -60,7 +59,6 @@ export function PortalScreen() {
 
 function Clients() {
   const w = usePortalWords();
-  const header = useTabHeader();
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   const on = usePortalOn();
@@ -128,17 +126,15 @@ function Clients() {
     />
   );
   return (
-    <TabScreen
+    <PushedPlace
       title={w.title}
-      {...header}
-      actions={
-        make
-          ? [{ icon: "plus", sf: "plus", label: t("portal.newBoard.label"), onPress: make }, ...header.actions]
-          : header.actions
-      }
-      find={{ query, onQuery: setQuery }}
+      {...(make
+        ? {
+            actions: [{ icon: "plus" as const, sf: "plus" as const, label: t("portal.newBoard.label"), onPress: make }],
+          }
+        : {})}
+      find={{ query, onQuery: setQuery, placeholder: t("mobile.vidro.search") }}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={PULL_TINT} />}
-      pullMark={<PullOrbit refreshing={pull.refreshing} />}
       below={ready ? chips : null}
     >
       <View style={styles.in}>
@@ -215,7 +211,7 @@ function Clients() {
           </>
         )}
       </View>
-    </TabScreen>
+    </PushedPlace>
   );
 }
 
@@ -235,7 +231,7 @@ const SOON_TINT = { dark: "rgba(51, 172, 162, 0.14)", light: "rgba(51, 172, 162,
 /**
  * Portal where the approval portal isn't this workspace's (the server keeps it for one workspace, ADR 9001 §18): what
  * it will be, in one glass card with the ContoBot, then "Em breve". No data and nothing to press, so no search either, and
- * the tab carries no dot (`placeItems`). The owner's decision, the same on the web through the shared `portalHere`.
+ * its icon in Mais carries no count (`useWorkCounts`). The owner's decision, the same on the web through the shared `portalHere`.
  */
 function PortalSoon({ title }: { title: string }) {
   const { t } = useTranslation();
@@ -244,7 +240,7 @@ function PortalSoon({ title }: { title: string }) {
   const line = t("mobile.vidro.board.portal.soonLine");
   const soon = t("mobile.vidro.board.portal.soon");
   return (
-    <TabScreen title={title} noSearch>
+    <PushedPlace title={title}>
       <View style={styles.in}>
         <GlassCard radius={24} style={styles.soonCard}>
           <View accessible accessibilityLabel={`${line} ${soon}`} style={styles.soonBody}>
@@ -262,7 +258,7 @@ function PortalSoon({ title }: { title: string }) {
           </View>
         </GlassCard>
       </View>
-    </TabScreen>
+    </PushedPlace>
   );
 }
 

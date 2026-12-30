@@ -117,6 +117,7 @@ const agent = (key: string, name: string, role: string, instructions: string, ex
   canTalk: true,
   canManage: true,
   canEdit: true,
+  canManageRoutines: true,
   listed: true,
   ...extra,
 });

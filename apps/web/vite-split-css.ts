@@ -134,7 +134,6 @@ const CRITICAL_CLASSES = new Set<string>([
   "shell__bar",
   "shell__bar--brand",
   "shell__bar-acts",
-  "shell__bar-bell",
   "shell__bar-me",
   "shell__bar-round",
   "shell__main",

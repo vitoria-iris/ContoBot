@@ -59,9 +59,7 @@ describe("Decisões: one source for the tab and the home's widget", () => {
   });
 
   test("the tab and the widget read it the same way", () => {
-    expect(src("features/activity/ActivityScreen.tsx")).toContain(
-      "const waitingCount = decisionCount(waiting, counts);",
-    );
+    expect(src("features/activity/ActivityScreen.tsx")).toContain('useNotifications(orgId, "waiting")');
     const widgets = src("features/home/WidgetBodies.tsx");
     expect(widgets).toContain("useDecisions()");
     expect(widgets).not.toContain("useWaitingItems");

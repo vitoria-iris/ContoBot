@@ -25,15 +25,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LivePause } from "@/agent/live";
 import { DB_FONTES } from "@/brand/tokens";
 import { recordAction } from "@/lib/breadcrumbs";
-import { TAB_BADGE } from "@/lib/nav";
 import { uiThreadCaught } from "@/lib/ui-thread-errors";
 import { useOrg } from "@/providers/org";
-import { Count, type HeaderAction, Icon, PersonAvatar, TabFoot, useReducedMotion, useTheme } from "@/ui";
+import { type HeaderAction, Icon, TabFoot, useReducedMotion, useTheme } from "@/ui";
 import { accented } from "@/ui/accent";
 import { ContoLogo } from "@/ui/ContoLogo";
 import { Glass, liquidHere } from "@/ui/Glass";
 import { androidGlassBarTint, barTint, focusRim, glassInk, glassLook } from "@/ui/glass-look";
-import { ICON_BUTTON_SIZE, IconButton } from "@/ui/IconButton";
 import { BottomEdgeGlow } from "@/ui/motion/BottomEdgeGlow";
 import { TOP_BOTTOM, TOP_GAP, TOP_ROW, tabBarUnderGlowLayout, tabHeaderHeight } from "@/ui/motion/header-polish";
 import { useEntranceStyle, useWakeStyle } from "@/ui/motion/light";
@@ -45,24 +43,19 @@ import { Stage } from "@/ui/Stage";
 import { useSettledFocus } from "@/ui/settled-focus";
 import { useReducedTransparency } from "@/ui/transparency";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
-import { usePortalPlaced } from "../portal/hooks";
 import { OrgAvatar } from "../shared/OrgAvatar";
 import { SectionErrorBoundary } from "../shared/SectionErrorBoundary";
-import { useMyFace } from "../shared/tabHeader";
 import { HeaderStatusPill } from "./HeaderStatusPill";
-import { HeaderUsageRing } from "./HeaderUsageRing";
-import { NOTICES_ROUTE, placesHere, searchTabShown, tabRootEnd } from "./places";
-import { useNoticesButton } from "./useTabPlaces";
+import { PLACES, searchTabShown, tabRootEnd } from "./places";
 
 export { TOP_BOTTOM, TOP_GAP, TOP_ROW, tabHeaderHeight, tabRootEnd };
 
 /**
- * The top of every tab root (rule 5; the owner, 4 December 2026): one line, the workspace's own logo (ContoBot's where
- * it has none) and its name in bold with the chevron to the others, then what waits on the person (`NoticesButton`: the
- * bell and its count, out of the tab bar), then their face, which opens the settings sheet (rule 4). The same on every
- * phone: the search is the tab bar's round button on iOS 26, else a field under Conversas' title (`SearchUnderTitle`),
- * so the name keeps its room, with `TOP_BOTTOM` breathing room below the row so circular controls stay clear of the
- * bottom hairline.
+ * The top of every tab root (docs/adr/doug-0045-simple-mode.md, addendum 2026-12-30): one line, the workspace's own
+ * logo (ContoBot's where it has none) and its name in bold with the chevron to the others, the row's whole width. What
+ * waits on the person, their settings and the AI's usage are places of the tab bar (Pendências, Mais), so nothing
+ * repeats them up here. The same on every phone, with `TOP_BOTTOM` breathing room below the row so it stays clear of
+ * the bottom hairline.
  * Fixed: clear at rest over the stage, a frosted `<Glass>` surface fading in once the list passes under it (UI thread,
  * `y`), keeping the backdrop translucent on iOS/web and clean over scroll-under content on Android.
  */
@@ -79,7 +72,6 @@ export function TabTop({
   const safe = useSafeAreaInsets();
   const reducedTransparency = useReducedTransparency();
   const ink = glassInk(scheme);
-  const me = useMyFace();
   const org = useOrg().org;
   const orgName = org?.name ?? "";
   const glass = useAnimatedStyle(() => ({ opacity: y ? interpolate(y.value, [0, 14], [0, 1], "clamp") : 0 }));
@@ -116,8 +108,8 @@ export function TabTop({
               <Animated.View style={wake}>
                 {org?.logo ? <OrgAvatar logo={org.logo} size={LOGO} /> : <ContoLogo size={LOGO} />}
               </Animated.View>
-              {/* On a narrow phone (an SE with the larger display zoom, 320 wide) beside the round buttons, the name gives
-                  up a little size before it gives up words. */}
+              {/* On a narrow phone (an SE with the larger display zoom, 320 wide) the name gives up a little size before
+                  it gives up words. */}
               <RNText
                 accessibilityRole="header"
                 numberOfLines={1}
@@ -131,33 +123,6 @@ export function TabTop({
               <Icon name="chev" size={14} color={ink.ink2} />
             </View>
           </PressScale>
-          <View style={styles.right}>
-            <SectionErrorBoundary component="HeaderUsageRing" silent>
-              <HeaderUsageRing />
-            </SectionErrorBoundary>
-            <SectionErrorBoundary component="NoticesButton" silent>
-              <NoticesButton />
-            </SectionErrorBoundary>
-            {/* "New" left the top bar for the tab bar's "+" (its Create panel, docs/adr/doug-0060-animations.md). */}
-            <PressScale
-              onPress={() => router.push("/settings-sheet")}
-              accessibilityRole="button"
-              accessibilityLabel={t("mobile.vidro.settings")}
-              hitSlop={4}
-              style={styles.round}
-            >
-              {me.photo ? (
-                <PersonAvatar name={me.name} size={ROUND} radius={ROUND / 2} photo={me.photo} />
-              ) : (
-                // The person's initials on the same glass as the search beside it.
-                <Glass liquid intensity={40} style={styles.roundFace}>
-                  <RNText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.initials, { color: ink.ink }]}>
-                    {initialsOf(me.name)}
-                  </RNText>
-                </Glass>
-              )}
-            </PressScale>
-          </View>
         </View>
       </View>
       <View pointerEvents="none" style={[styles.statusBannerSlot, { top: tabHeaderHeight(safe.top) }]}>
@@ -169,34 +134,9 @@ export function TabTop({
   );
 }
 
-/**
- * What waits on the person, at the top (the owner, 4 December 2026, docs/adr/doug-0045-simple-mode.md): the round glass
- * button beside the face, the bell in the lab's shape (Decisões' check with Modo Dev), the count of what waits on its
- * corner as the tab bar's badge was, in the same red. It opens the page pushed, with its way back (`NOTICES_ROUTE`).
- */
-function NoticesButton() {
-  const notices = useNoticesButton();
-  return (
-    <View>
-      <IconButton plate icon={notices.icon} label={notices.label} onPress={() => router.push(NOTICES_ROUTE)} />
-      {notices.badge ? (
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={styles.badge}
-        >
-          <Count value={notices.count} size={12} inverted fill={TAB_BADGE.background} color={TAB_BADGE.text} max={99} />
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-/** The workspace's logo (the launch's walk lands on it, `LaunchSplash`), and the round glass buttons (the kit's 40, 8 apart, rule 8). */
+/** The workspace's logo (the launch's walk lands on it, `LaunchSplash`). */
 export const TAB_LOGO = 32;
 const LOGO = TAB_LOGO;
-const ROUND = ICON_BUTTON_SIZE;
 
 /** "Ana Ribeiro" → "AR": the first letters of the first and last names. */
 export function initialsOf(name: string): string {
@@ -222,7 +162,7 @@ export interface TabSearch {
 }
 
 /**
- * The most the page's title grows with the system's text size: twice its 22, so the longest one ("Ferramentas") still
+ * The most the page's title grows with the system's text size: twice its 22, so the longest one ("Conversas") still
  * reads whole on one line of a phone at the largest size, where it took over three times and broke inside the word.
  */
 const TITLE_MAX_SCALE = 2;
@@ -512,8 +452,7 @@ function SearchInPlace({
 /**
  * A large page's search where the tab bar has no round search (Android, an iPhone before iOS 26, the web): a field of
  * its own under the title, the row's whole width, "Cancelar" coming in at its end once focused, as the system's search
- * bar sits under a large title. The top bar stays the same on every phone, the bell and the face, and the workspace's
- * name keeps its room (four round buttons cut it to "Estúdio …" on a 375 wide phone).
+ * bar sits under a large title. The top bar stays the same on every phone, the workspace's name with its whole room.
  */
 function SearchUnderTitle({ find }: { find: TabSearch }) {
   const { scheme } = useTheme();
@@ -649,10 +588,10 @@ export function TabScreen({
   const route = tabPath(useRoute().name);
   const search = find ? observeSearch(find, route) : null;
   // A large page (Conversas) searches from the tab bar's round button on iOS 26 (`noSearch`), else from a field under
-  // its title (`SearchUnderTitle`): never from the top bar, which keeps the bell, the face and the name's room.
+  // its title (`SearchUnderTitle`): never from the top bar, which keeps the name's room.
   const underSearch = large && search && !noSearch ? search : null;
   const headerH = tabHeaderHeight(safe.top);
-  const hasSearchTab = searchTabShown(liquidHere, placesHere(usePortalPlaced()).length);
+  const hasSearchTab = searchTabShown(liquidHere, PLACES.length);
   const underBarGlow = tabBarUnderGlowLayout(Platform.OS, Platform.Version, hasSearchTab);
   const headIn = useEntranceStyle(0, focused);
   const bodyIn = useEntranceStyle(1, focused);
@@ -754,12 +693,6 @@ const styles = StyleSheet.create({
   brand: { flexShrink: 1, fontFamily: DB_FONTES.titulo800, fontSize: 18, lineHeight: 22, letterSpacing: -0.36 },
   switcherPress: { flexShrink: 1, minWidth: 0 },
   switcher: { flexDirection: "row", alignItems: "center", gap: 10, minWidth: 0 },
-  initials: { fontFamily: DB_FONTES.titulo700, fontSize: 14 },
-  right: { marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 8 },
-  round: { width: ROUND, height: ROUND, borderRadius: ROUND / 2 },
-  roundFace: { width: ROUND, height: ROUND, borderRadius: ROUND / 2, alignItems: "center", justifyContent: "center" },
-  // The count on the button's top right corner, a little past its edge, as the system draws a bar item's badge.
-  badge: { position: "absolute", top: -4, right: -6 },
   titleRow: {
     flexDirection: "row",
     alignItems: "center",

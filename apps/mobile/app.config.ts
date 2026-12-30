@@ -194,12 +194,18 @@ const FACE_ID_USE = `To unlock ${APP_NAME} with Face ID.`;
 /**
  * Paths the app no longer has, so a stale link, notification or restored URL never lands on "not found": the old
  * Início and Conversas routes go to Conversas (`/`); the agents' setup screens that left the phone (creating,
- * editing, removing an agent, its Advanced and "Usar em outros agentes") go to "Seu time agora" (`/agents`) or to the
+ * editing, removing an agent, its Advanced and "Usar em outros agentes") go to Agentes (`/agents`) or to the
  * agent's own profile. expo-router applies these to deep links and to in-app navigation alike. (`/search` is the
  * search tab again.)
  */
 export const LEGACY_REDIRECTS = [
   { source: "/home", destination: "/" },
+  // The five tabs of before the four (docs/adr/doug-0045-simple-mode.md, addendum 2026-12-30): Conversas is the home,
+  // and the person's face, its sheet and the settings list are Mais.
+  { source: "/chats", destination: "/" },
+  { source: "/you", destination: "/tools" },
+  { source: "/settings", destination: "/tools" },
+  { source: "/settings-sheet", destination: "/tools" },
   { source: "/new-agent", destination: "/agents" },
   { source: "/agent-edit", destination: "/agents" },
   { source: "/agent-delete", destination: "/agents" },

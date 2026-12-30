@@ -25,8 +25,7 @@ describe("a light Conversas", () => {
     expect(row).toContain("export const CONVO_MAX_SCALE = 2;");
     // Every row of a list but its first has the line, the first after the pinned ones too.
     const chats = src("features/chats/ChatsScreen.tsx");
-    expect(chats).toContain("after || i > 0");
-    expect(chats).toContain("labRowsOf(labList.rest, false, labList.pinned.length > 0)");
+    expect(chats).toContain("rowOf(r, true, pinned, i > 0)");
     expect(src("features/chats/ConversationRowView.tsx")).toContain("divider={divider}");
   });
 
@@ -51,40 +50,33 @@ describe("a light Conversas", () => {
     expect(tab).toContain("{underSearch ? <SearchUnderTitle find={underSearch.find} /> : null}");
   });
 
-  test("the top: one line, the workspace's own logo and name, the system's glass for the bell and the face", () => {
+  test("the top: one line, the workspace's own logo and name, nothing else beside it", () => {
     const tab = src("features/shell/TabScreen.tsx");
     expect(tab).toContain("{org?.logo ? <OrgAvatar logo={org.logo} size={LOGO} /> : <ContoLogo size={LOGO} />}");
-    expect(tab).toContain("<IconButton plate icon={notices.icon}");
-    expect(tab).toContain("<Glass liquid intensity={40} style={styles.roundFace}>");
+    // What waits, the plans and the person each have one place: Pendências and Mais.
+    for (const gone of ["NoticesButton", "HeaderUsageRing", "roundFace"]) expect(tab).not.toContain(gone);
     // The same top on every phone: no search button up there to squeeze the workspace's name.
     expect(tab).not.toContain('icon="search" label={t("mobile.vidro.search")} onPress={onSearch}');
     // The launch's walk lands on the same logo.
     expect(src("features/launch/LaunchSplash.tsx")).toContain("const HEADER_LOGO = TAB_LOGO;");
     // A large page searches from the tab bar's round search, else from its own field under the title.
     expect(tab).toContain("const underSearch = large && search && !noSearch ? search : null;");
-    expect(src("features/chats/ChatsScreen.tsx")).toContain("large={lab || !summary}");
+    expect(src("features/chats/ChatsScreen.tsx")).toMatch(/\n {6}large\n/);
   });
 
-  test("what waits is the top bar's bell with its count, pushed with its way back; five places hide the round search", () => {
-    const tab = src("features/shell/TabScreen.tsx");
-    expect(tab).toContain("<NoticesButton />");
-    expect(tab).toContain("router.push(NOTICES_ROUTE)");
-    // The count in the red the tab bar's badge had.
-    expect(tab).toContain("fill={TAB_BADGE.background}");
-    // A page of the app's stack, never a tab hidden from the bar: a hidden tab opens alone, with no way back.
-    expect(existsSync(join(app, "(app)/activity.tsx"))).toBe(true);
-    expect(existsSync(join(app, "(app)/(tabs)/activity"))).toBe(false);
-    expect(readFileSync(join(app, "(app)/_layout.tsx"), "utf8")).toContain(
-      '<Stack.Screen name="activity" options={{ ...pushed, ...scrollUnder }} />',
-    );
-    // Five places leave no room for iOS 26's round search beside the bar.
-    expect(searchTabShown(true, PLACES.length)).toBe(false);
+  test("what waits is a tab of its own, and four places keep the round search", () => {
+    expect(PLACES.map((p) => p.place)).toEqual(["chats", "agents", "pending", "more"]);
+    expect(existsSync(join(app, "(app)/(tabs)/activity/index.tsx"))).toBe(true);
+    // One route for one address: never the pushed page and the tab both.
+    expect(existsSync(join(app, "(app)/activity.tsx"))).toBe(false);
+    expect(searchTabShown(true, PLACES.length)).toBe(true);
+    expect(searchTabShown(false, PLACES.length)).toBe(false);
   });
 
   test('categories: the kit\'s chips from the first day, so the "+" that makes one is in sight', () => {
     const chats = src("features/chats/ChatsScreen.tsx");
-    expect(chats).toContain("const labReady = lab && !org?.deletion && !failed && !empty && !list.loading;");
-    expect(chats).toContain("const labChips = labReady ? (");
+    expect(chats).toContain("const ready = !org?.deletion && !failed && !empty && !list.loading;");
+    expect(chats).toContain("const chips = ready ? (");
     expect(chats).not.toContain("labMenus.folders.length > 0 &&");
     // No "Nova categoria" left at the list's end, where nobody found it.
     expect(chats).not.toContain('label={t("lab.folders.new")} onPress={labMenus.newFolder}');

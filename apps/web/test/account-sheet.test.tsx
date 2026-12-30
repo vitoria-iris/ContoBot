@@ -9,8 +9,9 @@ import { createFakeApi, ORG_ID, seedState, withChatPrefs } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
 let media: ReturnType<typeof spyOn> | null = null;
-/** A phone: the narrow queries match. */
+/** The desktop app's narrow window, whose top bar has the face (a phone browser has it all in Mais: more-page.test.tsx). */
 const phone = () => {
+  (window as { __agentesDesktop?: unknown }).__agentesDesktop = { platform: "mac", renderer: "gpu" };
   media = spyOn(window, "matchMedia").mockImplementation(
     (q: string) =>
       ({
@@ -24,6 +25,7 @@ const phone = () => {
 
 afterEach(() => {
   cleanup();
+  delete (window as { __agentesDesktop?: unknown }).__agentesDesktop;
   media?.mockRestore();
   media = null;
   localStorage.clear();

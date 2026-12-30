@@ -23,7 +23,6 @@ import {
   IconButton,
   PersonAvatar,
   PULL_TINT,
-  PullOrbit,
   Segmented,
   SkeletonList,
 } from "@/ui";
@@ -33,9 +32,8 @@ import { matches } from "../search/logic";
 import { AgentFace, Face } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useOrgId, usePullRefresh, useWhen } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
+import { PushedPlace } from "../shared/PushedPlace";
 import { RetryLine } from "../shared/TeamSkyEmpty";
-import { useTabHeader } from "../shared/tabHeader";
-import { TabScreen } from "../shell/TabScreen";
 import { DESIGN_THUMB_WIDTH, designCoverUrl, reviewThumbnailKind } from "./design-logic";
 import { statusIcon, statusTone } from "./logic";
 import { ownSource, useReviewWords } from "./media";
@@ -95,11 +93,6 @@ export function ReviewsScreen({ tab = false }: { tab?: boolean }) {
     },
   );
   const send = () => openSendWork();
-  const tabHeader = useTabHeader();
-  const header = {
-    ...tabHeader,
-    actions: [{ icon: "plus" as const, sf: "plus" as const, label: w.team.send, onPress: send }, ...tabHeader.actions],
-  };
   const empty =
     shownWho === "mine"
       ? { title: w.team.emptyMine, text: w.team.emptyMineText }
@@ -195,14 +188,13 @@ export function ReviewsScreen({ tab = false }: { tab?: boolean }) {
       </View>
     );
     return (
-      <TabScreen
+      <PushedPlace
         title={w.title}
-        {...header}
-        find={{ query, onQuery: setQuery }}
+        actions={[{ icon: "plus", sf: "plus", label: w.team.send, onPress: send }]}
+        find={{ query, onQuery: setQuery, placeholder: t("mobile.vidro.search") }}
         refreshControl={
           <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={PULL_TINT} />
         }
-        pullMark={<PullOrbit refreshing={pull.refreshing} />}
         below={reviews.isLoading || (reviews.isError && !reviews.data) ? null : below}
       >
         <View style={styles.in}>
@@ -242,7 +234,7 @@ export function ReviewsScreen({ tab = false }: { tab?: boolean }) {
             </>
           )}
         </View>
-      </TabScreen>
+      </PushedPlace>
     );
   }
   return (

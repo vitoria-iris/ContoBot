@@ -35,23 +35,17 @@ export function pinnedContoWords(lang: string | undefined): PinnedContoWords {
 }
 
 /**
- * Controls when ContoBot stays pinned as the #1 card above the list:
- * - Always shown in `Todas` (default lab view) and in non-lab view whenever `hasPinnedRow` is true.
- * - In `Não lidas`, shown only when ContoBot has unread messages.
- * - Hidden inside a specific custom category folder (`hasOpenFolder`), where only that category's chats belong.
+ * When ContoBot stands first over the list: always on Todas; on Não lidas only with something unread; never under a chip
+ * that shows one kind, folder or category, where only its own conversations belong.
  */
 export function shouldShowPinnedConto(input: {
   hasPinnedRow: boolean;
   pinnedUnread: number;
-  lab: boolean;
   unreadOnly: boolean;
-  hasOpenFolder: boolean;
+  narrowed: boolean;
 }): boolean {
-  if (!input.hasPinnedRow) return false;
-  if (!input.lab) return true;
-  if (input.hasOpenFolder) return false;
-  if (input.unreadOnly) return input.pinnedUnread > 0;
-  return true;
+  if (!input.hasPinnedRow || input.narrowed) return false;
+  return !input.unreadOnly || input.pinnedUnread > 0;
 }
 
 export interface PinnedContoSurface {

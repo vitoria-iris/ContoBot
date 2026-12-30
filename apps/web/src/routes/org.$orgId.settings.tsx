@@ -1,5 +1,6 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Navigate, redirect } from "@tanstack/react-router";
 import { Main } from "@/components/Main";
+import { useNavDrawer } from "@/components/NavDrawer";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { settingsSearch } from "@/pages/settings-route";
 
@@ -19,6 +20,9 @@ export const Route = createFileRoute("/org/$orgId/settings")({
     }
   },
   component: function Settings() {
+    const { orgId } = Route.useParams();
+    // On a phone browser the list of settings is Mais.
+    if (useNavDrawer()?.mobileWeb) return <Navigate to="/org/$orgId/tools" params={{ orgId }} replace />;
     return (
       <Main>
         <SettingsPage />

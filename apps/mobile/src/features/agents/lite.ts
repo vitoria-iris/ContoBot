@@ -112,8 +112,18 @@ export function heldWords(
 export const progressOf = (plan: WorkItem["plan"]): number | null =>
   plan && plan.total > 0 ? Math.max(0, Math.min(1, plan.done / plan.total)) : null;
 
-/** The team's order: at work or waiting on you, then paused, free, stopped; inside each, as the directory lists them. */
-export const TEAM_ORDER: Record<TeamNow["kind"], number> = { waiting: 0, working: 0, held: 1, free: 2, stopped: 3 };
+/** Agentes' groups, in order: who waits on the person first, who is free last. */
+export const TEAM_GROUPS = ["waiting", "working", "stopped", "free"] as const;
+export type TeamGroup = (typeof TEAM_GROUPS)[number];
+
+/** The group of what an agent is on now; work held up (someone else's answer, a limit) is still work under way. */
+export const TEAM_GROUP: Record<TeamNow["kind"], TeamGroup> = {
+  waiting: "waiting",
+  working: "working",
+  held: "working",
+  stopped: "stopped",
+  free: "free",
+};
 
 /** The model a key's agent thinks with, as its settings row says it: Automático by its word, never "auto". */
 export const keyModelWords = (t: TFunction, model: string, labelOf: (model: string) => string | null | undefined) =>

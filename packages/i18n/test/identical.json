@@ -1,6 +1,7 @@
 {
   "app": {
     "pt-BR": [
+      "phoneNav.row.status",
       "photo.studio.styles.animated",
       "photo.studio.styles.bot",
       "photo.studio.styles.pixel",
@@ -811,6 +812,8 @@
       "liveVoice.settings.gptLive"
     ],
     "fr": [
+      "phoneNav.chats",
+      "phoneNav.agents",
       "accent.laranja",
       "accent.grafite",
       "agentPage.archive.deps.agents",
@@ -1476,6 +1479,7 @@
       "marks.versionAlt"
     ],
     "de": [
+      "phoneNav.row.status",
       "accent.rosa",
       "accent.laranja",
       "photo.studio.styles.animated",
@@ -2613,6 +2617,10 @@
       "newAgent.computer.label"
     ],
     "nl": [
+      "phoneNav.allToolsTitle",
+      "phoneNav.row.status",
+      "phoneNav.row.computers",
+      "phoneNav.agent.ai",
       "aiAccounts.agentList.open",
       "photo.studio.styles.animated",
       "photo.studio.styles.bot",
@@ -3429,6 +3437,7 @@
       "newAgent.computer.label"
     ],
     "ja": [
+      "phoneNav.agent.ai",
       "photo.studio.styles.animated",
       "wallet.title",
       "chat.youtube.on",
@@ -3684,6 +3693,7 @@
       "liveVoice.settings.gptLive"
     ],
     "ko": [
+      "phoneNav.agent.ai",
       "photo.studio.styles.animated",
       "wallet.title",
       "chat.youtube.on",
@@ -3932,6 +3942,7 @@
       "liveVoice.settings.gptLive"
     ],
     "zh-Hans": [
+      "phoneNav.agent.ai",
       "photo.studio.styles.animated",
       "wallet.title",
       "chat.youtube.on",
@@ -4169,6 +4180,8 @@
       "liveVoice.settings.gptLive"
     ],
     "id": [
+      "phoneNav.row.status",
+      "phoneNav.agent.ai",
       "photo.studio.styles.animated",
       "photo.studio.styles.bot",
       "portal.readiness.video",
@@ -4910,6 +4923,8 @@
       "liveVoice.settings.gptLive"
     ],
     "pl": [
+      "phoneNav.row.status",
+      "phoneNav.agent.ai",
       "photo.studio.styles.animated",
       "photo.studio.styles.bot",
       "wallet.title",

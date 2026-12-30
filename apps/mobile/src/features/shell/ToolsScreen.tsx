@@ -1,10 +1,8 @@
 import { useIssues, useOverview, useRoutines } from "@contobot/client";
-import { labShape } from "@contobot/client/lib/simple-mode";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import { DB_FONTES } from "@/brand/tokens";
-import { useOrg } from "@/providers/org";
 import { EmptyState, Icon, useTheme } from "@/ui";
 import { GlassCard } from "@/ui/GlassCard";
 import { glassInk } from "@/ui/glass-look";
@@ -13,20 +11,21 @@ import { CARD_PAD, SCREEN_X } from "@/ui/rhythm";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { todayGlance } from "../calendar/agenda";
 import { useAgenda } from "../calendar/hooks";
-import { openTool, type ToolShown, useAllTools } from "../chats/AllSheet";
+import { openTool, type ToolShown } from "../chats/AllSheet";
 import { matches } from "../search/logic";
 import { useOrgId } from "../shared/hooks";
-import { TabScreen } from "./TabScreen";
-import { toolLiveLine, toolTiles } from "./tools";
+import { PushedPlace } from "../shared/PushedPlace";
+import { toolLiveLine } from "./tools";
+import { usePlaceTools } from "./usePlaceTools";
 
 /**
- * Ferramentas (rule 15): every tool that isn't one of the five places, as glass tiles two to a row: Tarefas, Rotinas,
- * Arquivos, Agenda, WhatsApp, Painéis, Mídia and Time first, then everything that used to be in Início's "Mais" and
- * the old Ajustes tab (rule 2: nothing deleted, it moves). A count where something waits. Plain views, no blur.
+ * Every tool, pushed from Mais ("Ver todas"), as glass tiles two to a row with what each knows now. All of them, the
+ * ones Mais shows as icons included, so nothing has to be looked for in two places. A count where something waits.
+ * Plain views, no blur.
  */
 export function ToolsScreen() {
   const { t } = useTranslation();
-  const { tools } = useAllTools({ whatsappCount: true });
+  const tools = usePlaceTools();
   // What a tile knows now (the mockups' "4 fazendo agora", "6 automáticas"): the same reads the pages make.
   const orgId = useOrgId();
   const issues = useIssues(orgId).data;
@@ -46,16 +45,14 @@ export function ToolsScreen() {
   };
   // Procurar in place: the tiles whose name or line holds the words.
   const [query, setQuery] = useState("");
-  // The lab's shape: Memória's notes in place of the wiki, and no Quadros or Propostas (`LAB_OUT`).
-  const lab = labShape(useOrg().org);
-  const shown: ToolShown[] = lab
-    ? [...tools, { key: "memory", href: "/notes", icon: "brain", label: t("lab.memory"), count: 0 }]
-    : tools;
-  const tiles = toolTiles(shown, lab)
+  const tiles = tools
     .map((tool) => ({ tool, line: toolLiveLine(t, tool, facts) ?? t(`mobile.vidro.toolLine.${tool.key}`) }))
     .filter(({ tool, line }) => matches(query, tool.label, line));
   return (
-    <TabScreen title={t("mobile.vidro.place.tools")} find={{ query, onQuery: setQuery }}>
+    <PushedPlace
+      title={t("phoneNav.allToolsTitle")}
+      find={{ query, onQuery: setQuery, placeholder: t("mobile.vidro.search") }}
+    >
       {tiles.length === 0 && query.trim() ? (
         <EmptyState size="inline" title={t("mobile.find.nothing", { q: query.trim() })} />
       ) : (
@@ -65,7 +62,7 @@ export function ToolsScreen() {
           ))}
         </View>
       )}
-    </TabScreen>
+    </PushedPlace>
   );
 }
 

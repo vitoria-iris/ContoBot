@@ -122,7 +122,7 @@ describe("the sidebar drawer in a narrow desktop window", () => {
   });
 });
 
-describe("phone browser navigation (single Liquid Glass tab bar + account sheet)", () => {
+describe("phone browser navigation (the tab bar alone)", () => {
   test("a conversation's header has the back arrow to Conversas, not a menu button", async () => {
     onCompact(false);
     const { router } = await go(`c/${GENERAL_ID}`, false);
@@ -130,18 +130,23 @@ describe("phone browser navigation (single Liquid Glass tab bar + account sheet)
     expect(within(header).queryByRole("button", { name: "Abrir menu" })).toBeNull();
     await click(within(header).getByRole("button", { name: "Voltar" }));
     await settle(6);
-    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/home`);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/conversations`);
   });
 
-  test("phone browser ShellBar omits duplicate NavToggle and exposes the top-right account avatar", async () => {
+  test("the side drawer never opens: no button for it, and asking for it dims nothing", async () => {
     onCompact(false);
-    await go("home", false);
-    const bar = document.querySelector(".shell__bar") as HTMLElement;
-    expect(within(bar).queryByRole("button", { name: "Abrir menu" })).toBeNull();
-    expect(within(bar).getByRole("button", { name: "Sua conta e o workspace" })).toBeTruthy();
+    for (const path of ["home", "conversations", "team", "notifications", "tools", "drive"]) {
+      await go(path, false);
+      expect(document.querySelector(".nav-toggle[aria-controls]")).toBeNull();
+      const bar = document.querySelector(".shell__bar");
+      if (bar) expect(within(bar as HTMLElement).queryByRole("button", { name: "Abrir menu" })).toBeNull();
+      expect(document.querySelector(".shell__scrim")).toBeNull();
+      expect((document.querySelector(".shell__work") as HTMLElement).inert).toBeFalsy();
+      cleanup();
+    }
   });
 
-  test("labShape PlacesTabBar matches iPhone app tabs, routes, and badges (Conversas, Gestão, Revisão, Ferramentas; Notificações the top bar's bell)", async () => {
+  test("labShape PlacesTabBar matches iPhone app tabs, routes, and badges (Conversas, Agentes, Pendências, Mais)", async () => {
     onCompact(false);
     const state = withChatPrefs(
       seedState({
@@ -189,38 +194,34 @@ describe("phone browser navigation (single Liquid Glass tab bar + account sheet)
     expect(tabs).toBeTruthy();
     const links = within(tabs).getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
-      `/org/${ORG_ID}/home`,
-      `/org/${ORG_ID}/portal`,
-      `/org/${ORG_ID}/review`,
+      `/org/${ORG_ID}/conversations`,
+      `/org/${ORG_ID}/team`,
+      `/org/${ORG_ID}/notifications`,
       `/org/${ORG_ID}/tools`,
     ]);
     expect(links.map((l) => l.querySelector(".ac-tabbar__label")?.textContent)).toEqual([
       "Conversas",
-      "Gestão",
-      "Revisão",
-      "Ferramentas",
+      "Agentes",
+      "Pendências",
+      "Mais",
     ]);
-    // Notificações is the top bar's bell with its count, as in the app (the owner, 4 December 2026).
-    const top = document.querySelector(".shell__bar") as HTMLElement;
-    const bell = within(top).getByRole("link", { name: /^Notificações/ });
-    expect(bell.getAttribute("href")).toBe(`/org/${ORG_ID}/notifications`);
-    expect(bell.querySelector(".shell__bar-count")?.textContent).toBe("1");
-    const reviewTab = within(tabs).getByRole("link", { name: /^Revisão/ });
-    expect(reviewTab.querySelector(".ac-tabbar__badge")?.textContent).toBe("1");
+    expect(links.map((l) => l.querySelector(".ac-tabbar__badge")?.textContent)).toEqual([
+      undefined,
+      undefined,
+      "1",
+      "1",
+    ]);
   });
 
-  test("non-lab org has Decisões (/waiting) as the top bar's bell, never a tab", async () => {
+  test("with Modo Dev, Pendências opens Decisões", async () => {
     onCompact(false);
     await go("home", false);
     const tabs = document.querySelector(".vd-tabbar.ac-tabbar") as HTMLElement;
-    const top = document.querySelector(".shell__bar") as HTMLElement;
     expect(
-      within(top)
-        .getByRole("link", { name: /^Decisões/ })
+      within(tabs)
+        .getByRole("link", { name: /^Pendências/ })
         .getAttribute("href"),
     ).toBe(`/org/${ORG_ID}/waiting`);
-    expect(within(tabs).queryByRole("link", { name: /^Decisões/ })).toBeNull();
-    expect(within(tabs).queryByRole("link", { name: /^Tarefas/ })).toBeNull();
   });
 
   test("Conversas badge counts waiting threads, never passive unread replies alone (PR #1842)", async () => {

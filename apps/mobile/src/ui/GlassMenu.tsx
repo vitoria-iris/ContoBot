@@ -34,6 +34,8 @@ export interface GlassMenuRowProps {
   label: string;
   /** A second line under the label (an app's folders). */
   sub?: string;
+  /** How many lines `sub` may take (1). */
+  subLines?: number;
   icon?: IconName;
   /** A drawn mark instead of the icon (an app's logo, an agent's face). */
   leading?: ReactNode;
@@ -55,6 +57,7 @@ export interface GlassMenuRowProps {
 export const GlassMenuRow = memo(function GlassMenuRow({
   label,
   sub,
+  subLines = 1,
   icon,
   leading,
   value,
@@ -99,7 +102,7 @@ export const GlassMenuRow = memo(function GlassMenuRow({
           {label}
         </RNText>
         {sub ? (
-          <RNText numberOfLines={1} style={[styles.sub, { color: ink.ink3 }]}>
+          <RNText numberOfLines={subLines} style={[styles.sub, { color: ink.ink3 }]}>
             {sub}
           </RNText>
         ) : null}

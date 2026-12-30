@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAKER_WORDS } from "../../../../packages/i18n/test/maker-words";
-import { labHome, labKeyOf, pinnedKeys, splitUnreadLab, withoutPinnedLab } from "../../src/features/chats/lab-list";
+import { labHome, labKeyOf, pinnedKeys, withoutPinnedLab } from "../../src/features/chats/lab-list";
 import { type ConversationRow, homeLayout, toggleHomeCollapsed } from "../../src/features/chats/logic";
 import {
   PINNED_CONTO_AVATAR,
@@ -96,64 +96,23 @@ describe("Conversas as one list (the web's lab shape)", () => {
   test("Conversas follows the web's rule for who gets it, drops the widgets, and pins ContoBot #1 above the list", () => {
     const screen = readFileSync(join(import.meta.dir, "../../src/features/chats/ChatsScreen.tsx"), "utf8");
     expect(screen).toContain("const lab = labShape(org);");
-    expect(screen).toMatch(
-      /\{summary \?\s*\(\s*<SectionErrorBoundary component="HomeWidgets" screen="\/">\s*<HomeWidgets \/>\s*<\/SectionErrorBoundary>\s*\) : null\}/,
-    );
     expect(screen).toContain("shouldShowPinnedConto(");
     expect(screen).toContain("withoutPinnedLab(");
     expect(screen).toContain("<PinnedContoCard");
-    expect(screen.indexOf("<PinnedContoCard")).toBeLessThan(screen.indexOf("{labView ?? cleanView}"));
+    expect(screen.indexOf("<PinnedContoCard")).toBeLessThan(screen.indexOf("{onAll ? allView() : chipView()}"));
     const menus = readFileSync(join(import.meta.dir, "../../src/features/chats/lab-menus.tsx"), "utf8");
     // The person's own categories, saved with their sidebar view, the same on every device.
     expect(menus).toContain("setView((now) => ({ ...now, folders: change(now.folders ?? []) }));");
   });
 
   test("ContoBot stays pinned #1 above unread rows in Todas and is never duplicated below", () => {
-    expect(
-      shouldShowPinnedConto({
-        hasPinnedRow: true,
-        pinnedUnread: 0,
-        lab: true,
-        unreadOnly: false,
-        hasOpenFolder: false,
-      }),
-    ).toBe(true);
-    expect(
-      shouldShowPinnedConto({
-        hasPinnedRow: true,
-        pinnedUnread: 3,
-        lab: true,
-        unreadOnly: false,
-        hasOpenFolder: false,
-      }),
-    ).toBe(true);
-    expect(
-      shouldShowPinnedConto({
-        hasPinnedRow: true,
-        pinnedUnread: 0,
-        lab: false,
-        unreadOnly: false,
-        hasOpenFolder: false,
-      }),
-    ).toBe(true);
-    expect(
-      shouldShowPinnedConto({ hasPinnedRow: true, pinnedUnread: 0, lab: true, unreadOnly: true, hasOpenFolder: false }),
-    ).toBe(false);
-    expect(
-      shouldShowPinnedConto({ hasPinnedRow: true, pinnedUnread: 2, lab: true, unreadOnly: true, hasOpenFolder: false }),
-    ).toBe(true);
-    expect(
-      shouldShowPinnedConto({ hasPinnedRow: true, pinnedUnread: 1, lab: true, unreadOnly: false, hasOpenFolder: true }),
-    ).toBe(false);
-    expect(
-      shouldShowPinnedConto({
-        hasPinnedRow: false,
-        pinnedUnread: 0,
-        lab: true,
-        unreadOnly: false,
-        hasOpenFolder: false,
-      }),
-    ).toBe(false);
+    const card = { hasPinnedRow: true, pinnedUnread: 0, unreadOnly: false, narrowed: false };
+    expect(shouldShowPinnedConto(card)).toBe(true);
+    expect(shouldShowPinnedConto({ ...card, pinnedUnread: 3 })).toBe(true);
+    expect(shouldShowPinnedConto({ ...card, unreadOnly: true })).toBe(false);
+    expect(shouldShowPinnedConto({ ...card, unreadOnly: true, pinnedUnread: 2 })).toBe(true);
+    expect(shouldShowPinnedConto({ ...card, narrowed: true, pinnedUnread: 1 })).toBe(false);
+    expect(shouldShowPinnedConto({ ...card, hasPinnedRow: false })).toBe(false);
 
     const rows = [
       dm("agent", "doug", "2026-11-20T10:00:00Z", "ch-doug", 2),
@@ -168,12 +127,6 @@ describe("Conversas as one list (the web's lab shape)", () => {
     expect(withoutDoug.pinned.map((r) => r.key)).toEqual(["c:g1"]);
     expect(withoutDoug.rest.map((r) => r.key)).toEqual(["p:rosa", "a:ada"]);
 
-    const split = splitUnreadLab(withoutDoug.pinned, withoutDoug.rest);
-    expect(split.unread.map((r) => r.key)).toEqual(["a:ada"]);
-    expect(split.pinned.map((r) => r.key)).toEqual(["c:g1"]);
-    expect(split.rest.map((r) => r.key)).toEqual(["p:rosa"]);
-    const allBelow = [...split.unread, ...split.pinned, ...split.rest].map((r) => r.key);
-    expect(allBelow).not.toContain("a:doug");
     expect(withoutPinnedLab(home, undefined)).toEqual(home);
   });
 

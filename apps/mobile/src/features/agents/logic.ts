@@ -15,9 +15,11 @@ import { formatMonth, formatPercent, formatUsd } from "@contobot/client/lib/form
 import { can } from "@contobot/client/lib/permissions";
 import { brainPlan } from "@contobot/client/lib/plans";
 import { mineStatus } from "@contobot/client/lib/right-hand";
+import { pausedFix } from "@contobot/client/lib/routine-view";
 import type { ExactAi } from "@contobot/client/lib/simple-mode";
 import type { WorkItem } from "@contobot/client/lib/working";
 import type { TFunction } from "i18next";
+import { hasFired } from "../routines/logic";
 import { daysAgo, previewOf } from "../shared/logic";
 
 /**
@@ -373,10 +375,23 @@ export function enabledSkillsCount(skills: readonly Pick<AgentSkill, "enabled">[
   return (skills ?? []).filter((s) => s.enabled).length;
 }
 
-/** How many routines belong to a given agent. */
-export function agentRoutinesCount(routines: readonly Pick<Routine, "agentId">[] | undefined, agentId: string): number {
-  return (routines ?? []).filter((r) => r.agentId === agentId).length;
+/** An agent's routines still to run, the ones that are on first (a one-off that already ran is history). */
+export function routinesOf<R extends Pick<Routine, "agentId" | "active" | "trigger">>(
+  routines: readonly R[] | undefined,
+  agentId: string,
+): R[] {
+  const mine = (routines ?? []).filter((r) => r.agentId === agentId && !hasFired(r));
+  return [...mine.filter((r) => r.active), ...mine.filter((r) => !r.active)];
 }
+
+/**
+ * A routine's switch on its agent's page: for who changes it, while turning it on is all it takes (one paused for
+ * something to put right, its creator gone or its channel lost, opens its screen, which has the way out).
+ */
+export const routineSwitch = (r: Pick<Routine, "active" | "pausedReason" | "target" | "canManage">) => ({
+  on: r.active,
+  shown: r.canManage && (r.active || pausedFix(r) === "resume"),
+});
 
 /**
  * Gasto's words in simple mode (docs/adr/doug-0045-simple-mode.md), as the web's `AgentSpend`: on a plan its account
