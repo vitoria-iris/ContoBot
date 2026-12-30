@@ -1,5 +1,5 @@
 import type { Approval, RunStep } from "../api/types";
-import { approvalAction, approvalTraits } from "./approval-kind";
+import { type ApprovalReach, approvalAction, approvalLeaves, approvalTraits } from "./approval-kind";
 import { approvalLetter, approvalReadsOnly } from "./approval-words";
 import { toolKey } from "./tool-labels";
 
@@ -190,12 +190,12 @@ export type ApprovalWarning = "production" | "leaves" | "noUndo" | "revert" | "u
 
 /**
  * Its warning line (ADR 0273): what approving does that can't be taken back or reaches outside, from what the request
- * says (`approvalTraits`), never guessed. A merge says it can be reverted; a request with nothing to warn of says
- * nothing. `tone`: "danger" only for production (so ContoBot's lime `--warn` / `amberInk` stays separate from red),
+ * says (`approvalTraits`), never guessed. A merge says it can be reverted. One with none of these that goes through a
+ * connection says it leaves (`approvalLeaves`), and a request with nothing to warn of says nothing. `tone`: "danger" only for production (so ContoBot's lime `--warn` / `amberInk` stays separate from red),
  * "warn" for what can't be taken back or leaves, "quiet" for revertible or unsent drafts.
  */
 export function approvalWarning(
-  a: Pick<Approval, "tool" | "scope" | "params">,
+  a: ApprovalReach,
 ): { warning: ApprovalWarning; tone: "danger" | "warn" | "quiet" } | null {
   const traits = approvalTraits(a);
   const action = approvalAction(a);
@@ -204,5 +204,6 @@ export function approvalWarning(
   if (traits.includes("irreversible")) return { warning: "noUndo", tone: "warn" };
   if (action === "merge") return { warning: "revert", tone: "quiet" };
   if (traits.includes("unsent")) return { warning: "unsent", tone: "quiet" };
+  if (approvalLeaves(a)) return { warning: "leaves", tone: "warn" };
   return null;
 }

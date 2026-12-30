@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { approvalInList, approvalLeaves } from "@contobot/client/lib/approval-in-list";
-import { approvalRisk } from "@contobot/client/lib/approval-kind";
+import { approvalInList } from "@contobot/client/lib/approval-in-list";
+import { approvalLeaves, approvalRisk } from "@contobot/client/lib/approval-kind";
 import { decideOnce } from "../../src/features/approvals/decide-once";
 import { APPROVAL_LOOKS } from "./waiting-rows.fixtures";
 
@@ -31,8 +31,9 @@ describe("what waits, settled on its list (docs/adr/doug-0045-simple-mode.md, ad
   });
 
   test("what leaves the company says so on its row, with See alone, in both lists", () => {
-    const { publish } = APPROVAL_LOOKS.opens;
-    expect([approvalRisk(publish), approvalLeaves(publish), approvalInList(publish)]).toEqual(["normal", true, "open"]);
+    const { publish, connector } = APPROVAL_LOOKS.opens;
+    for (const a of [publish, connector])
+      expect([approvalRisk(a), approvalLeaves(a), approvalInList(a)]).toEqual(["normal", true, "open"]);
     expect(rows).toContain("{ended ? null : <ApprovalWarningLine approval={a} />}");
     const open = branch('} else if (place === "open") {', "} else {");
     expect(open.match(/<Button/g)?.length).toBe(1);

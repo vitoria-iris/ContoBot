@@ -1,4 +1,5 @@
 import type { Approval } from "../api/types";
+import { approvalSeenFirst } from "./approval-in-list";
 import { approveAlwaysOffered } from "./approval-kind";
 import { approvalOriginShort, approvalWhy } from "./approval-origin";
 
@@ -214,11 +215,14 @@ export function approveAlwaysAlso(card: readonly Approval[], a: Approval): strin
 /**
  * A digest card's approvals as it draws them (the right hand's summary of what waits on a person): `routine`, the
  * ones one tap approves together. Routine is the server's word (`Approval.routine`), never worked out here, and the
- * tap sends `only: "routine"` so the server has the last say. Fewer than two routine ones are no group: each keeps its
+ * tap sends `only: "routine"` so the server has the last say. What is seen first (`approvalSeenFirst`) is never among
+ * them, whatever an older server says. Fewer than two routine ones are no group: each keeps its
  * own card.
  */
 export function digestGroups(items: readonly Approval[], now = Date.now()) {
-  const routine = items.filter((a) => asOfNow(a, now).status === "pending" && a.canDecide && a.routine === true);
+  const routine = items.filter(
+    (a) => asOfNow(a, now).status === "pending" && a.canDecide && a.routine === true && !approvalSeenFirst(a),
+  );
   return { routine: routine.length > 1 ? routine : [] };
 }
 

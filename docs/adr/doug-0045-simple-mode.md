@@ -644,8 +644,8 @@ what waits only opened it. On the phone that meant finding the card again in the
   where it opens), sends a post or has words the person changed, and several on one card, only open: a high-risk one is
   still held on its own screen, never approved by a tap on the list. Who may not decide reads who it waits for, and a
   decided or expired one says how it ended.
-- **What leaves the company is never approved from a list**, at a normal risk too (`approvalLeaves`: what the request's
-  own warning already says, "Sai da empresa", with its risk unchanged). Its row shows that warning and "Ver" alone, and
+- **What leaves the company is never approved from a list**, at a normal risk too (`approvalLeaves`, with its risk
+  unchanged; what counts is in the addendum below). Its row shows that warning and "Ver" alone, and
   it is approved on its open card with the gesture that card has. It holds on the phone, in Decisões at every width and
   for the several at once of Aprovações, where refusing them all stays. An access request is the same
   (`approvalSeenFirst`): its level is chosen on its open card (docs/adr/doug-0244-access-request-level.md).
@@ -664,3 +664,28 @@ what waits only opened it. On the phone that meant finding the card again in the
 The rest of that section stands: Decisões and Pedidos de autorização stay out of the navigation. Held by
 `packages/client/test/approval-in-list.test.ts`, `apps/mobile/test/features/waiting-rows.test.ts` and
 `apps/web/test/phone-waiting.test.tsx`.
+
+## Addendum 2026-12-30b: what leaves the company is told by where the tool comes from
+
+What a request does is known by where its tool comes from and the level it is classified at, not by what the tool is
+called. The server says it on every request (`leavesCompany`, `packages/engine/src/approval-leaves.ts`):
+
+- **Through a connection** (a connector of the catalog, a custom server, a mailbox, a database) it leaves the company,
+  unless its level is reading or it is SQL proved read-only when it asked. A tool with no level leaves, and so does one
+  that runs whatever its input says.
+- **The app's own tools stay**, except the ones that reach someone outside: a WhatsApp message, a phone call, a meeting's
+  invitation, a client's approval page, a publication in the Marketplace, a message to support.
+- **Null where it can't be told**: a command, a browser, a computer's screen, a request in the agent's own words
+  (`request_approval`), a tool the table doesn't know. It is seen first the same, and no warning claims it leaves.
+
+The words of a request still count on the apps (a send, a post or a share by name), so nothing that opened before is
+approved on its row now. The rule holds wherever several requests are listed: the phone's Decisões and Notificações,
+Decisões and Aprovações on the site at every width, approving several at once, holding on a row, and the right hand's
+summary (docs/adr/0177-lodi-acts-first.md), whose one button now takes only what a connection reads. Refusing on the
+list stays, and the open card keeps its gesture. A merge, a deletion and a draft keep their own warning, which says more.
+
+The field is optional for the apps. One from a server that doesn't send it takes a connector's call that isn't a read as
+leaving, and opens anything else that isn't a read. An app from before the field goes on as it did, but the right hand's
+one button is the server's word, so it holds there too. A request's risk (`approvalRisk`) doesn't change, nor does what
+high risk does on a wide window. Held by `packages/engine/test/approval-leaves.test.ts`,
+`packages/engine/test/approvals-digest.test.ts` and the tests of the addendum above.

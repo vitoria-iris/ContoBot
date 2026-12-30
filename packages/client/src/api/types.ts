@@ -3057,6 +3057,11 @@ export interface Approval {
    * that does not tell them apart: then none is.
    */
   routine?: boolean;
+  /**
+   * What it does leaves the company, by where its tool comes from and its level: never approved from a list
+   * (`approvalLeaves`, `approvalSeenFirst`). Null: the server can't tell. Absent: a server that doesn't say.
+   */
+  leavesCompany?: boolean | null;
   /** The agent's owner (they and admins may decide). */
   ownerUserId?: string | null;
   /** When the approved action ran; null while it runs (or if it never did). */
