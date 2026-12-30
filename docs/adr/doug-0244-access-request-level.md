@@ -17,7 +17,7 @@ An agent without access to a connected app asks for it with a card. Approving th
 7. **Requests from before keep their meaning.** A waiting card with no level gives the whole, unless the person picks reading.
 8. **In bulk and in words.** "Approve all" gives each request what it asked, or what was picked on its card. `decide_approvals` has `read_only`, which only lowers: a request that can't be given to read only stays waiting.
 
-Who may decide, the approval of sensitive actions and the runs that only read (doug-0242) are unchanged.
+Who may decide, the approval of sensitive actions and the runs that only read (doug-0245) are unchanged.
 
 ## Consequences
 
