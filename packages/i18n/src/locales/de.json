@@ -874,6 +874,7 @@
   "home": {
     "apps": {
       "title": "Nutze ContoBot auf deinem Mac, Windows-PC und iPhone",
+      "titleComputers": "Nutze ContoBot auf deinem Mac und Windows-PC",
       "action": "Apps ansehen"
     },
     "greeting": {
@@ -8347,12 +8348,17 @@
     "android": "Android",
     "androidText": "Direkt aus der APK-Datei installiert.",
     "downloadApk": "APK herunterladen",
-    "apkLink": "Für Android herunterladen (APK)"
+    "apkLink": "Für Android herunterladen (APK)",
+    "phoneSoon": "Die Handy-App ist noch nicht verfügbar. Nutze ContoBot vorerst im Browser deines Handys.",
+    "browserOpen": "Öffne auf dem Handy <0>{{host}}</0> und melde dich an.",
+    "browserIphone": "Auf dem iPhone brauchen Benachrichtigungen ein Symbol auf dem Home-Bildschirm: Tippe in Safari auf „Teilen“, dann auf „Zum Home-Bildschirm“, und öffne ContoBot von dort.",
+    "browserNotices": "Für Benachrichtigungen öffne {{settings}} › {{notifications}} und schalte „{{browser}}“ ein."
   },
   "openOnPhone": {
     "qr": "QR-Code zum Anmelden in der agentes-App",
     "making": "Code wird erstellt…",
     "stepApp": "Installiere die agentes-App auf deinem Handy.",
+    "stepNoApp": "Die Handy-App kann noch nicht geladen werden. Ist sie schon auf deinem Handy, geh zum nächsten Schritt. Wenn nicht, öffne <0>{{host}}</0> im Browser deines Handys.",
     "stepAppTestflight": "Installiere ContoBot auf einem iPhone über TestFlight (Code {{code}}).",
     "stepAndroidApk": "Öffne auf Android <0>{{page}}</0> im Browser des Telefons und installiere die APK-Datei.",
     "stepIphoneSoon": "Auf einem iPhone ist die App noch nicht verfügbar.",
@@ -28265,6 +28271,7 @@
     "phone": "Handy",
     "phoneOn": "In der Handy-App, auch bei gesperrtem Handy",
     "phoneOff": "Schalte sie in der Handy-App ein",
+    "phoneSoon": "Die Handy-App ist noch nicht verfügbar. Schalte sie auf dem Handy im Browser ein.",
     "mac": "Mac-App",
     "macHelp": "Solange die App offen ist, auch im Hintergrund",
     "sound": "Ton bei neuen Benachrichtigungen",

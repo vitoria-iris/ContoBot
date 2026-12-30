@@ -874,6 +874,7 @@
   "home": {
     "apps": {
       "title": "ContoBot'u Mac, Windows PC ve iPhone'da kullanın",
+      "titleComputers": "ContoBot'u Mac ve Windows PC'de kullanın",
       "action": "Uygulamaları gör"
     },
     "greeting": {
@@ -8320,12 +8321,17 @@
     "android": "Android",
     "androidText": "Doğrudan APK dosyasından kurulur.",
     "downloadApk": "APK'yı indir",
-    "apkLink": "Android için indir (APK)"
+    "apkLink": "Android için indir (APK)",
+    "phoneSoon": "Telefon uygulaması henüz yok. Şimdilik ContoBot'u telefonunuzun tarayıcısında kullanın.",
+    "browserOpen": "Telefonunuzda <0>{{host}}</0> adresini açın ve oturum açın.",
+    "browserIphone": "iPhone'da bildirimler için bir kısayol gerekir: Safari'de Paylaş'a, sonra Ana Ekrana Ekle'ye dokunun ve ContoBot'u oradan açın.",
+    "browserNotices": "Bildirim almak için {{settings}} › {{notifications}} bölümünü açın ve “{{browser}}” seçeneğini açın."
   },
   "openOnPhone": {
     "qr": "ContoBot uygulamasına giriş yapmak için QR kodu",
     "making": "Kod oluşturuluyor…",
     "stepApp": "ContoBot uygulamasını telefonunuza yükleyin.",
+    "stepNoApp": "Telefon uygulaması henüz indirilemiyor. Telefonunuzda zaten varsa sonraki adıma geçin. Yoksa telefonunuzun tarayıcısında <0>{{host}}</0> adresini açın.",
     "stepAppTestflight": "iPhone'da ContoBot'u TestFlight ile yükleyin (kod {{code}}).",
     "stepAndroidApk": "Android’de telefonun tarayıcısında <0>{{page}}</0> adresini açın ve APK dosyasını yükleyin.",
     "stepIphoneSoon": "iPhone’da uygulama henüz yok.",
@@ -28193,6 +28199,7 @@
     "phone": "Telefon",
     "phoneOn": "Telefon uygulamasında, telefon kilitliyken bile",
     "phoneOff": "Telefon uygulamasında açın",
+    "phoneSoon": "Telefon uygulaması henüz yok. Telefonunuzda tarayıcıdan açın.",
     "mac": "Mac uygulaması",
     "macHelp": "Uygulama açıkken, arka planda bile",
     "sound": "Yeni bildirim sesi",

@@ -1371,6 +1371,11 @@
   line-height: 20px;
   text-align: right;
 }
+/* How to use it in the phone's browser, in place of an app: steps read from the left. */
+.dlp__browser {
+  max-width: 360px;
+  text-align: left;
+}
 .dlp__why {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);

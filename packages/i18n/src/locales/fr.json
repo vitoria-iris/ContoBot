@@ -902,6 +902,7 @@
   "home": {
     "apps": {
       "title": "Utilisez ContoBot sur votre Mac, votre PC Windows et votre iPhone",
+      "titleComputers": "Utilisez ContoBot sur votre Mac et votre PC Windows",
       "action": "Voir les apps"
     },
     "greeting": {
@@ -8696,12 +8697,17 @@
     "android": "Android",
     "androidText": "Installée directement depuis le fichier APK.",
     "downloadApk": "Télécharger l'APK",
-    "apkLink": "Télécharger pour Android (APK)"
+    "apkLink": "Télécharger pour Android (APK)",
+    "phoneSoon": "L'app mobile n'est pas encore disponible. Pour l'instant, utilisez ContoBot dans le navigateur de votre téléphone.",
+    "browserOpen": "Sur votre téléphone, ouvrez <0>{{host}}</0> et connectez-vous.",
+    "browserIphone": "Sur un iPhone, les notifications demandent un raccourci : dans Safari, touchez Partager, puis Sur l'écran d'accueil, et ouvrez ContoBot depuis celui-ci.",
+    "browserNotices": "Pour recevoir des notifications, ouvrez {{settings}} › {{notifications}} et activez « {{browser}} »."
   },
   "openOnPhone": {
     "qr": "QR code pour vous connecter à l'app ContoBot",
     "making": "Création du code…",
     "stepApp": "Installez l'app ContoBot sur votre téléphone.",
+    "stepNoApp": "L'app mobile ne peut pas encore être téléchargée. Si elle est déjà sur votre téléphone, passez à l'étape suivante. Sinon, ouvrez <0>{{host}}</0> dans le navigateur de votre téléphone.",
     "stepAppTestflight": "Sur un iPhone, installez ContoBot avec TestFlight (code {{code}}).",
     "stepAndroidApk": "Sur Android, ouvrez <0>{{page}}</0> dans le navigateur du téléphone et installez le fichier APK.",
     "stepIphoneSoon": "Sur un iPhone, l’application n’est pas encore disponible.",
@@ -29113,6 +29119,7 @@
     "phone": "Téléphone",
     "phoneOn": "Dans l'app mobile, même téléphone verrouillé",
     "phoneOff": "Activez-les dans l'app mobile",
+    "phoneSoon": "L'app mobile n'est pas encore disponible. Sur votre téléphone, activez-les dans son navigateur.",
     "mac": "App Mac",
     "macHelp": "Tant que l'app est ouverte, même en arrière-plan",
     "sound": "Son des nouvelles notifications",

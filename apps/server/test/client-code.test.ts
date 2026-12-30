@@ -49,6 +49,18 @@ describe("DOUG_CLIENT_CODE (ADR doug-0032)", () => {
     expect(await instance()).toMatchObject({ testflight: null });
   });
 
+  test("the iPhone app's App Store page: the default as before, an address of one's own, and none with `off`", async () => {
+    t = await createTestServer();
+    expect(await instance()).toMatchObject({ appStore: "https://apps.apple.com/us/app/dougbot/id6834280635" });
+    await t.close();
+    t = await createTestServer({ env: { IOS_APP_STORE_URL: "https://apps.apple.com/br/app/exemplo/id1" } });
+    expect(await instance()).toMatchObject({ appStore: "https://apps.apple.com/br/app/exemplo/id1" });
+    await t.close();
+    t = await createTestServer({ env: { IOS_APP_STORE_URL: "off" } });
+    // Only this link: TestFlight and the APK keep their own settings.
+    expect(await instance()).toMatchObject({ appStore: null, testflight: { code: "AEMk4kub" } });
+  });
+
   test("the example client's overrides reach the apps, in /api/instance and in /me", async () => {
     t = await createTestServer({ client: await exampleClient() });
     expect(await instance()).toMatchObject({

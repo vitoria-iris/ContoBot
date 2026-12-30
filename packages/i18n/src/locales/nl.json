@@ -877,6 +877,7 @@
   "home": {
     "apps": {
       "title": "Gebruik ContoBot op je Mac, Windows-pc en iPhone",
+      "titleComputers": "Gebruik ContoBot op je Mac en Windows-pc",
       "action": "Apps bekijken"
     },
     "greeting": {
@@ -8404,12 +8405,17 @@
     "android": "Android",
     "androidText": "Rechtstreeks geïnstalleerd vanuit het APK-bestand.",
     "downloadApk": "APK downloaden",
-    "apkLink": "Downloaden voor Android (APK)"
+    "apkLink": "Downloaden voor Android (APK)",
+    "phoneSoon": "De telefoonapp is nog niet beschikbaar. Gebruik ContoBot voorlopig in de browser van je telefoon.",
+    "browserOpen": "Open op je telefoon <0>{{host}}</0> en log in.",
+    "browserIphone": "Op een iPhone hebben meldingen een snelkoppeling nodig: tik in Safari op Deel, dan op Zet op beginscherm, en open ContoBot daarvandaan.",
+    "browserNotices": "Open voor meldingen {{settings}} › {{notifications}} en zet ‘{{browser}}’ aan."
   },
   "openOnPhone": {
     "qr": "QR-code om in te loggen in de agentes-app",
     "making": "Code maken…",
     "stepApp": "Installeer de agentes-app op je telefoon.",
+    "stepNoApp": "De telefoonapp kan nog niet worden gedownload. Staat hij al op je telefoon, ga dan naar de volgende stap. Zo niet, open dan <0>{{host}}</0> in de browser van je telefoon.",
     "stepAppTestflight": "Installeer ContoBot op een iPhone via TestFlight (code {{code}}).",
     "stepAndroidApk": "Open op Android <0>{{page}}</0> in de browser van de telefoon en installeer het APK-bestand.",
     "stepIphoneSoon": "Op een iPhone is de app nog niet beschikbaar.",
@@ -28441,6 +28447,7 @@
     "phone": "Telefoon",
     "phoneOn": "In de telefoonapp, ook als je telefoon vergrendeld is",
     "phoneOff": "Zet ze aan in de telefoonapp",
+    "phoneSoon": "De telefoonapp is nog niet beschikbaar. Zet ze op je telefoon aan in de browser.",
     "mac": "Mac-app",
     "macHelp": "Zolang de app open is, ook op de achtergrond",
     "sound": "Geluid bij nieuwe meldingen",
