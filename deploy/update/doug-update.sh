@@ -16,6 +16,8 @@
 # without signing in.
 #
 #   sudo sh deploy/update/doug-update.sh install   # with .env: pull (or build a local image), start, and the timer
+#                                                  # then it asks whether this server is the agents' computer
+#   sudo sh deploy/update/doug-update.sh computer  # the same question, on an install that exists (computer.sh)
 #   sudo sh deploy/update/doug-update.sh now       # update right away, whatever the app says
 #   sudo sh deploy/update/doug-update.sh repair    # rebuild a database that fails its check, from a backup file
 #   sh deploy/update/doug-update.sh run            # one pass (what the timer runs)
@@ -27,7 +29,8 @@
 # that file into a new database, checks the copy, and only then swaps the names; the old database stays beside it,
 # renamed. Nothing is dropped.
 #
-# It writes nothing but its own folder in the files volume, `backups/`, `update.log` and two dot files here. A local
+# It writes nothing but its own folder in the files volume, `backups/`, `update.log` and dot files here, and after a yes
+# to that question `host-computer-token` and its line in .env. A local
 # image is built from a `git archive` of the commit: the checkout's own files and branch are never changed.
 set -u
 
@@ -36,7 +39,7 @@ BRANCH=${CONTOBOT_BRANCH:-${CONTBOT_BRANCH:-estavel}}
 DEFAULT_IMAGE=ghcr.io/vitoria-iris/contobot:latest
 SERVICE= # the app's service in docker-compose.yml (`app_service`)
 LOG="$DIR/update.log"
-HEALTH_WAIT=180        # seconds for the new container to become healthy
+HEALTH_WAIT=${DOUG_HEALTH_WAIT:-180} # seconds for the new container to become healthy
 STOP_WAIT=$((15 * 60)) # seconds for the agents to reach a stopping point
 LOOK_EVERY=3600        # seconds between looks at the branch on GitHub
 UNIT=doug-update
@@ -226,6 +229,20 @@ build() {
   return $ok
 }
 
+# A stopping point: a server that knows it (its /api/health has `restart`) finishes each run's current step.
+stopping_point() {
+  if in_app "bun -e \"fetch('http://127.0.0.1:3000/api/health').then(r=>r.text()).then(t=>console.log(t))\"" 2>/dev/null | grep -q '"restart"'; then
+    compose kill -s USR2 "$SERVICE" >/dev/null 2>&1
+    waited=0
+    while [ "$waited" -lt "$STOP_WAIT" ]; do
+      in_app "bun -e \"fetch('http://127.0.0.1:3000/api/health').then(r=>r.text()).then(t=>console.log(t))\"" 2>/dev/null |
+        grep -q '"restart":"ready"' && break
+      sleep 3; waited=$((waited + 3))
+    done
+    say "stopping point after ${waited}s"
+  fi
+}
+
 update() {
   C=$(container)
   [ -n "$C" ] || { say "no $SERVICE container: run this script's install first"; return 1; }
@@ -275,17 +292,7 @@ update() {
   fi
   BEFORE=$(applied)
 
-  # A stopping point: a server that knows it (its /api/health has `restart`) finishes each run's current step.
-  if in_app "bun -e \"fetch('http://127.0.0.1:3000/api/health').then(r=>r.text()).then(t=>console.log(t))\"" 2>/dev/null | grep -q '"restart"'; then
-    compose kill -s USR2 "$SERVICE" >/dev/null 2>&1
-    waited=0
-    while [ "$waited" -lt "$STOP_WAIT" ]; do
-      in_app "bun -e \"fetch('http://127.0.0.1:3000/api/health').then(r=>r.text()).then(t=>console.log(t))\"" 2>/dev/null |
-        grep -q '"restart":"ready"' && break
-      sleep 3; waited=$((waited + 3))
-    done
-    say "stopping point after ${waited}s"
-  fi
+  stopping_point
 
   compose up -d "$SERVICE" >>"$LOG" 2>&1
   waited=0
@@ -410,6 +417,7 @@ run() {
   elif [ -n "$request" ]; then update
   elif local_image "$IMAGE" && look_due; then look
   fi
+  computer_keep
   return 0
 }
 
@@ -461,11 +469,20 @@ WantedBy=timers.target
 EOF
   systemctl daemon-reload && systemctl enable --now $UNIT.timer
   echo "ContoBot is up, and its updater is on: the owner sees updates in the app within a minute (log: $LOG)."
+  computer install || :
 }
 
 # One run at a time: the timer's next pass waits for an update in progress.
 lock() { exec 9>"$DIR/.doug-update.lock" && flock -n 9 || exit 0; }
 
+# The updater goes on where only this file was copied.
+if [ -f "$(dirname "$0")/computer.sh" ]; then
+  . "$(dirname "$0")/computer-words.sh"
+  . "$(dirname "$0")/computer.sh"
+else
+  computer() { echo "computer.sh isn't beside this script." >&2; return 1; }
+  computer_keep() { :; }
+fi
 SERVICE=$(app_service)
 
 case "${1:-run}" in
@@ -473,10 +490,11 @@ case "${1:-run}" in
   now) lock; F=$(folder) || { echo "The server isn't running." >&2; exit 1; }; update ;;
   repair) lock; F=$(folder) || F=; repair ;;
   install) install_units ;;
+  computer) computer ;;
   uninstall)
     systemctl disable --now $UNIT.timer 2>/dev/null
     rm -f /etc/systemd/system/$UNIT.service /etc/systemd/system/$UNIT.timer
     systemctl daemon-reload
     echo "Updater off." ;;
-  *) echo "usage: $0 [run|now|repair|install|uninstall]" >&2; exit 2 ;;
+  *) echo "usage: $0 [run|now|repair|install|computer|uninstall]" >&2; exit 2 ;;
 esac

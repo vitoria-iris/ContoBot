@@ -34,6 +34,7 @@ import {
   installScript,
   installScriptPowerShell,
   LINK_EXPIRED,
+  NO_BOX_EXIT,
   OPENCODE_RELEASES,
   OPENCODE_SHA256,
   RUNNER_BUN_SHA256,
@@ -497,7 +498,7 @@ test.skipIf(process.platform === "win32")("--enroll-file reaches pair, also in a
 });
 
 test.skipIf(process.platform === "win32")(
-  "this server's computer: alone on a Mac or on Linux as another user (simple mode), never paired; as root only with --system",
+  "this server's computer: alone on a Mac or on Linux as another user (simple mode), never paired; as root never root's own",
   () => {
     const mac = fakeComputer({ bun: fakeBun(RUNNER_BUN_VERSION, true) }, "Darwin");
     const token = path.join(mac.home, "host-computer-token");
@@ -533,12 +534,12 @@ test.skipIf(process.platform === "win32")(
     );
     expect(simple.log).not.toContain(" pair ");
 
-    // As root on Linux, each agent its own user: --system.
+    // As root on Linux it is an ordinary user's (below), or nobody's: never a runner of root's own.
     const root = fakeComputer({ bun: fakeBun(RUNNER_BUN_VERSION, true) });
     writeFileSync(path.join(root.fake, "id"), "#!/bin/sh\necho 0\n", { mode: 0o755 });
     const alone = root.install(installScript("https://agentes.test"), ["--host-token-file", token]);
     expect(alone.status).toBe(1);
-    expect(alone.out).toContain("go with --system");
+    expect(alone.out).toContain("run this as an ordinary user");
     expect(alone.log).toBe("");
   },
 );
@@ -1872,6 +1873,68 @@ test.skipIf(process.platform !== "linux")(
     expect(r.out).toContain(`${old}/bin/dougbot-runner service uninstall`);
     expect(readdirSync(old)).toEqual(["config.json"]);
     expect(readFileSync(path.join(old, "config.json"), "utf8")).toBe('{"token":"agm_old"}');
+  },
+  30_000,
+);
+
+test.skipIf(process.platform !== "linux")(
+  "this server's computer as root where agents can't each have a user: an ordinary user's, only in its box, again without duplicates",
+  () => {
+    const pc = rootUbuntu();
+    const token = path.join(pc.home, "host-token");
+    writeFileSync(token, "t".repeat(64), { mode: 0o600 });
+    const sum = new Bun.CryptoHasher("sha256").update("#!/usr/bin/env node\n").digest("hex");
+    const args = ["--server", "http://127.0.0.1:3000", "--host-token-file", token, "--runner-sha256", sum];
+    const r = pc.plain(args);
+    expect(r.out).not.toContain("■");
+    expect(r.status).toBe(0);
+    const as = `runner as 1500 in ${pc.agentsHome}: `;
+    const mine = path.join(pc.agentsHome, "host-computer-token");
+    expect(pc.runs(r.log)).toEqual([
+      `${as}box check --server http://127.0.0.1:3000`,
+      `${as}box require`,
+      `${as}service install --host --server http://127.0.0.1:3000 --token-file ${mine}`,
+    ]);
+    // Its own copy, closed to others; root's stays where the server keeps it.
+    expect(readFileSync(mine, "utf8")).toBe("t".repeat(64));
+    expect(statSync(mine).mode & 0o777).toBe(0o600);
+    expect(existsSync(token)).toBe(true);
+    expect(`${r.out}${r.log}`).not.toContain("t".repeat(64));
+
+    // Again, with its service in place: updated, the user not made twice.
+    const units = path.join(pc.agentsHome, ".config/systemd/user");
+    mkdirSync(units, { recursive: true });
+    writeFileSync(path.join(units, "dougbot-runner.service"), 'ExecStart="/bun" "/r.mjs" host --server http://x\n');
+    const again = pc.plain([...args, "--when-idle"]);
+    expect(again.status).toBe(0);
+    expect(again.log.split("useradd").length).toBe(2);
+    expect(pc.runs(again.log).at(-1)).toBe(`${pc.runs(r.log).at(-1)} --when-idle`);
+
+    // A program that isn't the one vouched for is not installed.
+    expect(pc.plain([...args.slice(0, -1), "0".repeat(64)]).out).toContain("didn't match --runner-sha256");
+  },
+  30_000,
+);
+
+test.skipIf(process.platform !== "linux")(
+  "this server's computer is refused, with an exit of its own, where the box doesn't work or its user is an administrator",
+  () => {
+    for (const opts of [{ box: "this computer does not let a user make a namespace" }, { tools: false }]) {
+      const pc = rootUbuntu(opts);
+      const token = path.join(pc.home, "host-token");
+      writeFileSync(token, "t".repeat(64), { mode: 0o600 });
+      const r = pc.plain(["--host-token-file", token]);
+      expect(r.status).toBe(NO_BOX_EXIT);
+      expect(r.err).toContain("can't be kept apart from this server");
+      expect(r.log).not.toContain("service install");
+    }
+    const admin = rootUbuntu({ groups: "dougbot docker", user: true });
+    const token = path.join(admin.home, "host-token");
+    writeFileSync(token, "t".repeat(64), { mode: 0o600 });
+    const r = admin.plain(["--host-token-file", token]);
+    expect(r.status).toBe(1);
+    expect(r.err).toContain("gpasswd -d dougbot docker");
+    expect(admin.runs(r.log)).toEqual([]);
   },
   30_000,
 );
