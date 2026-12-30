@@ -9385,8 +9385,9 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-react--add,
   white-space: nowrap;
 }
 /* A found message: who and where on one line, its words on the next (a name with its description: 50, 58 on touch). */
-.ac-palette__item--detail {
-  --option-h: var(--option-detail-h);
+.ac-palette__list .ac-menu__item.ac-palette__item.ac-palette__item--detail {
+  min-height: var(--option-detail-h);
+  padding-block: calc((var(--option-detail-h) - 38px) / 2);
 }
 .ac-palette__lines {
   flex: 1;
