@@ -1283,6 +1283,7 @@
     "searchShort": "Cerca",
     "clean": {
       "favorites": "Preferiti",
+      "newChat": "Nuova conversazione",
       "search": "Cerca o digita @ per iniziare un argomento",
       "more": "Altro",
       "drawer": "Luoghi",
@@ -10628,6 +10629,7 @@
     "dismissed": "{{name}} ha saltato questa domanda.",
     "dismissedByYou": "Hai saltato questa domanda.",
     "unclear": "Non ho capito",
+    "recommended": "Consigliata",
     "explaining": "{{name}} ha chiesto una spiegazione.",
     "explainingByYou": "Hai chiesto una spiegazione.",
     "explainFailed": "Impossibile chiedere la spiegazione. Riprova.",
@@ -12600,6 +12602,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Compilo io",
+    "askDraft": "Voglio un nuovo agente per ",
     "computer": {
       "label": "Computer",
       "title": "Su quale computer?",
@@ -29643,6 +29647,20 @@
       "free": "Inizia gratis",
       "freeText": "Modelli gratuiti di OpenCode",
       "noPlan": "Senza abbonamento",
+      "first": "Non ho abbonamenti a nessuna IA",
+      "firstText": "Scopri da dove iniziare",
+      "firstFreeTitle": "Inizia dai modelli gratuiti",
+      "firstFreeText": "I modelli gratuiti di OpenCode non richiedono un abbonamento. L'uso ha un limite e ogni modello è gratuito per un periodo limitato. Alcuni conservano ciò che invii o lo usano per migliorare il modello, quindi non inviare dati riservati.",
+      "firstFreeAction": "Usa i modelli gratuiti",
+      "firstFreeLink": "Vedi come vengono usati i tuoi dati",
+      "firstClaudeTitle": "Se vuoi pagare, scegli Claude",
+      "firstClaudeText": "Il collegamento richiede un piano a pagamento: {{plans}}. L'account gratuito di Claude qui non funziona.",
+      "firstClaudeAction": "Collega Claude",
+      "firstClaudeLink": "Vedi i piani di Claude",
+      "firstChatgptTitle": "ChatGPT è l'alternativa",
+      "firstChatgptText": "Si collega con questi piani: {{plans}}.",
+      "firstChatgptAction": "Collega ChatGPT",
+      "firstChatgptLink": "Vedi i piani di ChatGPT",
       "without": "Senza un'IA, gli agenti non rispondono.",
       "later": "Non ora"
     }

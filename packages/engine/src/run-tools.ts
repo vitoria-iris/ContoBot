@@ -9,6 +9,7 @@ import type { BrainTool, ToolResult } from "./brains/types";
 import { withCallSignal } from "./cancel";
 import { toolGroupLabel } from "./capabilities";
 import { readableChannelIds } from "./channels";
+import type { ChoiceNote } from "./choice-notes";
 import { AWAIT_EVENT, awaitedEvents, SEND_MESSAGE, sendMessageCall } from "./cli-session/delegation";
 import { EDIT_INSTRUCTIONS, editInstructionsForRun } from "./cli-session/instructions";
 import { cliSessionOn } from "./cli-session/on";
@@ -1060,6 +1061,7 @@ export interface PauseRequests {
     toolUseId: string;
     text: string;
     choices: string[] | null;
+    choiceNotes?: ChoiceNote[] | null;
     /** The person the agent said it is for; else `impliedAddressee` reads it from the run. */
     requestedForUserId?: string | null;
     why?: string;
@@ -1241,6 +1243,7 @@ export async function postPauseCards(tx: Executor, run: AgentRun, requests: Paus
         toolUseId: ask.toolUseId,
         text: ask.text,
         choices: ask.choices,
+        choiceNotes: ask.choiceNotes ?? null,
         requestedForUserId,
         expiresAt: new Date(Date.now() + QUESTION_TTL_MS),
       })
@@ -1401,6 +1404,7 @@ export async function suspendRunForTool(
                 toolUseId: call.id,
                 text: gated.text,
                 choices: gated.choices,
+                choiceNotes: gated.choiceNotes,
                 requestedForUserId: gated.requestedForUserId,
                 why: gated.why,
               },

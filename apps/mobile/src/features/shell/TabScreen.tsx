@@ -281,7 +281,7 @@ export function TitleRow({
   large?: boolean;
 }) {
   const { t } = useTranslation();
-  const { scheme } = useTheme();
+  const { colors, scheme } = useTheme();
   const ink = glassInk(scheme);
   const wellLook = glassLook(scheme, "well");
   const well = { ...wellLook.rim, borderWidth: wellLook.rimWidth, backgroundColor: wellLook.solid };
@@ -305,9 +305,9 @@ export function TitleRow({
             accessibilityRole="button"
             accessibilityLabel={a.label}
             hitSlop={6}
-            style={styles.action}
+            style={[styles.action, a.main ? [styles.main, { backgroundColor: colors.green }] : null]}
           >
-            <Icon name={a.icon} size={18} color={ink.ink2} />
+            <Icon name={a.icon} size={18} color={a.main ? colors.greenInk : ink.ink2} />
           </Pressable>
         ))}
       </View>
@@ -781,6 +781,7 @@ const styles = StyleSheet.create({
   // Where the title is measured on one line: far wider than any screen, never seen.
   measure: { position: "absolute", left: 0, top: 0, width: 4000, flexDirection: "row", opacity: 0 },
   action: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  main: { borderRadius: 16 },
   search: {
     marginLeft: "auto",
     width: 148,

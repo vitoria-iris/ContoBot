@@ -3149,6 +3149,9 @@
   "places.clean.favorites": {
     "value": "Favorites"
   },
+  "places.clean.newChat": {
+    "value": "New conversation"
+  },
   "places.clean.search": {
     "value": "Search or type @ to start a topic"
   },
@@ -25170,6 +25173,9 @@
   "question.unclear": {
     "value": "I don't understand"
   },
+  "question.recommended": {
+    "value": "Recommended"
+  },
   "question.explaining": {
     "value": "{{name}} asked for an explanation."
   },
@@ -29904,6 +29910,12 @@
   },
   "agentSetup.firstRun.asks.whoPersonal": {
     "value": "Which agent does what?"
+  },
+  "newAgent.fillMyself": {
+    "value": "Fill it in myself"
+  },
+  "newAgent.askDraft": {
+    "value": "I want a new agent to "
   },
   "newAgent.computer.label": {
     "value": "Computer"
@@ -70124,6 +70136,48 @@
   },
   "arrival.connect.noPlan": {
     "value": "No subscription"
+  },
+  "arrival.connect.first": {
+    "value": "I don't subscribe to any AI"
+  },
+  "arrival.connect.firstText": {
+    "value": "See where to start"
+  },
+  "arrival.connect.firstFreeTitle": {
+    "value": "Start with the free models"
+  },
+  "arrival.connect.firstFreeText": {
+    "value": "OpenCode's free models need no subscription. Usage has a limit and each model is free for a limited time. Some keep what you send or use it to improve the model, so don't send confidential data."
+  },
+  "arrival.connect.firstFreeAction": {
+    "value": "Use free models"
+  },
+  "arrival.connect.firstFreeLink": {
+    "value": "See how your data is used"
+  },
+  "arrival.connect.firstClaudeTitle": {
+    "value": "To pay for one, choose Claude"
+  },
+  "arrival.connect.firstClaudeText": {
+    "value": "The connection takes a paid plan: {{plans}}. A free Claude account doesn't work here."
+  },
+  "arrival.connect.firstClaudeAction": {
+    "value": "Connect Claude"
+  },
+  "arrival.connect.firstClaudeLink": {
+    "value": "See Claude's plans"
+  },
+  "arrival.connect.firstChatgptTitle": {
+    "value": "ChatGPT is the alternative"
+  },
+  "arrival.connect.firstChatgptText": {
+    "value": "It connects with these plans: {{plans}}."
+  },
+  "arrival.connect.firstChatgptAction": {
+    "value": "Connect ChatGPT"
+  },
+  "arrival.connect.firstChatgptLink": {
+    "value": "See ChatGPT's plans"
   },
   "arrival.connect.without": {
     "value": "Without an AI, agents don't answer."

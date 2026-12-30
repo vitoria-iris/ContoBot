@@ -1,4 +1,4 @@
-import { ApiError, type Approval, useApproval, useChannels, useDecideApproval } from "@contobot/client";
+import { ApiError, type Approval, useApproval, useChannels } from "@contobot/client";
 import { useShownRequest } from "@contobot/client/lib/approval-access";
 import { editableOf } from "@contobot/client/lib/approval-draft";
 import { aheadPhase } from "@contobot/client/lib/approval-kind";
@@ -52,6 +52,7 @@ import {
   approvalHeadline,
   useApprovalWhere,
   useCancelAhead,
+  useSendDecision,
 } from "./parts";
 import { useWhenAsks } from "./when-asks";
 
@@ -80,7 +81,7 @@ export function ApprovalSheet({
   const toast = useToast();
   const approval = useApproval(orgId, id);
   const channels = useChannels(orgId);
-  const decide = useDecideApproval(orgId);
+  const decide = useSendDecision();
   const cancelAhead = useCancelAhead();
   const [refusing, setRefusing] = useState(startRefusing);
   const [reason, setReason] = useState("");
@@ -95,37 +96,31 @@ export function ApprovalSheet({
   const runAt = a?.runAt ? nextLabel(i18n.language, a.runAt) : null;
 
   /** `withAlways`: "Aprovar sempre", this one and the agent's next ones of its kind. */
-  const done = (decision: "approve" | "refuse", withAlways = false) => {
+  const done = async (decision: "approve" | "refuse", withAlways = false) => {
     if (!a) return;
-    decide.mutate(
-      {
-        id: a.id,
-        decision,
-        ...(withAlways ? { always: true } : {}),
-        ...(decision === "refuse" && reason.trim() ? { reason: reason.trim() } : {}),
-      },
-      {
-        onSuccess: () => {
-          successHaptic();
-          toast({
-            ...(withAlways
-              ? approveAlwaysToast(t, name, alwaysRoutineName(t, a))
-              : {
-                  title: decision === "approve" ? t("mobile.approval.approved") : t("mobile.approval.refused"),
-                  subtitle:
-                    decision === "approve"
-                      ? runAt
-                        ? t("mobile.approval.approvedAhead", { when: runAt })
-                        : t(`mobile.approval.approvedSub${g}`, { name })
-                      : t(`mobile.approval.refusedSub${g}`, { name }),
-                }),
-            agentId: a.agentId,
-          });
-          onClose();
-        },
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
-      },
-    );
+    const went = await decide.send({
+      id: a.id,
+      decision,
+      ...(withAlways ? { always: true } : {}),
+      ...(decision === "refuse" && reason.trim() ? { reason: reason.trim() } : {}),
+    });
+    if (went !== "sent") return;
+    successHaptic();
+    toast({
+      ...(withAlways
+        ? approveAlwaysToast(t, name, alwaysRoutineName(t, a))
+        : {
+            title: decision === "approve" ? t("mobile.approval.approved") : t("mobile.approval.refused"),
+            subtitle:
+              decision === "approve"
+                ? runAt
+                  ? t("mobile.approval.approvedAhead", { when: runAt })
+                  : t(`mobile.approval.approvedSub${g}`, { name })
+                : t(`mobile.approval.refusedSub${g}`, { name }),
+          }),
+      agentId: a.agentId,
+    });
+    onClose();
   };
 
   const head = (
@@ -163,7 +158,7 @@ export function ApprovalSheet({
         <Text variant="small" tone="muted">
           {t("mobile.approval.refuseTitle")}
         </Text>
-        <Locked when={decide.isPending}>
+        <Locked when={decide.pending}>
           <TextArea
             value={reason}
             onChangeText={setReason}
@@ -178,7 +173,7 @@ export function ApprovalSheet({
               variant="secondary"
               wide
               label={t("mobile.common.back")}
-              disabled={decide.isPending}
+              disabled={decide.pending}
               onPress={() => setRefusing(false)}
             />
           </View>
@@ -187,8 +182,8 @@ export function ApprovalSheet({
               variant="primary"
               wide
               label={t("mobile.approval.refuse")}
-              loading={decide.isPending}
-              onPress={() => done("refuse")}
+              loading={decide.pending}
+              onPress={() => void done("refuse")}
             />
           </View>
         </View>
@@ -196,12 +191,12 @@ export function ApprovalSheet({
     ) : (
       <>
         {top}
-        {pending ? <ApprovalAccess approval={a} disabled={decide.isPending} /> : null}
+        {pending ? <ApprovalAccess approval={a} disabled={decide.pending} /> : null}
         {pending && a.canDecide && editableOf(a) ? (
           <ApprovalDraftPreview
             approval={a}
             read={a.email ? <ApprovalEmailLetter email={a.email} full /> : <RequestText approval={a} />}
-            disabled={decide.isPending}
+            disabled={decide.pending}
           />
         ) : a.email ? (
           <ApprovalEmailLetter email={a.email} full />
@@ -218,7 +213,7 @@ export function ApprovalSheet({
                   label={approveAlwaysLabel(t, a)}
                   labelLines={2}
                   toggle={always}
-                  disabled={decide.isPending}
+                  disabled={decide.pending}
                   onPress={() => setAlways((on) => !on)}
                   hint={{
                     name: t("common.about", { label: approveAlwaysLabel(t, a) }),
@@ -233,7 +228,7 @@ export function ApprovalSheet({
                   value={when.value}
                   valueNote={when.note}
                   menu
-                  disabled={decide.isPending || when.pending}
+                  disabled={decide.pending || when.pending}
                   onPress={when.open}
                 />
               ) : null}
@@ -256,7 +251,7 @@ export function ApprovalSheet({
                   variant="secondary"
                   wide
                   label={t("mobile.approval.refuse")}
-                  disabled={decide.isPending}
+                  disabled={decide.pending}
                   onPress={() => setRefusing(true)}
                 />
               </View>
@@ -264,8 +259,8 @@ export function ApprovalSheet({
                 {high ? (
                   <HoldButton
                     label={draft.edited ? draft.holdLabel : t("mobile.approval.hold")}
-                    disabled={decide.isPending || draft.blocked}
-                    onConfirm={() => done("approve", always)}
+                    disabled={decide.pending || draft.blocked}
+                    onConfirm={() => void done("approve", always)}
                   />
                 ) : (
                   <Button
@@ -279,8 +274,8 @@ export function ApprovalSheet({
                           : t("mobile.approval.approve")
                     }
                     disabled={draft.blocked}
-                    loading={decide.isPending}
-                    onPress={() => done("approve", always)}
+                    loading={decide.pending}
+                    onPress={() => void done("approve", always)}
                   />
                 )}
               </View>

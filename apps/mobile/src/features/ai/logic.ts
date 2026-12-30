@@ -52,18 +52,22 @@ export const offersKeyNow = (gate: PlanGate, held: boolean) =>
     : !held &&
       (gate.state === "offline" || gate.state === "paused" || gate.state === "missing" || gate.state === "unsupported");
 
-/** Where the flow is: the first page, the plans, one plan's page, the API key's, or that key's makers. */
+/**
+ * Where the flow is: the first page, the plans, one plan's page, the API key's, or that key's makers. `first`: the
+ * first page with "I don't subscribe to any AI" open, and a plan picked there.
+ */
 export type FlowView =
-  | { page: "home" }
+  | { page: "home"; first?: true }
   | { page: "plans" }
-  | { page: "plan"; choice: PlanChoice }
+  | { page: "plan"; choice: PlanChoice; first?: true }
   | { page: "key" }
   | { page: "makers" };
 
-/** What Back opens: a list's pick goes back to its list, and a sign-in from a row of what the person has to that row. */
+/** What Back opens: a list's pick goes back to its list, and a sign-in from a row of the first page to that page. */
 export const flowBack = (view: FlowView, fromRow: boolean): FlowView | null => {
   if (view.page === "home") return null;
   if (view.page === "makers") return { page: "key" };
+  if (view.page === "plan" && view.first) return { page: "home", first: true };
   return view.page === "plan" && !fromRow ? { page: "plans" } : { page: "home" };
 };
 
