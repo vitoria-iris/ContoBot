@@ -680,7 +680,7 @@ export function OnboardingPage() {
             titleRef={titleRef}
           >
             {mine && !picking && (
-              <AiHost org={mine} me={me.data} onConnecting={setConnecting}>
+              <AiHost org={mine} me={me.data}>
                 <FirstComputer />
               </AiHost>
             )}
@@ -767,7 +767,7 @@ export function OnboardingPage() {
         )}
 
         {screen === "ai" && orgId && mine && (
-          <AiHost org={mine} me={me.data}>
+          <AiHost org={mine} me={me.data} onConnecting={setConnecting}>
             <FirstRunStep
               title={
                 waitsForComputer

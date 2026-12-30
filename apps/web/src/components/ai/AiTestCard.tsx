@@ -47,7 +47,7 @@ export function AiTestCard({
   account: Pick<MachineAccount, "id" | "email" | "provider"> | null;
   machineId: string | null | undefined;
   computer?: string;
-  /** What was connected, in the place's own words ("Atlas now thinks with Claude"). */
+  /** What was connected, in the place's own words ("Atlas now thinks with Claude"). Unsaid while it doesn't work. */
   children?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
@@ -78,7 +78,7 @@ export function AiTestCard({
             <p className="ai-test__title">{aiTestTitle(t, state)}</p>
           )}
         </div>
-        {children && <p className="ai-test__line">{children}</p>}
+        {children && !failed && <p className="ai-test__line">{children}</p>}
       </div>
       <ol className="ai-test__steps">
         {AI_TEST_STEPS.map((step) => {

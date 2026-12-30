@@ -70,7 +70,7 @@ export function AiTestCard({
         <Text variant="title" tone="ink" accessibilityRole="header">
           {aiTestTitle(t, state)}
         </Text>
-        {children ? (
+        {children && !failed ? (
           <Text variant="small" tone="muted">
             {children}
           </Text>

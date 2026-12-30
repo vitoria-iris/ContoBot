@@ -8,6 +8,18 @@
   background: var(--surface-sunken);
   text-wrap: pretty;
 }
+/* In a plan's own panel it is a group of that panel, on its edge and its lead column, never a card in a card. */
+.ai-panel--plan > .ai-test {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.ai-panel--plan > .ai-test .ac-iconline {
+  gap: var(--space-3);
+}
+.ai-panel--plan > .ai-test .ac-iconline:not(.ac-setnote--success) > :first-child {
+  margin-inline: calc((var(--lead) - 14px) / 2);
+}
 .ai-test :is(.ai-test__title, .ai-test__line, .ac-setnote) {
   margin: 0;
 }
