@@ -4276,6 +4276,8 @@ export const ptBRRest = {
         no_computer: "Este agente não tem computador. Escolha um na página dele.",
         offline: "O computador está desligado ou sem internet. Ligue e verifique de novo.",
         paused: "O computador está em pausa. Retome e verifique de novo.",
+        as_root:
+          "O computador precisa ser conectado de novo antes que os agentes trabalhem nele. A página dele em Configurações › Dispositivos diz como.",
         runner_old: "O ContoBot está desatualizado no computador. Atualize por lá e verifique de novo.",
         busy: "O computador está ocupado com outro trabalho. Tente de novo em instantes.",
         missing: "O programa da IA não está no computador.",
@@ -6490,6 +6492,7 @@ export const ptBRRest = {
       plan_limit: "o plano do {{plan}} chegou ao limite",
       machine_offline: "o computador ficou offline",
       machine_paused: "o computador está pausado",
+      machine_as_root: "o computador precisa ser conectado de novo",
       computer_busy: "o computador continuou ocupado com outras tarefas",
       runner_outdated: "o programa no computador precisa ser atualizado",
       budget_exceeded: "o orçamento do mês acabou",
@@ -17768,6 +17771,8 @@ export const ptBRRest = {
       accountCliMissing: "O {{program}} ainda não está instalado no {{name}}. Instale nele para entrar.",
       offline: "{{name}} está fora do ar agora. Tente de novo quando ele voltar.",
       paused: "{{name}} está pausado: nada novo começa nele até ele ser retomado.",
+      asRoot:
+        "{{name}} precisa ser conectado de novo antes que os agentes trabalhem nele. A página dele em Configurações › Dispositivos diz como.",
       thisComputer: "Este computador",
       timeout: "O computador não respondeu a tempo. Tente de novo.",
       mcpInvalid: "Esse servidor não entra assim. Confira os campos.",
@@ -18144,6 +18149,10 @@ export const ptBRRest = {
     asRoot: {
       title: "Os agentes rodam como administrador em {{computer}}",
       next: "Eles podem ler e apagar qualquer coisa nesse servidor. Rode nele uma linha nova de Conectar um dispositivo, que cria um usuário protegido. Depois passe os agentes para o computador novo e remova este.",
+      until: "Ele aceita trabalho dos agentes até {{date}}.",
+      endedTitle: "{{computer}} parou de aceitar trabalho dos agentes",
+      endedNext:
+        "Os agentes trabalhavam ali como administrador. Rode nele uma linha nova de Conectar um dispositivo, que cria um usuário protegido. Depois passe os agentes para o computador novo e remova este. Nada nele foi apagado.",
     },
     permission: {
       title: "Aguardando {{permission}} em {{computer}}",
@@ -18278,6 +18287,7 @@ export const ptBRRest = {
       needs: "Precisa de você",
       preparing: "Preparando",
       paused: "Pausado",
+      asRoot: "Conecte de novo",
       offline: "Offline",
       unsupported: "Sem suporte",
     },
@@ -26811,6 +26821,8 @@ export const ptBRRest = {
       brain_unavailable: "O {{brain}} não está disponível agora. Respondo quando ele voltar.",
       /** Waits that don't pass by themselves (`meta.brainUnavailable.code`): the cause and who fixes it. */
       brain_unavailable_paused: "O computador em que o {{brain}} roda está pausado. Respondo quando ele for retomado.",
+      brain_unavailable_as_root:
+        "Meu computador precisa ser conectado de novo para eu trabalhar nele. Quem cuida dele vê como na página dele, em Configurações › Dispositivos.",
       brain_unavailable_commands_off:
         "O {{brain}} está desligado no meu computador. Respondo quando quem cuida dele ligar.",
       brain_unavailable_outdated:

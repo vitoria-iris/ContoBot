@@ -16,7 +16,7 @@ import type {
 } from "../api/types";
 import { DESKTOP_CLOSE, type DesktopMode, type DesktopRetry } from "../desktop";
 import { type SocketBase, socketUrl } from "../realtime/connection";
-import { clockAt, firstName } from "./format";
+import { clockAt, firstName, formatShortDate, formatTime } from "./format";
 import { computerKind, type Platform } from "./machines";
 import { norm as fold } from "./tool-review";
 
@@ -60,7 +60,7 @@ export function statusPill(t: TFunction, s: DeviceStatus): string {
     case "preparing":
       return t("devices.status.preparing");
     case "paused":
-      return t("devices.status.paused");
+      return t(s.asRoot ? "devices.status.asRoot" : "devices.status.paused");
     case "offline":
       return t("devices.status.offline");
     case "unsupported":
@@ -1056,7 +1056,7 @@ export function phoneCloseState(
       return { state: "ended", retry: "never" };
     case DESKTOP_CLOSE.refused:
       if (reason === "unsupported") return watchAgain("unsupported");
-      if (reason === "machine_paused") return watchAgain("paused");
+      if (reason === "machine_paused" || reason === "machine_as_root") return watchAgain("paused");
       // The workspace is on hold: nothing new starts on its computers, control included.
       if (reason === "held") return watchAgain("held");
       if (reason === "phone_busy") return watchAgain("someone");
@@ -1283,5 +1283,29 @@ export function deviceNoticeOf(
     tool,
     path: kind === "device.folder_request" ? str(l.title) : null,
     askerId: tool ? (n.actors?.find((a) => a.type === "user")?.id ?? null) : null,
+  };
+}
+
+/** What the page of a server whose runner is root says: until when it takes agents' work, or that it no longer does. */
+export function asRootText(
+  t: TFunction,
+  locale: string,
+  d: Pick<ComputerDevice, "name" | "asRootUntil">,
+  now = new Date(),
+): { title: string; text: string; ended: boolean } {
+  const until = d.asRootUntil ?? null;
+  if (until && Date.parse(until) <= now.getTime())
+    return {
+      title: t("devices.asRoot.endedTitle", { computer: d.name }),
+      text: t("devices.asRoot.endedNext"),
+      ended: true,
+    };
+  const next = t("devices.asRoot.next");
+  // The whole date, on its last day too.
+  const date = until ? `${formatShortDate(locale, until, true)} ${formatTime(locale, until)}` : null;
+  return {
+    title: t("devices.asRoot.title", { computer: d.name }),
+    text: date ? `${t("devices.asRoot.until", { date })} ${next}` : next,
+    ended: false,
   };
 }

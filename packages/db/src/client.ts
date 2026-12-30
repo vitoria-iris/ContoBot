@@ -3168,6 +3168,8 @@ export const EXTRA_COLUMNS = [
   `ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "billing_notice" jsonb`,
   // The plan someone picked before having an account (`/signup?plan=`), kept until a workspace of theirs has one.
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "picked_plan" text`,
+  // When a computer's people were first asked to connect it again (docs/adr/doug-0108-contained-runner-everywhere.md).
+  `ALTER TABLE "machines" ADD COLUMN IF NOT EXISTS "as_root_noticed_at" timestamp with time zone`,
 ];
 
 /** The advisory lock every process takes around its migrations (`DatabaseHandle.migrate`). */

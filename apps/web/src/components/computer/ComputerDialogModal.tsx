@@ -407,9 +407,12 @@ function ComputerStage({
             text={
               paused.until
                 ? t("agentComputer.state.paused", { computer, time: clockAt(i18n.language, paused.until) })
-                : t("agentComputer.state.pausedPlain", { computer })
+                : t(paused.asRoot ? "errors.machine.asRoot" : "agentComputer.state.pausedPlain", {
+                    computer,
+                    name: computer,
+                  })
             }
-            help={t("machines.pausedHint")}
+            help={paused.asRoot ? "" : t("machines.pausedHint")}
           />
         ) : (
           waiting && (
