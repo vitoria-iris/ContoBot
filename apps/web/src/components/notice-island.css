@@ -294,6 +294,13 @@ html:not([data-pointer]) .ni__pill:focus-visible {
 .ni__choice:hover {
   box-shadow: inset 0 0 0 1.5px var(--ink);
 }
+/* With what it leads to: a row of its own, that under its words. */
+.ni__choice[data-noted] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+}
 html:not([data-pointer]) .ni__choice:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);

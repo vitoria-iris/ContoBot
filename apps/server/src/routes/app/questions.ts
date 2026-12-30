@@ -1,6 +1,7 @@
 import { answerQuestion, dismissQuestion, explainQuestion, getQuestion, MAX_MESSAGE_LENGTH } from "@contobot/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, body, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import { ChoiceNote } from "./schemas";
 
 const tags = ["Chat"];
 
@@ -13,6 +14,9 @@ const AgentQuestion = z
     messageId: z.uuid().nullable(),
     text: z.string(),
     choices: z.array(z.string()).nullable(),
+    choiceNotes: z.array(ChoiceNote).optional().openapi({
+      description: "What some of the choices lead to, and the one recommended. The answer stays the choice's own text.",
+    }),
     requestedForUserId: z
       .string()
       .nullable()

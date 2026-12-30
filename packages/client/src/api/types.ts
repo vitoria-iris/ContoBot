@@ -4724,6 +4724,14 @@ export interface DirectMessage {
   openedAt?: string;
 }
 
+/** What an agent adds to one of its question's choices: what happens if it is picked, or that it recommends it. */
+export interface ChoiceNote {
+  /** The choice it is about, in the exact words of `choices`. */
+  choice: string;
+  consequence?: string;
+  recommended?: true;
+}
+
 /**
  * A question an agent asked (`ask_user`). Expected shape, to confirm when the
  * backend lands it: carried by `question.asked` and by the question message
@@ -4741,6 +4749,8 @@ export interface AgentQuestion {
   text: string;
   /** Buttons to answer with; null = free answer in the composer. */
   choices: string[] | null;
+  /** What some of `choices` lead to, and the one recommended; absent on an older server (`choiceRows` reads both). */
+  choiceNotes?: ChoiceNote[];
   /** The one person who may answer it; null or absent (an older server): anyone in the conversation. */
   requestedForUserId?: string | null;
   status: "open" | "answered";
@@ -4984,7 +4994,8 @@ export type ArtifactLiveContent =
 /** One question of a choice card (ADR 0124): its options show as A, B, C…, then "Outra resposta". */
 export interface ChoiceQuestion {
   question: string;
-  options: { label: string; description?: string }[];
+  /** `recommended`: the one the agent recommends, a mark only; absent on an older server. */
+  options: { label: string; description?: string; recommended?: true }[];
 }
 
 /**
@@ -9116,6 +9127,8 @@ export interface NotificationLatest {
   steps?: { done: number; total: number; failedAt?: number };
   /** An agent's question with options. */
   suggestions?: string[];
+  /** `agent_question`: what some of `suggestions` lead to, and the one recommended. */
+  choiceNotes?: ChoiceNote[];
   /** An agent's question: the message its run posted just before asking (markdown), what the question refers to. */
   context?: string;
   /** Approvals. */
