@@ -30,5 +30,12 @@ the stable one being what a person gets by default and the one with every update
 - `estavel` has to exist before an app built with this change looks for updates. It starts at `8e9853fce`, what the cloud
   ran when this was decided. `latest` stays at the last image published from `main` before it (`473eaba34`, 29 December)
   until the first promotion, which has to be at or after that commit: no server is ever offered an older version.
-- The cloud keeps running a fixed `sha-<commit>` image, changed by hand, now from a stable version.
 - Rolling the code back never rolls the database back.
+
+## Addendum, 29 December 2026: the cloud follows each promotion
+
+The cloud runs a fixed `sha-<commit>` image, since its host pulls a tag only once. That was changed by hand. Now the last
+job of `publish-image.yml` changes it through the host's API (`deploy/cloud/update-image.sh`), waits for the deployment
+and checks the version the cloud answers with. The host's key reaches the whole account, so it is kept in the GitHub
+environment `nuvem`, which only the branch `estavel` can use and which waits for the owner's approval on every run. That
+approval is also when the backup is looked at: a new version migrates the database as it starts.
