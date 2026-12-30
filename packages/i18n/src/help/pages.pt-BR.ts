@@ -202,6 +202,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
               "**Um servidor ou VPS**: rode uma linha no terminal dele e depois deixe ele entrar. A linha vale uma vez, por 10 minutos.",
             ],
           },
+          "Se você rodar a linha no Linux como administrador (root), os agentes mesmo assim nunca trabalham como root. No Debian 13, cada um ganha um usuário só dele. Em outro Linux, eles dividem o usuário `dougbot`, sem `sudo` e separado do resto do servidor. Se isso não for possível ali, o servidor não é conectado e o terminal diz o que falta.",
           "O app se conecta com um clique só a um endereço com https, como um do Tailscale terminado em `.ts.net`. Num endereço http simples, use a linha do terminal.",
         ],
       },

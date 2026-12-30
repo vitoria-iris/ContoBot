@@ -41,6 +41,8 @@ import {
   forgetPins,
   listenForBox,
   readFolders,
+  requireBox,
+  rootWarning,
   setBoxOff,
   takeEarlyRestart,
   takeLock,
@@ -175,7 +177,7 @@ Usage:
       For a server hosting this computer that runs short of memory: the running runner parks the agents'
       desktops nobody used for an hour (each opens again as it was when next used) and eases their idle
       browsers, keeping every tab. Prints one JSON line: {"desktops", "browsers"}.
-  dougbot-runner box [status [--json] | off | on | allow <path> [--read-only] | forget <path> | exec <command…>]
+  dougbot-runner box [status [--json] | check --server <url> | require | off | on | allow <path> [--read-only] | forget <path> | exec <command…>]
       Linux: the box the runner runs in (docs/adr/doug-0108-contained-runner-everywhere.md). status checks it
       here and says why when it isn't used; off keeps the runner out of it for good (DOUGBOT_RUNNER_BOX=off
       for one run); allow shows a folder to the box (folders allow does it too); both apply at the next start;
@@ -533,6 +535,8 @@ async function start(): Promise<number> {
   // The server's bundle first, outside any box (docs/adr/doug-0164-runner-updates-itself.md): a new one restarts into it.
   const updated = await updateAtStart(home, config.server);
   if (updated !== null) return updated;
+  const root = rootWarning({ uid: process.getuid?.(), platform: process.platform, mode: config.mode });
+  if (root) log(root);
   // In a box where this computer can have one (docs/adr/doug-0108-contained-runner-everywhere.md): this process is then
   // the box's launcher and ends with the runner inside it. Anywhere else it goes on, as it always did.
   const boxed = await enterBox({
@@ -1279,7 +1283,7 @@ function showToBox(home: string, folder: string) {
   else console.log(`Not shown to the runner's box: ${shown.why}.`);
 }
 
-const BOX_USAGE = `Usage: ${RUNNER_COMMAND} box [status [--json] | off | on | allow <path> [--read-only] | forget <path> | exec <command…>]`;
+const BOX_USAGE = `Usage: ${RUNNER_COMMAND} box [status [--json] | check --server <url> | require | off | on | allow <path> [--read-only] | forget <path> | exec <command…>]`;
 
 /**
  * What a look at the box knows of this home: a runner's own server, or, on the server's own computer (whose home keeps
@@ -1319,6 +1323,18 @@ async function boxCommand(p: Parsed): Promise<number> {
       else for (const line of report.lines) console.log(line);
       return 0;
     }
+    case "check": {
+      // Before a computer connects (the installer, run from root): the server is the one it is about to join.
+      const server = flagString(p, "server") ?? boxHome(home).server;
+      const report = await boxReport({ command: "start", home, server, chrome: findChrome(), log: () => undefined });
+      if (report.on) return 0;
+      console.error([report.why ?? "the box doesn't come up", ...report.lines.slice(1)].join("\n"));
+      return 1;
+    }
+    case "require":
+      requireBox(home);
+      console.log("The runner starts only in its box from now on.");
+      return 0;
     case "off":
     case "on":
       setBoxOff(home, sub === "off");

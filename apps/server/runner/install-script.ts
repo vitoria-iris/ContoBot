@@ -11,6 +11,7 @@ import {
   PASTA_PROFILE,
   PASTA_PROFILE_NAME,
 } from "@contobot/setup/src/box";
+import { LEGACY_SIMPLE_USER, SIMPLE_USER_NAME } from "@contobot/setup/src/lib";
 import { TERM_SH } from "@contobot/setup/src/term-sh";
 import { BOX_APT_PACKAGES } from "./box-plan";
 import { DEFAULT_AGENT_UID_RANGE, SYSTEM_RUNNER_HOME } from "./config";
@@ -308,9 +309,14 @@ agy_to() {
  * `--link CODE` (any mode, baked in by `/i/<code>`, so `curl -fsSL <publicUrl>/i/<code> | sh` takes no arguments)
  * connects with a connect link's code instead (`agentes-runner pair --link`): the link's maker lets this computer
  * join. Run as root on Linux where systemd keeps agents apart (`+BPF_FRAMEWORK`), it installs the runner for the
- * whole computer as `--system` does; anywhere else, for the user who runs it. It also installs `LINK_REQUIREMENTS`,
+ * whole computer as `--system` does; anywhere else, for the user who runs it (root: below). It also installs `LINK_REQUIREMENTS`,
  * Claude Code and Codex, unless `--requirements` says otherwise (`none`), so one line connects the computer with the
  * CLIs the person's AI accounts sign in with (docs/adr/doug-0175-ai-accounts-without-api-keys.md, decision 5).
+ *
+ * Root on Linux without `--system` never gets a runner of its own (`install_from_root`,
+ * docs/adr/doug-0108-contained-runner-everywhere.md, addendum 2026-12-29): the installer makes the setup's simple-mode
+ * user (`SIMPLE_USER_NAME`, no sudo), installs the box's packages, and runs itself again as that user with
+ * `--from-root`, which connects only once the box works there and keeps the runner from ever starting without it.
  */
 export function installScript(publicUrl: string, options: { link?: string } = {}): string {
   const server = shQuote(withoutTrailingSlashes(publicUrl.trim()));
@@ -363,6 +369,10 @@ CHROME_UPDATES=${shQuote(GOOGLE_APT.updates)}
 if [ -f ${shQuote(`${GOOGLE_APT.updatesBefore}.timer`)} ]; then CHROME_UPDATES=${shQuote(GOOGLE_APT.updatesBefore)}; fi
 CHROME_DESKTOP=${shQuote(GOOGLE_APT.desktopEntry)}
 CHROME_NEEDED=${shQuote(CHROME_NEEDED)}
+HOMES=/home
+SYSTEMD_RUN=/run/systemd/system
+RUN_USER=${shQuote(SIMPLE_USER_NAME)}
+if [ -d "$HOMES/"${shQuote(`${LEGACY_SIMPLE_USER}/.agentes-runner`)} ]; then RUN_USER=${shQuote(LEGACY_SIMPLE_USER)}; fi
 
 DIR=""
 NAME=""
@@ -382,6 +392,8 @@ R_LIST=""
 CLIS_FOR_USER=0
 SERVER_FLAG=""
 ENROLL_FILE=""
+# Set by install_from_root alone, for the run it makes as the agents' user.
+FROM_ROOT=0
 
 ${TERM_SH}
 die() {
@@ -433,7 +445,7 @@ download() {
 
 # The frame from here on, its runner commands drawing in it (AGENTES_FRAME=1): what the refusals above leave out.
 start_frame() {
-  t_intro "connect this computer"
+  if [ "$FROM_ROOT" -eq 0 ]; then t_intro "connect this computer"; elif [ "$T_FRAME" = 1 ]; then T_OPEN=1; t_style; fi
   AGENTES_FRAME=1
   export AGENTES_FRAME
 }
@@ -1117,6 +1129,7 @@ install_user() {
   fi
 
   get_runner
+  if [ "$FROM_ROOT" -eq 1 ]; then only_in_box; fi
   get_requirements
   chrome_or_warn
   if [ -n "$HOST_TOKEN_FILE" ]; then
@@ -1129,6 +1142,11 @@ install_user() {
     return 0
   fi
   connect
+  # The run as root says the rest.
+  if [ "$FROM_ROOT" -eq 1 ]; then
+    if [ "$NO_SERVICE" -eq 0 ]; then "$LAUNCHER" service install $WHEN_IDLE || die "starting the service failed"; fi
+    return 0
+  fi
 
   SERVICE=0
   if [ "$NO_SERVICE" -eq 0 ]; then
@@ -1153,6 +1171,152 @@ install_user() {
   t_gap
   t_info "To use the dougbot-runner command, add it to your PATH:"
   t_cmd "export PATH=\\"$RUNNER_HOME/bin:\\$PATH\\""
+  t_gap
+  done_in
+}
+
+# The box checked before this computer connects, against the server it is about to join, then required: agents set up
+# from root work inside it only.
+only_in_box() {
+  if ! BOX_WHY=$("$LAUNCHER" box check --server "$SERVER" 2>&1); then
+    no_box "$BOX_WHY"
+  fi
+  "$LAUNCHER" box require >/dev/null || die "the agents' box couldn't be made required"
+  t_step "The agents' box works here: they see none of this server's files and none of its private network"
+}
+
+# The refusal: what is missing, and what the person can do.
+no_box() {
+  printf '%s\\n' "$1" | while IFS= read -r L; do t_note "$L"; done
+  t_fail "The agents can't be kept apart from this server, so it was not connected" \\
+    "They would work here with no protection. Use a server with Debian 13 or Ubuntu 24.04, or fix what is said above and run this again. Nothing already running here was changed."
+  exit 1
+}
+
+# $@ as the agents' user, in its own home and with its own services, never root's folders.
+as_user() {
+  runuser -u "$RUN_USER" -- env -u AGENTES_RUNNER_HOME -u TMPDIR -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_CACHE_HOME \\
+    HOME="$RUN_HOME" USER="$RUN_USER" LOGNAME="$RUN_USER" XDG_RUNTIME_DIR="/run/user/$RUN_UID" \\
+    DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$RUN_UID/bus" sh -c 'cd && exec "$@"' sh "$@"
+}
+
+# A user that administers this server is no wall: root by group, or by sudo's own rules.
+ordinary_user() {
+  [ "$RUN_UID" -ne 0 ] || die "the user $RUN_USER on this server is root under another name, so agents can't work as it"
+  for G in $(id -nG "$RUN_USER"); do
+    case "$G" in
+      root | sudo | wheel | admin | docker | lxd | incus | incus-admin | libvirt | disk | shadow)
+        die "the user $RUN_USER, which agents work as, can administer this server (group $G). Take it out of the group (gpasswd -d $RUN_USER $G) and run this again"
+        ;;
+    esac
+  done
+  if command -v sudo >/dev/null 2>&1 && LC_ALL=C sudo -n -l -U "$RUN_USER" 2>/dev/null | grep -q 'may run'; then
+    die "the user $RUN_USER, which agents work as, can use sudo on this server. Take its rule out of /etc/sudoers.d and run this again"
+  fi
+}
+
+# The command of the runner in root's own home, in $OLD, or nothing.
+root_runner() {
+  OLD=''
+  for N in dougbot agentes; do
+    if [ -f "$HOME/.$N-runner/config.json" ] && grep -q '"token"' "$HOME/.$N-runner/config.json" 2>/dev/null; then
+      OLD="$HOME/.$N-runner/bin/$N-runner"
+    fi
+  done
+}
+
+# Root without --system: the agents' user (the setup's simple mode has the same one), what its box needs, then this
+# installer again as that user. A runner of root's own is left running: stopping it is the person's to do.
+install_from_root() {
+  command -v runuser >/dev/null 2>&1 || die "run this as an ordinary user: this server has no runuser, so it can't set one up for the agents"
+  start_frame
+  root_runner
+  if [ -n "$OLD" ]; then
+    t_warn "This server is already connected, with root as the agents' user. That keeps running for now, and this connects it again beside it, with a user of their own"
+  fi
+  box_packages
+  LACKS=''
+  for C in bwrap pasta nft; do command -v "$C" >/dev/null 2>&1 || LACKS="$LACKS $C"; done
+  [ -z "$LACKS" ] || no_box "This server has no$LACKS (packages $BOX_PACKAGES)."
+  # Bun's download is unpacked as the agents' user, who can't install what unpacks it.
+  if ! command -v unzip >/dev/null 2>&1 && ! command -v python3 >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then
+    t_run "Installing unzip" apt_install unzip || t_tail "$T_LOG"
+  fi
+
+  if ! id -u "$RUN_USER" >/dev/null 2>&1; then
+    useradd -m -d "$HOMES/$RUN_USER" -s /bin/bash "$RUN_USER" || die "the user $RUN_USER couldn't be made for the agents"
+  fi
+  RUN_UID=$(id -u "$RUN_USER")
+  RUN_HOME="$HOMES/$RUN_USER"
+  ordinary_user
+  as_user sh -c '[ -w "$HOME" ]' || die "the user $RUN_USER has no home of its own in $RUN_HOME, so agents can't work as it"
+  for N in dougbot agentes contobot; do
+    if grep -Eq '^ExecStart=.* host( |$)' "$RUN_HOME/.config/systemd/user/$N-runner.service" 2>/dev/null; then
+      die "this server is already this ContoBot's own computer, running as $RUN_USER: there is nothing to connect"
+    fi
+  done
+  t_step "The agents work as the user $RUN_USER, without sudo"
+
+  # The user's services, up without a login. Where systemd doesn't run this computer, the person starts the runner.
+  if [ "$NO_SERVICE" -eq 0 ] && command -v systemctl >/dev/null 2>&1 && [ -d "$SYSTEMD_RUN" ]; then
+    loginctl enable-linger "$RUN_USER" || die "the services of the user $RUN_USER didn't start (loginctl enable-linger $RUN_USER)"
+    N=0
+    while ! as_user systemctl --user show-environment >/dev/null 2>&1; do
+      N=$((N + 1))
+      [ "$N" -lt 60 ] || die "the services of the user $RUN_USER didn't start: install dbus-user-session, restart this server and run this again"
+      sleep 1
+    done
+  else
+    NO_SERVICE=1
+  fi
+  get_requirements
+
+  set -- --from-root --server "$SERVER"
+  # A link's CLIs are in already, for every user.
+  if [ -n "$LINK" ]; then set -- "$@" --link "$LINK" --requirements none; fi
+  if [ -n "$NAME" ]; then set -- "$@" --name "$NAME"; fi
+  if [ -n "$RUNNER_SHA256" ]; then set -- "$@" --runner-sha256 "$RUNNER_SHA256"; fi
+  if [ "$NO_EXEC" -eq 1 ]; then set -- "$@" --no-exec; fi
+  if [ "$NO_SERVICE" -eq 1 ]; then set -- "$@" --no-service; fi
+  if [ -n "$WHEN_IDLE" ]; then set -- "$@" --when-idle; fi
+  if [ -n "$DIR" ]; then
+    case "$DIR" in /*) ;; *) DIR="$PWD/$DIR" ;; esac
+    as_user sh -c 'mkdir -p "$1" 2>/dev/null && [ -w "$1" ]' sh "$DIR" ||
+      die "the user $RUN_USER, which agents work as, can't write in $DIR. Give it that folder (chown $RUN_USER $DIR) or leave --dir out"
+    set -- "$@" --dir "$DIR"
+  fi
+  ME=$(mktemp) || die "no temporary folder for the installer"
+  download "$SERVER/api/machines/install.sh" "$ME" || { rm -f "$ME"; die "downloading the installer from $SERVER failed"; }
+  if [ -n "$ENROLL_FILE" ]; then
+    # Handed over by the user's own hand: root writes nothing in a folder agents can write.
+    as_user sh -c 'umask 077 && rm -f .contobot-enroll && cat > .contobot-enroll' < "$ENROLL_FILE" || { rm -f "$ME"; die "--enroll-file: can't read $ENROLL_FILE"; }
+    rm -f "$ENROLL_FILE"
+    set -- "$@" --enroll-file "$RUN_HOME/.contobot-enroll"
+  fi
+  # Ctrl-C reaches both: this waits for the other's last lines.
+  trap : INT
+  RAN=0
+  as_user sh -s -- "$@" < "$ME" || RAN=$?
+  trap - INT
+  rm -f "$ME"
+  # It said why, and closed the frame.
+  [ "$RAN" -eq 0 ] || exit "$RAN"
+
+  CMD="$RUN_HOME/.dougbot-runner/bin/dougbot-runner"
+  if [ -d "$RUN_HOME/.agentes-runner" ]; then CMD="$RUN_HOME/.agentes-runner/bin/dougbot-runner"; fi
+  t_gap
+  if [ "$NO_SERVICE" -eq 1 ]; then
+    t_info "Start the runner as $RUN_USER, never as root (keep it running, for example in tmux):"
+    t_cmd "runuser -l $RUN_USER -c '$CMD start'"
+  else
+    t_info "To check this computer's connection:"
+    t_cmd "runuser -l $RUN_USER -c '$CMD status'"
+  fi
+  if [ -n "$OLD" ]; then
+    t_gap
+    t_warn "The earlier connection, with root, is still on. On the site, in Settings › Devices, move them to the new computer, then turn the old one off (its files stay):"
+    t_cmd "$OLD service uninstall"
+  fi
   t_gap
   done_in
 }
@@ -1185,6 +1349,7 @@ main() {
       --host-token-file=*) HOST_TOKEN_FILE="\${1#--host-token-file=}"; shift ;;
       --runner-sha256=*) RUNNER_SHA256="\${1#--runner-sha256=}"; shift ;;
       --enroll-file) need_value "$1" $#; ENROLL_FILE="$2"; shift 2 ;;
+      --from-root) FROM_ROOT=1; shift ;;
       --enroll-file=*) ENROLL_FILE="\${1#--enroll-file=}"; shift ;;
       --link) need_value "$1" $#; LINK="$2"; shift 2 ;;
       --link=*) LINK="\${1#--link=}"; shift ;;
@@ -1251,7 +1416,12 @@ main() {
   else
     [ "$USER_HOST" -eq 0 ] || [ "$NO_SERVICE" -eq 0 ] ||
       die "--host-token-file installs the service: it's how this computer keeps up with the server"
-    install_user
+    if [ "$(uname -s)" = Linux ] && [ "$(id -u)" -eq 0 ]; then
+      [ "$FROM_ROOT" -eq 0 ] || die "--from-root is the installer's own, for the agents' user"
+      install_from_root
+    else
+      install_user
+    fi
   fi
 }
 

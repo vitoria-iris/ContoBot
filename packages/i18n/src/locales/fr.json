@@ -20992,6 +20992,10 @@
       "next": "Les commandes, les tâches et le navigateur n'y démarrent pas. Redémarrez l'ordinateur et, si cela continue, mettez ContoBot à jour dessus.",
       "said": "Ce qu'il a répondu : {{error}}"
     },
+    "asRoot": {
+      "title": "Les agents tournent en administrateur sur {{computer}}",
+      "next": "Ils peuvent tout lire et tout supprimer sur ce serveur. Lancez-y une nouvelle ligne depuis Connecter un appareil, qui crée un utilisateur protégé. Passez ensuite les agents sur le nouvel ordinateur et retirez celui-ci."
+    },
     "permission": {
       "title": "En attente de {{permission}} sur {{computer}}",
       "next": "Autorisez-le dans l’app ContoBot sur cet ordinateur.",
