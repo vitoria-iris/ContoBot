@@ -11,7 +11,7 @@ import { BootCurtain, DougMoments, WorkspaceSwitch } from "@/components/DougScre
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { useBackCloses } from "@/hooks/useBackCloses";
 import { rebrandLoaded } from "@/i18n";
-import { switchAccount } from "@/lib/accounts";
+import { accountInLink, switchAccount, withoutAccount } from "@/lib/accounts";
 import { afterBoot } from "@/lib/after-boot";
 import { subscribeContextMenuDemand } from "@/lib/context-menu";
 import { askForPhone, asksForPhone, inDesktopApp, pageReadyWhenSettled, routeNewWindowLinks } from "@/lib/desktop-env";
@@ -100,14 +100,19 @@ function SignedIn() {
     w.__agentesNavigate = (path) => {
       if (!path.startsWith("/") || path.startsWith("//")) return;
       // "Show QR code" in the app: the dialog over the page the person is on.
-      if (asksForPhone(new URL(path, window.location.origin).search)) askForPhone();
+      const { pathname, search, hash } = new URL(path, window.location.origin);
+      const theirs = accountInLink(search);
+      const to = withoutAccount(pathname, search, hash);
+      if (asksForPhone(search)) askForPhone();
       else if (path.startsWith("/api/")) window.location.assign(path);
-      else router.history.push(path);
+      // Of another account signed in here (ADR 0183): the window moves to it, then opens it.
+      else if (theirs && myId && theirs !== myId) void switchAccount(api, theirs, to).catch(() => {});
+      else router.history.push(theirs ? to : path);
     };
     return () => {
       delete w.__agentesNavigate;
     };
-  }, [router]);
+  }, [router, api, myId]);
   // A click on a browser notification while the app is open in a tab (ADR 0071): the open workspace opens it
   // where its inbox would (`PushOpens`); on any other page the tab moves to its address.
   // One for another account signed in on this browser (ADR 0183): the browser moves to it, then opens it.

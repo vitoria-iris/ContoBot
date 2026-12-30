@@ -4,7 +4,6 @@ import { linkRunActions, publishMessageActions } from "./agent-actions";
 import { announceAgentStatus, followWork } from "./agent-status";
 import { openApprovalCard, publishApproval, supersedeApprovals } from "./approvals";
 import { runAuthorityById } from "./authority";
-import { SESSION_PLACEHOLDER } from "./brains/prompt";
 import type { BrainTool, ToolResult } from "./brains/types";
 import { withCallSignal } from "./cancel";
 import { toolGroupLabel } from "./capabilities";
@@ -52,7 +51,7 @@ import { goalOf, isSetGoal, type RunGoal } from "./run-goal";
 import { stepResult } from "./run-proof";
 import type { BridgeIdentity } from "./run-tool-tokens";
 import { type AgentRun, replyThreadOf } from "./runs";
-import { isSayNow, type SaidNow } from "./say-now";
+import { isSayNow, isWorkCall, type SaidNow } from "./say-now";
 import { publishSecret, type SecretRequestRow, secretLabelOf, secretRequestView, syncSecretMessage } from "./secrets";
 import { type StepOutcome, stepOutcome } from "./step-outcome";
 import { artifactToolDetail, promptAnswer, promptPoll, toolCode, toolCommand, toolDetail } from "./tool-detail";
@@ -65,7 +64,14 @@ import {
   resolveDirectoryTool,
   toolGroupKey,
 } from "./tools/directory";
-import { type Approval, type InvokeResult, isSensitive, TASK_CANT_ASK, type ToolGateway } from "./tools/gateway";
+import {
+  type Approval,
+  callsOnlyRead,
+  type InvokeResult,
+  isSensitive,
+  TASK_CANT_ASK,
+  type ToolGateway,
+} from "./tools/gateway";
 import { withListingMemo } from "./tools/listing-memo";
 import { WIDGET_UP_FRONT_MAX, widgetUpFront, withWhy } from "./tools/run-policy";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
@@ -459,8 +465,7 @@ async function recordBridgeEffects(
   const effects: ToolSideEffects = {};
   absorbBrowserCall(effects, call, outcome.type === "result" && outcome.output.isError === true);
   const update = outcome.type === "result" ? absorbToolData(effects, outcome.output.data) : null;
-  // Its line on the way (`say_now`, ADR 0207) is talk, never counted as work done.
-  const executed = outcome.type === "result" && !isSayNow(call.name) ? 1 : 0;
+  const executed = outcome.type === "result" && isWorkCall(call.name) ? 1 : 0;
   if (!hasEffects(effects)) {
     if (executed === 0) return;
     // The usual call leaves nothing to merge: counted in place, the transcript (tens of KB) never leaving the database.
@@ -894,28 +899,27 @@ async function listBridgeTools(
   // The line before slow work (ADR 0207) and the goal of the work (doug-0042) are in hand from the first round, never
   // behind a computer brain's tool search.
   // Each with its group, for a CLI session's catalog (`withToolGroup`).
-  const grouped = (t: ToolDefinition, tool: BrainTool) => withToolGroup(tool, toolGroupLabel(t));
-  // The conversation's id would make every conversation's tools differ, and they come before everything else the
-  // provider caches: `run_code` fills it in as it runs (`SESSION_PLACEHOLDER`, doug-0068 addendum 2026-12-24).
-  const listedTool = (t: ToolDefinition): BrainTool => {
-    const tool = brainToolOf(t);
-    if (run && !id.taskId && t.name === "run_code" && ctx.threadRootId)
-      tool.description = tool.description.replaceAll(ctx.threadRootId, SESSION_PLACEHOLDER);
-    return tool;
-  };
+  // Our own reads say so, by the rule the model loop runs a step's calls side by side with (ADR 0109, addendum of
+  // 2026-12-28). A connected app's don't: that loop holds them to a few at a time for the app's rate limit, and a CLI
+  // holds them to none.
+  const bridgeToolOf = (t: ToolDefinition, upFront: boolean): BrainTool =>
+    withToolGroup(
+      {
+        ...brainToolOf(t),
+        ...(upFront ? { upFront } : {}),
+        ...(!t.connectionId && callsOnlyRead(t) ? { readOnly: true } : {}),
+      },
+      toolGroupLabel(t),
+    );
   if (!(authority?.kind === "routine" && authority.brief?.widget))
     return {
-      tools: ordered.map((t) =>
-        grouped(t, isSayNow(t.name) || isSetGoal(t.name) ? { ...listedTool(t), upFront: true } : listedTool(t)),
-      ),
+      tools: ordered.map((t) => bridgeToolOf(t, isSayNow(t.name) || isSetGoal(t.name))),
       ...lacks,
     };
   // A widget's refresh (ADR 0135 §5): what it reads with and answers through, in hand from the first round.
   let room = WIDGET_UP_FRONT_MAX;
   return {
-    tools: ordered.map((t) =>
-      grouped(t, widgetUpFront(t) && room-- > 0 ? { ...listedTool(t), upFront: true } : listedTool(t)),
-    ),
+    tools: ordered.map((t) => bridgeToolOf(t, widgetUpFront(t) && room-- > 0)),
     ...lacks,
   };
 }
