@@ -11030,6 +11030,18 @@
       "inTask": "{{author}} w zadaniu nr {{number}}",
       "inFile": "{{author}} w pliku „{{name}}”"
     },
+    "access": {
+      "label": "Poziom dostępu",
+      "read": "Tylko odczyt",
+      "write": "Odczyt i zapis",
+      "readText": "Sprawdza i wyszukuje. Niczego nie tworzy, nie zmienia ani nie usuwa.",
+      "writeText": "Sprawdza, tworzy, zmienia i usuwa.",
+      "less": "To mniej, niż prosił agent.",
+      "more": "To więcej, niż prosił agent.",
+      "only": "{{name}} nie rozdziela odczytu i zapisu. Zatwierdzenie daje oba.",
+      "adds": "Agent już odczytuje {{name}}. Zatwierdzenie pozwoli mu też tworzyć, zmieniać i usuwać.",
+      "gmail": "Gmail pozostaje prywatny."
+    },
     "expiredChip": "Wygasło · {{when}}",
     "canceledChip": "Anulowano · {{when}}",
     "line": {
@@ -11263,6 +11275,8 @@
       "run_skill_script": "Użyć umiejętności {{skill}}",
       "post_message": "Opublikuj na #{{channel}}",
       "request_permission": "Włącz: {{permission}}",
+      "request_permission_read": "Włącz: {{permission}} (tylko odczyt)",
+      "request_permission_write": "Włącz: {{permission}} (odczyt i zapis)",
       "delete_branches_one": "Usuń {{count}} gałąź w {{repo}}",
       "delete_branches_few": "Usuń {{count}} gałęzie w {{repo}}",
       "delete_branches_many": "Usuń {{count}} gałęzi w {{repo}}",
@@ -21058,6 +21072,7 @@
     },
     "approval": {
       "alwaysUnavailable": "Tej prośby nie można zatwierdzić na stałe. Zatwierdź tylko tę jedną.",
+      "accessUnavailable": "Ten poziom dostępu nie jest już dostępny. Sprawdź prośbę i zatwierdź ponownie.",
       "notEditable": "Ta prośba nie ma tekstu, który możesz zmienić.",
       "editsOnRefuse": "Odmowa nie może zmienić wiadomości. Napisz w uzasadnieniu, co zmienić.",
       "fieldNotEditable": "Tej części prośby nie można zmienić.",

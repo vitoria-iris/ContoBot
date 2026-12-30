@@ -161,6 +161,7 @@ import type {
   AppConsentDecision,
   AppNotification,
   Approval,
+  ApprovalAccessLevel,
   ApprovalCoverInput,
   ApprovalCovers,
   ApprovalDraftEdits,
@@ -2023,7 +2024,10 @@ export interface ApiClient {
     source(orgId: string, approvalId: string): Promise<ApprovalSource>;
     /** `always`: also approve this kind for good (409 `approval.always_unavailable` where it isn't offered). */
     /** `via`: the right hand's approvals card it was decided from (the audit's "via", ADR 0137 §4). */
-    /** `edits`: the outbound message as the approver changed it (`Approval.editableDraft`). */
+    /**
+     * `edits`: the outbound message as the approver changed it (`Approval.editableDraft`). `access`: the level given to
+     * a connector's access request (`Approval.access`).
+     */
     approve(
       orgId: string,
       approvalId: string,
@@ -2031,6 +2035,7 @@ export interface ApiClient {
       always?: boolean,
       via?: string,
       edits?: ApprovalDraftEdits,
+      access?: ApprovalAccessLevel,
     ): Promise<Approval>;
     refuse(orgId: string, approvalId: string, reason?: string, via?: string): Promise<Approval>;
     /** Withdraws an action approved ahead before its time: its routine's run won't do it. */

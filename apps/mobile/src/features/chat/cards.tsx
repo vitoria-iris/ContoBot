@@ -17,6 +17,7 @@ import {
   WORK_TICK_MS,
   workTime,
 } from "@contobot/client/lib/agent-work";
+import { useShownRequest } from "@contobot/client/lib/approval-access";
 import {
   approvalCardItems,
   approvalLine,
@@ -65,6 +66,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { ApprovalAccess } from "../approvals/ApprovalAccess";
 import { ApprovalDraftPreview, useMobileDraftButton } from "../approvals/ApprovalDraftSheet";
 import { approvalAction, approvalRisk, approveAlwaysToast } from "../approvals/logic";
 import { PostDraftsAsk } from "../approvals/PostDraftCards";
@@ -474,7 +476,7 @@ function ApprovalGroupAsk({ items }: { items: Approval[] }) {
  */
 function ApprovalGroupItem({
   divider,
-  approval: a,
+  approval: row,
   lead,
   name,
   always,
@@ -502,6 +504,7 @@ function ApprovalGroupItem({
   onAlways: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const a = useShownRequest(row);
   const c = useColors();
   const reduced = useReducedMotion();
   const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
@@ -576,6 +579,7 @@ function ApprovalGroupItem({
             ) : null}
             <ApprovalAheadLine approval={a} />
           </Pressable>
+          <ApprovalAccess approval={a} disabled={busy || refusing} />
           {/* Its own decision under its words, never beside them. */}
           {a.canDecide ? (
             <View style={styles.itemActs}>
@@ -618,8 +622,9 @@ function ApprovalGroupItem({
  * reads who it waits for. Decided, it folds to its title and how it ended in that state's color, with when: the card's
  * one time then.
  */
-function ApprovalAsk({ approval: a }: { approval: Approval }) {
+function ApprovalAsk({ approval: row }: { approval: Approval }) {
   const { t, i18n } = useTranslation();
+  const a = useShownRequest(row);
   const dir = useDirectory();
   const asks = useAskStore();
   const ownerId = a.ownerUserId ?? dir.agentById.get(a.agentId)?.ownerUserId ?? null;
@@ -674,6 +679,7 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
         <>
           <ApprovalSourceQuote id={a.id} />
           {!decided && aheadPhase(a) === "asking" && a.runAt ? <ApprovalAheadLine approval={a} /> : null}
+          {decided ? null : <ApprovalAccess approval={a} disabled={pending || refusing} />}
         </>
       }
       see={{ label: t("approval.seeRequest"), onPress: () => router.push(`/approval/${a.id}`) }}
