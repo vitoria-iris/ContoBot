@@ -2813,9 +2813,10 @@ function ChannelView({
   const linked = useRef(focusMessageId);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a new `?m=`
   useEffect(() => {
-    if (!focusMessageId || focusMessageId === linked.current) return;
+    if (focusMessageId === linked.current) return;
+    // Left empty in between, the same message is a new ask (the palette opening it a second time).
     linked.current = focusMessageId;
-    jumpTo(focusMessageId);
+    if (focusMessageId) jumpTo(focusMessageId);
   }, [focusMessageId]);
 
   // Files for the next message: uploaded to the Drive (this channel) right away; sending waits for them. Those already
