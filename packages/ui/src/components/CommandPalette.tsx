@@ -11,6 +11,8 @@ export interface PaletteItem {
   label: string;
   /** "canal", "agente · PM", "configurações". */
   sub?: string;
+  /** A second line under the name: a found message's words. */
+  detail?: ReactNode;
   /** A small leading mark (an avatar, an icon). */
   mark?: ReactNode;
   /** Extra words to match ("settings", the handle). */
@@ -38,13 +40,18 @@ export function filterPalette(items: PaletteItem[], query: string): PaletteItem[
 /**
  * ⌘K: go anywhere or ask an agent. Glass over the app; type to filter,
  * arrows to move, Enter to go, Esc to close. `extra(q)` adds items built from
- * the query ("Pedir à Ada: …"), after the filtered ones.
+ * the query ("Pedir à Ada: …"), after the filtered ones. `recents` lead the list while nothing is typed, each one
+ * once: its own row further down steps aside until there are words. `onQueryChange` tells what is typed, for a caller
+ * whose `extra` waits on a server. Items that arrive later belong at the end of `extra`, so the row about to be
+ * picked never moves.
  */
 export function CommandPalette({
   open,
   onOpenChange,
   items,
+  recents,
   extra,
+  onQueryChange,
   label,
   placeholder,
   listLabel,
@@ -54,7 +61,9 @@ export function CommandPalette({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: PaletteItem[];
+  recents?: PaletteItem[];
   extra?: (query: string) => PaletteItem[];
+  onQueryChange?: (query: string) => void;
   label: string;
   placeholder: string;
   listLabel: string;
@@ -76,7 +85,12 @@ export function CommandPalette({
       viaKey.current = false;
     }
   }, [open]);
-  const shown = useMemo(() => [...filterPalette(items, q), ...(extra ? extra(q) : [])], [items, extra, q]);
+  useEffect(() => onQueryChange?.(q), [q, onQueryChange]);
+  const shown = useMemo(() => {
+    const first = q.trim() ? [] : (recents ?? []);
+    const leading = new Set(first.map((i) => i.key));
+    return [...first, ...filterPalette(items, q).filter((i) => !leading.has(i.key)), ...(extra ? extra(q) : [])];
+  }, [items, recents, extra, q]);
   const current = Math.min(active, Math.max(0, shown.length - 1));
   const choose = (item: PaletteItem | undefined) => {
     if (!item) return;
@@ -163,14 +177,30 @@ export function CommandPalette({
                       tabIndex={-1}
                       aria-selected={i === current}
                       data-active={i === current || undefined}
-                      className={cx("ac-menu__item", "ac-palette__item")}
+                      className={cx(
+                        "ac-menu__item",
+                        "ac-palette__item",
+                        item.detail != null && "ac-palette__item--detail",
+                      )}
                       onPointerMove={() => setActive(i)}
                       onClick={() => choose(item)}
                       onKeyDown={() => {}}
                     >
                       <span className="ac-menu__leading ac-palette__mark">{item.mark}</span>
-                      <span className="ac-palette__label">{item.label}</span>
-                      {item.sub && <span className="ac-palette__sub">{item.sub}</span>}
+                      {item.detail != null ? (
+                        <span className="ac-palette__lines">
+                          <span className="ac-palette__line">
+                            <span className="ac-palette__label">{item.label}</span>
+                            {item.sub && <span className="ac-palette__sub">{item.sub}</span>}
+                          </span>
+                          <span className="ac-palette__detail">{item.detail}</span>
+                        </span>
+                      ) : (
+                        <>
+                          <span className="ac-palette__label">{item.label}</span>
+                          {item.sub && <span className="ac-palette__sub">{item.sub}</span>}
+                        </>
+                      )}
                       {i === current && <Kbd className="ac-palette__enter">↵</Kbd>}
                     </div>
                   </div>
