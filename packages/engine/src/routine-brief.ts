@@ -45,6 +45,11 @@ export interface RoutineBrief {
   /** "Um documento no Drive" (target `artifact`): its files go to the shared Drive, whatever `deliverTo` is. */
   toDrive?: boolean;
   access: RoutineAccess;
+  /**
+   * The run only reads (docs/adr/doug-0242-read-only-runs.md), and so does every run its report or its work wakes:
+   * `readOnlyRun`. Snapshot as it fired; any trigger may set it.
+   */
+  readOnly?: true;
   /** As it fired: `always` on a run a person started by hand (they wait for its answer), whatever the routine's own is. */
   report: RoutineReport;
   /** How it fired: `schedule`, `manual` or `event`. */
@@ -88,6 +93,7 @@ export function routineBriefOf(meta: Record<string, unknown> | null | undefined)
     deliverTo: { channelId: to.channelId, threadId: typeof to.threadId === "string" ? to.threadId : null },
     ...(b.toDrive === true ? { toDrive: true } : {}),
     access: routineAccessOf(b.access),
+    ...(b.readOnly === true ? { readOnly: true as const } : {}),
     report: routineReportOf(b.report),
     trigger: typeof b.trigger === "string" ? b.trigger : "schedule",
     dueAt: typeof b.dueAt === "string" ? b.dueAt : "",

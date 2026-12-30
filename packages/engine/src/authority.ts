@@ -389,9 +389,14 @@ export async function runAuthority(db: Executor, run: AuthorityRun, trigger?: Me
   // A person writing into it never puts them behind what an app's outside text started (`steeredBy`).
   if (root.kind === "app") return { kind: "unattended", personId: null, reason: "app", appId: root.appId };
   const steeredBy = steeredByOf(run.transcript);
-  if (steeredBy) return steeredAuthority(db, run, steeredBy, run.transcript);
-  if (root.kind === "agent") return { kind: "unattended", personId: null, reason: "agent" };
-  return { kind: "unattended", personId: null, reason: root.kind, brief: await feedingBrief(db, run.orgId, root) };
+  if (root.kind === "agent") {
+    if (steeredBy) return steeredAuthority(db, run, steeredBy, run.transcript);
+    return { kind: "unattended", personId: null, reason: "agent" };
+  }
+  const brief = await feedingBrief(db, run.orgId, root);
+  // Nor behind a run that only reads: what it read from outside is in it, so it stays that way to its end.
+  if (steeredBy && !brief?.readOnly) return steeredAuthority(db, run, steeredBy, run.transcript);
+  return { kind: "unattended", personId: null, reason: root.kind, brief };
 }
 
 /** The brief of the routine a chain roots in (its own, or the one whose run handed off the report); null when gone. */
@@ -434,6 +439,16 @@ export const fedByRoutine = (authority: RunAuthority | null): boolean =>
 export const fromApp = (authority: RunAuthority | null): authority is Extract<RunAuthority, { kind: "unattended" }> =>
   authority?.kind === "unattended" && authority.reason === "app";
 
+/**
+ * A run that only reads (docs/adr/doug-0242-read-only-runs.md): a routine's whose brief says so, or one its report or
+ * its work woke. It stays so to its end: a person's message starts a run of their own instead (`mayJoin`).
+ */
+export const readOnlyRun = (authority: RunAuthority | null): boolean =>
+  authority !== null && authority.kind !== "person" && authority.brief?.readOnly === true;
+
+/** A run whose computer turn is locked to our tools: the CLI's own shell and files answer to no policy of ours. */
+export const ourToolsOnly = (authority: RunAuthority | null): boolean => fromApp(authority) || readOnlyRun(authority);
+
 /** Who is behind a run, by its id (the tool context's `runId`); unattended when the run is gone. */
 export function runAuthorityById(db: Executor, orgId: string, runId: string): Promise<RunAuthority> {
   return onceInListing(`authority:${orgId}:${runId}`, () => readRunAuthorityById(db, orgId, runId));
@@ -466,7 +481,7 @@ async function readRunAuthorityById(db: Executor, orgId: string, runId: string):
 async function authorityOfRow(db: Executor, run: AuthorityRun): Promise<RunAuthority> {
   const { id: runId, orgId } = run;
   const authority = await runAuthority(db, run);
-  if (authority.kind !== "unattended" || authority.reason === "app") return authority;
+  if (authority.kind !== "unattended" || authority.reason === "app" || readOnlyRun(authority)) return authority;
   // Any key read detoasts the whole transcript (a large jsonb): `steeredBy` only for a run no person is behind yet.
   const [steered] = await db
     .select({ transcript: transcriptKeys("steeredBy", "steeredRelayed") })

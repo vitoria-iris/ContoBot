@@ -10428,6 +10428,13 @@ export const enRest = {
         "The address answers only the methods checked. With GET, the URL's query parameters are the call's data.",
       /** After "Runs on every call…" on the routine's page: `methods` are HTTP methods ("GET, POST"). */
       methodsLine: "Accepts {{methods}}.",
+      readOnly: "Read only",
+      readOnlyHelp:
+        "A call brings text from outside. With this on, that text can't make the agent change memory, files or apps, message anyone else or run code. If something needs doing, the agent asks a person.",
+      readOnlyOn: "On: the agent reads and reports, and changes nothing.",
+      readOnlyOff: "Off: the agent can use all its tools.",
+      /** After "Accepts…" on the routine's page. */
+      readOnlyLine: "It only reads.",
       address: "Address",
       addressHelp:
         "Anyone with the address can start the agent. Keep it like a password and make a new one if it leaks.",

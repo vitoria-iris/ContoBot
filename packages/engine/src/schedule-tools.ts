@@ -333,7 +333,7 @@ function whenText(t: RoutineTrigger) {
   if (t.type === "event") return `when ${EVENT_WORDS[t.event]}`;
   // Never the address itself: it is a secret, shown only in Routines.
   if (t.type === "webhook")
-    return `when ${EVENT_WORDS["webhook.received"]} with ${t.methods.join(" or ")}${t.signed ? " (signed calls only)" : ""}`;
+    return `when ${EVENT_WORDS["webhook.received"]} with ${t.methods.join(" or ")}${t.signed ? " (signed calls only)" : ""}${t.readOnly ? " (its runs only read)" : ""}`;
   const from = t.filter.from?.length ? ` from ${t.filter.from.join(", ")}` : "";
   const subject = t.filter.subject ? ` with "${t.filter.subject}" in the subject` : "";
   if (t.type === "connector") return `when an email arrives in a MillionSend inbox${from}${subject}`;
@@ -1413,7 +1413,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
                       "cooldownMinutes",
                     ].includes(f)
                       ? "schedule"
-                      : f === "ownActions"
+                      : f === "ownActions" || f === "readOnly"
                         ? "access"
                         : f,
                   ),

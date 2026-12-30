@@ -1,6 +1,6 @@
 import { and, type Executor, eq, schema } from "@contobot/db";
 import { decidesAgentApprovals } from "../approval-rules";
-import { fedByRoutine, fromApp, type RunAuthority } from "../authority";
+import { fedByRoutine, fromApp, type RunAuthority, readOnlyRun } from "../authority";
 import { directoryRole } from "./directory";
 import type { JsonSchema } from "./json-schema";
 import type { ToolDefinition } from "./types";
@@ -38,6 +38,10 @@ import type { ToolDefinition } from "./types";
  *   (`WIDGET_COMMANDS`: a widget fed by a command keeps updating), and answers through `update_widget`; everything
  *   else is refused with why, `hand_off` included: a widget's refresh never posts. `update_widget` is no other run's.
  *   What it starts with in hand, where a brain's harness would hold tools back behind a search: `widgetUpFront`.
+ *
+ * - A run that only reads (`readOnlyRun`, docs/adr/doug-0242-read-only-runs.md): the routine's whose brief says so, and
+ *   the runs its report or its work wakes. Reads, its report and `request_approval`; everything else is refused, never
+ *   turned into a card, so no level, rule, own action or approval ahead lifts it.
  *
  * The agent's own approvals level (ADR 0173, amended 2026-11-12) moves every run. At `always` every call that changes
  * something answers `approve` (`asksAtAlways`): a connected app's write, an internal change, what speaks elsewhere, a
@@ -566,6 +570,8 @@ export function toolKind(tool: PolicyTool): ToolKind {
 }
 
 export const REFUSALS = {
+  readOnly:
+    "This run only reads: it was set up so nothing that reaches it can change, send, publish or run anything. If something needs doing, ask with request_approval (what and why), then report it: a person has it done from the conversation.",
   routineElsewhere:
     "This is a routine's background work: it can't manage routines or reminders, propose events, change channels, or ask for secrets or permissions. Put it in hand_off; the people decide.",
   routineAskUser:
@@ -598,6 +604,30 @@ export const REFUSALS = {
   consultationSayNow:
     "You are answering another agent's question (ask_agent): nobody reads this conversation as it goes, so just do the work and reply with your answer.",
 } as const;
+
+/** Of the run's own tools (`self`), what one that only reads keeps: asking people, and what stays on the run itself. */
+const READ_ONLY_SELF = new Set(["request_approval", "set_goal", "deliver_result"]);
+
+/** Reads that keep something of what they read: a client's print becomes a Drive file. */
+const READS_THAT_KEEP = new Set(["portal_client_file"]);
+
+/** What a run that only reads may do (`readOnlyRun`): anything not named here is refused, a tool made tomorrow too. */
+function readOnlyPolicy(authority: RunAuthority, what: ToolKind, tool: PolicyTool): PolicyDecision {
+  switch (what.kind) {
+    // The tool or action behind a way in is judged on its own.
+    case "directory":
+    case "pass":
+      return ALLOW;
+    case "read":
+      return !tool.connectionId && READS_THAT_KEEP.has(tool.name) ? refuse(REFUSALS.readOnly) : ALLOW;
+    case "self":
+      return READ_ONLY_SELF.has(tool.name) ? ALLOW : refuse(REFUSALS.readOnly);
+    case "hand_off":
+      return authority.kind === "routine" ? ALLOW : refuse(REFUSALS.handOffOnly);
+    default:
+      return refuse(REFUSALS.readOnly);
+  }
+}
 
 /** Tools that speak here whose refusal in a routine says what it does instead, by name; any other: `routineHere`. */
 const ROUTINE_HERE_REFUSAL: Readonly<Record<string, string>> = {
@@ -643,6 +673,7 @@ export function toolPolicy(
     return refuse(tool.name === "say_now" ? REFUSALS.consultationSayNow : REFUSALS.consultationPostMessage);
   }
   const what = toolKind(tool);
+  if (readOnlyRun(authority)) return readOnlyPolicy(authority, what, tool);
   const asks = level === "always" && asksAtAlways(what, tool);
   // A widget's refresh (ADR 0135 §5): reads and `update_widget`, nothing else.
   if (authority.kind === "routine" && authority.brief?.widget) return widgetRunPolicy(what, asks, tool, granted);
