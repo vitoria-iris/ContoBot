@@ -1280,6 +1280,7 @@
     "searchShort": "Buscar",
     "clean": {
       "favorites": "Favoritos",
+      "newChat": "Nueva conversación",
       "search": "Busca o escribe @ para empezar un tema",
       "more": "Más",
       "drawer": "Lugares",
@@ -4716,6 +4717,7 @@
       "plan_limit": "el plan de {{plan}} llegó a su límite",
       "machine_offline": "la computadora se quedó sin conexión",
       "machine_paused": "la computadora está en pausa",
+      "machine_as_root": "hay que conectar de nuevo la computadora",
       "computer_busy": "la computadora siguió ocupada con otras tareas",
       "runner_outdated": "el programa de la computadora necesita una actualización",
       "budget_exceeded": "se acabó el presupuesto del mes",
@@ -9064,6 +9066,7 @@
         "no_computer": "Este agente no tiene computadora. Elige una en su página.",
         "offline": "La computadora está apagada o sin internet. Enciéndela y verifica de nuevo.",
         "paused": "La computadora está en pausa. Reanúdala y verifica de nuevo.",
+        "as_root": "Hay que conectar de nuevo la computadora para que los agentes trabajen en ella. Su página en Configuración › Dispositivos dice cómo.",
         "runner_old": "ContoBot está desactualizado en la computadora. Actualízalo allí y verifica de nuevo.",
         "busy": "La computadora está ocupada con otro trabajo. Inténtalo de nuevo en un momento.",
         "missing": "El programa de la IA no está en la computadora.",
@@ -10616,6 +10619,18 @@
       "inTask": "{{author}} en la tarea #{{number}}",
       "inFile": "{{author}} en el archivo «{{name}}»"
     },
+    "access": {
+      "label": "Nivel de acceso",
+      "read": "Solo lectura",
+      "write": "Lectura y escritura",
+      "readText": "Consulta y busca. No crea, cambia ni borra nada.",
+      "writeText": "Consulta, crea, cambia y borra.",
+      "less": "Es menos de lo que pidió el agente.",
+      "more": "Es más de lo que pidió el agente.",
+      "only": "{{name}} no separa la lectura de la escritura. Aprobar permite las dos.",
+      "adds": "El agente ya lee {{name}}. Aprobar también le deja crear, cambiar y borrar.",
+      "gmail": "Gmail sigue siendo privado."
+    },
     "expiredChip": "Vencida · {{when}}",
     "canceledChip": "Cancelada · {{when}}",
     "line": {
@@ -10844,6 +10859,8 @@
       "run_skill_script": "Usar la habilidad {{skill}}",
       "post_message": "Publicar en #{{channel}}",
       "request_permission": "Activar: {{permission}}",
+      "request_permission_read": "Activar: {{permission}} (solo lectura)",
+      "request_permission_write": "Activar: {{permission}} (lectura y escritura)",
       "delete_branches_one": "Eliminar {{count}} rama en {{repo}}",
       "delete_branches_many": "Eliminar {{count}} ramas en {{repo}}",
       "delete_branches_other": "Eliminar {{count}} ramas en {{repo}}",
@@ -12519,6 +12536,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Rellenarlo por mi cuenta",
+    "askDraft": "Quiero un agente nuevo para ",
     "computer": {
       "label": "Ordenador",
       "title": "¿En qué ordenador?",
@@ -20369,6 +20388,7 @@
     },
     "approval": {
       "alwaysUnavailable": "Este pedido no se puede aprobar para siempre. Aprueba solo este.",
+      "accessUnavailable": "Este nivel de acceso ya no está disponible. Revisa el pedido y apruébalo de nuevo.",
       "notEditable": "Esta solicitud no tiene texto que puedas cambiar.",
       "editsOnRefuse": "Un rechazo no puede cambiar el mensaje. Di en el motivo qué cambiar.",
       "fieldNotEditable": "Esa parte de la solicitud no se puede cambiar.",
@@ -20614,6 +20634,7 @@
       "accountCliMissing": "{{program}} todavía no está instalado en {{name}}. Instálalo ahí para iniciar sesión.",
       "offline": "{{name}} está desconectada ahora. Intenta de nuevo cuando vuelva.",
       "paused": "{{name}} está en pausa: nada nuevo empieza en ella hasta que se reanude.",
+      "asRoot": "Hay que conectar de nuevo {{name}} para que los agentes trabajen en ella. Su página en Configuración › Dispositivos dice cómo.",
       "thisComputer": "Esta computadora",
       "timeout": "La computadora no respondió a tiempo. Intenta de nuevo.",
       "mcpInvalid": "Ese servidor no puede entrar así. Revisa sus campos."
@@ -20982,7 +21003,10 @@
     },
     "asRoot": {
       "title": "Los agentes se ejecutan como administrador en {{computer}}",
-      "next": "Pueden leer y borrar cualquier cosa en ese servidor. Ejecuta allí una línea nueva de Conectar un dispositivo, que crea un usuario protegido. Luego pasa los agentes a la computadora nueva y quita esta."
+      "next": "Pueden leer y borrar cualquier cosa en ese servidor. Ejecuta allí una línea nueva de Conectar un dispositivo, que crea un usuario protegido. Luego pasa los agentes a la computadora nueva y quita esta.",
+      "until": "Acepta trabajo de los agentes hasta el {{date}}.",
+      "endedTitle": "{{computer}} dejó de aceptar trabajo de los agentes",
+      "endedNext": "Los agentes trabajaban ahí como administrador. Ejecuta allí una línea nueva de Conectar un dispositivo, que crea un usuario protegido. Luego pasa los agentes a la computadora nueva y quita esta. No se borró nada en ella."
     },
     "permission": {
       "title": "Esperando {{permission}} en {{computer}}",
@@ -21125,6 +21149,7 @@
       "needs": "Te necesita",
       "preparing": "Preparando",
       "paused": "En pausa",
+      "asRoot": "Conéctala de nuevo",
       "offline": "Sin conexión",
       "unsupported": "No compatible"
     },
@@ -28426,6 +28451,7 @@
       "machine_offline": "{{computer}} se desconectó.",
       "brain_unavailable": "{{brain}} no puede responder ahora. Responderé cuando vuelva.",
       "brain_unavailable_paused": "La computadora en la que corre {{brain}} está en pausa. Responderé cuando se reanude.",
+      "brain_unavailable_as_root": "Hay que conectar de nuevo mi computadora para que pueda trabajar en ella. Quien se encarga de ella ve cómo en su página, en Configuración › Dispositivos.",
       "brain_unavailable_commands_off": "{{brain}} está apagado en mi computadora. Responderé cuando quien la cuida lo encienda.",
       "brain_unavailable_outdated": "El programa de mi computadora necesita una actualización para que {{brain}} pueda responder. Responderé en cuanto se actualice.",
       "brain_update_app": "La versión nueva de la app de agentes.chat resuelve esto. Para actualizarla, abre la configuración de la app en {{computer}} y ve a Actualizaciones.",
@@ -29464,6 +29490,20 @@
       "free": "Empezar gratis",
       "freeText": "Modelos gratuitos de OpenCode",
       "noPlan": "Sin suscripción",
+      "first": "No tengo suscripción a ninguna IA",
+      "firstText": "Mira por dónde empezar",
+      "firstFreeTitle": "Empieza con los modelos gratis",
+      "firstFreeText": "Los modelos gratis de OpenCode no piden suscripción. El uso tiene un límite y cada modelo es gratis por tiempo limitado. Algunos guardan lo que envías o lo usan para mejorar el modelo, así que no envíes datos confidenciales.",
+      "firstFreeAction": "Usar modelos gratis",
+      "firstFreeLink": "Ver cómo se usan tus datos",
+      "firstClaudeTitle": "Si quieres pagar, elige Claude",
+      "firstClaudeText": "La conexión pide un plan de pago: {{plans}}. La cuenta gratis de Claude no sirve aquí.",
+      "firstClaudeAction": "Conectar Claude",
+      "firstClaudeLink": "Ver los planes de Claude",
+      "firstChatgptTitle": "ChatGPT es la alternativa",
+      "firstChatgptText": "Se conecta con estos planes: {{plans}}.",
+      "firstChatgptAction": "Conectar ChatGPT",
+      "firstChatgptLink": "Ver los planes de ChatGPT",
       "without": "Sin una IA, los agentes no responden.",
       "later": "Ahora no"
     }

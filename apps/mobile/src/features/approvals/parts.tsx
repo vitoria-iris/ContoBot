@@ -1,6 +1,7 @@
 import {
   type Approval,
   type ApprovalEmail,
+  keys,
   useApprovalSource as useApprovalMessage,
   useCancelApproval,
   useCatalog,
@@ -32,10 +33,12 @@ import {
   approvalTitle,
 } from "@contobot/client/lib/approval-words";
 import { fromServer, itemName } from "@contobot/client/lib/connected";
+import { errorText } from "@contobot/client/lib/errors";
 import { fileIcon } from "@contobot/client/lib/files";
 import { nextLabel } from "@contobot/client/lib/format";
 import { connectorName } from "@contobot/client/lib/scopes";
 import { isPersonal } from "@contobot/client/lib/workspace-mode";
+import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -56,7 +59,9 @@ import { type AppHref, chatHref, fileHref } from "../links/logic";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { genderOf } from "../shared/logic";
+import { PromptForm } from "../shared/PromptForm";
 import { successHaptic } from "../shared/parts";
+import { decideOnce } from "./decide-once";
 import {
   actsOnTitle,
   approvalRisk,
@@ -176,77 +181,111 @@ export function useApprovalSources(list: readonly Pick<Approval, "connector">[])
 }
 
 /**
- * Approving a request where it shows (the conversation's card, Atividade's): a success haptic unless it was held to
- * approve (a high-risk one already buzzed), then a toast saying what follows (or that it failed); `onApproved` lets
- * the card's place know it is settled.
+ * Sends one decision, once (`decideOnce`), and says why it didn't go: decided meanwhile or past its deadline (what
+ * shows it is read again), no connection, no permission.
  */
-export function useApproveNow(a: Approval, onApproved?: () => void) {
+export function useSendDecision() {
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
-  const dir = useDirectory();
+  const qc = useQueryClient();
   const toast = useToast();
   const decide = useDecideApproval(orgId);
-  const name = dir.agentById.get(a.agentId)?.name ?? "";
-  const g = genderOf(name);
-  const high = approvalRisk(a) === "high";
-  const approve = (always = false) =>
-    decide.mutate(
-      { id: a.id, decision: "approve", always },
-      {
-        onSuccess: () => {
-          if (!high) successHaptic();
-          onApproved?.();
-          toast({
-            ...(always
-              ? approveAlwaysToast(t, name, alwaysRoutineName(t, a))
-              : {
-                  title: t("mobile.approval.approved"),
-                  subtitle: a.runAt
-                    ? t("mobile.approval.approvedAhead", { when: nextLabel(i18n.language, a.runAt) })
-                    : t(`mobile.approval.approvedSub${g}`, { name }),
-                }),
-            agentId: a.agentId,
-          });
-        },
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
-      },
-    );
-  return { approve, pending: decide.isPending, high };
+  const send = async (input: Parameters<typeof decide.mutateAsync>[0]) => {
+    const result = await decideOnce(input.id, () => decide.mutateAsync(input));
+    if (result.went === "failed") toast({ title: errorText(t, result.error, i18n.language), icon: "x" });
+    if (result.went === "over") {
+      toast({ title: t("mobile.approval.over"), icon: "x" });
+      void qc.invalidateQueries({ queryKey: keys.approvals(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.notifications(orgId) });
+    }
+    return result.went;
+  };
+  return { send, pending: decide.isPending };
 }
 
 /**
- * "Recusar" from a card or the request's sheet: the system's alert asks once, with the reason as an optional
- * field and Recusar in red; Cancelar leaves everything as it was (no mode of the sheet). Where the platform's
- * alerts take no text (Android), the request's sheet opens on its refusing step instead. A firm tap when it goes
- * through, then the toast saying the agent learns from it; `onRefused` lets the card's place know it is settled.
+ * Approving a request where it shows (the conversation's card, the list of what waits): a success haptic unless it was
+ * held to approve (a high-risk one already buzzed), then a toast saying what follows (or why it failed); `onApproved`
+ * lets the card's place know it is settled.
  */
-export function useRefuseApproval(a: Approval, onRefused?: () => void) {
-  const { t } = useTranslation();
-  const orgId = useOrgId();
+export function useApproveNow(a: Approval, onApproved?: () => void) {
+  const { t, i18n } = useTranslation();
   const dir = useDirectory();
   const toast = useToast();
-  const decide = useDecideApproval(orgId);
+  const { send, pending } = useSendDecision();
   const name = dir.agentById.get(a.agentId)?.name ?? "";
   const g = genderOf(name);
-  const send = (reason: string) =>
-    decide.mutate(
-      { id: a.id, decision: "refuse", ...(reason.trim() ? { reason: reason.trim() } : {}) },
-      {
-        onSuccess: () => {
-          haptics.medium();
-          onRefused?.();
-          toast({
-            title: t("mobile.approval.refused"),
-            subtitle: t(`mobile.approval.refusedSub${g}`, { name }),
-            agentId: a.agentId,
-          });
-        },
-        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
-      },
-    );
+  const high = approvalRisk(a) === "high";
+  const approve = async (always = false) => {
+    if ((await send({ id: a.id, decision: "approve", always })) !== "sent") return;
+    if (!high) successHaptic();
+    onApproved?.();
+    toast({
+      ...(always
+        ? approveAlwaysToast(t, name, alwaysRoutineName(t, a))
+        : {
+            title: t("mobile.approval.approved"),
+            subtitle: a.runAt
+              ? t("mobile.approval.approvedAhead", { when: nextLabel(i18n.language, a.runAt) })
+              : t(`mobile.approval.approvedSub${g}`, { name }),
+          }),
+      agentId: a.agentId,
+    });
+  };
+  return { approve, pending, high };
+}
+
+/**
+ * "Recusar" from a card, a list or the request's sheet: the system's alert asks once, with the reason as an optional
+ * field and Recusar in red; Cancelar leaves everything as it was (no mode of the sheet). Where the platform's alerts
+ * take no text (Android), the request's sheet opens on its refusing step instead, or, on a list the person stays on
+ * (`sheet`), the same two questions in a sheet over it, which keeps the reason when it doesn't go through. A firm tap
+ * when it does, then the toast saying the agent learns from it; `onRefused` lets the card's place know it is settled.
+ */
+export function useRefuseApproval(
+  a: Approval,
+  onRefused?: () => void,
+  sheet?: { open: (content: ReactNode) => void; close: () => void },
+) {
+  const { t } = useTranslation();
+  const dir = useDirectory();
+  const toast = useToast();
+  const { send: decide, pending } = useSendDecision();
+  const name = dir.agentById.get(a.agentId)?.name ?? "";
+  const g = genderOf(name);
+  /** Whether nothing is left to refuse. */
+  const send = async (reason: string) => {
+    const went = await decide({
+      id: a.id,
+      decision: "refuse",
+      ...(reason.trim() ? { reason: reason.trim() } : {}),
+    });
+    if (went === "sent") {
+      haptics.medium();
+      onRefused?.();
+      toast({
+        title: t("mobile.approval.refused"),
+        subtitle: t(`mobile.approval.refusedSub${g}`, { name }),
+        agentId: a.agentId,
+      });
+    }
+    return went === "sent" || went === "over";
+  };
   const refuse = () => {
     if (Platform.OS !== "ios") {
-      router.push(`/approval/${a.id}?mode=refuse`);
+      if (sheet)
+        sheet.open(
+          <PromptForm
+            title={t("mobile.approval.refuseAsk")}
+            placeholder={t(`mobile.approval.refuseWhy${g}`, { name })}
+            submitLabel={t("mobile.approval.refuse")}
+            allowEmpty
+            onSubmit={async (reason) => {
+              if (await send(reason)) sheet.close();
+            }}
+          />,
+        );
+      else router.push(`/approval/${a.id}?mode=refuse`);
       return;
     }
     Alert.prompt(
@@ -254,12 +293,16 @@ export function useRefuseApproval(a: Approval, onRefused?: () => void) {
       t(`mobile.approval.refuseWhy${g}`, { name }),
       [
         { text: t("mobile.common.cancel"), style: "cancel" },
-        { text: t("mobile.approval.refuse"), style: "destructive", onPress: (reason) => send(reason ?? "") },
+        {
+          text: t("mobile.approval.refuse"),
+          style: "destructive",
+          onPress: (reason) => void send(reason ?? ""),
+        },
       ],
       "plain-text",
     );
   };
-  return { refuse, pending: decide.isPending };
+  return { refuse, pending };
 }
 
 /**

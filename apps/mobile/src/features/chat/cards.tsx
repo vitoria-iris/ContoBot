@@ -25,6 +25,7 @@ import {
   WORK_TICK_MS,
   workTime,
 } from "@contobot/client/lib/agent-work";
+import { useShownRequest } from "@contobot/client/lib/approval-access";
 import {
   approvalCardItems,
   approvalLine,
@@ -49,6 +50,7 @@ import {
   approvalWaitsFor,
   decisionOutcome,
 } from "@contobot/client/lib/approval-words";
+import { errorText, noAnswer } from "@contobot/client/lib/errors";
 import { joinNames, nextLabel, whenAt } from "@contobot/client/lib/format";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { MAX_MESSAGE_LENGTH } from "@contobot/client/lib/message-length";
@@ -74,6 +76,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { ApprovalAccess } from "../approvals/ApprovalAccess";
 import { ApprovalDraftPreview, useMobileDraftButton } from "../approvals/ApprovalDraftSheet";
 import { approvalAction, approvalRisk, approveAlwaysToast } from "../approvals/logic";
 import { PostDraftsAsk } from "../approvals/PostDraftCards";
@@ -483,7 +486,7 @@ function ApprovalGroupAsk({ items }: { items: Approval[] }) {
  */
 function ApprovalGroupItem({
   divider,
-  approval: a,
+  approval: row,
   lead,
   name,
   always,
@@ -511,6 +514,7 @@ function ApprovalGroupItem({
   onAlways: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const a = useShownRequest(row);
   const c = useColors();
   const reduced = useReducedMotion();
   const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
@@ -585,6 +589,7 @@ function ApprovalGroupItem({
             ) : null}
             <ApprovalAheadLine approval={a} />
           </Pressable>
+          <ApprovalAccess approval={a} disabled={busy || refusing} />
           {/* Its own decision under its words, never beside them. */}
           {a.canDecide ? (
             <View style={styles.itemActs}>
@@ -627,8 +632,9 @@ function ApprovalGroupItem({
  * reads who it waits for. Decided, it folds to its title and how it ended in that state's color, with when: the card's
  * one time then.
  */
-function ApprovalAsk({ approval: a }: { approval: Approval }) {
+function ApprovalAsk({ approval: row }: { approval: Approval }) {
   const { t, i18n } = useTranslation();
+  const a = useShownRequest(row);
   const dir = useDirectory();
   const asks = useAskStore();
   const ownerId = a.ownerUserId ?? dir.agentById.get(a.agentId)?.ownerUserId ?? null;
@@ -683,6 +689,7 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
         <>
           <ApprovalSourceQuote id={a.id} />
           {!decided && aheadPhase(a) === "asking" && a.runAt ? <ApprovalAheadLine approval={a} /> : null}
+          {decided ? null : <ApprovalAccess approval={a} disabled={pending || refusing} />}
         </>
       }
       see={{ label: t("approval.seeRequest"), onPress: () => router.push(`/approval/${a.id}`) }}
@@ -747,10 +754,13 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
 export function QuestionCard({
   question,
   why: said,
+  onSettled,
 }: {
   question: AgentQuestion;
   /** The agent's reason for asking, as its message carries it (`meta.why`): one line, when it adds something. */
   why?: unknown;
+  /** It closed here, answered or not: the list that shows it outside its conversation drops it. */
+  onSettled?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const api = useApi();
@@ -768,36 +778,52 @@ export function QuestionCard({
   const choices = choiceRows(q.choices, q.choiceNotes);
   // Refused because it ended (someone answered, its run stopped): the card closes here, even if no event came.
   const [ended, setEnded] = useState(false);
-  const refused = (err: unknown, failed: string) => {
-    if ((err as { status?: number }).status !== 409) return toast({ title: failed, icon: "x" });
+  const settled = () => {
     asks?.settle(q.id);
+    onSettled?.();
+  };
+  const refused = (err: unknown, failed: string) => {
+    if ((err as { status?: number }).status !== 409)
+      // No connection says so; the question stays as it was.
+      return toast({ title: noAnswer(err) ? errorText(t, err, i18n.language) : failed, icon: "x" });
+    settled();
     setEnded(true);
     setAnswered({ ...q, status: "answered", answer: null, answeredByUserId: null });
   };
 
   // A second tap lands before the buttons are drawn off, and so may a choice: only this knows "I don't understand" was sent.
   const explainSent = useRef(false);
-  const answer = (input: { choice: string } | { text: string }) => {
-    if (explainSent.current) return Promise.resolve();
+  const answerSent = useRef(false);
+  /** Whether the question is settled: a free answer that didn't go stays typed in its sheet. */
+  const answer = (input: { choice: string } | { text: string }): Promise<boolean> => {
+    if (explainSent.current || answerSent.current) return Promise.resolve(false);
+    answerSent.current = true;
     setPicking("choice" in input ? input.choice : null);
     return api.questions
       .answer(orgId, q.id, input)
       .then((res) => {
         tapHaptic();
-        asks?.settle(q.id);
+        settled();
         setAnswered({ ...res, answer: res.answer ?? ("choice" in input ? input.choice : input.text) });
+        return true;
       })
-      .catch((err: unknown) => refused(err, t("mobile.app.failed")))
-      .finally(() => setPicking(null));
+      .catch((err: unknown) => {
+        refused(err, t("mobile.app.failed"));
+        return (err as { status?: number }).status === 409;
+      })
+      .finally(() => {
+        answerSent.current = false;
+        setPicking(null);
+      });
   };
   const [skipping, setSkipping] = useState(false);
   const skip = () => {
-    if (explainSent.current) return;
+    if (explainSent.current || answerSent.current) return;
     setSkipping(true);
     api.questions
       .dismiss(orgId, q.id)
       .then((res) => {
-        asks?.settle(q.id);
+        settled();
         setAnswered(res);
       })
       .catch((err: unknown) => refused(err, t("question.skipFailed")))
@@ -806,6 +832,7 @@ export function QuestionCard({
   // "I don't understand": it closes with nothing chosen, and the agent explains it and asks again in a card of its own.
   const [explaining, setExplaining] = useState(false);
   const explain = () => {
+    if (answerSent.current) return;
     if (explainSent.current) return;
     explainSent.current = true;
     setExplaining(true);
@@ -813,7 +840,7 @@ export function QuestionCard({
       .explain(orgId, q.id)
       .then((res) => {
         tapHaptic();
-        asks?.settle(q.id);
+        settled();
         setAnswered(res);
       })
       .catch((err: unknown) => refused(err, t("question.explainFailed")))
@@ -882,7 +909,7 @@ export function QuestionCard({
         placeholder={t("mobile.chat.question.placeholder")}
         submitLabel={t("mobile.app.send")}
         limit={{ max: MAX_MESSAGE_LENGTH, fix: t("mobile.choices.tooLongFix") }}
-        onSubmit={(text) => answer({ text }).then(() => sheet.close())}
+        onSubmit={(text) => answer({ text }).then((settled) => settled && sheet.close())}
       />,
     );
   if (!questionWaitsOn(q, meId)) {
@@ -1132,9 +1159,12 @@ function CalmQuestion({
         </Pressable>
         {explain}
       </View>
-      <Text variant="footnote" tone="muted" style={styles.qHint}>
-        {t("question.answerHere")}
-      </Text>
+      {/* Only in the conversation, where it may also be quoted. */}
+      {store ? (
+        <Text variant="footnote" tone="muted" style={styles.qHint}>
+          {t("question.answerHere")}
+        </Text>
+      ) : null}
     </View>
   );
 }

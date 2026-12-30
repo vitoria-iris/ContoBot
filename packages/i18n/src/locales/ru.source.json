@@ -3149,6 +3149,9 @@
   "places.clean.favorites": {
     "value": "Favorites"
   },
+  "places.clean.newChat": {
+    "value": "New conversation"
+  },
   "places.clean.search": {
     "value": "Search or type @ to start a topic"
   },
@@ -11526,6 +11529,9 @@
   },
   "notifications.failedCause.machine_paused": {
     "value": "the computer is paused"
+  },
+  "notifications.failedCause.machine_as_root": {
+    "value": "the computer has to be connected again"
   },
   "notifications.failedCause.computer_busy": {
     "value": "the computer stayed busy with other work"
@@ -21586,6 +21592,9 @@
   "connectAi.test.why.paused": {
     "value": "The computer is paused. Resume it and check again."
   },
+  "connectAi.test.why.as_root": {
+    "value": "The computer has to be connected again before agents can work on it. Its page in Settings › Devices says how."
+  },
   "connectAi.test.why.runner_old": {
     "value": "ContoBot is out of date on the computer. Update it there and check again."
   },
@@ -25206,6 +25215,36 @@
   "approval.askedIn.inFile": {
     "value": "{{author}} on the file “{{name}}”"
   },
+  "approval.access.label": {
+    "value": "Access level"
+  },
+  "approval.access.read": {
+    "value": "Read only"
+  },
+  "approval.access.write": {
+    "value": "Read and write"
+  },
+  "approval.access.readText": {
+    "value": "Looks things up and searches. Never creates, changes or deletes anything."
+  },
+  "approval.access.writeText": {
+    "value": "Looks things up, creates, changes and deletes."
+  },
+  "approval.access.less": {
+    "value": "This is less than the agent asked for."
+  },
+  "approval.access.more": {
+    "value": "This is more than the agent asked for."
+  },
+  "approval.access.only": {
+    "value": "{{name}} can't separate reading from writing. Approving gives both."
+  },
+  "approval.access.adds": {
+    "value": "The agent already reads {{name}}. Approving also lets it create, change and delete."
+  },
+  "approval.access.gmail": {
+    "value": "Gmail stays private."
+  },
   "approval.expiredChip": {
     "value": "Expired · {{when}}"
   },
@@ -25781,6 +25820,12 @@
   },
   "approval.titles.request_permission": {
     "value": "Turn on: {{permission}}"
+  },
+  "approval.titles.request_permission_read": {
+    "value": "Turn on: {{permission}} (read only)"
+  },
+  "approval.titles.request_permission_write": {
+    "value": "Turn on: {{permission}} (read and write)"
   },
   "approval.titles.delete_branches": {
     "value": {
@@ -29865,6 +29910,12 @@
   },
   "agentSetup.firstRun.asks.whoPersonal": {
     "value": "Which agent does what?"
+  },
+  "newAgent.fillMyself": {
+    "value": "Fill it in myself"
+  },
+  "newAgent.askDraft": {
+    "value": "I want a new agent to "
   },
   "newAgent.computer.label": {
     "value": "Computer"
@@ -48245,6 +48296,9 @@
   "errors.approval.alwaysUnavailable": {
     "value": "This request can't be approved for good. Approve just this one."
   },
+  "errors.approval.accessUnavailable": {
+    "value": "This access level is no longer available. Check the request and approve again."
+  },
   "errors.approval.notEditable": {
     "value": "This request has no text you can change."
   },
@@ -48859,6 +48913,9 @@
   },
   "errors.machine.paused": {
     "value": "{{name}} is paused: nothing new starts on it until it's resumed."
+  },
+  "errors.machine.asRoot": {
+    "value": "{{name}} has to be connected again before agents can work on it. Its page in Settings › Devices says how."
   },
   "errors.machine.thisComputer": {
     "value": "This computer"
@@ -49765,6 +49822,15 @@
   "devices.asRoot.next": {
     "value": "They can read and delete anything on that server. Run a new line from Connect a device there, which sets up a protected user. Then move the agents to the new computer and remove this one."
   },
+  "devices.asRoot.until": {
+    "value": "It takes agents' work until {{date}}."
+  },
+  "devices.asRoot.endedTitle": {
+    "value": "{{computer}} stopped taking agents' work"
+  },
+  "devices.asRoot.endedNext": {
+    "value": "Agents worked there as the administrator. Run a new line from Connect a device there, which sets up a protected user. Then move the agents to the new computer and remove this one. Nothing on it was deleted."
+  },
   "devices.permission.title": {
     "value": "Waiting for {{permission}} on {{computer}}"
   },
@@ -50139,6 +50205,9 @@
   },
   "devices.status.paused": {
     "value": "Paused"
+  },
+  "devices.status.asRoot": {
+    "value": "Connect it again"
   },
   "devices.status.offline": {
     "value": "Offline"
@@ -67585,6 +67654,9 @@
   "chat.body.brain_unavailable_paused": {
     "value": "The computer {{brain}} runs on is paused. I'll answer once it's resumed."
   },
+  "chat.body.brain_unavailable_as_root": {
+    "value": "My computer has to be connected again before I can work on it. Whoever looks after it finds how on its page in Settings › Devices."
+  },
   "chat.body.brain_unavailable_commands_off": {
     "value": "{{brain}} is turned off on my computer. I'll answer once whoever looks after it turns it on."
   },
@@ -70088,6 +70160,48 @@
   },
   "arrival.connect.noPlan": {
     "value": "No subscription"
+  },
+  "arrival.connect.first": {
+    "value": "I don't subscribe to any AI"
+  },
+  "arrival.connect.firstText": {
+    "value": "See where to start"
+  },
+  "arrival.connect.firstFreeTitle": {
+    "value": "Start with the free models"
+  },
+  "arrival.connect.firstFreeText": {
+    "value": "OpenCode's free models need no subscription. Usage has a limit and each model is free for a limited time. Some keep what you send or use it to improve the model, so don't send confidential data."
+  },
+  "arrival.connect.firstFreeAction": {
+    "value": "Use free models"
+  },
+  "arrival.connect.firstFreeLink": {
+    "value": "See how your data is used"
+  },
+  "arrival.connect.firstClaudeTitle": {
+    "value": "To pay for one, choose Claude"
+  },
+  "arrival.connect.firstClaudeText": {
+    "value": "The connection takes a paid plan: {{plans}}. A free Claude account doesn't work here."
+  },
+  "arrival.connect.firstClaudeAction": {
+    "value": "Connect Claude"
+  },
+  "arrival.connect.firstClaudeLink": {
+    "value": "See Claude's plans"
+  },
+  "arrival.connect.firstChatgptTitle": {
+    "value": "ChatGPT is the alternative"
+  },
+  "arrival.connect.firstChatgptText": {
+    "value": "It connects with these plans: {{plans}}."
+  },
+  "arrival.connect.firstChatgptAction": {
+    "value": "Connect ChatGPT"
+  },
+  "arrival.connect.firstChatgptLink": {
+    "value": "See ChatGPT's plans"
   },
   "arrival.connect.without": {
     "value": "Without an AI, agents don't answer."

@@ -50,6 +50,7 @@ const CAUSES = [
   "no_computer",
   "offline",
   "paused",
+  "as_root",
   "runner_old",
   "busy",
   "missing",

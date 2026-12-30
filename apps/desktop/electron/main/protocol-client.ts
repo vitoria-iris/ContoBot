@@ -20,10 +20,10 @@ import { api } from "./api";
 import { SCHEME } from "./deep-link";
 import { appRoot, homeDir, isLinux } from "./paths";
 
-/** The launcher's file name (in `~/.local/share/applications`). */
+/** The launcher's file name (in `~/.local/share/applications`), the one earlier versions wrote: another would leave two. */
 export const ENTRY_NAME = "dougbot-appimage.desktop";
-/** The launcher the `.deb` installs: while it exists, it is the handler. */
-export const PACKAGE_ENTRY = "/usr/share/applications/dougbot.desktop";
+/** The launcher the `.deb` installs, named after its program (`electron-builder.yml` `linux.executableName`): while it exists, it is the handler. */
+export const PACKAGE_ENTRY = "/usr/share/applications/contobot.desktop";
 
 const SCHEMES = [SCHEME];
 
@@ -50,10 +50,10 @@ export function entryText(command: readonly string[]): string {
     "Name=ContoBot",
     "Comment=ContoBot, um espaço para pessoas e agentes de IA trabalharem juntos.",
     `Exec=${exec}`,
-    "Icon=dougbot",
+    "Icon=contobot",
     "Terminal=false",
     "NoDisplay=true",
-    "StartupWMClass=DougBot",
+    "StartupWMClass=contobot",
     "Categories=Network;Chat;",
     `MimeType=${SCHEMES.map((s) => `x-scheme-handler/${s}`).join(";")};`,
     "",

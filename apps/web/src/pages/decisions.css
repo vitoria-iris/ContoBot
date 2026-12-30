@@ -228,6 +228,13 @@ html:not([data-pointer]) .dc-row__main:focus-visible {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* What to know before opening it ("Sai da empresa"), whole under the row's words, as its card says it. */
+.dc-row .rq__warning--row {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  margin-top: 4px;
+  font-size: 12.5px;
+}
 .dc-row__act {
   display: flex;
   flex: none;

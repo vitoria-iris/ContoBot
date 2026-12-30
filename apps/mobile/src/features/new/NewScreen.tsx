@@ -50,11 +50,11 @@ const DETENTS_REST = [0.66, 1];
 const DETENTS_TYPING = [1];
 
 /**
- * "New", the "+" of the tabs, as the system's new message: a sheet over the list (the native form sheet: it tracks
- * the finger, a drag or a flick puts it away, the screen behind steps back), on the grouped gray, "Cancelar" in its
- * corner and the "Para:" field on top (nothing focused until the person taps). Under it, everything as rows: what
- * to start, each with its icon on a soft tile of its color (found at a glance); the agents, the one you talked to
- * last first, a tap opening your conversation ready to type; then the people, and "Invite people" at their end.
+ * "New", opened by Conversas' "New conversation", as the system's new message: a sheet over the list (the native form
+ * sheet: it tracks the finger, a drag or a flick puts it away, the screen behind steps back), on the grouped gray, "Cancelar" in its
+ * corner and the "Para:" field on top (nothing focused until the person taps). Under it, everything as rows: a new
+ * group; the agents, the one you talked to last first, a tap opening your conversation ready to type; the people, and
+ * "Invite people" at their end; then what else to start, each with its icon on a soft tile of its color.
  * Typing raises the sheet to the full detent with the keyboard and filters the same agents and people (what to
  * start steps aside); cancelling puts the sheet away.
  */
@@ -86,6 +86,7 @@ export function NewScreen() {
   const createsRoutines = dir.agents.some((a) => createsRoutinesFor(a));
   const items = createItems(org, { createsRoutines });
   const invite = !typed && items.includes("invite");
+  const group = !typed && items.includes("channel");
 
   const talkTo = (agentId: string) => void openDm({ agentId }, { compose: true, replace: true });
   const cancel = () => {
@@ -172,9 +173,18 @@ export function NewScreen() {
             </View>
           </View>
           <View style={styles.lists}>
-            {!typed ? (
-              <Animated.View {...fade} layout={layout}>
-                <CreateList items={items.filter((i) => i !== "invite")} />
+            {group ? (
+              <Animated.View {...fade} layout={layout} style={styles.group}>
+                <GroupedList>
+                  <GroupedRow
+                    leading={<TintTile {...CREATE_LOOK.channel} />}
+                    label={isPersonal(org) ? t("mobile.new.channelPersonal") : t("lab.newGroup")}
+                    sub={t(modeKey(org, "mobile.chats.newChannelHint"))}
+                    subLines={2}
+                    chevron
+                    onPress={() => router.push("/new-channel")}
+                  />
+                </GroupedList>
               </Animated.View>
             ) : null}
             {agents.length > 0 ? (
@@ -232,6 +242,11 @@ export function NewScreen() {
                 </GroupedList>
               </Animated.View>
             ) : null}
+            {!typed ? (
+              <Animated.View {...fade} layout={layout}>
+                <CreateList items={items.filter((i): i is Made => i !== "invite" && i !== "channel")} />
+              </Animated.View>
+            ) : null}
             {typed && agents.length + people.length === 0 && !dir.loading ? (
               <EmptyState size="inline" title={t("mobile.find.nothing", { q: typed })} />
             ) : null}
@@ -254,24 +269,22 @@ export const CREATE_LOOK: Record<Exclude<CreateItem, "invite">, { icon: IconName
   canvas: { icon: "canvas", color: "indigo" },
 };
 
+/** What isn't a conversation: people, agents and a new group have their own places over it. */
+type Made = Exclude<CreateItem, "invite" | "channel">;
+
 /**
- * What to start, as rows: a soft tile of its color, a short name and a hint under it. A personal workspace's channel
- * is a group conversation, and its wiki is for its person's agents (ADR 0159). A spreadsheet, a presentation or a
+ * What else to start, as rows: a soft tile of its color, a short name and a hint under it. A personal workspace's wiki
+ * is for its person's agents (ADR 0159). A spreadsheet, a presentation or a
  * canvas is made in the Drive at once and opens on its own screen (ADR 0196 §9).
  */
-function CreateList({ items }: { items: CreateItem[] }) {
+function CreateList({ items }: { items: Made[] }) {
   const createAgent = useCreateAgent();
   const { t } = useTranslation();
   const { org } = useOrg();
   const maker = useCreateLive();
   // The short names reuse labels already translated in every language (a form field's or a screen's name elsewhere).
-  const spec: Record<Exclude<CreateItem, "invite">, { label: string; sub: string; onPress: () => void }> = {
+  const spec: Record<Made, { label: string; sub: string; onPress: () => void }> = {
     agent: { label: t("missions.new.agent"), sub: t("mobile.new.agentHint"), onPress: () => createAgent() },
-    channel: {
-      label: isPersonal(org) ? t("mobile.new.channelPersonal") : t("missions.new.channel"),
-      sub: t(modeKey(org, "mobile.chats.newChannelHint")),
-      onPress: () => router.push("/new-channel"),
-    },
     task: { label: t("mobile.agent.task"), sub: t("mobile.new.taskHint"), onPress: () => router.push("/issues/new") },
     routine: {
       label: t("routines.panel.eyebrow"),
@@ -299,13 +312,12 @@ function CreateList({ items }: { items: CreateItem[] }) {
       onPress: () => void maker.make("canvas"),
     },
   };
-  const create = items.filter((i): i is Exclude<CreateItem, "invite"> => i !== "invite");
-  if (create.length === 0) return null;
+  if (items.length === 0) return null;
   return (
     <>
       <GroupedHeader>{t("mobile.new.create")}</GroupedHeader>
       <GroupedList>
-        {create.map((item) => (
+        {items.map((item) => (
           <GroupedRow
             key={item}
             leading={<TintTile {...CREATE_LOOK[item]} />}
@@ -353,6 +365,8 @@ const styles = StyleSheet.create({
   search: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   field: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 14, borderRadius: 14 },
   input: { flex: 1, minWidth: 0, paddingVertical: 0 },
+  // 16 under the field, as a list's own head would leave.
+  group: { paddingTop: 12 },
   lists: { paddingHorizontal: 16, paddingBottom: 24 },
   tint: {
     width: TILE,

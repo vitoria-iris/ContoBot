@@ -1,4 +1,4 @@
-# doug-0242 — Runs that only read
+# doug-0245 — Runs that only read
 
 Accepted. Amends ADR 0109 (§1, which left no read-only run) and ADR 0106 (its webhook trigger gains an option). Builds on ADR 0053's one table of what a run may do.
 

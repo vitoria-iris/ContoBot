@@ -1473,7 +1473,7 @@ async function tryBox(
  */
 export function rootWarning(o: { uid?: number; platform: NodeJS.Platform; mode?: string }): string | null {
   if (o.platform !== "linux" || o.uid !== 0 || o.mode === "system") return null;
-  return "warning: this runner is root, so agents work here as the administrator. Connect this computer again to give them a user of their own: make a new line on the site, in Settings > Devices, and run it here. Then move the agents to the new computer and remove this one on the site. This one keeps working until then";
+  return "warning: this runner is root, so agents work here as the administrator. Connect this computer again to give them a user of their own: make a new line on the site, in Settings > Devices, and run it here. Then move the agents to the new computer and remove this one on the site. This one takes agents' work for 30 days after the site first says so, on the computer's page";
 }
 
 // ── What a person asks ──────────────────────────────────────────────────────

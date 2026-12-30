@@ -6,7 +6,7 @@ import { setupDom } from "@contobot/ui/testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
-import { chooseAi } from "./ai-picker";
+import { chooseAi, payWith } from "./ai-picker";
 import { ADA_ID, createFakeApi, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -19,6 +19,9 @@ const click = async (el: Element) => {
   await act(async () => void fireEvent.click(el));
   await settle(4);
 };
+
+/** Waits for what the test goes on from, however long this machine takes to read and load it. */
+const shown = <T,>(what: () => T) => waitFor(what, { timeout: 10_000 });
 
 const LONG = "maria-fernanda.albuquerque-vasconcelos@escritorio-contabil-exemplo.com.br";
 const signedIn: MachineAccount = {
@@ -76,17 +79,22 @@ async function connected(fail?: () => Promise<AiConnectionTest>) {
     });
   };
   await renderApp(`/org/${ORG_ID}/settings/keys`, { api });
-  await settle(6);
-  await click(screen().getByRole("button", { name: "Conectar uma IA" }));
-  const dialog = screen().getByRole("dialog");
+  await click(await shown(() => screen().getByRole("button", { name: "Conectar uma IA" })));
+  // Until the agents, their AI and the computers are read, the dialog is another one ("para o time", a spinner), which
+  // this one replaces: held too early, it is no longer on the screen.
+  const dialog = await shown(() => {
+    const open = screen().getByRole("dialog");
+    payWith(open, "Com um plano");
+    return open;
+  });
   machines?.endLogin("login_1", { state: "done", account: signedIn });
   await chooseAi(dialog, "GLM Coding");
-  const key = within(dialog).getByLabelText("Chave do GLM Coding");
+  const key = await shown(() => within(dialog).getByLabelText("Chave do GLM Coding"));
   await act(async () =>
     fireEvent.change(key, { target: { value: "0123456789abcdef0123456789abcdef.AbCdEfGhIjKlMnOp" } }),
   );
   await click(within(dialog).getByRole("button", { name: "Enviar ao MacBook" }));
-  await waitFor(() => expect(dialog.querySelector(".ai-test")).not.toBeNull(), { timeout: 10_000 });
+  await shown(() => expect(dialog.querySelector(".ai-test")).not.toBeNull());
   await settle(6);
   const card = () => dialog.querySelector(".ai-test") as HTMLElement;
   const calls = () => state.calls.filter((c) => c.method === "machines.testAi");

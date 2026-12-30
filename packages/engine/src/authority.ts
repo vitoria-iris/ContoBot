@@ -440,7 +440,7 @@ export const fromApp = (authority: RunAuthority | null): authority is Extract<Ru
   authority?.kind === "unattended" && authority.reason === "app";
 
 /**
- * A run that only reads (docs/adr/doug-0242-read-only-runs.md): a routine's whose brief says so, or one its report or
+ * A run that only reads (docs/adr/doug-0245-read-only-runs.md): a routine's whose brief says so, or one its report or
  * its work woke. It stays so to its end: a person's message starts a run of their own instead (`mayJoin`).
  */
 export const readOnlyRun = (authority: RunAuthority | null): boolean =>

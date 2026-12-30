@@ -379,6 +379,7 @@ const FAILED_CAUSES = new Set([
   "plan_limit",
   "machine_offline",
   "machine_paused",
+  "machine_as_root",
   "computer_busy",
   "runner_outdated",
   "budget_exceeded",

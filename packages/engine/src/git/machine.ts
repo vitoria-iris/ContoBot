@@ -67,7 +67,8 @@ export function machineGitUnavailable(status: MachineStatus | null, orgId: strin
     return new Error(REMOVED_COMPUTER_MESSAGE);
   }
   if (!status.online) return new MachineOfflineError(status.name, status.kind);
-  if (status.paused) return new MachinePausedError(status.name, status.paused.until, status.paused.timezone);
+  if (status.paused)
+    return new MachinePausedError(status.name, status.paused.until, status.paused.timezone, status.paused.asRoot);
   if (status.protocol < GIT_PROTOCOL) {
     return new Error(
       `The ${BRAND_NAME} app (runner) on the computer ${status.name} is too old to clone repositories. ${runnerUpdateWay(status)}`,

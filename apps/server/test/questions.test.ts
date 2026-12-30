@@ -50,6 +50,8 @@ test("questions API: the card's answer resumes the agent; a second answer is a c
     threadId: null,
     choices: ["staging", "production"],
     choiceNotes: [{ choice: "production", consequence: "Everyone gets it at once.", recommended: true }],
+    // The card's reason comes with it, for a list that shows the card outside its conversation.
+    why: "I need a person's answer before I go on: this decides what I change next.",
   });
   expect((await api(`/questions/${id}/answer`, { json: {} })).status).toBe(400);
   expect((await api(`/questions/${id}/answer`, { json: { text: "x".repeat(100_001) } })).status).toBe(400);
