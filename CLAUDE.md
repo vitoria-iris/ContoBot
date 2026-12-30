@@ -6,7 +6,7 @@ Product name in code and docs: **ContoBot** (the fork of DougBot, which is a for
 
 ## Start on the current version (every session, every model)
 
-There is one version of the app: `origin/main`, what production runs. A session that edits an older checkout rebuilds an old UI and breaks the app.
+All work starts from `origin/main`, every finished change (the continuous version). People and the cloud run `estavel`, the stable one, which only moves forward to a commit of `main` when the owner promotes it (`scripts/promover-estavel.sh`, docs/adr/doug-0242-stable-and-continuous.md): never push to it or promote on your own. A session that edits an older checkout rebuilds an old UI and breaks the app.
 
 1. Before the first edit or screenshot: `git fetch origin && git rev-list --count HEAD..origin/main`. It must print 0 for new work.
 2. Never work in the main checkout of the repository: it only follows `main`. Each task has its own worktree and branch: `git fetch origin && git worktree add <folder> -b <branch> origin/main`. Two sessions never share one.
