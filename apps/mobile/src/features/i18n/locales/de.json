@@ -284,6 +284,7 @@
     "tapNoteAhead": "Eine Freigabe jetzt gilt für {{when}}.",
     "refuseTitle": "Anfrage ablehnen",
     "refuseAsk": "Anfrage ablehnen?",
+    "over": "Über diese Anfrage wurde schon entschieden, oder sie ist abgelaufen.",
     "leaves": "verlässt das Unternehmen",
     "leavesPersonal": "verlässt deinen Workspace",
     "refuseWhyF": "{{name}} lernt aus der Begründung. Optional.",

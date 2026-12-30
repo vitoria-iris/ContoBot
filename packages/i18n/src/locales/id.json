@@ -1211,6 +1211,7 @@
     "searchShort": "Cari",
     "clean": {
       "favorites": "Favorit",
+      "newChat": "Percakapan baru",
       "search": "Cari atau ketik @ untuk memulai topik",
       "more": "Lainnya",
       "drawer": "Tempat",
@@ -9879,6 +9880,7 @@
     "dismissed": "{{name}} melewati pertanyaan ini.",
     "dismissedByYou": "Kamu melewati pertanyaan ini.",
     "unclear": "Saya tidak paham",
+    "recommended": "Disarankan",
     "explaining": "{{name}} meminta penjelasan.",
     "explainingByYou": "Kamu meminta penjelasan.",
     "explainFailed": "Tidak dapat meminta penjelasan. Coba lagi.",
@@ -11699,6 +11701,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Isi sendiri",
+    "askDraft": "Saya mau agen baru untuk ",
     "computer": {
       "label": "Komputer",
       "title": "Di komputer mana?",
@@ -28079,6 +28083,20 @@
       "free": "Mulai gratis",
       "freeText": "Model gratis dari OpenCode",
       "noPlan": "Tanpa langganan",
+      "first": "Saya tidak berlangganan AI apa pun",
+      "firstText": "Lihat harus mulai dari mana",
+      "firstFreeTitle": "Mulai dengan model gratis",
+      "firstFreeText": "Model gratis OpenCode tidak memerlukan langganan. Pemakaiannya dibatasi dan setiap model gratis untuk waktu terbatas. Sebagian menyimpan yang Anda kirim atau memakainya untuk meningkatkan model, jadi jangan kirim data rahasia.",
+      "firstFreeAction": "Pakai model gratis",
+      "firstFreeLink": "Lihat cara data Anda digunakan",
+      "firstClaudeTitle": "Jika ingin membayar, pilih Claude",
+      "firstClaudeText": "Koneksi ini memerlukan paket berbayar: {{plans}}. Akun Claude gratis tidak bisa dipakai di sini.",
+      "firstClaudeAction": "Hubungkan Claude",
+      "firstClaudeLink": "Lihat paket Claude",
+      "firstChatgptTitle": "ChatGPT adalah alternatifnya",
+      "firstChatgptText": "Terhubung dengan paket berikut: {{plans}}.",
+      "firstChatgptAction": "Hubungkan ChatGPT",
+      "firstChatgptLink": "Lihat paket ChatGPT",
       "without": "Tanpa AI, agen tidak menjawab.",
       "later": "Nanti saja"
     }

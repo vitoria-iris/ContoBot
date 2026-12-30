@@ -101,6 +101,30 @@ describe("Aprovações: requests sharing a card", () => {
       "approve",
     ]);
   });
+
+  test("what leaves the company is never approved from the list, several at once either: refused, or opened", async () => {
+    const state = seedState();
+    const [merge] = state.approvals;
+    if (!merge) throw new Error("no approval");
+    const post = (id: string, minutes: number) => ({
+      ...merge,
+      id,
+      tool: "instagram_post",
+      scope: "instagram:publish",
+      title: "Publicar no Instagram",
+      params: { caption: id },
+      createdAt: new Date(Date.now() - minutes * 60_000).toISOString(),
+    });
+    state.approvals.splice(0, 1, post("ap-p1", 3), post("ap-p2", 2));
+    await renderApp(`/org/${ORG_ID}/approvals`, { api: createFakeApi(state) });
+    await settle(4);
+    const run = document.querySelector(".ap-run") as HTMLElement;
+    expect(run.textContent).toContain("Sai da empresa");
+    expect([...run.querySelectorAll(".ap-run__acts button")].map((b) => b.textContent)).toEqual(["Recusar todos"]);
+    await click(within(run).getByRole("button", { name: "Ver cada um" }));
+    await click(row("ap-p1"));
+    expect(review().querySelector('[data-approve="ap-p1"]')).toBeTruthy();
+  });
 });
 
 describe("Approvals: the request beside the list", () => {

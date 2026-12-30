@@ -1283,6 +1283,7 @@
     "searchShort": "Rechercher",
     "clean": {
       "favorites": "Favoris",
+      "newChat": "Nouvelle conversation",
       "search": "Cherchez ou tapez @ pour commencer un sujet",
       "more": "Plus",
       "drawer": "Lieux",
@@ -10612,6 +10613,7 @@
     "dismissed": "{{name}} a passé cette question.",
     "dismissedByYou": "Vous avez passé cette question.",
     "unclear": "Je ne comprends pas",
+    "recommended": "Recommandée",
     "explaining": "{{name}} a demandé une explication.",
     "explainingByYou": "Vous avez demandé une explication.",
     "explainFailed": "Impossible de demander une explication. Réessayez.",
@@ -12587,6 +12589,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Remplir le formulaire",
+    "askDraft": "Je veux un nouvel agent pour ",
     "computer": {
       "label": "Ordinateur",
       "title": "Sur quel ordinateur ?",
@@ -29637,6 +29641,20 @@
       "free": "Commencer gratuitement",
       "freeText": "Modèles gratuits d’OpenCode",
       "noPlan": "Sans abonnement",
+      "first": "Je n'ai aucun abonnement à une IA",
+      "firstText": "Voir par où commencer",
+      "firstFreeTitle": "Commencez par les modèles gratuits",
+      "firstFreeText": "Les modèles gratuits d'OpenCode ne demandent pas d'abonnement. L'utilisation est limitée et chaque modèle est gratuit pour une durée limitée. Certains conservent ce que vous envoyez ou s'en servent pour améliorer le modèle, alors n'envoyez pas de données confidentielles.",
+      "firstFreeAction": "Utiliser les modèles gratuits",
+      "firstFreeLink": "Voir comment vos données sont utilisées",
+      "firstClaudeTitle": "Pour payer un abonnement, choisissez Claude",
+      "firstClaudeText": "La connexion demande une offre payante : {{plans}}. Un compte Claude gratuit ne convient pas ici.",
+      "firstClaudeAction": "Connecter Claude",
+      "firstClaudeLink": "Voir les offres de Claude",
+      "firstChatgptTitle": "ChatGPT est l'autre possibilité",
+      "firstChatgptText": "Il se connecte avec ces offres : {{plans}}.",
+      "firstChatgptAction": "Connecter ChatGPT",
+      "firstChatgptLink": "Voir les offres de ChatGPT",
       "without": "Sans IA, les agents ne répondent pas.",
       "later": "Pas maintenant"
     }

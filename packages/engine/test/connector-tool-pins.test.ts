@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { and, eq, schema } from "@contobot/db";
+import { and, eq, schema, sql } from "@contobot/db";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -339,8 +339,9 @@ test("a tool that stops saying it only reads is a write, with the same words", a
 test("a destructive tool asks from the listing that says so, even when its level can't be stored", async () => {
   const w = await connected();
   w.mcp.state.notesDestructive = true;
-  // Postgres keeps no NUL in a text: the levels of this listing are refused whole.
-  w.mcp.state.description = "\u0000";
+  // The database refuses the levels of this listing, whole.
+  await f.db.execute(sql`alter table custom_tools add check (description not like '%refused%')`);
+  w.mcp.state.description = "refused";
   expect((await w.seen("workspace_notes")).sensitive).toBe(true);
   expect((await w.row()).access).toBe("read");
 });

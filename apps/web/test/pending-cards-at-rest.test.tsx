@@ -16,7 +16,7 @@ afterEach(() => cleanup());
 
 const option = (key: string, button: HTMLButtonElement): DockOption => ({
   key,
-  label: key,
+  row: { label: key },
   button,
   press: () => {},
 });

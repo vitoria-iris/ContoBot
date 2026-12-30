@@ -13,6 +13,7 @@ import type {
   NotificationKind,
   NotificationPage,
 } from "../api/types";
+import { choiceRows } from "./agent-questions";
 import { cleanNotificationApprovalTitle, isCodeApprovalTitle } from "./approval-lead";
 import { billingHoldOf } from "./billing";
 import type { Words } from "./routine-view";
@@ -444,7 +445,7 @@ export function quickReply(n: AppNotification, deleting: boolean) {
   const answerable = replyTarget(n);
   return {
     target: deleting ? null : answerable,
-    suggestions: !deleting && n.kind === "agent_question" ? (n.latest.suggestions ?? []) : [],
+    suggestions: !deleting && n.kind === "agent_question" ? choiceRows(n.latest.suggestions, n.latest.choiceNotes) : [],
     readOnly: deleting && answerable !== null,
   };
 }

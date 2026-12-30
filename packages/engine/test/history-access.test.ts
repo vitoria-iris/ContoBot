@@ -22,6 +22,8 @@ import {
   revertMemoryChange,
   setMemberRoles,
   snoozeNotification,
+  taskManager,
+  taskSteps,
   wakeSnoozedNotifications,
 } from "../src";
 import { addMember, type Fixture, makeAdmin, setup } from "./fixtures";
@@ -60,6 +62,82 @@ describe("run history quotes a conversation only to who reads it", () => {
     expect(inGeneral?.private).toBe(false);
     expect(inGeneral?.what).toBe("@dev check the deploy");
     expect((await getRun(f.db, f.owner.id, f.org.id, inGeneral?.id ?? "")).steps.length).toBeGreaterThan(0);
+  });
+
+  test("a run's recorded steps are read without credentials, and stay as they were recorded", async () => {
+    f = await setup();
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev check the deploy",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const [run] = await listRuns(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+    const runId = run?.id ?? "";
+    const key = `sk-ant-${"a1B2".repeat(8)}`;
+    const step = (seq: number, kind: "model_call" | "tool_call" | "tool_result" | "error", data: object) => ({
+      orgId: f.org.id,
+      runId,
+      seq,
+      kind,
+      data: data as Record<string, unknown>,
+    });
+    const recorded = [
+      step(901, "model_call", { turn: 9, narration: `The deploy key is ${key}, trying it now.` }),
+      step(902, "tool_call", {
+        toolUseId: "t1",
+        name: "write_file",
+        detail: `notes ${key}`,
+        input: {
+          path: "app.env",
+          content: `KEY=${key}`,
+          options: { password: "correct horse battery", max_tokens: 4096 },
+          args: ["--api-key", "opaque-credential"],
+        },
+      }),
+      step(903, "tool_result", {
+        toolUseId: "t1",
+        name: "write_file",
+        isError: false,
+        content: `{"file":"app.env","rows":7,"client_secret":"opaque words here","next_page_token":"page-2"}`,
+      }),
+      step(904, "tool_result", {
+        toolUseId: "t2",
+        name: "read_file",
+        isError: false,
+        // Cut before its end, as a long answer is kept.
+        content: `{"file":"other.env","password":"cut short he`,
+      }),
+      step(905, "error", { reason: "transient", message: `401 for ${key}` }),
+    ];
+    await f.db.insert(schema.agentRunSteps).values(recorded);
+
+    const full = (await getRun(f.db, f.owner.id, f.org.id, runId)).steps.filter((s) => s.seq > 900);
+    const own = (await taskSteps(f.db, f.owner.id, f.org.id, runId)).steps.filter((s) => s.seq > 900);
+    for (const said of [JSON.stringify(full), JSON.stringify(own)]) {
+      expect(said).toContain("trying it now");
+      for (const secret of [key, "correct horse", "battery", "opaque", "cut short"]) expect(said).not.toContain(secret);
+    }
+    const dataOf = (seq: number) => full.find((s) => s.seq === seq)?.data;
+    expect(dataOf(902)).toMatchObject({
+      toolUseId: "t1",
+      name: "write_file",
+      input: { path: "app.env", options: { password: "***", max_tokens: 4096 } },
+    });
+    expect(JSON.parse(String(dataOf(903)?.content))).toEqual({
+      file: "app.env",
+      rows: 7,
+      client_secret: "***",
+      next_page_token: "page-2",
+    });
+    expect(dataOf(904)?.content).toBe(`{"file":"other.env","password":"***"`);
+
+    // The task manager's line on what it does now is one of those steps.
+    await f.db.update(schema.agentRuns).set({ status: "running", finishedAt: null });
+    const { tasks: active } = await taskManager(f.db, f.owner.id, f.org.id);
+    expect(JSON.stringify(active)).toContain("write_file");
+    expect(JSON.stringify(active)).not.toContain(key);
+
+    const stored = await f.db.select().from(schema.agentRunSteps);
+    for (const s of recorded) expect(stored.find((r) => r.seq === s.seq && r.runId === runId)?.data).toEqual(s.data);
   });
 
   test("a routine's run in a room the viewer isn't in stays marked as the routine's", async () => {
