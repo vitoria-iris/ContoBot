@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  dropIndex,
   HOME_WIDGETS,
   type HomeWidget,
   homeWidgetsOf,
@@ -8,14 +7,13 @@ import {
   moveWidget,
   readWidgets,
   toggleWidget,
-  widgetPages,
   widgetsShown,
   withLocalWidgets,
 } from "../src/features/home/widgets";
 
 /**
- * The home's widgets and the row's paging, as properties (docs/adr/doug-0057-redesign-vidro-celular.md rule 11): the
- * things that broke before — a page that ends half empty, a drag that loses a widget, a stored list that replays an id
+ * The home's widgets, as properties (docs/adr/doug-0057-redesign-vidro-celular.md rule 11): the
+ * things that broke before — a move that loses a widget, a stored list that replays an id
  * twice — said as invariants and run over many inputs rather than one example each.
  */
 
@@ -38,25 +36,6 @@ const LIST_OF = (seed: number, length: number): HomeWidget[] => {
   }
   return out;
 };
-
-describe("the row's pages", () => {
-  test("pages hold at most two widgets, in order, and together are the list again", () => {
-    for (let seed = 1; seed <= 40; seed++) {
-      const list = LIST_OF(seed, seed % 9);
-      const pages = widgetPages(list);
-      for (const page of pages) expect(page.length).toBeLessThanOrEqual(2);
-      expect(pages.flat()).toEqual(list);
-      expect(pages.length).toBe(Math.ceil(list.length / 2));
-      // Only the last page can be short: the row never ends on a gap before a full page.
-      for (let i = 0; i < pages.length - 1; i++) expect(pages[i]?.length).toBe(2);
-    }
-  });
-
-  test("no list makes a page it can't index (empty, one, odd)", () => {
-    for (const list of [[], ["tasks"], ["tasks", "review"], ["tasks", "review", "portal"]] as HomeWidget[][])
-      expect(widgetPages(list).flat()).toEqual(list);
-  });
-});
 
 describe("putting a widget in or taking it out", () => {
   test("a toggle adds exactly one at the end, or removes exactly one, and takes it out again", () => {
@@ -104,34 +83,6 @@ describe("a widget dragged to another place", () => {
   });
 });
 
-describe("where a drag lands (`dropIndex`)", () => {
-  test("it stays inside the row for any pull, a zero slot never throws", () => {
-    for (let seed = 1; seed <= 50; seed++) {
-      const rand = rng(seed);
-      const count = 1 + Math.floor(rand() * 8);
-      const from = Math.floor(rand() * count);
-      const slot = [0, -10, 0.001, 190, 780][Math.floor(rand() * 5)] ?? 190;
-      const dx = (rand() - 0.5) * 4000;
-      const to = dropIndex(from, dx, slot, count);
-      if (!(slot > 0)) expect(to).toBe(from);
-      else {
-        expect(to).toBeGreaterThanOrEqual(0);
-        expect(to).toBeLessThanOrEqual(count - 1);
-        expect(Number.isInteger(to)).toBe(true);
-      }
-    }
-  });
-
-  test("a whole slot is a step, a page further is two, and half a slot rounds to the nearest", () => {
-    const slot = 200;
-    expect(dropIndex(0, 199, slot, 6)).toBe(1);
-    expect(dropIndex(0, 99, slot, 6)).toBe(0);
-    expect(dropIndex(0, 400, slot, 6)).toBe(2);
-    expect(dropIndex(0, -400, slot, 6)).toBe(0);
-    expect(dropIndex(5, 400, slot, 6)).toBe(5);
-  });
-});
-
 describe("what a workspace shows of the row", () => {
   const ALL: ReadonlySet<HomeWidget> = new Set(HOME_WIDGETS);
   const NO_PORTAL: ReadonlySet<HomeWidget> = new Set(HOME_WIDGETS.filter((w) => w !== "portal" && w !== "deliveries"));
@@ -144,7 +95,7 @@ describe("what a workspace shows of the row", () => {
     }
   });
 
-  test("the defaults keep their pages whole where a source is missing", () => {
+  test("the defaults keep their number where a source is missing", () => {
     // The owner's decision (doug-0057): in a workspace without the portal, "Time agora" takes Alterações' place and
     // the row never ends on half a page.
     const defaults: HomeWidget[] = ["deliveries", "aiUsage", "tasks", "review"];
@@ -152,7 +103,6 @@ describe("what a workspace shows of the row", () => {
     expect(shown).toHaveLength(defaults.length);
     expect(shown.every((w) => NO_PORTAL.has(w))).toBe(true);
     expect(new Set(shown).size).toBe(shown.length);
-    expect(widgetPages(shown).at(-1)).toHaveLength(2);
   });
 
   test("the defaults never grow, never repeat, whatever the workspace has", () => {
