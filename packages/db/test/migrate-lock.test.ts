@@ -1,4 +1,7 @@
 import { expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { readMigrationFiles } from "drizzle-orm/migrator";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -88,4 +91,52 @@ test.skipIf(!server)(
     }
   },
   120_000,
+);
+
+test.skipIf(!server)(
+  "a migration that loses a deadlock to the app's queries is tried again, and theirs go through",
+  async () => {
+    const admin = postgres(server as string, { max: 1, onnotice: () => {} });
+    const name = `agenteschat_test_${crypto.randomUUID().replaceAll("-", "")}`;
+    await admin.unsafe(`create database ${name}`);
+    const url = new URL(server as string);
+    url.pathname = `/${name}`;
+    const migrating = postgres(url.toString(), { max: 1, onnotice: () => {} });
+    const app = postgres(url.toString(), { max: 1, onnotice: () => {} });
+    const folder = mkdtempSync(join(tmpdir(), "contobot-migrations-"));
+    mkdirSync(join(folder, "meta"));
+    writeFileSync(
+      join(folder, "meta/_journal.json"),
+      JSON.stringify({ entries: [{ idx: 0, version: "7", when: 1, tag: "0000_two" }] }),
+    );
+    writeFileSync(
+      join(folder, "0000_two.sql"),
+      "alter table one add column more int;\n--> statement-breakpoint\nalter table two add column more int;",
+    );
+    try {
+      await app`create table one as select 1 as id`;
+      await app`create table two as select 1 as id`;
+      let gaveUp = 0;
+      let run: Promise<void> | undefined;
+      await app.begin(async (tx) => {
+        // The migration's own check for a deadlock comes first, so it is the one Postgres ends.
+        await tx`set local deadlock_timeout = '1min'`;
+        await tx`lock table two in access share mode`;
+        run = migrateInSteps(drizzle(migrating), folder, 1, () => gaveUp++);
+        while (!(await tx`select 1 from pg_locks where relation = 'two'::regclass and not granted`).length)
+          await Bun.sleep(20);
+        expect(await tx`select id from one`).toMatchObject([{ id: 1 }]);
+      });
+      await run;
+      expect(gaveUp).toBe(1);
+      expect(await app`select one.more as a, two.more as b from one, two`).toMatchObject([{ a: null, b: null }]);
+    } finally {
+      rmSync(folder, { recursive: true });
+      await migrating.end({ timeout: 5 });
+      await app.end({ timeout: 5 });
+      await admin.unsafe(`drop database if exists ${name} with (force)`);
+      await admin.end({ timeout: 5 });
+    }
+  },
+  60_000,
 );

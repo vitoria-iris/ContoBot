@@ -85,8 +85,8 @@ const LOCKED_RETRY_MS = 5 * 60_000;
  * that failed leaves an invalid index under its name, which only a DROP before the CREATE clears. It has no lock limit:
  * a concurrent build waits by design, and holds nobody meanwhile.
  *
- * Any other step that waited past the connection's `lock_timeout` is rolled back whole and tried again
- * (`LOCKED_RETRY_MS`), after `onLocked`.
+ * Any other step that waited past the connection's `lock_timeout`, or lost a deadlock, is rolled back whole and tried
+ * again (`LOCKED_RETRY_MS`), after `onLocked`.
  */
 export async function migrateInSteps(db: unknown, folder: string, upTo?: number, onLocked?: () => void) {
   // Both of Drizzle's Postgres migrators are `dialect.migrate(readMigrationFiles(config), session, config)`.
@@ -182,9 +182,16 @@ export async function applyExtraSchema(
   await db.execute(sql`insert into drizzle.__extra_schema (hash) values (${hash})`);
 }
 
-/** Postgres's `lock_not_available`, also inside Drizzle's own error. */
+/**
+ * Postgres's `lock_not_available` (55P03) or `deadlock_detected` (40P01), also inside Drizzle's own error. A step keeps
+ * the lock of every table it has altered, so a query that holds a later table and waits for an earlier one is a
+ * deadlock: Postgres may end the migration.
+ */
 export function lockNotAvailable(error: unknown): boolean {
-  for (let e = error; e instanceof Error; e = e.cause) if ((e as { code?: unknown }).code === "55P03") return true;
+  for (let e = error; e instanceof Error; e = e.cause) {
+    const { code } = e as { code?: unknown };
+    if (code === "55P03" || code === "40P01") return true;
+  }
   return false;
 }
 
