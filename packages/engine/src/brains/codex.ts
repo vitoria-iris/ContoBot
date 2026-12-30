@@ -29,7 +29,7 @@ import { BRAND_NAME } from "@contobot/i18n/brand";
 import { opencodeKeyReaches } from "@contobot/providers/plans";
 import type { CodeSetup } from "../git/machine";
 import { type MachineCaller, MachineRequestError } from "../machine-hub";
-import { MachineDroppedError, MachineOfflineError, MachinePausedError, pausedMessage } from "../machines";
+import { MachineDroppedError, MachineOfflineError, MachinePausedError, pausedCode, pausedMessage } from "../machines";
 import { runnerUpdateWay } from "../runner-update";
 import {
   accountFields,
@@ -84,7 +84,11 @@ export type { BrainTurnRequest };
 
 /** What the brain needs from the machine hub (the integrator wires it to `brain.turn` / `brain.event`). */
 export interface ComputerBrainLink {
-  status(machineId: string): Promise<{
+  /** `runId`: the turn's run, which goes on where it began before a root computer's deadline. */
+  status(
+    machineId: string,
+    runId?: string,
+  ): Promise<{
     online: boolean;
     execAllowed: boolean;
     /** The runner's protocol (absent: not checked). */
@@ -105,7 +109,7 @@ export interface ComputerBrainLink {
     /** `managed`: the workspace's own computer, which updates by itself. */
     kind?: string;
     /** The owner paused the computer (protocol 9; absent: not checked). */
-    paused?: { until: string | null; timezone: string | null } | null;
+    paused?: { until: string | null; timezone: string | null; asRoot?: true } | null;
     name?: string;
     /** Who connected the computer; null: nobody (a server), absent: not known. */
     pairedByUserId?: string | null;
@@ -389,14 +393,19 @@ export class CodexBrain implements Brain {
       yield { type: "error", code: "no_session", message: `The ${name} brain needs a session on a computer.` };
       return;
     }
-    const status = await this.deps.link.status(session.machineId);
+    const status = await this.deps.link.status(session.machineId, turn.runId);
     if (!status?.online) {
       yield { type: "error", code: "machine_offline", message: "The computer is offline.", retryable: true };
       return;
     }
     if (status.paused) {
-      const message = pausedMessage(status.name ?? "", status.paused.until, status.paused.timezone);
-      yield { type: "error", code: "machine_paused", message, retryable: true };
+      const message = pausedMessage(
+        status.name ?? "",
+        status.paused.until,
+        status.paused.timezone,
+        status.paused.asRoot,
+      );
+      yield { type: "error", code: pausedCode(status.paused), message, retryable: true };
       return;
     }
     const tools = status.access?.tools;
@@ -627,7 +636,7 @@ export class CodexBrain implements Brain {
         ...(state.failure instanceof MachineDroppedError && state.failure.serverStop ? { serverStop: true } : {}),
       };
     } else if (state.failure instanceof MachinePausedError) {
-      yield { type: "error", code: "machine_paused", message: state.failure.message, retryable: true };
+      yield { type: "error", code: state.failure.code, message: state.failure.message, retryable: true };
     } else if (state.failure !== undefined) {
       const message = state.failure instanceof Error ? state.failure.message : String(state.failure);
       if (state.failure instanceof MachineRequestError && state.failure.code === "timeout") {
@@ -715,7 +724,7 @@ export function hubBrainLink(deps: {
   finalGraceMs?: number;
 }): ComputerBrainLink {
   return {
-    status: (machineId) => deps.hub.status(machineId).catch(() => null),
+    status: (machineId, runId) => deps.hub.status(machineId, runId ? { runId } : undefined).catch(() => null),
     steer: (machineId, target, messages) => steerOnMachine(deps.hub, { machineId, ...target }, messages),
     async turn(machineId, request, options) {
       let streamEnded = false;

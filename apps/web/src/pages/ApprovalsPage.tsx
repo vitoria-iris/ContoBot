@@ -1,5 +1,6 @@
 import type { Agent, Approval } from "@contobot/client";
 import { sendHelpers, useApprovals, useApprovalsDeciding, useChannels, usePostMessage, useRun } from "@contobot/client";
+import { useShownRequest } from "@contobot/client/lib/approval-access";
 import {
   approvalCards,
   approvalLines,
@@ -70,6 +71,7 @@ import type { TFunction } from "i18next";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { AgentAvatar, AgentWho } from "@/components/AgentAvatar";
+import { ApprovalAccess } from "@/components/ApprovalAccess";
 import { ApprovalDraftBlock } from "@/components/ApprovalDraft";
 import {
   AheadLine,
@@ -792,8 +794,9 @@ const UNDO_ICON: Record<ApprovalUndo, IconName> = { irreversible: "alert", rever
 const TEXT_FOLD = 360;
 
 /** The request's head on the page: the agent, who asked and from where, and the action in one line. */
-function ReviewHead({ approval: a, channel }: { approval: Approval; channel: string }) {
+function ReviewHead({ approval: row, channel }: { approval: Approval; channel: string }) {
   const { t, i18n } = useTranslation();
+  const a = useShownRequest(row);
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   const agent = dir.agentById.get(a.agentId);
@@ -1064,6 +1067,7 @@ function ReviewBody({ approval: a, channel }: { approval: Approval; channel: str
               ) : (
                 <>
                   {runsCode && said}
+                  <ApprovalAccess approval={a} />
                   <ExactAction approval={a} bare />
                 </>
               )

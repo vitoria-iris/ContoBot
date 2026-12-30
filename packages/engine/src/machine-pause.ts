@@ -58,7 +58,7 @@ export async function setMachinePause(
       updatedAt: new Date(),
     })
     .where(eq(machines.id, machine.id));
-  const view = await pauseForApps(deps.db, orgId, pause);
+  const view = await pauseForApps(deps.db, orgId, pause, machine);
   await publishMachineUpdated(deps.pubsub, orgId, machine.id, { paused: view });
   await recordAudit(deps.db, {
     orgId,

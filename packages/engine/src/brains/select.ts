@@ -52,8 +52,9 @@ import type { Agent } from "../agents";
 import { bindSession, boundSession } from "../cli-session/bindings";
 import { pieceOf } from "../cli-session/pieces";
 import type { ModelGateway } from "../gateway";
+import type { WorkOf } from "../machine-as-root";
 import type { MachineStatus } from "../machine-hub";
-import { pausedMessage } from "../machines";
+import { pausedCode, pausedMessage } from "../machines";
 import { missionTurnFor } from "../missions-engine";
 import { getMembership } from "../organizations";
 import { accountServes, accountServesSql, ownSignInServes } from "../plan-access";
@@ -605,8 +606,8 @@ export function computerBrainUnavailable(
   }
   if (status.paused) {
     return {
-      code: "machine_paused",
-      message: pausedMessage(status.name, status.paused.until, status.paused.timezone),
+      code: pausedCode(status.paused),
+      message: pausedMessage(status.name, status.paused.until, status.paused.timezone, status.paused.asRoot),
       ...pausedUntil,
     };
   }
@@ -674,6 +675,7 @@ export const UNAVAILABLE_CODES: ReadonlySet<string> = new Set([
   "no_computer",
   "machine_offline",
   "machine_paused",
+  "machine_as_root",
   "exec_disabled",
   "tool_off",
   "runner_outdated",
@@ -1833,7 +1835,7 @@ export const customFallbackHealth: CustomFallbackHealth = {
 export async function resolveBrain(
   deps: {
     db: Executor;
-    machines?: { status(machineId: string): Promise<MachineStatus | null> };
+    machines?: { status(machineId: string, work?: WorkOf): Promise<MachineStatus | null> };
     /** The API key's check, for ContoBot's last stand-in on it (`rightHandStandIn`); absent: no key stands in. */
     gateway?: Pick<ModelGateway, "hasModelCredential">;
   },
@@ -1935,7 +1937,9 @@ export async function resolveBrain(
   let model = brainModelFor(kind, agent, mission);
   let targetMachineId = mission?.session?.machineId ?? agent.machineId ?? null;
   const status =
-    targetMachineId && deps.machines ? await deps.machines.status(targetMachineId).catch(() => null) : null;
+    targetMachineId && deps.machines
+      ? await deps.machines.status(targetMachineId, { runId: run.id }).catch(() => null)
+      : null;
   let account = await brainAccountFor(deps.db, agent, kind, targetMachineId);
   if (
     !mission &&

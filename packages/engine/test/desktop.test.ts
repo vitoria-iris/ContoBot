@@ -29,9 +29,9 @@ import {
   MachinePausedError,
   type MachineStatus,
   machineAccessText,
-  machinePause,
   NotFoundError,
   notAllowedMessage,
+  ownerPause,
   pathInOwnFolder,
   pausedMessage,
   pollDeviceToken,
@@ -347,16 +347,16 @@ describe("pause (protocol 9)", () => {
     // Until resumed (no end), then a pause whose end passed counts as over.
     await runner.send({ type: "runner.state", paused: { paused: true } });
     await expect(hub.call(paired.machineId, { op: "list", path: "", depth: 1 })).rejects.toThrow(MachinePausedError);
-    expect(machinePause({ paused: true, pausedUntil: new Date(Date.now() - 1000) })).toBeNull();
-    expect(machinePause({ paused: true, pausedUntil: null })).toEqual({ until: null });
+    expect(ownerPause({ paused: true, pausedUntil: new Date(Date.now() - 1000) })).toBeNull();
+    expect(ownerPause({ paused: true, pausedUntil: null })).toEqual({ until: null });
   });
 
   test("the message the agent relays, in the owner's time zone", () => {
     const now = new Date("2026-10-17T18:00:00Z");
-    expect(pausedMessage("MacBook", "2026-10-17T19:24:00Z", "America/Sao_Paulo", now)).toContain(
+    expect(pausedMessage("MacBook", "2026-10-17T19:24:00Z", "America/Sao_Paulo", false, now)).toContain(
       "paused the computer MacBook until 16:24.",
     );
-    expect(pausedMessage("MacBook", "2026-10-17T19:24:00Z", null, now)).toContain("until 19:24 UTC.");
+    expect(pausedMessage("MacBook", "2026-10-17T19:24:00Z", null, false, now)).toContain("until 19:24 UTC.");
     expect(pausedMessage("MacBook", null)).toContain("until they resume it");
   });
 

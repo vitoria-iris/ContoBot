@@ -4726,6 +4726,7 @@
       "plan_limit": "le forfait {{plan}} a atteint sa limite",
       "machine_offline": "l'ordinateur s'est déconnecté",
       "machine_paused": "l'ordinateur est en pause",
+      "machine_as_root": "l'ordinateur doit être reconnecté",
       "computer_busy": "l'ordinateur est resté occupé par d'autres tâches",
       "runner_outdated": "le programme de l'ordinateur doit être mis à jour",
       "budget_exceeded": "le budget du mois est épuisé",
@@ -9076,6 +9077,7 @@
         "no_computer": "Cet agent n'a pas d'ordinateur. Choisissez-en un sur sa page.",
         "offline": "L'ordinateur est éteint ou sans internet. Allumez-le et vérifiez à nouveau.",
         "paused": "L'ordinateur est en pause. Reprenez-le et vérifiez à nouveau.",
+        "as_root": "L'ordinateur doit être reconnecté pour que les agents puissent y travailler. Sa page dans Paramètres › Appareils explique comment.",
         "runner_old": "ContoBot n'est pas à jour sur l'ordinateur. Mettez-le à jour là-bas et vérifiez à nouveau.",
         "busy": "L'ordinateur est occupé par un autre travail. Réessayez dans un instant.",
         "missing": "Le programme de l'IA n'est pas sur l'ordinateur.",
@@ -10627,6 +10629,18 @@
       "inTask": "{{author}} dans la tâche nº {{number}}",
       "inFile": "{{author}} dans le fichier « {{name}} »"
     },
+    "access": {
+      "label": "Niveau d'accès",
+      "read": "Lecture seule",
+      "write": "Lecture et écriture",
+      "readText": "Consulte et recherche. Ne crée, ne modifie et ne supprime rien.",
+      "writeText": "Consulte, crée, modifie et supprime.",
+      "less": "C'est moins que ce que l'agent a demandé.",
+      "more": "C'est plus que ce que l'agent a demandé.",
+      "only": "{{name}} ne sépare pas la lecture de l'écriture. Approuver autorise les deux.",
+      "adds": "L'agent lit déjà {{name}}. Approuver lui permet aussi de créer, modifier et supprimer.",
+      "gmail": "Gmail reste privé."
+    },
     "expiredChip": "Expirée · {{when}}",
     "canceledChip": "Annulée · {{when}}",
     "line": {
@@ -10856,6 +10870,8 @@
       "run_skill_script": "Utiliser la compétence {{skill}}",
       "post_message": "Publier dans #{{channel}}",
       "request_permission": "Activer : {{permission}}",
+      "request_permission_read": "Activer : {{permission}} (lecture seule)",
+      "request_permission_write": "Activer : {{permission}} (lecture et écriture)",
       "delete_branches_one": "Supprimer {{count}} branche dans {{repo}}",
       "delete_branches_many": "Supprimer {{count}} branches dans {{repo}}",
       "delete_branches_other": "Supprimer {{count}} branches dans {{repo}}",
@@ -20439,6 +20455,7 @@
     },
     "approval": {
       "alwaysUnavailable": "Cette demande ne peut pas être approuvée définitivement. Approuvez seulement celle-ci.",
+      "accessUnavailable": "Ce niveau d'accès n'est plus disponible. Vérifiez la demande et approuvez-la à nouveau.",
       "notEditable": "Cette demande n’a pas de texte que vous puissiez modifier.",
       "editsOnRefuse": "Un refus ne peut pas modifier le message. Indiquez dans le motif ce qu’il faut changer.",
       "fieldNotEditable": "Cette partie de la demande ne peut pas être modifiée.",
@@ -20684,6 +20701,7 @@
       "accountCliMissing": "{{program}} n'est pas encore installé sur {{name}}. Installez-le dessus pour vous connecter.",
       "offline": "{{name}} est hors ligne pour le moment. Réessayez quand il sera de retour.",
       "paused": "{{name}} est en pause : rien de nouveau n'y démarre tant qu'il n'a pas repris.",
+      "asRoot": "{{name}} doit être reconnecté pour que les agents puissent y travailler. Sa page dans Paramètres › Appareils explique comment.",
       "thisComputer": "Cet ordinateur",
       "timeout": "L'ordinateur n'a pas répondu à temps. Réessayez.",
       "mcpInvalid": "Ce serveur ne peut pas être ajouté tel quel. Vérifie ses champs."
@@ -21052,7 +21070,10 @@
     },
     "asRoot": {
       "title": "Les agents tournent en administrateur sur {{computer}}",
-      "next": "Ils peuvent tout lire et tout supprimer sur ce serveur. Lancez-y une nouvelle ligne depuis Connecter un appareil, qui crée un utilisateur protégé. Passez ensuite les agents sur le nouvel ordinateur et retirez celui-ci."
+      "next": "Ils peuvent tout lire et tout supprimer sur ce serveur. Lancez-y une nouvelle ligne depuis Connecter un appareil, qui crée un utilisateur protégé. Passez ensuite les agents sur le nouvel ordinateur et retirez celui-ci.",
+      "until": "Il accepte le travail des agents jusqu'au {{date}}.",
+      "endedTitle": "{{computer}} n'accepte plus le travail des agents",
+      "endedNext": "Les agents y travaillaient en tant qu'administrateur. Lancez-y une nouvelle ligne depuis Connecter un appareil, qui crée un utilisateur protégé. Passez ensuite les agents sur le nouvel ordinateur et retirez celui-ci. Rien n'y a été effacé."
     },
     "permission": {
       "title": "En attente de {{permission}} sur {{computer}}",
@@ -21195,6 +21216,7 @@
       "needs": "Action requise",
       "preparing": "Préparation",
       "paused": "En pause",
+      "asRoot": "À reconnecter",
       "offline": "Hors ligne",
       "unsupported": "Non pris en charge"
     },
@@ -28569,6 +28591,7 @@
       "machine_offline": "{{computer}} est passé hors ligne.",
       "brain_unavailable": "{{brain}} ne peut pas répondre pour le moment. Je répondrai à son retour.",
       "brain_unavailable_paused": "L'ordinateur sur lequel tourne {{brain}} est en pause. Je répondrai dès qu'il aura repris.",
+      "brain_unavailable_as_root": "Mon ordinateur doit être reconnecté pour que je puisse y travailler. La personne qui s'en occupe trouve comment sur sa page, dans Paramètres › Appareils.",
       "brain_unavailable_commands_off": "{{brain}} est désactivé sur mon ordinateur. Je répondrai dès que la personne qui s'en occupe l'activera.",
       "brain_unavailable_outdated": "Le programme de mon ordinateur doit être mis à jour pour que {{brain}} puisse répondre. Je répondrai dès qu'il sera à jour.",
       "brain_update_app": "La nouvelle version de l'app agentes.chat corrige cela. Pour la mettre à jour, ouvrez les paramètres de l'app sur {{computer}} et allez dans Mises à jour.",

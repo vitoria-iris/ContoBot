@@ -4337,6 +4337,7 @@
       "plan_limit": "paket {{plan}} mencapai batasnya",
       "machine_offline": "komputer offline",
       "machine_paused": "komputer sedang dijeda",
+      "machine_as_root": "komputer perlu dihubungkan lagi",
       "computer_busy": "komputer terus sibuk dengan pekerjaan lain",
       "runner_outdated": "program di komputer perlu diperbarui",
       "budget_exceeded": "anggaran bulan ini habis",
@@ -8392,6 +8393,7 @@
         "no_computer": "Agen ini tidak punya komputer. Pilih satu di halamannya.",
         "offline": "Komputer mati atau tidak ada internet. Nyalakan lalu periksa lagi.",
         "paused": "Komputer sedang dijeda. Lanjutkan lalu periksa lagi.",
+        "as_root": "Komputer perlu dihubungkan lagi sebelum agen bisa bekerja di sana. Halamannya di Pengaturan › Perangkat menjelaskan caranya.",
         "runner_old": "ContoBot di komputer sudah usang. Perbarui di sana lalu periksa lagi.",
         "busy": "Komputer sedang sibuk dengan pekerjaan lain. Coba lagi sebentar lagi.",
         "missing": "Program AI belum ada di komputer.",
@@ -9894,6 +9896,18 @@
       "inTask": "{{author}} di tugas #{{number}}",
       "inFile": "{{author}} di file “{{name}}”"
     },
+    "access": {
+      "label": "Tingkat akses",
+      "read": "Hanya baca",
+      "write": "Baca dan tulis",
+      "readText": "Melihat dan mencari. Tidak membuat, mengubah, atau menghapus apa pun.",
+      "writeText": "Melihat, membuat, mengubah, dan menghapus.",
+      "less": "Ini lebih sedikit dari yang diminta agen.",
+      "more": "Ini lebih banyak dari yang diminta agen.",
+      "only": "{{name}} tidak memisahkan baca dan tulis. Menyetujui berarti mengizinkan keduanya.",
+      "adds": "Agen sudah bisa membaca {{name}}. Jika disetujui, agen juga bisa membuat, mengubah, dan menghapus.",
+      "gmail": "Gmail tetap privat."
+    },
     "expiredChip": "Kedaluwarsa · {{when}}",
     "canceledChip": "Dibatalkan · {{when}}",
     "line": {
@@ -10114,6 +10128,8 @@
       "run_skill_script": "Gunakan skill {{skill}}",
       "post_message": "Posting di #{{channel}}",
       "request_permission": "Nyalakan: {{permission}}",
+      "request_permission_read": "Nyalakan: {{permission}} (hanya baca)",
+      "request_permission_write": "Nyalakan: {{permission}} (baca dan tulis)",
       "delete_branches_other": "Hapus {{count}} branch di {{repo}}",
       "request_branch_push": "Push ke {{branch}} di {{repo}} (24 jam, tanpa force push)",
       "action": {
@@ -19220,6 +19236,7 @@
     },
     "approval": {
       "alwaysUnavailable": "Permintaan ini tidak bisa disetujui untuk seterusnya. Setujui yang ini saja.",
+      "accessUnavailable": "Tingkat akses ini tidak tersedia lagi. Periksa permintaannya lalu setujui lagi.",
       "notEditable": "Permintaan ini tidak punya teks yang bisa Anda ubah.",
       "editsOnRefuse": "Penolakan tidak bisa mengubah pesan. Tulis di alasan apa yang perlu diubah.",
       "fieldNotEditable": "Bagian permintaan itu tidak bisa diubah.",
@@ -19465,6 +19482,7 @@
       "accountCliMissing": "{{program}} belum terpasang di {{name}}. Pasang di sana untuk masuk.",
       "offline": "{{name}} sedang offline. Coba lagi setelah ia kembali.",
       "paused": "{{name}} dijeda: tidak ada yang baru dimulai di sana sampai dilanjutkan.",
+      "asRoot": "{{name}} perlu dihubungkan lagi sebelum agen bisa bekerja di sana. Halamannya di Pengaturan › Perangkat menjelaskan caranya.",
       "thisComputer": "Komputer ini",
       "timeout": "Komputer tidak menjawab tepat waktu. Coba lagi.",
       "mcpInvalid": "Server itu tidak bisa ditambahkan seperti ini. Periksa kolomnya."
@@ -19829,7 +19847,10 @@
     },
     "asRoot": {
       "title": "Agen berjalan sebagai administrator di {{computer}}",
-      "next": "Mereka bisa membaca dan menghapus apa pun di server itu. Jalankan baris baru dari Hubungkan perangkat di sana, yang membuat pengguna terlindung. Lalu pindahkan agen ke komputer baru dan hapus yang ini."
+      "next": "Mereka bisa membaca dan menghapus apa pun di server itu. Jalankan baris baru dari Hubungkan perangkat di sana, yang membuat pengguna terlindung. Lalu pindahkan agen ke komputer baru dan hapus yang ini.",
+      "until": "Komputer ini menerima pekerjaan agen sampai {{date}}.",
+      "endedTitle": "{{computer}} tidak lagi menerima pekerjaan agen",
+      "endedNext": "Agen bekerja di sana sebagai administrator. Jalankan baris baru dari Hubungkan perangkat di sana, yang membuat pengguna terlindung. Lalu pindahkan agen ke komputer baru dan hapus yang ini. Tidak ada yang dihapus di dalamnya."
     },
     "permission": {
       "title": "Menunggu {{permission}} di {{computer}}",
@@ -19970,6 +19991,7 @@
       "needs": "Butuh kamu",
       "preparing": "Menyiapkan",
       "paused": "Dijeda",
+      "asRoot": "Hubungkan lagi",
       "offline": "Offline",
       "unsupported": "Tidak didukung"
     },
@@ -27041,6 +27063,7 @@
       "machine_offline": "{{computer}} sedang offline.",
       "brain_unavailable": "{{brain}} tidak bisa menjawab sekarang. Aku akan menjawab saat ia kembali.",
       "brain_unavailable_paused": "Komputer tempat {{brain}} berjalan sedang dijeda. Aku akan menjawab setelah dilanjutkan.",
+      "brain_unavailable_as_root": "Komputerku perlu dihubungkan lagi sebelum aku bisa bekerja di sana. Orang yang mengurusnya bisa melihat caranya di halamannya, di Pengaturan › Perangkat.",
       "brain_unavailable_commands_off": "{{brain}} dimatikan di komputerku. Aku akan menjawab setelah orang yang mengurusnya menyalakannya.",
       "brain_unavailable_outdated": "Program di komputerku perlu diperbarui agar {{brain}} bisa menjawab. Aku akan menjawab begitu sudah diperbarui.",
       "brain_update_app": "Versi baru aplikasi agentes.chat memperbaiki ini. Untuk memperbaruinya, buka pengaturan aplikasi di {{computer}}, lalu ke Pembaruan.",

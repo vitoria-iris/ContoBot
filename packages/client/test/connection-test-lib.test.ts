@@ -56,6 +56,7 @@ describe("the card after a sign-in (ADR 0059, addendum 2026-12-29)", () => {
       "connectAi.test.why.limit",
     );
     expect(aiTestWhy(t, "pt-BR", failed("test", "cap"), now)).toBe("connectAi.test.why.cap");
+    expect(aiTestWhy(t, "pt-BR", failed("computer", "as_root"), now)).toBe("connectAi.test.why.as_root");
     expect(aiTestWhy(t, "pt-BR", failed("test", "sunspots"), now)).toBe("connectAi.test.why.unknown");
   });
 });

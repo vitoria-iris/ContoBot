@@ -4550,6 +4550,7 @@
       "plan_limit": "der {{plan}}-Plan hat sein Limit erreicht",
       "machine_offline": "der Computer ist offline gegangen",
       "machine_paused": "der Computer ist pausiert",
+      "machine_as_root": "der Computer muss neu verbunden werden",
       "computer_busy": "der Computer war mit anderer Arbeit beschäftigt",
       "runner_outdated": "das Programm auf dem Computer braucht ein Update",
       "budget_exceeded": "das Monatsbudget ist aufgebraucht",
@@ -8706,6 +8707,7 @@
         "no_computer": "Dieser Agent hat keinen Computer. Wähle einen auf seiner Seite.",
         "offline": "Der Computer ist aus oder hat kein Internet. Schalte ihn ein und prüfe erneut.",
         "paused": "Der Computer ist pausiert. Setze ihn fort und prüfe erneut.",
+        "as_root": "Der Computer muss neu verbunden werden, bevor Agenten dort arbeiten können. Auf seiner Seite unter Einstellungen › Geräte steht, wie das geht.",
         "runner_old": "ContoBot ist auf dem Computer veraltet. Aktualisiere es dort und prüfe erneut.",
         "busy": "Der Computer ist mit anderer Arbeit beschäftigt. Versuche es gleich noch einmal.",
         "missing": "Das Programm der KI ist nicht auf dem Computer.",
@@ -10241,6 +10243,18 @@
       "inTask": "{{author}} in Aufgabe #{{number}}",
       "inFile": "{{author}} in der Datei „{{name}}“"
     },
+    "access": {
+      "label": "Zugriffsstufe",
+      "read": "Nur lesen",
+      "write": "Lesen und schreiben",
+      "readText": "Schlägt nach und sucht. Erstellt, ändert und löscht nichts.",
+      "writeText": "Schlägt nach, erstellt, ändert und löscht.",
+      "less": "Das ist weniger, als der Agent angefragt hat.",
+      "more": "Das ist mehr, als der Agent angefragt hat.",
+      "only": "{{name}} trennt Lesen und Schreiben nicht. Mit der Freigabe erlaubst du beides.",
+      "adds": "Der Agent liest {{name}} bereits. Mit der Freigabe darf er auch erstellen, ändern und löschen.",
+      "gmail": "Gmail bleibt privat."
+    },
     "expiredChip": "Abgelaufen · {{when}}",
     "canceledChip": "Abgebrochen · {{when}}",
     "line": {
@@ -10465,6 +10479,8 @@
       "run_skill_script": "Den Skill {{skill}} verwenden",
       "post_message": "In #{{channel}} posten",
       "request_permission": "Einschalten: {{permission}}",
+      "request_permission_read": "Einschalten: {{permission}} (nur lesen)",
+      "request_permission_write": "Einschalten: {{permission}} (lesen und schreiben)",
       "delete_branches_one": "{{count}} Branch in {{repo}} löschen",
       "delete_branches_other": "{{count}} Branches in {{repo}} löschen",
       "request_branch_push": "Push auf {{branch}} in {{repo}} (24 Std., kein Force-Push)",
@@ -19785,6 +19801,7 @@
     },
     "approval": {
       "alwaysUnavailable": "Diese Anfrage kann nicht dauerhaft freigegeben werden. Gib nur diese eine frei.",
+      "accessUnavailable": "Diese Zugriffsstufe ist nicht mehr verfügbar. Prüfe die Anfrage und gib sie erneut frei.",
       "notEditable": "Diese Anfrage hat keinen Text, den du ändern kannst.",
       "editsOnRefuse": "Eine Ablehnung kann die Nachricht nicht ändern. Schreib in die Begründung, was geändert werden soll.",
       "fieldNotEditable": "Dieser Teil der Anfrage kann nicht geändert werden.",
@@ -20030,6 +20047,7 @@
       "accountCliMissing": "{{program}} ist auf {{name}} noch nicht installiert. Installiere es dort, um dich anzumelden.",
       "offline": "{{name}} ist gerade offline. Versuch es noch einmal, sobald er wieder da ist.",
       "paused": "{{name}} ist pausiert: Darauf startet nichts Neues, bis er fortgesetzt wird.",
+      "asRoot": "{{name}} muss neu verbunden werden, bevor Agenten dort arbeiten können. Auf seiner Seite unter Einstellungen › Geräte steht, wie das geht.",
       "thisComputer": "Dieser Computer",
       "timeout": "Der Computer hat nicht rechtzeitig geantwortet. Versuch es noch einmal.",
       "mcpInvalid": "Dieser Server lässt sich so nicht eintragen. Prüf seine Felder."
@@ -20396,7 +20414,10 @@
     },
     "asRoot": {
       "title": "Agenten laufen auf {{computer}} als Administrator",
-      "next": "Sie können auf diesem Server alles lesen und löschen. Führe dort eine neue Zeile aus Gerät verbinden aus, die einen geschützten Benutzer anlegt. Verschiebe die Agenten dann auf den neuen Computer und entferne diesen."
+      "next": "Sie können auf diesem Server alles lesen und löschen. Führe dort eine neue Zeile aus Gerät verbinden aus, die einen geschützten Benutzer anlegt. Verschiebe die Agenten dann auf den neuen Computer und entferne diesen.",
+      "until": "Er nimmt Arbeit der Agenten bis {{date}} an.",
+      "endedTitle": "{{computer}} nimmt keine Arbeit der Agenten mehr an",
+      "endedNext": "Die Agenten haben dort als Administrator gearbeitet. Führe dort eine neue Zeile aus Gerät verbinden aus, die einen geschützten Benutzer anlegt. Verschiebe die Agenten dann auf den neuen Computer und entferne diesen. Auf ihm wurde nichts gelöscht."
     },
     "permission": {
       "title": "Wartet auf {{permission}} auf {{computer}}",
@@ -20538,6 +20559,7 @@
       "needs": "Braucht dich",
       "preparing": "Wird vorbereitet",
       "paused": "Pausiert",
+      "asRoot": "Neu verbinden",
       "offline": "Offline",
       "unsupported": "Nicht unterstützt"
     },
@@ -27725,6 +27747,7 @@
       "machine_offline": "{{computer}} ist offline gegangen.",
       "brain_unavailable": "{{brain}} kann gerade nicht antworten. Ich antworte, sobald es wieder da ist.",
       "brain_unavailable_paused": "Der Computer, auf dem {{brain}} läuft, ist pausiert. Ich antworte, sobald er fortgesetzt wird.",
+      "brain_unavailable_as_root": "Mein Computer muss neu verbunden werden, bevor ich dort arbeiten kann. Wer sich um ihn kümmert, findet auf seiner Seite unter Einstellungen › Geräte, wie das geht.",
       "brain_unavailable_commands_off": "{{brain}} ist auf meinem Computer ausgeschaltet. Ich antworte, sobald die Person, die ihn betreut, es einschaltet.",
       "brain_unavailable_outdated": "Das Programm auf meinem Computer braucht ein Update, bevor {{brain}} antworten kann. Ich antworte, sobald es aktualisiert ist.",
       "brain_update_app": "Die neue Version der agentes.chat-App behebt das. Öffne zum Aktualisieren auf {{computer}} die Einstellungen der App und geh zu „Updates“.",
