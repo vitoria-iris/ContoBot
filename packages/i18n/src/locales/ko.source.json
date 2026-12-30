@@ -25497,6 +25497,36 @@
   "approval.askedIn.inFile": {
     "value": "{{author}} on the file “{{name}}”"
   },
+  "approval.access.label": {
+    "value": "Access level"
+  },
+  "approval.access.read": {
+    "value": "Read only"
+  },
+  "approval.access.write": {
+    "value": "Read and write"
+  },
+  "approval.access.readText": {
+    "value": "Looks things up and searches. Never creates, changes or deletes anything."
+  },
+  "approval.access.writeText": {
+    "value": "Looks things up, creates, changes and deletes."
+  },
+  "approval.access.less": {
+    "value": "This is less than the agent asked for."
+  },
+  "approval.access.more": {
+    "value": "This is more than the agent asked for."
+  },
+  "approval.access.only": {
+    "value": "{{name}} can't separate reading from writing. Approving gives both."
+  },
+  "approval.access.adds": {
+    "value": "The agent already reads {{name}}. Approving also lets it create, change and delete."
+  },
+  "approval.access.gmail": {
+    "value": "Gmail stays private."
+  },
   "approval.expiredChip": {
     "value": "Expired · {{when}}"
   },
@@ -26072,6 +26102,12 @@
   },
   "approval.titles.request_permission": {
     "value": "Turn on: {{permission}}"
+  },
+  "approval.titles.request_permission_read": {
+    "value": "Turn on: {{permission}} (read only)"
+  },
+  "approval.titles.request_permission_write": {
+    "value": "Turn on: {{permission}} (read and write)"
   },
   "approval.titles.delete_branches": {
     "value": {
@@ -48526,6 +48562,9 @@
   },
   "errors.approval.alwaysUnavailable": {
     "value": "This request can't be approved for good. Approve just this one."
+  },
+  "errors.approval.accessUnavailable": {
+    "value": "This access level is no longer available. Check the request and approve again."
   },
   "errors.approval.notEditable": {
     "value": "This request has no text you can change."

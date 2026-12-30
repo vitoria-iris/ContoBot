@@ -65,6 +65,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { ApprovalAccess } from "../approvals/ApprovalAccess";
 import { ApprovalDraftPreview, useMobileDraftButton } from "../approvals/ApprovalDraftSheet";
 import { approvalAction, approvalRisk, approveAlwaysToast } from "../approvals/logic";
 import { PostDraftsAsk } from "../approvals/PostDraftCards";
@@ -576,6 +577,7 @@ function ApprovalGroupItem({
             ) : null}
             <ApprovalAheadLine approval={a} />
           </Pressable>
+          <ApprovalAccess approval={a} disabled={busy || refusing} />
           {/* Its own decision under its words, never beside them. */}
           {a.canDecide ? (
             <View style={styles.itemActs}>
@@ -674,6 +676,7 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
         <>
           <ApprovalSourceQuote id={a.id} />
           {!decided && aheadPhase(a) === "asking" && a.runAt ? <ApprovalAheadLine approval={a} /> : null}
+          {decided ? null : <ApprovalAccess approval={a} disabled={pending || refusing} />}
         </>
       }
       see={{ label: t("approval.seeRequest"), onPress: () => router.push(`/approval/${a.id}`) }}

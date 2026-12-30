@@ -10239,6 +10239,18 @@
       "inTask": "{{author}} in taak #{{number}}",
       "inFile": "{{author}} in het bestand ‘{{name}}’"
     },
+    "access": {
+      "label": "Toegangsniveau",
+      "read": "Alleen lezen",
+      "write": "Lezen en schrijven",
+      "readText": "Zoekt dingen op. Maakt, wijzigt en verwijdert niets.",
+      "writeText": "Zoekt dingen op, maakt, wijzigt en verwijdert.",
+      "less": "Dit is minder dan de agent vroeg.",
+      "more": "Dit is meer dan de agent vroeg.",
+      "only": "{{name}} scheidt lezen en schrijven niet. Met goedkeuren geef je allebei.",
+      "adds": "De agent leest {{name}} al. Met goedkeuren mag die ook maken, wijzigen en verwijderen.",
+      "gmail": "Gmail blijft privé."
+    },
     "expiredChip": "Verlopen · {{when}}",
     "canceledChip": "Geannuleerd · {{when}}",
     "line": {
@@ -10464,6 +10476,8 @@
       "run_skill_script": "De skill {{skill}} gebruiken",
       "post_message": "Posten in #{{channel}}",
       "request_permission": "Aanzetten: {{permission}}",
+      "request_permission_read": "Aanzetten: {{permission}} (alleen lezen)",
+      "request_permission_write": "Aanzetten: {{permission}} (lezen en schrijven)",
       "delete_branches_one": "{{count}} branch verwijderen in {{repo}}",
       "delete_branches_other": "{{count}} branches verwijderen in {{repo}}",
       "request_branch_push": "Pushen naar {{branch}} in {{repo}} (24 u, geen force push)",
@@ -19837,6 +19851,7 @@
     },
     "approval": {
       "alwaysUnavailable": "Dit verzoek kan niet voorgoed goedgekeurd worden. Keur alleen dit verzoek goed.",
+      "accessUnavailable": "Dit toegangsniveau is niet meer beschikbaar. Controleer het verzoek en keur het opnieuw goed.",
       "notEditable": "Dit verzoek heeft geen tekst die je kunt wijzigen.",
       "editsOnRefuse": "Een weigering kan het bericht niet wijzigen. Zet in de reden wat er anders moet.",
       "fieldNotEditable": "Dat deel van het verzoek kan niet worden gewijzigd.",

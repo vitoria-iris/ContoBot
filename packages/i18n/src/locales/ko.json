@@ -9755,6 +9755,18 @@
       "inTask": "{{author}} · 작업 #{{number}}",
       "inFile": "{{author}} · 파일 “{{name}}”"
     },
+    "access": {
+      "label": "액세스 수준",
+      "read": "읽기 전용",
+      "write": "읽기 및 쓰기",
+      "readText": "조회하고 검색해요. 만들거나 변경하거나 삭제하지 않아요.",
+      "writeText": "조회하고, 만들고, 변경하고, 삭제해요.",
+      "less": "에이전트가 요청한 것보다 적은 권한이에요.",
+      "more": "에이전트가 요청한 것보다 많은 권한이에요.",
+      "only": "{{name}}에서는 읽기와 쓰기를 나눌 수 없어요. 승인하면 둘 다 허용돼요.",
+      "adds": "에이전트가 이미 {{name}}을(를) 읽을 수 있어요. 승인하면 만들기, 변경, 삭제도 할 수 있어요.",
+      "gmail": "Gmail은 비공개로 유지돼요."
+    },
     "expiredChip": "만료됨 · {{when}}",
     "canceledChip": "취소됨 · {{when}}",
     "line": {
@@ -9975,6 +9987,8 @@
       "run_skill_script": "스킬 {{skill}} 사용",
       "post_message": "#{{channel}}에 게시",
       "request_permission": "켜기: {{permission}}",
+      "request_permission_read": "켜기: {{permission}} (읽기 전용)",
+      "request_permission_write": "켜기: {{permission}} (읽기 및 쓰기)",
       "delete_branches_other": "{{repo}}의 브랜치 {{count}}개 삭제",
       "request_branch_push": "{{repo}}의 {{branch}}에 푸시(24시간, 강제 푸시 없음)",
       "action": {
@@ -19056,6 +19070,7 @@
     },
     "approval": {
       "alwaysUnavailable": "이 요청은 영구 승인할 수 없어요. 이번 요청만 승인하세요.",
+      "accessUnavailable": "이 액세스 수준은 더 이상 사용할 수 없어요. 요청을 확인하고 다시 승인하세요.",
       "notEditable": "이 요청에는 바꿀 수 있는 텍스트가 없습니다.",
       "editsOnRefuse": "거절로는 메시지를 바꿀 수 없습니다. 바꿀 내용은 이유에 적어 주세요.",
       "fieldNotEditable": "요청의 그 부분은 바꿀 수 없습니다.",

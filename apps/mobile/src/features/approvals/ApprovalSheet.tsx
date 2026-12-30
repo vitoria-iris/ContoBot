@@ -30,6 +30,7 @@ import { genderOf } from "../shared/logic";
 import { successHaptic } from "../shared/parts";
 import { RetryLine } from "../shared/TeamSkyEmpty";
 import { TextArea } from "../shared/TextArea";
+import { ApprovalAccess } from "./ApprovalAccess";
 import { ApprovalDraftPreview, useMobileDraftButton } from "./ApprovalDraftSheet";
 import {
   approvalAction,
@@ -194,6 +195,7 @@ export function ApprovalSheet({
     ) : (
       <>
         {top}
+        {pending ? <ApprovalAccess approval={a} disabled={decide.isPending} /> : null}
         {pending && a.canDecide && editableOf(a) ? (
           <ApprovalDraftPreview
             approval={a}

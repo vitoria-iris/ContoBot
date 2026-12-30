@@ -1,0 +1,23 @@
+/* The level a connected app's access request is given at (ApprovalAccess): the two levels, what the chosen one does. */
+.ap-access {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ap-access__text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink2);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.ap-ask__access {
+  margin-top: var(--space-3);
+}
+/* On a shared card's row: a line of its own between the request's words and its buttons. */
+.ap-item__access {
+  flex: 1 1 100%;
+  margin-block: var(--space-2);
+}

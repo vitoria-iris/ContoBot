@@ -3008,6 +3008,17 @@ export interface ApprovalDraftEdits {
   from?: string;
 }
 
+/** The level of a connector's access request, and what its card offers (docs/adr/doug-0243-access-request-level.md). */
+export type ApprovalAccessLevel = "read" | "write";
+export interface ApprovalAccess {
+  asked: ApprovalAccessLevel | null;
+  /** Only `write`: the connector can't separate reading from writing, or the agent reads it already (`reads`). */
+  levels: ApprovalAccessLevel[];
+  reads: boolean;
+  /** Catalog id of the connection, `custom:{id}` for a server by address. */
+  connector: string;
+}
+
 /** A sensitive action waiting for a person (apps/server/src/routes/app/approvals.ts). */
 export interface Approval {
   id: string;
@@ -3055,6 +3066,11 @@ export interface Approval {
    * asked before it on its card (that id) was refused or expired after it was approved.
    */
   result?: { ok: boolean; text: string; notRunAfter?: string } | null;
+  /**
+   * An agent's access request to a connector, waiting: the level it asked for (null: from before it said one), the ones
+   * it may be given at, and whether it reads it already. Null or absent: anything else.
+   */
+  access?: ApprovalAccess | null;
   /** The connector it goes through ("github") and its account. */
   connector?: string | null;
   connectorAccount?: string | null;

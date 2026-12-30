@@ -42,6 +42,7 @@ import { importantApproval } from "@contobot/ui/motion/micro";
 import type { TFunction } from "i18next";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ApprovalAccess } from "@/components/ApprovalAccess";
 import { ApprovalDraftBlock, draftLine } from "@/components/ApprovalDraft";
 import { AheadLine, ApproveAlways, CancelAhead } from "@/components/ApprovalItem";
 import { ApprovalSourceQuote } from "@/components/ApprovalSourceQuote";
@@ -246,6 +247,7 @@ function OneApprovalAsk({
         <>
           <ApprovalSourceQuote id={approval.id} />
           <AheadLine approval={approval} className="ap-ask__ahead" />
+          <ApprovalAccess approval={approval} className="ap-ask__access" />
         </>
       }
       actions={
@@ -744,6 +746,7 @@ function GroupItem({
           <ApprovalDraftBlock approval={approval} read={<ApprovalPreview approval={approval} />} />
         </div>
       )}
+      {!refusing && <ApprovalAccess approval={approval} className="ap-item__access" />}
       {approval.canDecide && !refusing && (
         <div className="rq__item-acts">
           <ApproveButton approval={approval} />

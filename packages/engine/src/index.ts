@@ -1,4 +1,5 @@
 export * from "./access";
+export * from "./access-requests";
 export * from "./account-contacts";
 export {
   accountRoleOf,

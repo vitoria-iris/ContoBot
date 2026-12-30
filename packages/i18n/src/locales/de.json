@@ -10182,6 +10182,18 @@
       "inTask": "{{author}} in Aufgabe #{{number}}",
       "inFile": "{{author}} in der Datei „{{name}}“"
     },
+    "access": {
+      "label": "Zugriffsstufe",
+      "read": "Nur lesen",
+      "write": "Lesen und schreiben",
+      "readText": "Schlägt nach und sucht. Erstellt, ändert und löscht nichts.",
+      "writeText": "Schlägt nach, erstellt, ändert und löscht.",
+      "less": "Das ist weniger, als der Agent angefragt hat.",
+      "more": "Das ist mehr, als der Agent angefragt hat.",
+      "only": "{{name}} trennt Lesen und Schreiben nicht. Mit der Freigabe erlaubst du beides.",
+      "adds": "Der Agent liest {{name}} bereits. Mit der Freigabe darf er auch erstellen, ändern und löschen.",
+      "gmail": "Gmail bleibt privat."
+    },
     "expiredChip": "Abgelaufen · {{when}}",
     "canceledChip": "Abgebrochen · {{when}}",
     "line": {
@@ -10406,6 +10418,8 @@
       "run_skill_script": "Den Skill {{skill}} verwenden",
       "post_message": "In #{{channel}} posten",
       "request_permission": "Einschalten: {{permission}}",
+      "request_permission_read": "Einschalten: {{permission}} (nur lesen)",
+      "request_permission_write": "Einschalten: {{permission}} (lesen und schreiben)",
       "delete_branches_one": "{{count}} Branch in {{repo}} löschen",
       "delete_branches_other": "{{count}} Branches in {{repo}} löschen",
       "request_branch_push": "Push auf {{branch}} in {{repo}} (24 Std., kein Force-Push)",
@@ -19726,6 +19740,7 @@
     },
     "approval": {
       "alwaysUnavailable": "Diese Anfrage kann nicht dauerhaft freigegeben werden. Gib nur diese eine frei.",
+      "accessUnavailable": "Diese Zugriffsstufe ist nicht mehr verfügbar. Prüfe die Anfrage und gib sie erneut frei.",
       "notEditable": "Diese Anfrage hat keinen Text, den du ändern kannst.",
       "editsOnRefuse": "Eine Ablehnung kann die Nachricht nicht ändern. Schreib in die Begründung, was geändert werden soll.",
       "fieldNotEditable": "Dieser Teil der Anfrage kann nicht geändert werden.",

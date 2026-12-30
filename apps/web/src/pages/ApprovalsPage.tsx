@@ -70,6 +70,7 @@ import type { TFunction } from "i18next";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { AgentAvatar, AgentWho } from "@/components/AgentAvatar";
+import { ApprovalAccess } from "@/components/ApprovalAccess";
 import { ApprovalDraftBlock } from "@/components/ApprovalDraft";
 import {
   AheadLine,
@@ -1064,6 +1065,7 @@ function ReviewBody({ approval: a, channel }: { approval: Approval; channel: str
               ) : (
                 <>
                   {runsCode && said}
+                  <ApprovalAccess approval={a} />
                   <ExactAction approval={a} bare />
                 </>
               )
