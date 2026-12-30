@@ -1,20 +1,26 @@
-import { useAuthConfig, useChannels, useVideoReviews, useWikiTree } from "@contobot/client";
+import type { SearchKind } from "@contobot/client";
+import { useAuthConfig, useChannels, useDms, useSearch, useVideoReviews, useWikiTree } from "@contobot/client";
 import { AGENT_SECTIONS, AGENT_TABS, PERSONAL_AGENT_TABS } from "@contobot/client/lib/agent-edit";
 import { canTalk, listsAgent, managesAgent, opensDm } from "@contobot/client/lib/audience";
 import { joinable } from "@contobot/client/lib/channel-access";
 import { channelTitle } from "@contobot/client/lib/channel-name";
 import { setDraftFor } from "@contobot/client/lib/drafts";
+import { relativeTime } from "@contobot/client/lib/format";
+import { searchHitText } from "@contobot/client/lib/message-body";
 import { can, makesAgents } from "@contobot/client/lib/permissions";
 import { settingsSectionNameKey } from "@contobot/client/lib/personal-view";
+import { recentConversations } from "@contobot/client/lib/recent";
 import { isRightHand } from "@contobot/client/lib/right-hand";
+import { searchExcerpt, searchTerms } from "@contobot/client/lib/search-filters";
 import { portalHere } from "@contobot/client/lib/sidebar-items";
 import { labShape, showsAdvanced } from "@contobot/client/lib/simple-mode";
+import { useSettled } from "@contobot/client/lib/use-settled";
 import { isPersonal, modeKey } from "@contobot/client/lib/workspace-mode";
 import { Avatar, CommandPalette, Icon, type PaletteItem } from "@contobot/ui";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AgentAvatar } from "@/components/AgentAvatar";
+import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
 import { useInviteDialog } from "@/components/invite/InviteDialog";
 import { useMarketplaceWords } from "@/components/marketplace/words";
 import { NewChannelDialog } from "@/components/NewChannelDialog";
@@ -24,25 +30,33 @@ import { ChannelPhoto, MyFace, OrgMark } from "@/components/ProfilePhoto";
 import { useHiddenTools, useMediaOn } from "@/components/SidebarSetup";
 import { useReviewWords } from "@/components/video-review/words";
 import { useDirectory } from "@/hooks/useDirectory";
+import { hitLink } from "@/hooks/useWorkspaceSearch";
 import { type ThemePreference, useTheme } from "@/lib/theme";
 import { SETTINGS_SECTIONS } from "@/pages/settings-sections";
+import "./search/search.css";
 
 import { isPaletteShortcut, openPalette } from "./shell-events";
 
 // Re-export so existing callers (`@/components/CommandMenu`) keep working while shell chrome stays small.
 export { isPaletteShortcut, openPalette };
 
+/** The latest conversations the palette opens with, and the messages it finds, at most. */
+const RECENT = 5;
+const FOUND = 5;
+const MESSAGES: SearchKind[] = ["message"];
+
 /**
- * The ⌘K palette: go to any channel, agent, person, page or settings section,
+ * The ⌘K palette: it opens on the latest conversations; go to any channel, agent, person, page or settings section,
  * change something (the theme, a new channel or agent), or ask an agent (opens
  * its DM with the text in the composer). Typing also finds each agent's own
- * options: its tabs, its settings and "Change AI model".
+ * options (its tabs, its settings and "Change AI model") and, once the person stops, the messages that hold the words.
  */
 export function CommandMenu({ initialOpen = false }: { initialOpen?: boolean } = {}) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const channels = useChannels(org.id);
+  const dms = useDms(org.id);
   const server = useAuthConfig().data;
   const hiddenTools = useHiddenTools();
   const mediaOn = useMediaOn();
@@ -51,6 +65,7 @@ export function CommandMenu({ initialOpen = false }: { initialOpen?: boolean } =
   const reviewWords = useReviewWords();
   const marketplace = useMarketplaceWords();
   const navigate = useNavigate();
+  const router = useRouter();
   const invite = useInviteDialog();
   const newAgent = useNewAgent();
   const theme = useTheme();
@@ -447,6 +462,73 @@ export function CommandMenu({ initialOpen = false }: { initialOpen?: boolean } =
     theme,
   ]);
 
+  // The latest conversations, as the rows they already are: one with no row here (a DM that no longer opens) is left out.
+  const recents = useMemo<PaletteItem[]>(() => {
+    const rows = new Map(items.map((i) => [i.key, i]));
+    const dmOf = new Map((dms.data ?? []).map((d) => [d.channelId, d.with]));
+    return recentConversations(channels.data ?? [], dms.data ?? [], Number.POSITIVE_INFINITY)
+      .flatMap((id) => {
+        const dm = dmOf.get(id);
+        const row = rows.get(dm ? `${dm.type === "agent" ? "a" : "p"}:${dm.id}` : `c:${id}`);
+        return row ? [{ ...row, group: t("palette.recent") }] : [];
+      })
+      .slice(0, RECENT);
+  }, [items, channels.data, dms.data, t]);
+
+  // The messages that hold what was typed, once the person stops: nothing is asked per key, and what was found for
+  // earlier words never shows under these.
+  const [typed, setTyped] = useState("");
+  const words = open ? typed.trim() : "";
+  const asked = useSettled(words) ?? "";
+  const search = useSearch(org.id, asked, MESSAGES);
+  const hits = asked && !search.isPlaceholderData ? search.data : undefined;
+  const found = useMemo<PaletteItem[]>(() => {
+    const terms = searchTerms(asked);
+    return (hits ?? [])
+      .flatMap((hit): PaletteItem[] => {
+        const id = hit.channelIds[0];
+        const channel = channels.data?.find((c) => c.id === id && c.isMember);
+        const dm = dms.data?.find((d) => d.channelId === id)?.with;
+        const link = channel || dm ? hitLink(org.id, hit, id, dm) : null;
+        if (!link || !hit.messageId) return [];
+        const place = channel
+          ? channel.displayName
+            ? channelTitle(channel)
+            : `#${channel.name}`
+          : t("searchPage.dm", { name: dm?.name ?? "" });
+        return [
+          {
+            key: `m:${hit.sourceId}`,
+            group: t("searchPage.kinds.message"),
+            label: hit.author?.name || hit.title || place,
+            sub: `${place} · ${relativeTime(t, i18n.language, hit.createdAt)}`,
+            detail: searchExcerpt(searchHitText(t, hit), terms).map((s, i) =>
+              s.mark ? (
+                // biome-ignore lint/suspicious/noArrayIndexKey: segments of one fixed text
+                <mark key={i} className="search-hit__mark">
+                  {s.text}
+                </mark>
+              ) : (
+                s.text
+              ),
+            ),
+            mark: hit.author ? (
+              <ActorAvatar actor={hit.author} name={hit.author.name} size="sm" />
+            ) : (
+              <Icon name="message" size={16} />
+            ),
+            onSelect: async () => {
+              // Already the address (opened once, scrolled away since): it empties first, so the page goes there again.
+              const again = router.buildLocation(link).href === router.state.location.href;
+              if (again) await navigate({ ...link, search: {}, replace: true });
+              await navigate({ ...link, replace: again });
+            },
+          },
+        ];
+      })
+      .slice(0, FOUND);
+  }, [hits, asked, channels.data, dms.data, org.id, navigate, router, t, i18n.language]);
+
   // "Pedir a um agente": the agents I can talk to, with what was typed.
   const askable = useMemo(() => dir.agents.filter((a) => canTalk(a)), [dir.agents]);
   const extra = useCallback(
@@ -479,9 +561,11 @@ export function CommandMenu({ initialOpen = false }: { initialOpen?: boolean } =
         };
       });
       // Called by name ("theo, resume a semana"), Enter asks that agent; otherwise it searches.
-      return named.length > 0 ? [...asks, searchItem] : [searchItem, ...asks];
+      // The messages come last: they arrive a moment later, and no row above them moves under the pointer or Enter.
+      const messages = text === asked ? found : [];
+      return named.length > 0 ? [...asks, searchItem, ...messages] : [searchItem, ...asks, ...messages];
     },
-    [askable, goTo, navigate, org.id, t],
+    [askable, goTo, navigate, org.id, t, asked, found],
   );
 
   return (
@@ -491,7 +575,9 @@ export function CommandMenu({ initialOpen = false }: { initialOpen?: boolean } =
         open={open}
         onOpenChange={setOpen}
         items={items}
+        recents={recents}
         extra={extra}
+        onQueryChange={setTyped}
         label={t("palette.open")}
         placeholder={t("palette.placeholder")}
         listLabel={t("palette.results")}

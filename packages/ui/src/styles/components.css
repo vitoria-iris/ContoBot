@@ -2551,6 +2551,7 @@ html:not([data-pointer]) .ac-select__trigger:focus-visible,
 :root {
   --option-face: 24px;
   --option-h: 36px;
+  --option-detail-h: 50px;
 }
 .ac-menu {
   z-index: var(--z-floating);
@@ -9383,6 +9384,32 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-react--add,
   font-size: 12.5px;
   white-space: nowrap;
 }
+/* A found message: who and where on one line, its words on the next (a name with its description: 50, 58 on touch). */
+.ac-palette__list .ac-menu__item.ac-palette__item.ac-palette__item--detail {
+  min-height: var(--option-detail-h);
+  padding-block: calc((var(--option-detail-h) - 38px) / 2);
+}
+.ac-palette__lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ac-palette__line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ac-palette__detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
 .ac-palette__enter {
   flex: none;
   margin-left: auto;
@@ -11351,6 +11378,7 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
   :root {
     --menu-item-h: 40px;
     --option-h: 44px;
+    --option-detail-h: 58px;
     --row-py: var(--space-3);
   }
   .ac-menu__reaction {

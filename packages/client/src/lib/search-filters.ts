@@ -422,6 +422,24 @@ export function markTerms(text: string, terms: readonly string[]): { text: strin
   return out;
 }
 
+/** How much of a line stands before the first word found: enough to read it in its sentence. */
+const EXCERPT_LEAD = 24;
+
+/**
+ * `text` as one line of a result, its found parts marked, starting a little before the first of them so a short row
+ * still shows it: "…combinou que o **deploy** sai na sexta". With none found (a hit by meaning), from its start.
+ */
+export function searchExcerpt(text: string, terms: readonly string[]): { text: string; mark?: boolean }[] {
+  const line = text.replace(/\s+/g, " ").trim();
+  const [before, ...rest] = markTerms(line, terms);
+  if (!before || before.mark || rest.length === 0 || before.text.length <= EXCERPT_LEAD) return markTerms(line, terms);
+  const kept = [...before.text].slice(-EXCERPT_LEAD).join("");
+  // From a whole word on, where one starts in what is kept.
+  const word = kept.indexOf(" ");
+  const lead = word >= 0 && word < kept.length - 1 ? kept.slice(word + 1) : kept;
+  return [{ text: `…${lead}` }, ...rest];
+}
+
 /** This language's search words (the box reads them besides English's). */
 export function searchWords(t: TFunction): SearchWords {
   return {
