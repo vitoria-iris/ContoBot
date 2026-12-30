@@ -2,6 +2,7 @@ import { useChannels, useDms, useSearch } from "@contobot/client";
 import { previewBody, searchHitText } from "@contobot/client/lib/message-body";
 import { makesAgents } from "@contobot/client/lib/permissions";
 import { searchTerms } from "@contobot/client/lib/search-filters";
+import { useSettled } from "@contobot/client/lib/use-settled";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -43,7 +44,11 @@ export function SearchResults({ q, filter = "all" }: { q: string; filter?: Searc
   const createsAgents = makesAgents(useOrg().org);
   const channels = useChannels(orgId);
   const dms = useDms(orgId);
-  const hits = useSearch(orgId, q, SEARCH_KINDS);
+  // The server is asked once the person stops typing, and what it found for earlier words never shows under these.
+  const asked = useSettled(q.trim());
+  const search = useSearch(orgId, asked ?? "", SEARCH_KINDS);
+  const waiting = asked === null || search.isPlaceholderData || search.isFetching;
+  const hits = asked && !search.isPlaceholderData ? (search.data ?? []) : [];
   const labels: Record<SearchAction, string> = {
     newConversation: t("mobile.find.action.newConversation"),
     newTask: t("mobile.find.action.newTask"),
@@ -54,7 +59,7 @@ export function SearchResults({ q, filter = "all" }: { q: string; filter?: Searc
     agents: dir.agents,
     channels: (channels.data ?? []).filter((x) => x.isMember),
     dms: dms.data ?? [],
-    hits: hits.data ?? [],
+    hits,
   });
   // "Novo agente" only for who may create one (ADR 0085).
   const allowed = createsAgents ? found : { ...found, actions: found.actions.filter((a) => a !== "newAgent") };
@@ -207,8 +212,8 @@ export function SearchResults({ q, filter = "all" }: { q: string; filter?: Searc
             />
           </Group>
         ) : null}
-        {words && hits.isLoading ? <SkeletonList rows={3} /> : null}
-        {words && isEmpty(r) && !hits.isFetching ? (
+        {words && waiting && hits.length === 0 ? <SkeletonList rows={3} /> : null}
+        {words && isEmpty(r) && !waiting ? (
           <EmptyState size="inline" title={t("mobile.find.nothing", { q: q.trim() })} />
         ) : null}
       </View>
