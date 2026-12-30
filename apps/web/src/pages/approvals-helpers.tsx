@@ -3,7 +3,7 @@ import { useCatalog, useCustomServers, useDecideApproval, useDecideApprovals } f
 import { APPROVAL_REASON_MAX, approveAllScope } from "@contobot/client/lib/approval-card";
 import { useApprovalDraftsState } from "@contobot/client/lib/approval-draft";
 import { fromMailbox } from "@contobot/client/lib/approval-email";
-import { approvalLeaves } from "@contobot/client/lib/approval-in-list";
+import { approvalSeenFirst } from "@contobot/client/lib/approval-in-list";
 import { approvalAction, approvalRisk } from "@contobot/client/lib/approval-kind";
 import { CODE_APPROVAL_TOOLS } from "@contobot/client/lib/approval-lead";
 import {
@@ -346,7 +346,7 @@ export function ApproveAll({
   items: Approval[];
   label?: string;
   holdLabel?: string;
-  /** On a list, not on the requests' open card: with one that leaves the company among them, only the refusal. */
+  /** On a list, not on the requests' open card: with one to be seen first among them (`approvalSeenFirst`), only the refusal. */
   listed?: boolean;
   /** Another way to approve, beside it. */
   children?: ReactNode;
@@ -361,7 +361,7 @@ export function ApproveAll({
   if (ids.length < 2) return null;
   const selected = items.filter((a) => ids.includes(a.id));
   const high = selected.some((a) => approvalRisk(a) === "high");
-  const seenFirst = listed && selected.some(approvalLeaves);
+  const seenFirst = listed && selected.some(approvalSeenFirst);
   const allDelete = high && selected.length > 0 && selected.every((a) => approvalAction(a) === "delete");
   return (
     <>

@@ -22,6 +22,10 @@ describe("what waits, settled on its list (docs/adr/doug-0045-simple-mode.md, ad
     // The one place the list approves from is the common request's.
     expect(rows.match(/approve\(/g)?.length).toBe(1);
     expect(rows.slice(rows.indexOf("approve()") - 700, rows.indexOf("approve()"))).toContain("} else {");
+    // An access's level is chosen on that screen, and stays put while the decision is under way.
+    expect(src("features/approvals/ApprovalSheet.tsx")).toContain(
+      "<ApprovalAccess approval={a} disabled={decide.pending} />",
+    );
     // Held, never tapped, on the request's own screen.
     expect(src("features/approvals/ApprovalSheet.tsx")).toContain('onConfirm={() => void done("approve", always)}');
   });
@@ -74,6 +78,10 @@ describe("what waits, settled on its list (docs/adr/doug-0045-simple-mode.md, ad
 
   test("decided by someone else says it is over; no connection leaves it waiting, to try again", async () => {
     expect(await decideOnce("ap-2", () => Promise.reject({ status: 409 }))).toEqual({ went: "over" });
+    expect(await decideOnce("ap-2", () => Promise.reject({ status: 409, code: "conflict" }))).toEqual({ went: "over" });
+    // An access level no longer offered (docs/adr/doug-0244-access-request-level.md) decides nothing: it says so.
+    const level = { status: 409, code: "approval.access_unavailable" };
+    expect(await decideOnce("ap-2", () => Promise.reject(level))).toEqual({ went: "failed", error: level });
     const offline = new TypeError("Network request failed");
     expect(await decideOnce("ap-2", () => Promise.reject(offline))).toEqual({ went: "failed", error: offline });
     expect(await decideOnce("ap-2", () => Promise.resolve())).toEqual({ went: "sent" });

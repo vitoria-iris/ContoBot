@@ -120,4 +120,4 @@ little where it answers at once. An agent that asks for one skill per step gains
 
 ## Addendum: a read-only run by choice (2026-12-29)
 
-§1 stands for every routine as it is. A webhook routine may now be set, by a person, so its runs only read (doug-0242). It is a new option and not the old `access`, whose stored values still read as `act`.
+§1 stands for every routine as it is. A webhook routine may now be set, by a person, so its runs only read (doug-0245). It is a new option and not the old `access`, whose stored values still read as `act`.

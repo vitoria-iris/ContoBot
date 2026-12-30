@@ -42,7 +42,7 @@ import { type Fixture, SECRET, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 import { agentRunRow, fire, routineDeps, routineRunRow } from "./routine-fixtures";
 
-/** A run that only reads (docs/adr/doug-0242-read-only-runs.md): a webhook routine's option, held by the Tool Gateway. */
+/** A run that only reads (docs/adr/doug-0245-read-only-runs.md): a webhook routine's option, held by the Tool Gateway. */
 
 let f: Fixture;
 afterEach(async () => {

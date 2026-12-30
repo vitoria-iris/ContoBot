@@ -486,7 +486,7 @@ export function computerSentence(info: ComputerInfo) {
         ? "Not answering right now (calls fail until back); tell the people."
         : "Offline now (calls fail until its owner starts the runner); tell the people.",
     info.paused
-      ? `${pausedMessage(info.name, info.paused.until, info.paused.timezone)} Tell the people when they ask for work there.`
+      ? `${pausedMessage(info.name, info.paused.until, info.paused.timezone, info.paused.asRoot)} Tell the people when they ask for work there.`
       : "",
     info.execAllowed ? "" : "Commands turned off (files/uploads only).",
     info.execAllowed && info.os === "windows" ? "Runs in cmd.exe (use Windows commands)." : "",

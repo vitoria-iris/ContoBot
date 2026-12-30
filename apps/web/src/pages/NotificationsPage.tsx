@@ -23,7 +23,7 @@ import {
 } from "@contobot/client";
 import { questionWhy } from "@contobot/client/lib/agent-questions";
 import { approvalCardItems } from "@contobot/client/lib/approval-card";
-import { approvalInList, approvalLeaves } from "@contobot/client/lib/approval-in-list";
+import { approvalInList, approvalSeenFirst } from "@contobot/client/lib/approval-in-list";
 import { cleanNotificationApprovalTitle, isCodeApprovalTitle } from "@contobot/client/lib/approval-lead";
 import { approvalOriginWords } from "@contobot/client/lib/approval-origin";
 import { approvalTitle } from "@contobot/client/lib/approval-words";
@@ -1562,9 +1562,10 @@ function DecisionRow({
     .join(" · ");
   const icon: IconName =
     kind === "approve" ? "approve" : kind === "connect" ? "plug" : kind === "spend" ? "coin" : (source?.[0] ?? "bell");
-  // What leaves the company is seen before it is approved, at every width (`approvalLeaves`). On a phone's width so is
-  // all but a common request (`approvalInList`, the phone app's rule): a high-risk one opens under it, to be held.
-  const seenFirst = a !== undefined && approvalInList(a) === "open" && (compact || approvalLeaves(a));
+  // What leaves the company and an access are seen before they are approved, at every width (`approvalSeenFirst`). On a
+  // phone's width so is all but a common request (`approvalInList`, the phone app's rule): a high-risk one opens under
+  // it, to be held.
+  const seenFirst = a !== undefined && approvalInList(a) === "open" && (compact || approvalSeenFirst(a));
   const act = (() => {
     // The words by what it asks, as the mock: a spend opens to be seen first ("Ver", its Aprovar inside), a piece for
     // the client goes to the portal ("Enviar ao portal"), the rest "Aprovar".

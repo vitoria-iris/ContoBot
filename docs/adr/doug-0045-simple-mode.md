@@ -647,7 +647,8 @@ what waits only opened it. On the phone that meant finding the card again in the
 - **What leaves the company is never approved from a list**, at a normal risk too (`approvalLeaves`: what the request's
   own warning already says, "Sai da empresa", with its risk unchanged). Its row shows that warning and "Ver" alone, and
   it is approved on its open card with the gesture that card has. It holds on the phone, in Decisões at every width and
-  for the several at once of Aprovações, where refusing them all stays.
+  for the several at once of Aprovações, where refusing them all stays. An access request is the same
+  (`approvalSeenFirst`): its level is chosen on its open card (docs/adr/doug-0244-access-request-level.md).
 - **A question is answered on the conversation's own card**, "I don't understand" and the agent's reason included
   (docs/adr/doug-0243-explain-a-question.md). `GET …/questions/{id}` gives the reason with it (`why`). On a server that
   can't, the phone's row opens the conversation as before.

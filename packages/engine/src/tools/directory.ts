@@ -61,7 +61,7 @@ export interface BlockedTool {
    * this tool, or one it needs, off by name; empty: its connector is the agent's with less access than it needs,
    * which only an admin changes.
    */
-  permissions: { id: string; label: string }[] | null;
+  permissions: { id: string; label: string; access?: "read" | "write" }[] | null;
 }
 
 /**
@@ -1183,7 +1183,7 @@ function notAllowedParts(notAllowed: BlockedTool[], ask: string | null): string[
   const byPermission = new Map<string, string[]>();
   for (const { tool, permissions } of notAllowed) {
     if (!permissions?.length) continue;
-    const head = `- ${permissions.map((p) => `permission "${p.id}" (${p.label})`).join(" and ")}, for:`;
+    const head = `- ${permissions.map((p) => `permission "${p.id}"${p.access ? `, access "${p.access}"` : ""} (${p.label})`).join(" and ")}, for:`;
     byPermission.set(head, [...(byPermission.get(head) ?? []), `  ${named(tool)}`]);
   }
   if (byPermission.size > 0) {

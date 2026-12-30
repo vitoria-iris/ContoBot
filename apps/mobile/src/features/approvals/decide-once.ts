@@ -15,7 +15,9 @@ export async function decideOnce(id: string, send: () => Promise<unknown>): Prom
     await send();
     return { went: "sent" };
   } catch (error) {
-    return (error as { status?: number }).status === 409 ? { went: "over" } : { went: "failed", error };
+    // A 409 with a code of its own (a level or an "always" no longer offered) says what changed: it still waits.
+    const { status, code } = error as { status?: number; code?: string };
+    return status === 409 && (code ?? "conflict") === "conflict" ? { went: "over" } : { went: "failed", error };
   } finally {
     deciding.delete(id);
   }

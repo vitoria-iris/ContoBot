@@ -1,4 +1,5 @@
 import { ApiError, type Approval, useApproval, useChannels } from "@contobot/client";
+import { useShownRequest } from "@contobot/client/lib/approval-access";
 import { editableOf } from "@contobot/client/lib/approval-draft";
 import { aheadPhase } from "@contobot/client/lib/approval-kind";
 import { approvalLeadRest } from "@contobot/client/lib/approval-lead";
@@ -30,6 +31,7 @@ import { genderOf } from "../shared/logic";
 import { successHaptic } from "../shared/parts";
 import { RetryLine } from "../shared/TeamSkyEmpty";
 import { TextArea } from "../shared/TextArea";
+import { ApprovalAccess } from "./ApprovalAccess";
 import { ApprovalDraftPreview, useMobileDraftButton } from "./ApprovalDraftSheet";
 import {
   approvalAction,
@@ -189,6 +191,7 @@ export function ApprovalSheet({
     ) : (
       <>
         {top}
+        {pending ? <ApprovalAccess approval={a} disabled={decide.pending} /> : null}
         {pending && a.canDecide && editableOf(a) ? (
           <ApprovalDraftPreview
             approval={a}
@@ -320,7 +323,7 @@ export function ApprovalSheet({
  * whole, in the body's size. `brief`: over the refusal's field, the why left out.
  */
 function RequestTop({
-  approval: a,
+  approval: row,
   name,
   channel,
   brief,
@@ -331,6 +334,7 @@ function RequestTop({
   brief: boolean;
 }) {
   const { t, i18n } = useTranslation();
+  const a = useShownRequest(row);
   const where = useApprovalWhere(a);
   const said = approvalLeadRest(a, approvalHeadline(t, a, i18n.language), approvalSaid(a));
   const who = [name, channel ? `#${channel}` : null].filter(Boolean).join(" · ");

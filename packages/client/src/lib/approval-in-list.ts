@@ -25,6 +25,10 @@ export const approvalLeaves = (a: Pick<Approval, "tool" | "scope" | "params">) =
 /** The built-in tool that asks for an access: what it gives is read, and its level chosen, where it opens. */
 const ACCESS_TOOL = "request_permission";
 
+/** What no list approves, at any width nor several at once: what leaves the company, and an access (its level is chosen). */
+export const approvalSeenFirst = (a: Pick<Approval, "tool" | "scope" | "params">) =>
+  approvalLeaves(a) || a.tool === ACCESS_TOOL;
+
 export function approvalInList(
   a: Pick<Approval, "id" | "status" | "expiresAt" | "canDecide" | "tool" | "scope" | "params" | "post">,
   { onCard = 1, now = Date.now() }: { onCard?: number; now?: number } = {},
@@ -34,9 +38,8 @@ export function approvalInList(
   const seenFirst =
     approvalRisk(a) === "high" ||
     approvalWarning(a)?.warning === "production" ||
-    approvalLeaves(a) ||
+    approvalSeenFirst(a) ||
     approvalSpends(a) ||
-    a.tool === ACCESS_TOOL ||
     // A post shows as it goes out, and words the person changed go with the approval: neither fits a row.
     Boolean(a.post) ||
     Boolean(pendingDraftEdits(a.id)) ||

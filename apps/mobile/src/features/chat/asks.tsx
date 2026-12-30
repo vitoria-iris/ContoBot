@@ -17,6 +17,7 @@ import {
 } from "@contobot/client";
 import { agentProposalOf, proposalStatus } from "@contobot/client/lib/action-cards";
 import { questionWaitsOn } from "@contobot/client/lib/agent-questions";
+import { useShownRequest } from "@contobot/client/lib/approval-access";
 import { approvalCardItems } from "@contobot/client/lib/approval-card";
 import { askKindWords } from "@contobot/client/lib/approval-words";
 import { capitalize } from "@contobot/client/lib/format";
@@ -255,7 +256,7 @@ function ApprovalCardProbe({
 }
 
 function ApprovalItemProbe({
-  approval: a,
+  approval: row,
   runId,
   messageId,
   order,
@@ -266,6 +267,7 @@ function ApprovalItemProbe({
   order: number;
 }) {
   const { t } = useTranslation();
+  const a = useShownRequest(row);
   const expired = useExpired(a.expiresAt);
   const ask =
     a.status === "pending" && a.canDecide && !expired

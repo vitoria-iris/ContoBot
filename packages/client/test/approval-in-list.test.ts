@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Approval } from "../src/api/types";
-import { approvalInList, approvalLeaves } from "../src/lib/approval-in-list";
+import { approvalInList, approvalLeaves, approvalSeenFirst } from "../src/lib/approval-in-list";
 import { approvalRisk } from "../src/lib/approval-kind";
 import { approvalWarning } from "../src/lib/approval-review";
 
@@ -52,7 +52,10 @@ describe("what a list may do with a request", () => {
       ]);
       expect([tool, where({ tool, scope })]).toEqual([tool, "open"]);
     }
-    expect(approvalLeaves(request())).toBe(false);
+    expect([approvalLeaves(request()), approvalSeenFirst(request())]).toEqual([false, false]);
+    // An access is no exit, and is seen first as one: its level is chosen where it opens.
+    const access = request({ tool: "request_permission", scope: "" });
+    expect([approvalLeaves(access), approvalSeenFirst(access)]).toEqual([false, true]);
     expect(where()).toBe("here");
   });
 

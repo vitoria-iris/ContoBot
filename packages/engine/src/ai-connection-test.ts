@@ -64,6 +64,8 @@ export const AI_TEST_CAUSES = [
   "no_computer",
   "offline",
   "paused",
+  // Not a pause to resume: its runner is root and it is to be connected again (`machine-as-root.ts`).
+  "as_root",
   "runner_old",
   "busy",
   // The program.
@@ -130,6 +132,7 @@ const BY_CODE: Readonly<Record<string, readonly [AiTestStep, AiTestCause]>> = {
   no_session: ["computer", "no_computer"],
   machine_offline: ["computer", "offline"],
   machine_paused: ["computer", "paused"],
+  machine_as_root: ["computer", "as_root"],
   runner_outdated: ["computer", "runner_old"],
   busy: ["computer", "busy"],
   runner_restarting: ["computer", "busy"],
@@ -333,7 +336,7 @@ export async function testAiConnection(
     const under = !status?.online
       ? stop("computer", "offline")
       : status.paused
-        ? stop("computer", "paused")
+        ? stop("computer", status.paused.asRoot ? "as_root" : "paused")
         : account?.status === "signed_out"
           ? stop("login", "signed_out")
           : null;

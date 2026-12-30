@@ -124,6 +124,8 @@ const DraftEdits = z
   })
   .openapi("ApprovalDraftEdits");
 
+const AccessLevel = z.enum(["read", "write"]);
+
 export const Approval = z
   .object({
     id: z.uuid(),
@@ -164,6 +166,20 @@ export const Approval = z
       })
       .nullable()
       .openapi({ description: "What the action returned once it ran (raw, short)." }),
+    access: z
+      .object({
+        asked: AccessLevel.nullable().openapi({
+          description: "What the agent asked for; null: a request from before it said one, which asks for the whole.",
+        }),
+        levels: z.array(AccessLevel).openapi({
+          description:
+            "The levels it may be given at (`approve` with `access`). Only `write`: the connector can't separate reading from writing, or the agent reads it already (`reads`).",
+        }),
+        reads: z.boolean(),
+        connector: z.string(),
+      })
+      .nullable()
+      .openapi({ description: "A connector's access request, waiting (`request_permission`). Null: anything else." }),
     connector: z.string().nullable().openapi({ example: "github" }),
     connectorAccount: z.string().nullable().openapi({ example: "acme" }),
     email: ApprovalEmail.nullable().openapi({
@@ -296,6 +312,10 @@ const Approve = Decision.extend({
   edits: DraftEdits.optional().openapi({
     description:
       "Change the message before approving it: the fields `editableDraft` offers. What runs, and is hashed, is the edited call.",
+  }),
+  access: AccessLevel.optional().openapi({
+    description:
+      "A connector's access request only: the level given, one of its `access.levels`, whatever the agent asked (else 409 `approval.access_unavailable`). Absent: the level it asked for.",
   }),
 });
 const Refuse = Decision.extend({
@@ -495,7 +515,8 @@ export function approvalRoutes(deps: AppDeps) {
       }),
       async (c) => {
         const { orgId, approvalId } = c.req.valid("param");
-        const input: { reason?: string; always?: boolean; via?: string; edits?: unknown } = c.req.valid("json");
+        const input: { reason?: string; always?: boolean; via?: string; edits?: unknown; access?: "read" | "write" } =
+          c.req.valid("json");
         const view = await decideApproval(
           {
             db,
@@ -512,6 +533,7 @@ export function approvalRoutes(deps: AppDeps) {
             via: input.via,
             // A refusal that carries edits is refused whole by the engine.
             edits: input.edits as ApprovalEdits | undefined,
+            ...(decision === "approve" && input.access ? { access: input.access } : {}),
           },
         );
         deps.wakeWorkers?.();

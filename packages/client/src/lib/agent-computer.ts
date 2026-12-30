@@ -55,7 +55,7 @@ export type EntryState =
   | { kind: "waiting" }
   | { kind: "problem" }
   | { kind: "offline" }
-  | { kind: "paused"; until: string | null }
+  | { kind: "paused"; until: string | null; asRoot?: true }
   | { kind: "needsYou"; handoff: BrowserHandoff }
   | { kind: "needsOther"; handoff: BrowserHandoff; userId: string }
   | { kind: "you" }
@@ -123,7 +123,11 @@ export function entryState(f: AgentComputerFacts, nowMs = Date.now()): EntryStat
   const asleep = f.machine !== null && !f.machine.online && f.machine.standby === true;
   if (f.machine && !f.machine.online && !asleep) return { kind: "offline" };
   if (f.edition === "selfhost" && f.machine && isPaused(f.machine, nowMs)) {
-    return { kind: "paused", until: f.machine.paused?.until ?? null };
+    return {
+      kind: "paused",
+      until: f.machine.paused?.until ?? null,
+      ...(f.machine.paused?.asRoot ? { asRoot: true as const } : {}),
+    };
   }
   const h = f.handoff;
   if (h && isWaitingHandoff(h, nowMs)) {
@@ -204,6 +208,7 @@ export function entryLine(t: TFunction, s: EntryState, w: EntryWords): string {
         ? t("agentComputer.status.offline", { time: clockAt(w.locale, w.lastSeenAt, now) })
         : t("machines.offline");
     case "paused":
+      if (s.asRoot) return t("errors.machine.asRoot", { name: w.computer });
       return s.until
         ? t("agentComputer.status.paused", { computer: w.computer, time: clockAt(w.locale, s.until, now) })
         : t("agentComputer.status.pausedPlain", { computer: w.computer });

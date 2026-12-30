@@ -133,6 +133,33 @@ describe("what waits, at a phone's width", () => {
       expect(row("n-merge").querySelector(".dc-row__act .ac-btn--primary")).toBeTruthy();
     });
 
+  for (const width of ["a phone's", "a desk's"])
+    test(`an access request has only See on its row, at ${width} width: its level is chosen on its open card`, async () => {
+      if (width === "a desk's") media?.mockRestore();
+      const seeded = seedState();
+      const merge = seeded.approvals.find((a) => a.id === "ap-merge");
+      if (!merge) throw new Error("no approval");
+      Object.assign(merge, {
+        tool: "request_permission",
+        scope: "",
+        title: "Turn on: Linear (read and write)",
+        params: { permission: "connector:conn-linear", access: "write" },
+        connector: null,
+        access: { asked: "write", levels: ["read", "write"], reads: false, connector: "linear" },
+      });
+      const state = await waiting(seeded);
+      const acts = [...row("n-merge").querySelectorAll<HTMLElement>(".dc-row__act button")];
+      expect(acts.map((b) => b.textContent)).toEqual(["Ver"]);
+      await click(acts[0] as Element);
+      expect(state.calls.some((c) => c.method === "approvals.approve")).toBe(false);
+      const card = row("n-merge").querySelector(".dc-item__card") as HTMLElement;
+      await click(within(card).getByRole("radio", { name: "Só leitura" }));
+      await click(card.querySelector('[data-approve="ap-merge"]') as Element);
+      expect(state.calls.filter((c) => c.method === "approvals.access").map((c) => c.args)).toEqual([
+        ["ap-merge", "read"],
+      ]);
+    });
+
   test("a question's card says why it is asked and takes I don't understand, once", async () => {
     const state = await waiting();
     await click(row("n-q").querySelector(".dc-row__main") as Element);

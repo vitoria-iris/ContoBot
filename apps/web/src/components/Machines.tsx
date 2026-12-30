@@ -76,6 +76,7 @@ import { ComputerTitle, SetupFacts, useSetupView } from "./WorkspaceComputer";
 /** "Pausado até 16:24" (another day: "Pausado até 18 out 09:00"), "Pausado"; null when not paused now. */
 export function pauseText(t: TFunction, locale: string, paused: MachinePause | null | undefined, now = new Date()) {
   if (!isPaused({ paused }, now.getTime())) return null;
+  if (paused?.asRoot) return t("devices.status.asRoot");
   const until = paused?.until;
   if (!until) return t("machines.paused");
   return t("machines.pausedUntil", { time: clockAt(locale, until, now) });
@@ -944,7 +945,7 @@ export function MachinePage({ machineId }: { machineId: string }) {
             </span>
           )}
           <Egress machine={m} />
-          {paused && <span className="small muted">{t("machines.pausedHint")}</span>}
+          {paused && !m.paused?.asRoot && <span className="small muted">{t("machines.pausedHint")}</span>}
           {/* System mode: each agent works in its own home, never in the folder the computer was connected from. */}
           {m.mode === "system" && !managed && m.kind !== "host" && (
             <span className="small muted">{t("machines.agentUsers")}</span>
