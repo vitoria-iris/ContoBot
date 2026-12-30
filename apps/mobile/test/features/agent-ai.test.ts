@@ -1040,6 +1040,11 @@ describe("Back in Connect an AI", () => {
     expect(flowBack({ page: "key" }, false)).toEqual({ page: "home" });
     expect(flowBack({ page: "home" }, false)).toBeNull();
   });
+  test('a plan picked under "I don\'t subscribe to any AI" goes back there, still open', () => {
+    const back = flowBack({ page: "plan", choice: "zen", first: true }, false);
+    expect(back).toEqual({ page: "home", first: true });
+    expect(back && flowBack(back, false)).toBeNull();
+  });
 });
 
 describe("Outro provedor on the phone", () => {

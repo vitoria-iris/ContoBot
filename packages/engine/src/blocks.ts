@@ -626,7 +626,17 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
                   type: "object",
                   properties: {
                     label: { type: "string", minLength: 1, maxLength: 120 },
-                    description: { type: "string", maxLength: 200 },
+                    description: {
+                      type: "string",
+                      maxLength: 200,
+                      description:
+                        "What happens if they pick it, in one short sentence, only when it adds something. Always clear for something sensitive.",
+                    },
+                    recommended: {
+                      type: "boolean",
+                      description:
+                        "One option per question at most, only with a real reason. Never on a matter of taste.",
+                    },
                   },
                   required: ["label"],
                   additionalProperties: false,

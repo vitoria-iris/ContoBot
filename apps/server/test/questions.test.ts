@@ -17,6 +17,7 @@ beforeEach(async () => {
               why: "I need a person's answer before I go on: this decides what I change next.",
               question: "Qual ambiente?",
               choices: ["staging", "production"],
+              choice_notes: [{ choice: "production", consequence: "Everyone gets it at once.", recommended: true }],
             },
           },
         ],
@@ -42,10 +43,13 @@ test("questions API: the card's answer resumes the agent; a second answer is a c
   expect(card?.meta.question?.status).toBe("open");
   const id = card?.meta.questionId;
 
+  // What a choice leads to comes beside the plain choices, which an installed app reads as before.
   expect(await (await api(`/questions/${id}`)).json()).toMatchObject({
     id,
     status: "open",
     threadId: null,
+    choices: ["staging", "production"],
+    choiceNotes: [{ choice: "production", consequence: "Everyone gets it at once.", recommended: true }],
     // The card's reason comes with it, for a list that shows the card outside its conversation.
     why: "I need a person's answer before I go on: this decides what I change next.",
   });

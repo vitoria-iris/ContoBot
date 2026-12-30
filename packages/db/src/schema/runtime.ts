@@ -974,6 +974,8 @@ export const agentQuestions = pgTable(
     toolUseId: text().notNull(),
     text: text().notNull(),
     choices: text().array(),
+    /** What some choices lead to, and the one recommended (doug-0246): beside `choices`, whose words stay the answer. */
+    choiceNotes: jsonb().$type<{ choice: string; consequence?: string; recommended?: true }[]>(),
     /** The one person it is for: only they answer it, and it waits on nobody else. Null: anyone in the conversation. */
     requestedForUserId: text(),
     status: agentQuestionStatusEnum().notNull().default("open"),
