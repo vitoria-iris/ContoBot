@@ -20,9 +20,10 @@ const LazyDougNap = lazy(() => import("@contobot/ui/components/doug-scenes").the
  * the app's cover. Two failures are no crash, so no report and no code: a request that got no answer, or only the
  * proxy's (the server restarting, the network gone), which opens again by itself once the server answers, and a
  * page's file from before a deploy, the boot sky while the new version loads. A crash in a tab a deploy left behind
- * reloads into the new version too.
+ * reloads into the new version too. `inShell`: in a page's place inside the workspace (`PageBoundary`), whose window
+ * already has its title bar.
  */
-export function ErrorScreen({ error }: ErrorComponentProps) {
+export function ErrorScreen({ error, inShell = false }: ErrorComponentProps & { inShell?: boolean }) {
   const { t } = useTranslation();
   const [id] = useState(() => reportError(error));
   const sent = useSyncExternalStore(onReportTaken, () => reportTaken(id));
@@ -39,9 +40,9 @@ export function ErrorScreen({ error }: ErrorComponentProps) {
   }, [unreachable]);
   if (reloading) return <BootSplash />;
   const reload = () => window.location.reload();
-  return (
+  const screen = (
     <div className="page page--mid">
-      {inDesktopApp() && <DesktopDragStrip />}
+      {inDesktopApp() && !inShell && <DesktopDragStrip />}
       <header className="page__header" data-tauri-drag-region="deep">
         <h1 className="page-title">
           {unreachable
@@ -81,4 +82,5 @@ export function ErrorScreen({ error }: ErrorComponentProps) {
       )}
     </div>
   );
+  return inShell ? <main className="shell__main">{screen}</main> : screen;
 }
