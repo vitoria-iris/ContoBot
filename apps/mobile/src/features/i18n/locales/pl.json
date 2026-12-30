@@ -298,6 +298,7 @@
     "tapNoteAhead": "Zatwierdzenie teraz obejmie {{when}}.",
     "refuseTitle": "Odrzuć prośbę",
     "refuseAsk": "Odrzucić prośbę?",
+    "over": "Ta prośba została już rozpatrzona albo wygasła.",
     "leaves": "wychodzi poza firmę",
     "leavesPersonal": "wychodzi poza twoją przestrzeń roboczą",
     "refuseWhyF": "{{name}} uczy się z uzasadnienia. Opcjonalnie.",

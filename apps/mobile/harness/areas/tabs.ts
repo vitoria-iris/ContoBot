@@ -6,6 +6,7 @@
 import { ago, ahead, type Fixture, get, ID, id } from "../kit";
 
 const AURORA = id(201);
+const VENTO = id(202);
 const IPE = id(203);
 const POST_CACAU = id(301);
 const APPROVAL_POST = id(401);
@@ -32,6 +33,24 @@ const notice = (
   createdAt: ago(minutes),
   updatedAt: ago(minutes),
 });
+
+/** The question Rosa waits on: `GET …/questions/{id}` answers it whole, with its reason. */
+const QUESTION = {
+  id: id(405),
+  agentId: "a-rosa",
+  channelId: AURORA,
+  threadId: null,
+  messageId: "m-ask-405",
+  text: "Qual capa vai no carrossel de sexta?",
+  why: "As duas passaram na revisão e só uma cabe na primeira página.",
+  choices: ["A da xícara na mesa", "A do grão em close"],
+  requestedForUserId: null,
+  status: "open",
+  answer: null,
+  answeredByUserId: null,
+  answeredAt: null,
+  explainable: true,
+};
 
 /** What the notices' fixtures say, as the server writes them (a test reads them: `harness-words.test.ts`). */
 export const NOTIFICATIONS = [
@@ -67,6 +86,38 @@ export const NOTIFICATIONS = [
     { title: "Relatório toda sexta", detail: "já fez 3 vezes à mão" },
     { proposalId: "p-friday", agentId: "a-doug" },
     90,
+  ),
+  notice(
+    "n-page",
+    "approval",
+    "a-rosa",
+    { title: "Atualizar o cronograma de março no Notion", detail: "Café Aurora", expiresAt: ahead(60 * 20) },
+    { approvalId: id(403), channelId: AURORA },
+    12,
+  ),
+  notice(
+    "n-question",
+    "agent_question",
+    "a-rosa",
+    { text: QUESTION.text, suggestions: QUESTION.choices },
+    { questionId: QUESTION.id, channelId: AURORA, label: "Café Aurora" },
+    15,
+  ),
+  notice(
+    "n-send",
+    "approval",
+    "a-kiara",
+    { title: "Enviar a proposta para cliente@exemplo.com", detail: "Vento Sul", expiresAt: ahead(60 * 20) },
+    { approvalId: id(404), channelId: VENTO },
+    18,
+  ),
+  notice(
+    "n-other",
+    "approval",
+    "a-sony",
+    { title: "Arquivar as pautas de fevereiro", detail: "Ipê", expiresAt: ahead(60 * 20) },
+    { approvalId: id(406), channelId: IPE },
+    25,
   ),
 ];
 
@@ -123,6 +174,7 @@ export const TABS_FIXTURES: Fixture[] = [
   get("/proposals", { proposals: [IDEA] }),
   get("/notifications", { items: NOTIFICATIONS, counts: { waiting: NOTIFICATIONS.length }, nextCursor: null }),
   get("/notifications/count", { unread: 2, waiting: NOTIFICATIONS.length }),
+  get(`/questions/${ID}`, (m: RegExpMatchArray) => (m[1] === QUESTION.id ? QUESTION : undefined)),
   get(`/approvals/${ID}`, (m: RegExpMatchArray) =>
     m[1] === APPROVAL_ADS
       ? {

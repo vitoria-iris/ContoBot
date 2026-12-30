@@ -8,6 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
+import { approvalAccess } from "../lib/approval-access";
 import { approvalCardItems, approvalCardSettled, approvalSettled } from "../lib/approval-card";
 import { approvalDrafts, pendingDraftEdits } from "../lib/approval-draft";
 import { type ComputerBatch, newerSetup } from "../lib/computer";
@@ -102,6 +103,16 @@ export const useApproval = (orgId: string, approvalId: string, enabled = true) =
   return useQuery({
     queryKey: keys.approval(orgId, approvalId),
     queryFn: () => api.approvals.get(orgId, approvalId),
+    enabled,
+  });
+};
+
+/** One question an agent asks, where its message isn't on screen (the list of what waits). */
+export const useQuestion = (orgId: string, questionId: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.question(orgId, questionId),
+    queryFn: () => api.questions.get(orgId, questionId),
     enabled,
   });
 };
@@ -283,13 +294,22 @@ export function useDecideApproval(orgId: string) {
     }) => {
       if (decision === "refuse") return api.approvals.refuse(orgId, id, reason, via);
       const changes = edits ?? pendingDraftEdits(id);
+      const access = approvalAccess.get(id);
+      if (access) return api.approvals.approve(orgId, id, reason, always, via, changes, access);
       return changes
         ? api.approvals.approve(orgId, id, reason, always, via, changes)
         : api.approvals.approve(orgId, id, reason, always, via);
     },
+    // What the card offered may have moved (an access request's levels): it is read again.
+    onError: (_, { id }) => {
+      if (!approvalAccess.get(id)) return;
+      approvalAccess.discard(id);
+      void qc.invalidateQueries({ queryKey: keys.approvals(orgId) });
+    },
     onSuccess: (approval, { decision, always }) => {
       playSound(decision === "approve" ? "approved" : "error");
       approvalDrafts.discard(approval.id);
+      approvalAccess.discard(approval.id);
       cacheApproval(qc, orgId, approval);
       void qc.invalidateQueries({ queryKey: keys.approvals(orgId) });
       // Its run moves on: the chips of the threads it held say so (a hand-off's run posts nothing where they are).
@@ -328,10 +348,13 @@ export function useDecideApprovals(orgId: string) {
         ids.length
           ? api.approvals.decideMany(orgId, via ? { ...input, ids, via } : { ...input, ids })
           : Promise.resolve({ approvals: [] as Approval[], skipped: [] as string[] });
-      const edited = input.decision === "approve" ? input.ids.filter((id) => pendingDraftEdits(id)) : [];
+      const levels = new Map(input.ids.map((id) => [id, approvalAccess.get(id)]));
+      const edited =
+        input.decision === "approve" ? input.ids.filter((id) => pendingDraftEdits(id) || levels.get(id)) : [];
       if (edited.length === 0) return batch(input.ids);
       const rest = input.ids.filter((id) => !edited.includes(id));
-      // A batch carries no edits. The routine's one tap never decides a message the person changed: it stays waiting.
+      // A batch carries no edits and no picked level. The routine's one tap never decides one the person changed: it
+      // stays waiting.
       if (input.only) {
         const out = await batch(rest);
         return { approvals: out.approvals, skipped: [...out.skipped, ...edited] };
@@ -339,8 +362,12 @@ export function useDecideApprovals(orgId: string) {
       // Each edited one is approved on its own, in the card's order, and the rest only once every one of them went.
       const done: Approval[] = [];
       for (const id of edited) {
-        const approval = await api.approvals.approve(orgId, id, input.reason, false, via, pendingDraftEdits(id));
+        const access = levels.get(id);
+        const approval = access
+          ? await api.approvals.approve(orgId, id, input.reason, false, via, pendingDraftEdits(id), access)
+          : await api.approvals.approve(orgId, id, input.reason, false, via, pendingDraftEdits(id));
         approvalDrafts.discard(id);
+        approvalAccess.discard(id);
         cacheApproval(qc, orgId, approval);
         done.push(approval);
       }
@@ -352,6 +379,7 @@ export function useDecideApprovals(orgId: string) {
       playSound(decision === "approve" ? "approved" : "error");
       for (const approval of result.approvals) {
         approvalDrafts.discard(approval.id);
+        approvalAccess.discard(approval.id);
         cacheApproval(qc, orgId, approval);
       }
       void qc.invalidateQueries({ queryKey: keys.approvals(orgId) });

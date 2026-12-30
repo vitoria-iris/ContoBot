@@ -1244,6 +1244,7 @@
     "searchShort": "Ara",
     "clean": {
       "favorites": "Favoriler",
+      "newChat": "Yeni sohbet",
       "search": "Arayın veya konu başlatmak için @ yazın",
       "more": "Daha fazla",
       "drawer": "Yerler",
@@ -4528,6 +4529,7 @@
       "plan_limit": "{{plan}} planı sınırına ulaştı",
       "machine_offline": "bilgisayar çevrimdışı oldu",
       "machine_paused": "bilgisayar duraklatıldı",
+      "machine_as_root": "bilgisayarın yeniden bağlanması gerekiyor",
       "computer_busy": "bilgisayar başka işlerle meşgul kaldı",
       "runner_outdated": "bilgisayardaki programın güncellenmesi gerekiyor",
       "budget_exceeded": "ayın bütçesi bitti",
@@ -8679,6 +8681,7 @@
         "no_computer": "Bu ajanın bilgisayarı yok. Sayfasından bir tane seçin.",
         "offline": "Bilgisayar kapalı veya internete bağlı değil. Açın ve yeniden kontrol edin.",
         "paused": "Bilgisayar duraklatılmış. Devam ettirin ve yeniden kontrol edin.",
+        "as_root": "Ajanların üzerinde çalışabilmesi için bilgisayar yeniden bağlanmalı. Ayarlar › Cihazlar altındaki sayfası nasıl yapılacağını anlatır.",
         "runner_old": "Bilgisayardaki ContoBot güncel değil. Orada güncelleyin ve yeniden kontrol edin.",
         "busy": "Bilgisayar başka bir işle meşgul. Birazdan yeniden deneyin.",
         "missing": "Yapay zekânın programı bilgisayarda yok.",
@@ -10209,6 +10212,18 @@
       "inTask": "{{author}} · görev #{{number}}",
       "inFile": "{{author}} · “{{name}}” dosyası"
     },
+    "access": {
+      "label": "Erişim düzeyi",
+      "read": "Yalnızca okuma",
+      "write": "Okuma ve yazma",
+      "readText": "Bakar ve arar. Hiçbir şey oluşturmaz, değiştirmez veya silmez.",
+      "writeText": "Bakar, oluşturur, değiştirir ve siler.",
+      "less": "Bu, ajanın istediğinden daha az.",
+      "more": "Bu, ajanın istediğinden daha fazla.",
+      "only": "{{name}} okuma ile yazmayı ayırmıyor. Onaylarsanız ikisine de izin verirsiniz.",
+      "adds": "Ajan {{name}} uygulamasını zaten okuyor. Onaylarsanız oluşturabilir, değiştirebilir ve silebilir.",
+      "gmail": "Gmail gizli kalır."
+    },
     "expiredChip": "Süresi doldu · {{when}}",
     "canceledChip": "İptal edildi · {{when}}",
     "line": {
@@ -10433,6 +10448,8 @@
       "run_skill_script": "{{skill}} becerisini kullan",
       "post_message": "#{{channel}} kanalında paylaş",
       "request_permission": "Aç: {{permission}}",
+      "request_permission_read": "Aç: {{permission}} (yalnızca okuma)",
+      "request_permission_write": "Aç: {{permission}} (okuma ve yazma)",
       "delete_branches_one": "{{repo}} içinde {{count}} dalı sil",
       "delete_branches_other": "{{repo}} içinde {{count}} dalı sil",
       "request_branch_push": "{{repo}} içinde {{branch}} dalına gönder (24 sa, zorla gönderme yok)",
@@ -12046,6 +12063,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Kendim doldurayım",
+    "askDraft": "Şunun için yeni bir ajan istiyorum: ",
     "computer": {
       "label": "Bilgisayar",
       "title": "Hangi bilgisayarda?",
@@ -19722,6 +19741,7 @@
     },
     "approval": {
       "alwaysUnavailable": "Bu istek kalıcı olarak onaylanamaz. Yalnızca bunu onaylayın.",
+      "accessUnavailable": "Bu erişim düzeyi artık kullanılamıyor. İsteği kontrol edip yeniden onaylayın.",
       "notEditable": "Bu istekte değiştirebileceğin bir metin yok.",
       "editsOnRefuse": "Ret mesajı değiştiremez. Neyin değişeceğini gerekçeye yaz.",
       "fieldNotEditable": "İsteğin o kısmı değiştirilemez.",
@@ -19967,6 +19987,7 @@
       "accountCliMissing": "{{program}} henüz {{name}} üzerinde kurulu değil. Giriş yapmak için oraya kurun.",
       "offline": "{{name}} şu an çevrimdışı. Geri geldiğinde tekrar deneyin.",
       "paused": "{{name}} duraklatıldı: devam ettirilene kadar üzerinde yeni bir şey başlamaz.",
+      "asRoot": "Ajanların üzerinde çalışabilmesi için {{name}} yeniden bağlanmalı. Ayarlar › Cihazlar altındaki sayfası nasıl yapılacağını anlatır.",
       "thisComputer": "Bu bilgisayar",
       "timeout": "Bilgisayar zamanında yanıt vermedi. Tekrar deneyin.",
       "mcpInvalid": "Bu sunucu bu haliyle eklenemez. Alanlarını kontrol et."
@@ -20333,7 +20354,10 @@
     },
     "asRoot": {
       "title": "Ajanlar {{computer}} üzerinde yönetici olarak çalışıyor",
-      "next": "O sunucudaki her şeyi okuyup silebilirler. Orada Cihaz bağla bölümünden yeni bir satır çalıştırın, korumalı bir kullanıcı oluşturur. Sonra ajanları yeni bilgisayara taşıyın ve bunu kaldırın."
+      "next": "O sunucudaki her şeyi okuyup silebilirler. Orada Cihaz bağla bölümünden yeni bir satır çalıştırın, korumalı bir kullanıcı oluşturur. Sonra ajanları yeni bilgisayara taşıyın ve bunu kaldırın.",
+      "until": "Ajanların işlerini şu tarihe kadar kabul eder: {{date}}.",
+      "endedTitle": "{{computer}} artık ajanların işlerini kabul etmiyor",
+      "endedNext": "Ajanlar orada yönetici olarak çalışıyordu. Orada Cihaz bağla bölümünden yeni bir satır çalıştırın, korumalı bir kullanıcı oluşturur. Sonra ajanları yeni bilgisayara taşıyın ve bunu kaldırın. Üzerinde hiçbir şey silinmedi."
     },
     "permission": {
       "title": "{{computer}} üzerinde {{permission}} izni bekleniyor",
@@ -20475,6 +20499,7 @@
       "needs": "Size ihtiyacı var",
       "preparing": "Hazırlanıyor",
       "paused": "Duraklatıldı",
+      "asRoot": "Yeniden bağlayın",
       "offline": "Çevrimdışı",
       "unsupported": "Desteklenmiyor"
     },
@@ -27653,6 +27678,7 @@
       "machine_offline": "{{computer}} çevrimdışı oldu.",
       "brain_unavailable": "{{brain}} şu anda yanıt veremiyor. Geri gelince yanıt vereceğim.",
       "brain_unavailable_paused": "{{brain}} uygulamasının çalıştığı bilgisayar duraklatıldı. Devam ettirilince yanıtlayacağım.",
+      "brain_unavailable_as_root": "Üzerinde çalışabilmem için bilgisayarımın yeniden bağlanması gerekiyor. Onunla ilgilenen kişi nasıl yapılacağını Ayarlar › Cihazlar altındaki sayfasında bulur.",
       "brain_unavailable_commands_off": "{{brain}} bilgisayarımda kapalı. Bilgisayarla ilgilenen kişi açınca yanıtlayacağım.",
       "brain_unavailable_outdated": "{{brain}}'ın yanıt verebilmesi için bilgisayarımdaki programın güncellenmesi gerekiyor. Güncellenir güncellenmez yanıt vereceğim.",
       "brain_update_app": "agentes.chat uygulamasının yeni sürümü bunu düzeltiyor. Güncellemek için {{computer}} üzerinde uygulamanın ayarlarını açın ve Güncellemeler bölümüne gidin.",

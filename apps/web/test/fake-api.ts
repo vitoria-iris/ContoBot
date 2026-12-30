@@ -4949,8 +4949,9 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         return structuredClone(a);
       },
       source: async () => ({ status: "none", message: null }),
-      approve: async (orgId, approvalId, reason, always, via, edits) => {
+      approve: async (orgId, approvalId, reason, always, via, edits, access) => {
         if (via) log("via", via);
+        if (access) log("approvals.access", approvalId, access);
         if (edits) log("approvals.edits", approvalId, edits);
         if (!always) return decide(orgId, approvalId, "approved", reason);
         const a = state.approvals.find((x) => x.id === approvalId);
@@ -5369,6 +5370,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       unreadTasks: async () => structuredClone(state.unreadTasks ?? []),
     },
     questions: {
+      get: async (_orgId, questionId) => {
+        const meta = state.messages.find(
+          (m) => (m.meta?.question as AgentQuestion | undefined)?.id === questionId,
+        )?.meta;
+        if (!meta?.question) throw new ApiError(404, "not_found", "Question not found");
+        const why = typeof meta.why === "string" ? { why: meta.why } : {};
+        return structuredClone({ ...(meta.question as AgentQuestion), ...why });
+      },
       // Same rules as the server: the choice must be one of the options; answering twice is 409.
       answer: async (orgId, questionId, input) => {
         log("questions.answer", orgId, questionId, input);

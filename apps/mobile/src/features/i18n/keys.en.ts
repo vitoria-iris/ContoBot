@@ -293,6 +293,8 @@ export const featureKeysEn = {
     refuseTitle: "Decline the request",
     /** The system alert from the card's "Decline": the reason is optional. */
     refuseAsk: "Decline the request?",
+    /** Someone else decided it, or its time ran out, before this tap arrived. */
+    over: "This request was already decided, or it expired.",
     /** On a high-risk request's top line, after its kind: it acts outside the workspace. */
     leaves: "goes outside the company",
     /** The same in a personal workspace (ADR 0159): one person's, not a company's. */

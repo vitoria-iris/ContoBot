@@ -3008,6 +3008,17 @@ export interface ApprovalDraftEdits {
   from?: string;
 }
 
+/** The level of a connector's access request, and what its card offers (docs/adr/doug-0244-access-request-level.md). */
+export type ApprovalAccessLevel = "read" | "write";
+export interface ApprovalAccess {
+  asked: ApprovalAccessLevel | null;
+  /** Only `write`: the connector can't separate reading from writing, or the agent reads it already (`reads`). */
+  levels: ApprovalAccessLevel[];
+  reads: boolean;
+  /** Catalog id of the connection, `custom:{id}` for a server by address. */
+  connector: string;
+}
+
 /** A sensitive action waiting for a person (apps/server/src/routes/app/approvals.ts). */
 export interface Approval {
   id: string;
@@ -3055,6 +3066,11 @@ export interface Approval {
    * asked before it on its card (that id) was refused or expired after it was approved.
    */
   result?: { ok: boolean; text: string; notRunAfter?: string } | null;
+  /**
+   * An agent's access request to a connector, waiting: the level it asked for (null: from before it said one), the ones
+   * it may be given at, and whether it reads it already. Null or absent: anything else.
+   */
+  access?: ApprovalAccess | null;
   /** The connector it goes through ("github") and its account. */
   connector?: string | null;
   connectorAccount?: string | null;
@@ -4735,6 +4751,8 @@ export interface AgentQuestion {
   unclear?: true;
   /** The server takes "I don't understand"; absent on an older server, where the card shows no button for it. */
   explainable?: true;
+  /** Why the agent asks. Only where one question is read (`questions.get`): in a conversation its message carries it. */
+  why?: string;
 }
 
 /**
@@ -6730,6 +6748,8 @@ export interface MachinePause {
   until?: string | null;
   /** Who paused it from the apps; null or absent: on the computer itself. */
   by?: { id: string; name: string } | null;
+  /** Not a pause: its runner is root, and it takes no agents' work until it is connected again. */
+  asRoot?: true;
 }
 
 /** A tool the person turns on or off on the machine. */
@@ -11068,7 +11088,8 @@ export type DeviceStatus =
   | { kind: "busy"; running: number; max: number }
   | { kind: "needs_you"; reason: string }
   | { kind: "preparing"; reason: string }
-  | { kind: "paused"; until: string | null }
+  /** `asRoot`: not a pause, it is to be connected again before it takes agents' work. */
+  | { kind: "paused"; until: string | null; asRoot?: true }
   /** `cause`: a computer's, as `Machine.offlineCause`; absent: unknown. */
   | { kind: "offline"; lastSeenAt: string | null; withHost?: boolean; cause?: MachineOfflineCause }
   | { kind: "unsupported"; reason: string };
@@ -11128,6 +11149,8 @@ export interface ComputerDevice {
   systemMode: boolean;
   /** Its runner is root: it is to be connected again (said to who manages it); absent from an older server. */
   asRoot?: boolean;
+  /** When it stops taking agents' work for that; null or absent: not known yet (it hasn't connected since). */
+  asRootUntil?: string | null;
   audience: DeviceAudience;
   status: DeviceStatus;
   maxTasks: number | null;

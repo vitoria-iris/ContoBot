@@ -1909,7 +1909,7 @@ export const EXTRA_COLUMNS = [
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "brain" jsonb`,
   // An event routine's cooldown (docs/adr/doug-0128-finite-routines-and-cooldown.md).
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "cooldown_minutes" integer`,
-  // A routine whose runs only read (docs/adr/doug-0242-read-only-runs.md).
+  // A routine whose runs only read (docs/adr/doug-0245-read-only-runs.md).
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "read_only" boolean NOT NULL DEFAULT false`,
   // A one-off task's moment, kept through a pause (docs/adr/doug-0153-one-off-scheduled-tasks.md).
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "once_at" timestamptz`,
@@ -3168,6 +3168,8 @@ export const EXTRA_COLUMNS = [
   `ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "billing_notice" jsonb`,
   // The plan someone picked before having an account (`/signup?plan=`), kept until a workspace of theirs has one.
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "picked_plan" text`,
+  // When a computer's people were first asked to connect it again (docs/adr/doug-0108-contained-runner-everywhere.md).
+  `ALTER TABLE "machines" ADD COLUMN IF NOT EXISTS "as_root_noticed_at" timestamp with time zone`,
 ];
 
 /** The advisory lock every process takes around its migrations (`DatabaseHandle.migrate`). */

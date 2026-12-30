@@ -291,6 +291,7 @@
     "tapNoteAhead": "Approuver maintenant couvre {{when}}.",
     "refuseTitle": "Refuser la demande",
     "refuseAsk": "Refuser la demande ?",
+    "over": "Cette demande a déjà été traitée ou a expiré.",
     "leaves": "sort de l'entreprise",
     "leavesPersonal": "sort de votre espace de travail",
     "refuseWhyF": "{{name}} tire des leçons du motif. Facultatif.",

@@ -293,7 +293,7 @@ export const routines = pgTable(
      */
     cooldownMinutes: integer(),
     /**
-     * Its runs only read (docs/adr/doug-0242-read-only-runs.md): no tool that writes, sends, publishes or runs code.
+     * Its runs only read (docs/adr/doug-0245-read-only-runs.md): no tool that writes, sends, publishes or runs code.
      * Set by the webhook trigger today; `access` is a stored value nobody reads (ADR 0109). Created by `EXTRA_COLUMNS`.
      */
     readOnly: boolean().notNull().default(false),

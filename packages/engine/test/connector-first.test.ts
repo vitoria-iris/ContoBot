@@ -105,7 +105,9 @@ test("a connection the agent lacks: says so and names the card that gives it", a
   await f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.connectionId, github.id));
   const text = await ask(ctx, KEY);
   expect(text).toStartWith("GitHub is connected in this workspace but not given to you");
-  expect(text).toContain(`request_permission (permission "connector:${github.id}")`);
+  expect(text).toContain(
+    `request_permission (permission "connector:${github.id}", access "read" or "write", the least you need)`,
+  );
 });
 
 test("some of a connection: its tools, and that an admin gives the rest", async () => {
