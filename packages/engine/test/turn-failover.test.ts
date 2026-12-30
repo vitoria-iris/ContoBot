@@ -276,6 +276,40 @@ describe("computer brain failover", () => {
     expect(msgs.some((m) => Boolean(m.meta.brainInterrupted))).toBe(false);
   });
 
+  test("no credit after work, and the next account says nothing: the work is not done again", async () => {
+    f = await setup();
+    const { machineId, a, b } = await setupComputerWorld(f, { secondKind: "codex" });
+    const seen: Array<string | undefined> = [];
+    const claudeBrain: Brain = {
+      kind: "claude_code",
+      async *run(turn) {
+        seen.push(turn.account?.id);
+        yield { type: "tool_call", id: "c1", name: "Bash", input: { command: "ls" }, executed: { content: "ok" } };
+        yield { type: "error", code: "claude_failed", message: "402 no credit", retryable: true, worked: true };
+      },
+    };
+    const codexBrain: Brain = {
+      kind: "codex",
+      async *run(turn) {
+        seen.push(turn.account?.id);
+        expect(turn.trigger).toContain("Bash (ls) [completed]");
+        yield { type: "done", text: "" };
+      },
+    };
+    const handlers = createJobHandlers({
+      ...f.jobDeps,
+      brains: { claude_code: () => claudeBrain, codex: () => codexBrain },
+      machines: { status: async () => statusOf(machineId) },
+    });
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev roda ls",
+    });
+    await drainOutbox(f.db, handlers);
+    const [run] = await f.db.select().from(schema.agentRuns);
+    expect([run?.status, run?.error]).toEqual(["failed", "brain_interrupted: empty_after_error"]);
+    expect(seen).toEqual([a, b]);
+  });
+
   test("no credit after work with no other account stops once and says why", async () => {
     f = await setup();
     const { machineId, b } = await setupComputerWorld(f);

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { schema } from "@contobot/db";
-import { systemText, textOf } from "@contobot/providers";
+import { eq, schema } from "@contobot/db";
+import { ProviderError, systemText, textOf } from "@contobot/providers";
 import { addChannelMember, createChannel } from "../src/channels";
 import { UNPOSTED_NUDGE } from "../src/continuation";
 import { UNPOSTED_ASK } from "../src/hand-off";
@@ -265,7 +265,7 @@ describe("a promise it is sent to keep", () => {
     const FOLLOW = {
       calls: [{ name: "follow_up", input: { minutes: 15, note: "Ver a exportação do Norte.", about: "o Norte" } }],
     };
-    const run = async (otto: Turn[]) => {
+    const run = async (otto: Turn[], backup?: string) => {
       const w = await world({
         agents: ["otto"],
         judge: {
@@ -273,6 +273,11 @@ describe("a promise it is sent to keep", () => {
         },
         script: { otto },
       });
+      if (backup)
+        await w.db
+          .update(schema.agents)
+          .set({ backupModels: [{ model: backup }] })
+          .where(eq(schema.agents.id, w.agents.otto?.id ?? ""));
       await w.say("@otto exporta o Sul e o Norte e me diz os totais");
       await w.settle();
       return w;
@@ -314,6 +319,40 @@ describe("a promise it is sent to keep", () => {
       expect(await posts(w)).toEqual([FIRST, NOTHING_MORE]);
       expect((await w.runs())[0]?.status).toBe("done");
       await assertInvariants(w);
+    });
+
+    describe("its key runs out of credit after that work", () => {
+      const BACKUP = "claude-haiku-5-5";
+      const NO_CREDIT = { error: new ProviderError("Insufficient credits", false, 402) };
+      const models = (w: World) => w.f.provider.calls.map((c) => c.request.model).filter((m) => m === BACKUP).length;
+      const worked = async (w: World) => (await w.calls("otto")).map((c) => c.name);
+
+      test("the backup is asked once for the answer, and nothing already done runs again", async () => {
+        const w = await run([LOOKED, { text: FIRST }, MORE, NO_CREDIT, { text: "" }, { text: REPORT }], BACKUP);
+        expect(models(w)).toBe(2);
+        expect(await posts(w)).toEqual([FIRST, REPORT]);
+        expect(await nudges(w, "owed")).toBe(1);
+        expect(await worked(w)).toEqual(["remember", "remember"]);
+        expect(await ended(w)).toEqual(["done", null]);
+        await assertInvariants(w);
+      });
+
+      test("the backup says nothing either: the run failed on the empty reply, and nothing runs again", async () => {
+        const w = await run([LOOKED, { text: FIRST }, MORE, NO_CREDIT, { text: "" }, { text: "" }], BACKUP);
+        expect(models(w)).toBe(2);
+        expect(await posts(w)).toEqual([FIRST]);
+        expect(await worked(w)).toEqual(["remember", "remember"]);
+        expect(await ended(w)).toEqual(["failed", "empty_reply"]);
+      });
+
+      test("no backup: the run failed for the credit, never as an empty reply", async () => {
+        const w = await run([LOOKED, { text: FIRST }, MORE, NO_CREDIT]);
+        expect(await posts(w)).toEqual([FIRST]);
+        expect(await worked(w)).toEqual(["remember", "remember"]);
+        const [status, error] = await ended(w);
+        expect(status).toBe("failed");
+        expect(error).toContain("no_credit");
+      });
     });
 
     test("a follow-up brings it back: nothing is asked", async () => {
