@@ -2937,3 +2937,10 @@ html:not([data-pointer]) .qg__row:focus-visible {
     0 0 0 2px var(--bg),
     0 0 0 4px var(--ink);
 }
+/* A file held over a conversation's row, in either sidebar: dashed, as every place a file can land (ui-polish rule 6c).
+   The line is drawn inside the row, so a list that scrolls never cuts it and nothing moves. */
+nav.sidebar a[data-file-drop] {
+  background: var(--cb-primaria-suave, var(--lab-lens-bg));
+  outline: 2px dashed var(--cb-primaria, var(--accent));
+  outline-offset: -2px;
+}

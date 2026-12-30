@@ -509,6 +509,7 @@ import { onChannelDetails, takeChannelDetails } from "@/lib/channel-details";
 import { copyText, selectingIn } from "@/lib/context-menu";
 import { desktopPlatform, thisMac, useDocumentTitle } from "@/lib/desktop";
 import { dropBesidePage, inExtension, useExtensionPage } from "@/lib/extension";
+import { handoffKey, onFilesHanded, takeFiles } from "@/lib/file-handoff";
 import { holdOnScreen } from "@/lib/island";
 import { composes, typingInField } from "@/lib/keys";
 import { lookOf } from "@/lib/look";
@@ -2963,9 +2964,9 @@ function ChannelView({
     setDraft((old) => (old && !/\s$/.test(old) ? `${old} ${link}` : `${old}${link}`));
     composer.current?.focus();
   };
-  // Files dropped anywhere else in the window (the sidebar, the header, the margins; on the Mac app as in the
+  // Files dropped anywhere else in the window (the sidebar off its rows, the header, the margins; on the Mac app as in the
   // browser) attach here too, while this conversation is open: nothing opens the file in place of the app. A drop a
-  // zone of its own took (the composer, a board, the Drive) or one inside a dialog stays there. Only files: a link
+  // zone of its own took (the composer, a conversation's row, a board, the Drive) or one inside a dialog stays there. Only files: a link
   // dragged inside the app (a sidebar row) dropped outside the conversation does nothing.
   const windowDrop = useRef(addFiles);
   windowDrop.current = addFiles;
@@ -2993,6 +2994,33 @@ function ChannelView({
       window.removeEventListener("drop", drop);
     };
   }, [takesDrop]);
+  // Files dropped on this conversation's row in the sidebar (`useRowFileDrop`), when it opens or while it is open. The
+  // page's own conversation alone: a thread or a side panel leaves them to it.
+  const handedKey = handoffKey(
+    me.user.id,
+    org.id,
+    chrome?.dmAgentId
+      ? { kind: "agent", id: chrome.dmAgentId }
+      : chrome?.dmPersonId
+        ? { kind: "person", id: chrome.dmPersonId }
+        : { kind: "channel", id: channel.id },
+  );
+  const takesHanded = takesDrop && !thread && !chrome?.panel;
+  useEffect(() => {
+    if (!takesHanded) return;
+    let here = true;
+    const take = () => {
+      const handed = here ? takeFiles(handedKey) : [];
+      if (handed.length > 0) windowDrop.current(handed);
+    };
+    // After this pass of effects: one undone at once (StrictMode's first) would free the thumbnails it had just made.
+    queueMicrotask(take);
+    const off = onFilesHanded(handedKey, take);
+    return () => {
+      here = false;
+      off();
+    };
+  }, [takesHanded, handedKey]);
   const attached = files.flatMap((f) => (f.status === "done" && f.ref ? [f.ref] : []));
   const uploading = files.some((f) => f.status === "uploading");
   const failedFiles = files.filter((f) => f.status === "failed");
