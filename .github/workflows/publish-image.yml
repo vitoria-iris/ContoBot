@@ -1,13 +1,17 @@
 name: Publish the image
 
-# ContBot's server image, once a day at 08:00 Brasília (UTC-3, no DST) and on demand. The Mac app is
-# not built here: people mount it on their own Mac (docs/adr/doug-0174-contbot-daily-update.md).
-# Servers pull `ghcr.io/vitoria-iris/contobot:latest` instead of building.
+# ContoBot's server image (docs/adr/doug-0242-stable-and-continuous.md):
+#   branch `estavel` -> `latest` and `estavel`: the stable version, what every install pulls. On each promotion.
+#   branch `main`    -> `continua`: every update, once a day at 08:00 Brasília. Only for who asks for it.
+# Both also get `sha-<commit>`. A commit that already is an image only gets its new tags: what was tried is what ships.
+# The Mac app is not built here: people mount it on their own Mac (docs/adr/doug-0174-contobot-daily-update.md).
 #
 # A private repository creates a private GHCR package. After the first publish, make the package
 # public (GitHub → Packages → contobot → Package settings → Change visibility) so servers can pull
 # without a token. Or set GHCR_TOKEN in the server's .env (a token with read:packages).
 on:
+  push:
+    branches: [estavel]
   schedule:
     - cron: "0 11 * * *"
   workflow_dispatch:
@@ -20,12 +24,13 @@ env:
   APP_IMAGE: ghcr.io/vitoria-iris/contobot
 
 concurrency:
-  group: publish-image
+  group: publish-image-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   already:
     name: Already published
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/estavel'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
@@ -41,6 +46,11 @@ jobs:
         name: Skip when this commit is already an image
         run: |
           if docker buildx imagetools inspect "$APP_IMAGE:sha-${GITHUB_SHA}" >/dev/null 2>&1; then
+            if [ "$GITHUB_REF_NAME" = estavel ]; then
+              docker buildx imagetools create -t "$APP_IMAGE:latest" -t "$APP_IMAGE:estavel" "$APP_IMAGE:sha-${GITHUB_SHA}"
+            else
+              docker buildx imagetools create -t "$APP_IMAGE:continua" "$APP_IMAGE:sha-${GITHUB_SHA}"
+            fi
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "Image for $GITHUB_SHA is already published."
           else
@@ -138,7 +148,9 @@ jobs:
         with:
           images: ${{ env.APP_IMAGE }}
           tags: |
-            type=raw,value=latest
+            type=raw,value=latest,enable=${{ github.ref_name == 'estavel' }}
+            type=raw,value=estavel,enable=${{ github.ref_name == 'estavel' }}
+            type=raw,value=continua,enable=${{ github.ref_name == 'main' }}
             type=raw,value=sha-${{ github.sha }}
       - name: Create the multi-arch manifest
         working-directory: /tmp/digests
@@ -155,5 +167,27 @@ jobs:
           docker buildx imagetools inspect "$(jq -r '.tags[0]' <<<"$META")"
       - name: How to let servers pull
         run: |
-          echo "::notice::Published $APP_IMAGE:latest and :sha-${GITHUB_SHA}."
+          echo "::notice::Published $APP_IMAGE from $GITHUB_REF_NAME, also as :sha-${GITHUB_SHA}."
           echo "::notice::If this is the first publish, make the GHCR package public (Package settings → Change visibility) so servers can pull without a token."
+
+  # Its number and what changed, on the Releases page. Last, so a failure here never holds the image back. Never a `v*`
+  # tag: that one starts the original project's release (ci.yml).
+  number:
+    name: Number the stable version
+    needs: [already, publish]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/estavel' && needs.already.result == 'success' && (needs.publish.result == 'success' || needs.already.outputs.skip == 'true') }}
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Create the release
+        run: |
+          set -euo pipefail
+          day="estavel-$(TZ=America/Fortaleza date +%Y.%m.%d)"
+          last="$(gh api "repos/$GH_REPO/git/matching-refs/tags/$day-" --jq '.[].ref' | sed 's/.*-//' | sort -n | tail -1)"
+          version="$day-$(( ${last:-0} + 1 ))"
+          gh release create "$version" --target "$GITHUB_SHA" --title "$version" --generate-notes
