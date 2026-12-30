@@ -49,7 +49,7 @@ import { isCoderRole } from "./coder-role";
 import { sha256 } from "./crypto";
 import { type MachinePhoneRow, publishDevicesChanged, syncMachinePhones } from "./devices";
 import { usesFixedIp } from "./fixed-ip";
-import { cutText, pgSafeJson } from "./format";
+import { cutText } from "./format";
 import { agentCoAuthorLine } from "./git/signature";
 import {
   applyAccessDecided,
@@ -67,6 +67,7 @@ import {
   storeOwnUsage,
   syncMachineAccounts,
 } from "./machine-accounts";
+import { asRootDeadline, runsAsRoot, type WorkOf } from "./machine-as-root";
 import { holdEndedOnComputer, reconcileHolds } from "./machine-holds";
 import { onManagedMachineHello, type ReadyEmailDeps } from "./machine-provisioning";
 import {
@@ -98,6 +99,7 @@ import {
   machineOwnerTimezone,
   machinePause,
   memberPause,
+  pauseFor,
   pauseForApps,
   publishMachineAgentsChanged,
   publishMachineStatus,
@@ -201,7 +203,7 @@ export interface MachineStatus {
   /** Coding CLIs found at its last hello (protocol 7; empty for older runners). */
   executors: schema.MachineExecutors;
   /** The owner paused it (protocol 9): `until` null = until resumed; `timezone` is the owner's, for messages. */
-  paused?: { until: string | null; timezone: string | null } | null;
+  paused?: { until: string | null; timezone: string | null; asRoot?: true } | null;
   /** Folders and tools the machine allows (protocol 10); null when it doesn't report them. */
   access?: RunnerAccess | null;
   /** The operator put the workspace's own computer in standby (ADR 0161): asleep, it is woken when wanted. */
@@ -220,6 +222,14 @@ export interface MachineStatus {
   mode?: "system";
 }
 
+/** Whose work a request is: a turn names its run, anything else its agent. */
+const workOf = (request: MachineRequest): WorkOf =>
+  request.op === "brain.turn"
+    ? { runId: (request as Extract<MachineRequest, { op: "brain.turn" }>).runId }
+    : request.agent
+      ? { agentId: request.agent.id }
+      : {};
+
 /** What the machine provider needs from the hub. */
 export interface MachineCaller {
   call<Op extends MachineOp>(
@@ -227,7 +237,8 @@ export interface MachineCaller {
     request: Extract<MachineRequest, { op: Op }>,
     options?: MachineCallOptions,
   ): Promise<MachineReplies[Op]>;
-  status(machineId: string): Promise<MachineStatus | null>;
+  /** `work`: whose work asks, which goes on where it began before a root computer's deadline (`pauseFor`). */
+  status(machineId: string, work?: WorkOf): Promise<MachineStatus | null>;
   /** Something wants the computer now (`wantMachine`): one in standby is asked to wake. */
   wake?(machineId: string, why: WakeWhy): Promise<void>;
   /** Who a workspace's computers serve changed (a new seat of the right hand): they are told before this resolves. */
@@ -403,6 +414,8 @@ export interface MachineConnection {
   protocol: number;
   /** The pause the runner last reported (protocol 9); null = not paused. `by`: who paused it from the apps. */
   pause: { until: string | null; by?: string | null } | null;
+  /** When a computer whose runner is root stops taking agents' work (`asRootDeadline`); null: never. */
+  asRootDeadline: Date | null;
 }
 
 export interface MachineHubDeps {
@@ -486,7 +499,7 @@ export function requestTimeoutMs(request: MachineRequest) {
 
 type RpcReply =
   | { ok: true; data: unknown }
-  | { ok: false; error: { code: string; message: string; until?: string | null } };
+  | { ok: false; error: { code: string; message: string; until?: string | null; asRoot?: boolean } };
 
 /** What a tool of the right hand reads when its request would go out under its own id: nothing was sent. */
 export const RIGHT_HAND_OWN_ID_MESSAGE =
@@ -967,6 +980,47 @@ export function createMachineHub(deps: MachineHubDeps) {
     const loginBlocked =
       frame.claudeLoginBlocked ??
       (frame.claudeLoginMethods?.includes("cli_login") ? undefined : machine.executors?.claudeLoginBlocked);
+    const executors: schema.MachineExecutors | null =
+      frame.executors ||
+      frame.browser ||
+      frame.desktop ||
+      frame.terminal ||
+      frame.desktopUse ||
+      frame.apps ||
+      frame.claudeLoginMethods ||
+      frame.toolchains ||
+      frame.permissions ||
+      frame.workersFailed
+        ? {
+            // A runner that hasn't looked yet leaves the CLIs out: the last ones stored stand.
+            ...(frame.executors
+              ? { ...frame.executors, detectedAt: now.toISOString() }
+              : storedExecutors(machine.executors)),
+            ...(frame.browser ? { browser: frame.browser } : {}),
+            ...(frame.desktop ? { desktop: frame.desktop } : {}),
+            ...(frame.terminal ? { terminal: frame.terminal } : {}),
+            ...(frame.desktopUse ? { desktopUse: frame.desktopUse } : {}),
+            // ADR 0258: whether agents can use the person's apps there.
+            ...(frame.apps ? { apps: frame.apps } : {}),
+            // The OS permissions its agents' work waits on: kept there too, so a hello says them all.
+            ...(frame.permissions ? { permissions: frame.permissions } : {}),
+            ...(system ? { mode: "system" as const } : {}),
+            ...(frame.claudeLoginMethods ? { claudeLoginMethods: frame.claudeLoginMethods } : {}),
+            ...(loginBlocked ? { claudeLoginBlocked: loginBlocked } : {}),
+            ...(frame.authEgressGroup ? { authEgressGroup: true as const } : {}),
+            ...(frame.workersFailed ? { workersFailed: frame.workersFailed } : {}),
+            ...(Object.keys(ownUsage).length > 0 ? { ownUsage } : {}),
+            // A runner whose probe hasn't finished says none: the last ones stored stand.
+            ...((frame.toolchains ?? machine.executors?.toolchains)
+              ? { toolchains: { ...(frame.toolchains ?? machine.executors?.toolchains) } }
+              : {}),
+          }
+        : null;
+    // The first time it says so here, its people are asked to connect it again, and its time starts (`machine-as-root.ts`).
+    const reports = { kind: machine.kind, os: frame.os, executors: executors ?? machine.executors };
+    const asRoot = runsAsRoot(reports);
+    const said = { ...reports, asRootNoticedAt: machine.asRootNoticedAt ?? (asRoot ? now : null) };
+    conn.asRootDeadline = asRootDeadline(said);
     await db
       .update(machines)
       .set({
@@ -988,43 +1042,8 @@ export function createMachineHub(deps: MachineHubDeps) {
         // the same for the agents' desktops and the terminal, and whether each agent is its own OS user (ADR 0058);
         // protocol 21: whether agents can use their desktops (ADR 0062); protocol 50: which Claude sign-ins for all
         // agents it can make (an older runner says nothing: `claudeLoginMethodsOf` reads that).
-        ...(frame.executors ||
-        frame.browser ||
-        frame.desktop ||
-        frame.terminal ||
-        frame.desktopUse ||
-        frame.apps ||
-        frame.claudeLoginMethods ||
-        frame.toolchains ||
-        frame.permissions ||
-        frame.workersFailed
-          ? {
-              executors: {
-                // A runner that hasn't looked yet leaves the CLIs out: the last ones stored stand.
-                ...(frame.executors
-                  ? { ...frame.executors, detectedAt: now.toISOString() }
-                  : storedExecutors(machine.executors)),
-                ...(frame.browser ? { browser: frame.browser } : {}),
-                ...(frame.desktop ? { desktop: frame.desktop } : {}),
-                ...(frame.terminal ? { terminal: frame.terminal } : {}),
-                ...(frame.desktopUse ? { desktopUse: frame.desktopUse } : {}),
-                // ADR 0258: whether agents can use the person's apps there.
-                ...(frame.apps ? { apps: frame.apps } : {}),
-                // The OS permissions its agents' work waits on: kept there too, so a hello says them all.
-                ...(frame.permissions ? { permissions: frame.permissions } : {}),
-                ...(system ? { mode: "system" as const } : {}),
-                ...(frame.claudeLoginMethods ? { claudeLoginMethods: frame.claudeLoginMethods } : {}),
-                ...(loginBlocked ? { claudeLoginBlocked: loginBlocked } : {}),
-                ...(frame.authEgressGroup ? { authEgressGroup: true as const } : {}),
-                ...(frame.workersFailed ? { workersFailed: frame.workersFailed } : {}),
-                ...(Object.keys(ownUsage).length > 0 ? { ownUsage } : {}),
-                // A runner whose probe hasn't finished says none: the last ones stored stand.
-                ...((frame.toolchains ?? machine.executors?.toolchains)
-                  ? { toolchains: { ...(frame.toolchains ?? machine.executors?.toolchains) } }
-                  : {}),
-              },
-            }
-          : {}),
+        ...(executors ? { executors } : {}),
+        ...(asRoot && !machine.asRootNoticedAt ? { asRootNoticedAt: now } : {}),
         paused: conn.pause !== null,
         pausedUntil: conn.pause?.until ? new Date(conn.pause.until) : null,
         pausedByUserId: conn.pause?.by ?? null,
@@ -1111,7 +1130,7 @@ export function createMachineHub(deps: MachineHubDeps) {
     await publishMachineStatus(pubsub, machine.orgId, machine.id, true);
     if (frame.protocol >= PAUSE_PROTOCOL) {
       await publishMachineUpdated(pubsub, machine.orgId, machine.id, {
-        paused: await pauseForApps(db, machine.orgId, conn.pause),
+        paused: await pauseForApps(db, machine.orgId, conn.pause, said),
         access: true,
       });
     }
@@ -1203,10 +1222,10 @@ export function createMachineHub(deps: MachineHubDeps) {
         updatedAt: new Date(),
       })
       .where(eq(machines.id, machineId))
-      .returning({ orgId: machines.orgId });
+      .returning();
     if (!row) return;
     await publishMachineUpdated(pubsub, row.orgId, machineId, {
-      paused: await pauseForApps(db, row.orgId, conn.pause),
+      paused: await pauseForApps(db, row.orgId, conn.pause, row),
     });
     // Resumed: what waited for this computer goes on (runs waiting for its brain, missions' queued work).
     if (wasPaused && !pauseActive(conn.pause) && hooks.online) {
@@ -1360,11 +1379,9 @@ export function createMachineHub(deps: MachineHubDeps) {
           });
     const out: McpOutcome = await run().catch(bridgeFailed);
     const kept: McpOutcome = out.ok ? { ...out, text: cutText(out.text, MCP_TEXT_CHARS) } : out;
-    const write = async (result: McpOutcome) => {
-      await db.update(machineMcpCalls).set({ result }).where(callKey(machineId, frame.callId));
+    const store = async () => {
+      await db.update(machineMcpCalls).set({ result: kept }).where(callKey(machineId, frame.callId));
     };
-    // Text Postgres refuses (a NUL in a command's output) must not lose the answer to a process that reads it there.
-    const store = () => write(kept).catch(() => write(pgSafeJson(kept)));
     await (readThere ? untilWritten(store) : store()).catch(() => undefined);
     return kept;
   }
@@ -1960,7 +1977,8 @@ export function createMachineHub(deps: MachineHubDeps) {
           if (reply?.ok) return reply.data as MachineReplies[Op];
           const error = reply && !reply.ok ? reply.error : { code: "internal", message: "no reply" };
           if (error.code === "offline") throw new MachineOfflineError(machine.name, machine.kind);
-          if (error.code === "paused") throw new MachinePausedError(machine.name, error.until ?? null);
+          if (error.code === "paused")
+            throw new MachinePausedError(machine.name, error.until ?? null, null, error.asRoot);
           if (error.code === "dropped" || error.code === "server_stop") {
             throw new MachineDroppedError(machine.name, {
               serverStop: error.code === "server_stop",
@@ -2131,7 +2149,7 @@ export function createMachineHub(deps: MachineHubDeps) {
           error: {
             code,
             message: error instanceof Error ? error.message : String(error),
-            ...(error instanceof MachinePausedError ? { until: error.until } : {}),
+            ...(error instanceof MachinePausedError ? { until: error.until, asRoot: error.asRoot } : {}),
           },
         };
       } finally {
@@ -2278,6 +2296,7 @@ export function createMachineHub(deps: MachineHubDeps) {
         pingTimer: null,
         protocol: 0,
         pause: null,
+        asRootDeadline: null,
       };
       conn.helloTimer = setTimeout(() => {
         // Not a refusal: a runner that just woke up (the Mac slept) may be slow to say hello, and the token is
@@ -2428,9 +2447,9 @@ export function createMachineHub(deps: MachineHubDeps) {
           // A workspace on hold or suspended, or a held agent, starts nothing (`standing.ts`).
           if (conn.orgId) await assertCanWork(db, conn.orgId, request.agent?.id);
           // Paused (ADR 0036 §6): nothing new starts; the row says until when, in whose time zone.
-          if (pauseActive(conn.pause)) {
+          if (pauseActive(conn.pause) || (conn.asRootDeadline && conn.asRootDeadline.getTime() <= Date.now())) {
             const row = await getMachineById(db, machineId);
-            if (row) await assertNotPaused(db, row);
+            if (row) await assertNotPaused(db, row, workOf(request));
           }
         }
         return callLocal(conn, await outgoing(conn.orgId, request, conn.kind), options);
@@ -2445,18 +2464,18 @@ export function createMachineHub(deps: MachineHubDeps) {
       if (phoneOp && row.protocol < phonesNeed) throw phonesTooOld(row.name);
       if (isNewWork(request)) {
         await assertCanWork(db, row.orgId, request.agent?.id);
-        await assertNotPaused(db, row);
+        await assertNotPaused(db, row, workOf(request));
       }
       const named = await outgoing(row.orgId, request, row.kind);
       return callRemote({ ...row, connectedReplica: row.connectedReplica }, named, options);
     },
 
     /** The machine as tools see it: online here, or online (and recently seen) on another replica. */
-    async status(machineId: string): Promise<MachineStatus | null> {
+    async status(machineId: string, work?: WorkOf): Promise<MachineStatus | null> {
       const row = await getMachineById(db, machineId);
       if (!row || row.deletedAt) return null;
       const online = local.has(machineId) || (machineOnline(row) && row.connectedReplica !== replicaId);
-      const pause = machinePause(row);
+      const pause = work ? await pauseFor(db, row, work) : machinePause(row);
       return {
         id: row.id,
         orgId: row.orgId,
@@ -2469,7 +2488,7 @@ export function createMachineHub(deps: MachineHubDeps) {
         os: row.os,
         protocol: row.protocol,
         executors: row.executors ?? {},
-        paused: pause ? { until: pause.until, timezone: await machineOwnerTimezone(db, row).catch(() => null) } : null,
+        paused: pause ? { ...pause, timezone: await machineOwnerTimezone(db, row).catch(() => null) } : null,
         access: row.access ?? null,
         standby: inStandby(row),
         ...(row.executors?.mode === "system" ? { mode: "system" as const } : {}),

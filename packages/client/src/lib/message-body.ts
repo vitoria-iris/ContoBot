@@ -49,6 +49,7 @@ type Meta = Record<string, unknown> | undefined;
  */
 const WAIT_CAUSES: Record<string, string> = {
   machine_paused: "paused",
+  machine_as_root: "as_root",
   exec_disabled: "commands_off",
   tool_off: "commands_off",
   runner_outdated: "outdated",

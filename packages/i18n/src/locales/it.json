@@ -1283,6 +1283,7 @@
     "searchShort": "Cerca",
     "clean": {
       "favorites": "Preferiti",
+      "newChat": "Nuova conversazione",
       "search": "Cerca o digita @ per iniziare un argomento",
       "more": "Altro",
       "drawer": "Luoghi",
@@ -4747,6 +4748,7 @@
       "plan_limit": "il piano {{plan}} ha raggiunto il limite",
       "machine_offline": "il computer è andato offline",
       "machine_paused": "il computer è in pausa",
+      "machine_as_root": "il computer va ricollegato",
       "computer_busy": "il computer è rimasto occupato con altro lavoro",
       "runner_outdated": "il programma sul computer va aggiornato",
       "budget_exceeded": "il budget del mese è finito",
@@ -9093,6 +9095,7 @@
         "no_computer": "Questo agente non ha un computer. Scegline uno nella sua pagina.",
         "offline": "Il computer è spento o senza internet. Accendilo e verifica di nuovo.",
         "paused": "Il computer è in pausa. Riattivalo e verifica di nuovo.",
+        "as_root": "Il computer va ricollegato prima che gli agenti possano lavorarci. La sua pagina in Impostazioni › Dispositivi spiega come.",
         "runner_old": "ContoBot non è aggiornato sul computer. Aggiornalo lì e verifica di nuovo.",
         "busy": "Il computer è occupato con un altro lavoro. Riprova tra poco.",
         "missing": "Il programma dell'IA non è sul computer.",
@@ -10626,6 +10629,7 @@
     "dismissed": "{{name}} ha saltato questa domanda.",
     "dismissedByYou": "Hai saltato questa domanda.",
     "unclear": "Non ho capito",
+    "recommended": "Consigliata",
     "explaining": "{{name}} ha chiesto una spiegazione.",
     "explainingByYou": "Hai chiesto una spiegazione.",
     "explainFailed": "Impossibile chiedere la spiegazione. Riprova.",
@@ -12598,6 +12602,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Compilo io",
+    "askDraft": "Voglio un nuovo agente per ",
     "computer": {
       "label": "Computer",
       "title": "Su quale computer?",
@@ -20715,6 +20721,7 @@
       "accountCliMissing": "{{program}} non è ancora installato su {{name}}. Installalo lì per accedere.",
       "offline": "{{name}} è offline in questo momento. Riprova quando torna disponibile.",
       "paused": "{{name}} è in pausa: non parte nulla di nuovo finché non riprende.",
+      "asRoot": "{{name}} va ricollegato prima che gli agenti possano lavorarci. La sua pagina in Impostazioni › Dispositivi spiega come.",
       "thisComputer": "Questo computer",
       "timeout": "Il computer non ha risposto in tempo. Riprova.",
       "mcpInvalid": "Quel server non può entrare così. Controlla i campi."
@@ -21083,7 +21090,10 @@
     },
     "asRoot": {
       "title": "Gli agenti girano come amministratore su {{computer}}",
-      "next": "Possono leggere ed eliminare qualsiasi cosa su quel server. Esegui lì una nuova riga da Collega un dispositivo, che crea un utente protetto. Poi sposta gli agenti sul nuovo computer e rimuovi questo."
+      "next": "Possono leggere ed eliminare qualsiasi cosa su quel server. Esegui lì una nuova riga da Collega un dispositivo, che crea un utente protetto. Poi sposta gli agenti sul nuovo computer e rimuovi questo.",
+      "until": "Accetta il lavoro degli agenti fino al {{date}}.",
+      "endedTitle": "{{computer}} non accetta più il lavoro degli agenti",
+      "endedNext": "Gli agenti ci lavoravano come amministratore. Esegui lì una nuova riga da Collega un dispositivo, che crea un utente protetto. Poi sposta gli agenti sul nuovo computer e rimuovi questo. Non è stato cancellato nulla."
     },
     "permission": {
       "title": "In attesa di {{permission}} su {{computer}}",
@@ -21226,6 +21236,7 @@
       "needs": "Serve il tuo aiuto",
       "preparing": "In preparazione",
       "paused": "In pausa",
+      "asRoot": "Da ricollegare",
       "offline": "Offline",
       "unsupported": "Non supportato"
     },
@@ -28593,6 +28604,7 @@
       "machine_offline": "{{computer}} è andato offline.",
       "brain_unavailable": "{{brain}} non può rispondere in questo momento. Risponderò quando tornerà disponibile.",
       "brain_unavailable_paused": "Il computer su cui gira {{brain}} è in pausa. Risponderò quando riprende.",
+      "brain_unavailable_as_root": "Il mio computer va ricollegato prima che io possa lavorarci. Chi se ne occupa trova come fare nella sua pagina in Impostazioni › Dispositivi.",
       "brain_unavailable_commands_off": "{{brain}} è disattivato sul mio computer. Risponderò quando chi se ne occupa lo attiverà.",
       "brain_unavailable_outdated": "Il programma sul mio computer va aggiornato perché {{brain}} possa rispondere. Risponderò appena sarà aggiornato.",
       "brain_update_app": "La nuova versione dell'app agentes.chat risolve questo problema. Per aggiornarla, apri le impostazioni dell'app su {{computer}} e vai su Aggiornamenti.",
@@ -29635,6 +29647,20 @@
       "free": "Inizia gratis",
       "freeText": "Modelli gratuiti di OpenCode",
       "noPlan": "Senza abbonamento",
+      "first": "Non ho abbonamenti a nessuna IA",
+      "firstText": "Scopri da dove iniziare",
+      "firstFreeTitle": "Inizia dai modelli gratuiti",
+      "firstFreeText": "I modelli gratuiti di OpenCode non richiedono un abbonamento. L'uso ha un limite e ogni modello è gratuito per un periodo limitato. Alcuni conservano ciò che invii o lo usano per migliorare il modello, quindi non inviare dati riservati.",
+      "firstFreeAction": "Usa i modelli gratuiti",
+      "firstFreeLink": "Vedi come vengono usati i tuoi dati",
+      "firstClaudeTitle": "Se vuoi pagare, scegli Claude",
+      "firstClaudeText": "Il collegamento richiede un piano a pagamento: {{plans}}. L'account gratuito di Claude qui non funziona.",
+      "firstClaudeAction": "Collega Claude",
+      "firstClaudeLink": "Vedi i piani di Claude",
+      "firstChatgptTitle": "ChatGPT è l'alternativa",
+      "firstChatgptText": "Si collega con questi piani: {{plans}}.",
+      "firstChatgptAction": "Collega ChatGPT",
+      "firstChatgptLink": "Vedi i piani di ChatGPT",
       "without": "Senza un'IA, gli agenti non rispondono.",
       "later": "Non ora"
     }

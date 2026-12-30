@@ -273,13 +273,14 @@ export async function withConnectedMachine<T>(
   fn: (computer: ComputerHandle) => Promise<T>,
   options: { allowPaused?: boolean } = {},
 ): Promise<T> {
-  let status = await hub.status(machineId);
+  const work = ctx.runId ? { runId: ctx.runId } : { agentId: ctx.agentId };
+  let status = await hub.status(machineId, work);
   // A run's call (it has a `signal`) waits for a computer just gone, its runner dialing again. A person's request
   // or a job doesn't: deleting an agent whose computer just went away would wait the whole time once per secret.
   const { signal } = ctx;
   if (signal && status?.orgId === ctx.orgId && !status.online) {
     if (await computerBackSoon(hub, machineId, { signal, canceled: () => signal.aborted })) {
-      status = await hub.status(machineId);
+      status = await hub.status(machineId, work);
     }
   }
   if (!status || status.orgId !== ctx.orgId) {
@@ -288,7 +289,7 @@ export async function withConnectedMachine<T>(
   if (!status.online) throw new MachineOfflineError(status.name, status.kind);
   // Paused by its owner (ADR 0036 §6): nothing new starts there; the agent relays why and until when.
   if (status.paused && !options.allowPaused)
-    throw new MachinePausedError(status.name, status.paused.until, status.paused.timezone);
+    throw new MachinePausedError(status.name, status.paused.until, status.paused.timezone, status.paused.asRoot);
   // An old runner would ignore `agent` and put every agent in the same folder.
   if (status.protocol < AGENT_FOLDERS_PROTOCOL) {
     throw new SandboxUnavailableError(
@@ -324,7 +325,7 @@ export async function agentComputerInfo(
       /** The runner's protocol (4+: background tasks; 10+: folders granted on the machine). */
       protocol: number;
       /** The owner paused it (protocol 9). */
-      paused: { until: string | null; timezone: string | null } | null;
+      paused: { until: string | null; timezone: string | null; asRoot?: true } | null;
       /** The folders the machine allows this agent beyond its own folder (protocol 10; empty when none or unknown). */
       folders: string[];
     }

@@ -1211,6 +1211,7 @@
     "searchShort": "Cari",
     "clean": {
       "favorites": "Favorit",
+      "newChat": "Percakapan baru",
       "search": "Cari atau ketik @ untuk memulai topik",
       "more": "Lainnya",
       "drawer": "Tempat",
@@ -4337,6 +4338,7 @@
       "plan_limit": "paket {{plan}} mencapai batasnya",
       "machine_offline": "komputer offline",
       "machine_paused": "komputer sedang dijeda",
+      "machine_as_root": "komputer perlu dihubungkan lagi",
       "computer_busy": "komputer terus sibuk dengan pekerjaan lain",
       "runner_outdated": "program di komputer perlu diperbarui",
       "budget_exceeded": "anggaran bulan ini habis",
@@ -8392,6 +8394,7 @@
         "no_computer": "Agen ini tidak punya komputer. Pilih satu di halamannya.",
         "offline": "Komputer mati atau tidak ada internet. Nyalakan lalu periksa lagi.",
         "paused": "Komputer sedang dijeda. Lanjutkan lalu periksa lagi.",
+        "as_root": "Komputer perlu dihubungkan lagi sebelum agen bisa bekerja di sana. Halamannya di Pengaturan › Perangkat menjelaskan caranya.",
         "runner_old": "ContoBot di komputer sudah usang. Perbarui di sana lalu periksa lagi.",
         "busy": "Komputer sedang sibuk dengan pekerjaan lain. Coba lagi sebentar lagi.",
         "missing": "Program AI belum ada di komputer.",
@@ -9877,6 +9880,7 @@
     "dismissed": "{{name}} melewati pertanyaan ini.",
     "dismissedByYou": "Kamu melewati pertanyaan ini.",
     "unclear": "Saya tidak paham",
+    "recommended": "Disarankan",
     "explaining": "{{name}} meminta penjelasan.",
     "explainingByYou": "Kamu meminta penjelasan.",
     "explainFailed": "Tidak dapat meminta penjelasan. Coba lagi.",
@@ -11697,6 +11701,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Isi sendiri",
+    "askDraft": "Saya mau agen baru untuk ",
     "computer": {
       "label": "Komputer",
       "title": "Di komputer mana?",
@@ -19480,6 +19486,7 @@
       "accountCliMissing": "{{program}} belum terpasang di {{name}}. Pasang di sana untuk masuk.",
       "offline": "{{name}} sedang offline. Coba lagi setelah ia kembali.",
       "paused": "{{name}} dijeda: tidak ada yang baru dimulai di sana sampai dilanjutkan.",
+      "asRoot": "{{name}} perlu dihubungkan lagi sebelum agen bisa bekerja di sana. Halamannya di Pengaturan › Perangkat menjelaskan caranya.",
       "thisComputer": "Komputer ini",
       "timeout": "Komputer tidak menjawab tepat waktu. Coba lagi.",
       "mcpInvalid": "Server itu tidak bisa ditambahkan seperti ini. Periksa kolomnya."
@@ -19844,7 +19851,10 @@
     },
     "asRoot": {
       "title": "Agen berjalan sebagai administrator di {{computer}}",
-      "next": "Mereka bisa membaca dan menghapus apa pun di server itu. Jalankan baris baru dari Hubungkan perangkat di sana, yang membuat pengguna terlindung. Lalu pindahkan agen ke komputer baru dan hapus yang ini."
+      "next": "Mereka bisa membaca dan menghapus apa pun di server itu. Jalankan baris baru dari Hubungkan perangkat di sana, yang membuat pengguna terlindung. Lalu pindahkan agen ke komputer baru dan hapus yang ini.",
+      "until": "Komputer ini menerima pekerjaan agen sampai {{date}}.",
+      "endedTitle": "{{computer}} tidak lagi menerima pekerjaan agen",
+      "endedNext": "Agen bekerja di sana sebagai administrator. Jalankan baris baru dari Hubungkan perangkat di sana, yang membuat pengguna terlindung. Lalu pindahkan agen ke komputer baru dan hapus yang ini. Tidak ada yang dihapus di dalamnya."
     },
     "permission": {
       "title": "Menunggu {{permission}} di {{computer}}",
@@ -19985,6 +19995,7 @@
       "needs": "Butuh kamu",
       "preparing": "Menyiapkan",
       "paused": "Dijeda",
+      "asRoot": "Hubungkan lagi",
       "offline": "Offline",
       "unsupported": "Tidak didukung"
     },
@@ -27056,6 +27067,7 @@
       "machine_offline": "{{computer}} sedang offline.",
       "brain_unavailable": "{{brain}} tidak bisa menjawab sekarang. Aku akan menjawab saat ia kembali.",
       "brain_unavailable_paused": "Komputer tempat {{brain}} berjalan sedang dijeda. Aku akan menjawab setelah dilanjutkan.",
+      "brain_unavailable_as_root": "Komputerku perlu dihubungkan lagi sebelum aku bisa bekerja di sana. Orang yang mengurusnya bisa melihat caranya di halamannya, di Pengaturan › Perangkat.",
       "brain_unavailable_commands_off": "{{brain}} dimatikan di komputerku. Aku akan menjawab setelah orang yang mengurusnya menyalakannya.",
       "brain_unavailable_outdated": "Program di komputerku perlu diperbarui agar {{brain}} bisa menjawab. Aku akan menjawab begitu sudah diperbarui.",
       "brain_update_app": "Versi baru aplikasi agentes.chat memperbaiki ini. Untuk memperbaruinya, buka pengaturan aplikasi di {{computer}}, lalu ke Pembaruan.",
@@ -28068,6 +28080,20 @@
       "free": "Mulai gratis",
       "freeText": "Model gratis dari OpenCode",
       "noPlan": "Tanpa langganan",
+      "first": "Saya tidak berlangganan AI apa pun",
+      "firstText": "Lihat harus mulai dari mana",
+      "firstFreeTitle": "Mulai dengan model gratis",
+      "firstFreeText": "Model gratis OpenCode tidak memerlukan langganan. Pemakaiannya dibatasi dan setiap model gratis untuk waktu terbatas. Sebagian menyimpan yang Anda kirim atau memakainya untuk meningkatkan model, jadi jangan kirim data rahasia.",
+      "firstFreeAction": "Pakai model gratis",
+      "firstFreeLink": "Lihat cara data Anda digunakan",
+      "firstClaudeTitle": "Jika ingin membayar, pilih Claude",
+      "firstClaudeText": "Koneksi ini memerlukan paket berbayar: {{plans}}. Akun Claude gratis tidak bisa dipakai di sini.",
+      "firstClaudeAction": "Hubungkan Claude",
+      "firstClaudeLink": "Lihat paket Claude",
+      "firstChatgptTitle": "ChatGPT adalah alternatifnya",
+      "firstChatgptText": "Terhubung dengan paket berikut: {{plans}}.",
+      "firstChatgptAction": "Hubungkan ChatGPT",
+      "firstChatgptLink": "Lihat paket ChatGPT",
       "without": "Tanpa AI, agen tidak menjawab.",
       "later": "Nanti saja"
     }

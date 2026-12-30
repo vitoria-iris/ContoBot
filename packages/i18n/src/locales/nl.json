@@ -1249,6 +1249,7 @@
     "searchShort": "Zoeken",
     "clean": {
       "favorites": "Favorieten",
+      "newChat": "Nieuw gesprek",
       "search": "Zoek of typ @ om een onderwerp te starten",
       "more": "Meer",
       "drawer": "Plekken",
@@ -4563,6 +4564,7 @@
       "plan_limit": "het {{plan}}-abonnement heeft zijn limiet bereikt",
       "machine_offline": "de computer ging offline",
       "machine_paused": "de computer is gepauzeerd",
+      "machine_as_root": "de computer moet opnieuw worden verbonden",
       "computer_busy": "de computer bleef bezig met ander werk",
       "runner_outdated": "het programma op de computer heeft een update nodig",
       "budget_exceeded": "het maandbudget is op",
@@ -8763,6 +8765,7 @@
         "no_computer": "Deze agent heeft geen computer. Kies er een op de pagina van de agent.",
         "offline": "De computer staat uit of heeft geen internet. Zet hem aan en controleer opnieuw.",
         "paused": "De computer is gepauzeerd. Hervat hem en controleer opnieuw.",
+        "as_root": "De computer moet opnieuw worden verbonden voordat agents erop kunnen werken. Op zijn pagina in Instellingen › Apparaten staat hoe.",
         "runner_old": "ContoBot is verouderd op de computer. Werk het daar bij en controleer opnieuw.",
         "busy": "De computer is bezig met ander werk. Probeer het zo nog eens.",
         "missing": "Het programma van de AI staat niet op de computer.",
@@ -10281,6 +10284,7 @@
     "dismissed": "{{name}} heeft deze vraag overgeslagen.",
     "dismissedByYou": "Je hebt deze vraag overgeslagen.",
     "unclear": "Ik snap het niet",
+    "recommended": "Aanbevolen",
     "explaining": "{{name}} heeft om uitleg gevraagd.",
     "explainingByYou": "Je hebt om uitleg gevraagd.",
     "explainFailed": "De uitleg kon niet worden gevraagd. Probeer het opnieuw.",
@@ -12193,6 +12197,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Zelf invullen",
+    "askDraft": "Ik wil een nieuwe agent om ",
     "computer": {
       "label": "Computer",
       "title": "Op welke computer?",
@@ -20156,6 +20162,7 @@
       "accountCliMissing": "{{program}} is nog niet geïnstalleerd op {{name}}. Installeer het daar om in te loggen.",
       "offline": "{{name}} is nu offline. Probeer het opnieuw zodra hij terug is.",
       "paused": "{{name}} is gepauzeerd: er start niets nieuws op tot hij wordt hervat.",
+      "asRoot": "{{name}} moet opnieuw worden verbonden voordat agents erop kunnen werken. Op zijn pagina in Instellingen › Apparaten staat hoe.",
       "thisComputer": "Deze computer",
       "timeout": "De computer antwoordde niet op tijd. Probeer het opnieuw.",
       "mcpInvalid": "Die server kan er zo niet in. Controleer de velden."
@@ -20522,7 +20529,10 @@
     },
     "asRoot": {
       "title": "Agents draaien als beheerder op {{computer}}",
-      "next": "Ze kunnen alles op die server lezen en verwijderen. Voer daar een nieuwe regel uit via Apparaat koppelen, die een beschermde gebruiker aanmaakt. Verplaats de agents dan naar de nieuwe computer en verwijder deze."
+      "next": "Ze kunnen alles op die server lezen en verwijderen. Voer daar een nieuwe regel uit via Apparaat koppelen, die een beschermde gebruiker aanmaakt. Verplaats de agents dan naar de nieuwe computer en verwijder deze.",
+      "until": "Hij neemt werk van agents aan tot {{date}}.",
+      "endedTitle": "{{computer}} neemt geen werk van agents meer aan",
+      "endedNext": "Agents werkten daar als beheerder. Voer daar een nieuwe regel uit via Apparaat koppelen, die een beschermde gebruiker aanmaakt. Verplaats de agents dan naar de nieuwe computer en verwijder deze. Er is niets op gewist."
     },
     "permission": {
       "title": "Wacht op {{permission}} op {{computer}}",
@@ -20664,6 +20674,7 @@
       "needs": "Heeft je nodig",
       "preparing": "Wordt voorbereid",
       "paused": "Gepauzeerd",
+      "asRoot": "Opnieuw verbinden",
       "offline": "Offline",
       "unsupported": "Niet ondersteund"
     },
@@ -27916,6 +27927,7 @@
       "machine_offline": "{{computer}} is offline gegaan.",
       "brain_unavailable": "{{brain}} kan nu niet antwoorden. Ik antwoord zodra het terug is.",
       "brain_unavailable_paused": "De computer waarop {{brain}} draait is gepauzeerd. Ik antwoord zodra die wordt hervat.",
+      "brain_unavailable_as_root": "Mijn computer moet opnieuw worden verbonden voordat ik erop kan werken. Wie hem beheert, vindt hoe op zijn pagina in Instellingen › Apparaten.",
       "brain_unavailable_commands_off": "{{brain}} staat uit op mijn computer. Ik antwoord zodra wie die beheert het aanzet.",
       "brain_unavailable_outdated": "Het programma op mijn computer heeft een update nodig voordat {{brain}} kan antwoorden. Ik antwoord zodra het bijgewerkt is.",
       "brain_update_app": "De nieuwe versie van de agentes.chat-app lost dit op. Open op {{computer}} de instellingen van de app en ga naar Updates om hem bij te werken.",
@@ -28945,6 +28957,20 @@
       "free": "Gratis beginnen",
       "freeText": "Gratis modellen van OpenCode",
       "noPlan": "Zonder abonnement",
+      "first": "Ik heb geen AI-abonnement",
+      "firstText": "Bekijk waar je begint",
+      "firstFreeTitle": "Begin met de gratis modellen",
+      "firstFreeText": "Voor de gratis modellen van OpenCode heb je geen abonnement nodig. Het gebruik heeft een limiet en elk model is tijdelijk gratis. Sommige bewaren wat je verstuurt of gebruiken het om het model te verbeteren, dus verstuur geen vertrouwelijke gegevens.",
+      "firstFreeAction": "Gratis modellen gebruiken",
+      "firstFreeLink": "Bekijk hoe je gegevens worden gebruikt",
+      "firstClaudeTitle": "Wil je betalen, kies dan Claude",
+      "firstClaudeText": "De verbinding vraagt een betaald abonnement: {{plans}}. Een gratis Claude-account werkt hier niet.",
+      "firstClaudeAction": "Claude verbinden",
+      "firstClaudeLink": "Bekijk de abonnementen van Claude",
+      "firstChatgptTitle": "ChatGPT is het alternatief",
+      "firstChatgptText": "Het verbindt met deze abonnementen: {{plans}}.",
+      "firstChatgptAction": "ChatGPT verbinden",
+      "firstChatgptLink": "Bekijk de abonnementen van ChatGPT",
       "without": "Zonder AI antwoorden de agents niet.",
       "later": "Niet nu"
     }

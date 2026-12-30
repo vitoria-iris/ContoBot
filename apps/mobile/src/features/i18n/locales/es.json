@@ -291,6 +291,7 @@
     "tapNoteAhead": "Aprobar ahora cubre {{when}}.",
     "refuseTitle": "Rechazar la solicitud",
     "refuseAsk": "¿Rechazar la solicitud?",
+    "over": "Esta solicitud ya se decidió o venció.",
     "leaves": "sale de la empresa",
     "leavesPersonal": "sale de tu espacio de trabajo",
     "refuseWhyF": "{{name}} aprende del motivo. Opcional.",

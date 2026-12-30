@@ -1302,6 +1302,7 @@ export const ptBRBoot = {
     searchShort: "Procurar",
     clean: {
       favorites: "Favoritos",
+      newChat: "Nova conversa",
       search: "Pesquise ou digite @ para iniciar um tópico",
       more: "Mais",
       drawer: "Lugares",

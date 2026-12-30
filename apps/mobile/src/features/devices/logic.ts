@@ -80,7 +80,7 @@ export function statusView(
       return view(t("mobile.devices.status.preparing"), "spin", reasonText(t, s.reason));
     case "paused":
       return view(
-        t("mobile.devices.status.paused"),
+        t(s.asRoot ? "devices.status.asRoot" : "mobile.devices.status.paused"),
         "pause",
         s.until ? t("mobile.devices.status.until", { time: when.time(s.until) }) : null,
       );

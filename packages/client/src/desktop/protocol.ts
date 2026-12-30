@@ -82,7 +82,7 @@ function closeState(code: number, reason: string): { state: DesktopViewState; re
       // An older computer refuses a screen that isn't running: the server starts it, the next try opens it.
       if (reason === "desktop_off") return { state: "connecting", retry: "later" };
       if (reason === "desktop_busy") return { state: "noRoom", retry: "never" };
-      if (reason === "machine_paused") return { state: "paused", retry: "later" };
+      if (reason === "machine_paused" || reason === "machine_as_root") return { state: "paused", retry: "later" };
       if (reason === "held") return { state: "held", retry: "later" };
       if (reason === "runner_outdated") return { state: "outdated", retry: "never" };
       if (reason === "not_allowed" || reason === "desktop_unavailable") return { state: "unavailable", retry: "never" };

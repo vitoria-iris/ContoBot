@@ -12,9 +12,11 @@ import composeFile from "../../../docker-compose.yml" with { type: "text" };
 import installScript from "../../../install.sh" with { type: "text" };
 import { registerAppLinks } from "./app-links";
 import { authHandler, signInPageUrl } from "./auth";
+import { contentReports } from "./content-reports";
 import { apiBodyLimit } from "./http/body-limit";
 import { isInternal, requestIp, requestLimitIp } from "./http/client-ip";
 import { compressJson } from "./http/compress";
+import { APP_FRAME_SRC, createReportedPolicy } from "./http/content-policy";
 import { errorPages } from "./http/error-page";
 import { apiError, domainErrorResponse, routeOf, validationHook } from "./http/errors";
 import { createLocalizedPage } from "./http/page-lang";
@@ -125,6 +127,7 @@ import { wikiRoutes } from "./routes/app/wiki";
 import { workspaceFolderRoutes } from "./routes/app/workspace-folders";
 import { xRepliesRoutes } from "./routes/app/x-replies";
 import { composioRelayRoutes } from "./routes/composio-relay";
+import { registerContentReports } from "./routes/content-reports";
 import {
   createDesktopReleases,
   createDownloadMirror,
@@ -190,6 +193,7 @@ export interface AppOptions {
  * Layout:
  * - `/api/health`         health probe
  * - `/api/instance`       public: what this server is, for the phone and desktop apps choosing a server
+ * - `/api/content-reports` public: what browsers say the reported content policy would stop (docs/adr/doug-0249-content-policy-report-only.md)
  * - `/api/server/latest`  public: the newest ContoBot server (ContoBot's own site only, docs/adr/doug-0071-outdated-server-notice.md)
  * - `/api/auth/*`         Better Auth (sign-up, sign-in, sessions, OAuth callbacks)
  * - `/api/app/*`          private API of the web and phone apps (cookie session + CSRF, ADR 0035)
@@ -229,9 +233,7 @@ export interface AppOptions {
  * - `/sw.js`              the web app's service worker (browser push, ADR 0071)
  * - everything else       web app (single-page app), when built
  */
-/** `youtube-nocookie.com`: a YouTube link's player, opened by a click on its card (docs/adr/doug-0150-youtube-cards.md). */
-const APP_CSP_REST =
-  "base-uri 'self'; frame-src 'self' blob: data: https://challenges.cloudflare.com https://www.youtube-nocookie.com";
+const APP_CSP_REST = `base-uri 'self'; ${APP_FRAME_SRC}`;
 const APP_CSP = `frame-ancestors 'none'; ${APP_CSP_REST}`;
 
 /**
@@ -287,6 +289,7 @@ export function createApp(options: AppOptions) {
       sourceDownload: sourceOffer?.url ?? null,
     };
     registerInstance(api, deps, version, sourceOffer?.url);
+    registerContentReports(api, deps, contentReports);
     registerServerLatest(api, deps, { fetch: deps.extras?.updateFetch });
     registerFeedbackFiles(api, deps);
     registerFeedbackInbox(api, deps);
@@ -614,9 +617,20 @@ export function createApp(options: AppOptions) {
     options.services?.config.BROWSER_EXTENSION_IDS,
     options.services?.config.NODE_ENV === "development",
   );
+  // What the app's pages are to load from, only for browsers to report on (docs/adr/doug-0249-content-policy-report-only.md).
+  const reportedPolicy =
+    options.webDir && options.services && options.services.config.CONTENT_POLICY_REPORTS !== "off"
+      ? createReportedPolicy(options.services.config, options.webDir)
+      : null;
   app.use("*", async (c, next) => {
     await next();
     const h = c.res.headers;
+    const ownPage =
+      !c.req.path.startsWith("/api/") &&
+      !h.has("content-security-policy") &&
+      (h.get("content-type") ?? "").startsWith("text/html");
+    const reported = ownPage ? await reportedPolicy?.() : null;
+    if (reported) h.set("content-security-policy-report-only", reported);
     // The side panel of our own browser extension frames the app's pages (never the API, never another site's page):
     // `frame-ancestors` names it, and `X-Frame-Options` can't, so it is left off there.
     const framed =

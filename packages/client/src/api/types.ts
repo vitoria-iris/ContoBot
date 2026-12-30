@@ -4719,6 +4719,14 @@ export interface DirectMessage {
   openedAt?: string;
 }
 
+/** What an agent adds to one of its question's choices: what happens if it is picked, or that it recommends it. */
+export interface ChoiceNote {
+  /** The choice it is about, in the exact words of `choices`. */
+  choice: string;
+  consequence?: string;
+  recommended?: true;
+}
+
 /**
  * A question an agent asked (`ask_user`). Expected shape, to confirm when the
  * backend lands it: carried by `question.asked` and by the question message
@@ -4736,6 +4744,8 @@ export interface AgentQuestion {
   text: string;
   /** Buttons to answer with; null = free answer in the composer. */
   choices: string[] | null;
+  /** What some of `choices` lead to, and the one recommended; absent on an older server (`choiceRows` reads both). */
+  choiceNotes?: ChoiceNote[];
   /** The one person who may answer it; null or absent (an older server): anyone in the conversation. */
   requestedForUserId?: string | null;
   status: "open" | "answered";
@@ -4751,6 +4761,8 @@ export interface AgentQuestion {
   unclear?: true;
   /** The server takes "I don't understand"; absent on an older server, where the card shows no button for it. */
   explainable?: true;
+  /** Why the agent asks. Only where one question is read (`questions.get`): in a conversation its message carries it. */
+  why?: string;
 }
 
 /**
@@ -4977,7 +4989,8 @@ export type ArtifactLiveContent =
 /** One question of a choice card (ADR 0124): its options show as A, B, C…, then "Outra resposta". */
 export interface ChoiceQuestion {
   question: string;
-  options: { label: string; description?: string }[];
+  /** `recommended`: the one the agent recommends, a mark only; absent on an older server. */
+  options: { label: string; description?: string; recommended?: true }[];
 }
 
 /**
@@ -6746,6 +6759,8 @@ export interface MachinePause {
   until?: string | null;
   /** Who paused it from the apps; null or absent: on the computer itself. */
   by?: { id: string; name: string } | null;
+  /** Not a pause: its runner is root, and it takes no agents' work until it is connected again. */
+  asRoot?: true;
 }
 
 /** A tool the person turns on or off on the machine. */
@@ -9107,6 +9122,8 @@ export interface NotificationLatest {
   steps?: { done: number; total: number; failedAt?: number };
   /** An agent's question with options. */
   suggestions?: string[];
+  /** `agent_question`: what some of `suggestions` lead to, and the one recommended. */
+  choiceNotes?: ChoiceNote[];
   /** An agent's question: the message its run posted just before asking (markdown), what the question refers to. */
   context?: string;
   /** Approvals. */
@@ -11084,7 +11101,8 @@ export type DeviceStatus =
   | { kind: "busy"; running: number; max: number }
   | { kind: "needs_you"; reason: string }
   | { kind: "preparing"; reason: string }
-  | { kind: "paused"; until: string | null }
+  /** `asRoot`: not a pause, it is to be connected again before it takes agents' work. */
+  | { kind: "paused"; until: string | null; asRoot?: true }
   /** `cause`: a computer's, as `Machine.offlineCause`; absent: unknown. */
   | { kind: "offline"; lastSeenAt: string | null; withHost?: boolean; cause?: MachineOfflineCause }
   | { kind: "unsupported"; reason: string };
@@ -11144,6 +11162,8 @@ export interface ComputerDevice {
   systemMode: boolean;
   /** Its runner is root: it is to be connected again (said to who manages it); absent from an older server. */
   asRoot?: boolean;
+  /** When it stops taking agents' work for that; null or absent: not known yet (it hasn't connected since). */
+  asRootUntil?: string | null;
   audience: DeviceAudience;
   status: DeviceStatus;
   maxTasks: number | null;

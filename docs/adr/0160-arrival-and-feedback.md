@@ -218,3 +218,19 @@ button's); and closing it any way gives the cursor back to the box.
 This instance has no "Send feedback" row at the sidebar's foot (point 8), and it has no support channel to send people
 to write in. The notice's closing line pointed at that row, so it is gone from every language. Where the server takes
 feedback the form still opens from a right click (point 9).
+
+## Addendum 2026-12-30: where to start with no subscription
+
+The choices took for granted that the person knew which AI to connect. Someone who subscribes to none read "Start free"
+and "API key" with nothing said about either.
+
+- "I don't subscribe to any AI", first under "No subscription", opens right there and closes again. It connects nothing
+  and opens no other screen. Every place that shows the choices has it: the onboarding's AI step, the team's dialog and
+  one agent's. The phone has it on the first page of "Connect an AI".
+- The order is a product decision: OpenCode's free models, then Claude for whoever wants to pay, then ChatGPT. It is
+  one list for the web and the phone (`firstAis`, `packages/client/src/lib/no-ai.ts`). Each way has a button that goes
+  on to that plan's own steps, unchanged, and one link to the service's official page.
+- The words say only what the services say: free usage has a limit, each free model is free for a limited time, some
+  keep what is sent or use it to improve the model, and Claude's free account has no Claude Code. No price and no
+  promise about a plan: those change on the services' own pages.
+- On the phone, Back from a plan picked there returns to the first page with it still open.

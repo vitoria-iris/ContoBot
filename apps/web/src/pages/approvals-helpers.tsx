@@ -3,9 +3,15 @@ import { useCatalog, useCustomServers, useDecideApproval, useDecideApprovals } f
 import { APPROVAL_REASON_MAX, approveAllScope } from "@contobot/client/lib/approval-card";
 import { useApprovalDraftsState } from "@contobot/client/lib/approval-draft";
 import { fromMailbox } from "@contobot/client/lib/approval-email";
+import { approvalSeenFirst } from "@contobot/client/lib/approval-in-list";
 import { approvalAction, approvalRisk } from "@contobot/client/lib/approval-kind";
 import { CODE_APPROVAL_TOOLS } from "@contobot/client/lib/approval-lead";
-import { approvalCode, approvalReadsOnly, approvalValues } from "@contobot/client/lib/approval-words";
+import {
+  approvalCode,
+  approvalFieldLabel,
+  approvalReadsOnly,
+  approvalValues,
+} from "@contobot/client/lib/approval-words";
 import { fromServer, itemName } from "@contobot/client/lib/connected";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { connectorName } from "@contobot/client/lib/scopes";
@@ -132,10 +138,6 @@ export function ConnectorMark({ approval }: { approval: Approval }) {
 /** A value longer than this (a message, a command with its flags) takes a row of its own in the details, whole. */
 const LONG_VALUE = 80;
 
-/** The fields a request's values are labelled by in the reader's words (`approvals.fields`). */
-const FIELDS = ["type", "title", "client", "caption", "date", "channel"] as const;
-const isField = (key: string): key is (typeof FIELDS)[number] => (FIELDS as readonly string[]).includes(key);
-
 export function ExactAction({
   approval,
   max,
@@ -153,10 +155,7 @@ export function ExactAction({
   const simple = simpleScreens(useOrg().org);
   if (approval.email) return <EmailLetter email={approval.email} full={!max} />;
   const full = max === undefined;
-  const label = (key: string) => {
-    const k = key.replace(/_id$/, "");
-    return isField(k) ? t(`approvals.fields.${k}`) : undefined;
-  };
+  const label = approvalFieldLabel(t);
   const opts = full ? { long: true, code: false, label, ids: !simple } : { max, code: false, label, ids: !simple };
   const omitted = without
     ? approvalValues(
@@ -341,11 +340,15 @@ export function ApproveAll({
   items,
   label,
   holdLabel,
+  listed = false,
   children,
 }: {
   items: Approval[];
   label?: string;
   holdLabel?: string;
+  /** On a list, not on the requests' open card: with one to be seen first among them (`approvalSeenFirst`), only the refusal. */
+  listed?: boolean;
+  /** Another way to approve, beside it. */
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -358,23 +361,28 @@ export function ApproveAll({
   if (ids.length < 2) return null;
   const selected = items.filter((a) => ids.includes(a.id));
   const high = selected.some((a) => approvalRisk(a) === "high");
+  const seenFirst = listed && selected.some(approvalSeenFirst);
   const allDelete = high && selected.length > 0 && selected.every((a) => approvalAction(a) === "delete");
   return (
     <>
-      <HoldToApprove
-        label={label ?? t("approval.all.approve")}
-        holdLabel={holdLabel ?? (allDelete ? t("approvals.slideDelete") : undefined)}
-        tone={allDelete ? "danger" : "approve"}
-        high={high}
-        id={`all-${ids[0]}`}
-        pending={decide.isPending}
-        blocked={drafts.blocked > 0}
-        onGo={(el) => {
-          const burst = prepareBurst(el);
-          return decide.mutateAsync({ ids, decision: "approve" }).then(burst);
-        }}
-      />
-      {children}
+      {seenFirst ? null : (
+        <>
+          <HoldToApprove
+            label={label ?? t("approval.all.approve")}
+            holdLabel={holdLabel ?? (allDelete ? t("approvals.slideDelete") : undefined)}
+            tone={allDelete ? "danger" : "approve"}
+            high={high}
+            id={`all-${ids[0]}`}
+            pending={decide.isPending}
+            blocked={drafts.blocked > 0}
+            onGo={(el) => {
+              const burst = prepareBurst(el);
+              return decide.mutateAsync({ ids, decision: "approve" }).then(burst);
+            }}
+          />
+          {children}
+        </>
+      )}
       <Button
         size="sm"
         disabled={decide.isPending}

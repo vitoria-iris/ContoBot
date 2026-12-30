@@ -5370,6 +5370,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       unreadTasks: async () => structuredClone(state.unreadTasks ?? []),
     },
     questions: {
+      get: async (_orgId, questionId) => {
+        const meta = state.messages.find(
+          (m) => (m.meta?.question as AgentQuestion | undefined)?.id === questionId,
+        )?.meta;
+        if (!meta?.question) throw new ApiError(404, "not_found", "Question not found");
+        const why = typeof meta.why === "string" ? { why: meta.why } : {};
+        return structuredClone({ ...(meta.question as AgentQuestion), ...why });
+      },
       // Same rules as the server: the choice must be one of the options; answering twice is 409.
       answer: async (orgId, questionId, input) => {
         log("questions.answer", orgId, questionId, input);

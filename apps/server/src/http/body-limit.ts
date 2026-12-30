@@ -11,6 +11,7 @@ import { SKILL_ZIP_BASE64_CHARS } from "@contobot/tokens/skills";
 import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
+import { CONTENT_REPORT_BYTES } from "../content-reports";
 import { MULTIPART_PATHS, MULTIPART_SLACK_BYTES } from "../routes/app/context";
 import { apiError } from "./errors";
 
@@ -61,6 +62,8 @@ const SKILL_ZIP_BYTES = SKILL_ZIP_BASE64_CHARS + MIB;
  * `/api/auth/` is left without a limit by how its path ends. A new route with a large JSON body gets a line here.
  */
 const LIMITS: [RegExp, number][] = [
+  // A browser's report, from anyone (docs/adr/doug-0249-content-policy-report-only.md).
+  [/^\/api\/content-reports$/, CONTENT_REPORT_BYTES],
   // Signing in and up: read before anyone is known, and never more than a few fields.
   [/^\/api\/auth\//, 256 * KIB],
   [/\/organizations\/[^/]+\/skills\/import$/, SKILL_ZIP_BYTES],

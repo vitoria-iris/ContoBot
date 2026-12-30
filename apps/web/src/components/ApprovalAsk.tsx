@@ -38,7 +38,7 @@ import { changesWhenAsks } from "@contobot/client/lib/approvals-level";
 import { daysBetween, formatTime, nextLabel, whenAt } from "@contobot/client/lib/format";
 import { postDraftsOf } from "@contobot/client/lib/post-drafts";
 import { isPersonal } from "@contobot/client/lib/workspace-mode";
-import { Button, cx, DougApprove, type IconName } from "@contobot/ui";
+import { Button, cx, DougApprove, Icon, type IconName } from "@contobot/ui";
 import { importantApproval } from "@contobot/ui/motion/micro";
 import type { TFunction } from "i18next";
 import { type ReactNode, useState } from "react";
@@ -74,13 +74,35 @@ const WARNING_ICON: Record<ApprovalWarning, IconName> = {
   unsent: "mail",
 };
 
+/** The one warning worth saying of a request (`approvalWarning`, ADR 0273), in words: its card's and its row's. */
+function useWarningWords(approval: Approval) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const tt = t as unknown as (key: string) => string;
+  const found = approvalWarning(approval);
+  if (!found) return undefined;
+  const key = found.warning === "leaves" && isPersonal(org) ? "leavesPersonal" : found.warning;
+  return { text: tt(`approval.warning.${key}`), icon: WARNING_ICON[found.warning], tone: found.tone };
+}
+
+/** That warning on a list's row, whose request is only opened from there. */
+export function RowWarning({ approval }: { approval: Approval }) {
+  const warning = useWarningWords(approval);
+  if (!warning) return null;
+  return (
+    <span className="rq__warning rq__warning--row ac-iconline" data-tone={warning.tone}>
+      <Icon name={warning.icon} size={14} />
+      <span>{warning.text}</span>
+    </span>
+  );
+}
+
 /**
  * What a request will do, at a glance (ADR 0273): the action with its object, where it acts (the repository and the
  * service, or the mailbox an email goes from), the one warning worth saying, and the text it will write.
  */
 export function useApprovalGlance(approval: Approval) {
   const { t } = useTranslation();
-  const { org } = useOrg();
   const via = useApprovalVia(approval);
   const title = approvalTitle(t, approval);
   const where = approval.email
@@ -95,17 +117,7 @@ export function useApprovalGlance(approval: Approval) {
         name: via.name,
         logo: hasOwnMark(via.def, via.image),
       });
-  const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
-  const found = approvalWarning(approval);
-  const warning = found
-    ? {
-        text: tt(
-          `approval.warning.${found.warning === "leaves" && isPersonal(org) ? "leavesPersonal" : found.warning}`,
-        ),
-        icon: WARNING_ICON[found.warning],
-        tone: found.tone,
-      }
-    : undefined;
+  const warning = useWarningWords(approval);
   return { title, where, card, warning, change: approvalChange(approval) };
 }
 

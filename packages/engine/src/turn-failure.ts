@@ -70,6 +70,7 @@ const NON_FAILOVER_BRAIN_CODES = new Set([
   "canceled",
   "machine_offline",
   "machine_paused",
+  "machine_as_root",
   "busy",
   "runner_restarting",
   "tools_not_locked",

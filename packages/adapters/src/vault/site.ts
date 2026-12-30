@@ -70,6 +70,12 @@ export function vaultRuleMatches(rule: VaultOriginRule, origin: string): boolean
   return getDomain(url.hostname, PSL) === rule.domain;
 }
 
+/**
+ * The domain someone registered (`files.acme.example.com` is `example.com`), or null for an IP address or a name with
+ * none (`localhost`). A host's own names under a shared service (`acme.sharepoint.com`) read as the service's.
+ */
+export const registeredDomain = (hostname: string): string | null => getDomain(hostname);
+
 /** The host people know a login by (`github.com`), for titles and lines. */
 export function vaultRuleLabel(rule: VaultOriginRule): string {
   return rule.kind === "exact" ? new URL(rule.origin).host : rule.domain;

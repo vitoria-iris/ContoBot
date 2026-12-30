@@ -165,6 +165,16 @@ export const envVars = {
     section: "Server",
     example: "abcdefghijklmnopabcdefghijklmnop",
   },
+  CONTENT_POLICY_REPORTS: {
+    schema: z
+      .stringbool()
+      .transform((on) => (on ? "on" : "off") as "on" | "off")
+      .default("on"),
+    description:
+      "Whether browsers tell this server what a stricter content policy would stop on the app's pages (docs/adr/doug-0249-content-policy-report-only.md). Nothing is blocked by it. The server's log gets one line an hour with the directive, the origin cut down to its registered domain and how many times, never an address. `off`: the pages leave without the header and reports that still arrive are ignored.",
+    section: "Server",
+    example: "off",
+  },
   LANDING_URL: {
     schema: z.url().optional(),
     description:

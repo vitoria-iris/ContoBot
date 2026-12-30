@@ -1,5 +1,12 @@
-import { type AiChoice, PLAN_CHOICES, type PlanChoice, planLabel, planMark } from "@contobot/client/lib/no-ai";
-import { Icon, ProviderLogo } from "@contobot/ui";
+import {
+  type AiChoice,
+  firstAis,
+  PLAN_CHOICES,
+  type PlanChoice,
+  planLabel,
+  planMark,
+} from "@contobot/client/lib/no-ai";
+import { Button, Icon, ProviderLogo } from "@contobot/ui";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,7 +17,8 @@ const OTHERS = PLAN_CHOICES.filter((c) => !FIRST.includes(c) && c !== FREE);
 
 /**
  * Which AI, as the first thing a new workspace's owner is asked (ADR 0160): one card each, in words, instead of the
- * picker's two controls. A pick opens that plan's own steps (`PlanPanel`, `KeyPanel`), unchanged.
+ * picker's two controls. A pick opens that plan's own steps (`PlanPanel`, `KeyPanel`), unchanged. "I don't subscribe to
+ * any AI" opens where to start right under it (`firstAis`): it connects nothing, and each way in it is a pick too.
  */
 export function ConnectChoices({
   onPick,
@@ -28,6 +36,8 @@ export function ConnectChoices({
   const { t } = useTranslation();
   const [others, setOthers] = useState(false);
   const plansId = useId();
+  const [first, setFirst] = useState(false);
+  const firstId = useId();
   const card = (choice: AiChoice, lead: ReactNode, title: string, text: string, end?: ReactNode) => (
     <button key={choice} type="button" className="ac-option" onClick={() => onPick(choice)}>
       {lead}
@@ -91,6 +101,44 @@ export function ConnectChoices({
         {others && OTHERS.map(plan)}
       </div>
       <p className="arrival-opts__label">{t("arrival.connect.noPlan")}</p>
+      <button
+        type="button"
+        className="ac-option"
+        aria-expanded={first}
+        aria-controls={firstId}
+        onClick={() => setFirst(!first)}
+      >
+        <span className="arrival-opts__tile" aria-hidden="true">
+          <Icon name="question" size={16} />
+        </span>
+        <span className="ac-option__text">
+          <span className="ac-option__title">{t("arrival.connect.first")}</span>
+          <span className="ac-option__desc">{t("arrival.connect.firstText")}</span>
+        </span>
+        <Icon name={first ? "chevronUp" : "chevronDown"} className="arrival-opts__end" />
+      </button>
+      <ol id={firstId} className="arrival-opts__more arrival-first" hidden={!first}>
+        {first &&
+          firstAis(t).map((way) => (
+            <li key={way.choice} className="arrival-first__way">
+              <span className="arrival-first__head">
+                <ProviderLogo id={planMark(way.choice)} size="sm" />
+                <b>{way.title}</b>
+              </span>
+              <p>{way.text}</p>
+              <div className="ac-acts">
+                <Button size="sm" onClick={() => onPick(way.choice)}>
+                  {way.action}
+                </Button>
+                <Button asChild variant="link">
+                  <a href={way.href} target="_blank" rel="noopener noreferrer">
+                    {way.link}
+                  </a>
+                </Button>
+              </div>
+            </li>
+          ))}
+      </ol>
       {card(
         FREE,
         <ProviderLogo id={planMark(FREE)} size="sm" />,

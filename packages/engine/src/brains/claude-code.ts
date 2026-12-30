@@ -28,7 +28,7 @@ import { autoContextFor } from "@contobot/providers/context-limits";
 import { getAgentCached } from "../agents";
 import type { CodeSetup } from "../git/machine";
 import { type MachineCaller, MachineRequestError, type MachineStatus } from "../machine-hub";
-import { MachineDroppedError, MachineOfflineError, MachinePausedError, pausedMessage } from "../machines";
+import { MachineDroppedError, MachineOfflineError, MachinePausedError, pausedCode, pausedMessage } from "../machines";
 import { addPersonSpend } from "../person-usage";
 import { apiNano } from "../plan-usage";
 import { runnerUpdateWay } from "../runner-update";
@@ -281,7 +281,11 @@ export function claudeCodeAvailability(status: MachineStatus | null, account?: B
   if (!status) return err("machine_offline", "The agent's computer is not connected to the organization.", true);
   if (!status.online) return err("machine_offline", `Claude Code on ${status.name} is offline.`, true);
   if (status.paused) {
-    return err("machine_paused", pausedMessage(status.name, status.paused.until, status.paused.timezone), true);
+    return err(
+      pausedCode(status.paused),
+      pausedMessage(status.name, status.paused.until, status.paused.timezone, status.paused.asRoot),
+      true,
+    );
   }
   // A machine that reports its tools (protocol 10, the desktop app) runs Claude Code when that tool is on,
   // whatever "commands" says (the runner checks the same); an older runner follows its `exec` switch.
@@ -369,7 +373,7 @@ export function claudeCodeCallError(error: unknown): BrainEvent {
     return { type: "error", code: "machine_offline", message: error.message, retryable: true, serverStop: true };
   }
   if (error instanceof MachineOfflineError) return err("machine_offline", error.message, true);
-  if (error instanceof MachinePausedError) return err("machine_paused", error.message, true);
+  if (error instanceof MachinePausedError) return err(error.code, error.message, true);
   const busy = busyRefusal(error);
   if (busy) return busy;
   if (error instanceof MachineRequestError) {
@@ -458,7 +462,7 @@ export function createClaudeCodeBrain(deps: ClaudeCodeBrainDeps): Brain {
         yield err("no_session", "This agent has no computer for Claude Code.", true);
         return;
       }
-      const status = await deps.hub.status(session.machineId).catch(() => null);
+      const status = await deps.hub.status(session.machineId, { runId: turn.runId }).catch(() => null);
       const unavailable = claudeCodeAvailability(status, turn.account);
       if (unavailable) {
         yield unavailable;
