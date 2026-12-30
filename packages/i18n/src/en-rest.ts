@@ -6002,6 +6002,12 @@ export const enRest = {
     skipFailed: "Couldn't skip the question. Try again.",
     dismissed: "{{name}} skipped this question.",
     dismissedByYou: "You skipped this question.",
+    /** On a question's card: asks the agent to explain it in simple words and ask again. Chooses nothing, skips nothing. */
+    unclear: "I don't understand",
+    /** On the closed card, after "I don't understand": who asked the agent to explain. */
+    explaining: "{{name}} asked for an explanation.",
+    explainingByYou: "You asked for an explanation.",
+    explainFailed: "Couldn't ask for an explanation. Try again.",
     /** Under a question's card in calm chat: the composer answers it too. */
     answerHere: "Answer here on the card, or quote this question in the chat",
   },

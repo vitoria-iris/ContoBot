@@ -198,7 +198,14 @@ export async function ownWords(
   const [answered] = await ctx.db
     .select({ id: agentQuestions.id })
     .from(agentQuestions)
-    .where(and(eq(agentQuestions.runId, ctx.runId), ne(agentQuestions.answeredByUserId, person)))
+    .where(
+      and(
+        eq(agentQuestions.runId, ctx.runId),
+        ne(agentQuestions.answeredByUserId, person),
+        // "I don't understand" carries no words of theirs.
+        ne(agentQuestions.status, "unclear"),
+      ),
+    )
     .limit(1);
   if (answered) return null;
   return (await steeredByOthers(ctx.db, ctx.orgId, person, [ctx.runId])) ? null : person;

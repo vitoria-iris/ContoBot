@@ -7488,7 +7488,7 @@ const TimelineRow = memo(function TimelineRow({
               )}
               {question && (
                 <Suspense fallback={null}>
-                  <LazyQuestionCard question={question} />
+                  <LazyQuestionCard question={question} why={meta.why} />
                 </Suspense>
               )}
               {secretRequest && (

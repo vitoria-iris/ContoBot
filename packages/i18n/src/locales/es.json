@@ -10543,6 +10543,10 @@
     "skipFailed": "No se pudo omitir la pregunta. Inténtalo de nuevo.",
     "dismissed": "{{name}} omitió esta pregunta.",
     "dismissedByYou": "Omitiste esta pregunta.",
+    "unclear": "No lo entiendo",
+    "explaining": "{{name}} pidió una explicación.",
+    "explainingByYou": "Pediste una explicación.",
+    "explainFailed": "No se pudo pedir la explicación. Inténtalo de nuevo.",
     "answerHere": "Responde aquí en la tarjeta o cita esta pregunta en el chat"
   },
   "approval": {

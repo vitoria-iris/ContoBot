@@ -298,6 +298,7 @@ export function RequestCard({
   who,
   source,
   lead,
+  reason,
   heading,
   warning,
   more,
@@ -338,6 +339,8 @@ export function RequestCard({
   source?: ReactNode;
   /** The agent's own words: what it asks. None on a card whose object says it all (one of a summary's). */
   lead?: ReactNode;
+  /** One quiet line under a card's `lead` while it waits: why a question is asked. */
+  reason?: ReactNode;
   /**
    * What it will do, first under the top line (an approval, ADR 0273): the action with its object as the title, then
    * where it acts, after the service's `mark` at the text's size (never a tile). With it, `lead` reads as the why under
@@ -548,6 +551,7 @@ export function RequestCard({
       {!folded && lead != null && lead !== "" && (
         <p className={heading ? "rq__why" : "rq__lead"}>{inlineWords(lead, "rq")}</p>
       )}
+      {!ended && reason && <p className="rq__reason">{reason}</p>}
       {!folded && warning && (
         <p className="rq__warning ac-iconline" data-tone={warning.tone}>
           <Icon name={warning.icon} size={14} />

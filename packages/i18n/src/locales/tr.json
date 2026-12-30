@@ -10137,6 +10137,10 @@
     "skipFailed": "Soru atlanamadı. Tekrar deneyin.",
     "dismissed": "{{name}} bu soruyu atladı.",
     "dismissedByYou": "Bu soruyu atladınız.",
+    "unclear": "Anlamadım",
+    "explaining": "{{name}} açıklama istedi.",
+    "explainingByYou": "Açıklama istediniz.",
+    "explainFailed": "Açıklama istenemedi. Tekrar deneyin.",
     "answerHere": "Buradan, kartta yanıtla ya da bu soruyu sohbette alıntıla"
   },
   "approval": {
