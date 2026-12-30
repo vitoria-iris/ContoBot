@@ -26,6 +26,7 @@ import {
   dimmedLine,
   type ExistingSignIn,
   firstAgent,
+  firstAis,
   freePlanAccount,
   gateDims,
   gateLine,
@@ -73,6 +74,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { openLink } from "@/lib/open-link";
 import {
   Button,
   GroupedFooter,
@@ -86,6 +89,7 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { useOpenMotion } from "@/ui/motion/light";
 import { router } from "@/ui/navigation";
 import { SetupWait } from "../computer/SetupWait";
 import { ToolOffWayOut } from "../devices/ToolOneClick";
@@ -517,6 +521,7 @@ export function ConnectAiFlow(props: ConnectAiFlowProps) {
       ) : null}
       {view.page === "home" ? (
         <Home
+          first={view.first === true}
           lead={
             handScope && forAgent ? (
               <>
@@ -609,6 +614,7 @@ export function ConnectAiFlow(props: ConnectAiFlowProps) {
  * in on the agent's computer says why under the rows, its rows of what they have dimmed too.
  */
 function Home({
+  first,
   lead,
   onView,
   dims,
@@ -619,6 +625,8 @@ function Home({
   busy,
   onHave,
 }: {
+  /** "I don't subscribe to any AI" is open: back from a plan picked there. */
+  first: boolean;
   lead?: ReactNode;
   onView: (v: FlowView) => void;
   dims: (choice: PlanChoice) => boolean;
@@ -695,7 +703,68 @@ function Home({
       </GroupedList>
       {noPlan ? <GroupedFooter>{dimmedWhy("claude")}</GroupedFooter> : null}
       {noPlan ? dimmedOut("claude") : null}
+      <NoSubscription first={first} dims={dims} onView={onView} />
     </View>
+  );
+}
+
+/**
+ * For a person who subscribes to no AI: where to start, opened right here (`firstAis`, the web's order and words). It
+ * connects nothing; each way's row goes on to that plan's page.
+ */
+function NoSubscription({
+  first,
+  dims,
+  onView,
+}: {
+  first: boolean;
+  dims: (choice: PlanChoice) => boolean;
+  onView: (v: FlowView) => void;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(first);
+  const moves = useOpenMotion();
+  return (
+    <>
+      <GroupedHeader>{t("arrival.connect.noPlan")}</GroupedHeader>
+      <GroupedList>
+        <GroupedRow
+          icon="help"
+          label={t("arrival.connect.first")}
+          labelLines={0}
+          sub={t("arrival.connect.firstText")}
+          expanded={open}
+          onPress={() => setOpen(!open)}
+        />
+      </GroupedList>
+      {open ? (
+        <Animated.View entering={moves.in} exiting={moves.out} style={styles.first}>
+          {firstAis(t).map((way) => (
+            <View key={way.choice} style={styles.firstWay}>
+              <View style={styles.firstWords}>
+                <Text variant="headline" accessibilityRole="header">
+                  {way.title}
+                </Text>
+                <Text variant="small" tone="muted">
+                  {way.text}
+                </Text>
+              </View>
+              <GroupedList>
+                <GroupedRow
+                  leading={<ProviderLogo id={planMark(way.choice)} size="sm" off={dims(way.choice)} />}
+                  label={way.action}
+                  labelLines={0}
+                  faint={dims(way.choice)}
+                  chevron
+                  onPress={() => onView({ page: "plan", choice: way.choice, first: true })}
+                />
+                <GroupedRow icon="out" label={way.link} labelLines={0} onPress={() => openLink(way.href)} />
+              </GroupedList>
+            </View>
+          ))}
+        </Animated.View>
+      ) : null}
+    </>
   );
 }
 
@@ -1726,6 +1795,9 @@ function KeyPage({
 const styles = StyleSheet.create({
   bold: { fontWeight: "600" },
   center: { textAlign: "center" },
+  first: { gap: 24, paddingTop: 16 },
+  firstWay: { gap: 8 },
+  firstWords: { gap: 4, paddingHorizontal: 16 },
   // Under a grouped list's footer, on its edge.
   footerOut: { paddingTop: 8, paddingHorizontal: 16 },
   gap: { gap: 10 },

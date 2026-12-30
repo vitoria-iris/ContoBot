@@ -227,6 +227,8 @@ export interface GroupedRowProps {
   trailing?: ReactNode;
   /** A chevron: it opens a screen. */
   chevron?: boolean;
+  /** What the row opens right under it, shown or not: a chevron down or up, read out as expanded or collapsed. */
+  expanded?: boolean;
   /** Three dots: it opens a sheet of actions. */
   more?: boolean;
   /** A checkmark: the chosen option. */
@@ -301,6 +303,7 @@ function Row({
   valueNote,
   valueLeading,
   chevron = false,
+  expanded,
   trailing,
   menu = false,
   more = false,
@@ -460,6 +463,11 @@ function Row({
           <Icon name="right" size={13} color={c.faint} />
         </View>
       ) : null}
+      {expanded !== undefined ? (
+        <View style={[onLine(13), expanded ? styles.flipped : null]}>
+          <Icon name="chev" size={13} color={c.faint} />
+        </View>
+      ) : null}
       {more ? (
         <View style={onLine(18)}>
           <Icon name="more" size={18} color={c.faint} />
@@ -516,6 +524,7 @@ function Row({
         disabled,
         ...(toggle !== undefined ? { checked: toggle } : {}),
         ...(checked !== undefined ? { selected: checked } : {}),
+        ...(expanded !== undefined ? { expanded } : {}),
       }}
       style={({ pressed }) => [
         styles.row,
@@ -746,6 +755,7 @@ const styles = StyleSheet.create({
   mediaHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   // A control taller than the label's line (the 28-point switch) is centred on it rather than pushed below it.
   onLine: { justifyContent: "center" },
+  flipped: { transform: [{ rotate: "180deg" }] },
   tile: {
     width: TILE,
     height: TILE,
