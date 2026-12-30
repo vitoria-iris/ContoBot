@@ -180,10 +180,14 @@ test("its greeting of a newcomer is the one ask only until they answer it, whate
   expect(welcomeOpen(undefined, true)).toBe(false);
 });
 
-test("the right hand's conversation draws the checklist; Hoje's Decisões widget shows what waits on you (doug-0014, redesign)", () => {
+test("Conversas opens with Hoje, where the widgets are", () => {
+  const chats = readFileSync(new URL("../../src/features/chats/ChatsScreen.tsx", import.meta.url), "utf8");
+  expect(chats).toContain("<TodayStrip />");
+});
+
+test("the right hand's conversation draws the checklist; Início's Decisões widget shows what waits on you (doug-0014, redesign)", () => {
   const src = (f: string) => readFileSync(new URL(`../../src/features/${f}`, import.meta.url), "utf8");
   expect(src("right-hand/Intro.tsx")).toContain("<FirstRunCard agent={agent} channelId={channelId} />");
-  expect(src("chats/ChatsScreen.tsx")).toContain("<TodayStrip />");
   expect(src("home/WidgetBodies.tsx")).toContain("useDecisions()");
   // The apps row names what it reads, as the web's does, never "Sem apps" with apps connected; an invitation waiting
   // finishes the people row, saying who; a personal workspace's rows read its own words (ADR 0159).
