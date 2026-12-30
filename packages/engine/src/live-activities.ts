@@ -372,7 +372,12 @@ export async function liveSummary(
     const [question] =
       asked.length > 0
         ? await db
-            .select({ id: agentQuestions.id, text: agentQuestions.text, choices: agentQuestions.choices })
+            .select({
+              id: agentQuestions.id,
+              text: agentQuestions.text,
+              choices: agentQuestions.choices,
+              choiceNotes: agentQuestions.choiceNotes,
+            })
             .from(agentQuestions)
             .where(
               and(
@@ -387,7 +392,8 @@ export async function liveSummary(
         : [];
     if (question) {
       detail = s.liveQuote(clip(question.text, DETAIL_MAX));
-      answers = liveAnswers(question.choices);
+      // What a choice leads to has no room on the lock screen: it is read in the app before answering.
+      answers = question.choiceNotes?.some((n) => n.consequence) ? [] : liveAnswers(question.choices);
       questionId = answers.length > 0 ? question.id : "";
     } else if (approval.length > 0 || run.status === "waiting_approval") {
       // An approval is decided in the app, never from the lock screen: its title says what, a tap opens it.

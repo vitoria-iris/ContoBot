@@ -18,6 +18,7 @@ import {
 import { createRoute, z } from "@hono/zod-openapi";
 import { ApprovalOrigin } from "./approvals";
 import { type AppDeps, body, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import { ChoiceNote } from "./schemas";
 
 const tags = ["Notifications"];
 
@@ -101,6 +102,9 @@ const Notification = z
         .object({ done: z.number().int(), total: z.number().int(), failedAt: z.number().int().optional() })
         .optional(),
       suggestions: z.array(z.string()).optional(),
+      choiceNotes: z.array(ChoiceNote).optional().openapi({
+        description: "`agent_question`: what some of `suggestions` lead to, and the one recommended.",
+      }),
       context: z.string().optional().openapi({
         description: "`agent_question`: the message its run posted just before asking (markdown), what it refers to.",
       }),
