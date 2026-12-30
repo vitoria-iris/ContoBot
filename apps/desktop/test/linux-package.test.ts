@@ -127,8 +127,16 @@ describe("the names and the number an installer is built with", () => {
     expect(() => buildCount(["--build", "x"], DESKTOP, "")).toThrow();
   });
 
-  test.skipIf(!Bun.which("dpkg"))("apt takes it as newer than v1.0.0's", () => {
+  test("the app says the version of the download page", () => {
+    expect(pkg.version).toBe("1.0.0");
+  });
+
+  test.skipIf(!Bun.which("dpkg"))("apt takes it as newer than every 0.8.26 and than an earlier build of itself", () => {
+    const newer = (a: string, b: string) => Bun.spawnSync(["dpkg", "--compare-versions", a, "gt", b]).exitCode === 0;
     const next = debVersion(numberedConfig({}, pkg.version, 14_538).extraMetadata.version);
-    expect(Bun.spawnSync(["dpkg", "--compare-versions", next, "gt", "0.8.26~contbot.13901"]).exitCode).toBe(0);
+    // The release v1.0.0's own package, a later one of the same base, one built by hand, and the build before.
+    for (const old of ["0.8.26~contbot.13901", "0.8.26~contobot.99999", "0.8.26", "1.0.0~contobot.14537"])
+      expect({ old, newer: newer(next, old) }).toEqual({ old, newer: true });
+    expect(newer("0.8.26~contobot.99999", next)).toBe(false);
   });
 });

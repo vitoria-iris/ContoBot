@@ -1,6 +1,6 @@
 {
   "name": "@contobot/desktop",
-  "version": "0.8.26",
+  "version": "1.0.0",
   "private": true,
   "desktopName": "contobot.desktop",
   "description": "ContoBot, um espaço para pessoas e agentes de IA trabalharem juntos.",

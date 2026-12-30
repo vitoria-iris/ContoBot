@@ -42,3 +42,7 @@ The Linux and Windows installers of v1.0.0 were built on 20 and 21 December, bef
   sees in the menu and in the app says ContoBot.
 - Linux installers are built with `bun run package:linux:local` (`apps/desktop`), which numbers them like the Mac's and
   refuses to finish when the name or the version inside a finished file is not the app's (`scripts/linux-package.ts`).
+- The app's version is 1.0.0 (`version` in `apps/desktop/package.json`), the one of the download page, followed by the
+  build's number: `1.0.0-contobot.<commits>`, read as "1.0.0.<commits>". It was 0.8.26, brought from DougBot. apt takes
+  1.0.0 as newer than any 0.8.26; the Mac's update compares commits, not this number. Going back to 0.8.x would be a
+  downgrade on Linux, so a version line that comes with the original project's work is not taken.
