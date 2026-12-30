@@ -10,7 +10,7 @@ import { grantKey, isPrivateConnectorScope } from "./tools/scopes";
 const { connectorConnections } = schema;
 
 /**
- * The level an agent asks for on a connector and the one a person gives (docs/adr/doug-0243-access-request-level.md):
+ * The level an agent asks for on a connector and the one a person gives (docs/adr/doug-0244-access-request-level.md):
  * the agent's page's own two, `read` its read scopes and `write` the whole connection. No level is stored: the grants
  * are, and the Tool Gateway holds them on every call.
  */

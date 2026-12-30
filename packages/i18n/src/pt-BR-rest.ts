@@ -5873,7 +5873,7 @@ export const ptBRRest = {
       inTask: "{{author}} na tarefa #{{number}}",
       inFile: "{{author}} no arquivo «{{name}}»",
     },
-    /** O nível que um pedido de acesso a um app conectado recebe (docs/adr/doug-0243-access-request-level.md). */
+    /** O nível que um pedido de acesso a um app conectado recebe (docs/adr/doug-0244-access-request-level.md). */
     access: {
       label: "Nível de acesso",
       read: "Só leitura",

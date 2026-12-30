@@ -6016,7 +6016,7 @@ export const enRest = {
       inTask: "{{author}} on task #{{number}}",
       inFile: "{{author}} on the file “{{name}}”",
     },
-    /** The level a connected app's access request is given at (docs/adr/doug-0243-access-request-level.md). */
+    /** The level a connected app's access request is given at (docs/adr/doug-0244-access-request-level.md). */
     access: {
       label: "Access level",
       read: "Read only",

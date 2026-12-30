@@ -4949,8 +4949,9 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         return structuredClone(a);
       },
       source: async () => ({ status: "none", message: null }),
-      approve: async (orgId, approvalId, reason, always, via, edits) => {
+      approve: async (orgId, approvalId, reason, always, via, edits, access) => {
         if (via) log("via", via);
+        if (access) log("approvals.access", approvalId, access);
         if (edits) log("approvals.edits", approvalId, edits);
         if (!always) return decide(orgId, approvalId, "approved", reason);
         const a = state.approvals.find((x) => x.id === approvalId);

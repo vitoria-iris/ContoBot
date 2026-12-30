@@ -43,7 +43,7 @@ import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 import { runContext } from "./mail-fixtures";
 
-/** The level an agent asks for on a connector, and the one a person gives (docs/adr/doug-0243-access-request-level.md). */
+/** The level an agent asks for on a connector, and the one a person gives (docs/adr/doug-0244-access-request-level.md). */
 
 let f: Fixture;
 afterEach(async () => {

@@ -3008,7 +3008,7 @@ export interface ApprovalDraftEdits {
   from?: string;
 }
 
-/** The level of a connector's access request, and what its card offers (docs/adr/doug-0243-access-request-level.md). */
+/** The level of a connector's access request, and what its card offers (docs/adr/doug-0244-access-request-level.md). */
 export type ApprovalAccessLevel = "read" | "write";
 export interface ApprovalAccess {
   asked: ApprovalAccessLevel | null;

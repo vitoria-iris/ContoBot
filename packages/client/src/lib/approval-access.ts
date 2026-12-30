@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { Approval, ApprovalAccessLevel } from "../api/types";
 
 /**
- * The level a person gives a connector's access request (docs/adr/doug-0243-access-request-level.md). The server says
+ * The level a person gives a connector's access request (docs/adr/doug-0244-access-request-level.md). The server says
  * which it may be given at (`Approval.access`) and holds it on every call; this keeps what was picked, by request, so
  * every button that approves it (its card's, its page's, "Aprovar tudo") sends the level on screen. Only a level other
  * than the one asked is kept, and only while its picker shows: a row that says just what was asked gives just that.
