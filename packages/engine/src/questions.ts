@@ -204,7 +204,7 @@ export function createAskUserToolSource(deps: ResourcefulDeps & { vault?: VaultD
       if (held) return { content: held, data: { held: true } };
       return {
         content: "",
-        waitForAnswer: { text, choices: offered, choiceNotes: notes, requestedForUserId },
+        waitForAnswer: { text, choices: offered, ...(notes ? { choiceNotes: notes } : {}), requestedForUserId },
       };
     },
   };
