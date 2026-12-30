@@ -26491,6 +26491,8 @@
     "periodDailyTokens": "Tokens quotidiens",
     "periodMonthlyTokens": "Tokens mensuels",
     "resetsAt": "Réinitialisation {{when}}",
+    "paceReaches": "Au rythme actuel, le plafond sera atteint le {{date}}",
+    "paceLasts": "Au rythme actuel, ça tient jusqu’à la fin du mois",
     "nearLimit": "80% atteint",
     "atLimit": "Plafond atteint",
     "workspaceBlockedNote": "Un plafond de l'espace de travail est atteint, bloquant le travail autonome jusqu'à {{when}}",

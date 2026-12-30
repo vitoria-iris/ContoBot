@@ -24958,6 +24958,8 @@
     "periodDailyTokens": "日次トークン",
     "periodMonthlyTokens": "月次トークン",
     "resetsAt": "{{when}}にリセット",
+    "paceReaches": "今のペースでは{{date}}に上限に達します",
+    "paceLasts": "今のペースなら月末までもちます",
     "nearLimit": "80% 到達",
     "atLimit": "上限到達",
     "workspaceBlockedNote": "ワークスペース上限に達しているため、{{when}}まで自律作業はブロックされます",

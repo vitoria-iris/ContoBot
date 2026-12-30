@@ -25058,6 +25058,8 @@
     "periodDailyTokens": "Token harian",
     "periodMonthlyTokens": "Token bulanan",
     "resetsAt": "Direset {{when}}",
+    "paceReaches": "Dengan laju saat ini, batas tercapai pada {{date}}",
+    "paceLasts": "Dengan laju saat ini, cukup sampai akhir bulan",
     "nearLimit": "80% tercapai",
     "atLimit": "Batas tercapai",
     "workspaceBlockedNote": "Batas ruang kerja sedang tercapai, memblokir kerja otonom hingga {{when}}",

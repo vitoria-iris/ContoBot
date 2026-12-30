@@ -25126,6 +25126,8 @@
     "periodDailyTokens": "每日 Token",
     "periodMonthlyTokens": "每月 Token",
     "resetsAt": "于 {{when}} 重置",
+    "paceReaches": "按当前速度，将于 {{date}} 达到上限",
+    "paceLasts": "按当前速度可用到月底",
     "nearLimit": "已达 80%",
     "atLimit": "已达上限",
     "workspaceBlockedNote": "当前已达到工作区上限，后台任务将暂停至 {{when}}",
