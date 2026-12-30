@@ -640,10 +640,14 @@ what waits only opened it. On the phone that meant finding the card again in the
 
 - **What the list does with a request is one rule** for the web and the phone (`approvalInList`,
   `packages/client/src/lib/approval-in-list.ts`). A common one is approved or refused on its row, which says what will be
-  done, where and why. A high-risk one, one that goes to production, spends money, gives an access (its level is chosen
+  done, where and why. A high-risk one, one that leaves the company at any risk, one that goes to production, spends money, gives an access (its level is chosen
   where it opens), sends a post or has words the person changed, and several on one card, only open: a high-risk one is
   still held on its own screen, never approved by a tap on the list. Who may not decide reads who it waits for, and a
   decided or expired one says how it ended.
+- **What leaves the company is never approved from a list**, at a normal risk too (`approvalLeaves`: what the request's
+  own warning already says, "Sai da empresa", with its risk unchanged). Its row shows that warning and "Ver" alone, and
+  it is approved on its open card with the gesture that card has. It holds on the phone, in Decisões at every width and
+  for the several at once of Aprovações, where refusing them all stays.
 - **A question is answered on the conversation's own card**, "I don't understand" and the agent's reason included
   (docs/adr/doug-0243-explain-a-question.md). `GET …/questions/{id}` gives the reason with it (`why`). On a server that
   can't, the phone's row opens the conversation as before.

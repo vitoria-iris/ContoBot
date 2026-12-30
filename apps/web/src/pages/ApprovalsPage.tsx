@@ -11,6 +11,7 @@ import {
   RUNNING_FOR_MS,
   runKeys,
 } from "@contobot/client/lib/approval-card";
+import { approvalLeaves } from "@contobot/client/lib/approval-in-list";
 import { aheadPhase, approveAlwaysOffered } from "@contobot/client/lib/approval-kind";
 import { approvalLead, approvalLeadRest } from "@contobot/client/lib/approval-lead";
 import { approvalOriginShort } from "@contobot/client/lib/approval-origin";
@@ -70,6 +71,7 @@ import type { TFunction } from "i18next";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { AgentAvatar, AgentWho } from "@/components/AgentAvatar";
+import { RowWarning } from "@/components/ApprovalAsk";
 import { ApprovalDraftBlock } from "@/components/ApprovalDraft";
 import {
   AheadLine,
@@ -530,7 +532,7 @@ export function ApprovalsPage({
                             />
                           </span>
                           <span className="ap-group__acts">
-                            <ApproveAll items={items} />
+                            <ApproveAll items={items} listed />
                           </span>
                         </div>
                         {partial && <p className="ap-group__note">{partial}</p>}
@@ -763,9 +765,10 @@ function RunRow({
         </span>
         <span className="ac-mediarow__end ap-li__left">{relativeTime(t, i18n.language, first.createdAt)}</span>
       </div>
+      {run.some(approvalLeaves) && <RowWarning approval={first} />}
       <div className="ap-run__acts">
         <Locked when={deciding}>
-          <ApproveAll items={run} label={t("approval.run.approve")}>
+          <ApproveAll items={run} label={t("approval.run.approve")} listed>
             {lead && <ApproveAlways approval={lead} agent={agent} also={approveAlwaysAlso(items, lead)} />}
           </ApproveAll>
         </Locked>

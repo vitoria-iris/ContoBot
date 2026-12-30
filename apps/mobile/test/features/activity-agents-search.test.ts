@@ -64,7 +64,9 @@ describe("Atividade", () => {
     expect(screen).toContain("icon: ASK_ICON[ask]");
     // A common request this person may decide is decided on its row, with Recusar and the why; the rest open where they
     // are decided (`approvalInList`, docs/adr/doug-0045-simple-mode.md, addendum 2026-12-30).
-    expect(screen).toContain('if (request && approvalInList(request, { onCard }) !== "open") return <WaitingApproval');
+    expect(screen).toMatch(
+      /if \(request && \(approvalInList\(request, \{ onCard \}\) !== "open" \|\| approvalLeaves\(request\)\)\)\s+return <WaitingApproval/,
+    );
     expect(screen).not.toContain("useApproveNow");
     // How many wait is said once, on the Tudo chip ("Tudo · 4"), never again on a section over the rows.
     expect(screen).toContain('t("mobile.vidro.places.chipAll", { count: waitingCount })');

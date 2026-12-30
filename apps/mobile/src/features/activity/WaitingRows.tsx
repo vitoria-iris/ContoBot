@@ -45,8 +45,8 @@ import { placeOf } from "./logic";
 /**
  * What waits on the person, settled where it is listed (docs/adr/doug-0045-simple-mode.md, addendum 2026-12-30): a
  * common request with what will be done, why and its two answers, and a question on the conversation's own card. What
- * a row may do is one rule with the web (`approvalInList`): a high-risk request only opens, to be held where all of it
- * shows. The same request in its conversation reads the same decision (one cache).
+ * a row may do is one rule with the web (`approvalInList`): a high-risk request, or one that leaves the company, only
+ * opens, to be decided where all of it shows. The same request in its conversation reads the same decision (one cache).
  */
 
 /** The request behind an approval's notice: the list's, else read by its id. */

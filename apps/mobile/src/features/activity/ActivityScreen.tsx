@@ -16,7 +16,7 @@ import {
   useProposals,
   useRoutines,
 } from "@contobot/client";
-import { approvalInList, approvalSpends } from "@contobot/client/lib/approval-in-list";
+import { approvalInList, approvalLeaves, approvalSpends } from "@contobot/client/lib/approval-in-list";
 import { approvalOriginWords } from "@contobot/client/lib/approval-origin";
 import { approvalDoing } from "@contobot/client/lib/approval-words";
 import { errorText, restrictionLine } from "@contobot/client/lib/errors";
@@ -369,8 +369,10 @@ function DecisionView({ item: n }: { item: AppNotification }) {
   const request = useNoticeApproval(n);
   const waiting = useWaitingApprovals();
   const onCard = request?.messageId ? waiting.filter((a) => a.messageId === request.messageId).length : 1;
-  // A decided one keeps its card until its notice leaves, so it never turns back into a row with a button.
-  if (request && approvalInList(request, { onCard }) !== "open") return <WaitingApproval item={n} approval={request} />;
+  // A decided one keeps its card until its notice leaves, so it never turns back into a row with a button. One that
+  // leaves the company says so there, with "Ver" alone.
+  if (request && (approvalInList(request, { onCard }) !== "open" || approvalLeaves(request)))
+    return <WaitingApproval item={n} approval={request} />;
   if (n.kind === "agent_question")
     return (
       <WaitingQuestion item={n}>

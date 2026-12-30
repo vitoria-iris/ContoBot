@@ -20,6 +20,8 @@ export const APPROVAL_LOOKS = {
     delete: request({ tool: "delete_file", scope: "drive:write" }),
     send: request({ tool: "send_email", scope: "gmail:write" }),
     spend: request({ tool: "meta_ads_set_budget", scope: "ads:spend" }),
+    // Leaves the company at a normal risk.
+    publish: request({ tool: "instagram_post", scope: "instagram:publish" }),
     access: request({ tool: "request_permission", scope: "notion:read" }),
   },
 };

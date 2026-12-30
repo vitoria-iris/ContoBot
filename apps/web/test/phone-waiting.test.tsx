@@ -34,11 +34,30 @@ const WHY = "O estorno sai da conta da loja e não dá para desfazer depois.";
 const waits = (id: string, over: Partial<AppNotification> & Pick<AppNotification, "kind">) =>
   notification({ id, waiting: true, actors: [{ type: "agent", id: ADA_ID }], ...over });
 
+/** A post that leaves the company at a normal risk. */
+function withPost(state = seedState()) {
+  const merge = state.approvals.find((a) => a.id === "ap-merge");
+  if (!merge) throw new Error("no approval");
+  state.approvals.push({
+    ...merge,
+    id: "ap-post",
+    messageId: null,
+    tool: "instagram_post",
+    scope: "instagram:publish",
+    title: "Publicar no Instagram",
+    params: {},
+  });
+  return state;
+}
+
 async function waiting(calls = seedState()) {
   const state = calls;
   state.notifications = [
     waits("n-merge", { kind: "approval", source: { approvalId: "ap-merge", channelId: ENG_ID } }),
     waits("n-deploy", { kind: "approval", source: { approvalId: "ap-deploy", channelId: ENG_ID } }),
+    ...(state.approvals.some((a) => a.id === "ap-post")
+      ? [waits("n-post", { kind: "approval", source: { approvalId: "ap-post", channelId: ENG_ID } })]
+      : []),
     waits("n-q", {
       kind: "agent_question",
       source: { channelId: ENG_ID, messageId: "msg-q", questionId: "q-1" },
@@ -93,6 +112,26 @@ describe("what waits, at a phone's width", () => {
     await click(row("n-merge").querySelector(".dc-row__act button") as Element);
     expect(state.calls.filter((c) => c.method === "approvals.approve").map((c) => c.args[1])).toEqual(["ap-merge"]);
   });
+
+  for (const width of ["a phone's", "a desk's"])
+    test(`what leaves the company has only See on its row, at ${width} width, and is approved on its open card`, async () => {
+      if (width === "a desk's") media?.mockRestore();
+      const state = await waiting(withPost());
+      const post = row("n-post");
+      expect(post.querySelector(".dc-row .rq__warning")?.textContent).toContain("Sai da empresa");
+      const acts = [...post.querySelectorAll<HTMLElement>(".dc-row__act button")];
+      expect(acts.map((b) => b.textContent)).toEqual(["Ver"]);
+      await click(acts[0] as Element);
+      expect(state.calls.some((c) => c.method === "approvals.approve")).toBe(false);
+      // Its card says it from here on, with the gesture it always had.
+      expect(post.querySelector(".dc-row .rq__warning")).toBeNull();
+      const card = post.querySelector(".dc-item__card") as HTMLElement;
+      expect(card.textContent).toContain("Sai da empresa");
+      await click(card.querySelector('[data-approve="ap-post"]') as Element);
+      expect(state.calls.filter((c) => c.method === "approvals.approve").map((c) => c.args[1])).toEqual(["ap-post"]);
+      // An internal one keeps its Approve on the row.
+      expect(row("n-merge").querySelector(".dc-row__act .ac-btn--primary")).toBeTruthy();
+    });
 
   test("a question's card says why it is asked and takes I don't understand, once", async () => {
     const state = await waiting();

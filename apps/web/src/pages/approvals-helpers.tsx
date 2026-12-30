@@ -3,6 +3,7 @@ import { useCatalog, useCustomServers, useDecideApproval, useDecideApprovals } f
 import { APPROVAL_REASON_MAX, approveAllScope } from "@contobot/client/lib/approval-card";
 import { useApprovalDraftsState } from "@contobot/client/lib/approval-draft";
 import { fromMailbox } from "@contobot/client/lib/approval-email";
+import { approvalLeaves } from "@contobot/client/lib/approval-in-list";
 import { approvalAction, approvalRisk } from "@contobot/client/lib/approval-kind";
 import { CODE_APPROVAL_TOOLS } from "@contobot/client/lib/approval-lead";
 import {
@@ -339,11 +340,15 @@ export function ApproveAll({
   items,
   label,
   holdLabel,
+  listed = false,
   children,
 }: {
   items: Approval[];
   label?: string;
   holdLabel?: string;
+  /** On a list, not on the requests' open card: with one that leaves the company among them, only the refusal. */
+  listed?: boolean;
+  /** Another way to approve, beside it. */
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -356,23 +361,28 @@ export function ApproveAll({
   if (ids.length < 2) return null;
   const selected = items.filter((a) => ids.includes(a.id));
   const high = selected.some((a) => approvalRisk(a) === "high");
+  const seenFirst = listed && selected.some(approvalLeaves);
   const allDelete = high && selected.length > 0 && selected.every((a) => approvalAction(a) === "delete");
   return (
     <>
-      <HoldToApprove
-        label={label ?? t("approval.all.approve")}
-        holdLabel={holdLabel ?? (allDelete ? t("approvals.slideDelete") : undefined)}
-        tone={allDelete ? "danger" : "approve"}
-        high={high}
-        id={`all-${ids[0]}`}
-        pending={decide.isPending}
-        blocked={drafts.blocked > 0}
-        onGo={(el) => {
-          const burst = prepareBurst(el);
-          return decide.mutateAsync({ ids, decision: "approve" }).then(burst);
-        }}
-      />
-      {children}
+      {seenFirst ? null : (
+        <>
+          <HoldToApprove
+            label={label ?? t("approval.all.approve")}
+            holdLabel={holdLabel ?? (allDelete ? t("approvals.slideDelete") : undefined)}
+            tone={allDelete ? "danger" : "approve"}
+            high={high}
+            id={`all-${ids[0]}`}
+            pending={decide.isPending}
+            blocked={drafts.blocked > 0}
+            onGo={(el) => {
+              const burst = prepareBurst(el);
+              return decide.mutateAsync({ ids, decision: "approve" }).then(burst);
+            }}
+          />
+          {children}
+        </>
+      )}
       <Button
         size="sm"
         disabled={decide.isPending}

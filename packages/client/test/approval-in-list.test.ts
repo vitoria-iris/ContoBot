@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { Approval } from "../src/api/types";
-import { approvalInList } from "../src/lib/approval-in-list";
+import { approvalInList, approvalLeaves } from "../src/lib/approval-in-list";
+import { approvalRisk } from "../src/lib/approval-kind";
+import { approvalWarning } from "../src/lib/approval-review";
 
 const NOW = Date.parse("2026-12-30T12:00:00Z");
 const request = (over: Partial<Approval> = {}) =>
@@ -33,6 +35,25 @@ describe("what a list may do with a request", () => {
     ] as const)
       expect([tool, where({ tool, scope })]).toEqual([tool, "open"]);
     expect(where({ params: { environment: "production" } })).toBe("open");
+  });
+
+  test("what leaves the company is seen first at a normal risk too, and an internal one stays on its row", () => {
+    for (const [tool, scope] of [
+      ["instagram_post", "instagram:publish"],
+      ["share_file", "drive:write"],
+      ["publish_page", "site:write"],
+    ] as const) {
+      const a = request({ tool, scope });
+      expect([tool, approvalRisk(a), approvalWarning(a)?.warning, approvalLeaves(a)]).toEqual([
+        tool,
+        "normal",
+        "leaves",
+        true,
+      ]);
+      expect([tool, where({ tool, scope })]).toEqual([tool, "open"]);
+    }
+    expect(approvalLeaves(request())).toBe(false);
+    expect(where()).toBe("here");
   });
 
   test("money, an access, a post and several on one card are seen first", () => {

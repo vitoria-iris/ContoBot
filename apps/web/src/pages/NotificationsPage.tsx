@@ -23,7 +23,7 @@ import {
 } from "@contobot/client";
 import { questionWhy } from "@contobot/client/lib/agent-questions";
 import { approvalCardItems } from "@contobot/client/lib/approval-card";
-import { approvalInList } from "@contobot/client/lib/approval-in-list";
+import { approvalInList, approvalLeaves } from "@contobot/client/lib/approval-in-list";
 import { cleanNotificationApprovalTitle, isCodeApprovalTitle } from "@contobot/client/lib/approval-lead";
 import { approvalOriginWords } from "@contobot/client/lib/approval-origin";
 import { approvalTitle } from "@contobot/client/lib/approval-words";
@@ -108,7 +108,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { MessageBody } from "@/chat/MessageBody";
 import { AdminAskActions } from "@/components/AdminAsk";
-import { ApprovalAsk, ApprovalGroupAsk } from "@/components/ApprovalAsk";
+import { ApprovalAsk, ApprovalGroupAsk, RowWarning } from "@/components/ApprovalAsk";
 import { useConnectAi } from "@/components/ConnectAi";
 import { DeviceNoticeActions, deviceNoticeLine } from "@/components/devices/DeviceNotice";
 import { ErrorState, LoadingCards } from "@/components/Loading";
@@ -1562,12 +1562,12 @@ function DecisionRow({
     .join(" · ");
   const icon: IconName =
     kind === "approve" ? "approve" : kind === "connect" ? "plug" : kind === "spend" ? "coin" : (source?.[0] ?? "bell");
+  // What leaves the company is seen before it is approved, at every width (`approvalLeaves`). On a phone's width so is
+  // all but a common request (`approvalInList`, the phone app's rule): a high-risk one opens under it, to be held.
+  const seenFirst = a !== undefined && approvalInList(a) === "open" && (compact || approvalLeaves(a));
   const act = (() => {
     // The words by what it asks, as the mock: a spend opens to be seen first ("Ver", its Aprovar inside), a piece for
     // the client goes to the portal ("Enviar ao portal"), the rest "Aprovar".
-    // On a phone's width a row decides only a common request (`approvalInList`, the phone app's rule): a high-risk one
-    // opens under it, where it is held.
-    const seenFirst = compact && a !== undefined && approvalInList(a) === "open";
     if (a && a.status === "pending" && a.canDecide && !grouped && (asks === "spend" || seenFirst))
       return (
         <Button size="sm" aria-expanded={open} onClick={() => h.onToggle(n)}>
@@ -1637,6 +1637,8 @@ function DecisionRow({
           <span className="dc-row__text">
             <b className="dc-row__title">{title}</b>
             {meta && <small className="dc-row__meta">{meta}</small>}
+            {/* The card under it says it itself. */}
+            {a && seenFirst && !open && <RowWarning approval={a} />}
           </span>
         </button>
         <span className="dc-row__act">{act}</span>
