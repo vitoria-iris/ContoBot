@@ -45,7 +45,7 @@ never sent to browsers.
 On the server:
 
 ```sh
-git clone https://github.com/vitoria-iris/ContoBot.git contobot
+git clone --branch estavel https://github.com/vitoria-iris/ContoBot.git contobot
 cd contobot
 (umask 077 && printf 'CONTOBOT_SECRET=%s\nPOSTGRES_PASSWORD=%s\nPUBLIC_URL=http://localhost:3000\n' "$(openssl rand -base64 48)" "$(openssl rand -hex 24)" > .env)
 sudo sh deploy/update/doug-update.sh install
@@ -102,10 +102,23 @@ the top of the app, with **How to update**, and a row in **You** on the phone. C
 loads again: it comes back until the server is updated. `SERVER_UPDATE_CHECK=off` in `.env` turns the check and the
 notice off (docs/adr/doug-0071-outdated-server-notice.md).
 
+#### Stable or continuous
+
+Every install runs the **stable** version: what was tried and promoted. To get every change as soon as it is ready,
+which can break, ask for the **continuous** version. In `.env`:
+
+```sh
+CONTOBOT_IMAGE=ghcr.io/vitoria-iris/contobot:continua
+```
+
+then `docker compose pull && docker compose up -d`. To go back, take the line out. The server keeps the version it has
+until the stable one catches up with it: an older version can't open a database a newer one changed, so don't pull before
+the app offers the update. On the Mac app, it is **ContoBot › Get every update (continuous version)** in the menu bar.
+
 <details>
 <summary><b>Updates from the app</b></summary>
 
-GitHub Actions builds ContoBot's image once a day (`ghcr.io/vitoria-iris/contobot:latest`) and the server pulls it.
+GitHub Actions publishes ContoBot's stable image (`ghcr.io/vitoria-iris/contobot:latest`) and the server pulls it.
 It does not build on this machine. The server can't replace its own container, so a small updater does the swap, run
 every minute by a systemd timer. Turn it on once, in the folder with `docker-compose.yml` and `.env`:
 
@@ -455,7 +468,7 @@ where others can reach ContoBot's port too, list your proxy in `TRUSTED_PROXIES`
 To try ContoBot at http://localhost:3000 without the updater, by hand:
 
 ```sh
-git clone https://github.com/vitoria-iris/ContoBot.git contobot
+git clone --branch estavel https://github.com/vitoria-iris/ContoBot.git contobot
 cd contobot
 (umask 077 && printf 'CONTOBOT_SECRET=%s\nPOSTGRES_PASSWORD=%s\nPUBLIC_URL=http://localhost:3000\n' "$(openssl rand -base64 48)" "$(openssl rand -hex 24)" > .env)
 docker compose up -d
@@ -1940,7 +1953,7 @@ it again. Elsewhere, have your supervisor start it again after any exit, a clean
 To run your own changes, build the image from a checkout. You need Git and Docker:
 
 ```sh
-git clone https://github.com/vitoria-iris/ContoBot.git contobot
+git clone --branch estavel https://github.com/vitoria-iris/ContoBot.git contobot
 cd contobot
 docker build -t contobot:local .
 ```

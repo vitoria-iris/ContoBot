@@ -118,7 +118,7 @@ const push = (subject: string) => {
   writeFileSync(join(work, "notes.txt"), `${subject}\n`, { flag: "a" });
   sh(["git", "add", "-A"], work);
   sh(["git", "commit", "-q", "-m", subject], work);
-  sh(["git", "push", "-q", "origin", "HEAD:main"], work);
+  sh(["git", "push", "-q", "origin", "HEAD:estavel"], work);
   return sh(["git", "rev-parse", "HEAD"], work);
 };
 
@@ -144,12 +144,12 @@ beforeEach(() => {
   files = join(root, "files");
   state = join(root, "state");
   for (const d of [files, state, join(root, "bin")]) mkdirSync(d);
-  sh(["git", "init", "-q", "--bare", "-b", "main", origin], root);
+  sh(["git", "init", "-q", "--bare", "-b", "estavel", origin], root);
   sh(["git", "clone", "-q", origin, "work"], root);
   writeFileSync(join(root, "work", "Dockerfile"), "FROM scratch\n");
   sh(["git", "add", "-A"], join(root, "work"));
   sh(["git", "commit", "-q", "-m", "First"], join(root, "work"));
-  sh(["git", "push", "-q", "origin", "HEAD:main"], join(root, "work"));
+  sh(["git", "push", "-q", "origin", "HEAD:estavel"], join(root, "work"));
   first = sh(["git", "rev-parse", "HEAD"], join(root, "work"));
   sh(["git", "clone", "-q", origin, dir], root);
   writeFileSync(join(root, "bin", "docker"), DOCKER);
@@ -175,7 +175,7 @@ const ask = () => {
 test("a pass answers the app as a Git updater and says what the branch has", () => {
   const next = push('Chat: say "hi" \\ faster');
   expect(run("run").exitCode).toBe(0);
-  expect(JSON.parse(read("agent"))).toMatchObject({ source: "git", branch: "main" });
+  expect(JSON.parse(read("agent"))).toMatchObject({ source: "git", branch: "estavel" });
   const source = JSON.parse(read("source"));
   expect(source).toMatchObject({ commit: next, behind: 1, changes: ['Chat: say "hi" \\ faster'] });
   expect(calls()).not.toContain("build");

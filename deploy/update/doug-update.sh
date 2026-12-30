@@ -2,7 +2,7 @@
 # ContoBot's updater for a docker-compose install
 # (docs/adr/doug-0063-update-from-the-app.md, and docs/adr/doug-0174-contobot-daily-update.md for this fork).
 #
-# The server runs the published image (`ghcr.io/vitoria-iris/contobot:latest`, built once a day on GitHub). It can't
+# The server runs the published image (`ghcr.io/vitoria-iris/contobot:latest`, the stable version). It can't
 # replace its own container, so it leaves a request in its files volume (the owner's button, or the daily update at
 # the hour set in the app) and this script, run every minute by a systemd timer, picks it up. One update: the image
 # pulled, a database backup, the server told to stop at a stopping point (ADR doug-0005: no agent's turn cut in half),
@@ -32,7 +32,7 @@
 set -u
 
 DIR=${DOUG_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}
-BRANCH=${CONTOBOT_BRANCH:-${CONTBOT_BRANCH:-main}}
+BRANCH=${CONTOBOT_BRANCH:-${CONTBOT_BRANCH:-estavel}}
 DEFAULT_IMAGE=ghcr.io/vitoria-iris/contobot:latest
 SERVICE= # the app's service in docker-compose.yml (`app_service`)
 LOG="$DIR/update.log"

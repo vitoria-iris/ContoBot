@@ -20,7 +20,7 @@ O app nunca cria o certificado sozinho e a cifra dos cookies continua ligada.
 4. No Terminal: `security find-identity -v -p codesigning` deve listar `"ContBot Local"`.
 5. Guarde um backup (.p12) do certificado: um certificado novo é uma assinatura nova e pede a senha mais uma vez.
 
-O botão de atualização pelo app ("Atualizar pela main do GitHub…") só enxerga o certificado chamado `ContBot Local`
+O botão de atualização pelo app ("Atualizar o ContoBot…") só enxerga o certificado chamado `ContBot Local`
 (um app aberto pelo Finder não herda variáveis do shell, então `CONTBOT_SIGN_IDENTITY` só vale para
 `bun run package:mac:local` rodado no Terminal).
 
