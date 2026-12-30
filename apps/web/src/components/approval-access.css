@@ -14,7 +14,7 @@
   overflow-wrap: anywhere;
 }
 .ap-ask__access {
-  margin-top: var(--space-3);
+  margin-block: var(--space-3) var(--space-1);
 }
 /* On a shared card's row: a line of its own between the request's words and its buttons. */
 .ap-item__access {

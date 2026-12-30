@@ -450,8 +450,9 @@ export function approvalValues(
   const walk = (obj: Record<string, unknown>, top: boolean) => {
     for (const [k, v] of Object.entries(obj)) {
       if (top && k === skip) continue;
-      // An access request's title says its level in words.
-      if (top && k === "access" && approval.tool === "request_permission") continue;
+      // An access request's title says its app and its level in words.
+      if (top && approval.tool === "request_permission" && (k === "access" || say(v).startsWith("connector:")))
+        continue;
       if (!code && typeof v === "string" && isCodeKey(k)) continue;
       if (letter && (k === "subject" || k === "to" || (BODY_KEYS as readonly string[]).includes(k))) continue;
       const name = label?.(k) ?? humanize(k);

@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import i18next from "i18next";
 import type { Approval, ApprovalAccess } from "../src/api/types";
 import { accessOffer, approvalAccess } from "../src/lib/approval-access";
+import { approvalLead } from "../src/lib/approval-lead";
 import { accessName, approvalTitle, approvalValues } from "../src/lib/approval-words";
 
 /** The level of a connector's access request on its card (docs/adr/doug-0244-access-request-level.md). */
@@ -68,5 +69,7 @@ test("its title says the level in the reader's words, a request from before says
   expect(approvalTitle(t, row("Turn on: Linear", {}) as Approval)).toBe("Ligar: Linear");
   expect(accessName("Turn on: Notes (Acme) (read only)")).toBe("Notes (Acme)");
   const values = approvalValues(row("Turn on: Linear (read only)", { access: "read" }) as Approval, { long: true });
-  expect(values.map(([k]) => k)).not.toContain("Access");
+  expect(values).toEqual([]);
+  // The why is the reason under it, never the title.
+  expect(approvalLead({ tool: "request_permission", why: "Preciso ver as tarefas da semana." })).toBeNull();
 });

@@ -1,4 +1,5 @@
 import { type Agent, type Approval, type Member, useApprovalsDeciding } from "@contobot/client";
+import { useShownRequest } from "@contobot/client/lib/approval-access";
 import {
   approvalLine,
   approvalRuns,
@@ -172,7 +173,8 @@ function OneApprovalAsk({
   const deciding = useApprovalsDeciding(org.id, [row.id]);
   // Past its deadline it has expired, even before the server's event says so.
   const expired = useExpired(row.status === "pending" ? row.expiresAt : null);
-  const approval: Approval = expired && row.status === "pending" ? { ...row, status: "expired" } : row;
+  const asked = useShownRequest(row);
+  const approval: Approval = expired && row.status === "pending" ? { ...asked, status: "expired" } : asked;
   const pending = approval.status === "pending";
   // The Doug stands on a card that was waiting when it showed: he watches its buttons, smiles when it's approved
   // (docs/adr/doug-0060-animations.md, addendum 2026-11-30). A card already decided shows nobody.
@@ -604,7 +606,7 @@ function RunItem({
  * ended in that state's color, with when once the card is `dated`.
  */
 function GroupItem({
-  approval,
+  approval: row,
   lead,
   always,
   also,
@@ -626,6 +628,7 @@ function GroupItem({
 }) {
   const { t, i18n } = useTranslation();
   const { me } = useOrg();
+  const approval = useShownRequest(row);
   const [refusing, setRefusing] = useState(false);
   const [open, setOpen] = useState(false);
   const email = approval.email;

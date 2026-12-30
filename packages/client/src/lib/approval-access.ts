@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Approval, ApprovalAccessLevel } from "../api/types";
 
 /**
@@ -56,14 +56,23 @@ export const approvalAccess = {
   },
 };
 
+/** The level picked for one request; undefined: what was asked. */
+const usePicked = (id: string) =>
+  useSyncExternalStore(
+    subscribe,
+    () => picked.get(id),
+    () => undefined,
+  );
+
+/** The request as its card tells it: its title says the level that approving gives now, as the person picks it. */
+export function useShownRequest(a: Approval): Approval {
+  const level = usePicked(a.id);
+  return useMemo(() => (level ? { ...a, params: { ...a.params, access: level } } : a), [a, level]);
+}
+
 /** The picker's level for one request, and how it stands to what the agent asked. For the picker alone. */
 export function useApprovalAccess(a: Asked) {
-  const level =
-    useSyncExternalStore(
-      subscribe,
-      () => picked.get(a.id),
-      () => undefined,
-    ) ?? askedLevel(a);
+  const level = usePicked(a.id) ?? askedLevel(a);
   const asked = a.access?.asked;
   const { id } = a;
   useEffect(() => () => approvalAccess.discard(id), [id]);

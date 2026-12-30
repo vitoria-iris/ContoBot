@@ -58,6 +58,9 @@ describe("an access request's card", () => {
     expect(read.getAttribute("aria-checked")).toBe("true");
     expect(card.textContent).toContain("Consulta e busca. Não cria, altera nem apaga nada.");
     expect(card.textContent).toContain("É menos do que o agente pediu.");
+    // Its title says what approving gives now, and so does the line over the composer that approves it too.
+    expect(card.textContent).toContain("Ligar: Linear (só leitura)");
+    expect(document.body.textContent).not.toContain("Ligar: Linear (ler e escrever)");
     await approve(card);
     expect(sent(state)).toEqual([["ap-merge", "read"]]);
   });

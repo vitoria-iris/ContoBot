@@ -17,6 +17,7 @@ import {
   WORK_TICK_MS,
   workTime,
 } from "@contobot/client/lib/agent-work";
+import { useShownRequest } from "@contobot/client/lib/approval-access";
 import {
   approvalCardItems,
   approvalLine,
@@ -475,7 +476,7 @@ function ApprovalGroupAsk({ items }: { items: Approval[] }) {
  */
 function ApprovalGroupItem({
   divider,
-  approval: a,
+  approval: row,
   lead,
   name,
   always,
@@ -503,6 +504,7 @@ function ApprovalGroupItem({
   onAlways: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const a = useShownRequest(row);
   const c = useColors();
   const reduced = useReducedMotion();
   const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
@@ -620,8 +622,9 @@ function ApprovalGroupItem({
  * reads who it waits for. Decided, it folds to its title and how it ended in that state's color, with when: the card's
  * one time then.
  */
-function ApprovalAsk({ approval: a }: { approval: Approval }) {
+function ApprovalAsk({ approval: row }: { approval: Approval }) {
   const { t, i18n } = useTranslation();
+  const a = useShownRequest(row);
   const dir = useDirectory();
   const asks = useAskStore();
   const ownerId = a.ownerUserId ?? dir.agentById.get(a.agentId)?.ownerUserId ?? null;
