@@ -18,6 +18,13 @@ import {
   schema,
   sql,
 } from "@contobot/db";
+import {
+  type AccessChoice,
+  type AccessLevel,
+  accessChoices,
+  requestedConnection,
+  withChosenAccess,
+} from "./access-requests";
 import { approvalActionTitle } from "./approval-action-title";
 import { type ActiveCover, activeCoversFrom, activeCoversTo } from "./approval-covers";
 import {
@@ -66,6 +73,7 @@ import { type PostDraft, postDrafts } from "./post-drafts";
 import { keysOfCall, routineOwnsActions } from "./routine-keys";
 import { memberInUse } from "./standing";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
+import { redactCredentials } from "./tool-detail";
 import {
   AHEAD_GRACE_MS,
   APPROVAL_DETAIL_CHARS,
@@ -148,6 +156,8 @@ export interface ApprovalView {
   /** Canceled because the agent asked for the same action again in a later turn: that newer request. */
   supersededById: string | null;
   reason: string | null;
+  /** A connector's access request (`request_permission`), waiting: the level asked and the ones it may be given at. */
+  access: AccessChoice | null;
   /** Whether the person asking may approve or refuse it. */
   canDecide: boolean;
   /** The agent's owner at request time (they and admins may decide). */
@@ -342,12 +352,13 @@ async function approvalContexts(db: Database, rows: Approval[]): Promise<Map<str
   };
   const issueOfRun = new Map(runs.map((r) => [r.id, issueRows.find((i) => i.id === r.issueId) ?? null]));
   for (const row of rows) {
-    // The narration of every turn before this approval's step.
+    // The narration of every turn before this approval's step, without credentials.
     const trail: ApprovalContext["trail"] = [];
     for (const s of steps) {
       if (s.runId !== row.runId) continue;
       if (s.kind === "approval" && s.approvalId === row.id) break;
-      if (s.kind === "model_call" && s.narration) trail.push({ text: s.narration, at: s.createdAt.toISOString() });
+      if (s.kind === "model_call" && s.narration)
+        trail.push({ text: redactCredentials(s.narration), at: s.createdAt.toISOString() });
     }
     const connection = row.connectionId ? connectionOf.get(row.connectionId) : undefined;
     const mailbox = row.connectionId ? mailboxOf.get(row.connectionId) : undefined;
@@ -558,12 +569,13 @@ async function viewsOf(
   trail = false,
   viewer?: string,
 ) {
-  const [contexts, cardThreads, routine, drafts, posts] = await Promise.all([
+  const [contexts, cardThreads, routine, drafts, posts, access] = await Promise.all([
     approvalContexts(db, rows).catch(() => new Map<string, ApprovalContext>()),
     approvalCardThreads(db, rows).catch(() => new Map<string, string | null>()),
     routineIds(db, rows).catch(() => new Set<string>()),
     editableDrafts(db, rows.filter(canDecide)).catch(() => new Map<string, ApprovalDraft>()),
     postDrafts(db, rows).catch(() => new Map<string, PostDraft>()),
+    accessChoicesOf(db, rows).catch(() => new Map<string, AccessChoice>()),
   ]);
   return rows.map((r) => {
     const {
@@ -585,8 +597,23 @@ async function viewsOf(
     }
     const editableDraft = drafts.get(r.id) ?? null;
     const post = posts.get(r.id) ?? null;
-    return { ...view, threadId, ...context, editableDraft, post, ...(trail ? { trail: steps } : {}) };
+    return {
+      ...view,
+      threadId,
+      ...context,
+      access: access.get(r.id) ?? null,
+      editableDraft,
+      post,
+      ...(trail ? { trail: steps } : {}),
+    };
   });
+}
+
+/** The levels each waiting access request to a connector may be given at (`accessChoices`): only those rows are read. */
+async function accessChoicesOf(db: Database, rows: Approval[]) {
+  const asked = rows.filter((r) => r.status === "pending" && requestedConnection(r));
+  const [first] = asked;
+  return first ? accessChoices(db, first.orgId, asked) : new Map<string, AccessChoice>();
 }
 
 /** Top-level scalar inputs of an approved action ("pullNumber", "owner", "repo", "environment"…), short. */
@@ -626,6 +653,7 @@ export const approvalView = (a: Approval, canDecide = false, routine = false): A
   ownerUserId: a.ownerUserId,
   executedAt: a.executedAt ? a.executedAt.toISOString() : null,
   result: resultOf(a),
+  access: null,
   connector: null,
   connectorAccount: null,
   email: null,
@@ -1143,7 +1171,8 @@ async function enqueueResume(tx: Executor, row: Pick<Approval, "id" | "orgId" | 
  * the agent's next calls of that kind run without asking, and its requests of that
  * kind already waiting are approved too (`waitingCovered`); on a routine's card
  * ("Sempre nesta rotina"), that routine's only. `edits` (approving only): the approver's changes to an
- * outbound message (`approval-drafts.ts`), written into the stored call and its hash in this transaction.
+ * outbound message (`approval-drafts.ts`), written into the stored call and its hash in this transaction. `access`
+ * (approving a connector's access request only): the level given, whatever the agent asked, written the same way.
  */
 export async function decideApproval(
   /** `memory`: how the lesson from a refusal is judged (context/items.ts `MemoryJudging`). */
@@ -1152,8 +1181,18 @@ export async function decideApproval(
   orgId: string,
   approvalId: string,
   /** `via`: the card message it was decided from (the audit's "via", `approvalCardVia`). */
-  input: { decision: "approve" | "refuse"; reason?: string; always?: boolean; via?: string; edits?: ApprovalEdits },
+  input: {
+    decision: "approve" | "refuse";
+    reason?: string;
+    always?: boolean;
+    via?: string;
+    edits?: ApprovalEdits;
+    access?: AccessLevel;
+  },
 ): Promise<ApprovalView> {
+  if (input.access !== undefined && input.decision !== "approve") {
+    throw new ValidationError("Only an approval gives access", "approval.access_unavailable");
+  }
   if (input.edits !== undefined && input.decision !== "approve") {
     throw new ValidationError("Only an approval can carry edits", "approval.edits_on_refuse");
   }
@@ -1197,19 +1236,26 @@ export async function decideApproval(
     const expired = row.expiresAt <= at;
     // Read under the row's lock: what is hashed is these edits on the call as it waits.
     const edit = !expired && input.edits ? await applyDraftEdits(tx, row, input.edits) : null;
-    const rewritten = edit
-      ? {
-          params: edit.params,
-          title: cutMarked(edit.title, 300),
-          detail: cutMarked(edit.detail, APPROVAL_DETAIL_CHARS),
-          actionHash: actionHash({
-            tool: row.tool,
-            scope: row.scope,
-            connectionId: row.connectionId,
+    const given = !expired && input.access ? await withChosenAccess(tx, orgId, row, input.access) : null;
+    // What the card offered moved while it was read (the connector's tools, the agent's access): nothing is decided.
+    if (!expired && input.access && !given) {
+      throw new ConflictError("This request can't be given at that level", "approval.access_unavailable");
+    }
+    const rewritten = given
+      ? rewrittenAccess(row, given)
+      : edit
+        ? {
             params: edit.params,
-          }),
-        }
-      : {};
+            title: cutMarked(edit.title, 300),
+            detail: cutMarked(edit.detail, APPROVAL_DETAIL_CHARS),
+            actionHash: actionHash({
+              tool: row.tool,
+              scope: row.scope,
+              connectionId: row.connectionId,
+              params: edit.params,
+            }),
+          }
+        : {};
     const [updated] = await tx
       .update(approvals)
       .set(
@@ -1273,6 +1319,18 @@ export async function decideApproval(
   return view;
 }
 
+/** An access request's columns with the level given: its call, its title and the hash of what will run. */
+const rewrittenAccess = (row: Approval, given: { params: Record<string, unknown>; title: string }) => ({
+  params: given.params,
+  title: cutMarked(given.title, 300),
+  actionHash: actionHash({
+    tool: row.tool,
+    scope: row.scope,
+    connectionId: row.connectionId,
+    params: given.params,
+  }),
+});
+
 /**
  * What `row`'s agent already waits on that the "Aprovar sempre" just kept on it (`kind`) covers, asked again now: only
  * what this person decides in their own right and could keep for good themselves. A request offered nothing for good (a
@@ -1322,12 +1380,21 @@ async function waitingCovered(
  * this person may decide are decided (`decides`, per item); the rest come back in `skipped`. Each run that
  * asked resumes once, after all of its items here are decided in the same transaction. `only: "routine"` (the right
  * hand's digest) decides the plain ones among them (`routineIds`) and leaves every other waiting, in `skipped` too.
+ * Each access request is given at the level it asked for (its title says which); `readOnly` (a yes in words: "pode, mas
+ * só leitura") gives a connector's at reading alone, and one that can't be stays waiting, in `skipped`.
  */
 export async function decideApprovals(
   deps: { db: Database; pubsub: PubSub; now?: () => Date; memory?: MemoryJudging },
   actorId: string,
   orgId: string,
-  input: { ids: string[]; decision: "approve" | "refuse"; reason?: string; via?: string; only?: "routine" },
+  input: {
+    ids: string[];
+    decision: "approve" | "refuse";
+    reason?: string;
+    via?: string;
+    only?: "routine";
+    readOnly?: boolean;
+  },
 ): Promise<{ approvals: ApprovalView[]; skipped: string[] }> {
   const { db } = deps;
   const at = deps.now?.() ?? new Date();
@@ -1360,12 +1427,16 @@ export async function decideApprovals(
     const routine = input.only ? await routineIds(tx, mine) : null;
     for (const row of routine ? mine.filter((r) => routine.has(r.id)) : mine) {
       const expired = row.expiresAt <= at;
+      const asksAccess = !expired && input.readOnly && input.decision === "approve" && requestedConnection(row);
+      const given = asksAccess ? await withChosenAccess(tx, orgId, row, "read") : null;
+      if (asksAccess && !given) continue;
       const [updated] = await tx
         .update(approvals)
         .set(
           expired
             ? { status: "expired" }
             : {
+                ...(given ? rewrittenAccess(row, given) : {}),
                 status: input.decision === "approve" ? "approved" : "refused",
                 decidedByUserId: actorId,
                 decidedForUserId: forUserOf(row),

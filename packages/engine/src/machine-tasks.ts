@@ -20,6 +20,7 @@ import { isAutoModel } from "@contobot/providers";
 import { autoPlanModel, claudeCodeModel, planOf } from "@contobot/providers/plans";
 import { getAgentCached } from "./agents";
 import { recordAudit } from "./audit";
+import { UUID } from "./authority";
 import { createAgentRuns, eligibleChannelAgents } from "./dispatch";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import { cutText } from "./format";
@@ -35,7 +36,7 @@ import {
   publishMachineStatus,
 } from "./machines";
 import { getMessage, insertMessage, type Message, messageView } from "./messages";
-import { blockedOfTask, missionAllowRules, recordTaskDenials } from "./mission-command-rules";
+import { blockedOfTask, missionSettingsRules, recordTaskDenials } from "./mission-command-rules";
 import { MISSION_RULES } from "./mission-rules";
 import { recordTaskFinished } from "./operator-events";
 import { enqueue } from "./outbox";
@@ -47,6 +48,7 @@ import { runnerUpdateWay } from "./runner-update";
 import { replyThreadOf } from "./runs";
 import { hopLimitReached, runStretchOf } from "./stretch";
 import type { ToolContext } from "./tools/types";
+import { saveChange } from "./work-changes";
 
 const { machineTasks, agentRuns } = schema;
 
@@ -246,6 +248,11 @@ export interface StartTaskInput {
   command?: string;
   prompt?: string;
   sessionId?: string | null;
+  /**
+   * Claude Code or Codex in a new session of its own, named by the task's id (and kept by the tasks that resume it):
+   * an agent's `start_task` never shares a transcript with its conversation or another task. Instead of `sessionId`.
+   */
+  ownSession?: boolean;
   branch?: string | null;
   maxSeconds?: number;
   resumedFromId?: string | null;
@@ -421,9 +428,11 @@ async function insertTask(
   options: { createdAt?: Date } = {},
 ) {
   const now = new Date();
+  const own = input.ownSession ? Bun.randomUUIDv7() : null;
   const [row] = await db
     .insert(machineTasks)
     .values({
+      ...(own ? { id: own } : {}),
       orgId: input.orgId,
       agentId: input.agent.id,
       scopeId: input.scopeId ?? null,
@@ -437,7 +446,7 @@ async function insertTask(
       executor: input.executor,
       command: (input.command ?? "").slice(0, TASK_TEXT_LIMITS.command),
       prompt: input.prompt ? input.prompt.slice(0, TASK_TEXT_LIMITS.prompt) : null,
-      sessionId: input.sessionId ?? null,
+      sessionId: own ?? input.sessionId ?? null,
       branch: input.branch ?? input.worktreeBranch ?? null,
       cwd: input.cwd ?? null,
       mode: input.mode ?? null,
@@ -484,6 +493,7 @@ export async function launchTask(
             taskId: row.id,
           })
         : null;
+    const session = input.ownSession ? row.id : input.sessionId;
     const started = await deps.call<"task.start">(input.machineId, {
       agent: input.scopeId ? { ...input.agent, id: input.scopeId } : input.agent,
       op: "task.start",
@@ -491,7 +501,7 @@ export async function launchTask(
       executor: input.executor,
       ...(input.command ? { command: input.command } : {}),
       ...(input.prompt ? { prompt: input.prompt } : {}),
-      ...(input.sessionId ? { session: input.sessionId } : {}),
+      ...(session ? { session } : {}),
       ...(input.resume ? { resume: true } : {}),
       ...(input.branch ? { branch: input.branch } : {}),
       ...(input.maxSeconds ? { maxSeconds: input.maxSeconds } : {}),
@@ -839,6 +849,10 @@ export async function applyTaskDone(
       )
       .returning();
     if (!ended) return null;
+    if (ended.runId && frame.changes)
+      for (const change of frame.changes) {
+        await saveChange({ db: tx, orgId: ended.orgId, runId: ended.runId }, change.path, change.before, change.after);
+      }
     await recordTaskFinished(tx, ended);
     // Commands it was refused with nobody to ask: its end notice lists them ("Liberar e repetir").
     await recordTaskDenials(tx, ended, frame.denials);
@@ -861,12 +875,27 @@ export const enqueueWake = (tx: Executor, row: Pick<MachineTaskRow, "id" | "orgI
 
 /**
  * A task the agent started itself with `start_task` (a shell command, or
- * Claude Code in the conversation's session), not one of a mission
- * executor's sessions (those have their own session id, in the mission's
- * thread). Started from the main timeline, it reports to no thread.
+ * Claude Code or Codex in a session of its own, named by the task that
+ * started it, `ownSession`; tasks from before that were in the conversation's
+ * session, the thread's id), not one of a mission executor's sessions (those
+ * have the mission's session ids, in the mission's thread). Started from the
+ * main timeline, it reports to no thread.
  */
-export const isAgentTask = (row: Pick<MachineTaskRow, "sessionId" | "threadRootId">) =>
-  !row.sessionId || row.threadRootId === null || row.sessionId === row.threadRootId;
+export async function isAgentTask(
+  db: Executor,
+  row: Pick<MachineTaskRow, "id" | "sessionId" | "threadRootId" | "resumedFromId">,
+) {
+  const { sessionId } = row;
+  if (!sessionId || row.threadRootId === null || sessionId === row.threadRootId || sessionId === row.id) return true;
+  // A resumed task keeps the session of the first task of its chain: an agent's names that task.
+  if (!row.resumedFromId || !UUID.test(sessionId)) return false;
+  const [first] = await db
+    .select({ id: machineTasks.id })
+    .from(machineTasks)
+    .where(and(eq(machineTasks.id, sessionId), eq(machineTasks.sessionId, sessionId)))
+    .limit(1);
+  return Boolean(first);
+}
 
 /** Starts a task on the machine whose socket is here (resume after an interruption). */
 export type LocalTaskStarter = (input: StartTaskInput) => Promise<MachineTaskRow>;
@@ -970,7 +999,7 @@ export async function settleInterruptedTask(
               ? { commit: { message: `agentes: ${claimed.title}` }, worktreeBranch: mission.branch }
               : {}),
             // The main session's own task: only tagged; an item session gets the mission's tools again.
-            ...(mission && isAgentTask(claimed)
+            ...(mission && (await isAgentTask(deps.db, claimed))
               ? { missionId: mission.id }
               : {
                   mission: mission
@@ -978,7 +1007,7 @@ export async function settleInterruptedTask(
                         id: mission.id,
                         rules: MISSION_RULES,
                         branchPrefix: `agentes/${mission.id.replace(/-/g, "").slice(-8)}/`,
-                        allow: await missionAllowRules(deps.db, mission.id),
+                        allow: await missionSettingsRules(deps.db, mission.id),
                         ...(claimed.mode === "read" ? { mode: "plan" as const } : {}),
                       }
                     : null,
@@ -1455,7 +1484,7 @@ async function claimMissionTaskEnd(deps: TaskDeps, row: MachineTaskRow) {
   const machine = await getMachineById(deps.db, row.machineId);
   const computer = machine?.name ?? "the computer";
   // The main session's own task (its run's start_task): the mission posts the end itself, as the notice that wakes it.
-  const agentLike = isAgentTask(row);
+  const agentLike = await isAgentTask(deps.db, row);
   // Commands it was refused: the people see them and can allow them ("Liberar e repetir").
   const blocked = row.missionId && !agentLike ? await blockedOfTask(deps.db, row.missionId, row.id) : [];
   // A setup task's end is the mission's own card (ADR 0044): no task notice.

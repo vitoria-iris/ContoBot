@@ -669,7 +669,8 @@ export function continuableEnd(
   run: Pick<AgentRun, "status" | "error" | "workId" | "transcript">,
   reply: { meta: Record<string, unknown> } | null | undefined,
 ) {
-  if (!run.transcript) return false;
+  // Its conversation was dropped (`pruneEndedRunTranscripts`): nothing to go on from.
+  if (!run.transcript || run.transcript.pruned) return false;
   if (run.status === "canceled") return canceledBy(run.error) !== null;
   if (run.status === "failed") return Boolean(run.workId) && providerFailure(run.error) !== null;
   return run.status === "done" && Boolean(reply?.meta.stepLimit);

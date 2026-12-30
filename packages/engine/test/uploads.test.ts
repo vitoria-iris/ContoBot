@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { FILE_PULL_PROTOCOL, MAX_INLINE_FILE_BYTES } from "@contobot/adapters";
 import { eq, schema } from "@contobot/db";
+import { systemText } from "@contobot/providers";
 import {
   ARTIFACT_LIMITS,
   type ArtifactActor,
@@ -34,7 +35,9 @@ import {
   updateArtifact,
   ValidationError,
   waitForUpload,
+  zip,
 } from "../src";
+import { markdownToPdf } from "../src/pdf";
 import { type Fixture, setup } from "./fixtures";
 import { connectedComputer } from "./machine-fixtures";
 
@@ -274,6 +277,19 @@ describe("file artifacts", () => {
 });
 
 describe("uploads", () => {
+  test("an old runner cannot store a certificate directly or in a folder", async () => {
+    f = await setup();
+    for (const [name, bytes] of [
+      ["cliente.PFX", bytesOf("fake")],
+      ["pasta.zip", zip([["sub/ficticio.p12", "fake"]])],
+    ] as const) {
+      const up = await newUpload({ path: name });
+      await expect(completeUpload(uploadDeps(), up.id, { name, bytes })).rejects.toThrow(ForbiddenError);
+      expect(await uploadRow(up.id)).toMatchObject({ status: "failed" });
+    }
+    expect(await f.db.select().from(schema.artifacts)).toHaveLength(0);
+  });
+
   test("completed as the agent in its run's channel; audited; a second completion is refused", async () => {
     f = await setup();
     const up = await newUpload({ title: "Relatório", note: "do computador" });
@@ -297,7 +313,7 @@ describe("uploads", () => {
     await expect(completeUpload(uploadDeps(), up.id, { name: "again.pdf", bytes: PNG })).rejects.toThrow(ConflictError);
   });
 
-  test("a new version of the target file; a picture is a snapshot, so none for it", async () => {
+  test("a new version of the target file; a remade picture keeps the one before", async () => {
     f = await setup();
     const a = await createFileArtifact(f.artifactDeps, agentActor(), f.org.id, {
       title: "Dados",
@@ -318,11 +334,21 @@ describe("uploads", () => {
     expect(shot.versioned).toBe(false);
     expect((await getArtifact(f.artifactDeps, person(), f.org.id, shot.id)).versioned).toBe(false);
     const again = await newUpload({ targetArtifactId: shot.id, path: "tela.png" });
-    const e = await completeUpload(uploadDeps(), again.id, { name: "tela.png", bytes: PNG }).catch((x) => x);
+    const remade = await completeUpload(uploadDeps(), again.id, { name: "tela.png", bytes: PNG });
+    expect(remade.artifact).toMatchObject({ id: shot.id, version: 2, versioned: true });
+    expect((await getArtifact(f.artifactDeps, person(), f.org.id, shot.id, 1)).shownVersion).toBe(1);
+
+    // A picture can't be swapped for something that isn't one.
+    const still = await createFileArtifact(f.artifactDeps, agentActor(), f.org.id, {
+      title: "Outra",
+      name: "outra.png",
+      bytes: PNG,
+    });
+    const wrong = await newUpload({ targetArtifactId: still.id, path: "outra.csv" });
+    const e = await completeUpload(uploadDeps(), wrong.id, { name: "outra.csv", bytes: bytesOf("a") }).catch((x) => x);
     expect(e).toBeInstanceOf(ValidationError);
     expect(e.code).toBe("artifact.not_versioned");
-    expect(await uploadRow(again.id)).toMatchObject({ status: "failed" });
-    expect((await getArtifact(f.artifactDeps, person(), f.org.id, shot.id)).version).toBe(1);
+    expect(await uploadRow(wrong.id)).toMatchObject({ status: "failed" });
   });
 
   test("refused: damaged, too large, expired; those fail the upload", async () => {
@@ -418,6 +444,156 @@ describe("upload_file", () => {
     return computer;
   }
 
+  test.each(["", "Clientes/Aurora"])(
+    "empty workspace context: a spreadsheet reaches Drive and the reply (folder '%s')",
+    async (destination) => {
+      let turn = 0;
+      f = await setup({
+        machines: true,
+        artifactTools: true,
+        reply: () => {
+          turn++;
+          if (turn === 1)
+            return {
+              chunks: [],
+              toolUses: [{ name: "write_file", input: { path: "vendas.csv", content: "mes,total\nabril,12" } }],
+            };
+          if (turn === 2) return { chunks: ["Pronto, vendas.csv."] };
+          if (turn === 3)
+            return {
+              chunks: [],
+              toolUses: [
+                { name: "upload_file", input: { path: "vendas.csv", ...(destination ? { folder: destination } : {}) } },
+              ],
+            };
+          return { chunks: [`Salvei vendas.csv no Drive em ${destination || "#general"}.`] };
+        },
+      });
+      await f.db.update(schema.organizations).set({ context: "" }).where(eq(schema.organizations.id, f.org.id));
+      await pushingComputer();
+      await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
+      await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+        body: destination
+          ? "@dev faça uma planilha de vendas e salve em Clientes/Aurora"
+          : "@dev faça uma planilha de vendas",
+      });
+      await drainOutbox(f.db, f.handlers);
+      const [a] = await f.db.select().from(schema.artifacts);
+      expect(a).toMatchObject({ title: "vendas.csv", inDrive: true, channelId: f.general.id });
+      if (destination) {
+        const [folder] = await f.db
+          .select()
+          .from(schema.driveFolders)
+          .where(eq(schema.driveFolders.id, a?.folderId ?? ""));
+        expect(folder?.name).toBe("Aurora");
+      } else expect(a?.folderId).toBeNull();
+      const instructions = systemText(f.provider.calls[0]?.request.system ?? "");
+      expect(instructions).not.toContain("Acme builds rockets.");
+      expect(instructions.match(/# Delivering files/g)).toHaveLength(1);
+      expect(instructions).toContain("ContoBot Drive");
+      const reply = (await f.db.select().from(schema.messages)).find(
+        (m) => m.authorType === "agent" && m.body.includes(destination || "#general"),
+      );
+      expect(reply?.meta.artifacts).toMatchObject([{ id: a?.id }]);
+      expect(turn).toBe(4);
+    },
+  );
+
+  test("a script produces a PDF, which the reply carries from Drive", async () => {
+    let turn = 0;
+    f = await setup({
+      machines: true,
+      artifactTools: true,
+      reply: () => {
+        turn++;
+        if (turn === 1)
+          return {
+            chunks: [],
+            toolUses: [{ name: "run_code", input: { language: "python", code: "report.save('abril.pdf')" } }],
+          };
+        if (turn === 2) return { chunks: ["Gerei abril.pdf."] };
+        if (turn === 3) return { chunks: [], toolUses: [{ name: "upload_file", input: { path: "abril.pdf" } }] };
+        return { chunks: ["Salvei abril.pdf no Drive de #general."] };
+      },
+    });
+    let machineId = "";
+    const pdf = markdownToPdf("Vendas de abril: 12", { fonts: "standard" });
+    const { paired, runner } = await connectedComputer(f, {
+      exec: () => {
+        runner.files.set("abril.pdf", pdf);
+        return { exitCode: 0, stdout: "abril.pdf", stderr: "" };
+      },
+      async push(req, bytes, name) {
+        await receiveMachineUpload(uploadDeps(), {
+          uploadId: req.uploadId,
+          machineId,
+          name,
+          contentType: "application/pdf",
+          sha256: createHash("sha256").update(bytes).digest("hex"),
+          body: bytes,
+        });
+      },
+    });
+    machineId = paired.machineId;
+    await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev gere o relatório de abril em PDF",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const [a] = await f.db.select().from(schema.artifacts);
+    expect(a).toMatchObject({ title: "abril.pdf", inDrive: true });
+    const reply = (await f.db.select().from(schema.messages)).find(
+      (m) => m.authorType === "agent" && m.body.includes("Drive"),
+    );
+    expect(reply?.meta.artifacts).toMatchObject([{ id: a?.id }]);
+    expect((await artifactFile(f.artifactDeps, f.owner.id, f.org.id, a?.id ?? "")).body).toEqual(pdf);
+    expect(turn).toBe(4);
+  });
+
+  test("a failed upload never validates a completion claim", async () => {
+    let turn = 0;
+    f = await setup({
+      machines: true,
+      artifactTools: true,
+      reply: () => {
+        turn++;
+        if (turn === 1) return { chunks: [], toolUses: [{ name: "upload_file", input: { path: "ausente.pdf" } }] };
+        return { chunks: ["Pronto, enviei ausente.pdf."] };
+      },
+    });
+    await pushingComputer();
+    await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev envie o relatório",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const messages = (await f.db.select().from(schema.messages))
+      .filter((m) => m.authorType === "agent")
+      .map((m) => m.body)
+      .join(" ");
+    expect(messages).toContain("Drive");
+    expect(messages).toContain("ausente.pdf");
+    expect(messages).not.toContain("Pronto");
+    expect(await f.db.select().from(schema.artifacts)).toHaveLength(0);
+    expect(turn).toBe(3);
+  });
+
+  test("interruption leaves a durable draft, resumed as a new version of that same file", async () => {
+    f = await setup({ machines: true, artifactTools: true, reply: () => ({ chunks: ["ok"] }) });
+    const { runner } = await pushingComputer();
+    await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
+    const ctx = await runCtx();
+    runner.files.set("out/abril.pdf", bytesOf("%PDF-1.7 partial"));
+    await call(ctx, "upload_file", { path: "out/abril.pdf", title: "Abril (rascunho)", attach: false });
+    const [draft] = await f.db.select().from(schema.artifacts);
+    expect(draft).toMatchObject({ title: "Abril (rascunho)", expiresAt: null, inDrive: true });
+    runner.files.clear();
+    runner.files.set("out/abril.pdf", bytesOf("%PDF-1.7 final"));
+    const final = await call(ctx, "upload_file", { path: "out/abril.pdf", title: "Abril", artifact_id: draft?.id });
+    expect(final.data).toMatchObject({ artifact: { id: draft?.id, title: "Abril", version: 2 } });
+    expect(await f.db.select().from(schema.artifacts)).toHaveLength(1);
+  });
+
   test("a file as is, with its data for the reply; versions of uploaded files only", async () => {
     f = await setup({ machines: true, artifactTools: true, reply: () => ({ chunks: ["ok"] }) });
     const { paired, runner } = await pushingComputer();
@@ -437,10 +613,10 @@ describe("upload_file", () => {
     expect(up).toMatchObject({ status: "done", path: "out/chart.png", runId: ctx.runId, artifactId: a?.id });
     expect(up?.computer).toBe(`machine:${paired.machineId}`);
 
-    // A picture has no versions: said before anything moves, so the agent shares it again as a new file.
+    // A picture has no versions. Do not suggest making a duplicate.
     const v2 = await call(ctx, "upload_file", { path: "out/chart.png", artifact_id: a?.id, note: "cores" });
     expect(v2).toMatchObject({ isError: true });
-    expect(v2.content).toContain("without artifact_id");
+    expect(v2.content).toContain("instead of making a copy");
     runner.files.set("out/dados.csv", bytesOf("a,b\n"));
     const csv = await call(ctx, "upload_file", { path: "out/dados.csv" });
     const csvId = (csv.data as { artifact: { id: string } }).artifact.id;

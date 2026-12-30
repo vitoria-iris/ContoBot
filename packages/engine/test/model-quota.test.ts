@@ -186,13 +186,13 @@ const noneOnTier = () => {
 };
 
 test("a fixed model the key can't answer with gives way to another of its maker, and the reply says which", async () => {
-  const refused: Record<string, () => Error> = { "gemini-4-argon": notOffered, "gemini-4-neon": noneOnTier };
-  const w = await world("gemini-4-argon", (model) => refused[model]?.() ?? null);
+  const refused: Record<string, () => Error> = { "gemini-4-carbon": notOffered, "gemini-4-neon": noneOnTier };
+  const w = await world("gemini-4-carbon", (model) => refused[model]?.() ?? null);
   await w.say("oi");
   expect((await w.runs()).map((r) => r.status)).toEqual(["done"]);
-  expect(w.asked()).toEqual(["gemini-4-argon", "gemini-4-neon", "gemini-4-hydrogen"]);
+  expect(w.asked()).toEqual(["gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen"]);
   const replies = () => w.fx.db.select().from(schema.messages).where(eq(schema.messages.authorAgentId, w.fx.agent.id));
-  const standIn = { modelStandIn: { plan: "Gemini", from: "Gemini 4 Argon", to: "Gemini 4 Hydrogen" } };
+  const standIn = { modelStandIn: { plan: "Gemini", from: "Gemini 4 Carbon", to: "Gemini 4 Hydrogen" } };
   expect((await replies())[0]?.meta).toMatchObject(standIn);
   // The person's pick stays theirs; the next run goes straight to the one that answers, and still says so.
   await w.say("e agora?");
@@ -202,10 +202,10 @@ test("a fixed model the key can't answer with gives way to another of its maker,
     expect.objectContaining(standIn),
   ]);
   const [agent] = await w.fx.db.select().from(schema.agents).where(eq(schema.agents.id, w.fx.agent.id));
-  expect(agent?.model).toBe("gemini-4-argon");
+  expect(agent?.model).toBe("gemini-4-carbon");
   // And the pickers are told which ones, so they offer neither.
   const view = await getAgentBrain({ db: w.fx.db }, w.fx.owner.id, w.fx.org.id, w.fx.agent.id);
-  expect([...(view.lackedModels ?? [])].sort()).toEqual(["gemini-4-argon", "gemini-4-neon"]);
+  expect([...(view.lackedModels ?? [])].sort()).toEqual(["gemini-4-carbon", "gemini-4-neon"]);
 });
 
 const overloaded = () => new ProviderError("The model is overloaded. Please try again later.", true, 503);
@@ -226,7 +226,7 @@ async function failedBefore(fx: Fixture, model: string, ago: number) {
 /** The free tier of the self-hosted test: the large tier's two models aren't given to the key. */
 async function largeTierLacked(fx: Fixture) {
   const [agent] = await fx.db.select().from(schema.agents).where(eq(schema.agents.id, fx.agent.id));
-  for (const model of ["gemini-4-argon", "gemini-4-neon"])
+  for (const model of ["gemini-4-carbon", "gemini-4-neon"])
     noteSpentModel(apiFailureKey(fx.org.id, agent?.credentialId, model), notOffered());
 }
 
@@ -267,7 +267,7 @@ test("with other models only overloaded, a run never waits on one's quota, and a
   let busy = true;
   const w = await freeGemini((model) => {
     if (model === "gemini-4-hydrogen") return spent(until);
-    if (model === "gemini-4-argon") return notOffered();
+    if (model === "gemini-4-carbon") return notOffered();
     if (model === "gemini-4-neon") return noneOnTier();
     return model === "gemini-3.5-flash-lite" && !busy ? null : overloaded();
   });
@@ -305,7 +305,7 @@ test("with every model marked out of quota, a new message asks each until one th
   let back = false;
   const until = Date.now() + 16 * 3600_000;
   const w = await freeGemini((model) => {
-    if (model === "gemini-4-argon") return notOffered();
+    if (model === "gemini-4-carbon") return notOffered();
     if (model === "gemini-4-neon") return noneOnTier();
     return back && model === "gemini-3.5-flash-lite" ? null : spent(until);
   });
@@ -320,7 +320,7 @@ test("with every model marked out of quota, a new message asks each until one th
   expect(asked.at(-1)).toBe("gemini-3.5-flash-lite");
   // Each once, and never one the key doesn't offer.
   expect(new Set(asked).size).toBe(asked.length);
-  expect(asked).not.toContain("gemini-4-argon");
+  expect(asked).not.toContain("gemini-4-carbon");
   expect(asked).not.toContain("gemini-4-neon");
 });
 
@@ -404,7 +404,7 @@ async function expectKeyNote(fx: Fixture) {
 test('a spent quota\'s note never names a model "Automático" tried on its own', async () => {
   const until = Date.now() + 16 * 3600_000;
   const w = await freeGemini((model) => {
-    if (model === "gemini-4-argon") return notOffered();
+    if (model === "gemini-4-carbon") return notOffered();
     return model === "gemini-4-neon" ? noneOnTier() : spent(until);
   });
   await w.say(TASK);
@@ -414,12 +414,12 @@ test('a spent quota\'s note never names a model "Automático" tried on its own',
 
 test("nor one tried in place of a fixed model the key can't answer with", async () => {
   const until = Date.now() + 16 * 3600_000;
-  const w = await world("gemini-4-argon", (model) => {
-    if (model === "gemini-4-argon") return notOffered();
+  const w = await world("gemini-4-carbon", (model) => {
+    if (model === "gemini-4-carbon") return notOffered();
     return model === "gemini-4-neon" ? noneOnTier() : spent(until);
   });
   await w.say("oi");
-  expect(w.asked().at(-1)).not.toBe("gemini-4-argon");
+  expect(w.asked().at(-1)).not.toBe("gemini-4-carbon");
   await expectKeyNote(w.fx);
 });
 
@@ -453,13 +453,13 @@ for (const [how, refusal] of Object.entries(notThere)) {
     let back = false;
     const w = await freeGemini((model) => {
       if (back) return null;
-      return model === "gemini-4-argon" ? refusal() : spent(quota[model]);
+      return model === "gemini-4-carbon" ? refusal() : spent(quota[model]);
     });
     // Neon already known as not given to the key: Argon is asked last.
     const [agent] = await w.fx.db.select().from(schema.agents).where(eq(schema.agents.id, w.fx.agent.id));
     noteSpentModel(apiFailureKey(w.fx.org.id, agent?.credentialId, "gemini-4-neon"), noneOnTier());
     await w.say(TASK);
-    expect(w.asked().at(-1)).toBe("gemini-4-argon");
+    expect(w.asked().at(-1)).toBe("gemini-4-carbon");
     // The one that renews first, said in the key's note.
     expect(await parkedUntil(w)).toBe(quota["gemini-3.8-flash"]);
     const [note] = await agentNotes(w.fx);
@@ -476,7 +476,7 @@ for (const [how, refusal] of Object.entries(notThere)) {
 test("a tier limit of 0 refusing last doesn't hide the renewal the others said", async () => {
   const quota: Record<string, number> = renewals();
   const w = await freeGemini((model) => {
-    if (model === "gemini-4-argon") return notOffered();
+    if (model === "gemini-4-carbon") return notOffered();
     return model === "gemini-4-neon" ? noneOnTier() : spent(quota[model]);
   });
   await w.say(TASK);
@@ -488,8 +488,8 @@ test("a tier limit of 0 refusing last doesn't hide the renewal the others said",
 test("a new message to a run of a fixed model the key doesn't offer asks one whose quota may be back", async () => {
   const quota: Record<string, number> = renewals();
   let back = false;
-  const w = await world("gemini-4-argon", (model) => {
-    if (model === "gemini-4-argon") return notOffered();
+  const w = await world("gemini-4-carbon", (model) => {
+    if (model === "gemini-4-carbon") return notOffered();
     if (model === "gemini-4-neon") return noneOnTier();
     return back ? null : spent(quota[model]);
   });

@@ -163,7 +163,7 @@ export function createAgents(deps: Deps) {
   // person says Parar: from then on the next agent asks again, so a stop is never undone by the agent itself.
   let stoppedByPerson = false;
   let stops = 0;
-  // "Aprovar envios" until the person's own choice is read, and no step goes before it is (doug-0228).
+  // "Aprovar envios" until the person's own choice is read, and no step goes before it is (doug-0250).
   let mode: AgentMode = "approve";
   let currentWorking: string | null = null;
   let currentAnnotate: { tabId: number | null; count: number } = { tabId: null, count: 0 };
@@ -559,7 +559,7 @@ export function createAgents(deps: Deps) {
   }
 
   /**
-   * One step on the page, checked first (`risk.ts`, doug-0228). The yes is for what the person was shown: the target is
+   * One step on the page, checked first (`risk.ts`, doug-0250). The yes is for what the person was shown: the target is
    * read again with the pointer already on it, and another one, or Parar meanwhile, stops the click and starts over.
    */
   async function step(

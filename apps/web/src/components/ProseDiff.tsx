@@ -10,8 +10,18 @@ import { Markdown } from "@/lib/markdown";
 /** The heading the engine writes over what an agent learned, in its instructions. */
 const LEARNED = "## Learned";
 
-export function ProseDiff({ lines, label }: { lines: DiffLine[]; label: string }) {
+export function ProseDiff({ lines, label, code }: { code?: boolean; lines: DiffLine[]; label: string }) {
   const { t } = useTranslation();
+  if (code)
+    return (
+      <Diff
+        code
+        lines={lines}
+        aria-label={label}
+        addedLabel={t("proposals.added")}
+        removedLabel={t("proposals.removed")}
+      />
+    );
   // A blank line added or removed is no change a person reads (it drew an empty red or green band), and the heading the
   // engine writes over what an agent learned (`LEARNED` in context/proposals.ts) is said in the reader's words.
   const shown = lines

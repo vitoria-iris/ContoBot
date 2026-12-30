@@ -1,7 +1,7 @@
 import { clipWhole } from "@contobot/ui/clip";
 import type { ArtifactRef, Message, ReplyRef } from "../api/types";
 import { artifactRefs } from "./artifacts";
-import { plainLine } from "./markdown";
+import { ownLine, plainLine } from "./markdown";
 import { mediaKindOf, messageMediaOf } from "./media";
 import { listedText, voiceOf } from "./voice";
 
@@ -9,6 +9,11 @@ import { listedText, voiceOf } from "./voice";
 export function quoteExcerpt(body: string, max = 200): string {
   // ContoBot: cut on a whole character, never half of an emoji.
   return clipWhole(plainLine(body), max);
+}
+
+/** What a reply shows of the message it answers, as the server writes it: its author's own words (`ownLine`). */
+export function replyLine(body: string): string {
+  return clipWhole(ownLine(body), 200);
 }
 
 /** `meta.replyTo` when it is well formed. */
@@ -34,6 +39,13 @@ export function replyOf(meta: Record<string, unknown> | undefined): ReplyRef | n
   };
 }
 
+/**
+ * Whether a message answering `ref` may go into `threadId` (null = the main timeline): inside a thread the server takes
+ * only an answer to a message of that thread.
+ */
+export const replyGoesInto = (ref: ReplyRef, threadId: string | null): boolean =>
+  !threadId || ref.messageId === threadId || ref.threadId === threadId;
+
 /** The optimistic `meta` of a message being sent (the server writes the real one). */
 export function localMeta(quote: Message | null, authorName: string, files: ArtifactRef[]): Record<string, unknown> {
   const meta: Record<string, unknown> = {};
@@ -49,9 +61,7 @@ export function localMeta(quote: Message | null, authorName: string, files: Arti
       author: quote.author,
       authorName,
       // A quote of a voice message names it: its words never travel.
-      excerpt: bare
-        ? ""
-        : quoteExcerpt(listedText(quote.body, quote.meta) || (artifactRefs(quote.meta)[0]?.title ?? "")),
+      excerpt: bare ? "" : replyLine(listedText(quote.body, quote.meta) || (artifactRefs(quote.meta)[0]?.title ?? "")),
       ...(media ? { media } : {}),
     } satisfies ReplyRef;
   }

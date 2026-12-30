@@ -1,4 +1,4 @@
-import { MCP_ALWAYS_LOAD, MCP_TOOLS_MAX, type McpToolInfo } from "@contobot/adapters";
+import { MCP_ALWAYS_LOAD, MCP_READ_ONLY, MCP_TOOLS_MAX, type McpToolInfo } from "@contobot/adapters";
 import type { Executor } from "@contobot/db";
 import type { BrainTool } from "../brains/types";
 import { cutText } from "../format";
@@ -52,12 +52,18 @@ export function mcpListing(tools: readonly BrainTool[]): McpToolInfo[] {
       `[mcp-listing] truncated ${tools.length - MCP_TOOLS_MAX} tool(s) (${tools.length} > MCP_TOOLS_MAX=${MCP_TOOLS_MAX})`,
     );
   }
-  return tools.slice(0, MCP_TOOLS_MAX).map((t) => ({
-    name: t.name,
-    description: cutText(t.description, MCP_DESCRIPTION_MAX),
-    inputSchema: listedSchema(toBrainSchema(t.inputSchema)),
-    ...(t.upFront ? { _meta: { [MCP_ALWAYS_LOAD]: true } } : {}),
-  }));
+  return tools.slice(0, MCP_TOOLS_MAX).map((t) => {
+    const meta = {
+      ...(t.upFront ? { [MCP_ALWAYS_LOAD]: true } : {}),
+      ...(t.readOnly ? { [MCP_READ_ONLY]: true } : {}),
+    };
+    return {
+      name: t.name,
+      description: cutText(t.description, MCP_DESCRIPTION_MAX),
+      inputSchema: listedSchema(toBrainSchema(t.inputSchema)),
+      ...(Object.keys(meta).length ? { _meta: meta } : {}),
+    };
+  });
 }
 
 const sizeOf = (v: unknown) => JSON.stringify(v ?? null).length;

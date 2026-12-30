@@ -2016,3 +2016,63 @@ test("one naming the same alert or pull request as another due within 10 minutes
   expect(await lines()).toHaveLength(3);
   expect(await wakes()).toHaveLength(3);
 });
+
+describe("what a run promised and never told", () => {
+  const turn = (over: Partial<TurnEnd> = {}): TurnEnd => ({
+    state: { count: 0 },
+    kind: "conversation",
+    executed: 0,
+    bound: null,
+    quiet: false,
+    decided: null,
+    unanswered: false,
+    unreached: "",
+    judged: "Vou checar o deploy e já volto.",
+    mission: false,
+    wakesLater: async () => false,
+    comesBack: async () => false,
+    verdict: async () => "continue",
+    ...over,
+  });
+
+  test("work done past a promise and never told is asked for once, whatever its nudges, then fails the run", async () => {
+    const owed = (over: Partial<TurnEnd> = {}) =>
+      turn({
+        state: { count: 2, executedAtNudge: 2 },
+        executed: 2,
+        judged: "",
+        owed: "Vou conferir o resto.",
+        ...over,
+      });
+    const first = await decideTurnEnd(owed());
+    expect(first).toMatchObject({ outcome: "continue", rule: "owed" });
+    expect(first.nudge).toContain("Vou conferir o resto.");
+    const state = advance({ count: 2, executedAtNudge: 2 }, first, 2);
+    expect(state).toEqual({ count: 2, executedAtNudge: 2, owedNudged: true });
+    expect(await decideTurnEnd(owed({ state }))).toEqual({ outcome: "done", rule: "owed_cap" });
+    // No turn left to ask in.
+    expect(await decideTurnEnd(owed({ lastTurn: true }))).toEqual({ outcome: "done", rule: "owed_cap" });
+    // Something brings it back: nothing is owed now.
+    expect(await decideTurnEnd(owed({ wakesLater: async () => true }))).toMatchObject({ rule: "wakes_later" });
+    expect(await decideTurnEnd(owed({ comesBack: async () => true }))).toMatchObject({ rule: "comes_back" });
+    // So does the task it left running.
+    expect(await decideTurnEnd(owed({ taskRuns: async () => true }))).toEqual({
+      outcome: "waiting",
+      rule: "comes_back",
+    });
+    // What it did shows somewhere else: still asked to say so, then done, never failed.
+    const shownElsewhere = async () => true;
+    expect(await decideTurnEnd(owed({ shownElsewhere }))).toMatchObject({ outcome: "continue", rule: "owed" });
+    for (const end of [{ state }, { lastTurn: true }])
+      expect(await decideTurnEnd(owed({ ...end, shownElsewhere }))).toEqual({ outcome: "done", rule: "owed_shown" });
+    // Not past a promise it still holds: nobody here read it, and ending as done would send it as the answer.
+    for (const end of [{ state }, { lastTurn: true }])
+      expect(await decideTurnEnd(owed({ ...end, owedHeld: true, shownElsewhere }))).toEqual({
+        outcome: "done",
+        rule: "owed_cap",
+      });
+    // A long message is quoted cut.
+    const long = await decideTurnEnd(owed({ owed: "a".repeat(5000) }));
+    expect((long.nudge ?? "").length).toBeLessThan(1200);
+  });
+});

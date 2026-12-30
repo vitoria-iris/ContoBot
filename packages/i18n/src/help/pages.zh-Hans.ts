@@ -163,6 +163,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
               "**服务器或 VPS**：在它的终端里运行一行命令，然后允许它加入。这行命令只能用一次，10 分钟内有效。",
             ],
           },
+          "在 Linux 上以管理员（root）身份运行这行命令时，智能体也绝不会以 root 身份工作。在 Debian 13 上，每个智能体都有自己的用户。在其他 Linux 上，它们共用用户 `dougbot`，没有 `sudo` 权限，并与服务器的其他部分隔离。如果那里做不到，服务器就不会连接，终端会说明缺少什么。",
           "应用只能一键连接 https 地址，比如以 `.ts.net` 结尾的 Tailscale 地址。如果是普通的 http 地址，请使用终端命令。",
         ],
       },
@@ -443,7 +444,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "某人自己邮箱里的操作只等那个人本人。给智能体的新权限要等管理智能体的人。",
-          "你的得力助手 Doug 也可以替你批准其他智能体提议的新智能体，以及对某个智能体的模型、预算和频道的更改，但仅限你自己提出的请求。谁替你审批、Doug 批准什么，都在 **设置\u00a0›\u00a0你的账号\u00a0›\u00a0审批** 中选择。",
+          "你的得力助手 ContoBot 也可以替你批准其他智能体提议的新智能体，以及对某个智能体的模型、预算和频道的更改，但仅限你自己提出的请求。谁替你审批、ContoBot 批准什么，都在 **设置\u00a0›\u00a0你的账号\u00a0›\u00a0审批** 中选择。",
         ],
       },
       {
@@ -725,7 +726,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "由团队部署",
         blocks: [
-          "想让我们来做？DougBot 团队可以为你的公司完成部署。请写信至 [contato@contobot.com.br](mailto:contato@contobot.com.br)。",
+          "想让我们来做？ContoBot 团队可以为你的公司完成部署。请写信至 [contato@contobot.com.br](mailto:contato@contobot.com.br)。",
         ],
       },
       {

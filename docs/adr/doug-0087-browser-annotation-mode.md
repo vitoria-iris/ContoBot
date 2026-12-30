@@ -87,3 +87,29 @@ body limits (`apps/server/src/http/body-limit.ts`) remain unchanged.
   one turn.
 - No new Chrome Web Store permissions or database migrations are introduced.
 - Future phases can extend `browser.inspect` to browser profile views or add keyboard shortcuts to enter annotation mode.
+
+## Addendum 2026-12-28: pictures, code lines and versions of a remade picture
+
+The same gesture, a numbered pin and a note, now works on what a conversation already holds, not only on a web page.
+
+- **What can be pointed at:** any picture attached in the chat (in the viewer, or by opening it from the composer's
+  thumbnail before it is sent) and any line of code (a fenced block in a message or document, a text file's preview, the
+  files of a diff). The web app does it, and so do the desktop app and the extension's panel, which frame it. The phone
+  app does not yet.
+- **One contract, `meta.marks`:** at most 10, one numbering across pictures and lines. A picture mark holds the file, its
+  version, the name and the point as shares of the picture (`x`, `y` from 0 to 1). A code mark holds the file or
+  language, the line's number as shown and its text. `packages/engine/src/marks.ts` cleans and renumbers them. `meta.page`
+  is unchanged: a web page element is described by the DOM, a mark by a point or a line.
+- **What the agent reads:** the person's notes as their words, and the names and lines, which may come from anyone,
+  inside `untrustedBlock`. Each pointed picture also goes as a JPEG with the numbered pins drawn on it, composed by the
+  app at send time.
+- **Only the send button sends.** A click places a pin, Enter in a note does nothing, and closing a dialog keeps the pins
+  for the next message. A message may hold pins and no words.
+- **A remade picture keeps the one before.** This amends ADR 0019's amendment of 2026-11-03 for one case: a picture an
+  agent makes again from a file (`upload_file` with `artifact_id`, `generate_image` with `replaces`) becomes the file's
+  next version, and the viewer's "Compare" shows two versions side by side. Everything else about snapshots stands: a
+  person's upload over a picture is still refused, and a video or recording takes no versions. When the file can't take
+  a version (it is gone, or the agent may not write it) the generated picture is saved as a new file.
+- **Not done:** `ask_user` still offers text choices only. Pictures side by side as its options would change the card on
+  every app and the answer's shape, and is left for its own change.
+

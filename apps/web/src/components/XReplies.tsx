@@ -25,7 +25,7 @@ export const X_HANDLE = "dougbotapp";
 
 /**
  * Off everywhere: ContoBot has no account on X to call yet, and the extension doesn't watch X
- * (docs/adr/doug-0228-extension-for-accounting-and-the-store.md). What a workspace set up is kept.
+ * (docs/adr/doug-0250-extension-for-accounting-and-the-store.md). What a workspace set up is kept.
  */
 export const xRepliesFeature = { shown: false };
 

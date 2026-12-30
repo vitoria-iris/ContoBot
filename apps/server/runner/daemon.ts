@@ -152,13 +152,14 @@ import { MemoryPressureMonitor, type MemoryPressureOptions } from "./memory-pres
 import { RUNNER_COMMAND } from "./names";
 import {
   AgentNetworks,
-  desktopUsesHostNetwork,
   type NetworkConfig,
   NetworkDrain,
   networkConfig,
   networkKey,
   PassProcesses,
+  processNetwork,
   readNetworkPins,
+  readNetworkProcesses,
   readNetworkTransitions,
   uidHasOtherProcesses,
   writeNetworkState,
@@ -461,8 +462,12 @@ export interface DaemonOptions {
   /**
    * Tests (system mode): how agents' users are found and their workers started, and, when given, each agent's check:
    * at the runner's start (`prepareAgentsInBackground`) and as its worker starts unless that one passed (none otherwise).
+   * `procRoot`: a folder read as `/proc`, for whose processes run on which network (nobody's are looked at otherwise).
+   * `stopContainers`: an agent's containers service is told to end.
    */
   workers?: Pick<SupervisorOptions, "user" | "start"> & {
+    procRoot?: string;
+    stopContainers?: (uid: number) => void;
     check?: { background: (user: AgentUser, signal: AbortSignal) => Promise<void>; now: (user: AgentUser) => void };
   };
   /**
@@ -478,7 +483,7 @@ export interface DaemonOptions {
   /** Tests (system mode): the sign-ins' users, and the self-check that opens Claude's own login for all agents. */
   accountUsers?: Pick<
     AccountUsers,
-    "sweep" | "stopScopes" | "sweepAgent" | "launcher" | "remove" | "ensure" | "room" | "bridge" | "carry"
+    "sweep" | "stopScopes" | "sweepAgent" | "launcher" | "remove" | "ensure" | "room" | "bridge" | "carry" | "setAside"
   >;
   selfCheck?: () => Promise<string | null>;
   /** Tests: how soon a failed self-check runs again (`SELF_CHECK_RETRY_MS`). */
@@ -549,6 +554,8 @@ export class RunnerDaemon implements RequestObserver {
    * only, never written, logged or handed to an agent (its processes reach it only through the loopback proxy).
    */
   private egressUpstream: EgressUpstream | null = null;
+  /** `welcome.publicHost`: what its agents' git remotes and links name the server by. */
+  private publicHost: string | null = null;
   private refusedNetworkKey: string | null = null;
   private networkWriteFailed = false;
   private egressGeneration = 0;
@@ -559,7 +566,7 @@ export class RunnerDaemon implements RequestObserver {
   private sentNetworkTransition = "";
   private readonly retiredNetworkAgents = new Set<string>();
   private readonly networkRetirementWarnings = new Set<string>();
-  private readonly networkProcesses = new PassProcesses();
+  private readonly networkProcesses = new PassProcesses(() => readNetworkProcesses(this.procRoot));
   private readonly jobs = new Map<string, ControlJob>();
   /** The tray's per-agent Stop on the screen and browsers (`COMPUTER_USE_STOP_PROTOCOL`). */
   private readonly computerUse = new ComputerUseStops(() => this.now());
@@ -667,7 +674,7 @@ export class RunnerDaemon implements RequestObserver {
       process.platform === "darwin"
         ? new MacDesktopManager({ onSessionChange: () => this.queueStatus(), log: opts.log })
         : null;
-    this.uidNetworks = new AgentNetworks({}, readNetworkPins(opts.home));
+    this.uidNetworks = new AgentNetworks({}, readNetworkPins(opts.home), (uid) => this.endContainers(uid));
     this.networkDrain = new NetworkDrain(readNetworkTransitions(opts.home));
     this.activity = new ActivityLog(opts.home);
     this.now = opts.now ?? Date.now;
@@ -1620,27 +1627,21 @@ export class RunnerDaemon implements RequestObserver {
         this.networkUsers.set(user.uid, user);
         const running = supervisor?.runningNetwork(user.id) != null;
         if (!running) this.refreshNetworkProcesses();
-        if (
-          !this.uidNetworks.has(user.uid) &&
-          this.networkProcesses.current === null &&
-          process.platform === "linux" &&
-          process.getuid?.() === 0 &&
-          !this.opts.workers
-        )
+        if (!this.uidNetworks.has(user.uid) && this.networkProcesses.current === null && this.seesProcesses)
           throw new Error(
             "Cannot determine the agent's existing network context; retry once process inspection is available",
           );
         if (!this.uidNetworks.has(user.uid)) {
           const desktop = this.desktops.processId(user.id);
-          const previous = this.networkProcesses.current?.filter((proc) => proc.uids.includes(user.uid)) ?? [];
-          if (
-            (desktop !== null && !desktopUsesHostNetwork(desktop)) ||
-            previous.some((proc) => !desktopUsesHostNetwork(proc.pid))
-          )
+          const listed = this.networkProcesses.current?.filter((proc) => proc.uids.includes(user.uid)) ?? [];
+          const previous = [...(desktop === null ? [] : [desktop]), ...listed.map((proc) => proc.pid)]
+            .map((pid) => processNetwork(pid, this.procRoot))
+            .filter((where) => where !== "ended");
+          if (previous.includes("other"))
             throw new Error(
               "The agent's existing processes have no trusted network context; stop that agent's old processes before starting new work",
             );
-          if (desktop !== null || previous.length > 0) this.uidNetworks.seed(user.uid, {});
+          if (previous.length > 0) this.uidNetworks.seed(user.uid, {});
         }
         const effective = this.uidNetworks.resolve(
           user.uid,
@@ -1745,9 +1746,6 @@ export class RunnerDaemon implements RequestObserver {
             }),
         ...(this.opts.workers && !check ? {} : { prepareAgain: prepareInBackground }),
         stopAccountScopes: (uid) => this.accountUsers?.stopScopes(uid),
-        ...(this.opts.workers || !rootlessContainers()
-          ? {}
-          : { stopContainers: (uid: number) => void stopContainers(uid) }),
         toolNotice: (agentId, notice) => accountBrains?.toolNotice(agentId, notice),
         taskStop: (agentId, taskId) => accountBrains?.stopTask(agentId, taskId),
         lend: (kind, accountId, uid) => this.accounts.lendTo(kind, accountId, uid),
@@ -1764,6 +1762,7 @@ export class RunnerDaemon implements RequestObserver {
         account: (agentId) => this.agentAccount(agentId),
         accounts: (agentId) => this.agentAccounts(agentId),
         locale: (agentId) => this.agents.find((a) => a.id === agentId)?.locale,
+        here: (agentId) => this.agents.some((a) => a.id === agentId),
         ...(this.opts.workers ? { start: this.opts.workers.start } : { gitCache: rootGitCache() }),
         ...(guard ? { guard } : {}),
         token: config.token,
@@ -2088,6 +2087,7 @@ export class RunnerDaemon implements RequestObserver {
               ...this.fixedIpOptions(),
             })
           : null;
+        this.publicHost = welcome.publicHost;
         void this.borrowEgress(welcome.egressProxy);
         this.updateFromServer(welcome.runnerSha256);
         this.sentNetworkTransition = "";
@@ -2242,12 +2242,27 @@ export class RunnerDaemon implements RequestObserver {
       this.config?.networkRevision ||
       this.uidNetworks.snapshot().some((pin) => pin.networkLauncher || pin.networkMark || pin.networkRevision);
     if (!configured) this.networkProcesses.begin(false);
-    else if (process.platform === "linux" && process.getuid?.() === 0 && !this.opts.workers)
-      this.networkProcesses.begin(true);
+    else if (this.seesProcesses) this.networkProcesses.begin(true);
+  }
+
+  /** Every process on the computer can be read, with its network: root on Linux. */
+  private get seesProcesses() {
+    if (this.opts.workers) return this.opts.workers.procRoot !== undefined;
+    return process.platform === "linux" && process.getuid?.() === 0;
+  }
+
+  private get procRoot() {
+    return this.opts.workers?.procRoot ?? "/proc";
+  }
+
+  /** Its containers service (ADR 0169) outlives its worker, but not a network it is leaving. */
+  private endContainers(uid: number) {
+    if (this.opts.workers) this.opts.workers.stopContainers?.(uid);
+    else if (rootlessContainers()) stopContainers(uid);
   }
 
   private networkProcessesBusy(user: AgentUser): boolean {
-    if (process.platform !== "linux" || process.getuid?.() !== 0 || this.opts.workers) return false;
+    if (!this.seesProcesses) return false;
     return uidHasOtherProcesses(this.networkProcesses.current, user.uid, this.session?.supervisor?.runningPid(user.id));
   }
 
@@ -2327,6 +2342,8 @@ export class RunnerDaemon implements RequestObserver {
           }
         };
         try {
+          // It can be all that is left there, with no worker running.
+          this.endContainers(transition.uid);
           session.supervisor.retireNetworkAgent(transition.agentId, why);
           this.terminals.closeAgent(transition.agentId, why);
           // Ownership comes from the restored desktop registry, even when the current agent roster is missing.
@@ -2367,7 +2384,8 @@ export class RunnerDaemon implements RequestObserver {
       const existing = this.opts.workers?.user(agent) ?? known.get(agent.id);
       if (!existing || retiring.has(existing.uid)) continue;
       const pin = pins.get(existing.uid);
-      if (!pin && !this.opts.workers) continue;
+      // A pin stays while nothing of its agent's runs, which isn't woken for a look.
+      if ((!this.opts.workers || this.seesProcesses) && !(pin && this.networkUidBusy(existing.uid))) continue;
       user = { ...existing, ...networkConfig(pin ?? session.network) };
       break;
     }
@@ -2462,7 +2480,14 @@ export class RunnerDaemon implements RequestObserver {
       });
       this.egressPort = proxy?.port ?? null;
       this.egressLent = proxy !== null && this.egressBorrows;
-      setEgressProxy(proxy ? { port: proxy.port, direct: [new URL(server).hostname] } : null);
+      setEgressProxy(
+        proxy
+          ? {
+              port: proxy.port,
+              direct: [...new Set([new URL(server).hostname, ...(this.publicHost ? [this.publicHost] : [])])],
+            }
+          : null,
+      );
     } else {
       this.egressLent = false;
       setEgressProxy(null);

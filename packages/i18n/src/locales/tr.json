@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "DougBot",
-    "tabTitle": "DougBot · Ekibin ve ajanların aynı sohbette"
+    "name": "ContoBot",
+    "tabTitle": "ContoBot · Ekibin ve ajanların aynı sohbette"
   },
   "common": {
     "close": "Kapat",
@@ -29,7 +29,7 @@
     "overLimit": "Metin {{length}} karakter, sınır ise {{max}}. Kısalt.",
     "ourSide": "Bizim tarafımızda bir şeyler ters gitti. Birazdan tekrar deneyin.",
     "signedOut": "Oturumunuz sona erdi. Devam etmek için tekrar giriş yapın.",
-    "newVersion": "DougBot'in yeni bir sürümü çıktı.",
+    "newVersion": "ContoBot'in yeni bir sürümü çıktı.",
     "reload": "Yeniden yükle",
     "downloadedIn": "{{folder}} klasörüne kaydedildi",
     "showInFolder": "Klasörde göster",
@@ -38,12 +38,12 @@
     "updateShowAll": "Tümünü göster ({{count}})",
     "updateShowLess": "Daha az göster",
     "updateLater": "Sonra",
-    "appUpdateTitle": "DougBot {{version}} geldi",
+    "appUpdateTitle": "ContoBot {{version}} geldi",
     "appUpdateBody": "Saniyeler içinde güncellenir ve kaldığınız yerde yeniden açılır.",
     "appUpdateNow": "Şimdi güncelle",
     "appUpdateProgress": "İndiriliyor · %{{percent}}",
     "appUpdateProgressSize": "İndiriliyor · {{size}} MB",
-    "appUpdateReopening": "DougBot yeniden açılıyor…",
+    "appUpdateReopening": "ContoBot yeniden açılıyor…",
     "appUpdateFailed": "Güncelleme indirilemedi. İnternetinizi kontrol edip tekrar deneyin.",
     "appUpdateInstallFailed": "Güncelleme buradan yüklenemedi. Yeni sürümü siteden indir.",
     "appUpdateDownload": "Siteden indir",
@@ -73,7 +73,7 @@
     "notAllowed": "Bunun için izniniz yok.",
     "tooMany": "Çok fazla deneme yapıldı. Daha sonra tekrar deneyin.",
     "offline": "Çevrimdışısınız. Bağlantınızı kontrol edip tekrar deneyin.",
-    "unreachable": "DougBot'e şu anda ulaşılamıyor. Birazdan tekrar deneyin."
+    "unreachable": "ContoBot'e şu anda ulaşılamıyor. Birazdan tekrar deneyin."
   },
   "auth": {
     "email": "E-posta",
@@ -104,6 +104,13 @@
     "emailConfirmed": "E-posta doğrulandı.",
     "emailLinkExpired": "Bu doğrulama bağlantısı artık geçerli değil. Hesabınız her zamanki gibi çalışıyor.",
     "sendNewLink": "Yeni bağlantı gönder",
+    "plan": {
+      "line": "<b>{{name}} planı</b>, ayda {{price}}",
+      "name": "<b>{{name}} planı</b>",
+      "later": "Yalnızca kaydın sonunda ödersin.",
+      "change": "Planı değiştir",
+      "option": "{{name}}, ayda {{price}}"
+    },
     "newLinkSent": "{{email}} adresine yeni bir bağlantı gönderdik.",
     "unconfirmed": "Bu e-postanın, şifresi henüz doğrulanmamış bir hesabı zaten var. Şifreyle giriş yapın veya e-postayla yeni bir şifre oluşturun.",
     "unconfirmedReset": "Yeni şifre oluştur",
@@ -146,18 +153,18 @@
       "newPassword": "Şimdi bir şifre.",
       "newPasswordNamed": "Harika, {{name}}. Şimdi bir şifre.",
       "closed": "Bu e-postayı burada bulamadım.",
-      "closedLead": "DougBot’u seninle zaten kullanan birinden davet iste.",
+      "closedLead": "ContoBot’u seninle zaten kullanan birinden davet iste.",
       "closedOn": "Bu e-postayı {{server}} üzerinde bulamadım.",
-      "closedOnDevice": "Bu e-postayı bu {{device}} üzerindeki DougBot’ta bulamadım.",
-      "closedOnLead": "DougBot’un başka bir adresteyse oradan giriş yap. Değilse, onu seninle zaten kullanan birinden davet iste.",
-      "otherServer": "DougBot’um başka bir adreste",
+      "closedOnDevice": "Bu e-postayı bu {{device}} üzerindeki ContoBot’ta bulamadım.",
+      "closedOnLead": "ContoBot’un başka bir adresteyse oradan giriş yap. Değilse, onu seninle zaten kullanan birinden davet iste.",
+      "otherServer": "ContoBot’um başka bir adreste",
       "fixEmail": "E-postayı düzelt",
       "emailLeadSignIn": "{{server}} üzerindeki hesabınıza giriş yapmak için.",
-      "closedInvite": "{{server}} üzerinde kayıt yalnızca davetle yapılır. Kendi sunucunuzda DougBot ücretsizdir.",
-      "closedNoSignUp": "Bu uygulama {{server}} üzerinde hesap açmaz. Kendi sunucunuzda DougBot ücretsizdir.",
+      "closedInvite": "{{server}} üzerinde kayıt yalnızca davetle yapılır. Kendi sunucunuzda ContoBot ücretsizdir.",
+      "closedNoSignUp": "Bu uygulama {{server}} üzerinde hesap açmaz. Kendi sunucunuzda ContoBot ücretsizdir.",
       "ownServer": "Sunucuma giriş yap",
       "getServer": "Kendiminkini ücretsiz kur",
-      "closedRefused": "Bu e-postanın burada henüz bir hesabı yok. DougBot'un başka bir adresteyse oradan giriş yap. Değilse seninle DougBot kullanan birinden davet iste.",
+      "closedRefused": "Bu e-postanın burada henüz bir hesabı yok. ContoBot'un başka bir adresteyse oradan giriş yap. Değilse seninle ContoBot kullanan birinden davet iste.",
       "expired": "Bu davetin süresi doldu.",
       "expiredLead": "{{email}} adresinden yenisini isteyin.",
       "expiredLeadAsk": "Sizi davet eden kişiden yenisini isteyin.",
@@ -171,11 +178,11 @@
       "openMail": "{{app}} aç",
       "ownerWaits": "Bu sunucu sahibini bekliyor.",
       "ownerWaitsLead": "Bu sunucunun sahip bağlantısını (/owner#claim=… ile biter) bu bilgisayarda veya telefonunuzda açın.",
-      "noPassword": "Bu hesap DougBot uygulamasından giriş yapar.",
+      "noPassword": "Bu hesap ContoBot uygulamasından giriş yapar.",
       "noPasswordLead": "Bu sunucuyu çalıştıran bilgisayarda uygulamayı açın ve Ayarlar › Hesabınız bölümünde Şifre ekle'yi seçin.",
       "backToSignIn": "Girişe dön",
       "backToAccount": "{{name}} hesabına dön",
-      "toAuthorizeApp": "DougBot'e bir uygulama bağlamak için."
+      "toAuthorizeApp": "ContoBot'e bir uygulama bağlamak için."
     },
     "desktop": {
       "browser": "Tarayıcınızda devam edin",
@@ -186,11 +193,11 @@
       "otherServer": "Başka bir sunucu kullan",
       "opening": "{{provider}} açılıyor…",
       "confirm": "Bu sizin uygulamanız mı?",
-      "confirmLead": "Bu kod, bilgisayarınızdaki DougBot uygulamasının gösterdiği kodla aynı olmalı.",
+      "confirmLead": "Bu kod, bilgisayarınızdaki ContoBot uygulamasının gösterdiği kodla aynı olmalı.",
       "confirmYes": "Evet, uygulamada giriş yap",
       "confirmNo": "Bu ben değildim",
       "done": "Her şey hazır.",
-      "doneLead": "DougBot uygulamasında giriş yaptınız. Bu sekmeyi kapatabilirsiniz.",
+      "doneLead": "ContoBot uygulamasında giriş yaptınız. Bu sekmeyi kapatabilirsiniz.",
       "expired": "Bu isteğin süresi doldu.",
       "expiredLead": "Uygulamaya dönüp yeniden {{provider}} seçin.",
       "handover": "Diğer cihazdaki hesabınızla giriş yapılıyor…",
@@ -199,7 +206,7 @@
       "connecting": "Bağlantı tamamlanıyor…",
       "refused": "Giriş tamamlanmadı.",
       "refusedLead": "Tekrar denemek için uygulamaya dönün.",
-      "backToApp": "DougBot uygulamasına dön"
+      "backToApp": "ContoBot uygulamasına dön"
     },
     "refused": {
       "cancelled": "Giriş iptal edildi.",
@@ -211,25 +218,25 @@
     },
     "desktopOwner": {
       "continue": "Bu {{device}} üzerinde devam et",
-      "text": "DougBot'i bu {{device}} üzerinde kurdunuz: şifre gerekmez.",
+      "text": "ContoBot'i bu {{device}} üzerinde kurdunuz: şifre gerekmez.",
       "gone": "Bu sunucunun sahibi hesabını sildi, bu yüzden Bu {{device}} üzerinde devam et kimsenin girişini yapamaz. Bunun yerine kendi e-postanızla giriş yapın.",
-      "none": "Bu {{device}} üzerindeki DougBot'te hiç hesap kalmadı. Yeni sahibini açılan pencerede oluşturun."
+      "none": "Bu {{device}} üzerindeki ContoBot'te hiç hesap kalmadı. Yeni sahibini açılan pencerede oluşturun."
     },
     "server": {
       "into": "<b>{{server}}</b> sunucusuna giriş",
-      "intoHere": "Bu {{device}} üzerindeki <b>DougBot</b>'e giriş",
-      "intoCloud": "<b>DougBot</b> hesabına giriliyor",
+      "intoHere": "Bu {{device}} üzerindeki <b>ContoBot</b>'e giriş",
+      "intoCloud": "<b>ContoBot</b> hesabına giriliyor",
       "change": "Sunucuyu değiştir"
     },
     "forgotHere": {
       "ownerTitle": "Burada şifreye ihtiyacın yok.",
-      "ownerLead": "DougBot'i bu {{device}} üzerine sen kurdun. Buradan gir, ardından yeni bir şifre oluştur.",
+      "ownerLead": "ContoBot'i bu {{device}} üzerine sen kurdun. Buradan gir, ardından yeni bir şifre oluştur.",
       "notOwner": "Kuran kişinin hesabı değil mi? Çalışma alanının bir sahibinden yeni şifre bağlantısı iste.",
       "title": "Bu sunucu e-posta göndermiyor.",
       "lead": "Çalışma alanının bir sahibinden yeni şifre bağlantısı iste. Üyeler bölümünde oluşturur ve bağlantı 1 saat geçerlidir.",
       "server": "Bu sunucunun sahibi sen misin? Sunucuda, kurulum klasöründe şunu çalıştır:",
       "sudo": "“permission denied” yanıtı gelirse komutun başına sudo ekle.",
-      "which": "docker-compose.yml dosyanızdaki adı taşıyan komutu kullanın: bugünkü kurulumlarda {{current}}, DougBot adından önceki kurulumlarda {{old}}.",
+      "which": "docker-compose.yml dosyanızdaki adı taşıyan komutu kullanın: bugünkü kurulumlarda {{current}}, ContoBot adından önceki kurulumlarda {{old}}.",
       "back": "Şifreye dön"
     },
     "reset": {
@@ -378,7 +385,7 @@
     "addAccount": "Hesap ekle",
     "addAccountHint": "Bundan çıkmadan başka bir hesap",
     "yourServer": "Sunucunuz",
-    "serverHere": "Bu {{device}} üzerindeki DougBot",
+    "serverHere": "Bu {{device}} üzerindeki ContoBot",
     "serverStopped": "durduruldu",
     "serverOffline": "{{time}} saatinden beri çevrim dışı",
     "serverSignedOut": "giriş yapılmadı",
@@ -831,15 +838,42 @@
     },
     "unreadDivider": "Yeni",
     "offline": "Bağlantı yok. Gönderdikleriniz bağlantı gelince kendiliğinden gider.",
-    "serverReconnecting": "DougBot'a yeniden bağlanılıyor. Gönderdiklerin bağlantı dönünce kendiliğinden gider.",
+    "serverReconnecting": "ContoBot'a yeniden bağlanılıyor. Gönderdiklerin bağlantı dönünce kendiliğinden gider.",
     "backOnline": "Yeniden bağlandı",
     "sendingOffline": "bağlantı gelince gönderilir",
     "endOfReply": "Yanıtın sonu",
     "mentionSuggestions": "Bahsetme önerileri"
   },
+  "marks": {
+    "list": "İşaretlenen yerler",
+    "notePlaceholder": "Burada ne değişsin?",
+    "noteLabel": "#{{index}} numaralı iğnenin notu",
+    "remove": "#{{index}} numaralı iğneyi kaldır",
+    "drop": "Tüm iğneleri kaldır",
+    "count_one": "{{count}} iğne",
+    "count_other": "{{count}} iğne",
+    "point": "İşaretle",
+    "pointOn": "{{name}} üzerinde yer işaretle",
+    "pointLine": "Satır işaretle",
+    "done": "Bitti",
+    "imageTitle": "Görselde işaretle",
+    "imageHint": "Numaralandırıp not yazmak için bir yere tıklayın. Gönder düğmesine basana kadar hiçbir şey gönderilmez.",
+    "pictureAlt": "{{name}}, iğne eklemek için basın",
+    "pin": "#{{index}} numaralı iğne, ok tuşlarıyla taşınır",
+    "codeTitle": "{{name}} satırlarını işaretle",
+    "codeHint": "Numaralandırıp not yazmak için bir satıra dokunun. Gönder düğmesine basana kadar hiçbir şey gönderilmez.",
+    "line": "{{line}}. satır: {{text}}",
+    "full": "Bir mesaj en fazla {{max}} iğne alır.",
+    "cut": "Yalnızca ilk {{max}} satır işaretlenebilir.",
+    "compare": "Karşılaştır",
+    "compareTitle": "Sürümleri karşılaştır",
+    "compareWith": "Şununla karşılaştır",
+    "version": "Sürüm {{version}}",
+    "versionAlt": "{{title}}, sürüm {{version}}"
+  },
   "home": {
     "apps": {
-      "title": "DougBot'u Mac, Windows PC ve iPhone'da kullanın",
+      "title": "ContoBot'u Mac, Windows PC ve iPhone'da kullanın",
       "action": "Uygulamaları gör"
     },
     "greeting": {
@@ -1146,7 +1180,7 @@
     "crashTitle": "Bir şeyler ters gitti",
     "crashText": "Devam etmek için sayfayı yeniden yükleyin.",
     "crashCode": "Yardım isterseniz {{id}} kodunu verin.",
-    "unreachableTitle": "DougBot'e ulaşılamıyor",
+    "unreachableTitle": "ContoBot'e ulaşılamıyor",
     "unreachableText": "Yeniden başlatılıyor olabilir. Geri döner dönmez bu sayfa kendiliğinden açılır.",
     "offlineTitle": "Çevrimdışısınız",
     "offlineText": "Yeniden çevrimiçi olduğunuzda bu sayfa kendiliğinden açılır."
@@ -1210,6 +1244,7 @@
     "searchShort": "Ara",
     "clean": {
       "favorites": "Favoriler",
+      "newChat": "Yeni sohbet",
       "search": "Arayın veya konu başlatmak için @ yazın",
       "more": "Daha fazla",
       "drawer": "Yerler",
@@ -1318,11 +1353,11 @@
       "me": "Beni ara",
       "other": "Birini ara",
       "you": "siz",
-      "noLineTitle": "Doug'ın henüz telefon hattı yok",
-      "noLineOwner": "Arama hizmetinizi Ayarlar › Yapay zekâ ve plan › Ses bölümünde bir kez bağlayın, Doug arayabilsin.",
+      "noLineTitle": "ContoBot'ın henüz telefon hattı yok",
+      "noLineOwner": "Arama hizmetinizi Ayarlar › Yapay zekâ ve plan › Ses bölümünde bir kez bağlayın, ContoBot arayabilsin.",
       "noLineMember": "Telefon hattını çalışma alanının bir sahibi bağlar. Ondan isteyin.",
-      "notAllowed": "Doug'dan arama yalnızca sahipler ve yöneticiler isteyebilir.",
-      "toMine": "Doug, {{number}} numaranızı arar.",
+      "notAllowed": "ContoBot'dan arama yalnızca sahipler ve yöneticiler isteyebilir.",
+      "toMine": "ContoBot, {{number}} numaranızı arar.",
       "myNumber": "Numaranız",
       "myNumberHint": "Ülke koduyla. Bir dahaki sefer için kaydedilir.",
       "number": "Numara",
@@ -1375,7 +1410,7 @@
       "media": "GIFs ve çıkartmalar",
       "mediaSub": "Ajanların sohbette gönderdikleri",
       "voice": "Ses ve aramalar",
-      "voiceSub": "Canlı ses ve Doug'ın telefon hattı",
+      "voiceSub": "Canlı ses ve ContoBot'ın telefon hattı",
       "portal": "Müşteri portalı",
       "portalSub": "Müşterileriniz ve bağlantıları",
       "valueSee": "Gör",
@@ -1383,7 +1418,7 @@
       "brandSub": "Renkler, ses tonu ve rehber",
       "privacy": "Gizlilik",
       "privacySub": "Yapay zekâ çağrılarının nereye gittiği ve karar modelinin ne okuduğu",
-      "brandEmpty": "Henüz marka yok. Doug bunu sizin konuşmanızda soruyor.",
+      "brandEmpty": "Henüz marka yok. ContoBot bunu sizin konuşmanızda soruyor.",
       "brandTone": "Ses tonu",
       "brandSite": "Web sitesi",
       "brandAudience": "Kimin için",
@@ -1682,14 +1717,14 @@
       "devin": "Devin",
       "opencode": "OpenCode",
       "needs": {
-        "keys": "Plan anahtarı kullanmak için bilgisayardaki DougBot uygulamasını güncelleyin"
+        "keys": "Plan anahtarı kullanmak için bilgisayardaki ContoBot uygulamasını güncelleyin"
       },
       "noComputer": "Hesaplar bağlı bir bilgisayarda kalır. Önce kendi bilgisayarlarınızdan birini bağlayın.",
       "addComputer": "Bilgisayar bağla",
       "needsCloud": {
         "online": "{{computer}} yeniden başlıyor ya da yeniden bağlanıyor. Geri döndüğünde bu kendiliğinden değişir.",
         "installing": "{{program}}, {{computer}} üzerine kuruluyor. Bittiğinde bu kendiliğinden değişir.",
-        "runnerOld": "{{computer}} üzerindeki DougBot programı eski ve güncelleme yolda. Bittiğinde bu kendiliğinden değişir.",
+        "runnerOld": "{{computer}} üzerindeki ContoBot programı eski ve güncelleme yolda. Bittiğinde bu kendiliğinden değişir.",
         "execOff": "{{computer}} henüz {{program}} çalıştıramıyor. İlgileniyoruz, bu kendiliğinden değişir.",
         "toolOff": "{{program}}, {{computer}} üzerinde henüz izinli değil. Bu bizim tarafımızda: daha sonra yeniden dene.",
         "preparing": "{{computer}} hazırlanıyor. Bittiğinde bu kendiliğinden değişir.",
@@ -1703,7 +1738,7 @@
     },
     "page": {
       "title": "Planlarınız",
-      "hint": "Her plan bağlandığı bilgisayarda kalır ve o bilgisayarı kullanan kişi ona erişebilir. DougBot yalnızca adını, e-postasını ve kullanımını saklar.",
+      "hint": "Her plan bağlandığı bilgisayarda kalır ve o bilgisayarı kullanan kişi ona erişebilir. ContoBot yalnızca adını, e-postasını ve kullanımını saklar.",
       "emptyTitle": "Zaten ödediğiniz yapay zeka planını kullanın",
       "emptyViewer": "Çalışma alanının yapay zekasıyla ilgilenen kişi bir plan bağlar ve burada görünür.",
       "connect": "Yapay zeka bağla",
@@ -2559,7 +2594,7 @@
       "inviteAgent": "Ajan davet et",
       "removeAgent": "{{name}} ajanını aramadan çıkar",
       "endTitle": "Arama herkes için bitirilsin mi?",
-      "endText": "Aramanın notları sohbete gider. Doug BOSS alınan kararları ve sonraki adımları içeren raporu gönderir.",
+      "endText": "Aramanın notları sohbete gider. ContoBot BOSS alınan kararları ve sonraki adımları içeren raporu gönderir.",
       "hasWord": "Söz sırası: {{name}}",
       "agentsListen": "Ajanlar dinliyor",
       "working": "Bakıyor…",
@@ -2570,7 +2605,7 @@
       "voiceFailed": "Ses başarısız oldu",
       "ended": "Arama sona erdi",
       "failed": "Arama başlatılamadı",
-      "report": "Notlar sohbette. Doug BOSS raporu oraya gönderir.",
+      "report": "Notlar sohbette. ContoBot BOSS raporu oraya gönderir.",
       "noNotes": "Not almak için çok az şey konuşuldu."
     },
     "listen": {
@@ -2654,7 +2689,7 @@
       "gemini": "Gemini Live",
       "geminiOwn": "Bu çalışma alanının Gemini anahtarıyla Google'ın sesi. Her ajanın bütçesinden token başına ücretlendirilir.",
       "geminiPlatform": "Kurulumun kendi Gemini anahtarıyla Google'ın sesi. Her ajanın bütçesinden token başına ücretlendirilir.",
-      "geminiWallet": "DougBot üzerinden Google'ın sesi, Doug Wallet kredileriyle ödenir.",
+      "geminiWallet": "ContoBot üzerinden Google'ın sesi, ContoBot Wallet kredileriyle ödenir.",
       "geminiNoKey": "Gemini Live bir Gemini anahtarı gerektirir. Bir tane ekleyin veya başka bir ses seçin.",
       "geminiAddKey": "Gemini anahtarı ekle",
       "geminiPhone": "Gemini Live web sitesinden ve masaüstü uygulamasından arar. Telefondan aramalar, anahtarı varsa GPT-Live kullanır.",
@@ -2662,10 +2697,10 @@
     },
     "phoneLine": {
       "title": "Telefon aramaları",
-      "lead": "Bir sahip ya da yönetici istediğinde, her arama onaylandıktan sonra Doug'ın insanların telefonunu arar.",
+      "lead": "Bir sahip ya da yönetici istediğinde, her arama onaylandıktan sonra ContoBot'ın insanların telefonunu arar.",
       "on": "Açık",
       "off": "Kapalı",
-      "without": "Sahibi olduğun her çalışma alanındaki Doug'ın telefon arayabilmesi için arama hizmetini bağla.",
+      "without": "Sahibi olduğun her çalışma alanındaki ContoBot'ın telefon arayabilmesi için arama hizmetini bağla.",
       "ownerOnly": "Telefon hattını bu çalışma alanının bir sahibi bağlar.",
       "fromHere": "Buradan yapılan aramalar {{number}} numarasından çıkar.",
       "setUp": "Hattı bağla",
@@ -2677,7 +2712,7 @@
       "save": "Bağla",
       "footer": "Hat bu çalışma alanının değil, senin: sahibi olduğun her çalışma alanında geçerli. Her aramayı senin hizmetin ücretlendirir.",
       "removeTitle": "Telefon hattının bağlantısı kesilsin mi?",
-      "removeText": "Sahibi olduğun çalışma alanlarındaki Doug artık bu hattan aramaz.",
+      "removeText": "Sahibi olduğun çalışma alanlarındaki ContoBot artık bu hattan aramaz.",
       "voice": "Aramaların sesi",
       "gptLive": "GPT-Live 1",
       "qwen": "Qwen Audio 3.1 Flash",
@@ -2685,17 +2720,17 @@
       "qwenCredits": "Bu çalışma alanının kredileriyle ödenir: dakikada {{perMinute}} kredi, saniye bazında. Bakiye: {{balance}} kredi, yaklaşık {{minutes}} dk.",
       "qwenNoWallet": "Kredilerle ödenir, ama bu sunucu onları şu an okuyamıyor.",
       "addCredits": "Kredi satın al",
-      "houseReady": "DougBot'un dahili hattıyla aramaya hazır.",
+      "houseReady": "ContoBot'un dahili hattıyla aramaya hazır.",
       "useOwn": "Kendi hattımı kullan",
       "ownLineHint": "Aramaları kendi operatörünüz üzerinden mi ücretlendirmek istiyorsunuz? Arama hizmetinizi bağlayın.",
       "callerIdTitle": "Kendi numaranızdan arayın",
-      "callerIdLead": "Doug aradığında kişilerin numaranızı görmesi için telefonunuzu bir kez doğrulayın.",
+      "callerIdLead": "ContoBot aradığında kişilerin numaranızı görmesi için telefonunuzu bir kez doğrulayın.",
       "callerIdVerify": "Kodla beni ara",
       "callerIdPending": "{{number}} numarasındaki aramayı açın ve tuş takımından bu kodu girin:",
       "callerIdRetry": "Yeni kod gönder",
       "callerIdVerified": "Doğrulandı",
       "callerIdUse": "Giden aramalarda numaramı göster",
-      "callerIdBrazilNote": "Operatörler harici arayan numaralarını engellediği için Brezilya (+55) numaralarına yapılan aramalar Doug'un hattından çıkar.",
+      "callerIdBrazilNote": "Operatörler harici arayan numaralarını engellediği için Brezilya (+55) numaralarına yapılan aramalar ContoBot'un hattından çıkar.",
       "callerIdChange": "Başka bir numara doğrula"
     },
     "voices": {
@@ -2734,7 +2769,7 @@
       "notHost": "Ajanların seslerini yalnızca aramayı yöneten kişi açar.",
       "ended": "Bu arama sona erdi.",
       "notIn": "Artık bu aramada değilsiniz.",
-      "noCredits": "Bir dakikalık arama için yeterli kredi yok. Doug Wallet'a kredi ekle.",
+      "noCredits": "Bir dakikalık arama için yeterli kredi yok. ContoBot Wallet'a kredi ekle.",
       "monthLimit": "Aramalar bu ayın kredi sınırına ulaştı. Çalışma alanını yapılandıran kişi bunu Ayarlar › Yapay zekâ ve plan › Ses bölümünden artırabilir.",
       "updateApp": "Buradaki aramalar varsayılan sesi kullanıyor. Aramak için uygulamayı güncelleyin.",
       "noHouse": "Varsayılan ses burada kullanılamıyor.",
@@ -3175,7 +3210,7 @@
       "title": "Misyon dosyaları",
       "folder": "klasör",
       "tabs": "Dosya",
-      "missionSub": "Plan ve kurallar · DougBot günceller",
+      "missionSub": "Plan ve kurallar · ContoBot günceller",
       "decisionsSub": "Onaylanan kararlar",
       "notesSub": "{{executor}} notları",
       "synced": "eşitlendi: {{when}}",
@@ -3250,7 +3285,7 @@
       "title": "Yeni misyon",
       "text": "Bir ajan için uzun bir proje. Ajan bir plan önerir, kendi bilgisayarında çalışır ve ileti dizisinde karar ve inceleme ister.",
       "goal": "Hedef",
-      "goalPlaceholder": "Örn. mevcut web uygulamasını temel alarak Expo ile DougBot mobil uygulamasını geliştir.",
+      "goalPlaceholder": "Örn. mevcut web uygulamasını temel alarak Expo ile ContoBot mobil uygulamasını geliştir.",
       "agent": "Ajan",
       "computer": "Bilgisayar",
       "noMachine": "Bağlı bilgisayar yok",
@@ -3970,7 +4005,7 @@
       "plans_not_yours": "Buradaki {{plan}} yalnızca {{owner}} için. Kendininkini bağla, yanıt vereyim.",
       "plan_unattended": "{{name}} yanıt vermedi: istek bir kişiden gelmedi ve çalışma alanının planı yalnızca sahibine yanıt verir.",
       "runner_outdated": "{{name}} şu an yanıt veremiyor: planın bilgisayarındaki programın güncellenmesi gerekiyor.",
-      "plan_tools": "{{name}} yanıt vermeden durdu: o bilgisayardaki planın yapay zekâsı DougBot araçlarıyla sınırlı kalmadı.",
+      "plan_tools": "{{name}} yanıt vermeden durdu: o bilgisayardaki planın yapay zekâsı ContoBot araçlarıyla sınırlı kalmadı.",
       "plan_toolsWhy": "{{name}} durdu: planın yapay zekâsı agentes.chat dışında bir araç kullanmaya çalıştı ({{why}}).",
       "model_limit": "{{name}} şu an yanıt veremiyor: {{model}} plandaki kendi sınırına ulaştı. Planın diğer modelleri çalışmaya devam ediyor.",
       "model_region": "{{name}} yanıt veremiyor: {{model}} için OpenCode'da Global bölgesinin açık olması gerekiyor (Settings › Privacy).",
@@ -3985,16 +4020,16 @@
     "kept": {
       "title": "Mesajını sakladım",
       "wait": {
-        "payment": "Çalışma alanının DougBot planı olunca burada yanıtlayacağım.",
-        "unpaid": "DougBot planının ödemesi geçince burada yanıtlayacağım.",
-        "ended": "Çalışma alanı DougBot'e yeniden abone olunca burada yanıtlayacağım."
+        "payment": "Çalışma alanının ContoBot planı olunca burada yanıtlayacağım.",
+        "unpaid": "ContoBot planının ödemesi geçince burada yanıtlayacağım.",
+        "ended": "Çalışma alanı ContoBot'e yeniden abone olunca burada yanıtlayacağım."
       },
-      "askAdmin": "Bir yönetici DougBot planını çözünce burada yanıtlayacağım.",
+      "askAdmin": "Bir yönetici ContoBot planını çözünce burada yanıtlayacağım.",
       "plan": "Plan, ajanların her zaman açık bilgisayarını getirir. Yapay zeka zaten ödediğindir: Claude, ChatGPT ve diğerleri ya da bir API anahtarı.",
       "activeTitle": "Plan etkin",
       "activeLine": "Bir yapay zeka bağla, {{name}} burada yanıtlasın.",
       "receipt": "Saklandı",
-      "channel": "Saklandı. Çalışma alanının DougBot planı olunca ajanlar yanıtlar."
+      "channel": "Saklandı. Çalışma alanının ContoBot planı olunca ajanlar yanıtlar."
     },
     "notYours": {
       "receipt": "Kimse yanıt vermeyecek: {{plan}} yalnızca {{owner}} için"
@@ -4228,6 +4263,7 @@
     "open": "Bir yere gidin ya da bir ajana sorun",
     "placeholder": "Bir yere gidin ya da bir ajana sorun…",
     "results": "Sonuçlar",
+    "recent": "Son konuşmalar",
     "goTo": "Git",
     "ask": "Bir ajana sor",
     "channel": "kanal",
@@ -4439,7 +4475,7 @@
       "adminAskWebhook": "<b>{{name}}</b>, rutinler için {{service}} webhook'unu kurmanızı istiyor",
       "adminAskConnector": "<b>{{name}}</b> {{service}} bağlamanızı istiyor",
       "invitationAccepted": "<b>{{name}}</b> davetinizi kabul etti ve {{org}} çalışma alanına katıldı",
-      "companyRequest": "<b>{{company}}</b> DougBot istedi: <b>{{name}}</b> tarafından bir talep",
+      "companyRequest": "<b>{{company}}</b> ContoBot istedi: <b>{{name}}</b> tarafından bir talep",
       "invitationAcceptedAny": "<b>{{name}}</b> davetinizi kabul etti",
       "reaction_one": "<b>{{names}}</b> mesajınıza tepki verdi",
       "reaction_other": "<b>{{names}}</b> mesajınıza tepki verdi",
@@ -4493,6 +4529,7 @@
       "plan_limit": "{{plan}} planı sınırına ulaştı",
       "machine_offline": "bilgisayar çevrimdışı oldu",
       "machine_paused": "bilgisayar duraklatıldı",
+      "machine_as_root": "bilgisayarın yeniden bağlanması gerekiyor",
       "computer_busy": "bilgisayar başka işlerle meşgul kaldı",
       "runner_outdated": "bilgisayardaki programın güncellenmesi gerekiyor",
       "budget_exceeded": "ayın bütçesi bitti",
@@ -4569,7 +4606,7 @@
       "start": "Genel",
       "developer": "Geliştirici",
       "account": "Hesabınız",
-      "download": "DougBot uygulamaları",
+      "download": "ContoBot uygulamaları",
       "general": "Genel",
       "right_hand": "Sağ kol",
       "members": "Üyeler",
@@ -4595,7 +4632,7 @@
       "portal": "Portal müşterileri",
       "companies": "Şirket talepleri",
       "support": "Destek",
-      "about": "DougBot hakkında",
+      "about": "ContoBot hakkında",
       "generalPersonal": "Hakkınızda",
       "keysPersonal": "Yapay zeka ve uygulamalar",
       "membersPersonal": "Kişiler",
@@ -4612,7 +4649,7 @@
       "account": "Profil"
     },
     "sectionText": {
-      "start": "Şirketin temel bilgileri. Gerisini Doug'dan isteyin.",
+      "start": "Şirketin temel bilgileri. Gerisini ContoBot'dan isteyin.",
       "developer": "Teknik ayarlar: MCP bağlayıcıları, anahtarlar, webhook'lar, bilgisayarlar, ajan başına araçlar ve teknik geçmiş.",
       "account": "Profiliniz ve uygulamanın size nasıl göründüğü.",
       "notifications": "Burada size bildirim olarak ulaşanlar. Gelen kutusu her şeyi saklar.",
@@ -4638,7 +4675,7 @@
       "apps": "Claude, Cursor ve diğer uygulamalardan ajanlara görev verin.",
       "approvals": "Bir ajan onayınızı istediğinde sizin yerinize kimin karar verdiği.",
       "portal": "Gönderilerini onaylayan müşteriler ve her birinin açtığı bağlantı.",
-      "companies": "Sayfadan DougBot isteyen şirketler.",
+      "companies": "Sayfadan ContoBot isteyen şirketler.",
       "support": "Bu kurulumu yönetenler ve onlara nasıl ulaşılır.",
       "about": "Kimin yaptığı, lisansı ve kaynak kodunun yeri.",
       "generalPersonal": "Ajanlarınızın sizin hakkınızda bildikleri ve bu çalışma alanının nasıl işlediği.",
@@ -4647,7 +4684,7 @@
       "membersPersonal": "Burada sizinle kimler var.",
       "rolesPersonal": "Buradaki her kişinin neler yapabileceği. Sahip her şeyi yapabilir.",
       "governance": "Ajanların ne yapabileceği, onları durduran bir düğme ve neyi denedikleri.",
-      "mcps": "Her CLI'ın bilgisayarda yüklediği MCP sunucuları ve nereden geldikleri. Burada kapatmak yalnızca DougBot turlarında geçerlidir."
+      "mcps": "Her CLI'ın bilgisayarda yüklediği MCP sunucuları ve nereden geldikleri. Burada kapatmak yalnızca ContoBot turlarında geçerlidir."
     },
     "support": {
       "title": "Desteğe ulaş",
@@ -4773,11 +4810,11 @@
     },
     "telemetry": {
       "title": "Kullanım istatistikleri",
-      "label": "DougBot'e anonim kullanım istatistikleri gönder",
+      "label": "ContoBot'e anonim kullanım istatistikleri gönder",
       "help": "Kişi ve ajan sayısı, makine boyutları, kullanılan yapay zeka token'ları ve ajanların tarayıcılarının ne kadar veri gönderip aldığı gibi sayılar. Asla mesajlar, dosyalar, adlar ya da siteler değil.",
       "envOff": "Bu sunucunun ayarlarında kapatıldı (TELEMETRY=off).",
-      "envOffDesktop": "Bu sunucunun bilgisayarındaki DougBot uygulamasında kapatıldı (Tercihler › Sunucular).",
-      "envOffHere": "Bu bilgisayardaki DougBot uygulamasında kapatıldı.",
+      "envOffDesktop": "Bu sunucunun bilgisayarındaki ContoBot uygulamasında kapatıldı (Tercihler › Sunucular).",
+      "envOffHere": "Bu bilgisayardaki ContoBot uygulamasında kapatıldı.",
       "see": "Neyin gönderildiğini gör",
       "dialogTitle": "Ne gönderiliyor",
       "dialogText": "Günde bir kez. Bir sonraki rapor tam olarak bu."
@@ -4934,33 +4971,61 @@
       }
     }
   },
+  "accent": {
+    "title": "Vurgu rengi",
+    "verde": "ContoBot yeşili",
+    "azul": "Mavi",
+    "roxo": "Mor",
+    "rosa": "Pembe",
+    "laranja": "Turuncu",
+    "grafite": "Grafit"
+  },
+  "workPlace": {
+    "title": "Nerede çalışır",
+    "computer_first": {
+      "title": "Önce bilgisayarınız",
+      "text": "Bilgisayarınız bağlı değilken sunucu devreye girer ve yanıt neyin dışarıda kaldığını söyler."
+    },
+    "computer_only": {
+      "title": "Yalnızca bilgisayarınız",
+      "text": "Bağlı değilse bunu söyler ve durur."
+    },
+    "server": {
+      "title": "Sunucuda",
+      "text": "Bilgisayarınızı, ekranını, oturumlarını ve dosyalarını kullanmaz."
+    },
+    "auto": {
+      "title": "Kendisi seçsin",
+      "text": "Gerektiğinde bağlı bilgisayarı kullanır."
+    }
+  },
   "dougTeam": {
     "away": {
-      "title": "Doug Ekibi kurum malzemesi olmadan",
-      "row": "Doug Ekibi'nden, şu an kullanılamıyor",
+      "title": "ContoBot Ekibi kurum malzemesi olmadan",
+      "row": "ContoBot Ekibi'nden, şu an kullanılamıyor",
       "reply": "Bu sunucunun şu anda açamadığı kurum malzemesi olmadan yanıtlandı.",
-      "opening": "Bu sunucu ekibi açarken Doug Ekibi kurum talimatları ve becerileri olmadan çalışıyor.",
-      "relayUnreachable": "Bu sunucu dougbot.app adresine ulaşamadığı için Doug Ekibi kurum talimatları ve becerileri olmadan çalışıyor. Denemeye devam ediyor.",
-      "relayRefused": "dougbot.app ekibi bu sunucuya açmadığı için Doug Ekibi kurum talimatları ve becerileri olmadan çalışıyor. Nedeni sunucu günlüğünde.",
-      "relayRefusedRetrying": "dougbot.app ekibi bu sunucuya açmadığı için Doug Ekibi kurum talimatları ve becerileri olmadan çalışıyor. Denemeye devam ediyor.",
-      "relayOff": "Bu sunucuda dougbot.app bağlantısı kapalı olduğu için Doug Ekibi kurum talimatları ve becerileri olmadan çalışıyor.",
-      "unreadable": "Bu sunucu ekibin metinlerini okuyamadığı için Doug Ekibi kurum talimatları ve becerileri olmadan çalışıyor. Nedeni sunucu günlüğünde."
+      "opening": "Bu sunucu ekibi açarken ContoBot Ekibi kurum talimatları ve becerileri olmadan çalışıyor.",
+      "relayUnreachable": "Bu sunucu dougbot.app adresine ulaşamadığı için ContoBot Ekibi kurum talimatları ve becerileri olmadan çalışıyor. Denemeye devam ediyor.",
+      "relayRefused": "dougbot.app ekibi bu sunucuya açmadığı için ContoBot Ekibi kurum talimatları ve becerileri olmadan çalışıyor. Nedeni sunucu günlüğünde.",
+      "relayRefusedRetrying": "dougbot.app ekibi bu sunucuya açmadığı için ContoBot Ekibi kurum talimatları ve becerileri olmadan çalışıyor. Denemeye devam ediyor.",
+      "relayOff": "Bu sunucuda dougbot.app bağlantısı kapalı olduğu için ContoBot Ekibi kurum talimatları ve becerileri olmadan çalışıyor.",
+      "unreadable": "Bu sunucu ekibin metinlerini okuyamadığı için ContoBot Ekibi kurum talimatları ve becerileri olmadan çalışıyor. Nedeni sunucu günlüğünde."
     },
     "unavailable": {
-      "title": "Doug ekibi şu anda kullanılamıyor",
-      "waiting": "Doug Ekibi henüz gelmedi",
+      "title": "ContoBot ekibi şu anda kullanılamıyor",
+      "waiting": "ContoBot Ekibi henüz gelmedi",
       "relayRefusedRetrying": "dougbot.app ekibi bu sunucuya açmadı. Sunucu denemeye devam ediyor.",
-      "basic": "Temel sürüm, Doug Ekibi olmadan",
+      "basic": "Temel sürüm, ContoBot Ekibi olmadan",
       "opening": "Bu sunucu ekibi hâlâ açıyor. Denemeye devam ediyor.",
       "relayUnreachable": "Bu sunucu dougbot.app adresine ulaşamadı. Denemeye devam ediyor.",
       "relayRefused": "dougbot.app ekibi bu sunucuya açmadı. Nedeni sunucunun günlüğünde.",
       "relayOff": "Ekibin dougbot.app'e ihtiyacı var ve bu sunucuda o bağlantı kapalı.",
       "unreadable": "Bu sunucu ekibin metinlerini okuyamadı. Nedeni sunucunun günlüğünde."
     },
-    "name": "Doug Ekibi",
+    "name": "ContoBot Ekibi",
     "sub": "Tasarım, video, reklam, strateji, sosyal medya, kod ve finans",
     "desc": "Evin bütün ekibi, her ajan kendi zanaatı, rutinleri ve becerileriyle, her merkez için bir kanalla.",
-    "lead": "{{org}} için Doug ekibi, her merkez kendi kanalında. Bütün rutinler duraklatılmış olarak başlar.",
+    "lead": "{{org}} için ContoBot ekibi, her merkez kendi kanalında. Bütün rutinler duraklatılmış olarak başlar.",
     "approvals": "Harcama, yayın ve dışarıya gönderim onayınızı bekler.",
     "channels": {
       "design": "merkez-tasarim",
@@ -5304,7 +5369,7 @@
     }
   },
   "wallet": {
-    "title": "Doug Wallet",
+    "title": "ContoBot Wallet",
     "unreached": {
       "title": "Cüzdan henüz kullanılamıyor",
       "text": "Bu sunucu dougbot.app'e ulaşamadı. Denemeye devam ediyor."
@@ -5333,7 +5398,7 @@
       "priceValue": "maliyet + %{{percent}}"
     },
     "empty": {
-      "lead": "DougBot ile gelenleri açmak için kredi ekle.",
+      "lead": "ContoBot ile gelenleri açmak için kredi ekle.",
       "text": "{{list}}, hiçbir anahtar yapıştırmadan.",
       "textNone": "Hiçbir anahtar yapıştırmadan."
     },
@@ -5419,7 +5484,7 @@
       },
       "navigator": {
         "name": "Gezgin",
-        "line": "Doug'un web'deki görevlerini planlar"
+        "line": "ContoBot'un web'deki görevlerini planlar"
       },
       "speech": {
         "name": "Döküm",
@@ -5447,7 +5512,7 @@
       },
       "phone-call": {
         "name": "Telefon aramaları",
-        "line": "Doug'ın insanların telefonunu araması"
+        "line": "ContoBot'ın insanların telefonunu araması"
       },
       "other": {
         "name": "Diğer",
@@ -5490,30 +5555,30 @@
     "entry": {
       "text": "Ajanların beyni olmayanları öder: {{list}}.",
       "textNone": "Ajanların beyni olmayan hizmetleri öder.",
-      "open": "Doug Wallet'ı aç"
+      "open": "ContoBot Wallet'ı aç"
     },
-    "rail": "Doug Wallet · {{credits}} kredi",
+    "rail": "ContoBot Wallet · {{credits}} kredi",
     "alert": {
       "low": "Krediler azalıyor",
       "empty": "Krediler bitti",
       "topUp": "Yükle",
-      "lowNotice": "Doug Wallet kredilerin azalıyor ({{credits}} kaldı)",
-      "emptyNotice": "Doug Wallet kredilerin bitti"
+      "lowNotice": "ContoBot Wallet kredilerin azalıyor ({{credits}} kaldı)",
+      "emptyNotice": "ContoBot Wallet kredilerin bitti"
     },
     "card": {
-      "pays": "Bunu burada Doug Wallet öder.",
-      "paysPrice": "Bunu burada Doug Wallet öder: {{price}}.",
-      "open": "Doug Wallet'ı aç",
+      "pays": "Bunu burada ContoBot Wallet öder.",
+      "paysPrice": "Bunu burada ContoBot Wallet öder: {{price}}.",
+      "open": "ContoBot Wallet'ı aç",
       "ownKey": "Kendi anahtarımı kullan",
-      "ownKeyUsed": "Kullanılan senin kendi anahtarın. Doug Wallet'tan hiçbir şey alınmaz."
+      "ownKeyUsed": "Kullanılan senin kendi anahtarın. ContoBot Wallet'tan hiçbir şey alınmaz."
     }
   },
   "standing": {
-    "updating": "DougBot güncelleniyor. Yeni istekler bir iki dakika içinde başlar ve hiçbir şey kaybolmaz.",
+    "updating": "ContoBot güncelleniyor. Yeni istekler bir iki dakika içinde başlar ve hiçbir şey kaybolmaz.",
     "paused": "Bu çalışma alanındaki ajanlar inceleme için duraklatıldı.",
     "suspended": "Bu çalışma alanı şimdilik kullanılamıyor.",
     "createRefused": "Şu anda çalışma alanı oluşturamazsınız.",
-    "createUnpaid": "DougBot planı bekleyen bir çalışma alanınız zaten var. Başka bir tane oluşturmadan önce onun planını seçin.",
+    "createUnpaid": "ContoBot planı bekleyen bir çalışma alanınız zaten var. Başka bir tane oluşturmadan önce onun planını seçin.",
     "createUnpaidOpen": "{{name}} çalışma alanını aç",
     "createInactive": "Henüz etkin olmayan bir çalışma alanınız zaten var, bu yüzden şimdilik başka bir tane oluşturamazsınız.",
     "agentPaused": "Bu ajan şimdilik duraklatıldı.",
@@ -5534,25 +5599,30 @@
       "active": "Çalışma alanı yeniden çalışıyor",
       "agentHold": "{{name}} duraklatıldı",
       "billing": {
-        "payment": "Çalışma alanının bir DougBot planına ihtiyacı var",
-        "unpaid": "DougBot planının ödemesi gerçekleşmedi",
-        "ended": "Çalışma alanının DougBot planı sona erdi"
+        "payment": "Çalışma alanının bir ContoBot planına ihtiyacı var",
+        "unpaid": "ContoBot planının ödemesi gerçekleşmedi",
+        "ended": "Çalışma alanının ContoBot planı sona erdi"
       }
     },
     "billing": {
-      "payment": "Bu çalışma alanının henüz bir DougBot planı yok. Plan olunca ajanları çalışmaya başlar.",
-      "unpaid": "Bu çalışma alanının DougBot planının ödemesi gerçekleşmedi ve ajanları durdu.",
-      "ended": "Bu çalışma alanının DougBot planı sona erdi ve ajanları durdu. Konuşmaları ve dosyaları okumak ve indirmek için hâlâ burada.",
-      "sub": "Burada yine okuyup yazabilirsiniz. DougBot planı düzene girince ajanlar geri gelir.",
+      "payment": "Bu çalışma alanının henüz bir ContoBot planı yok. Plan olunca ajanları çalışmaya başlar.",
+      "unpaid": "Bu çalışma alanının ContoBot planının ödemesi gerçekleşmedi ve ajanları durdu.",
+      "ended": "Bu çalışma alanının ContoBot planı sona erdi ve ajanları durdu. Konuşmaları ve dosyaları okumak ve indirmek için hâlâ burada.",
+      "sub": "Burada yine okuyup yazabilirsiniz. ContoBot planı düzene girince ajanlar geri gelir.",
       "cta": {
-        "payment": "DougBot planlarını gör",
+        "payment": "ContoBot planlarını gör",
         "unpaid": "Ödemeyi güncelle",
         "ended": "Yeniden abone ol"
       },
+      "soon": {
+        "payment": "Bu çalışma alanının ContoBot planı yok. Ajanlar şu tarihte duracak: {{date}}.",
+        "unpaid": "ContoBot planının ödemesi alınamadı. Ajanlar şu tarihte duracak: {{date}}.",
+        "ended": "Bu çalışma alanının ContoBot planı sona erdi. Ajanlar şu tarihte duracak: {{date}}."
+      },
       "askAdmin": "Bu çalışma alanını yöneten kişi bunu çözebilir.",
-      "paid": "Ödeme alındı. DougBot planı birazdan başlıyor.",
-      "teamReady": "Ekibin hazır. Başlamak için bir DougBot planı gerekiyor.",
-      "invites": "Davetler DougBot planıyla açılır."
+      "paid": "Her şey hazır. ContoBot planı birazdan başlıyor.",
+      "teamReady": "Ekibin hazır. Başlamak için bir ContoBot planı gerekiyor.",
+      "invites": "Davetler ContoBot planıyla açılır."
     },
     "cloud": {
       "review": "Ekibimiz inceleyene kadar güvenlik incelemesi için duraklatıldı. Otomatik kontrollerimiz Koşullarımızı (bölüm 5) ihlal edebilecek bir etkinlik saptadı. İtiraz etmek için {{email}} adresine yazın.",
@@ -5666,6 +5736,7 @@
       "templatesPersonal": "Hazır ajanları gör"
     },
     "business": {
+      "accounting": "Muhasebe ofisi",
       "agency": "Ajans",
       "store": "Online mağaza",
       "clinic": "Klinik veya muayenehane",
@@ -5717,7 +5788,7 @@
       "createdYouPersonal": "Ajanları sen oluşturdun",
       "skillsWait": "Skill'ler bir yöneticiyi bekliyor.",
       "weeklyWait": "Haftalık değerlendirmem, rutinlerimi yöneten kişiyi bekliyor.",
-      "rightHandWait": "DOUG’un yönetici rolü bir yöneticiyi bekliyor.",
+      "rightHandWait": "ContoBot’un yönetici rolü bir yöneticiyi bekliyor.",
       "undone": "Ekip geri alındı",
       "dismissed": "Ekip bırakıldı",
       "undonePersonal": "Ajanlar geri alındı",
@@ -6099,8 +6170,8 @@
       "greetingPersonal": "Merhaba, ben {{name}}. Ajanlarını seninle birlikte kuruyorum.",
       "lead": "Ajanları oluşturur, uygulamaları bağlar ve kişileri davet ederim. Sen istemeden hiçbir şey değişmez ve yalnızca senin yapabildiklerini yaparım.",
       "leadPersonal": "Ajanlarını oluşturur, uygulamalarını bağlarım. Sen istemeden hiçbir şey değişmez.",
-      "heldLead": "İşletmenin ne yaptığını seç, ekip burada belirsin. Çalışma alanının DougBot planı olunca ajanlar çalışmaya başlar.",
-      "heldLeadPersonal": "Neyle ilgili yardım istediğini seç, ajanların burada belirsin. DougBot planın olunca çalışmaya başlarlar.",
+      "heldLead": "İşletmenin ne yaptığını seç, ekip burada belirsin. Çalışma alanının ContoBot planı olunca ajanlar çalışmaya başlar.",
+      "heldLeadPersonal": "Neyle ilgili yardım istediğini seç, ajanların burada belirsin. ContoBot planın olunca çalışmaya başlarlar.",
       "connect": {
         "title": "Ekip için bir yapay zeka bağla",
         "titlePersonal": "Ajanların için bir yapay zeka bağla",
@@ -6202,8 +6273,8 @@
       "pickWorkspace": "Kendi planı olmayanlar",
       "noComputer": "Plan, açık, programı kurulu ve oturumu açılmış bir bilgisayar ister. Ana ajanın kendi bilgisayarı yoktur.",
       "noComputerAdmin": "Plan, açık, programı kurulu ve oturumu açılmış bir bilgisayar ister. Bilgisayar yoksa API anahtarı kullanın.",
-      "noComputerPhone": "Bilgisayarda DougBot'u açın, bağlayın ve buraya dönün. Plan o bilgisayarı, programı ve oturumu ister.",
-      "noComputerPhoneAdmin": "Bilgisayarda DougBot'u açın, bağlayın ve buraya dönün. Bilgisayar yoksa bir yönetici API anahtarı ekleyebilir.",
+      "noComputerPhone": "Bilgisayarda ContoBot'u açın, bağlayın ve buraya dönün. Plan o bilgisayarı, programı ve oturumu ister.",
+      "noComputerPhoneAdmin": "Bilgisayarda ContoBot'u açın, bağlayın ve buraya dönün. Bilgisayar yoksa bir yönetici API anahtarı ekleyebilir.",
       "locked": "{{computer}} üzerinde plana yalnızca {{name}} girer. {{name}} kişisinden isteyin veya kendi bilgisayarınızı bağlayın.",
       "offline": "{{computer}} kapalı. Açın, bu adım buradan devam eder."
     },
@@ -6863,365 +6934,29 @@
   },
   "companies": {
     "page": {
-      "title": "DougBot’u şirketine getir",
-      "lead": "Şirketini ve neyi otomatikleştirmek istediğini anlat. Ekip her talebi okur ve her şirketle WhatsApp üzerinden konuşur.",
-      "formTitle": "Şirketin",
-      "name": "Adın",
-      "nameExample": "Ana Souza",
-      "email": "E-posta",
-      "emailExample": "ana@sirket.com.tr",
-      "whatsapp": "WhatsApp",
-      "whatsappExample": "+55 11 91234-5678",
-      "company": "Şirket",
-      "companyExample": "Aurora Fırını",
-      "teamSize": "Ekip büyüklüğü",
-      "interests": "Neyi otomatikleştirmek istiyorsun",
-      "interestsHint": "Uygun olan her şeyi işaretle.",
-      "message": "Başka bir şey",
-      "messageExample": "Haftada iki videoyu elle yayımlıyoruz.",
-      "messageOptional": "İsteğe bağlı",
-      "messageTooLong": "Bu, formun kabul ettiğinden uzun. Kısaltın.",
-      "invalidField": "Formun bu bölümünü kontrol edip yeniden deneyin.",
-      "invalidEmail": "ana@sirket.com gibi bir e-posta yazın.",
-      "consent": "DougBot’un benimle iletişim kurmak için bu yanıtları saklamasını kabul ediyorum, <link>Gizlilik Politikası</link>nda açıklandığı gibi.",
-      "consentRequired": "Devam etmek için Gizlilik Politikasını kabul et.",
-      "submit": "Talep gönder",
-      "sending": "Gönderiliyor…",
-      "doneTitle": "Talebin bize ulaştı",
-      "doneLead": "Ekip her talebi okur ve her şirketle WhatsApp üzerinden konuşur. Ayrıca e-posta alacaksın.",
-      "again": "Başka bir talep gönder",
       "confirmTitle": "E-postanız onaylanıyor…",
       "confirmLead": "Bir saniye.",
       "confirmFailedTitle": "Bu bağlantı bilinmiyor ya da süresi dolmuş",
-      "confirmFailedLead": "Yeni bir bağlantı için formu yeniden gönderin.",
-      "confirmAgain": "Formu yeniden gönder",
       "deleteTitle": "Talebinizi silmek istiyor musunuz?",
-      "deleteLead": "Bu, talebi ve içindeki her şeyi (rıza dahil) siler ve geri alınamaz. Yalnızca bir şeyleri değiştirmek istiyorsanız formu e-postanızdan yeniden gönderin.",
+      "deleteLead": "Bu, talebi ve içindeki her şeyi (rıza dahil) siler ve geri alınamaz.",
       "deleteConfirm": "Talebimi sil",
       "deletedTitle": "Talep silindi",
       "deletedLead": "İçindeki her şey gitti. Başka bir şey saklanmıyor.",
       "deleteFailedTitle": "Bu bağlantı bilinmiyor veya zaten kullanılmış",
       "deleteFailedLead": "Onunla silinecek bir şey kalmadı ya da süresi doldu.",
-      "failed": "Talep gönderilemedi. Tekrar dene.",
       "privacy": "Gizlilik Politikası",
       "terms": "Kullanım Koşulları"
     },
     "landing": {
-      "docTitle": "DougBot · Sağ kolun ve yapay zeka ekibi",
-      "home": "DougBot ana sayfa",
-      "navLabel": "Sayfa bölümleri",
+      "home": "ContoBot ana sayfa",
       "nav": {
-        "difference": "Fark",
-        "team": "Ekip",
-        "how": "Nasıl çalışır",
-        "join": "Kurulum hizmeti",
-        "signIn": "Giriş yap",
-        "screens": "Ekranlar",
-        "connections": "Bağlantılar",
-        "install": "Kur"
+        "signIn": "Giriş yap"
       },
-      "github": "GitHub'da DougBot (yeni sekmede açılır)",
-      "appStore": {
-        "small": "İndirin",
-        "label": "iPhone için DougBot’u App Store’dan indirin (yeni sekmede açılır)"
-      },
+      "github": "GitHub'da ContoBot (yeni sekmede açılır)",
       "self": {
-        "title": "Kendi sunucunuzu mu tercih edersiniz?",
-        "lead": "Ücretsiz. Bir Linux sunucusunda bunu terminale yapıştırın:",
-        "guide": "Kurulum kılavuzu",
-        "apps": "Uygulamaları indir",
         "jump": "Kendi sunucunuzda çalıştırın"
       },
-      "hero": {
-        "eyebrow": "Açık kaynak · Kendi sunucunda ücretsiz",
-        "title": "Sağ kolun, koca bir yapay zeka ekibiyle.",
-        "lead": "Doug senin CEO'n. Operasyonu yürütür ve yönetimden ajansa bir uzman ekibini yönetir. Kendi sunucuna ücretsiz kur ya da ekibimiz şirketinde devreye alsın.",
-        "join": "Şirketimde kurulum istiyorum",
-        "compare": "Nasıl çalıştığını gör",
-        "install": "Ücretsiz kur",
-        "note": "Ekibimiz devreye alır, yalnızca sana ait bir sunucuda."
-      },
-      "chat": {
-        "label": "Örnek konuşma: Ana kampanyayı ister, Doug işi dağıtır, Rosa görselleri teslim eder ve Mark yayın için onay ister.",
-        "channel": "lansman",
-        "ask": "@Doug Cuma kampanyasının yarına hazır olması lazım.",
-        "plan": "Tamamdır. Görselleri Rosa yapıyor, videoyu Sony kurguluyor, reklamları Mark kuruyor.",
-        "delivered": "Markanın tonunda üç görsel hazır.",
-        "askApproval": "Reklamlar hazır. Yayınlayayım mı?",
-        "approval": "3 reklam yayınla, günde 2.000 ₺",
-        "approve": "Onayla",
-        "notNow": "Şimdi değil"
-      },
-      "screens": {
-        "eyebrow": "İçeriden bir bakış",
-        "title": "Maket değil, gerçek uygulama.",
-        "lead": "Gruplar, görevler, incelemeler ve onaylar tek bir yerde: web'de, bilgisayarda ve telefonda.",
-        "label": "Uygulamanın ekranları",
-        "items": {
-          "channel": {
-            "tab": "Gruplar",
-            "caption": "Bir grup: işi sen bölüştürürsün, ajanlar ne yaptıklarını anlatır ve yayınlamadan önce sorar."
-          },
-          "doug": {
-            "tab": "Doug",
-            "caption": "Doug, sağ kolun: günün özeti ve sana ihtiyaç duyan işler."
-          },
-          "team": {
-            "tab": "Ekibin",
-            "caption": "Ekibin şu anda: kim çalışıyor, ne üzerinde, ve kim seni bekliyor."
-          },
-          "video": {
-            "tab": "Video incelemesi",
-            "caption": "Video incelemesi: kişilerden ve ajanlardan, tam saniyesinde notlar."
-          },
-          "portal": {
-            "tab": "Proje yönetimi",
-            "caption": "Proje yönetimi: her müşterinin işleri aşama aşama, müşteri bir bağlantıyla onaylar."
-          },
-          "whatsapp": {
-            "tab": "WhatsApp",
-            "caption": "WhatsApp: çalışma alanındaki numaran, bir ajan ya da sen yanıtlarsın."
-          }
-        }
-      },
-      "connections": {
-        "eyebrow": "Bağlantılar",
-        "title": "Zaten kullandığın araçlara bağlı.",
-        "lead": "Çalışma alanı her uygulamayı bir kez bağlar ve her ajan yalnızca ihtiyacı olanı alır. Herhangi bir MCP sunucusu da çalışır.",
-        "label": "DougBot'un bağlandığı uygulamalar",
-        "more": "Herhangi bir MCP sunucusu",
-        "models": "Zaten ödediğin yapay zekayla, bir plan ya da API anahtarı üzerinden:"
-      },
-      "start": {
-        "eyebrow": "Açık kaynak",
-        "title": "Kendin kur, ücretsiz.",
-        "lead": "DougBot açık kaynaklıdır (AGPL-3.0). Kendi sunucunda, kendi verilerinle çalıştır ve uygulamayı her bilgisayara kur.",
-        "label": "Nereye kurulacak",
-        "server": "Sunucu",
-        "serverTitle": "Kendi sunucunda ya da VPS'inde",
-        "serverNote": "Git, Compose'lu Docker ve systemd gerekir. .env içinde PUBLIC_URL değerini insanların açacağı adresle değiştirin. Yeni sürüm çıkınca sunucu kendini günceller.",
-        "desktopTitle": "{{system}} için uygulama",
-        "docs": "Belgeler"
-      },
-      "manifesto": "Sen Doug’la konuşursun. O işi dağıtır, ekibi takipte tutar ve seni yalnızca önemli şeyler için çağırır.",
-      "compare": {
-        "eyebrow": "Fark",
-        "title": "Kiralık bir bot mu, kendi ekibin mi?",
-        "lead": "Grok Bot ve diğerleri kendi bulutlarında katalog botları kiralar. DougBot senin işine göre kurulur.",
-        "them": "Grok Bot",
-        "themNote": "ve diğer bulut botları",
-        "rows": {
-          "where": {
-            "label": "Nerede çalışır",
-            "them": "Onların bulutunda",
-            "us": "Yalnızca sana ait bir sunucuda"
-          },
-          "talk": {
-            "label": "Nerede konuşursunuz",
-            "them": "Slack, Teams ve kendi uygulamaları",
-            "us": "Uygulama, telefon ve WhatsApp"
-          },
-          "setup": {
-            "label": "Kim kurar",
-            "them": "Sen, bir katalogdan",
-            "us": "Ekibimiz, senin işine göre"
-          },
-          "price": {
-            "label": "Nasıl ödersin",
-            "them": "Aylık bir plan",
-            "us": "Destekli kurulum"
-          }
-        }
-      },
-      "pillars": {
-        "ops": {
-          "title": "Operasyonu Doug yürütür",
-          "text": "Görevleri dağıtır, teslim tarihlerini takip eder ve aynı anda birkaç şirketle ilgilenir."
-        },
-        "agency": {
-          "title": "Yerleşik ajans",
-          "text": "Tasarım, video, reklam ve sosyal medya, yayına çıkmadan önce ekibinin kontrolünde."
-        },
-        "whatsapp": {
-          "title": "WhatsApp’ta yanıt verir",
-          "text": "Müşterilerine şirket numarasından, senin tarzınla yanıt verir."
-        },
-        "portal": {
-          "title": "Müşteri bağlantıyla onaylar",
-          "text": "Hesap gerekmez. Yalnızca ekibinin onayladığını görür."
-        }
-      },
-      "why": {
-        "eyebrow": "Neden DougBot",
-        "title": "Bir işletmenin ihtiyacı olan her şey, tek ekipte."
-      },
-      "scenes": {
-        "ops": {
-          "a": "Şafak Fırını",
-          "b": "Işık Stüdyo",
-          "c": "Hayat Klinik",
-          "todo": "Yapılacak",
-          "doing": "Yapılıyor",
-          "done": "Bitti",
-          "t1": "3 müşteriye fatura kes",
-          "t2": "Cuma gönderisi",
-          "t3": "Yılbaşı kampanyası",
-          "t4": "Yeni site",
-          "t5": "Aylık rapor",
-          "t6": "Yorumları yanıtla",
-          "brief": "3 şirkette 12 görev"
-        },
-        "video": {
-          "file": "lansman-reel.mp4",
-          "review": "İnceleme",
-          "caption": "Kalıcı olsun diye",
-          "note1": "Repliğin önündeki nefesi kes",
-          "note2": "Altyazı burada biraz daha büyük",
-          "by": "Sony kurguladı",
-          "askChanges": "Değişiklik iste"
-        },
-        "whatsapp": {
-          "contact": "Müşteri",
-          "online": "çevrimiçi",
-          "ask": "Merhaba, yarın teslimat var mı?",
-          "answer": "Var, saat 18.00’e kadar. Seninkini hemen ayırayım mı?",
-          "via": "ajan yanıtladı",
-          "agent": "Numaranı Mark yanıtlıyor"
-        },
-        "portal": {
-          "url": "Müşteri linki",
-          "title": "Bu haftanın gönderileri",
-          "status": "Seni bekliyor",
-          "team": "Ekip onayladı",
-          "adjust": "Değişiklik iste",
-          "by": "Rosa hazırladı"
-        }
-      },
-      "stage": {
-        "team": "Ekip",
-        "channels": {
-          "money": "finans",
-          "support": "destek"
-        },
-        "composer": "Ekibe yaz…",
-        "done": "bitti",
-        "working": "çalışıyor",
-        "waiting": "onay bekliyor"
-      },
-      "activity": {
-        "label": "Ekip şu an ne yapıyor",
-        "items": {
-          "a": "Rosa, Işık Stüdyo için 3 görsel teslim etti",
-          "b": "Sony, Şafak Fırını’nın videosunu kurguluyor",
-          "c": "Mark 3 reklam yayınlamak istiyor",
-          "d": "Kiara, Hayat Klinik’in müşterilerine fatura kesti",
-          "e": "Junin mağazayı WhatsApp’a bağladı",
-          "f": "Chess rakip analizini tamamladı",
-          "g": "Doug 3 şirkette 12 görevi dağıttı"
-        }
-      },
-      "team": {
-        "eyebrow": "Doug’un ekibi",
-        "title": "Bir sağ kol ve altı uzman.",
-        "lead": "Sen Doug’la konuşursun. Gerisini o yönetir.",
-        "chief": "Ekibi yönetir",
-        "members": {
-          "doug": {
-            "role": "Sağ kolun",
-            "text": "Operasyonu yürütür, ekibi yönetir ve seni yalnızca karar için çağırır."
-          },
-          "rosa": {
-            "role": "Tasarım",
-            "text": "Müşterinin markasında gönderiler, carousel’ler ve kapaklar."
-          },
-          "sony": {
-            "role": "Video",
-            "text": "Reels ve reklam videoları kurgular."
-          },
-          "mark": {
-            "role": "Reklam",
-            "text": "Bütçe sınırı ve senin onayınla ücretli reklamlar."
-          },
-          "chess": {
-            "role": "Strateji",
-            "text": "Nişi araştırır ve metinleri yazar."
-          },
-          "kiara": {
-            "role": "Finans",
-            "text": "Tahsilat, faturalar ve satış raporları."
-          },
-          "junin": {
-            "role": "Site ve otomasyon",
-            "text": "Siteler, entegrasyonlar ve otomasyonlar."
-          }
-        },
-        "demo": {
-          "doug": {
-            "title": "Operasyonun sabah özeti",
-            "one": "Bugün 3 teslimat",
-            "two": "2 iş müşteriyi bekliyor",
-            "three": "1 iş takıldı: logo eksik"
-          },
-          "rosa": {
-            "label": "Carousel, 5 slayt"
-          },
-          "mark": {
-            "cpa": "Satış başına maliyet",
-            "cpaValue": "650 ₺",
-            "roas": "Getiri",
-            "roasValue": "3,2x"
-          },
-          "chess": {
-            "hooks": "Kancalar",
-            "one": "En pahalıya patlayan hata",
-            "two": "Zamanın geldiğini gösteren 3 işaret",
-            "three": "30 sn’de önce ve sonra"
-          },
-          "kiara": {
-            "first": "Fatura #1042",
-            "second": "Fatura #1043",
-            "amount": "160.000 ₺",
-            "due": "son gün yarın",
-            "approve": "Gönderimi onayla"
-          },
-          "junin": {
-            "deploy": "Site yayında",
-            "tests": "12 test geçti"
-          }
-        }
-      },
-      "how": {
-        "eyebrow": "Kurulum hizmeti",
-        "title": "E-postandan çalışan bir ekibe.",
-        "steps": {
-          "join": {
-            "title": "E-postanı bırak",
-            "text": "Kurulum listesine katıl."
-          },
-          "talk": {
-            "title": "Konuşalım",
-            "text": "Operasyonun ve ajanların ne yapacağı hakkında."
-          },
-          "install": {
-            "title": "Ekibin yayında",
-            "text": "Ekibimiz kurar, yalnızca sana ait bir sunucuda."
-          }
-        }
-      },
       "join": {
-        "eyebrow": "Kurulum hizmeti",
-        "title": "DougBot'u şirketine ekibimiz kursun mu?",
-        "lead": "DougBot bir SaaS değil. Ekibimiz onu yalnızca şirketine ait bir sunucuya kurar, ajanları işine göre ayarlar ve yanında olur. E-postanı bırak, seninle iletişime geçelim.",
-        "points": {
-          "one": "Yalnızca şirketine ait bir sunucuda",
-          "two": "İşine göre ayarlanmış ajanlar",
-          "three": "DougBot ekibinden destek"
-        },
-        "emailLabel": "E-postan",
-        "submit": "Kurulum istiyorum",
-        "privacy": "E-postanı yalnızca kurulum hakkında konuşmak için kullanırız. <link>Gizlilik</link>",
-        "doneTitle": "Listedesin.",
-        "doneLead": "Az önce e-postana gönderdiğimiz bağlantıyla onayla, ekibimiz seninle iletişime geçecek.",
         "confirmedTitle": "E-posta onaylandı.",
         "confirmedLead": "Kurulum listesindesin. Ekibimiz seninle e-postayla iletişime geçecek."
       },
@@ -7250,7 +6985,7 @@
     },
     "list": {
       "title": "Şirket talepleri",
-      "lead": "Sayfadan DougBot isteyen şirketler.",
+      "lead": "Sayfadan ContoBot isteyen şirketler.",
       "empty": "Henüz talep yok.",
       "search": "Şirket, kişi veya e-posta ara",
       "none": "Talep bulunamadı.",
@@ -7298,7 +7033,7 @@
       "notesTooLong": "Notlar buraya sığandan uzun. Kısaltın."
     },
     "notice": {
-      "title": "{{company}} DougBot istedi",
+      "title": "{{company}} ContoBot istedi",
       "text": "{{name}} sayfadan bir talep gönderdi."
     }
   },
@@ -7454,11 +7189,11 @@
       "title": "Yapay zekâ ekibini kur.",
       "lead": "Bu alan kimin için?",
       "personal": "Kişisel",
-      "personalText": "Sadece sen ve Doug.",
+      "personalText": "Sadece sen ve ContoBot.",
       "pro": "Profesyonel",
       "proText": "Şirketin, ekibin ve ajanlar.",
       "companyTitle": "Şirketin.",
-      "companyLead": "Doug ekibi kurmadan önce bunu okur.",
+      "companyLead": "ContoBot ekibi kurmadan önce bunu okur.",
       "name": "Şirket adı",
       "templateTitle": "Hazır bir ekip seç.",
       "templateLead": "İşi zaten bilen ajanlar. Her şeyi sonra değiştirebilirsin.",
@@ -7467,8 +7202,8 @@
       "agents_other": "{{count}} ajan",
       "allTeams": "Tüm ekipleri gör",
       "pickTitle": "Ekibini kur.",
-      "pickLead": "Doug ekibinin ajanları. İşine uygun olanlar zaten işaretli.",
-      "pickGroup": "Doug ekibi ajanları",
+      "pickLead": "ContoBot ekibinin ajanları. İşine uygun olanlar zaten işaretli.",
+      "pickGroup": "ContoBot ekibi ajanları",
       "pickCreate_one": "{{count}} ajanla oluştur",
       "pickCreate_other": "{{count}} ajanla oluştur",
       "pickAll": "Tümünü işaretle",
@@ -7477,10 +7212,11 @@
       "pickCrew_one": "Ekibinden 1 uzmanla gelir",
       "pickCrew_other": "Ekibinden {{count}} uzmanla gelir",
       "skip": "Atla",
+      "computerLead": "Ajanların onda çalışır. Sonra yapay zekânı bağlarsın.",
       "aiTitle": "Planını bağla.",
       "aiLead": "Aboneliğinizi kullanın, ücretsiz başlayın veya bir API anahtarı bağlayın.",
       "next": "İleri",
-      "opening": "DougBot açılıyor…"
+      "opening": "ContoBot açılıyor…"
     },
     "stepsLabel": "Başlangıç adımları",
     "deleteLink": "Bu çalışma alanını sil",
@@ -7547,7 +7283,7 @@
         "team": "Ben olsam bu ekibi kurardım. Her şeyi sonra değiştirebilirsin.",
         "teamMade": "Ekip zaten kuruldu. Hazır olduğunuzda devam ederiz.",
         "teamMadePersonal": "Ajanlarınız zaten burada. Hazır olduğunuzda devam ederiz.",
-        "who": "Doug Ekibi mesleği zaten biliyor. Şimdi kimlerin katılacağını seç, gerisi sonra gelebilir.",
+        "who": "ContoBot Ekibi mesleği zaten biliyor. Şimdi kimlerin katılacağını seç, gerisi sonra gelebilir.",
         "brand": "Onları işe koşmadan önce: markanı öğrensinler. ROSA ve SONY her parçadan önce onu okur.",
         "plan": "Plandan sonra sadece bir yapay zeka bağlamak kalıyor. Nerede olduğunu gösteririm.",
         "planThen": "Plan başlayınca sıradaki ekranda yapay zekanı bağlayacaksın.",
@@ -7579,7 +7315,7 @@
         "edit": "Avatarı düzenle",
         "upload": "Fotoğraf yükle",
         "area": "Ne iş yapıyorsun?",
-        "areaHint": "İsteğe bağlı. Sadece DougBot'i kimlerin kullandığını anlamak için."
+        "areaHint": "İsteğe bağlı. Sadece ContoBot'i kimlerin kullandığını anlamak için."
       },
       "area": {
         "options": {
@@ -7612,9 +7348,9 @@
           "scratchWho": "{{name}} ve senin oluşturacakların",
           "see": "Hazır ekibi gör",
           "scratchGo": "Sadece {{name}} ile devam et",
-          "doug": "Doug Ekibi ile başla",
+          "doug": "ContoBot Ekibi ile başla",
           "dougBadge": "Önerilen",
-          "dougText": "Doug'un operasyonunu yürüten ekip: tasarım, video, reklam, strateji, sosyal medya, kod ve finans. Hiçbir anı olmadan gelirler, şirketini öğrenmeye hazırdırlar.",
+          "dougText": "ContoBot'un operasyonunu yürüten ekip: tasarım, video, reklam, strateji, sosyal medya, kod ve finans. Hiçbir anı olmadan gelirler, şirketini öğrenmeye hazırdırlar.",
           "dougWho_one": "{{count}} ajan",
           "dougWho_other": "{{count}} ajan",
           "dougGo": "Kimlerin gireceğini seç"
@@ -7711,16 +7447,20 @@
         "asleep": "Plana kadar uykuda",
         "price": "<b>{{name}} planı</b> · ayda {{price}}",
         "name": "<b>{{name}} planı</b>",
-        "generic": "Bir DougBot planı",
+        "generic": "Bir ContoBot planı",
         "cancel": "İstediğin zaman iptal et",
-        "cta": "Ekibi başlat",
+        "cta": "Abone ol ve ekibi başlat",
         "all": "Tüm planları gör",
         "skip": "Sonra başlat ve şimdilik çalışma alanına göz at",
         "next": "Sırada: yapay zekanı bağlamak.",
         "titlePersonal": "Ajanlarını başlat",
         "leadPersonal": "Plan ve bir yapay zekayla bugün başlıyorlar.",
         "asleepPersonal": "Plana kadar uykuda",
-        "ctaPersonal": "Ajanları başlat"
+        "ctaPersonal": "Abone ol ve ajanları başlat",
+        "named": "{{name}} planı",
+        "monthly": "ayda <b>{{price}}</b>",
+        "coupon": "Kuponum var",
+        "pay": "Sonraki sayfada ödersin. İstediğin zaman iptal et."
       },
       "ai": {
         "titlePersonal": "Ajanlarınız düşünebilsin diye bir yapay zeka bağlayın",
@@ -7770,7 +7510,7 @@
     },
     "yourCompany": "şirketiniz",
     "purpose": {
-      "title": "DougBot'i ne için kullanacaksınız?",
+      "title": "ContoBot'i ne için kullanacaksınız?",
       "lead": "Bunu sonra değiştirebilirsiniz, hiçbir şey kaybolmaz.",
       "personal": "Kendim için",
       "personalText": "Gününü düzenleyen ajanlar.",
@@ -7853,7 +7593,7 @@
         "leadDots": "MCP, dot'unuzun ChatGPT'de eklediğiniz bir eklenti üzerinden bu çalışma alanına erişmesini sağlar, böylece ajanları burada kendisi oluşturur.",
         "howTo": "Uygulama uygulama nasıl bağlanır",
         "paste": "Bu isteği uygulamaya yapıştırın:",
-        "prompt": "Az önce bağladığın DougBot MCP sunucusunu ({{url}}) kullanarak sahip olduklarını DougBot'e taşı. Önce orada zaten ne olduğunu görmek ve hiçbir şeyi çoğaltmamak için import_summary'yi çağır. Sonra sahip olduğun her ajan, talimat, beceri ve rutin için create_agent, create_skill ve create_routine ile karşılığını oluştur ve her ajanın hatırlaması gerekenleri add_memory ile kaydet.",
+        "prompt": "Az önce bağladığın ContoBot MCP sunucusunu ({{url}}) kullanarak sahip olduklarını ContoBot'e taşı. Önce orada zaten ne olduğunu görmek ve hiçbir şeyi çoğaltmamak için import_summary'yi çağır. Sonra sahip olduğun her ajan, talimat, beceri ve rutin için create_agent, create_skill ve create_routine ile karşılığını oluştur ve her ajanın hatırlaması gerekenleri add_memory ile kaydet.",
         "promptLabel": "Yapay zeka uygulamanız için istek",
         "copy": "İsteği kopyala",
         "copied": "Şimdi yapay zeka uygulamanıza yapıştırın.",
@@ -7866,7 +7606,7 @@
         "paused": "Bu çalışma alanı duraklatıldığı sürece MCP ile bağlan kapalı. Şimdilik ajanları bu yolla getirin."
       },
       "otherName": "Başka bir uygulama",
-      "agenteschatName": "DougBot",
+      "agenteschatName": "ContoBot",
       "where": {
         "openbotrun": "openbot-import.json (OpenBot'un Migrator aracından) veya openbot-transfer.json (örnek aktarımından) dosyasını ya da geldiği .zip dosyasını bırakın.",
         "openmausbot": "OpenMausBot'ta: ekibe sağ tıklayın → Ekibi paylaş… → Dosyayı kaydet.",
@@ -8128,8 +7868,8 @@
     "keyStep": {
       "title": "Hangi yapay zekayı kullanacaklar?",
       "lead": "Yapay zeka planınızla giriş yapın: API anahtarı gerekmez.",
-      "paid": "DougBot planınız etkin. Bilgisayarları yolda.",
-      "confirming": "Bu çalışma alanının DougBot planı için ödeme onaylanıyor.",
+      "paid": "ContoBot planınız etkin. Bilgisayarları yolda.",
+      "confirming": "Bu çalışma alanının ContoBot planı için ödeme onaylanıyor.",
       "leadNoComputer": "Ajanlarınız bir API anahtarıyla ya da bağladığınız bir bilgisayarda yapay zeka planınızla düşünür."
     },
     "jev": {
@@ -8140,7 +7880,7 @@
       "title": "Ajan başına harcama sınırı",
       "label": "Ajan başına aylık sınır, dolar olarak",
       "perMonth": "/ay",
-      "noteKey": "Yalnızca API kullanımı için, DougBot değil anahtarın sağlayıcısı ücretlendirir. Bir ajan sınıra ulaşınca durur ve size haber verir. Planlar burada sayılmaz.",
+      "noteKey": "Yalnızca API kullanımı için, ContoBot değil anahtarın sağlayıcısı ücretlendirir. Bir ajan sınıra ulaşınca durur ve size haber verir. Planlar burada sayılmaz.",
       "notePlatform": "Yalnızca API kullanımı için. Bir ajan sınıra ulaşınca durur ve size haber verir."
     },
     "keySite": "Anahtarı {{site}} üzerinde oluşturun.",
@@ -8196,7 +7936,7 @@
     },
     "team": {
       "title": "Sizinle başka kim çalışıyor?",
-      "payment": "Bir DougBot planı seçtiğinizde ekibinizi davet edebilirsiniz.",
+      "payment": "Bir ContoBot planı seçtiğinizde ekibinizi davet edebilirsiniz.",
       "lead": "E-postayla davet edin ya da bağlantıyı paylaşın.",
       "leadLink": "Davet bağlantısını onlarla paylaşın.",
       "emails": "E-postalar",
@@ -8245,7 +7985,23 @@
     "skip": "Bu adımı atla",
     "confirmation": {
       "sent": "{{email}} adresine bir onay bağlantısı gönderdik.",
-      "first": "Zaten davet edildiniz mi? Önce e-postanızı onaylayın."
+      "first": "Zaten davet edildiniz mi? Önce e-postanızı onaylayın.",
+      "title": "E-postanı onayla",
+      "lead": "<b>{{email}}</b> adresine bir onay bağlantısı gönderdik. Bir saat boyunca her cihazda çalışır.",
+      "spam": "Gelmedi mi? Spam klasörüne bak.",
+      "other": "Başka bir e-posta kullan",
+      "plan": "{{name}} planı hesabında duruyor. Bağlantıdan sonra buradan devam edersin.",
+      "resume": "Bağlantıdan sonra buradan devam edersin."
+    },
+    "start": {
+      "title": "{{name}} planı hangi çalışma alanı için?",
+      "titleAny": "Plan hangi çalışma alanı için?",
+      "waiting": "Plan bekliyor",
+      "active": "Zaten çalışıyor",
+      "subscribe": "Abone ol",
+      "see": "Planını gör",
+      "another": "Başka bir çalışma alanı oluştur",
+      "notNow": "Şimdi değil"
     }
   },
   "install": {
@@ -8257,8 +8013,8 @@
     "copied": "Kopyalandı. Terminale yapıştırın.",
     "mac": {
       "why": "<b>Uygulama beta aşamasında.</b> Bu yüzden ilk seferde Mac'iniz onay ister:",
-      "drag": "DougBot'i Uygulamalar'a sürükleyin.",
-      "dragLong": "İndirilen dosyayı açın ve DougBot'i Uygulamalar'a sürükleyin.",
+      "drag": "ContoBot'i Uygulamalar'a sürükleyin.",
+      "dragLong": "İndirilen dosyayı açın ve ContoBot'i Uygulamalar'a sürükleyin.",
       "blocked": "Uygulamayı açın ve Bitti'ye tıklayın.",
       "blockedSub": "Çöp Sepeti'ne Taşı'ya tıklamayın.",
       "settings": "Ayarlar › Gizlilik ve Güvenlik bölümünde Yine de Aç'a tıklayın.",
@@ -8275,8 +8031,8 @@
       "oldText": "En yeni sürüm macOS 13 veya üstünü gerektirir. Bu, macOS 11 ve 12'de açılan son sürümdür.",
       "oldDownload": "{{version}} sürümünü indir",
       "whyChecked": "<b>Apple tarafından imzalandı ve denetlendi.</b> İlk seferinde Mac'iniz indirilen bir dosya için her zamanki soruyu sorar:",
-      "open": "DougBot'u açın ve Aç'a tıklayın.",
-      "openLong": "DougBot'u Uygulamalar'dan açın. Mac'iniz internetten indirildiğini bildirdiğinde Aç'a tıklayın."
+      "open": "ContoBot'u açın ve Aç'a tıklayın.",
+      "openLong": "ContoBot'u Uygulamalar'dan açın. Mac'iniz internetten indirildiğini bildirdiğinde Aç'a tıklayın."
     },
     "windows": {
       "why": "<b>Uygulama beta aşamasında.</b> Bu yüzden ilk seferde Windows onay ister:",
@@ -8292,17 +8048,17 @@
       "why": "Ubuntu, Debian ve benzeri sistemler için (x64). Linux fazladan bir şey sormaz:",
       "apt": ".deb dosyasını çift tıklayarak ya da terminalden kurun.",
       "aptLong": "İndirilen dosyaya çift tıklayıp Yükle'ye tıklayın ya da bunu terminale yapıştırın:",
-      "open": "DougBot'i uygulamalarınızdan açın.",
+      "open": "ContoBot'i uygulamalarınızdan açın.",
       "otherTitle": "Arch, Fedora veya .deb kabul etmeyen başka bir sistem mi kullanıyorsunuz?",
       "otherText": "AppImage'ı indirin: her dağıtımda çalışır ve kendini günceller. Ardından bunu, kaydettiğiniz klasörde terminale yapıştırın:",
       "appImage": "AppImage'ı indir"
     },
     "page": {
-      "docTitle": "Uygulamayı indirin · DougBot",
-      "title": "DougBot uygulamasını indirin",
+      "docTitle": "Uygulamayı indirin · ContoBot",
+      "title": "ContoBot uygulamasını indirin",
       "beta": "Beta",
       "text": "Workspace'iniz kendi penceresinde, sisteminizin bildirimleriyle. Tek tıkla ajanlar bu bilgisayarda, kendilerine ait klasörlerde çalışır.",
-      "open": "DougBot'i aç",
+      "open": "ContoBot'i aç",
       "version": "Sürüm {{version}}",
       "versionSize": "Sürüm {{version}} · {{size}}",
       "soon": "{{system}} için henüz bir sürüm yok.",
@@ -8310,23 +8066,23 @@
       "useX64": "x64 sürümünü indir",
       "unavailable": "Uygulama şu anda buradan indirilemiyor. Birazdan tekrar deneyin.",
       "installOn": "{{system}} için kur",
-      "phoneTitle": "Telefonunuzda DougBot",
+      "phoneTitle": "Telefonunuzda ContoBot",
       "phoneText": "Workspace'iniz cebinizde, bildirimlerle birlikte.",
       "phoneApkHow": "İndirme bitince dosyayı açın ve tarayıcınızın yüklemesine izin verin.",
       "phoneTestflightHow": "Apple'ın beta sürümler için uygulaması TestFlight'ı App Store'dan yükleyin. Ardından daveti açın ya da {{code}} kodunu oraya yazın.",
-      "phoneNoAndroid": "Bu sunucu henüz Android uygulaması sunmuyor. DougBot'u burada, tarayıcınızda kullanın.",
-      "phoneNoIos": "Bu sunucu henüz iPhone uygulaması sunmuyor. DougBot'u burada, tarayıcınızda kullanın.",
-      "phoneServer": "Sonra DougBot'u açın, “Kendi sunucum var” seçeneğine dokunun ve <0>{{host}}</0> yazın.",
+      "phoneNoAndroid": "Bu sunucu henüz Android uygulaması sunmuyor. ContoBot'u burada, tarayıcınızda kullanın.",
+      "phoneNoIos": "Bu sunucu henüz iPhone uygulaması sunmuyor. ContoBot'u burada, tarayıcınızda kullanın.",
+      "phoneServer": "Sonra ContoBot'u açın, “Kendi sunucum var” seçeneğine dokunun ve <0>{{host}}</0> yazın.",
       "phoneNeedsHttps": "Telefon uygulaması yalnızca HTTPS üzerinden bağlanır ve bu sunucunun henüz bir HTTPS adresi yok. Sunucuyu yöneten kişiden kurulum aracını yeniden çalıştırıp Tailscale veya bir alan adı seçmesini isteyin.",
       "phoneBrowser": "Tarayıcıda kullan",
       "phoneComputer": "Bilgisayar uygulamasını mı arıyorsunuz? Bu sayfayı bilgisayarınızda açın.",
       "system": "Sistem",
       "whyTitle": "Bilgisayarım neden onay istiyor?",
-      "whyText": "DougBot beta aşamasında: Mac sürümü henüz Apple tarafından onaylanmadı (notarize edilmedi) ve Windows yükleyicisi henüz bir Microsoft sertifikası taşımıyor. Bunlar olmadan bilgisayarınız, internetten indirilen bir uygulamayı açmadan önce bir kez sorar. Sonrasında doğrudan açılır ve kendini günceller. Beta bitmeden bu adım kalkacak.",
+      "whyText": "ContoBot beta aşamasında: Mac sürümü henüz Apple tarafından onaylanmadı (notarize edilmedi) ve Windows yükleyicisi henüz bir Microsoft sertifikası taşımıyor. Bunlar olmadan bilgisayarınız, internetten indirilen bir uygulamayı açmadan önce bir kez sorar. Sonrasında doğrudan açılır ve kendini günceller. Beta bitmeden bu adım kalkacak.",
       "openSource": "Açık kaynak",
       "onlyHere": "Yalnızca burada yayımlanır",
       "signedUpdates": "İmzalı güncellemeler",
-      "whyTextChecked": "Mac uygulaması Apple tarafından imzalanmış ve onaylanmıştır: Mac'iniz yalnızca indirilen bir dosyayı açmak istediğinizi doğrulamanızı ister. DougBot beta aşamasında ve Windows yükleyicisinin henüz Microsoft sertifikası yok, bu yüzden Windows bir kez onay ister. Sonrasında doğrudan açılır ve kendini günceller."
+      "whyTextChecked": "Mac uygulaması Apple tarafından imzalanmış ve onaylanmıştır: Mac'iniz yalnızca indirilen bir dosyayı açmak istediğinizi doğrulamanızı ister. ContoBot beta aşamasında ve Windows yükleyicisinin henüz Microsoft sertifikası yok, bu yüzden Windows bir kez onay ister. Sonrasında doğrudan açılır ve kendini günceller."
     },
     "scene": {
       "finder": "Finder",
@@ -8427,7 +8183,7 @@
     },
     "ready": "Hazır simgeler",
     "names": {
-      "night": "Doug",
+      "night": "ContoBot",
       "moon": "İyi geceler",
       "sky": "Beyaz",
       "peekNight": "Önden",
@@ -8493,11 +8249,11 @@
   "contobotUpdate": {
     "building": "Güncelleniyor…",
     "buildingPercent": "Güncelleniyor… %{{percent}}",
-    "title": "Yeni DougBot sürümü: {{version}}"
+    "title": "Yeni ContoBot sürümü: {{version}}"
   },
   "autoUpdate": {
     "title": "Otomatik güncelleme",
-    "help": "DougBot her gün seçilen saatte yeni bir sürüm olup olmadığını kontrol eder. Varsa ajanların üzerinde çalıştıkları adımı bitirmesini bekler ve kendini günceller. Bu, sunucu ve ona bağlı masaüstü uygulamaları için geçerlidir.",
+    "help": "ContoBot her gün seçilen saatte yeni bir sürüm olup olmadığını kontrol eder. Varsa ajanların üzerinde çalıştıkları adımı bitirmesini bekler ve kendini günceller. Bu, sunucu ve ona bağlı masaüstü uygulamaları için geçerlidir.",
     "switch": "Her gün güncelle",
     "at": "Saat",
     "atHelp": "Bilgisayar başka bir saat diliminde olsa bile Brasília saati geçerlidir.",
@@ -8505,22 +8261,22 @@
   },
   "serverUpdate": {
     "label": "Güncelle",
-    "title": "DougBot'u güncelle",
+    "title": "ContoBot'u güncelle",
     "from": "{{from}} sürümünden {{to}} sürümüne",
     "to": "Yeni sürüm: {{to}}",
     "what": "Önce veritabanını yedekler ve ajanların bulundukları adımı bitirmesini bekler.",
     "changes": "Neler değişti",
     "now": "Şimdi güncelle",
     "requested": "İstendi. Sunucu bir dakika içinde başlar.",
-    "updating": "Güncelleniyor. DougBot birkaç dakika içinde döner.",
-    "done": "DougBot güncel.",
+    "updating": "Güncelleniyor. ContoBot birkaç dakika içinde döner.",
+    "done": "ContoBot güncel.",
     "failed": "Güncelleme açılmadı ve sunucu önceki sürüme döndü.",
-    "setup": "Buradan güncellemek için sunucudaki DougBot klasöründe bunu bir kez çalıştırın:",
+    "setup": "Buradan güncellemek için sunucudaki ContoBot klasöründe bunu bir kez çalıştırın:",
     "held": "Güncelleme beklemeye alındı: veritabanı bütünlük denetimini geçemedi. Hiçbir şey değiştirilmedi.",
     "repair": "Veritabanını onar",
     "repairWhat": "Yedeği bir dosyaya kaydeder, veritabanını bu yedekten yeniden oluşturur ve yeniden başlatır. Mevcut veritabanı başka bir adla yanında saklanır ve hiçbir şey silinmez.",
-    "repairing": "Veritabanı onarılıyor. DougBot birkaç dakika içinde geri gelir.",
-    "repairFailed": "Onarım tamamlanmadı ve veritabanı eskisi gibi duruyor. Yedek ve günlük (update.log) sunucudaki DougBot klasöründe kalır."
+    "repairing": "Veritabanı onarılıyor. ContoBot birkaç dakika içinde geri gelir.",
+    "repairFailed": "Onarım tamamlanmadı ve veritabanı eskisi gibi duruyor. Yedek ve günlük (update.log) sunucudaki ContoBot klasöründe kalır."
   },
   "agentGroups": {
     "group": "Departman",
@@ -8558,8 +8314,8 @@
     "iphone": "iPhone",
     "iphoneText": "Apple'ın beta sürümler için uygulaması TestFlight ile.",
     "stepTestflight": "App Store'dan <0>TestFlight</0>'ı yükleyin.",
-    "stepInvite": "Daveti iPhone'da açın veya TestFlight'a <0>{{code}}</0> kodunu yazın ve DougBot'u yükleyin.",
-    "stepServer": "DougBot'ta Değiştir'e dokunun, Kendi sunucunuzda'yı seçin ve <0>{{host}}</0> yazın.",
+    "stepInvite": "Daveti iPhone'da açın veya TestFlight'a <0>{{code}}</0> kodunu yazın ve ContoBot'u yükleyin.",
+    "stepServer": "ContoBot'ta Değiştir'e dokunun, Kendi sunucunuzda'yı seçin ve <0>{{host}}</0> yazın.",
     "openInvite": "Daveti aç",
     "android": "Android",
     "androidText": "Doğrudan APK dosyasından kurulur.",
@@ -8567,10 +8323,10 @@
     "apkLink": "Android için indir (APK)"
   },
   "openOnPhone": {
-    "qr": "DougBot uygulamasına giriş yapmak için QR kodu",
+    "qr": "ContoBot uygulamasına giriş yapmak için QR kodu",
     "making": "Kod oluşturuluyor…",
-    "stepApp": "DougBot uygulamasını telefonunuza yükleyin.",
-    "stepAppTestflight": "iPhone'da DougBot'u TestFlight ile yükleyin (kod {{code}}).",
+    "stepApp": "ContoBot uygulamasını telefonunuza yükleyin.",
+    "stepAppTestflight": "iPhone'da ContoBot'u TestFlight ile yükleyin (kod {{code}}).",
     "stepAndroidApk": "Android’de telefonun tarayıcısında <0>{{page}}</0> adresini açın ve APK dosyasını yükleyin.",
     "stepIphoneSoon": "iPhone’da uygulama henüz yok.",
     "stepAndroidSoon": "Android’de uygulama henüz yok.",
@@ -8582,10 +8338,10 @@
     "private": "Bu kodu tarayan herkes sizin adınıza giriş yapar.",
     "failed": "Kod oluşturulamadı.",
     "localOnly": "Bu sunucu yalnızca çalıştığı bilgisayarda açılıyor, bu yüzden telefonunuz ona ulaşamıyor.",
-    "localOnlyHow": "Bir sunucuya mı kuruldu? Kurulum aracını yeniden çalıştırın ve Tailscale ya da bir alan adı seçin. DougBot uygulamasının içinde mi çalışıyor? Tercihler › Sunucular'dan telefon ve ekip erişimini açın. Sonra buraya dönün.",
+    "localOnlyHow": "Bir sunucuya mı kuruldu? Kurulum aracını yeniden çalıştırın ve Tailscale ya da bir alan adı seçin. ContoBot uygulamasının içinde mi çalışıyor? Tercihler › Sunucular'dan telefon ve ekip erişimini açın. Sonra buraya dönün.",
     "localOnlyHere": "Telefonunuzdan ve ekip arkadaşlarınızdan erişin seçeneğini açın. Sonra buraya dönün.",
     "needsHttps": "Telefonunuz bir HTTPS adresine ihtiyaç duyuyor ve bu sunucu HTTPS olmadan {{host}} adresinde çalışıyor.",
-    "needsHttpsHow": "Sunucuda kurulum aracını yeniden çalıştırın ve Tailscale'i (özel, alan adı gerekmez) veya kendi alan adınızı seçin. Ardından DougBot'u yeni adreste açın ve buraya dönün."
+    "needsHttpsHow": "Sunucuda kurulum aracını yeniden çalıştırın ve Tailscale'i (özel, alan adı gerekmez) veya kendi alan adınızı seçin. Ardından ContoBot'u yeni adreste açın ve buraya dönün."
   },
   "team": {
     "title": "Ekip",
@@ -8894,6 +8650,61 @@
       "zen": "OpenCode'u bağlayın",
       "api_key": "API anahtarı ekleyin"
     },
+    "test": {
+      "title": {
+        "running": "Bağlantı test ediliyor",
+        "ok": "Her şey hazır",
+        "failed": "Bağlantı henüz çalışmıyor",
+        "none": "Bağlandı ama test edilmedi"
+      },
+      "step": {
+        "computer": "Bilgisayar",
+        "program": "Program",
+        "login": "Giriş",
+        "test": "Test"
+      },
+      "mark": {
+        "done": "Hazır",
+        "running": "Kontrol ediliyor",
+        "failed": "Başarısız",
+        "waiting": "Bekliyor",
+        "untested": "Test edilmedi"
+      },
+      "asking": "Kısa bir yanıt bekleniyor",
+      "answered": "{{seconds}} sn içinde yanıtladı",
+      "cost": "Test tek bir kısa yanıttır ve planınızın kullanımına sayılır.",
+      "skip": "Testi atla",
+      "again": "Yeniden test et",
+      "check": "Yeniden kontrol et",
+      "now": "Şimdi test et",
+      "why": {
+        "no_computer": "Bu ajanın bilgisayarı yok. Sayfasından bir tane seçin.",
+        "offline": "Bilgisayar kapalı veya internete bağlı değil. Açın ve yeniden kontrol edin.",
+        "paused": "Bilgisayar duraklatılmış. Devam ettirin ve yeniden kontrol edin.",
+        "as_root": "Ajanların üzerinde çalışabilmesi için bilgisayar yeniden bağlanmalı. Ayarlar › Cihazlar altındaki sayfası nasıl yapılacağını anlatır.",
+        "runner_old": "Bilgisayardaki ContoBot güncel değil. Orada güncelleyin ve yeniden kontrol edin.",
+        "busy": "Bilgisayar başka bir işle meşgul. Birazdan yeniden deneyin.",
+        "missing": "Yapay zekânın programı bilgisayarda yok.",
+        "off": "Yapay zekânın programı bilgisayarda kapalı. Orada açın ve yeniden kontrol edin.",
+        "signed_out": "Hesabın oturumu kapalı. Yeniden giriş yapın.",
+        "refused": "Yapay zekâ bu hesabı reddetti. Yeniden giriş yapın.",
+        "not_served": "Bu hesap bu ajan adına yanıt veremez. Ajanın sayfasından başka bir hesap seçin.",
+        "limit": "Plan kullanım sınırına ulaştı. Yenilendiğinde yeniden test edin.",
+        "limitUntil": "Plan kullanım sınırına ulaştı. Yenilenme: {{when}}.",
+        "cap": "Çalışma alanı kullanım sınırına ulaştı.",
+        "capUntil": "Çalışma alanı kullanım sınırına ulaştı. Yenilenme: {{when}}.",
+        "hold": "Bu çalışma alanındaki ajanlar duraklatılmış. Geri döndüklerinde yeniden test edin.",
+        "policy": "Bu hesabın ContoBot'taki kuralları bu yanıta izin vermiyor. Yapay zekâ hesaplarından gözden geçirin.",
+        "billing": "Hesapta bir ödeme veya kredi sorunu var. Sağlayıcıyla çözün ve yeniden test edin.",
+        "model": "Bu hesap seçilen modeli kullanamıyor. Ajanın sayfasından başka bir model seçin.",
+        "network": "Bilgisayar yapay zekâya ulaşamadı. İnternetini kontrol edin ve yeniden test edin.",
+        "provider": "Yapay zekâ hizmeti şu anda kararsız. Birazdan yeniden deneyin.",
+        "timeout": "Yapay zekânın yanıtı çok uzun sürdü. Yeniden test edin.",
+        "empty": "Yapay zekâ boş yanıt verdi. Yeniden test edin.",
+        "unknown": "Yapay zekâ yanıt vermedi. Yeniden test edin.",
+        "no_reply": "ContoBot yanıt vermedi. İnternetinizi kontrol edin ve yeniden test edin."
+      }
+    },
     "cli": {
       "missing": "{{program}} henüz {{computer}} üzerinde yok.",
       "claudeApp": "Claude uygulaması yetmez: ajanlar bilgisayarda çalışan Claude Code'u kullanır.",
@@ -8925,7 +8736,7 @@
       "gitMissing": "{{program}}, {{computer}} üzerinde Git for Windows gerektirir.",
       "getGit": "Git for Windows'u indir",
       "cantStart": "{{program}}, {{computer}} üzerinde var ama açılmıyor: {{message}}",
-      "outdated": "Buradan kurmak için {{computer}} üzerindeki DougBot uygulamasını güncelleyin.",
+      "outdated": "Buradan kurmak için {{computer}} üzerindeki ContoBot uygulamasını güncelleyin.",
       "serverCommand": "Bunu {{computer}} terminalinde çalıştırın. Linux'ta root olarak:",
       "asked": "İstek gönderildi. {{name}} kurmak için bir düğme alır."
     },
@@ -8991,8 +8802,8 @@
         "unshare": "Yalnızca ben"
       }
     },
-    "billing": "Plan, çalışma alanının bilgisayarında oturum açar ve bilgisayar etkin bir DougBot planıyla gelir.",
-    "billingWeb": "Web'de, DougBot'te bir plan seç.",
+    "billing": "Plan, çalışma alanının bilgisayarında oturum açar ve bilgisayar etkin bir ContoBot planıyla gelir.",
+    "billingWeb": "Web'de, ContoBot'te bir plan seç.",
     "orPayGo": "Ya da kullandıkça ödeyin",
     "pay": {
       "label": "Nasıl ödersiniz?",
@@ -9067,7 +8878,7 @@
       "untested": "{{name}} modellerinden hiçbiri henüz testi geçmedi.",
       "testModels": "Modelleri test et",
       "savedUnchecked": "Kaydedildi, ama {{provider}} yanıt vermedi, bu yüzden anahtar kontrol edilemedi. Başarısız olursa nedenini sohbet söyler.",
-      "closed": "API anahtarları çalışma alanının DougBot planıyla açılır.",
+      "closed": "API anahtarları çalışma alanının ContoBot planıyla açılır.",
       "notPlan": "Bir kodlama planının anahtarı yukarıdaki kendi seçeneğine girilir.",
       "billing": "Anahtarın projesi için faturalandırmayı açın. Faturalandırma olmadan Google, ajanlarınızın gönderdiklerini kullanabilir.",
       "privacy": "{{provider}}, ajanlarınızın gönderdiklerini modeli yapan veya barındıran şirkete iletir. Bu, {{provider}} gizlilik koşullarına ve ayarlarına göre olur."
@@ -9319,7 +9130,7 @@
     "modeLabel": "Lider modu",
     "modeOff": "Kapalı",
     "modeExplicit": "Yalnızca seçilen kanallar",
-    "modeDougDefault": "Paylaşılan kanallarda varsayılan olarak Doug",
+    "modeDougDefault": "Paylaşılan kanallarda varsayılan olarak ContoBot",
     "adminsOnly": "Bunu yalnızca çalışma alanını yapılandıran kişiler değiştirebilir.",
     "failed": "Kaydedilemedi. Tekrar deneyin.",
     "channelLeadLabel": "Kanal lideri",
@@ -9609,6 +9420,20 @@
     "group": "Teslim ettikleri",
     "screenshot": "Ekran görüntüsü",
     "showAll": "Tümünü göster"
+  },
+  "deliveryCheck": {
+    "verified": "Doğrulandı",
+    "unchecked": "Kontrol edilmedi",
+    "error": "Hatayla bitti",
+    "stale": "Kontrolden sonra değişti: yeniden kontrol edin",
+    "stopped": "Yarıda durdu",
+    "needs": "Size kalan: {{what}}",
+    "ran": "Çalıştırıldı: {{step}} → {{result}}",
+    "ranOnly": "Çalıştırıldı: {{step}}",
+    "open": "Aç",
+    "before": "Önce",
+    "after": "Şimdi",
+    "group": "Nasıl kontrol edildi"
   },
   "hiddenInstructions": {
     "line_one": "{{sites}} sitesinde yapay zekâ ajanları için gizli talimatlar vardı. Bunlar yok sayıldı.",
@@ -10256,7 +10081,7 @@
       "removeText_other": "{{count}} öğesi Vault'tan çıkar ve ajanlarınız onları kullanmayı bırakır. {{name}} içinde hiçbir şey değişmez.",
       "removed": "{{name}} bağlantısı kesildi",
       "listOf": "{{name}} bağlantıları",
-      "note": "Ajanlarınız ihtiyaç duyduklarında oradakileri okur. DougBot'e adlar ve adresler dışında hiçbir şey kopyalanmaz.",
+      "note": "Ajanlarınız ihtiyaç duyduklarında oradakileri okur. ContoBot'e adlar ve adresler dışında hiçbir şey kopyalanmaz.",
       "leftOut": {
         "organization_one": "Buradaki {{count}} giriş, bu hesabı henüz onaylamamış bir {{name}} kuruluşuna ait, bu yüzden ajanlar onu görmüyor. Kuruluşun yöneticisinden hesabı onaylamasını isteyin, sonra eşitleyin.",
         "organization_other": "Buradaki {{count}} giriş, bu hesabı henüz onaylamamış bir {{name}} kuruluşuna ait, bu yüzden ajanlar onları görmüyor. Kuruluşun yöneticisinden hesabı onaylamasını isteyin, sonra eşitleyin.",
@@ -10369,6 +10194,11 @@
     "skipFailed": "Soru atlanamadı. Tekrar deneyin.",
     "dismissed": "{{name}} bu soruyu atladı.",
     "dismissedByYou": "Bu soruyu atladınız.",
+    "unclear": "Anlamadım",
+    "recommended": "Önerilen",
+    "explaining": "{{name}} açıklama istedi.",
+    "explainingByYou": "Açıklama istediniz.",
+    "explainFailed": "Açıklama istenemedi. Tekrar deneyin.",
     "answerHere": "Buradan, kartta yanıtla ya da bu soruyu sohbette alıntıla"
   },
   "approval": {
@@ -10382,6 +10212,18 @@
       "inDm": "{{author}} · doğrudan mesaj",
       "inTask": "{{author}} · görev #{{number}}",
       "inFile": "{{author}} · “{{name}}” dosyası"
+    },
+    "access": {
+      "label": "Erişim düzeyi",
+      "read": "Yalnızca okuma",
+      "write": "Okuma ve yazma",
+      "readText": "Bakar ve arar. Hiçbir şey oluşturmaz, değiştirmez veya silmez.",
+      "writeText": "Bakar, oluşturur, değiştirir ve siler.",
+      "less": "Bu, ajanın istediğinden daha az.",
+      "more": "Bu, ajanın istediğinden daha fazla.",
+      "only": "{{name}} okuma ile yazmayı ayırmıyor. Onaylarsanız ikisine de izin verirsiniz.",
+      "adds": "Ajan {{name}} uygulamasını zaten okuyor. Onaylarsanız oluşturabilir, değiştirebilir ve silebilir.",
+      "gmail": "Gmail gizli kalır."
     },
     "expiredChip": "Süresi doldu · {{when}}",
     "canceledChip": "İptal edildi · {{when}}",
@@ -10607,6 +10449,8 @@
       "run_skill_script": "{{skill}} becerisini kullan",
       "post_message": "#{{channel}} kanalında paylaş",
       "request_permission": "Aç: {{permission}}",
+      "request_permission_read": "Aç: {{permission}} (yalnızca okuma)",
+      "request_permission_write": "Aç: {{permission}} (okuma ve yazma)",
       "delete_branches_one": "{{repo}} içinde {{count}} dalı sil",
       "delete_branches_other": "{{repo}} içinde {{count}} dalı sil",
       "request_branch_push": "{{repo}} içinde {{branch}} dalına gönder (24 sa, zorla gönderme yok)",
@@ -10775,7 +10619,7 @@
       "eyebrow": "Onay isteği",
       "close": "Kapat",
       "exact": "Tam olarak yapılacak işlem",
-      "builtIn": "DougBot aracı",
+      "builtIn": "ContoBot aracı",
       "orgConnector": "Çalışma alanınızın bağlayıcısı",
       "bound": "Yalnızca bu değerler için: her değişiklik yeni bir onay gerektirir.",
       "why": "Neden",
@@ -10927,8 +10771,6 @@
     }
   },
   "aiCockpit": {
-    "title": "Yapay zekâ planları ve kontrol",
-    "subtitle": "Kesin hesap sırası, hesap başına kullanım tavanı ve her ajan için bağlam kuralları.",
     "computerLogin": "VPS'te giriş yap",
     "pickComputer": "VPS bilgisayarını seçin",
     "hostComputer": "Sunucu · {{name}}",
@@ -10937,7 +10779,6 @@
     "loginDone": "Hesap bağlandı: {{name}}.",
     "connectAccount": "Hesap bağla",
     "assignment": {
-      "emptyHere": "{{computer}} üzerinde bağlı hesap yok.",
       "connectFirst": "Hesabınızda oturum açın. Sonra hangi ajanların hesabı kullanacağını seçin.",
       "chooseComputer": "Bilgisayar seçin",
       "missingComputer": "Seçtiğiniz bilgisayar artık kullanılamıyor. Listeyi yenileyin veya başka bir bilgisayar seçin.",
@@ -10963,16 +10804,12 @@
       "assignCount_other": "{{count}} ajana ata",
       "assigned_one": "Hesap {{count}} ajana atandı.",
       "assigned_other": "Hesap {{count}} ajana atandı.",
-      "assignFailed": "Hesap şu ajanlara atanamadı: {{names}}. Tekrar deneyin.",
-      "usedBy": "Kullananlar: {{names}}",
-      "unassigned": "Ajan yok"
+      "assignFailed": "Hesap şu ajanlara atanamadı: {{names}}. Tekrar deneyin."
     },
     "advancedDialog": "Kurulum sihirbazı",
-    "slotsTitle": "Hesaplarınız ve yedek kuyruğu",
     "computerFilter": "Bilgisayar",
     "allComputers": "Tüm bilgisayarlar",
     "primaryBadge": "Hesap #1 · Asıl",
-    "primaryShort": "Birincil",
     "reserveBadge": "Yedek #{{n}}",
     "isolatedBadge": "Yalıtılmış · Özel",
     "pausedBadge": "Duraklatıldı",
@@ -10988,11 +10825,7 @@
     "signInNeeded": "Bu hesabı kullanmak için yeniden oturum açın.",
     "antigravityQuota": "Antigravity, Gemini uygulamasından bağımsız olarak her model grubu için ayrı kotalara sahiptir.",
     "queueState": {
-      "active": "Sırada sonraki",
-      "ceiling": "Üst sınıra ulaşıldı",
-      "near": "Limite yakın",
-      "limited": "Limitte",
-      "signed_out": "Oturum kapalı"
+      "ceiling": "Üst sınıra ulaşıldı"
     },
     "roleIsolated": "Yalnızca yalıtılmış",
     "rolePaused": "Burada duraklatıldı",
@@ -11010,12 +10843,7 @@
     "onlyOriginsPill": "Yalnızca {{list}}",
     "allAgentsLabel": "İzin verilen ajanlar",
     "allAgentsValue": "Tüm ajanlar",
-    "ladderLabel": "Etkin geçiş zinciri",
-    "ladderStep": "{{pos}} {{slot}} · {{label}}",
-    "ladderEndStop": "Kuyruk sonu: sıfırlama bekleniyor",
-    "ladderEmpty": "İlk hesabınızı bağlayın. Daha sonra bir yedek hesap ekleyebilirsiniz.",
     "policySaved": "Hesap kuralları kaydedildi",
-    "matrixTitle": "Ajan × Bağlam matrisi",
     "selectAll": "Düzenlenebilir tüm ajanları seç",
     "selectedCount": "{{count}} seçili",
     "batchApply": "{{count}} ajana uygula",
@@ -11044,8 +10872,9 @@
     "routinesOverridesNote": "{{count}} özel",
     "contextMax": "Maksimum pencere",
     "contextLimitValue": "{{k}}k sınır",
-    "noComputerShort": "Bağlı bilgisayar yok",
-    "openCockpit": "Kontrol kokpitini aç"
+    "agentsTitle": "Ajanlar",
+    "moreOptions": "Diğer seçenekler",
+    "changeMany": "Birkaçını değiştir"
   },
   "agentPage": {
     "work": {
@@ -11375,11 +11204,11 @@
       "steps": {
         "title": "Bir adım kaldı, {{computer}} bilgisayarının kendisinde",
         "waiting": "Bekleniyor",
-        "one": "Saatin yanındaki DougBot simgesine tıklayın",
+        "one": "Saatin yanındaki ContoBot simgesine tıklayın",
         "two": "Tercihler",
         "three": "Tarayıcıyı açın",
         "done": "Hepsi bu. Bu sayfa bunu kendisi fark eder, yenilemeye gerek yok.",
-        "menuOpen": "DougBot'i aç",
+        "menuOpen": "ContoBot'i aç",
         "menuPrefs": "Tercihler…",
         "menuPause": "Duraklat",
         "menuQuit": "Çık",
@@ -11565,7 +11394,7 @@
       "setAll": "Tümünü değiştir",
       "connectors": "{{org}} bağlayıcıları",
       "connectorsPersonal": "Bağlayıcılarınız",
-      "builtin": "DougBot içinde yerleşik",
+      "builtin": "ContoBot içinde yerleşik",
       "noMatch": "“{{q}}” ile eşleşen bir şey yok",
       "noneHere": "Bu filtrede bir şey yok",
       "library": "Beceri kütüphanesi",
@@ -11948,6 +11777,7 @@
       "corrected": "Bir kişi düzeltti: {{text}}",
       "seen": "Ajan bunu birden çok kez fark etti.",
       "skill": "Bu beceriyi kullanmaktan çıktı.",
+      "outside": "Dışarıdan içerik okunduktan sonra önerildi.",
       "asked": "Bir konuşmada istendi.",
       "budget": "Bu hafta aylık bütçesine ulaşıp durdu.",
       "noChannel": "Hiçbir kanalda değil."
@@ -12152,10 +11982,10 @@
       "afterPlanNext": "Plandan sonraki adım bu.",
       "plan": {
         "todo": "Ekibi başlat.",
-        "todoDesc": "Bir DougBot planıyla ajanlar çalışmaya başlar.",
+        "todoDesc": "Bir ContoBot planıyla ajanlar çalışmaya başlar.",
         "action": "Planları gör",
         "todoPersonal": "Ajanlarını başlat.",
-        "todoDescPersonal": "Bir DougBot planıyla ajanların çalışmaya başlar."
+        "todoDescPersonal": "Bir ContoBot planıyla ajanların çalışmaya başlar."
       },
       "about": {
         "action": "Anlat",
@@ -12234,6 +12064,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Kendim doldurayım",
+    "askDraft": "Şunun için yeni bir ajan istiyorum: ",
     "computer": {
       "label": "Bilgisayar",
       "title": "Hangi bilgisayarda?",
@@ -13684,6 +13516,7 @@
       "runningTitle": "{{name}} bunun üzerinde çalışıyor",
       "waitingTitle": "{{name}} sizi bekliyor",
       "stalledTitle": "{{name}} durdu: {{when}}",
+      "downstream": "Devredilen işler",
       "stalledText": "Görev hâlâ {{name}} üzerinde ama süren bir çalıştırma yok.",
       "started": "başladı: {{when}}",
       "starting": "Başlıyor…",
@@ -14392,6 +14225,11 @@
       "methods": "Kabul edilen yöntemler",
       "methodsHelp": "Adres yalnızca işaretli yöntemlere yanıt verir. GET ile URL'nin sorgu parametreleri çağrının verisi olur.",
       "methodsLine": "{{methods}} kabul eder.",
+      "readOnly": "Salt okunur",
+      "readOnlyHelp": "Bir çağrı dışarıdan metin getirir. Bu seçenek açıkken o metin, ajanın belleği, dosyaları veya uygulamaları değiştirmesine, başkalarına mesaj göndermesine ya da kod çalıştırmasına yol açamaz. Yapılması gereken bir şey varsa ajan bunu bir kişiden ister.",
+      "readOnlyOn": "Açık: ajan okur ve bildirir, hiçbir şeyi değiştirmez.",
+      "readOnlyOff": "Kapalı: ajan tüm araçlarını kullanabilir.",
+      "readOnlyLine": "Yalnızca okur.",
       "address": "Adres",
       "addressHelp": "Adrese sahip olan herkes ajanı başlatabilir. Onu bir şifre gibi saklayın ve sızarsa yenisini oluşturun.",
       "copied": "Adres kopyalandı.",
@@ -14477,7 +14315,7 @@
         "open": "Frame.io'da Settings › Webhooks sayfasını açın ve Create Webhook'a tıklayın (hesap sahibi veya içerik yöneticisi).",
         "openLink": "Frame.io'da aç",
         "url": "Webhook URL",
-        "events": "Adını DougBot yapın, müşterilerinizin yüklediği workspace'i seçin, comment.created ve file.upload.completed seçeneklerini işaretleyin, sonra Save'e tıklayın.",
+        "events": "Adını ContoBot yapın, müşterilerinizin yüklediği workspace'i seçin, comment.created ve file.upload.completed seçeneklerini işaretleyin, sonra Save'e tıklayın.",
         "secret": "Webhook'un signing secret değeri (Frame.io gösteriyorsa)",
         "secretPlaceholder": "Signing secret'i yapıştırın",
         "secretSaved": "Kaydedildi. Değiştirmek için yenisini yapıştır",
@@ -14906,7 +14744,7 @@
         "pr_opened": "GitHub'da PR açıldı"
       },
       "issue": {
-        "created": "DougBot'ta görev oluşturuldu",
+        "created": "ContoBot'ta görev oluşturuldu",
         "updated": "agentes'te görev değiştirildi",
         "status_changed": "Görev durumu değişti",
         "assigned": "Görev atandı",
@@ -15132,6 +14970,8 @@
       "ronda_quiet": "Atlandı: harekete geçmeye değer bir şey yok",
       "ronda_judge_down": "Atlandı: değişiklikler değerlendirilemedi, sonraki tur yeniden bakacak",
       "previous_waiting": "Atlandı: önceki hâlâ birini bekliyordu",
+      "previous_in_line": "Atlandı: önceki hâlâ bilgisayarda yer bekliyordu",
+      "previous_outage": "Atlandı: önceki hâlâ yapay zekanın yeniden yanıt vermesini bekliyordu",
       "waiting_computer": "Atlandı: ajanın bilgisayarı bekleniyor",
       "waiting_plan": "Atlandı: plan bekleniyor",
       "waiting_budget": "Atlandı: bütçenin sıfırlanması bekleniyor",
@@ -15169,6 +15009,7 @@
       "agent_archived": "Ajan arşivlendi",
       "interrupted": "Sunucu yeniden başlatıldığı için kesildi",
       "no_ai": "Ajanın kullanılabilir bir yapay zekâsı yoktu",
+      "computer_offline": "Çalışmadı: çalıştığı bilgisayar bağlı değil",
       "person_limit": "Çalışmadı: oluşturan kişi bu ayki kullanım limitine ulaştı",
       "usage_cap": "Atlandı: kullanım sınırına ulaşıldı",
       "org_paused": "Çalışmadı: çalışma alanının ajanları duraklatılmıştı",
@@ -15566,7 +15407,7 @@
       "url": "Bağlantı",
       "upload": "Yüklendi",
       "manual": "Burada oluşturuldu",
-      "house": "Doug’un ekibinden"
+      "house": "ContoBot’un ekibinden"
     },
     "defaultChip": "Yeni ajanlarda açık",
     "defaultForNew": "Yeni ajanlar için aç",
@@ -15636,7 +15477,7 @@
     "descriptionHelp": "Tek cümle: ajan, beceriyi açıp açmayacağına karar vermek için bunu okur.",
     "body": "Talimatlar (Markdown)",
     "bodyHelp": "SKILL.md dosyasının gövdesi.",
-    "house": "Doug ekibinin becerisi: metni korunur ve yalnızca ajanlar kullanır. Buraya yazdıkların eklenir.",
+    "house": "ContoBot ekibinin becerisi: metni korunur ve yalnızca ajanlar kullanır. Buraya yazdıkların eklenir.",
     "writeMissing": "Adı, ne zaman kullanılacağını ve talimatları doldurun.",
     "files": "Dosyalar",
     "needsSandbox": "saklanmadı",
@@ -15740,6 +15581,29 @@
     "removeGone": "Çalışma alanından çıkar ve bu işlem geri alınamaz.",
     "removeLeaves": "Çalışma alanından çıkar.",
     "removed": "{{name}} kaldırıldı.",
+    "bulk": {
+      "select": "Seç",
+      "selectAll": "Tümünü seç",
+      "selected_one": "{{count}} seçildi",
+      "selected_other": "{{count}} seçildi",
+      "done": "Bitti",
+      "title_one": "{{count}} beceri kaldırılsın mı?",
+      "title_other": "{{count}} beceri kaldırılsın mı?",
+      "lead_one": "Çalışma alanından çıkar.",
+      "lead_other": "Çalışma alanından çıkarlar.",
+      "leadAgents_one": "Çalışma alanından çıkar ve listelenen ajanlar erişimini kaybeder.",
+      "leadAgents_other": "Çalışma alanından çıkarlar ve listelenen ajanlar erişimlerini kaybeder.",
+      "usedBy": "Kullananlar: {{names}}",
+      "progress": "{{done}} / {{total}} tamamlandı",
+      "removing": "Kaldırılıyor",
+      "removed": "Kaldırıldı",
+      "refused": "Kaldırılmadı",
+      "stop": "Durdur",
+      "removedCount_one": "{{count}} beceri kaldırıldı.",
+      "removedCount_other": "{{count}} beceri kaldırıldı.",
+      "kept_one": "{{count}} beceri kaldırılmadı ve seçili kalıyor.",
+      "kept_other": "{{count}} beceri kaldırılmadı ve seçili kalıyor."
+    },
     "agentTitle": "Beceriler",
     "agentSubtitle": "{{name}} ajanının gerektiğinde açabilecekleri.",
     "agentEmpty": "{{name}} ajanının henüz becerisi yok.",
@@ -15776,7 +15640,7 @@
   },
   "jev": {
     "title": "Jev",
-    "about": "TypeSafe'in hızlı kararlar için yaptığı hızlı bir model. DougBot ona kimin yanıt vereceği gibi küçük sorular sorar. Ücreti doğrudan TypeSafe'e ya da aynı fiyatla OpenRouter üzerinden ödersiniz.",
+    "about": "TypeSafe'in hızlı kararlar için yaptığı hızlı bir model. ContoBot ona kimin yanıt vereceği gibi küçük sorular sorar. Ücreti doğrudan TypeSafe'e ya da aynı fiyatla OpenRouter üzerinden ödersiniz.",
     "lead": "Ajanlarınızın ekip olarak çalışmasına yardım eder.",
     "how": "Jev nasıl çalışır",
     "why": {
@@ -15848,10 +15712,10 @@
       "text": "Ajanlar onsuz da çalışmaya devam eder."
     },
     "courtesy": {
-      "offer": "DougBot'un Jev'ini 7 gün ücretsiz deneyin",
-      "offerText": "DougBot hesabınızla giriş yapın. Hafta bitmeden kendi anahtarınızı bağlayın.",
+      "offer": "ContoBot'un Jev'ini 7 gün ücretsiz deneyin",
+      "offerText": "ContoBot hesabınızla giriş yapın. Hafta bitmeden kendi anahtarınızı bağlayın.",
       "start": "7 gün ücretsiz kullan",
-      "keyName": "DougBot'un Jev'i, deneme haftası",
+      "keyName": "ContoBot'un Jev'i, deneme haftası",
       "account": "Hesap {{email}}",
       "daysLeft_one": "{{count}} gün kaldı",
       "daysLeft_other": "{{count}} gün kaldı",
@@ -15864,21 +15728,21 @@
       "failed": "Deneme haftası başlamadı. Tekrar deneyin.",
       "banner": {
         "label": "Jev deneme haftası",
-        "title_one": "DougBot'un Jev'inde {{count}} gün kaldı",
-        "title_other": "DougBot'un Jev'inde {{count}} gün kaldı",
-        "today": "DougBot'un Jev'i bugün bitiyor",
+        "title_one": "ContoBot'un Jev'inde {{count}} gün kaldı",
+        "title_other": "ContoBot'un Jev'inde {{count}} gün kaldı",
+        "today": "ContoBot'un Jev'i bugün bitiyor",
         "sub": "Ajanlarınız ekip olarak çalışmaya devam etsin diye kendi Jev anahtarınızı bağlayın.",
-        "endedTitle": "DougBot'un Jev'i bitti",
+        "endedTitle": "ContoBot'un Jev'i bitti",
         "endedSub": "Jev burada kapalı. Yeniden açmak için anahtarınızı bağlayın.",
         "connect": "Jev'i bağla",
         "hide": "Yarına kadar gizle"
       }
     },
     "consent": {
-      "title": "DougBot'un Jev'ini 7 gün kullanın",
+      "title": "ContoBot'un Jev'ini 7 gün kullanın",
       "for": "{{origin}} adresindeki sunucu için",
       "text": "Jev, her mesaja hangi ajanın yanıt vereceğini seçer. Hesap başına bir kez, 7 gün ücretsizdir. Sonrasında o sunucuda kendi anahtarınızı bağlayın.",
-      "privacy": "Hafta boyunca Jev'in okuduğu mesajlar DougBot üzerinden geçer. Hiçbir şey saklanmaz.",
+      "privacy": "Hafta boyunca Jev'in okuduğu mesajlar ContoBot üzerinden geçer. Hiçbir şey saklanmaz.",
       "confirm": "7 günü başlat",
       "useHere": "Bu sunucuda kullan",
       "running": "Haftanız {{date}} tarihinde bitiyor.",
@@ -16332,9 +16196,9 @@
     "reasons": {
       "no_computer": "Kullanmak için Bilgisayar bölümünden bağlı bir bilgisayar seçin.",
       "exec_off": "Bilgisayar, program çalıştırma izni olmadan bağlandı.",
-      "runner_old": "Kullanmak için bilgisayardaki DougBot programını güncelleyin.",
-      "tool_off": "{{program}}, {{computer}} üzerinde kapalı. Orada, DougBot uygulamasında açın: Tercihler → Araçlar.",
-      "tool_offLinux": "{{program}}, {{computer}} üzerinde kapalı. Orada, DougBot uygulamasında ya da {{command}} ile açın.",
+      "runner_old": "Kullanmak için bilgisayardaki ContoBot programını güncelleyin.",
+      "tool_off": "{{program}}, {{computer}} üzerinde kapalı. Orada, ContoBot uygulamasında açın: Tercihler → Araçlar.",
+      "tool_offLinux": "{{program}}, {{computer}} üzerinde kapalı. Orada, ContoBot uygulamasında ya da {{command}} ile açın.",
       "tool_offOne": "{{program}}, {{computer}} üzerinde kapalı.",
       "not_installed": "{{program}}, {{computer}} üzerinde yüklü değil.",
       "cant_start": "{{program}}, {{computer}} üzerinde var ama açılmıyor.",
@@ -16834,7 +16698,7 @@
   "storage": {
     "title": "Depolama",
     "options": "Dosyalar nerede saklansın",
-    "agentes": "DougBot depolama alanı",
+    "agentes": "ContoBot depolama alanı",
     "agentesText": "Dosyalarınız, her çalışma alanı için ayrı tutularak bizim depolama alanımızda kalır.",
     "server": "Bu sunucu",
     "serverText": {
@@ -16845,7 +16709,7 @@
     },
     "showFolder": "Klasörü göster",
     "place": {
-      "agentes": "DougBot depolama alanı",
+      "agentes": "ContoBot depolama alanı",
       "server": "bu sunucu"
     },
     "s3": "Kendi depolama alanınız",
@@ -16963,7 +16827,7 @@
       "step": {
         "bucketTitle": "Bir bucket oluşturun",
         "keyTitle": "Erişim anahtarını oluşturun",
-        "userTitle": "Sadece DougBot için bir kullanıcı oluşturun",
+        "userTitle": "Sadece ContoBot için bir kullanıcı oluşturun",
         "r2Bucket": "Cloudflare panelinde <b>R2</b> bölümünü açın ve <b>Create bucket</b> düğmesine tıklayın. Herhangi bir ad olur.",
         "r2Key": "R2 sayfasında, <b>API Tokens</b> altında <b>Manage</b>, ardından <b>Create API Token</b> düğmesine tıklayın. <b>Object Read & Write</b> iznini ve bucket'ınızı seçin. Sonunda Cloudflare aşağıdaki üç değeri yalnızca bir kez gösterir.",
         "s3Bucket": "AWS konsolunda <b>S3</b> hizmetini açın ve <b>Create bucket</b> düğmesine tıklayın. Seçtiğiniz bölgeyi not edin.",
@@ -17041,11 +16905,11 @@
   },
   "githubApp": {
     "title": "GitHub depoları",
-    "text": "DougBot uygulamasının yüklü olduğu yerlerde ajanlar çekme isteklerini, sorun kayıtlarını, yorumları ve commit'leri uygulama olarak açar, ajanın adı ve isteyen kişiyle birlikte.",
-    "install": "DougBot uygulamasını yükle",
+    "text": "ContoBot uygulamasının yüklü olduğu yerlerde ajanlar çekme isteklerini, sorun kayıtlarını, yorumları ve commit'leri uygulama olarak açar, ajanın adı ve isteyen kişiyle birlikte.",
+    "install": "ContoBot uygulamasını yükle",
     "installMore": "Başka bir hesaba yükle",
     "none": "Henüz GitHub hesabı yok.",
-    "usingAccount": "Şu anda ajanlar GitHub'da {{account}} olarak görünüyor. Uygulamayı yükleyin, ajanlar DougBot uygulaması olarak görünsün.",
+    "usingAccount": "Şu anda ajanlar GitHub'da {{account}} olarak görünüyor. Uygulamayı yükleyin, ajanlar ContoBot uygulaması olarak görünsün.",
     "allRepos": "Tüm depolar",
     "someRepos": "Seçilen depolar",
     "suspended": "GitHub'da askıya alındı",
@@ -17054,27 +16918,27 @@
     "remove": "Kaldır",
     "removeName": "Kaldır: {{account}}",
     "removeTitle": "Uygulama {{account}} hesabından kaldırılsın mı?",
-    "removeText": "DougBot uygulaması GitHub'da {{account}} hesabından kaldırılır ve ajanlar bu hesabın depolarını onun üzerinden kullanmayı bırakır.",
+    "removeText": "ContoBot uygulaması GitHub'da {{account}} hesabından kaldırılır ve ajanlar bu hesabın depolarını onun üzerinden kullanmayı bırakır.",
     "removeLast": "Bu sonuncusu, bu yüzden biri uygulamayı yükleyene ya da bir hesap bağlayana kadar ajanlar GitHub'ı kullanamaz.",
     "removed": "Uygulama {{account}} hesabından kaldırıldı ve GitHub'da da kaldırıldı.",
     "notUninstalled": "Uygulama burada kaldırıldı ama GitHub, {{account}} hesabından kaldırmayı onaylamadı. Oradan kaldırın.",
     "openPage": "Aç",
-    "installed": "DougBot uygulaması yüklendi.",
+    "installed": "ContoBot uygulaması yüklendi.",
     "requested": "Uygulamayı yalnızca GitHub hesabının sahibi yükleyebilir. Bu çalışma alanında Bağlayıcılar › GitHub bölümünden yüklemesini isteyin.",
     "notVisible": "GitHub hesabınız o kurulumu göremiyor. Ona erişimi olan bir hesapla yükleyin.",
     "otherWorkspace": "Bu GitHub hesabı zaten başka bir çalışma alanına bağlı. Buraya yüklemeden önce uygulamayı oradan kaldırın.",
-    "installedOutside": "Uygulama bu GitHub hesabına DougBot dışında yüklendi. GitHub'da kaldırın ve Bağlayıcılar › GitHub bölümünden yeniden yükleyin.",
+    "installedOutside": "Uygulama bu GitHub hesabına ContoBot dışında yüklendi. GitHub'da kaldırın ve Bağlayıcılar › GitHub bölümünden yeniden yükleyin.",
     "ownerUnknown": "GitHub bu kuruluşun sahibinin kim olduğunu söylemedi. Sunucuyu yöneten kişinin GitHub uygulamasına Members (salt okunur) kuruluş iznini eklemesi gerekiyor, ardından uygulamayı yeniden yükleyin.",
     "misconfigured": "Sunucudaki GitHub uygulamasının gizli anahtarı yanlış, bu yüzden yükleme tamamlanamıyor. Sunucuyu yöneten kişinin anahtarı uygulamanın ayarlarında değiştirmesi gerekiyor.",
     "connectAccount": "GitHub hesabı bağla",
     "ownerHint": "Bu sunucunun sahibi GitHub uygulamasını burada, Bağlayıcılar bölümünde oluşturabilir.",
-    "viaApp": "{{accounts}} üzerindeki DougBot uygulamasıyla",
-    "disconnectApp": "DougBot uygulaması GitHub'da {{accounts}} hesaplarından da kaldırılır.",
-    "disconnectKeepsApp": "Ajanlar {{accounts}} üzerindeki DougBot uygulamasıyla GitHub'da kalır.",
-    "keptApp": "GitHub hesabının bağlantısı kesildi. Ajanlar DougBot uygulamasıyla GitHub'da kalır.",
+    "viaApp": "{{accounts}} üzerindeki ContoBot uygulamasıyla",
+    "disconnectApp": "ContoBot uygulaması GitHub'da {{accounts}} hesaplarından da kaldırılır.",
+    "disconnectKeepsApp": "Ajanlar {{accounts}} üzerindeki ContoBot uygulamasıyla GitHub'da kalır.",
+    "keptApp": "GitHub hesabının bağlantısı kesildi. Ajanlar ContoBot uygulamasıyla GitHub'da kalır.",
     "signature": {
-      "forPerson": "{{agent}}, DougBot üzerinde {{person}} için çalışan ajan",
-      "alone": "{{agent}}, DougBot üzerinde bir ajan"
+      "forPerson": "{{agent}}, ContoBot üzerinde {{person}} için çalışan ajan",
+      "alone": "{{agent}}, ContoBot üzerinde bir ajan"
     },
     "manifestPage": {
       "title": "GitHub uygulaması oluşturuluyor",
@@ -17108,7 +16972,7 @@
     "cancelled": "Bağlantı iptal edildi. Hiçbir şey değişmedi.",
     "expired": "Bu bağlantının süresi doldu. Bağlayıcılar bölümünden yeniden başlayın.",
     "used": "Bu bağlantı zaten kullanıldı. Bağlanmadıysa Bağlayıcılar bölümünden yeniden başlayın.",
-    "otherAccount": "İşlemi başlatan hesapla bitirin. Bu tarayıcıda başka bir hesapla giriş yapılmış.",
+    "otherAccount": "İşlemi başlatan hesapla yeniden başlayın. Bu tarayıcıda başka bir hesapla giriş yapılmış.",
     "failed": "Bağlanılamadı. Biraz sonra tekrar deneyin."
   },
   "repos": {
@@ -17273,8 +17137,8 @@
       "activePill": "Yerleşik olarak aktif · 0 kredi",
       "tileAria": "{{name}}, yerleşik ve ücretsiz",
       "detailCan": "Yerleşik olarak neler dahil",
-      "detail": "DougBot içinde 0 kredi ve API anahtarı gerektirmeden yerleşik olarak aktiftir. Temiz Markdown okuma (`web_fetch`), site URL haritalama (`web_map`), çok sayfalı doküman tarama (`web_crawl`), JavaScript işleme ve yerel PDF ile Office ayrıştırma içerir.",
-      "tip": "Sohbete herhangi bir bağlantı yapıştırın veya Doug’dan bir siteyi okumasını, haritalamasını ya da taramasını isteyin. Kurulum gerekmez."
+      "detail": "ContoBot içinde 0 kredi ve API anahtarı gerektirmeden yerleşik olarak aktiftir. Temiz Markdown okuma (`web_fetch`), site URL haritalama (`web_map`), çok sayfalı doküman tarama (`web_crawl`), JavaScript işleme ve yerel PDF ile Office ayrıştırma içerir.",
+      "tip": "Sohbete herhangi bir bağlantı yapıştırın veya ContoBot’dan bir siteyi okumasını, haritalamasını ya da taramasını isteyin. Kurulum gerekmez."
     },
     "xReplies": {
       "name": "X’te yanıtlar",
@@ -17282,21 +17146,21 @@
       "howTitle": "Nasıl çalışır",
       "how": {
         "1": "X’te yanıtlayın. Herhangi bir gönderiyi @{{handle}} ile ve istediğinizle yanıtlayın, örneğin “@{{handle}} bunu özetle”.",
-        "2": "Uzantı gönderir. Chrome için DougBot gönderiyi ve üstündekileri okuyup X ajanına yollar. X yanıtınızı her zamanki gibi paylaşır.",
-        "3": "Ajan işi yapar. Cevap, DougBot’un yan panelinde X ajanının sohbetinde bekler. X’te DougBot’tan hiçbir şey görünmez."
+        "2": "Uzantı gönderir. Chrome için ContoBot gönderiyi ve üstündekileri okuyup X ajanına yollar. X yanıtınızı her zamanki gibi paylaşır.",
+        "3": "Ajan işi yapar. Cevap, ContoBot’un yan panelinde X ajanının sohbetinde bekler. X’te ContoBot’tan hiçbir şey görünmez."
       },
-      "after": "DougBot’un Chrome uzantısı olan ve DougBot’ta oturum açmış herkes için çalışır. Hiçbir X hesabı bağlanmaz.",
-      "step1Title": "DougBot’u Chrome’a ekleyin",
+      "after": "ContoBot’un Chrome uzantısı olan ve ContoBot’ta oturum açmış herkes için çalışır. Hiçbir X hesabı bağlanmaz.",
+      "step1Title": "ContoBot’u Chrome’a ekleyin",
       "step1Lead": "Uzantı, @{{handle}} ile yanıtladığınızda X’teki gönderiyi okur ve X ajanınıza gönderir.",
       "step1": {
-        "1": "Chrome Web Mağazası’ndaki DougBot sayfasını açın",
+        "1": "Chrome Web Mağazası’ndaki ContoBot sayfasını açın",
         "2": "Chrome’a Ekle’ye tıklayın",
-        "3": "DougBot’un yan panelini açın, oturum açın ve istediğinde X’e izin verin"
+        "3": "ContoBot’un yan panelini açın, oturum açın ve istediğinde X’e izin verin"
       },
       "getExtension": "Uzantıyı edinin",
       "next": "İleri",
       "step2Title": "X ajanını ekleyin",
-      "step2Lead": "X, ona X’ten gönderdiğiniz gönderileri alır. DougBot onu bu çalışma alanına ekler.",
+      "step2Lead": "X, ona X’ten gönderdiğiniz gönderileri alır. ContoBot onu bu çalışma alanına ekler.",
       "agentLine": "@{{handle}} içeren bir X yanıtında istediğinizi yapar",
       "check": {
         "1": "X’te @{{handle}} ile yanıtladığınız her gönderiyi alır",
@@ -17338,7 +17202,7 @@
       "key": "API anahtarı gerekir",
       "appPassword": "Uygulama şifresi gerekir",
       "addressPassword": "Veritabanı adresi ve şifre gerekir",
-      "extension": "DougBot’un Chrome uzantısı ile",
+      "extension": "ContoBot’un Chrome uzantısı ile",
       "composio": "Composio üzerinden: onun sayfasında giriş yaparsınız"
     },
     "can": {
@@ -19006,7 +18870,7 @@
     },
     "github": {
       "how": "Ajanlar GitHub'a nasıl erişir",
-      "app": "DougBot uygulaması",
+      "app": "ContoBot uygulaması",
       "recommended": "Önerilen",
       "appText": "Ajanlar uygulama olarak görünür ve depoları GitHub'da siz seçersiniz.",
       "account": "Bir GitHub hesabı",
@@ -19028,7 +18892,7 @@
     "or": "veya",
     "withKey": "API anahtarıyla bağla",
     "needsKey": "Bu sunucu OAuth desteklemiyor. API anahtarıyla bağlayın.",
-    "notApproved": "{{name}} yalnızca onayladığı uygulamaların giriş yapmasına izin veriyor ve DougBot henüz onaylanmadı. Size bir API anahtarı veriyorsa onunla bağlanabilirsiniz.",
+    "notApproved": "{{name}} yalnızca onayladığı uygulamaların giriş yapmasına izin veriyor ve ContoBot henüz onaylanmadı. Size bir API anahtarı veriyorsa onunla bağlanabilirsiniz.",
     "serverSaid": "Sunucunun yanıtı: {{detail}}",
     "headers": {
       "title": "İstek başlıkları",
@@ -19625,7 +19489,7 @@
       "permissionBoth": "Bir izin ya verilir ya da reddedilir, ikisi birden olmaz.",
       "overridesMax": "Bir kanalın en fazla {{max}} istisnası olabilir. Önce birini kaldır.",
       "mcpUnreachable": "MCP sunucusuna bağlanılamadı. Adresini kontrol edip tekrar deneyin.",
-      "notApproved": "Bu hizmet henüz DougBot için onay vermedi.",
+      "notApproved": "Bu hizmet henüz ContoBot için onay vermedi.",
       "alreadyInvited": "Bu kişinin zaten bir daveti var.",
       "alreadyAsked": "Bu kişi için zaten biri istekte bulundu.",
       "mailboxConnected": "Bu posta kutusu zaten bağlı.",
@@ -19710,9 +19574,9 @@
     "attachmentGone": "Buraya eklenen bir dosya artık Drive'da değil. Kaldırıp yeniden ekleyin.",
     "searchTimeout": "Arama çok uzun sürdü. Daha belirli kelimeler deneyin.",
     "wallet": {
-      "off": "Doug Wallet burada kullanılamıyor. Varsa kendi anahtarların çalışmaya devam eder.",
-      "unavailable": "Doug Wallet şu an yanıt vermedi. Biraz sonra yeniden dene.",
-      "noCredits": "Bunun için yeterli kredi yok. Doug Wallet'a kredi ekle ve yeniden dene.",
+      "off": "ContoBot Wallet burada kullanılamıyor. Varsa kendi anahtarların çalışmaya devam eder.",
+      "unavailable": "ContoBot Wallet şu an yanıt vermedi. Biraz sonra yeniden dene.",
+      "noCredits": "Bunun için yeterli kredi yok. ContoBot Wallet'a kredi ekle ve yeniden dene.",
       "refused": "Hizmet isteği reddetti. İsteneni kontrol et ve yeniden dene.",
       "serviceUnavailable": "Kredi hizmeti şu an yanıt vermedi. Biraz sonra yeniden dene.",
       "unknownService": "Bu, cüzdanın ödediği bir hizmet değil."
@@ -19754,7 +19618,7 @@
       "noCredits": "Ev sesi kredilerle ödenir, krediler burada kullanılamıyor.",
       "aboutLong": "Bu çok uzun. Aramanın ne için olduğunu birkaç kelimeyle yazın.",
       "aboutNeeded": "Aramanın ne için olduğunu yazın.",
-      "noDoug": "Bu çalışma alanında aramayı yapacak bir Doug yok.",
+      "noDoug": "Bu çalışma alanında aramayı yapacak bir ContoBot yok.",
       "noLine": "Bu çalışma alanına henüz bir telefon hattı bağlanmadı.",
       "notAllowed": "Arama isteğini yalnızca çalışma alanının sahipleri ve yöneticileri yapabilir.",
       "numberInvalid": "Numarayı ülke koduyla yazın, örneğin +90 532 123 45 67.",
@@ -19801,7 +19665,7 @@
       "whatsappNotFound": "Bu WhatsApp konuşması artık burada değil."
     },
     "marketplace": {
-      "protectedHouse": "Doug ekibinin kendi ajanları ve becerileri yayımlanamaz.",
+      "protectedHouse": "ContoBot ekibinin kendi ajanları ve becerileri yayımlanamaz.",
       "personalSkill": "Bu başka bir kişinin kişisel becerisi. Yalnızca kendisi yayımlayabilir.",
       "reservedAuthor": "Bu yazar adı ayrılmıştır. Başka bir ad seçin."
     },
@@ -19823,7 +19687,7 @@
       "messageNotFound": "Bu e-posta artık burada değil.",
       "attachmentNotFound": "Bu ek artık burada değil.",
       "addressLimit": "Şimdilik burada daha fazla ajan adresi oluşturulamıyor.",
-      "relayBlocked": "DougBot'un e-posta hizmeti şu anda buradan yeni adres kabul etmiyor."
+      "relayBlocked": "ContoBot'un e-posta hizmeti şu anda buradan yeni adres kabul etmiyor."
     },
     "bugReport": {
       "inviteInvalid": "Bu davet bağlantısı artık çalışmıyor. Yenisini isteyin.",
@@ -19853,12 +19717,12 @@
       "undoExpired": "Bu ekip oluşturulalı bir günden fazla oldu, bu yüzden burada geri alınamaz. Ajanları kendi sayfalarından arşivle."
     },
     "dougTeam": {
-      "made": "Bu çalışma alanında zaten Doug Ekibi var.",
+      "made": "Bu çalışma alanında zaten ContoBot Ekibi var.",
       "none": "Ekibe katılması için en az bir ajanı işaretle.",
-      "unknown": "Doug Ekibi'nde {{handles}} yok.",
-      "unavailable": "Doug ekibi burada kullanılamıyor.",
-      "ownPath": "Doug Ekibi, bu kartından değil, katılım sırasında kendi kartından oluşturulur.",
-      "away": "Doug Ekibi henüz gelmedi. Birazdan tekrar deneyin ya da temel sürümü seçin."
+      "unknown": "ContoBot Ekibi'nde {{handles}} yok.",
+      "unavailable": "ContoBot ekibi burada kullanılamıyor.",
+      "ownPath": "ContoBot Ekibi, bu kartından değil, katılım sırasında kendi kartından oluşturulur.",
+      "away": "ContoBot Ekibi henüz gelmedi. Birazdan tekrar deneyin ya da temel sürümü seçin."
     },
     "brand": {
       "pending": "Bitirmeden önce ekibine markanı öğret: şirket adı ve konuşma tonu.",
@@ -19878,6 +19742,7 @@
     },
     "approval": {
       "alwaysUnavailable": "Bu istek kalıcı olarak onaylanamaz. Yalnızca bunu onaylayın.",
+      "accessUnavailable": "Bu erişim düzeyi artık kullanılamıyor. İsteği kontrol edip yeniden onaylayın.",
       "notEditable": "Bu istekte değiştirebileceğin bir metin yok.",
       "editsOnRefuse": "Ret mesajı değiştiremez. Neyin değişeceğini gerekçeye yaz.",
       "fieldNotEditable": "İsteğin o kısmı değiştirilemez.",
@@ -19892,7 +19757,7 @@
       "fromNotAllowed": "Bu ajan o adresten gönderemez."
     },
     "mail": {
-      "relayUnreachable": "DougBot'un bağlayıcı hizmeti yanıt vermedi, bu yüzden bu uygulama şu an bağlanamıyor. Birkaç dakika sonra tekrar deneyin.",
+      "relayUnreachable": "ContoBot'un bağlayıcı hizmeti yanıt vermedi, bu yüzden bu uygulama şu an bağlanamıyor. Birkaç dakika sonra tekrar deneyin.",
       "addressMismatch": "Bu Google hesabının adresi bu posta kutusundan farklı. Doğru hesapla giriş yapın.",
       "googleDisabled": "Gmail'i doğrudan bağlamak burada ayarlı değil.",
       "googleScopeMissing": "Önce Google Workspace'i yeniden bağlayın ve Gmail erişimine izin verin.",
@@ -19926,6 +19791,7 @@
     },
     "org": {
       "createInviteOnly": "Yeni çalışma alanları şimdilik davet gerektiriyor.",
+      "createUnconfirmed": "Çalışma alanı oluşturmadan önce e-postanı onayla.",
       "membersFull": "Bu çalışma alanındaki tüm yerler şu anda dolu. Sizi davet eden kişiden bir yer açmasını isteyin.",
       "deleting": "Bu çalışma alanı siliniyor.",
       "notRestorable": "Bu çalışma alanı artık geri yüklenemez.",
@@ -19947,7 +19813,7 @@
       "noComputer": "Bu ajanın henüz misyonlar için bir bilgisayarı yok.",
       "computerOffline": "Ajanın bilgisayarı çevrimdışı.",
       "execDisabled": "O bilgisayarda komutlar kapalı.",
-      "runnerOutdated": "Bilgisayardaki program misyonlar için çok eski: oradaki DougBot uygulamasını güncelleyin ya da kurulum komutunu yeniden çalıştırın.",
+      "runnerOutdated": "Bilgisayardaki program misyonlar için çok eski: oradaki ContoBot uygulamasını güncelleyin ya da kurulum komutunu yeniden çalıştırın.",
       "exists": "Bu ileti dizisinin zaten bir misyonu var.",
       "closed": "Bu misyon kapandı.",
       "wrongStatus": "Misyon buna izin veren bir durumda değil.",
@@ -20118,10 +19984,11 @@
       "askSelf": "Bu sizin bilgisayarınız: düğmeyle açın.",
       "aiNeedsComputer": "Bu yapay zekanın bağlı bir bilgisayara ihtiyacı var. Bir tane bağlayıp tekrar deneyin.",
       "adminAskSelf": "Bunu burada kendiniz yapabilirsiniz.",
-      "accountMethodUnsupported": "Bu bilgisayar Claude'u henüz bu şekilde bağlayamıyor. Üzerindeki DougBot programını güncelleyin ya da bir API anahtarı kullanın.",
+      "accountMethodUnsupported": "Bu bilgisayar Claude'u henüz bu şekilde bağlayamıyor. Üzerindeki ContoBot programını güncelleyin ya da bir API anahtarı kullanın.",
       "accountCliMissing": "{{program}} henüz {{name}} üzerinde kurulu değil. Giriş yapmak için oraya kurun.",
       "offline": "{{name}} şu an çevrimdışı. Geri geldiğinde tekrar deneyin.",
       "paused": "{{name}} duraklatıldı: devam ettirilene kadar üzerinde yeni bir şey başlamaz.",
+      "asRoot": "Ajanların üzerinde çalışabilmesi için {{name}} yeniden bağlanmalı. Ayarlar › Cihazlar altındaki sayfası nasıl yapılacağını anlatır.",
       "thisComputer": "Bu bilgisayar",
       "timeout": "Bilgisayar zamanında yanıt vermedi. Tekrar deneyin.",
       "mcpInvalid": "Bu sunucu bu haliyle eklenemez. Alanlarını kontrol et."
@@ -20170,6 +20037,7 @@
     "rightHand": {
       "permanent": "Sağ kol çalışma alanının bir parçasıdır ve kanalların dışında kalır. Bir @bahsetme onu herhangi bir kanalda çağırır.",
       "updateApp": "Bu uygulama bu kartı uygulamak için çok eski. Uygulamayı güncelleyin veya değişikliği Ayarlar'dan yapın.",
+      "browserAccess": "Tarayıcı erişimi değiştirilemedi. Ajanın erişim ayarlarındaki izinleri kontrol edin.",
       "nobodyNew": "Bu karttaki herkes zaten burada ya da zaten davet edilmiş. Karttan vazgeçin veya Üyeler ve davetler bölümünden daveti yeniden gönderin."
     },
     "agent": {
@@ -20189,7 +20057,7 @@
     },
     "channel": {
       "membersForbidden": "Kişi ekleyip çıkarmayı yalnızca kanalı oluşturan kişi veya bir yönetici yapabilir.",
-      "invalidLeadMode": "Kapalı, yalnızca seçilen kanallar veya varsayılan olarak Doug seçeneklerinden birini seçin."
+      "invalidLeadMode": "Kapalı, yalnızca seçilen kanallar veya varsayılan olarak ContoBot seçeneklerinden birini seçin."
     },
     "handle": {
       "invalid": "Bir @ adı {{min}} ile {{max}} arasında küçük harf, rakam, - veya _ içerir.",
@@ -20293,7 +20161,7 @@
       "ask": "{{name}} kişisinden iste",
       "asked": "İstendi. {{name}} açmak için bir düğme alır.",
       "done": "{{machine}} üzerinde açık.",
-      "outdated": "Buradan açmak için {{machine}} üzerindeki DougBot uygulamasını güncelleyin.",
+      "outdated": "Buradan açmak için {{machine}} üzerindeki ContoBot uygulamasını güncelleyin.",
       "offline": "{{machine}} çevrimdışı. Geri geldiğinde düğme {{tool}} açar."
     },
     "remotePause": {
@@ -20307,7 +20175,7 @@
       "byYouUntil": "Senin tarafından {{time}} saatine kadar duraklatıldı.",
       "byName": "{{name}} tarafından duraklatıldı.",
       "byNameUntil": "{{name}} tarafından {{time}} saatine kadar duraklatıldı.",
-      "outdated": "Buradan duraklatmak için bu bilgisayardaki DougBot uygulamasını güncelle.",
+      "outdated": "Buradan duraklatmak için bu bilgisayardaki ContoBot uygulamasını güncelle.",
       "paused": "{{name}} duraklatıldı",
       "resumed": "{{name}} yeniden çalışıyor"
     },
@@ -20362,13 +20230,13 @@
       "toolsOff": "Bu {{device}} üzerinde kapalı. Uygulamanın Tercihler bölümünde, Araçlar altında açın.",
       "noReport": "Bu {{device}} neye izin verdiğini henüz bildirmedi. Uygulamayı güncelleyin.",
       "update": "Uygulamayı güncelle",
-      "outdated": "Buradan açmak için bu {{device}} üzerindeki DougBot uygulamasını güncelleyin."
+      "outdated": "Buradan açmak için bu {{device}} üzerindeki ContoBot uygulamasını güncelleyin."
     },
     "host": {
       "label": "Bu sunucunun bilgisayarı",
-      "desc": "DougBot'in kurulu olduğu yer.",
-      "descUsers": "DougBot'in kurulu olduğu yer, her ajan için bir kullanıcı.",
-      "descShared": "DougBot'in kurulu olduğu bilgisayar. Ajanlar onu kuran kişi olarak çalışır.",
+      "desc": "ContoBot'in kurulu olduğu yer.",
+      "descUsers": "ContoBot'in kurulu olduğu yer, her ajan için bir kullanıcı.",
+      "descShared": "ContoBot'in kurulu olduğu bilgisayar. Ajanlar onu kuran kişi olarak çalışır.",
       "stop": "Bu çalışma alanında kullanmayı bırak",
       "stopTitle": "Bu sunucunun bilgisayarını kullanmayı bırakalım mı?",
       "stopText": "Bu çalışma alanının ajanları bu bilgisayarı artık kullanmaz. İstediğiniz zaman tekrar kullanabilirsiniz.",
@@ -20379,7 +20247,7 @@
     },
     "download": {
       "title": "Başka bir bilgisayar bağla",
-      "text": "DougBot uygulamasını bilgisayara kurun.",
+      "text": "ContoBot uygulamasını bilgisayara kurun.",
       "mac": "{{system}} için uygulamayı indir",
       "version": "Sürüm {{version}}",
       "versionSize": "Sürüm {{version}} · {{size}}",
@@ -20390,7 +20258,7 @@
       "unavailable": "Uygulama henüz kullanılamıyor.",
       "unavailableCommand": "Uygulama henüz kullanılamıyor. Şimdilik aşağıdaki komutu kullanın.",
       "firstTime": "İlk seferde",
-      "step1": "İndirilen dosyayı açın ve DougBot'i Uygulamalar klasörüne sürükleyin.",
+      "step1": "İndirilen dosyayı açın ve ContoBot'i Uygulamalar klasörüne sürükleyin.",
       "step1Install": "Kurmak için indirilen dosyayı açın.",
       "otherText": "Bunu bilgisayarın terminalinde çalıştırın, sonra gösterdiği kodu onaylayın.",
       "waiting": "Bilgisayarın bağlanması bekleniyor…"
@@ -20421,7 +20289,7 @@
       "ownFolder": "Her ajanın klasörü",
       "ownFolderText": "Her zaman. Bir ajan başkasınınkini görmez.",
       "noFolders": "Ek klasör yok. Her ajan yalnızca kendi klasörünü kullanır.",
-      "noReport": "Bu bilgisayar neye izin verdiğini henüz bildirmedi. Üzerindeki DougBot'i güncelleyin.",
+      "noReport": "Bu bilgisayar neye izin verdiğini henüz bildirmedi. Üzerindeki ContoBot'i güncelleyin.",
       "hidden": "Bu bilgisayarın klasörlerini ve araçlarını yalnızca yöneticiler ve onu bağlayan kişi görür.",
       "nobody": "Henüz hiçbir ajan kullanmıyor",
       "usedBy": "{{folder}} klasörünü kim kullanıyor",
@@ -20468,7 +20336,7 @@
       "disableText": "Ajanlar bu bilgisayarda {{tool}} kullanmayı bırakır. Yeniden açmak için: bilgisayarın kendisinde, ya da burada onu bağlayan kişi tarafından.",
       "disabled": "{{tool}} kapatıldı.",
       "grantTitle": "Daha fazlasına izin vermek için",
-      "grantText": "İzin vermek bilgisayarın kendisinde yapılır: oradaki DougBot uygulamasını açın (Tercihler → Klasörler).",
+      "grantText": "İzin vermek bilgisayarın kendisinde yapılır: oradaki ContoBot uygulamasını açın (Tercihler → Klasörler).",
       "grantTextTerminal": "İzin vermek bilgisayarın kendisinde, Terminal'inde yapılır:",
       "grantTextAdmin": "İzin vermek bilgisayarın kendisinde, Terminal'inde, yöneticisi olarak yapılır:",
       "grantTerminal": "Uygulama yok mu? Bilgisayarın terminalinde:",
@@ -20485,9 +20353,16 @@
       "next": "Komutlar, görevler ve tarayıcı orada başlamıyor. Bilgisayarı yeniden başlatın, devam ederse üzerindeki ContoBot uygulamasını güncelleyin.",
       "said": "Bilgisayarın bildirdiği: {{error}}"
     },
+    "asRoot": {
+      "title": "Ajanlar {{computer}} üzerinde yönetici olarak çalışıyor",
+      "next": "O sunucudaki her şeyi okuyup silebilirler. Orada Cihaz bağla bölümünden yeni bir satır çalıştırın, korumalı bir kullanıcı oluşturur. Sonra ajanları yeni bilgisayara taşıyın ve bunu kaldırın.",
+      "until": "Ajanların işlerini şu tarihe kadar kabul eder: {{date}}.",
+      "endedTitle": "{{computer}} artık ajanların işlerini kabul etmiyor",
+      "endedNext": "Ajanlar orada yönetici olarak çalışıyordu. Orada Cihaz bağla bölümünden yeni bir satır çalıştırın, korumalı bir kullanıcı oluşturur. Sonra ajanları yeni bilgisayara taşıyın ve bunu kaldırın. Üzerinde hiçbir şey silinmedi."
+    },
     "permission": {
       "title": "{{computer}} üzerinde {{permission}} izni bekleniyor",
-      "next": "O bilgisayardaki DougBot uygulamasında izin verin.",
+      "next": "O bilgisayardaki ContoBot uygulamasında izin verin.",
       "askedBy": "{{agent}}, {{trigger}} komutunu çalıştırmak için istedi",
       "asked": "{{trigger}} komutunu çalıştırmak için gerekli",
       "names": {
@@ -20604,7 +20479,7 @@
       "forbidden": "Bu ekranı göremezsiniz",
       "forbiddenText": "{{name}} cihazını kimin kullanabileceğini sahibi seçer.",
       "outdated": "{{host}} üzerindeki uygulama bunun için çok eski",
-      "outdatedText": "{{host}} üzerinde DougBot'i güncelleyin, sonra tekrar deneyin.",
+      "outdatedText": "{{host}} üzerinde ContoBot'i güncelleyin, sonra tekrar deneyin.",
       "unavailable": "Bu ekran gösterilemiyor",
       "unavailableText": "{{host}} üzerinde adb veya Xcode kurulu mu kontrol edin, sonra tekrar deneyin.",
       "needsHelper": "Gereken test yardımcısını eklemek için Mac'te iPhone kurulumunu tamamlayın.",
@@ -20625,6 +20500,7 @@
       "needs": "Size ihtiyacı var",
       "preparing": "Hazırlanıyor",
       "paused": "Duraklatıldı",
+      "asRoot": "Yeniden bağlayın",
       "offline": "Çevrimdışı",
       "unsupported": "Desteklenmiyor"
     },
@@ -20769,7 +20645,7 @@
       "thisMac": "Bu Mac",
       "thisPc": "Bu PC",
       "thisComputer": "Bu bilgisayar",
-      "thisLine": "DougBot uygulamasıyla",
+      "thisLine": "ContoBot uygulamasıyla",
       "openApp": "Uygulamayı aç",
       "server": "Bir sunucu ya da VPS",
       "serverLine": "Terminaline yapıştırılacak tek satır",
@@ -20784,7 +20660,7 @@
     },
     "computer": {
       "title": "Başka bir bilgisayar bağlayın",
-      "step1": "DougBot uygulamasını ona yükleyin:",
+      "step1": "ContoBot uygulamasını ona yükleyin:",
       "step2": "Açın ve kendi hesabınızla oturum açın.",
       "step3": "{{org}} ajanlarının onu kullanıp kullanamayacağını sorduğunda İzin ver'e tıklayın.",
       "shows": "Burada kendiliğinden görünür, paylaşana kadar yalnızca sizin içindir.",
@@ -20795,11 +20671,11 @@
     },
     "thisApp": {
       "already": "Zaten bağlı: {{name}}.",
-      "text": "DougBot uygulaması onu tek tıkla bağlar ve önce size sorar.",
-      "open": "DougBot uygulamasını aç",
+      "text": "ContoBot uygulaması onu tek tıkla bağlar ve önce size sorar.",
+      "open": "ContoBot uygulamasını aç",
       "browserAsks": "Tarayıcınız açmak için izin ister: Aç'ı seçin, sunarsa Her zaman izin ver'i de seçin.",
       "noApp": "Uygulama sizde yok mu?",
-      "afterInstall": "Yükledikten sonra DougBot uygulamasını aç düğmesine yeniden basın. Bağlantı bir kez, 10 dakika boyunca çalışır.",
+      "afterInstall": "Yükledikten sonra ContoBot uygulamasını aç düğmesine yeniden basın. Bağlantı bir kez, 10 dakika boyunca çalışır.",
       "waiting": "Bu bilgisayardaki uygulama bekleniyor…",
       "expired": "Bu bağlantının süresi doldu.",
       "again": "Yeni bağlantı oluştur",
@@ -20877,7 +20753,7 @@
       },
       "qrLabel": "Bu adımları telefonda açan QR kodu",
       "qrLine": "Telefonunuzdan yapın",
-      "qrCaption": "Bu adımları, her ayar için düğmeleriyle DougBot uygulamasında açmak için tarayın.",
+      "qrCaption": "Bu adımları, her ayar için düğmeleriyle ContoBot uygulamasında açmak için tarayın.",
       "buildNumber": "Derleme numarası",
       "buildNumberSub": "BP2A.250605.031",
       "usbRow": "USB hata ayıklama",
@@ -20921,23 +20797,23 @@
       "qrCaption": "Kamera agentes-… adlı bir Wi-Fi ağı önerir, ama böyle bir ağ yok. Telefonu bilgisayarın Wi-Fi ağında tutun.",
       "fail": {
         "mdns_off": "{{computer}}, Wi-Fi ağında telefon arayamıyor. Orada Android platform-tools'u güncelleyin ya da kablo kullanın.",
-        "mdns_offMac": "{{computer}}, Wi-Fi ağında telefon arayamıyor. O Mac'te Sistem Ayarları › Gizlilik ve Güvenlik › Yerel Ağ bölümünden DougBot'i açıp tekrar deneyin.",
+        "mdns_offMac": "{{computer}}, Wi-Fi ağında telefon arayamıyor. O Mac'te Sistem Ayarları › Gizlilik ve Güvenlik › Yerel Ağ bölümünden ContoBot'i açıp tekrar deneyin.",
         "same_wifi": "Telefona ulaşılamadı. {{computer}} ile aynı ağda değil. Onu aynı Wi-Fi ağına bağlayıp tekrar deneyin.",
-        "same_wifiMac": "Telefona ulaşılamadı. Onu {{computer}} ile aynı Wi-Fi ağına bağlayın. O Mac'te Sistem Ayarları › Gizlilik ve Güvenlik › Yerel Ağ bölümünden DougBot'i de açın.",
+        "same_wifiMac": "Telefona ulaşılamadı. Onu {{computer}} ile aynı Wi-Fi ağına bağlayın. O Mac'te Sistem Ayarları › Gizlilik ve Güvenlik › Yerel Ağ bölümünden ContoBot'i de açın.",
         "refused": "Telefon eşlemeyi durdurdu. Eşleme ekranını açık tutup tekrar deneyin.",
         "refusedCode": "Telefon bu kodu kabul etmedi. Kodu ve adresi kontrol edip yeniden eşleyin.",
         "timed_out": "2 dakika içinde hiçbir telefon eşlenmedi. Kodu kamera taradıysa ya da telefon Wi-Fi ağından çıktıysa, onu {{computer}} ile aynı Wi-Fi ağına bağlayın ve Kablosuz hata ayıklama ekranından tarayın.",
-        "timed_outMac": "2 dakika içinde hiçbir telefon eşlenmedi. Kodu kamera taradıysa ya da telefon Wi-Fi ağından çıktıysa, onu {{computer}} ile aynı Wi-Fi ağına bağlayın ve Kablosuz hata ayıklama ekranından tarayın. O Mac'te Sistem Ayarları › Gizlilik ve Güvenlik › Yerel Ağ bölümünden DougBot'i de açın.",
+        "timed_outMac": "2 dakika içinde hiçbir telefon eşlenmedi. Kodu kamera taradıysa ya da telefon Wi-Fi ağından çıktıysa, onu {{computer}} ile aynı Wi-Fi ağına bağlayın ve Kablosuz hata ayıklama ekranından tarayın. O Mac'te Sistem Ayarları › Gizlilik ve Güvenlik › Yerel Ağ bölümünden ContoBot'i de açın.",
         "outdated": "Wi-Fi ile eşleme için Mayıs 2026 güvenlik güncellemesine sahip Android 14 veya üstü gerekir. Telefonu güncelleyin ya da kablo kullanın.",
         "adb_missing": "{{computer}} üzerinde Android platform-tools yok. Oraya Android Studio'yu kurup tekrar deneyin.",
-        "update": "Wi-Fi ile eşleme için {{computer}} üzerinde daha yeni bir DougBot gerekir. Güncelleyip tekrar deneyin.",
+        "update": "Wi-Fi ile eşleme için {{computer}} üzerinde daha yeni bir ContoBot gerekir. Güncelleyip tekrar deneyin.",
         "canceled": "Eşleme durdu. Tekrar deneyin.",
         "failed": "Eşleme olmadı. Tekrar deneyin ya da kablo kullanın."
       }
     },
     "iphone": {
       "title": "iPhone bağlayın",
-      "lead": "iPhone'lar bir Mac üzerinden bağlanır, kurulumu oradaki DougBot uygulaması yapar.",
+      "lead": "iPhone'lar bir Mac üzerinden bağlanır, kurulumu oradaki ContoBot uygulaması yapar.",
       "mac": "Mac",
       "noMac": "Ajanlar bir iPhone'u yalnızca bir Mac üzerinden kullanabilir ve henüz bağlı Mac yok.",
       "noMacNote": "Mac'iniz yok mu? Bir ekip arkadaşınızdan kendi Mac'ini bağlamasını isteyin.",
@@ -20976,9 +20852,9 @@
         "failedAny": "{{mac}} üzerinde düzeltilemedi.",
         "stillCommandLineTools": "Düzeltme tamamlandı ama Mac hâlâ Command Line Tools'u kullanıyor. Yeniden deneyin ya da bunu Terminal'de çalıştırın, Mac'in parolasını soracak.",
         "stillLicense": "Düzeltme tamamlandı ama {{mac}} üzerindeki Xcode hâlâ lisansının kabul edilmesini bekliyor. Yeniden deneyin ya da bunu Terminal'de çalıştırın, Mac'in parolasını soracak.",
-        "outdated": "Tek tıkla düzeltmek için {{mac}} üzerindeki DougBot uygulamasını güncelleyin. Ya da bunu onun Terminal'inde çalıştırın, Mac'in parolasını ister.",
+        "outdated": "Tek tıkla düzeltmek için {{mac}} üzerindeki ContoBot uygulamasını güncelleyin. Ya da bunu onun Terminal'inde çalıştırın, Mac'in parolasını ister.",
         "follows": "Mac bitirdiğinde bu pencere kendiliğinden devam eder.",
-        "window": "DougBot, iPhone'ları bağlamak için Xcode'u kullanıma almak istiyor.",
+        "window": "ContoBot, iPhone'ları bağlamak için Xcode'u kullanıma almak istiyor.",
         "ok": "Tamam"
       },
       "getXcode": "Xcode'u edinin",
@@ -21004,7 +20880,7 @@
         "openXcode": "Xcode'u aç",
         "opened": "Xcode {{mac}} üzerinde açıldı. iPhone'un Ayarlar'ına yeniden bakın, sonra Xcode'u kapatın.",
         "unlock": "Açtınız ve iPhone yeniden başladı mı? Kilidini açın. Aç düğmeli uyarı ancak bundan sonra çıkar.",
-        "outdated": "{{mac}} üzerindeki DougBot uygulaması eski. Uygulamayı güncelleyin ya da oradan kurduysanız bunu Terminal'de çalıştırın."
+        "outdated": "{{mac}} üzerindeki ContoBot uygulaması eski. Uygulamayı güncelleyin ya da oradan kurduysanız bunu Terminal'de çalıştırın."
       },
       "uiAutomationText": "Yeniden başladıktan sonra Ayarlar › Geliştirici bölümünde.",
       "helperText": "Mac onu her 7 günde bir oluşturur ve yeniler. Xcode'da ücretsiz bir Apple Account yeterlidir.",
@@ -21171,14 +21047,14 @@
     "reconnectDoneText": "{{name}}, {{org}} çalışma alanına geri döndü.",
     "deniedTitle": "Bağlanmadı",
     "denied": "Bilgisayar bağlanmadı. Onu açan siz değilseniz kimse erişim almadı.",
-    "home": "DougBot'a git"
+    "home": "ContoBot'a git"
   },
   "integrations": {
     "badge": "Uygulama",
     "unknownApp": "Bir uygulama",
     "appTip": "{{name}}, bu çalışma alanına bağlı bir uygulamadır. Bir kişi olarak değil, kendisi olarak paylaşır.",
     "sender": "Gönderen: {{sender}}",
-    "senderTip": "{{sender}} tarafından DougBot dışında yazıldı. {{name}} iletti.",
+    "senderTip": "{{sender}} tarafından ContoBot dışında yazıldı. {{name}} iletti.",
     "connect": "Uygulama bağla",
     "emptyTitle": "Henüz uygulama yok",
     "empty": "Bir destek botu, bir form veya bir izleme aracı burada kendi tokeniyle, kendisi olarak paylaşır.",
@@ -21273,7 +21149,7 @@
     "useIn": {
       "row": "Claude veya Gemini’de kullan",
       "title": "{{name}} ajanını Claude veya Gemini’de kullan",
-      "text": "DougBot’u yapay zekâ uygulamana bir kez bağla. Sonra oradan @{{handle}} ajanına görev ver, yanıt sana geri gelsin.",
+      "text": "ContoBot’u yapay zekâ uygulamana bir kez bağla. Sonra oradan @{{handle}} ajanına görev ver, yanıt sana geri gelsin.",
       "all": "Tüm yapay zekâ uygulamaları",
       "mcpLabel": "MCP",
       "mcpValue": "Claude, Gemini…"
@@ -21344,13 +21220,13 @@
       "featured": "Önerilen",
       "starter": {
         "title": "Bağlandıktan sonra şunu iste:",
-        "prompt": "DougBot ile @{{handle}} ajanından devam eden işlerin özetini iste ve yanıtı bekle.",
-        "anyAgent": "DougBot ile ajanlarımı listele ve en uygun olandan devam eden işlerin özetini iste."
+        "prompt": "ContoBot ile @{{handle}} ajanından devam eden işlerin özetini iste ve yanıtı bekle.",
+        "anyAgent": "ContoBot ile ajanlarımı listele ve en uygun olandan devam eden işlerin özetini iste."
       },
       "claude": {
         "lead": "claude.ai, Claude Desktop ve telefon: tek bağlayıcı her yerde çalışır.",
         "step1": "claude.ai veya Claude Desktop'ta Customize › Connectors bölümünü açın.",
-        "step2": "+ Add'e, ardından Add custom connector'a tıklayın, adını DougBot koyun, adresi yapıştırın ve Continue'ya tıklayın.",
+        "step2": "+ Add'e, ardından Add custom connector'a tıklayın, adını ContoBot koyun, adresi yapıştırın ve Continue'ya tıklayın.",
         "step3": "Sign in now'ı seçin, Add'e tıklayın ve açılan sayfada yetki verin.",
         "phone": "Bilgisayarda eklendikten sonra telefonunuzda da görünür.",
         "team": "Team ve Enterprise planlarında bağlayıcıyı Claude organizasyonunun Owner'ı Organization settings › Connectors bölümünden ekler. Ardından her kişi Customize › Connectors bölümünde Connect'e tıklar.",
@@ -21375,11 +21251,11 @@
         "step": "Terminalde çalıştırın. Codex, giriş yapmanız için sayfayı açar:"
       },
       "t3code": {
-        "lead": "T3 Code, çalıştığı bilgisayardaki Claude Code ve Codex'in MCP sunucularını kullanır. DougBot'u o bilgisayarın terminalinde bunlara ekleyin.",
+        "lead": "T3 Code, çalıştığı bilgisayardaki Claude Code ve Codex'in MCP sunucularını kullanır. ContoBot'u o bilgisayarın terminalinde bunlara ekleyin.",
         "claude": "Claude ile yazışmalar için çalıştırın:",
         "signIn": "Sonra <code>claude</code>'u açın, <code>/mcp</code> yazın, doug'u seçin ve Authenticate'e tıklayın.",
         "codex": "Codex ile yazışmalar için bunu çalıştırın. Codex, giriş yapmanız için sayfayı açar:",
-        "thread": "T3 Code'da yeni bir yazışma başlatın. DougBot'un araçları zaten orada."
+        "thread": "T3 Code'da yeni bir yazışma başlatın. ContoBot'un araçları zaten orada."
       },
       "copilotIdes": {
         "config": "IDE'deki GitHub Copilot ayarlarında <code>mcp.json</code> dosyasını açıp yapıştırın:"
@@ -21393,9 +21269,9 @@
         "open": "{{place}} bölümünü açın.",
         "click": "{{button}} düğmesine tıklayın.",
         "clickThen": "{{button}} düğmesine, ardından {{next}} düğmesine tıklayın.",
-        "name": "Adını DougBot koyup adresi yapıştırın.",
-        "nameDescribe": "Adını DougBot koyup bir açıklama yazın.",
-        "nameConnect": "Adını DougBot koyup {{button}} düğmesine tıklayın.",
+        "name": "Adını ContoBot koyup adresi yapıştırın.",
+        "nameDescribe": "Adını ContoBot koyup bir açıklama yazın.",
+        "nameConnect": "Adını ContoBot koyup {{button}} düğmesine tıklayın.",
         "paste": "Adresi yapıştırın.",
         "pasteIn": "Adresi {{field}} alanına yapıştırın.",
         "choosePaste": "{{option}} seçeneğini seçip adresi yapıştırın.",
@@ -21416,8 +21292,8 @@
         "reload": "Sonra sohbete <code>{{command}}</code> yazın.",
         "loginRun": "Giriş yapmak için <code>{{command}}</code> komutunu çalıştırın.",
         "loginType": "Giriş yapmak için uygulamada <code>{{command}}</code> yazın.",
-        "signIn": "Açılan sayfada DougBot hesabınızla giriş yapın.",
-        "signInManage": "Açılan sayfada DougBot hesabınızla giriş yapın ve {{access}} seçeneğini seçin.",
+        "signIn": "Açılan sayfada ContoBot hesabınızla giriş yapın.",
+        "signInManage": "Açılan sayfada ContoBot hesabınızla giriş yapın ve {{access}} seçeneğini seçin.",
         "mention": "Sohbette <code>@</code> yazın ve <code>{{name}}</code> seçeneğini seçin.",
         "signInFirst": "Uygulama, ilk kullandığınızda giriş yapmanızı ister.",
         "token": "Kişisel bir token oluşturup {{placeholder}} yerine koyun.",
@@ -21470,7 +21346,7 @@
       "canRead": "Yanıtları ve ajanların ne yaptığını okuma.",
       "canManage": "Sizin adınıza ajan, rutin ve beceri oluşturma ve düzenleme. Oluşturduğu her şey için bildirim alırsınız.",
       "never": "Asla",
-      "neverApprove": "Ajanların işlemlerini onaylamaz. Onaylar DougBot içinde kişilerde kalır.",
+      "neverApprove": "Ajanların işlemlerini onaylamaz. Onaylar ContoBot içinde kişilerde kalır.",
       "neverSettings": "Ayarları, üyeleri veya izinleri değiştirmez.",
       "neverHidden": "Sizin göremediğinizi göremez.",
       "loopbackWarning": "Bu bilgisayardaki herhangi bir program bu erişimi alabilir. Yalnızca bunu az önce bu bilgisayarda Claude Code'da veya başka bir uygulamada başlattıysanız devam edin.",
@@ -21484,7 +21360,7 @@
       "done": "{{app}} uygulamasına geri dönebilirsiniz.",
       "cancelledTitle": "Bağlantı iptal edildi",
       "cancelled": "Hiçbir şey paylaşılmadı.",
-      "goHome": "DougBot'a git",
+      "goHome": "ContoBot'a git",
       "language": "Dil",
       "error": {
         "app_desconhecido": "Bu uygulamayı tanımıyoruz",
@@ -21676,7 +21552,7 @@
         "credential": "bir yapay zeka anahtarı",
         "vault": "Vault",
         "video_review": "bir inceleme",
-        "wallet": "bir Doug Wallet hizmeti",
+        "wallet": "bir ContoBot Wallet hizmeti",
         "other": "çalışma alanı"
       },
       "guardrails": {
@@ -21893,7 +21769,7 @@
       "resume": "Oturum sürdürüldü",
       "route": {
         "limit": "Plan limitinde geçiş yapıldı",
-        "ceiling": "DougBot üst sınırında geçiş yapıldı",
+        "ceiling": "ContoBot üst sınırında geçiş yapıldı",
         "near": "Limite yakınken geçiş yapıldı",
         "extra": "Ücretli ek kullanımdan kaçınmak için geçiş yapıldı",
         "provider": "Sağlayıcı hatası sonrası geçiş yapıldı",
@@ -22226,7 +22102,7 @@
     },
     "product_help": {
       "label": "Yardım sayfalarını oku",
-      "description": "Uygulamayla ilgili soruları yanıtlamak için DougBot'un nasıl çalıştığına yardım sayfalarından bakar."
+      "description": "Uygulamayla ilgili soruları yanıtlamak için ContoBot'un nasıl çalıştığına yardım sayfalarından bakar."
     },
     "remember": {
       "label": "Hatırla",
@@ -22714,7 +22590,7 @@
     "machine": {
       "ready": "Hazır",
       "off": "Kapalı",
-      "offHelp": "Bilgisayarı bağlayan kişi burada ya da oradaki DougBot uygulamasında açar: Tercihler → Araçlar.",
+      "offHelp": "Bilgisayarı bağlayan kişi burada ya da oradaki ContoBot uygulamasında açar: Tercihler → Araçlar.",
       "needsCommand": "Bir komut gerekiyor",
       "notReady": "Henüz hazır değil",
       "turnOff": "Kapat",
@@ -23071,7 +22947,7 @@
     "open": "Plan ve faturalandırmayı aç",
     "opening": "Açılıyor…",
     "failed": "Şu anda açılamadı. Birazdan tekrar deneyin.",
-    "adminsOnly": "Çalışma alanının DougBot planını yalnızca sahipleri ve yöneticileri yönetir.",
+    "adminsOnly": "Çalışma alanının ContoBot planını yalnızca sahipleri ve yöneticileri yönetir.",
     "seeOptions": "Seçenekleri gör",
     "people": "Kişiler",
     "files": "Dosyalar",
@@ -23176,7 +23052,7 @@
       "screensOff": "{{computer}} üzerinde ekranlar kapalı. Oradan açın:",
       "screensOffOne": "Ekranlar {{computer}} üzerinde kapalı.",
       "screensMissing": "{{computer}} henüz ekran gösteremiyor. İlgileniyoruz:",
-      "outdated": "{{name}} ajanının ekranını görmek için {{computer}} üzerindeki DougBot uygulamasını güncelleyin.",
+      "outdated": "{{name}} ajanının ekranını görmek için {{computer}} üzerindeki ContoBot uygulamasını güncelleyin.",
       "noScreen": "{{name}} ajanının burada gösterilecek bir ekranı yok",
       "noScreenHelp": "Araçlar ve erişim bölümünden ekrana veya tarayıcıya izin verin.",
       "noComputer": "{{name}} için bir bilgisayar seçin.",
@@ -23310,7 +23186,7 @@
       "browser": "Tarayıcı",
       "screen": "Bilgisayar ekranı",
       "terminal": "Terminal",
-      "agentes": "DougBot",
+      "agentes": "ContoBot",
       "thinking": "Düşünüyor",
       "inside": "{{program}} · {{detail}}"
     },
@@ -23503,7 +23379,7 @@
     },
     "action": {
       "signIn": "Giriş yap",
-      "open": "DougBot'i aç",
+      "open": "ContoBot'i aç",
       "latest": "En yeni sürümü aç",
       "file": "Dosyayı aç",
       "retry": "Yeniden dene"
@@ -23543,6 +23419,11 @@
       "sub": "Müşteriler, faturalar ve takvim",
       "desc": "Kendi müşterileriyle ve parasıyla kendisi ilgilenen serbest çalışanlar için."
     },
+    "accounting": {
+      "name": "Muhasebe ofisi",
+      "sub": "Sosyal medya, tasarım, strateji ve finans",
+      "desc": "Birçok müşterinin muhasebesini tutan ve yeni müşteriler kazanmak isteyen bir ofis için."
+    },
     "agency": {
       "name": "Pazarlama ajansı",
       "sub": "İçerik, reklam ve müşteri hizmetleri",
@@ -23570,7 +23451,7 @@
     },
     "services": {
       "name": "Hizmet ofisi",
-      "sub": "Muhasebe, hukuk, danışmanlık",
+      "sub": "Hukuk, danışmanlık, mimarlık",
       "desc": "Müşterilere randevu veren, teklif gönderen ve fatura kesen bir ofis için."
     },
     "realestate": {
@@ -23805,7 +23686,7 @@
     },
     "inviteChecking": "Davetiniz doğrulanıyor…",
     "inviteOnlyTitle": "Yalnızca davetle erişim",
-    "inviteOnlyText": "Bu sayfa davet edilen iş ortağı geliştiriciler içindir. DougBot'u yöneten kişiden bir davet bağlantısı isteyin.",
+    "inviteOnlyText": "Bu sayfa davet edilen iş ortağı geliştiriciler içindir. ContoBot'u yöneten kişiden bir davet bağlantısı isteyin.",
     "inviteUsed": "Bu davet zaten kullanıldı",
     "inviteInvalid": "Bu davet artık geçerli değil",
     "signedInAs": "{{email}} olarak giriş yaptınız.",
@@ -23826,10 +23707,10 @@
       "step": "Adım {{n}} / {{total}}",
       "welcome": {
         "title": "Ekibe hoş geldin, iş ortağı geliştirici",
-        "text": "Burada DougBot'taki bir sorunu anlatıyorsun. Programlama ajanı {{name}} sen izlerken resmi depoda düzeltiyor.",
+        "text": "Burada ContoBot'taki bir sorunu anlatıyorsun. Programlama ajanı {{name}} sen izlerken resmi depoda düzeltiyor.",
         "p1": "Bir dal açar, düzeltir, testleri çalıştırır ve pull request'i senin adınla açar.",
         "p2": "Hiçbir şeyi klonlaman veya koda erişimin olması gerekmez.",
-        "p3": "Birleştirme, incelemeden sonra DougBot'un sahibinde kalır."
+        "p3": "Birleştirme, incelemeden sonra ContoBot'un sahibinde kalır."
       },
       "tell": {
         "title": "En hızlı yoldan anlat",
@@ -23865,7 +23746,7 @@
     "mark": "Beta",
     "open": "Geri bildirim gönder",
     "ask": "Ne eksikti, ne bozuldu ya da ne rahatsız etti?",
-    "goesCloud": "Yazdıklarınız e-postayla DougBot ekibine gider.",
+    "goesCloud": "Yazdıklarınız e-postayla ContoBot ekibine gider.",
     "goesServer": "Yazdıklarınız e-postayla bu sunucuyu yöneten kişiye gider.",
     "placeholder": "İçinizden geldiği gibi yazın",
     "report": "Burada bir sorun bildir",
@@ -23893,14 +23774,14 @@
     "offer": {
       "group": "Uygulama hakkında bildirim",
       "ready": "<b>Bildirim hazır</b>: {{summary}}",
-      "goesCloud": "Adınıza DougBot ekibine gider",
+      "goesCloud": "Adınıza ContoBot ekibine gider",
       "goesServer": "Adınıza bu sunucuyu yöneten kişiye gider",
       "see": "Bildirimi gör",
       "hide": "Bildirimi kapat",
       "send": "Gönder",
       "notNow": "Şimdi değil",
       "answer": "Yanıt e-posta adresinize gelir.",
-      "sentCloud": "DougBot ekibine <b>bildirim gönderildi</b>",
+      "sentCloud": "ContoBot ekibine <b>bildirim gönderildi</b>",
       "sentServer": "Bu sunucuyu yöneten kişiye <b>bildirim gönderildi</b>",
       "sentAuto": "<b>Bildirim sormadan gönderildi</b>: {{summary}}",
       "view": "Gör",
@@ -25775,6 +25656,8 @@
     "periodDailyTokens": "Günlük token",
     "periodMonthlyTokens": "Aylık token",
     "resetsAt": "{{when}} sıfırlanır",
+    "paceReaches": "Mevcut hızla sınıra {{date}} tarihinde ulaşılır",
+    "paceLasts": "Mevcut hızla ay sonuna kadar yeter",
     "nearLimit": "%80 ulaşıldı",
     "atLimit": "Sınıra ulaşıldı",
     "workspaceBlockedNote": "Bir çalışma alanı sınırına ulaşıldı, otonom görevler {{when}} tarihine kadar engellendi",
@@ -26224,7 +26107,7 @@
   "meetings": {
     "join": {
       "title": "Harici bir toplantıya katılın",
-      "description": "DougBot Notes görünür şekilde katılır ve yalnızca dinler. Yazıya dökmeden önce bunu <code>notes stop</code> ile aramanın sohbetinde duyurur ve sonunda tutanağı ve tam dökümü Drive’a koyar.",
+      "description": "ContoBot Notes görünür şekilde katılır ve yalnızca dinler. Yazıya dökmeden önce bunu <code>notes stop</code> ile aramanın sohbetinde duyurur ve sonunda tutanağı ve tam dökümü Drive’a koyar.",
       "url": "Toplantı bağlantısı (Google Meet veya Microsoft Teams)",
       "name": "Toplantı başlığı (isteğe bağlı)",
       "namePlaceholder": "Örn. ürün eşgüdümü",
@@ -26287,8 +26170,8 @@
       "join": "Bir toplantıya katılın",
       "displayName": "Toplantıda görünen ad",
       "displayNameHint": "Teams ile çalışması için parantezsiz.",
-      "logo": "Kamerada resmi DougBot logosu (1 FPS)",
-      "logoHint": "Misafir olarak katılsa bile aramanın kutusunda resmi DougBot simgesini gösterir.",
+      "logo": "Kamerada resmi ContoBot logosu (1 FPS)",
+      "logoHint": "Misafir olarak katılsa bile aramanın kutusunda resmi ContoBot simgesini gösterir.",
       "on": "Açık",
       "off": "Kapalı",
       "speech": "Yazıya dökme (STT)",
@@ -26313,7 +26196,7 @@
         "agents": "Toplantıdaki ajanlar"
       },
       "title": "Toplantılar",
-      "meta": "Doug ile görüşmelerinizin takvimi, dökümleri ve tutanakları",
+      "meta": "ContoBot ile görüşmelerinizin takvimi, dökümleri ve tutanakları",
       "tabs": {
         "upcoming": "Yaklaşan",
         "library": "Dökümler ve tutanaklar",
@@ -26326,7 +26209,7 @@
       "due": "Son tarih: {{when}}",
       "today": "Bugün",
       "tomorrow": "Yarın",
-      "internalCalendar": "DougBot Takvimi",
+      "internalCalendar": "ContoBot Takvimi",
       "autoJoinMode": {
         "manual": "Yalnızca ben istediğimde",
         "ask_before": "Önce sor",
@@ -26371,17 +26254,17 @@
         "sync": "Eşitle",
         "syncFailed": "{{name}} eşitlenemedi.",
         "newMeeting": "Yeni toplantı",
-        "rules": "Doug ne zaman katılır",
-        "joinsIn": "Doug şunlara katılır",
+        "rules": "ContoBot ne zaman katılır",
+        "joinsIn": "ContoBot şunlara katılır",
         "skipPrivate": "Özel olanları atla",
         "skipOneOnOne": "Birebir görüşmeleri atla",
         "noBridge": "Toplantı botu burada henüz açık değil.",
         "emptyTitle": "Önümüzdeki 14 günde toplantı yok",
-        "emptyBody": "Buradan bir toplantı planlayın ya da Doug’un görüşmelerinizi takip etmesi için Google Calendar’ınızı bağlayın.",
+        "emptyBody": "Buradan bir toplantı planlayın ya da ContoBot’un görüşmelerinizi takip etmesi için Google Calendar’ınızı bağlayın.",
         "private": "Özel",
         "people_one": "{{count}} kişi",
         "people_other": "{{count}} kişi",
-        "dougJoins": "Doug katılır",
+        "dougJoins": "ContoBot katılır",
         "joinNow": "Şimdi katıl",
         "briefing": "Görüşme öncesi brifing",
         "actions": "{{title}} için işlemler",
@@ -26401,7 +26284,7 @@
         "nothingFound": "Hiçbir şey bulunamadı",
         "clearFilters": "Filtreleri temizle",
         "emptyTitle": "Henüz dökümü alınmış toplantı yok",
-        "emptyBody": "Doug bir toplantıya katıldığında dökümü ve tutanağı burada kalır.",
+        "emptyBody": "ContoBot bir toplantıya katıldığında dökümü ve tutanağı burada kalır.",
         "lines_one": "{{count}} konuşma",
         "lines_other": "{{count}} konuşma",
         "meeting": "Toplantı",
@@ -26481,7 +26364,7 @@
         "digest": "Dönem özeti",
         "period": "Dönem",
         "emptyTitle": "Bu dönemde toplantı yok",
-        "emptyBody": "Doug bir toplantıya katıldığında konular, kararlar ve anlaşmalar burada görünür.",
+        "emptyBody": "ContoBot bir toplantıya katıldığında konular, kararlar ve anlaşmalar burada görünür.",
         "recorded": "Kaydedilen toplantılar",
         "hours": "Görüşmede geçen saat",
         "decisions": "Kaydedilen kararlar",
@@ -26532,7 +26415,7 @@
     "clearsAt": "{{time}} saatinde temizlenir",
     "clearsOn": "{{when}} temizlenir",
     "help": {
-      "auto": "DougBot açıkken çevrimiçi.",
+      "auto": "ContoBot açıkken çevrimiçi.",
       "away": "Bir süreliğine dışarıdasınız: kişiler yanıtların gecikebileceğini bilir.",
       "busy": "Herkes şu anda rahatsız etmemenin daha iyi olduğunu görür.",
       "out": "İşten uzakta (tatil, izin günü): durumun kaybolana kadar herkes görür.",
@@ -26921,8 +26804,8 @@
       "on": "Sesli mesajlar",
       "onHelp": "Bu çalışma alanındaki kişiler konuşmalarda ses gönderebilir.",
       "noEngine": "Sesli mesajlar burada henüz kullanılamıyor.",
-      "noCredits": "Sesi metne çevirmek için Doug Wallet'ta kredi kalmadı.",
-      "noCreditsTitle": "Doug Wallet'ta kredi yok",
+      "noCredits": "Sesi metne çevirmek için ContoBot Wallet'ta kredi kalmadı.",
+      "noCreditsTitle": "ContoBot Wallet'ta kredi yok",
       "noCreditsBody": "Sesin metne dönüşmesi için kredi gerekiyor.",
       "balance": "Bakiye: {{credits}}.",
       "engineTitle": "Sesi metne dönüştüren",
@@ -27137,6 +27020,11 @@
       "stepsAll": "Adımlar · {{count}}",
       "working": "Çalışıyor"
     },
+    "progress": {
+      "stage": "{{agent}}: {{step}}",
+      "steer": "Yönlendir",
+      "elapsed": "Geçen süre: {{time}}"
+    },
     "chat": {
       "taskShort": "#{{number}}",
       "doingTitled": "{{title}} üzerinde çalışıyor",
@@ -27149,7 +27037,6 @@
       "waitingOther": "{{name}} bekleniyor",
       "queued": "Sırada · #{{position}}",
       "waitingComputerRetrying": "Duraklatıldı · bilgisayar dönünce devam edilecek",
-      "stripMore": "+{{count}} daha",
       "seeInChat": "Sohbette gör"
     },
     "shareEveryone": "Herkese göster",
@@ -27341,7 +27228,7 @@
         "comment": "{{who}}, GitHub'da bir PR'a yorum yaptı: #{{number}} ({{repo}})",
         "commentIssue": "{{who}}, GitHub'da bir sorun kaydına yorum yaptı: #{{number}} ({{repo}})",
         "commentDiscussion": "{{who}}, GitHub'da bir tartışmaya yorum yaptı: #{{number}} ({{repo}})",
-        "opened": "{{who}}, GitHub'da DougBot uygulamasını çağırdı: #{{number}} ({{repo}})",
+        "opened": "{{who}}, GitHub'da ContoBot uygulamasını çağırdı: #{{number}} ({{repo}})",
         "reviewed": "{{who}}, GitHub'da bir PR'ı inceledi: #{{number}} ({{repo}})",
         "approved": "{{who}}, GitHub'da bir PR'ı onayladı: #{{number}} ({{repo}})",
         "changes": "{{who}}, GitHub'da bir PR'da değişiklik istedi: #{{number}} ({{repo}})",
@@ -27792,6 +27679,7 @@
       "machine_offline": "{{computer}} çevrimdışı oldu.",
       "brain_unavailable": "{{brain}} şu anda yanıt veremiyor. Geri gelince yanıt vereceğim.",
       "brain_unavailable_paused": "{{brain}} uygulamasının çalıştığı bilgisayar duraklatıldı. Devam ettirilince yanıtlayacağım.",
+      "brain_unavailable_as_root": "Üzerinde çalışabilmem için bilgisayarımın yeniden bağlanması gerekiyor. Onunla ilgilenen kişi nasıl yapılacağını Ayarlar › Cihazlar altındaki sayfasında bulur.",
       "brain_unavailable_commands_off": "{{brain}} bilgisayarımda kapalı. Bilgisayarla ilgilenen kişi açınca yanıtlayacağım.",
       "brain_unavailable_outdated": "{{brain}}'ın yanıt verebilmesi için bilgisayarımdaki programın güncellenmesi gerekiyor. Güncellenir güncellenmez yanıt vereceğim.",
       "brain_update_app": "agentes.chat uygulamasının yeni sürümü bunu düzeltiyor. Güncellemek için {{computer}} üzerinde uygulamanın ayarlarını açın ve Güncellemeler bölümüne gidin.",
@@ -27817,14 +27705,14 @@
       "brain_interrupted": "{{brain}} bitirmeden durdu. Zaten yapılanlar tekrarlanmadı: {{tools}}.",
       "plan_limit_cut": "{{plan}} planının sınırında durdum. Sıfırlandığında, {{when}}, kaldığım yerden devam edeceğim.",
       "plan_limit_cut_unknown": "{{plan}} planının sınırında durdum. Sıfırlanır sıfırlanmaz kaldığım yerden devam edeceğim.",
-      "plan_ceiling_wait": "{{plan}} hesabı DougBot'ta belirlenen {{window}} %{{percent}} üst sınırına ulaştı. {{when}} tekrar deneyeceğim.",
-      "plan_ceiling_wait_unknown": "{{plan}} hesabı DougBot'ta belirlenen {{window}} %{{percent}} üst sınırına ulaştı. Henüz onaylanmış bir yenileme zamanı yok.",
+      "plan_ceiling_wait": "{{plan}} hesabı ContoBot'ta belirlenen {{window}} %{{percent}} üst sınırına ulaştı. {{when}} tekrar deneyeceğim.",
+      "plan_ceiling_wait_unknown": "{{plan}} hesabı ContoBot'ta belirlenen {{window}} %{{percent}} üst sınırına ulaştı. Henüz onaylanmış bir yenileme zamanı yok.",
       "plan_limit_wait": "{{plan}} planı limitine ulaştı. {{when}} veya kullanım açılırsa daha erken tekrar deneyeceğim.",
       "plan_limit_wait_unknown": "{{plan}} planı sınırına ulaştı. Sıfırlanır sıfırlanmaz yanıt vereceğim.",
       "plan_limit_week_wait_unknown": "{{plan}} haftalık sınırına ulaşıldı. Sıfırlanır sıfırlanmaz yanıt vereceğim.",
       "plan_limit_week_cut_unknown": "{{plan}} haftalık sınırına ulaşıldı. Sıfırlanır sıfırlanmaz kaldığım yerden devam edeceğim.",
       "plan_account_moved": "{{from}} hesabı sınırına ulaştı. {{to}} hesabıyla devam ediyorum.",
-      "plan_account_moved_ceiling": "{{from}} hesabı DougBot'ta belirlenen üst sınıra ulaştı. {{to}} üzerinden devam ediyorum.",
+      "plan_account_moved_ceiling": "{{from}} hesabı ContoBot'ta belirlenen üst sınıra ulaştı. {{to}} üzerinden devam ediyorum.",
       "plan_account_moved_line": "{{from}} hesabı sınırına yaklaştı. {{to}} hesabıyla devam ediyorum.",
       "plan_account_moved_extra": "{{from}} hesabı ücretli ek kullanıma geçecekti. {{to}} hesabıyla devam ediyorum.",
       "plan_limit_all_wait": "{{accounts}} hesabın tümü limitlerine ulaştı. Sonraki deneme {{plan}} için {{when}} olarak öngörülüyor.",
@@ -27858,6 +27746,10 @@
       "work_end_canceled": "{{minutes}} dk sonra durduruldu.",
       "work_end_canceledBy": "{{minutes}} dk sonra {{name}} durdurdu.",
       "work_computer_dropped": "Çalışmanın ortasında bilgisayarım çevrimdışı oldu. geri gelir gelmez kaldığım yerden devam edeceğim.",
+      "computer_only_offline": "Bunu yapmadım: {{computer}} bilgisayarı bağlı değil ve yalnızca onda çalışıyorum. Geri geldiğinde tekrar isteyin veya nerede çalışacağımı değiştirin.",
+      "computer_only_none": "Bunu yapmadım: yalnızca sizin bilgisayarınızda çalışıyorum ve bağlı bilgisayar yok. Birini bağlayın veya nerede çalışacağımı değiştirin.",
+      "computer_only_dropped": "Durdum: {{computer}} bilgisayarının bağlantısı koptu ve yalnızca onda çalışıyorum. Yapılanlar tekrarlanmayacak: {{done}}.",
+      "file_delivery_pending": "{{files}} dosyalarının ContoBot Drive’a kaydedildiğini doğrulayamadım. İş henüz tamamlanmadı.",
       "work_computer_resumed": "Geri döndüm. yarım kalan işe devam ediyorum.",
       "no_ai": "Henüz yanıt veremiyorum: bağlı bir yapay zekam yok.",
       "person_limit": "İsteyen kişi bu ayki kullanım limitine ulaştı.",
@@ -27873,7 +27765,7 @@
       "no_ai_plans_not_yours": "Buradaki {{plan}} yalnızca {{owner}} için. Kendininkini bağla, yanıt vereyim.",
       "no_ai_plan_unattended": "Yanıt vermedim: istek bir kişiden gelmedi ve çalışma alanının planı yalnızca sahibine yanıt verir.",
       "no_ai_runner_outdated": "Şu an yanıt veremiyorum: planımın bilgisayarındaki programın güncellenmesi gerekiyor.",
-      "no_ai_plan_tools": "Yanıt vermeden durdum: o bilgisayardaki planımın yapay zekâsı DougBot araçlarıyla sınırlı kalmadı.",
+      "no_ai_plan_tools": "Yanıt vermeden durdum: o bilgisayardaki planımın yapay zekâsı ContoBot araçlarıyla sınırlı kalmadı.",
       "no_ai_plan_toolsWhy": "Durdum: planımın yapay zekâsı agentes.chat dışında bir araç kullanmaya çalıştı ({{why}}).",
       "no_ai_model_limit": "Şu an yanıt veremiyorum: {{model}} planımdaki kendi sınırına ulaştı.",
       "no_ai_model_region": "Yanıt veremiyorum: {{model}} için OpenCode'da Global bölgesinin açık olması gerekiyor (Settings › Privacy).",
@@ -27884,7 +27776,7 @@
       "no_ai_plan_inactive": "Yanıt veremiyorum: OpenCode Go benim anahtarımın OpenCode hesabında etkin değil. Go aboneliğini OpenCode'da kontrol edin veya Go'su olan hesabın anahtarını bağlayın.",
       "no_ai_commands_off": "Şu an yanıt veremiyorum: planımın bilgisayarında komutlar kapalı.",
       "no_ai_cli_missing": "Henüz yanıt veremiyorum: yapay zekamın programı bilgisayarımda kurulu değil.",
-      "no_ai_plan_hold": "Mesajını sakladım. Çalışma alanının DougBot planı ve bağlı bir yapay zekası olunca burada yanıtlayacağım.",
+      "no_ai_plan_hold": "Mesajını sakladım. Çalışma alanının ContoBot planı ve bağlı bir yapay zekası olunca burada yanıtlayacağım.",
       "no_ai_no_computer": "Henüz yanıt veremiyorum: yapay zekamın bir bilgisayara ihtiyacı var ve hiç bilgisayarım yok.",
       "redacted": "[kaldırıldı: bir oturum açma bilgisi ya da anahtar gibi görünüyordu]",
       "action_connect_ai": "Yapay zeka bağla",
@@ -27975,11 +27867,15 @@
     "reload": "Yeniden yükle",
     "search": "Arayın veya sorun…",
     "look": "Sağ tık",
-    "lookOurs": "DougBot",
+    "lookOurs": "ContoBot",
     "lookSystem": "Sistem",
     "markRead": "Okundu olarak işaretle",
     "muteChannel": "Kanalı sessize al",
     "unmuteChannel": "Kanalın sesini aç",
+    "muteMessages": "Mesajları sessize al",
+    "unmuteMessages": "Mesajların sesini aç",
+    "muteApprovals": "Onayları sessize al",
+    "unmuteApprovals": "Onayların sesini aç",
     "mention": "Bahset",
     "copyHandle": "@{{handle}} kopyala",
     "handleCopied": "@ kopyalandı.",
@@ -28233,7 +28129,7 @@
       "address": "Sunucu adresi",
       "connect": "Bağlan",
       "invalid": "Bu bir adres değil. Tarayıcıdaki gibi yazın, örneğin agentes.example.com.",
-      "unreachable": "{{host}} adresinde DougBot bulunamadı. Adresi ve sunucunun açık olduğunu kontrol edin.",
+      "unreachable": "{{host}} adresinde ContoBot bulunamadı. Adresi ve sunucunun açık olduğunu kontrol edin.",
       "none": "Henüz yok mu?",
       "noneLink": "Nasıl ücretsiz edineceğinizi görün"
     },
@@ -28306,6 +28202,21 @@
     "on": "Açık",
     "failed": "Kaydedilemedi. Tekrar deneyin.",
     "loadFailed": "Seçimleriniz şu an yüklenemedi.",
+    "agents": {
+      "title": "Ajana göre bildirimler",
+      "help": "Her ajanın cihazlarınıza ne bildireceğini seçin. Onaylar, ajanın durup sizi beklediği her şeydir: onaylar, sorular ve parolalar. Mesajlar geri kalan her şeydir. Hepsi uygulamanın bildirim listesinde kalır.",
+      "empty": "Sessize alınmış ajan yok.",
+      "add": "Bir ajanı sessize al",
+      "choose": "Bildirimler: {{name}}",
+      "level": {
+        "all": "Her şey",
+        "messages": "Yalnızca mesajlar",
+        "approvals": "Yalnızca onaylar",
+        "none": "Hiçbiri"
+      },
+      "messagesRow": "Mesajları bildir",
+      "approvalsRow": "Onayları bildir"
+    },
     "category": {
       "waiting": {
         "title": "Sizi bekliyor",
@@ -28359,21 +28270,21 @@
   },
   "serverOutdated": {
     "label": "Yeni sunucu sürümü",
-    "title": "Bu sunucu için DougBot'un yeni bir sürümü var: {{version}}.",
+    "title": "Bu sunucu için ContoBot'un yeni bir sürümü var: {{version}}.",
     "sub": "Yeniliklerden yararlanmak için güncelleyin.",
     "howTo": "Nasıl güncellenir",
     "hide": "Şimdilik gizle",
     "dialogTitle": "Bu sunucuyu güncelle",
     "fromTo": "{{from}} sürümünden {{to}} sürümüne",
-    "run": "Sunucuda, DougBot klasöründe (docker-compose.yml ve .env dosyalarının olduğu) aşağıdaki komutu çalıştırın. “permission denied” yanıtı gelirse her `docker compose` komutunun başına `sudo` ekleyin.",
-    "runPinned": "Bu sunucu bir sürüme sabitlenmiş (.env içindeki `DOUGBOT_IMAGE`). “permission denied” yanıtı gelirse `sed` ve her `docker compose` komutunun başına `sudo` ekleyin. DougBot klasöründe bu komut o satırı kaldırıp günceller:",
+    "run": "Sunucuda, ContoBot klasöründe (docker-compose.yml ve .env dosyalarının olduğu) aşağıdaki komutu çalıştırın. “permission denied” yanıtı gelirse her `docker compose` komutunun başına `sudo` ekleyin.",
+    "runPinned": "Bu sunucu bir sürüme sabitlenmiş (.env içindeki `DOUGBOT_IMAGE`). “permission denied” yanıtı gelirse `sed` ve her `docker compose` komutunun başına `sudo` ekleyin. ContoBot klasöründe bu komut o satırı kaldırıp günceller:",
     "kept": "Ayarlarınız .env içinde kalır, hiçbir şey kaybolmaz.",
     "news": "Yenilikler",
     "guide": "Tam rehber"
   },
   "macAppOutdated": {
-    "label": "Yeni DougBot uygulaması",
-    "title": "Mac'iniz için yeni bir DougBot uygulaması var: {{version}}.",
+    "label": "Yeni ContoBot uygulaması",
+    "title": "Mac'iniz için yeni bir ContoBot uygulaması var: {{version}}.",
     "sub": "macOS 13 veya üstünü gerektirir. Bu uygulama Mac'inizde olduğu gibi çalışmaya devam eder.",
     "download": "İndirmeyi gör",
     "hide": "Şimdilik gizle"
@@ -28482,9 +28393,9 @@
     "ownKey": "kendi anahtarı",
     "noInstructions": "{{name}} için henüz talimat yok. Nasıl çalışması gerektiğini yazın.",
     "noInstructions_female": "{{name}} için henüz talimat yok. Nasıl çalışması gerektiğini yazın.",
-    "houseInstructions": "Doug ekibinin korunan talimatlarıyla çalışır. Buraya yazdıkların onlara eklenir.",
+    "houseInstructions": "ContoBot ekibinin korunan talimatlarıyla çalışır. Buraya yazdıkların onlara eklenir.",
     "savedToast": "{{name}} için yapılan değişiklikler kaydedildi.",
-    "builtinName": "DougBot",
+    "builtinName": "ContoBot",
     "builtinNote": "yerleşik izinler",
     "connectHint": "Hizmetleri bağla",
     "subtitle": "{{role}} · sahibi <b>{{owner}}</b> · {{model}} {{key}}",
@@ -28583,9 +28494,9 @@
   },
   "houseAi": {
     "title": "Yedek yapay zekâ",
-    "lead": "Buradaki tüm yapay zekâlar devre dışı kalınca Doug ve WhatsApp, kredilerle ödenen DeepSeek ile yanıt vermeye devam eder.",
+    "lead": "Buradaki tüm yapay zekâlar devre dışı kalınca ContoBot ve WhatsApp, kredilerle ödenen DeepSeek ile yanıt vermeye devam eder.",
     "on": "Yedek yapay zekâyı kullan",
-    "price": "Kullandıkça Doug Wallet kredilerinden ödenir.",
+    "price": "Kullandıkça ContoBot Wallet kredilerinden ödenir.",
     "buy": "Kredi satın al",
     "monthly": "Kredi cinsinden aylık sınır",
     "monthlyNone": "Sınır yok",
@@ -28598,7 +28509,7 @@
       "limit": "Bu ayın sınırına ulaşıldı."
     },
     "unavailable": "Yedek yapay zekâ burada kullanılamıyor.",
-    "via": "DougBot yedek yapay zekâsı"
+    "via": "ContoBot yedek yapay zekâsı"
   },
   "reactions": {
     "react": "Tepki ver",
@@ -28611,17 +28522,17 @@
   "photo": {
     "agent": {
       "title": "Fotoğraf",
-      "help": "Çizilmiş bot yerine gerçek bir fotoğraf. Fotoğraf yoksa DougBot avatarı kalır.",
+      "help": "Çizilmiş bot yerine gerçek bir fotoğraf. Fotoğraf yoksa ContoBot avatarı kalır.",
       "dialogTitle": "Ajanın fotoğrafı",
       "send": "Fotoğraf yükle",
-      "useBot": "DougBot avatarını kullan",
+      "useBot": "ContoBot avatarını kullan",
       "saved": "Ajanın fotoğrafı güncellendi.",
-      "removed": "Ajan DougBot avatarına döndü."
+      "removed": "Ajan ContoBot avatarına döndü."
     },
     "studio": {
       "open": "Yapay zekâyla oluştur",
       "title": "Yapay zekâyla yapılmış fotoğraf",
-      "description": "Bir stil seç, portre ajanın adından ve görevinden çıksın. Sonra onu canlandır. Doug Wallet kredileriyle ödenir.",
+      "description": "Bir stil seç, portre ajanın adından ve görevinden çıksın. Sonra onu canlandır. ContoBot Wallet kredileriyle ödenir.",
       "off": "Krediyle ödenen oluşturma kullanılamıyor.",
       "portrait": "Portre",
       "noModel": "Muse Images 1.0 şu anda kullanılamıyor.",
@@ -28698,8 +28609,8 @@
   "limits": {
     "members": {
       "full": "Bu çalışma alanında {{limit}} kişiden {{members}} kişi var.",
-      "fullOne": "Bu çalışma alanının DougBot planı 1 kişiliktir.",
-      "fullAdmin": "Daha fazla kişi eklemek için DougBot planının seçeneklerine bakın.",
+      "fullOne": "Bu çalışma alanının ContoBot planı 1 kişiliktir.",
+      "fullAdmin": "Daha fazla kişi eklemek için ContoBot planının seçeneklerine bakın.",
       "fullMember": "Yer açması için çalışma alanını yöneten kişiye sorun.",
       "fullAddSeat": "Ücreti ödenmiş tüm yerler dolu. Plan ve faturalandırma bölümünden bir yer ekleyin.",
       "fullTop": "Bu plan daha fazla kişi alamıyor. Plan ve faturalandırma bölümünden planı değiştirin.",
@@ -28715,7 +28626,7 @@
       "meter": "{{limit}} alanın {{used}} kadarını kullandınız.",
       "near": "{{limit}} alanın {{used}} kadarını kullandınız. Sınıra gelince yüklemeler durur, hiçbir şey silinmez.",
       "full": "Yüklemeler {{limit}} sınırında durdu. Hiçbir şey silinmedi.",
-      "fullAdmin": "DougBot planını değiştirin, artık kullanmadığınız dosyaları silin ya da kendi bucket'ınızı bağlayın.",
+      "fullAdmin": "ContoBot planını değiştirin, artık kullanmadığınız dosyaları silin ya da kendi bucket'ınızı bağlayın.",
       "dailyFull": "Bugünkü yüklemeler {{limit}} sınırına ulaştı. Birkaç saat sonra tekrar yükleyebilirsiniz.",
       "connectBucket": "Bucket bağla"
     }
@@ -28760,7 +28671,7 @@
     "beta": {
       "word": "BETA",
       "title": "Erken geldiniz. Çok sevindik.",
-      "text": "DougBot beta aşamasında: onunla şimdiden gerçek iş yapabilirsiniz, biz de hâlâ cilalıyoruz.",
+      "text": "ContoBot beta aşamasında: onunla şimdiden gerçek iş yapabilirsiniz, biz de hâlâ cilalıyoruz.",
       "weekly": {
         "title": "Her hafta daha iyi oluyor",
         "text": "Yenilikler ve düzeltmeler sürekli çıkıyor."
@@ -28792,6 +28703,20 @@
       "free": "Ücretsiz başlayın",
       "freeText": "OpenCode ücretsiz modelleri",
       "noPlan": "Abonelik yok",
+      "first": "Hiçbir yapay zekâ aboneliğim yok",
+      "firstText": "Nereden başlayacağınızı görün",
+      "firstFreeTitle": "Ücretsiz modellerle başlayın",
+      "firstFreeText": "OpenCode'un ücretsiz modelleri abonelik istemez. Kullanımın bir sınırı vardır ve her model sınırlı bir süre için ücretsizdir. Bazıları gönderdiklerinizi saklar veya modeli geliştirmek için kullanır, bu yüzden gizli veri göndermeyin.",
+      "firstFreeAction": "Ücretsiz modelleri kullan",
+      "firstFreeLink": "Verilerinizin nasıl kullanıldığını görün",
+      "firstClaudeTitle": "Ödeme yapmak isterseniz Claude'u seçin",
+      "firstClaudeText": "Bağlantı için ücretli bir plan gerekir: {{plans}}. Ücretsiz Claude hesabı burada çalışmaz.",
+      "firstClaudeAction": "Claude'u bağla",
+      "firstClaudeLink": "Claude planlarını gör",
+      "firstChatgptTitle": "Alternatif ChatGPT",
+      "firstChatgptText": "Şu planlarla bağlanır: {{plans}}.",
+      "firstChatgptAction": "ChatGPT'yi bağla",
+      "firstChatgptLink": "ChatGPT planlarını gör",
       "without": "Yapay zeka olmadan ajanlar yanıt vermez.",
       "later": "Şimdi değil"
     }
@@ -28816,8 +28741,8 @@
       "computer": "Bu bilgisayardan",
       "project": "Projeden",
       "empty": "{{file}} içinde sunucu yok.",
-      "builtIn": "DougBot'tan",
-      "builtInNote": "Kendi araçları, tarayıcı ve bilgisayar her DougBot turuna dosyasız katılır."
+      "builtIn": "ContoBot'tan",
+      "builtInNote": "Kendi araçları, tarayıcı ve bilgisayar her ContoBot turuna dosyasız katılır."
     },
     "status": {
       "connected": "Bağlı",
@@ -28829,14 +28754,14 @@
     },
     "signIn": "Giriş yap",
     "seeError": "Hatayı gör",
-    "toggle": "{{name}} sunucusunu DougBot turlarında kullan",
+    "toggle": "{{name}} sunucusunu ContoBot turlarında kullan",
     "onOwnerOnly": "Yeniden yalnızca bu bilgisayarı bağlayan kişi açabilir.",
     "state": {
       "none": "Bu çalışma alanına henüz bağlı bilgisayar yok.",
       "connect": "Bilgisayarları gör",
       "offline": "{{name}} çevrimdışı. Bu, gönderdiği son liste.",
       "offlineEmpty": "{{name}} çevrimdışı. Döndüğünde listesi burada görünür.",
-      "outdated": "CLI sunucularını görmek için {{name}} üzerindeki DougBot uygulamasını güncelle.",
+      "outdated": "CLI sunucularını görmek için {{name}} üzerindeki ContoBot uygulamasını güncelle.",
       "systemMode": "{{name}} her ajanı ayrı bir kullanıcı olarak çalıştırır, bu yüzden her ajanın CLI sunucuları bilgisayarda kalır.",
       "error": "{{name}} listesinin okunamadı.",
       "readOnly": "Sunucuları yalnızca {{name}} bilgisayarını bağlayan kişi ekler veya kaldırır.",
@@ -28889,7 +28814,7 @@
     },
     "removeDialog": {
       "title": "{{name}} kaldırılsın mı?",
-      "description": "{{computer}} üzerinde seçilen her CLI'ın dosyasından çıkar. CLI onu yalnızca DougBot'ta değil, her yerde yüklemeyi bırakır.",
+      "description": "{{computer}} üzerinde seçilen her CLI'ın dosyasından çıkar. CLI onu yalnızca ContoBot'ta değil, her yerde yüklemeyi bırakır.",
       "engines": "Kaldırılacağı yer",
       "removing": "Kaldırılıyor…",
       "someFailed": "Her yerden kaldırılmadı. Aşağıda her CLI'a bak.",
@@ -28921,7 +28846,7 @@
       "valueGroup": "{{name}}: sürüm {{group}}",
       "argsGroup": "Gizli argümanlar: sürüm {{group}}",
       "queryGroup": "Adres parametreleri: sürüm {{group}}",
-      "turnMixed": "DougBot turlarında: {{on}} içinde açık, {{off}} içinde kapalı.",
+      "turnMixed": "ContoBot turlarında: {{on}} içinde açık, {{off}} içinde kapalı.",
       "copyFrom": "Yapılandırmayı şuradan al",
       "localOnly": "Gizli bilgiler doğrudan {{computer}} üzerinde kopyalanır, sunucudan hiç geçmez.",
       "sync": "Diğer CLI’larla eşitle",
@@ -28932,7 +28857,7 @@
       "failed": "Eşitlenemedi"
     },
     "fromComputer": "CLI'ların MCP sunucuları",
-    "fromComputerSub": "Kod CLI'larının yükledikleri ve DougBot'un kullandıkları"
+    "fromComputerSub": "Kod CLI'larının yükledikleri ve ContoBot'un kullandıkları"
   },
   "aiGov": {
     "errors": {
@@ -29207,7 +29132,7 @@
     "less": "Daha az göster",
     "connect": "{{name}} bilgisayarını bağla",
     "authorize": "{{org}} ajanlarının bu bilgisayarı kullanmasına izin verin. {{source}} bağlantısı devam eder.",
-    "open": "{{name}} bilgisayarında DougBot uygulamasını aynı hesapla açın. {{org}} çalışma alanını seçin ve bilgisayarın kullanımına izin verin.",
+    "open": "{{name}} bilgisayarında ContoBot uygulamasını aynı hesapla açın. {{org}} çalışma alanını seçin ve bilgisayarın kullanımına izin verin.",
     "here": "Bu bilgisayarı kullanıyorum",
     "linksFrom": "{{workspace}} alanından",
     "linksFailed": "Değiştirilemedi. Tekrar deneyin.",

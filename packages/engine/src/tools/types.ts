@@ -1,6 +1,7 @@
 import type { Database, schema } from "@contobot/db";
 import type { ToolImage } from "@contobot/providers";
 import type { RunAuthority } from "../authority";
+import type { ChoiceNote } from "../choice-notes";
 import type { OutcomeKind } from "../context/outcomes";
 import type { RunMission } from "../mission-context";
 import type { AgentPart, PartLoads } from "../part-loads";
@@ -113,7 +114,12 @@ export interface ToolOutput {
   /** Ground truth this call produced (tests passed, PR merged…), recorded by the gateway. */
   outcome?: { kind: OutcomeKind; subject?: string; summary?: string; details?: Record<string, unknown> };
   /** Built-in `ask_user` only: suspend the run until a person answers this question (its `why` is the gateway's). */
-  waitForAnswer?: { text: string; choices: string[] | null; requestedForUserId: string | null };
+  waitForAnswer?: {
+    text: string;
+    choices: string[] | null;
+    choiceNotes?: ChoiceNote[] | null;
+    requestedForUserId: string | null;
+  };
   /** `request_secret` only: suspend the run until the person answers this request (ADR 0027). */
   waitForSecret?: { requestId: string };
   /** `schedule_action` only: suspend the run until a person decides this approval (`prepareAhead` made it). */
@@ -132,6 +138,11 @@ export interface ToolDefinition {
   /** Name shown to the model: `^[a-zA-Z0-9_-]{1,64}$`, unique within a run. */
   name: string;
   description: string;
+  /**
+   * Its description points to the conversation's Claude Code session id in `# This turn` (`run_code` on a connected
+   * computer with commands allowed and no managed sign-in): the turn gets the id when the tool is offered.
+   */
+  claudeCodeSession?: true;
   inputSchema: JsonSchema;
   /**
    * Scope the agent must hold, e.g. `context:read` or `github:pr.merge`.
@@ -313,6 +324,12 @@ export interface ListedFor {
   authority: Promise<RunAuthority | null>;
   /** The run as its claim returned it, only in the listing its executor starts it with. */
   claimed?: AgentRun;
+  /**
+   * The tools are read to run a call, not to list them. What is listed changes while an agent works, and its program or
+   * its earlier turns may still name what it had: a source gives a tool it stopped listing too, and the tool says why it
+   * doesn't apply now and what to do instead.
+   */
+  calling?: true;
   /** `missionOfRun` and `getSandboxSettings`, read when a source first asks and once for all of them. */
   mission?(): Promise<RunMission | null>;
   sandbox?(): Promise<SandboxSettings>;

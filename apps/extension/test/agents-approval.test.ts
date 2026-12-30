@@ -5,7 +5,7 @@ import type { AgentMode } from "../src/settings";
 
 /**
  * Every step an agent takes in the person's tab is checked before it is done, and the yes is for what was shown
- * (docs/adr/doug-0228-extension-for-accounting-and-the-store.md). Chrome is a fake: `page.facts` is what the page says
+ * (docs/adr/doug-0250-extension-for-accounting-and-the-store.md). Chrome is a fake: `page.facts` is what the page says
  * is under the click each time it is asked.
  */
 

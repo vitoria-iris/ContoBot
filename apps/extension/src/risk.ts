@@ -1,6 +1,6 @@
 /*
  * What a step in the person's tab may do, read before it is done
- * (docs/adr/doug-0228-extension-for-accounting-and-the-store.md). `factsOf` (page-scripts.ts) says what is about to be
+ * (docs/adr/doug-0250-extension-for-accounting-and-the-store.md). `factsOf` (page-scripts.ts) says what is about to be
  * clicked or typed on; the rules here, which know nothing of Chrome, say whether the person is asked first.
  *
  * Adapted from agentes.chat's `apps/browser-extension/src/risk.ts` at 8cb9f8d (AGPL-3.0-only, NOTICE, THIRD_PARTY.md):

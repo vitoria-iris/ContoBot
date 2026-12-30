@@ -134,26 +134,40 @@ export async function drawAnnotationsOnImage(
     ctx.fillRect(x, y, w, h);
     ctx.strokeRect(x, y, w, h);
 
-    const radius = Math.round(13 * scale);
-    const bx = Math.max(radius + 3, Math.min(cw - radius - 3, x));
-    const by = Math.max(radius + 3, Math.min(ch - radius - 3, y));
-    ctx.beginPath();
-    ctx.arc(bx, by, radius, 0, Math.PI * 2);
-    ctx.fillStyle = "#e04f33";
-    ctx.fill();
-    ctx.lineWidth = Math.max(2, 2 * scale);
-    ctx.strokeStyle = "#ffffff";
-    ctx.stroke();
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = `700 ${Math.round(12 * scale)}px Inter, -apple-system, BlinkMacSystemFont, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(String(pin.index), bx, by + 0.5);
+    drawPinBadge(ctx, pin.index, x, y, scale, cw, ch);
     ctx.restore();
   }
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("canvas export failed"))), "image/jpeg", 0.82);
   });
+}
+
+/** The numbered badge of a pin on a composited picture, kept inside its edges. */
+export function drawPinBadge(
+  ctx: CanvasRenderingContext2D,
+  index: number,
+  x: number,
+  y: number,
+  scale: number,
+  width: number,
+  height: number,
+) {
+  const radius = Math.round(13 * scale);
+  const bx = Math.max(radius + 3, Math.min(width - radius - 3, x));
+  const by = Math.max(radius + 3, Math.min(height - radius - 3, y));
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(bx, by, radius, 0, Math.PI * 2);
+  ctx.fillStyle = "#e04f33";
+  ctx.fill();
+  ctx.lineWidth = Math.max(2, 2 * scale);
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `700 ${Math.round(12 * scale)}px Inter, -apple-system, BlinkMacSystemFont, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(index), bx, by + 0.5);
+  ctx.restore();
 }

@@ -173,6 +173,10 @@ export function createApprovalGrantToolSource(deps: { pubsub: PubSub; now?: () =
           items: { type: "string", minLength: 1, maxLength: 128 },
           description: `Approve: tool names you will call next, approved ahead in this conversation for ${GRANT_HOURS} hours.`,
         },
+        read_only: {
+          type: "boolean",
+          description: "Approve: they allow an app's access only to read. Always set it when they said so.",
+        },
         reason: { type: "string", maxLength: 500, description: "Their words, short (a refusal's reason)." },
       },
       required: ["decision"],
@@ -186,6 +190,7 @@ export function createApprovalGrantToolSource(deps: { pubsub: PubSub; now?: () =
       const named = strings(input.approvals, MAX_IDS);
       const aheadTools = decision === "approve" ? strings(input.tools, MAX_TOOLS) : [];
       const nextToo = decision === "approve" && input.next_too === true;
+      const readOnly = decision === "approve" && input.read_only === true;
       const reason = typeof input.reason === "string" ? input.reason.trim() : "";
       const [trigger] = await db
         .select({ createdAt: messages.createdAt })
@@ -226,7 +231,12 @@ export function createApprovalGrantToolSource(deps: { pubsub: PubSub; now?: () =
             { db, pubsub: deps.pubsub, ...(deps.now ? { now: deps.now } : {}) },
             person,
             ctx.orgId,
-            { ids: waiting.map((w) => w.id), decision, ...(reason ? { reason } : {}) },
+            {
+              ids: waiting.map((w) => w.id),
+              decision,
+              ...(reason ? { reason } : {}),
+              ...(readOnly ? { readOnly } : {}),
+            },
           );
         } catch (error) {
           if (!(error instanceof ForbiddenError)) throw error;
@@ -268,7 +278,7 @@ export function createApprovalGrantToolSource(deps: { pubsub: PubSub; now?: () =
           .where(and(eq(agents.orgId, ctx.orgId), eq(agents.id, ctx.agentId)));
         if (!(await decidesAgentApprovals(db, ctx.orgId, person, agent?.ownerUserId ?? null))) {
           return {
-            content: `${summary(decision, decidedIds.size, done.skipped.length)} They don't decide your approvals, so nothing was approved ahead: your next calls ask as usual.`,
+            content: `${summary(decision, decidedIds.size, done.skipped.length, readOnly)} They don't decide your approvals, so nothing was approved ahead: your next calls ask as usual.`,
             data: { decided: decidedIds.size, skipped: done.skipped.length },
           };
         }
@@ -285,7 +295,7 @@ export function createApprovalGrantToolSource(deps: { pubsub: PubSub; now?: () =
         kept += aheadTools.length;
       }
       return {
-        content: `${summary(decision, decidedIds.size, done.skipped.length)}${
+        content: `${summary(decision, decidedIds.size, done.skipped.length, readOnly)}${
           kept > 0
             ? ` The next calls of the same kinds in this conversation run without asking for ${GRANT_HOURS} hours.`
             : ""
@@ -297,8 +307,10 @@ export function createApprovalGrantToolSource(deps: { pubsub: PubSub; now?: () =
   return { name: "approval-grants", tools: async () => [tool] };
 }
 
-function summary(decision: "approve" | "refuse", decided: number, skipped: number): string {
+function summary(decision: "approve" | "refuse", decided: number, skipped: number, readOnly = false): string {
   const verb = decision === "approve" ? "Approved" : "Refused";
   const line = `${verb} ${decided} waiting ${decided === 1 ? "approval" : "approvals"} for them.`;
+  if (skipped > 0 && readOnly)
+    return `${line} ${skipped} still wait: not theirs to decide, or an app that can't be given to read only (say so).`;
   return skipped > 0 ? `${line} ${skipped} aren't theirs to decide and still wait for who decides them.` : line;
 }

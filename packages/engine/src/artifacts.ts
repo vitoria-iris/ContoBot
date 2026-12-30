@@ -35,6 +35,7 @@ import { actingFor } from "./audit-chain";
 import { runAuthorityById, runPerson, UUID } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { rangePart } from "./byte-range";
+import { oneRecommended } from "./choice-notes";
 import { answersAgentsOnly, peopleSee } from "./consultations";
 import { isAgentOnlyDm, openDm } from "./dms";
 import { markdownToDocx } from "./docx";
@@ -206,7 +207,8 @@ export type ArtifactContent =
  */
 export interface ChoiceQuestion {
   question: string;
-  options: { label: string; description?: string }[];
+  /** `recommended`: the one the agent recommends, never picked for the person (docs/adr/doug-0246-choices-with-consequences.md). */
+  options: { label: string; description?: string; recommended?: true }[];
 }
 
 /**
@@ -224,7 +226,8 @@ export function choicesText(questions: ChoiceQuestion[]): string {
       [
         questions.length > 1 ? `${i + 1}. ${q.question}` : q.question,
         ...q.options.map(
-          (o, j) => `${String.fromCharCode(65 + j)}. ${o.label}${o.description ? ` (${o.description})` : ""}`,
+          (o, j) =>
+            `${String.fromCharCode(65 + j)}. ${o.label}${o.recommended ? " [recommended]" : ""}${o.description ? ` (${o.description})` : ""}`,
         ),
       ].join("\n"),
     )
@@ -430,14 +433,19 @@ export function validateContent(raw: unknown): TextContent {
           if (!label) throw new ValidationError("every option needs a label");
           if (label.length > L.choiceLabelChars || description.length > L.choiceDescriptionChars)
             throw tooBig("option");
-          return description ? { label, description } : { label };
+          return {
+            label,
+            ...(description ? { description } : {}),
+            ...(o.recommended === true ? { recommended: true as const } : {}),
+          };
         });
         if (options.length < 2 || options.length > L.choiceOptions)
           throw new ValidationError(`a question takes 2 to ${L.choiceOptions} options`);
         if (new Set(options.map((o) => o.label)).size !== options.length)
           throw new ValidationError("options must differ");
         const named = options.filter((o) => !OTHER_OPTION.test(o.label));
-        return { question, options: named.length > 0 ? named : options };
+        const kept = named.length > 0 ? named : options;
+        return { question, options: oneRecommended(kept) ? kept : kept.map(({ recommended: _, ...o }) => o) };
       });
       return { kind: "choices", questions };
     }
@@ -1774,6 +1782,11 @@ export async function addFileVersion(
     note?: string | null;
     title?: string;
     baseVersion?: number;
+    /**
+     * A picture made again (an agent's `upload_file` with the file's id, `generate_image` with `replaces`): it becomes
+     * the file's next version, the one before kept to compare (docs/adr/doug-0087-browser-annotation-mode.md).
+     */
+    remake?: boolean;
   } & FileBytes,
 ): Promise<ArtifactDetailView> {
   const current = await writable(deps, actor, orgId, artifactId);
@@ -1785,13 +1798,19 @@ export async function addFileVersion(
     throw new ConflictError("Someone saved a newer version. Reload and try again.");
   }
   const latest = await versionRow(deps.db, current);
-  if (!keepsVersions(fileContent(latest, null), current.currentVersion)) {
+  const before = fileContent(latest, null);
+  const file = fileInput(input);
+  const remade =
+    input.remake === true &&
+    before.kind === "file" &&
+    /^image\//i.test(before.contentType) &&
+    /^image\//i.test(file.stored.contentType);
+  if (!remade && !keepsVersions(before, current.currentVersion)) {
     throw new ValidationError(
       "this file is a snapshot (an image, a video or a recording): send it as a new file",
       "artifact.not_versioned",
     );
   }
-  const file = fileInput(input);
   const { artifact, blob, version } = await insertVersion(deps, actor, orgId, current, {
     stored: file.stored,
     excerpt: file.name,
@@ -2196,6 +2215,22 @@ async function audioForModel(
   }
 }
 
+/**
+ * What a card's state needs of its artifact at `version` (default: latest): refused as `getArtifact` refuses, with
+ * nothing read from the storage, which may be a bucket far away.
+ */
+export async function artifactRef(
+  deps: ArtifactDeps,
+  actor: ArtifactActor,
+  orgId: string,
+  artifactId: string,
+  version?: number,
+): Promise<{ kind: ArtifactRow["kind"]; channelId: string | null; version: number }> {
+  const a = await readable(deps, actor, orgId, artifactId);
+  const v = await versionRow(deps.db, a, version);
+  return { kind: a.kind, channelId: a.channelId, version: v.version };
+}
+
 /** One artifact at `version` (default: latest), with content. */
 export async function getArtifact(
   deps: ArtifactDeps,
@@ -2469,26 +2504,6 @@ export async function countArtifacts(
     .where(where)
     .groupBy(artifacts.kind);
   return Object.fromEntries(rows.map((r) => [r.kind, r.n]));
-}
-
-/** The zone names Postgres knows (`pg_timezone_names`), read once per process. */
-let zoneNames: Promise<Set<string>> | null = null;
-
-/**
- * Whether `tz` is a time zone name Postgres knows: every IANA name and its legacy aliases (`EST5EDT`, `GMT`, `Japan`),
- * never an offset like `+05:30`, which Postgres would read the POSIX way, inverted. Read from `pg_timezone_names`
- * once and kept.
- */
-export async function knownTimeZone(db: Database, tz: string): Promise<boolean> {
-  if (!tz || tz.length > 64) return false;
-  zoneNames ??= db
-    .execute(sql`select name from pg_timezone_names`)
-    .then((r) => new Set(rowsOf<{ name: string }>(r).map((x) => x.name)))
-    .catch((error) => {
-      zoneNames = null;
-      throw error;
-    });
-  return (await zoneNames).has(tz);
 }
 
 /** How many days "Entregas da semana" counts: today and the six before. */

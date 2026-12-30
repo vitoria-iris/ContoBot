@@ -9,9 +9,10 @@ import {
   moveStep,
   otherChoice,
   pickChoice,
+  recommendedOption,
 } from "@contobot/client/lib/choices";
 import { MAX_MESSAGE_LENGTH, tooLongRefusal } from "@contobot/client/lib/message-length";
-import { Button, codeAndBold, overLimit, Spinner, Textarea } from "@contobot/ui";
+import { Button, Chip, codeAndBold, overLimit, Spinner, Textarea } from "@contobot/ui";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
@@ -20,6 +21,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { inlineWords } from "@/lib/markdown";
 import { useToast } from "@/lib/toast";
+import "../choice-words.css";
 import "./blocks.css";
 
 /**
@@ -101,6 +103,7 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
   const q = questions[d.step];
   if (!q) return null;
   const other = otherChoice(q);
+  const advised = recommendedOption(q);
   // Another question's options replace the focused button: the first of them takes the focus, so keys keep working.
   const focusFirst = () =>
     requestAnimationFrame(() => list.current?.querySelector<HTMLButtonElement>("button")?.focus());
@@ -205,6 +208,7 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
             </span>
             <span className="ac-mediarow__head">
               <span className="choices__label">{codeAndBold(o.label, "l")}</span>
+              {advised === i && <Chip className="choice-mark">{t("question.recommended")}</Chip>}
             </span>
             {o.description && (
               <span className="ac-mediarow__body">

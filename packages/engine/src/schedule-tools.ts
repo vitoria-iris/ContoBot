@@ -293,7 +293,7 @@ const toolEvents = (): readonly RoutineEvent[] =>
 const EVENT_WORDS: Record<RoutineEvent, string> = {
   "sentry.issue_created": "a new error comes in from Sentry",
   "github.pr_opened": "a pull request is opened on GitHub",
-  "issue.created": "a task is created here",
+  "issue.created": "a task is created here (not the card an agent's own background work gets)",
   "issue.status_changed": "a task's status changes",
   "issue.assigned": "a task is assigned",
   "issue.overdue": "a task passes its due date",
@@ -333,7 +333,7 @@ function whenText(t: RoutineTrigger) {
   if (t.type === "event") return `when ${EVENT_WORDS[t.event]}`;
   // Never the address itself: it is a secret, shown only in Routines.
   if (t.type === "webhook")
-    return `when ${EVENT_WORDS["webhook.received"]} with ${t.methods.join(" or ")}${t.signed ? " (signed calls only)" : ""}`;
+    return `when ${EVENT_WORDS["webhook.received"]} with ${t.methods.join(" or ")}${t.signed ? " (signed calls only)" : ""}${t.readOnly ? " (its runs only read)" : ""}`;
   const from = t.filter.from?.length ? ` from ${t.filter.from.join(", ")}` : "";
   const subject = t.filter.subject ? ` with "${t.filter.subject}" in the subject` : "";
   if (t.type === "connector") return `when an email arrives in a MillionSend inbox${from}${subject}`;
@@ -1267,7 +1267,10 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           );
           if (list.length === 0) {
             if (str(input.id))
-              return { content: `No routine ${str(input.id)} here. Use list_routines.`, isError: true };
+              return {
+                content: `No routine ${str(input.id)} that you can see${handle && handle !== "all" ? ` among @${handle}'s` : ""}: it was deleted, it isn't a routine, its agent isn't one the person can talk to, or it reports to a conversation they aren't in. list_routines with agent "all" and no id shows the ones you can, with their ids.`,
+                isError: true,
+              };
             return {
               content: mineOnly
                 ? "You have no routines."
@@ -1410,7 +1413,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
                       "cooldownMinutes",
                     ].includes(f)
                       ? "schedule"
-                      : f === "ownActions"
+                      : f === "ownActions" || f === "readOnly"
                         ? "access"
                         : f,
                   ),

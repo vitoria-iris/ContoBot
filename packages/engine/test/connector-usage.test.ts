@@ -11,12 +11,14 @@ import {
   createToolGateway,
   decideApproval,
   grantScopes,
+  MCP_PRESETS,
   mailboxConnector,
   OPERATOR_EVENTS_KEEP_DAYS,
   operatorAnalytics,
   operatorConnectorAnalytics,
   orgOfComposioUser,
   postPersonMessage,
+  presetForServer,
   type ToolContext,
   type ToolDefinition,
   ValidationError,
@@ -252,8 +254,69 @@ describe("counting", () => {
 });
 
 describe("keys and labels", () => {
+  const custom = (serverUrl: string) => connectorKeyOf({ connector: "custom:x", serverUrl });
+
+  /** What `work` gives, and how many addresses it parses. */
+  function parsesOf<T>(work: () => T) {
+    const Real = globalThis.URL;
+    let parses = 0;
+    globalThis.URL = class extends Real {
+      constructor(url: string | URL, base?: string | URL) {
+        super(url, base);
+        parses++;
+      }
+    } as typeof URL;
+    try {
+      return { result: work(), parses };
+    } finally {
+      globalThis.URL = Real;
+    }
+  }
+
+  test("a key parses the server's own address, not every preset's", () => {
+    const last = MCP_PRESETS.at(-1);
+    if (!last) throw new Error("no presets");
+    for (const [serverUrl, key] of [
+      ["https://tickets.example.com/mcp", "tickets.example.com"],
+      ["https://mcp.linear.app/mcp", "linear"],
+      [last.serverUrl, last.id],
+      ["https://mcp.supabase.com/mcp?project_ref=abcdef", "supabase"],
+    ] as const) {
+      const { result, parses } = parsesOf(() => custom(serverUrl));
+      expect(result).toBe(key);
+      // An address of Composio's is known by its toolkit, with no parse at all.
+      if (!serverUrl.startsWith("https://backend.composio.dev/")) expect(parses).toBeGreaterThan(0);
+      expect(parses).toBeLessThanOrEqual(3);
+    }
+  });
+
+  test("every preset's address, however it is written, is the first preset a search of the whole list finds", () => {
+    const plain = (url: string) => {
+      const u = new URL(url);
+      u.hash = "";
+      return u.toString().replace(/\/$/, "");
+    };
+    const searched = (url: string) => {
+      const toolkit = /^https:\/\/backend\.composio\.dev\/api\/v3\.1\/toolkits\/([a-z0-9_]+)\/?$/.exec(url)?.[1];
+      return toolkit
+        ? MCP_PRESETS.find((p) => p.composio?.toolkit === toolkit)
+        : MCP_PRESETS.find((p) => plain(p.serverUrl) === plain(url));
+    };
+    const hosts = MCP_PRESETS.map((p) => new URL(p.serverUrl).hostname);
+    expect(new Set(hosts).size).toBeLessThan(hosts.length);
+
+    for (const { serverUrl } of MCP_PRESETS) {
+      const query = `${serverUrl}${serverUrl.includes("?") ? "&" : "?"}team=acme`;
+      for (const url of [serverUrl, `${serverUrl}/`, `${serverUrl}#tools`, query]) {
+        const preset = searched(url);
+        const onHost = MCP_PRESETS[hosts.indexOf(new URL(url).hostname)];
+        expect([url, presetForServer(url)?.id]).toEqual([url, preset?.id]);
+        expect([url, custom(url)]).toEqual([url, (preset ?? onHost)?.id ?? ""]);
+      }
+    }
+  });
+
   test("hostnames only, never a path; ids and hostnames never meet; anything odd is `custom` or `other`", () => {
-    const custom = (serverUrl: string) => connectorKeyOf({ connector: "custom:x", serverUrl });
     expect(custom("https://mcp.supabase.com/mcp?read_only=true&features=database,docs,debugging")).toBe(
       "supabase-readonly",
     );

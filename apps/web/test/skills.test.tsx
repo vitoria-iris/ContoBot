@@ -4,6 +4,7 @@ import { setupDom } from "@contobot/ui/testing/dom";
 setupDom();
 
 import { join } from "node:path";
+import { ApiError } from "@contobot/client";
 import { activityText, toolActivity } from "@contobot/client/lib/activity";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createI18n } from "@/i18n";
@@ -48,9 +49,9 @@ const withExtras = async (count: number) => {
 describe("Configurações → Skills", () => {
   test("the library: name, description, source, version and how many agents use it", async () => {
     const { section } = await settings();
-    // The card's head is its title, Marketplace and Install: what a skill is lives in Settings' own line above it.
+    // The card's head is its title, Selecionar, Marketplace and Install: what a skill is lives in Settings' own line above it.
     expect(section().querySelector("#sec-skills")?.closest(".ac-card__head")?.textContent).toBe(
-      "HabilidadesMarketplaceInstalar habilidade",
+      "HabilidadesSelecionarMarketplaceInstalar habilidade",
     );
     const rows = within(section()).getAllByRole("button", { name: /Revisão de PR|Relatório semanal|Atendimento/ });
     expect(rows.map((r) => r.textContent)).toEqual(["Revisão de PR", "Relatório semanal", "Atendimento"]);
@@ -944,5 +945,99 @@ describe("activity bar: load_skill", () => {
     expect(activityText(t, [{ id: "a", type: "agent", name: "Theo", activity: toolActivity("load_skill") }])).toBe(
       "Theo está consultando uma habilidade…",
     );
+  });
+});
+
+describe("Configurações → Skills: removing several at once", () => {
+  const box = (name: string) => screen().getByRole("checkbox", { name });
+  const isOn = (name: string) => box(name).getAttribute("aria-checked");
+  const select = async (section: () => HTMLElement) =>
+    click(within(section()).getByRole("button", { name: "Selecionar" }));
+  const removeMarked = (section: () => HTMLElement) =>
+    click(within(section()).getByRole("button", { name: "Remover" }));
+  const removedIds = (state: ReturnType<typeof seedState>) => state.calls.filter((c) => c.method === "skills.remove");
+
+  test("select all covers the whole list, unmark the ones that stay, and Cancel keeps the selection", async () => {
+    const { state, api } = await withExtras(5);
+    const { section } = await settings(state, api);
+    await select(section);
+    // Past the six the card shows: choosing shows them all.
+    expect(within(section()).getAllByRole("checkbox")).toHaveLength(9);
+    await click(box("Marcar todas"));
+    expect(section().textContent).toContain("8 selecionadas");
+    await click(box("Atendimento"));
+    expect(section().textContent).toContain("7 selecionadas");
+    expect(isOn("Marcar todas")).toBe("mixed");
+    await removeMarked(section);
+    const confirm = screen().getByRole("dialog", { name: "Remover 7 habilidades?" });
+    expect(confirm.textContent).toContain("os agentes listados deixam de ter acesso");
+    expect(confirm.textContent).toContain("Usada por Ada");
+    await click(within(confirm).getByRole("button", { name: "Cancelar" }));
+    await settle(2);
+    expect(removedIds(state)).toHaveLength(0);
+    expect(section().textContent).toContain("7 selecionadas");
+    expect(isOn("Atendimento")).toBe("false");
+    expect(isOn("Revisão de PR")).toBe("true");
+  });
+
+  test("one confirmation removes each in turn, and Desfazer brings them all back", async () => {
+    const { state, section } = await settings();
+    await select(section);
+    await click(box("Revisão de PR"));
+    await click(box("Atendimento"));
+    await removeMarked(section);
+    const confirm = screen().getByRole("dialog", { name: "Remover 2 habilidades?" });
+    await click(within(confirm).getByRole("button", { name: "Remover" }));
+    await settle(12);
+    expect(removedIds(state)).toHaveLength(2);
+    expect(screen().queryByRole("dialog")).toBeNull();
+    // Done: the choosing ends and only the one not marked is left.
+    expect(within(section()).queryByRole("checkbox")).toBeNull();
+    expect(within(section()).queryByRole("button", { name: "Atendimento" })).toBeNull();
+    expect(screen().getByText("2 habilidades removidas.")).toBeTruthy();
+    await click(screen().getByRole("button", { name: "Desfazer" }));
+    await settle(12);
+    expect(state.calls.filter((c) => c.method === "skills.restore")).toHaveLength(2);
+    expect(within(section()).getByRole("button", { name: "Atendimento" })).toBeTruthy();
+  });
+
+  test("a refused one stays listed and marked with why, the others leave", async () => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    const remove = api.skills.remove;
+    const refusedId = (await api.skills.list(ORG_ID)).find((s) => s.name === "Atendimento")?.id;
+    api.skills.remove = async (orgId, id) => {
+      if (id === refusedId) throw new ApiError(403, "forbidden", "No");
+      return remove(orgId, id);
+    };
+    const { section } = await settings(state, api);
+    await select(section);
+    await click(box("Marcar todas"));
+    await removeMarked(section);
+    await click(within(screen().getByRole("dialog")).getByRole("button", { name: "Remover" }));
+    await settle(12);
+    expect(screen().queryByRole("dialog")).toBeNull();
+    expect(section().textContent).toContain("1 habilidade não foi removida e continua marcada.");
+    expect(section().textContent).toContain("1 selecionada");
+    expect(isOn("Atendimento")).toBe("true");
+    expect(box("Atendimento").closest(".skill-row")?.querySelector(".skill-row__refusal")?.textContent).toBeTruthy();
+    expect(within(section()).queryByRole("checkbox", { name: "Revisão de PR" })).toBeNull();
+    expect(screen().getByText("2 habilidades removidas.")).toBeTruthy();
+  });
+
+  test("a member chooses among their own only, never the team's", async () => {
+    const state = seedState();
+    if (state.me?.organizations[0]) state.me.organizations[0].role = "member";
+    const api = createFakeApi(state);
+    for (const name of ["meu-tom", "meu-resumo"]) {
+      await api.skills.create(ORG_ID, { name, description: "x", body: "# x", personal: true });
+    }
+    const { section } = await settings(state, api);
+    await click(within(section()).getByRole("button", { name: "Selecionar" }));
+    await click(box("Marcar todas"));
+    expect(section().textContent).toContain("2 selecionadas");
+    await click(within(section()).getByRole("radio", { name: /Equipe/ }));
+    expect(within(section()).queryByRole("button", { name: "Selecionar" })).toBeNull();
+    expect(within(section()).queryByRole("checkbox")).toBeNull();
   });
 });

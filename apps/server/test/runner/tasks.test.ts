@@ -127,7 +127,7 @@ test("executor commands: Claude Code with stream-json and its session; prompts n
   expect(executorCommand("shell", { command: " make test " })).toBe("make test");
   // No `--full-auto` any more (removed from Codex): exec is unattended, the sandbox is the limit, no rule lifts it.
   expect(executorCommand("codex", { platform: "linux" })).toBe(
-    "codex exec --json --skip-git-repo-check --ignore-rules -c 'analytics.enabled=false' -",
+    "codex exec --json --skip-git-repo-check --ignore-rules -c 'analytics.enabled=false' -c 'approval_policy=\"never\"' -",
   );
   // The copy the runner picked (and reported), by its full path.
   expect(executorCommand("codex", { program: "'/opt/codex app/codex'" })).toStartWith(
@@ -573,7 +573,7 @@ test.skipIf(!posix || !hasGit)(
 );
 
 test.skipIf(!posix)(
-  "a Claude Code task outside a mission keeps the owner's settings plus the deny list, and every push asks our prompt tool",
+  "a Claude Code task outside a mission keeps the owner's settings; every push, merge and deploy asks our prompt tool, and a printed token is denied",
   async () => {
     const { make, home } = setup();
     const tasks = make({ mcp: { socketPath: path.join(home, "mcp.sock"), command: ["/opt/agentes-runner"] } });
@@ -583,8 +583,11 @@ test.skipIf(!posix)(
     const dir = path.join(home, "tasks", id(34));
     expect(started.command).toContain(`--settings '${path.join(dir, "settings.json")}'`);
     const settings = JSON.parse(readFileSync(path.join(dir, "settings.json"), "utf8"));
-    expect(settings.permissions.ask).toEqual([...PUSH_ASK_RULES]);
-    expect(settings.permissions.deny).toEqual([...MISSION_DENY_RULES]);
+    expect(settings.permissions.ask).toEqual(
+      expect.arrayContaining([...PUSH_ASK_RULES, "Bash(gh pr merge *)", "Bash(vercel deploy *)"]),
+    );
+    expect(settings.permissions.deny).toContain("Bash(gh auth token*)");
+    expect(settings.permissions.deny).not.toContain("Bash(gh pr merge *)");
     // No allow list of ours: the owner's own settings decide the rest, as before.
     expect(settings.permissions.allow).toBeUndefined();
     const mcp = JSON.parse(readFileSync(path.join(dir, "mcp.json"), "utf8"));

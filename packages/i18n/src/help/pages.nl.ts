@@ -205,6 +205,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Een server of VPS**: voer één regel uit in de terminal ervan en laat hem dan toe. De regel werkt één keer, 10 minuten lang.",
             ],
           },
+          "Voer je de regel op Linux uit als beheerder (root), dan werken agents nog steeds nooit als root. Op Debian 13 krijgt elke agent een eigen gebruiker. Op een andere Linux delen ze de gebruiker `dougbot`, zonder `sudo` en afgeschermd van de rest van de server. Kan dat daar niet, dan wordt de server niet gekoppeld en zegt de terminal wat er ontbreekt.",
           "De app maakt met één klik alleen verbinding met een adres met https, zoals een Tailscale-adres dat eindigt op `.ts.net`. Bij een gewoon http-adres gebruik je de regel voor de terminal.",
         ],
       },
@@ -455,7 +456,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Een actie in iemands eigen mailbox wacht alleen op die persoon. Nieuwe toegang voor een agent wacht op wie agents beheert.",
-          "Doug, je rechterhand, kan ook voor jou nieuwe agents goedkeuren die andere agents voorstellen, en wijzigingen in het model, budget en de kanalen van een agent, alleen als jij erom vroeg. Wie jou vervangt en wat Doug goedkeurt, kies je in **Instellingen\u00a0›\u00a0Je account\u00a0›\u00a0Goedkeuringen**.",
+          "ContoBot, je rechterhand, kan ook voor jou nieuwe agents goedkeuren die andere agents voorstellen, en wijzigingen in het model, budget en de kanalen van een agent, alleen als jij erom vroeg. Wie jou vervangt en wat ContoBot goedkeurt, kies je in **Instellingen\u00a0›\u00a0Je account\u00a0›\u00a0Goedkeuringen**.",
         ],
       },
       {
@@ -741,7 +742,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "Implementatie door het team",
         blocks: [
-          "Liever dat wij het doen? Het DougBot-team zet het op bij jouw bedrijf. Schrijf naar [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Liever dat wij het doen? Het ContoBot-team zet het op bij jouw bedrijf. Schrijf naar [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

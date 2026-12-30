@@ -1,6 +1,7 @@
 import { PERMISSION_TOOL, type PubSub } from "@contobot/adapters";
 import {
   and,
+  arrayOverlaps,
   asc,
   type Database,
   desc,
@@ -8,8 +9,10 @@ import {
   eq,
   inArray,
   isNull,
+  lt,
   lte,
   ne,
+  notInArray,
   or,
   rowsOf,
   type SQL,
@@ -143,6 +146,13 @@ export interface IssueView {
   /** The GitHub issue or pull request it is about: only a link, nothing syncs. */
   githubUrl: string | null;
   artifacts: { id: string; title: string; createdBy: WorkActor }[];
+  /** Visible open work linked to this task by a handoff or a child assignment. */
+  downstream?: {
+    number: number;
+    title: string;
+    agentId: string;
+    state: "running" | "waiting_approval" | "waiting_input" | "in_review";
+  }[];
   /** An assigned agent's work on it, from its runs (null: only people have it, nobody, or it is closed). */
   work: IssueWork | null;
   /** Long work stopped on something (ADR 0121 §4): a badge, the card stays in its stage. */
@@ -271,11 +281,32 @@ const STATUS_WORDS: Record<IssueStatus, string> = {
 const actorOf = (a: IssueActor): WorkActor =>
   a.type === "person" ? { type: "person", id: a.userId } : { type: "agent", id: a.agentId };
 
+/** A real calendar day as YYYY-MM-DD: 2026-02-30 and 2026-13-01 are not. */
+export function isCalendarDay(day: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const at = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day;
+}
+
+/** `due` as list filters take it; anything else, blanks included, is an error, never a dropped filter. */
+export function checkDueFilter(due: string | undefined) {
+  if (!due) return undefined;
+  const value = due.trim().toLowerCase();
+  if (value === "overdue" || isCalendarDay(value)) return value;
+  throw new ValidationError('due must be "overdue" or a real calendar day in YYYY-MM-DD');
+}
+
+/** `labels` as list filters take them: given, at least one must be left once cleaned, never a dropped filter. */
+function checkLabelsFilter(labels: string[] | undefined) {
+  if (!labels?.length) return undefined;
+  const cleaned = cleanLabels(labels);
+  if (!cleaned?.length) throw new ValidationError("labels must name at least one label");
+  return cleaned;
+}
+
 function checkDate(d: string | null | undefined) {
   if (d === undefined || d === null) return d;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(`${d}T00:00:00Z`))) {
-    throw new ValidationError("dueDate must be YYYY-MM-DD");
-  }
+  if (!isCalendarDay(d)) throw new ValidationError("dueDate must be a real day in YYYY-MM-DD");
   return d;
 }
 
@@ -420,36 +451,61 @@ async function personSees(db: Database, userId: string, orgId: string, t: TaskSc
   return !t.restricted && !!t.channelId && inConversation(db, userId, orgId, t.channelId);
 }
 
-/** An agent's own reach, whoever it works for: what it may list in any conversation of its own. */
+/** What an agent reaches that is the same for every task, read once for a whole list (`agentReachSql`). */
+interface AgentReach {
+  orgId: string;
+  agentId: string;
+  /** The conversation its run is in. */
+  channelId: string;
+  /** The channels it reads from there (`agentSearchChannels`). */
+  readable: string[];
+  /** The right hand reaches every task of its workspace, restricted ones too (doug-0071-doug-reads-everything.md). */
+  everything: boolean;
+}
+
+async function agentReachOf(db: Database, actor: AgentActor, orgId: string): Promise<AgentReach> {
+  const everything = await isRightHandAgent(db, orgId, actor.agentId);
+  const readable = everything ? [] : await agentSearchChannels(db, orgId, actor.agentId, actor.channelId);
+  return { orgId, agentId: actor.agentId, channelId: actor.channelId, readable, everything };
+}
+
+/**
+ * An agent's own reach, whoever it works for: what it may list in any conversation of its own. True for the `issues` row
+ * `alias` when it is a task for the whole workspace; the task whose conversation this is; a task for some people, given
+ * to the agent, from a DM with one of them; or a task of a channel the agent reads from here, of the place where this
+ * conversation's task is tied when the agent is in that place (a step made here; one assigned from outside reaches its
+ * own task only), or given to it, from a DM with someone in that channel (`seenFromDmSql`). The one rule for listing a
+ * task and for opening it (`agentReaches`).
+ */
+function agentReachSql(alias: string, r: AgentReach): SQL {
+  if (r.everything) return sql`true`;
+  const t = sql.raw(alias);
+  const here = sql`${r.channelId}::uuid`;
+  const assigned = assignedSql(alias, "agent", sql`${r.agentId}`);
+  return sql`((not ${t}.restricted and ${t}.channel_id is null)
+    or coalesce(${t}.conversation_channel_id = ${here}, false)
+    or (${t}.restricted and ${assigned} and exists (select 1
+      from ${channelMembers} dm_m join ${channels} dm on dm.id = dm_m.channel_id and dm.kind = 'dm'
+      where dm_m.channel_id = ${here} and dm_m.org_id = ${r.orgId}::uuid
+        and dm_m.user_id = any(${t}.audience_user_ids)))
+    or (not ${t}.restricted and ${t}.channel_id is not null and (
+      ${t}.channel_id = any(${`{${r.readable.join(",")}}`}::uuid[])
+      or exists (select 1 from ${issues} sib join ${channelMembers} sm
+          on sm.channel_id = sib.channel_id and sm.agent_id = ${r.agentId}::uuid
+        where sib.conversation_channel_id = ${here} and sib.channel_id = ${t}.channel_id)
+      or (${assigned} and ${seenFromDmSql(r.orgId, r.channelId, sql`${t}.channel_id`)}))))`;
+}
+
+/** `agentReachSql` for one task, which need not be stored yet (without an `id` the agent isn't assigned to it). */
 async function agentReaches(db: Database, actor: AgentActor, orgId: string, t: TaskRef) {
+  // The rule's first case, without a round trip: a task for the whole workspace.
   if (!t.restricted && !t.channelId) return true;
-  // The right hand reaches every task of its workspace, restricted ones too (docs/adr/doug-0071-doug-reads-everything.md).
-  if (await isRightHandAgent(db, orgId, actor.agentId)) return true;
-  if (t.conversationChannelId && actor.channelId === t.conversationChannelId) return true;
-  const assigned = async () => !!t.id && (await isAssigned(db, t.id, { type: "agent", id: actor.agentId }));
-  if (t.restricted) {
-    if (!(await assigned())) return false;
-    const [row] = rowsOf<{ yes: boolean | string }>(
-      await db.execute(sql`select exists (select 1
-        from ${channelMembers} dm_m join ${channels} dm on dm.id = dm_m.channel_id and dm.kind = 'dm'
-        where dm_m.channel_id = ${actor.channelId}::uuid and dm_m.org_id = ${orgId}::uuid
-          and dm_m.user_id = any(${`{${t.audienceUserIds.join(",")}}`}::text[])) as yes`),
-    );
-    return row?.yes === true || row?.yes === "t";
-  }
-  const channelId = t.channelId as string;
-  if ((await agentSearchChannels(db, orgId, actor.agentId, actor.channelId)).includes(channelId)) return true;
-  // In a task's conversation, an agent of the place it's tied to reads what's tied there (a step made here). One
-  // assigned from outside reaches its own task only.
-  const [sibling] = await db
-    .select({ id: issues.id })
-    .from(issues)
-    .innerJoin(channelMembers, and(eq(channelMembers.channelId, channelId), eq(channelMembers.agentId, actor.agentId)))
-    .where(and(eq(issues.conversationChannelId, actor.channelId), eq(issues.channelId, channelId)));
-  if (sibling) return true;
-  if (!(await assigned())) return false;
+  const reach = await agentReachOf(db, actor, orgId);
   const [row] = rowsOf<{ yes: boolean | string }>(
-    await db.execute(sql`select ${seenFromDmSql(orgId, actor.channelId, sql`${channelId}::uuid`)} as yes`),
+    await db.execute(sql`select ${agentReachSql("t", reach)} as yes from (select ${t.id ?? null}::uuid as id,
+      ${t.channelId ?? null}::uuid as channel_id, ${t.restricted}::boolean as restricted,
+      ${`{${t.audienceUserIds.join(",")}}`}::text[] as audience_user_ids,
+      ${t.conversationChannelId ?? null}::uuid as conversation_channel_id) t`),
   );
   return row?.yes === true || row?.yes === "t";
 }
@@ -474,23 +530,37 @@ export async function canSee(db: Database, actor: IssueActor, orgId: string, t: 
 }
 
 /**
- * Of `ids`, the tasks an agent may list in its run's conversation for `person`: what it says reaches everyone there,
- * so everyone there must see them. Never in a public channel, read by the whole workspace.
+ * Whether an agent may list the `issues` row `alias` in its run's conversation `channelId` for `person`: what it says
+ * reaches everyone there, so everyone there must see it. Never in a public channel, read by the whole workspace.
  */
+const seenByConversationSql = (alias: string, person: string | null, channelId: string) => sql`exists (select 1
+    from ${channels} c where c.id = ${channelId}::uuid and c.kind <> 'task'
+      and not (c.kind = 'channel' and c.visibility = 'public')
+      ${person ? sql`and ${taskSeenSql(alias, sql`${person}::text`)}` : sql``}
+      and not exists (select 1 from ${channelMembers} h where h.channel_id = c.id and h.user_id is not null
+        and not ${taskSeenSql(alias, sql`h.user_id`)})
+      -- A live file's conversation has no people in it: whoever reads the file reads it (ADR 0199).
+      and not (c.kind = 'file' and exists (select 1 from organization_members fh where fh.org_id = c.org_id
+        and ${fileConversationReaderSql(sql`c.id`, sql`fh.user_id`)} and not ${taskSeenSql(alias, sql`fh.user_id`)})))`;
+
+/** Of `ids`, the tasks an agent may list in its run's conversation for `person` (`seenByConversationSql`). */
 async function seenByConversation(db: Database, person: string | null, channelId: string, ids: string[]) {
   if (ids.length === 0) return new Set<string>();
   const rows = rowsOf<{ id: string }>(
-    await db.execute(sql`select t.id from ${issues} t join ${channels} c on c.id = ${channelId}::uuid
-      where t.id = any(${`{${ids.join(",")}}`}::uuid[]) and c.kind <> 'task'
-        and not (c.kind = 'channel' and c.visibility = 'public')
-        ${person ? sql`and ${taskSeenSql("t", sql`${person}::text`)}` : sql``}
-        and not exists (select 1 from ${channelMembers} h where h.channel_id = c.id and h.user_id is not null
-          and not ${taskSeenSql("t", sql`h.user_id`)})
-        -- A live file's conversation has no people in it: whoever reads the file reads it (ADR 0199).
-        and not (c.kind = 'file' and exists (select 1 from organization_members fh where fh.org_id = c.org_id
-          and ${fileConversationReaderSql(sql`c.id`, sql`fh.user_id`)} and not ${taskSeenSql("t", sql`fh.user_id`)}))`),
+    await db.execute(sql`select t.id from ${issues} t
+      where t.id = any(${`{${ids.join(",")}}`}::uuid[]) and ${seenByConversationSql("t", person, channelId)}`),
   );
   return new Set(rows.map((r) => r.id));
+}
+
+/**
+ * The tasks an agent may list, as a condition on the `issues` row `alias`: its own reach (`agentReachSql`), or what its
+ * run's person sees with everyone in the conversation (`seenByConversationSql`).
+ */
+async function agentListsSql(db: Database, actor: AgentActor, orgId: string, alias: string) {
+  const own = agentReachSql(alias, await agentReachOf(db, actor, orgId));
+  const person = await runReader(db, orgId, actor);
+  return person ? sql`(${own} or ${seenByConversationSql(alias, person, actor.channelId)})` : own;
 }
 
 /**
@@ -666,6 +736,56 @@ async function workOf(
   return out;
 }
 
+/** Only a visible handoff from this exact task conversation or an explicit subtask counts.
+ * An open status alone is insufficient for execution. Review is a separate, non-running state. */
+async function downstreamOf(db: Database, rows: IssueRow[], work: Map<string, IssueWork>, reader?: string) {
+  type Item = NonNullable<IssueView["downstream"]>[number];
+  const out = new Map<string, Item[]>();
+  const parents = rows.filter((r) => work.get(r.id)?.state === "stalled" && !work.get(r.id)?.reason && !r.blocked);
+  if (!reader || !parents.length) return out;
+  const ids = parents.map((p) => p.id);
+  const links = rowsOf<Item & { parent: string }>(
+    await db.execute(sql`
+    with parents as (
+      select id, org_id, conversation_channel_id from issues where id = any(${`{${ids.join(",")}}`}::uuid[])
+    ), links as (
+      select p.id as parent, c.id as child from parents p join issues c on c.parent_issue_id=p.id and c.org_id=p.org_id
+      union
+      -- One issue_id probe for each open task ("offset 0" keeps it that way): no index leads with
+      -- channel_id, and asked from there this read every workspace's finished works.
+      select p.id, o.id from issues o
+        cross join lateral (
+          select w.org_id, w.channel_id from agent_works w
+          where w.issue_id=o.id and w.how='handed' and w.status in ('live','queued','done') offset 0
+        ) w
+        join parents p on p.org_id=w.org_id and p.conversation_channel_id=w.channel_id
+      where o.org_id=${parents[0]?.orgId}::uuid and o.status in ('todo','in_progress','in_review') and o.blocked is null
+    )
+    select l.parent, c.number, c.title, owner.assignee_id as "agentId",
+      case when owner.status in ('waiting_input','waiting_approval') then owner.status::text
+        when owner.status is not null then 'running' else 'in_review' end as state
+    from links l join issues c on c.id=l.child
+    join lateral (
+      select ia.assignee_id, r.status from issue_assignees ia
+      left join agent_runs r on r.issue_id=ia.issue_id and r.agent_id::text=ia.assignee_id
+        and r.status in ('running','queued','waiting_input','waiting_approval')
+      where ia.issue_id=c.id and ia.assignee_type='agent'
+      order by r.created_at desc nulls last, ia.position, ia.assignee_id limit 1
+    ) owner on true
+    where c.org_id=${parents[0]?.orgId}::uuid and c.id<>l.parent and c.blocked is null
+      and (c.status='in_review' or (c.status in ('in_progress','todo') and owner.status is not null))
+      and ${taskSeenSql("c", sql`${reader}::text`)}
+    order by c.number
+  `),
+  );
+  for (const { parent, ...link } of links) {
+    const items = out.get(parent) ?? [];
+    items.push(link);
+    out.set(parent, items);
+  }
+  return out;
+}
+
 /** `reader`: who reads them, for what only they may get (`backgroundWorksOf`). */
 async function views(db: Database, rows: IssueRow[], reader?: string): Promise<IssueView[]> {
   if (rows.length === 0) return [];
@@ -676,9 +796,10 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
     db,
     rows.map((r) => r.id),
   );
-  const [assignees, work, works, conversations, files, columns, tied, projects] = await Promise.all([
+  const workRead = assigneesRead.then((a) => workOf(db, rows, a));
+  const [assignees, work, works, conversations, files, columns, tied, projects, downstream] = await Promise.all([
     assigneesRead,
-    assigneesRead.then((a) => workOf(db, rows, a)),
+    workRead,
     backgroundWorksOf(db, rows, reader),
     taskConversationSummaries(db, rows),
     ids.length
@@ -698,6 +819,7 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
       db,
       rows.map((r) => r.projectId),
     ),
+    workRead.then((w) => downstreamOf(db, rows, w, reader)),
   ]);
   const byId = new Map(files.map((f) => [f.id, f]));
   return rows.map((r) => ({
@@ -725,7 +847,8 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
       const f = byId.get(id);
       return f ? [{ id: f.id, title: f.title, createdBy: { type: f.type as WorkActor["type"], id: f.by } }] : [];
     }),
-    work: work.get(r.id) ?? null,
+    work: downstream.has(r.id) ? null : (work.get(r.id) ?? null),
+    ...(downstream.has(r.id) ? { downstream: downstream.get(r.id) } : {}),
     blocked: r.blocked ?? null,
     backgroundWork: works.get(r.id) ?? null,
     conversation: conversations.get(r.id) ?? null,
@@ -1085,8 +1208,10 @@ export async function createIssue(
   }
   // Routines on `issue.created` (ADR 0053 §6.5): never for an issue a routine or an unattended run created
   // (a routine would trigger itself), only for routines whose creator can see the issue, and with its id,
-  // not its title (the run reads it with its own tools).
-  const origin = (await changeOrigin(db, orgId, actor)).kind;
+  // not its title (the run reads it with its own tools). Nor for the card of an agent's background work
+  // (`linkIssueToWork`): nobody asked for a task, and the agent is already on it.
+  const workCard = source.type === "agent" && Boolean(source.workId);
+  const origin = workCard ? null : (await changeOrigin(db, orgId, actor)).kind;
   if (origin === "person") {
     await fireRoutineEvent(
       deps,
@@ -1192,69 +1317,108 @@ export async function getIssueDetail(
   return { ...view, subIssues };
 }
 
+export interface IssueFilters {
+  q?: string;
+  status?: IssueStatus;
+  /** Only the tasks this person or agent is on, alone or with others. */
+  assignee?: WorkActor;
+  parentIssueId?: string;
+  /** Only that project's tasks; `none`: the ones with no project. */
+  projectId?: string;
+  /** Only tasks with any of these labels. */
+  labels?: string[];
+  priority?: IssuePriority;
+  /** `overdue`: past due and not done or canceled; a `YYYY-MM-DD` day: due on or before it. */
+  due?: string;
+  limit?: number;
+}
+
+/** Due dates are stored as days: a task is compared with today's date, in UTC. */
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** The most tasks one list reads. */
+const MAX_LISTED = 500;
+
 /** Issues the actor can see, open first then by most recent update. */
 export async function listIssues(
   db: Database,
   actor: IssueActor,
   orgId: string,
-  filters: {
-    q?: string;
-    status?: IssueStatus;
-    /** Only the tasks this person or agent is on, alone or with others. */
-    assignee?: WorkActor;
-    parentIssueId?: string;
-    /** Only that project's tasks; `none`: the ones with no project. */
-    projectId?: string;
-    limit?: number;
-  } = {},
+  filters: IssueFilters = {},
 ): Promise<IssueView[]> {
-  const membership = await requireOrgMember(db, actor, orgId);
-  const q = filters.q?.trim();
-  // An administrator sees every task of the workspace: no per-row check for them, and none of the permission
-  // subquery for anyone else (this list is one workspace's, whose membership is already read).
-  const seen =
-    actor.type !== "person" || can(membership, "administrator")
-      ? undefined
-      : taskSeenSql("issues", sql`${actor.userId}::text`, { notAdmin: true });
+  const where = await visibleWhere(db, actor, orgId, filters);
   const rows = await db
     .select()
     .from(issues)
-    .where(
-      and(
-        eq(issues.orgId, orgId),
-        seen,
-        filters.status ? eq(issues.status, filters.status) : undefined,
-        filters.parentIssueId ? eq(issues.parentIssueId, filters.parentIssueId) : undefined,
-        filters.projectId === "none"
-          ? isNull(issues.projectId)
-          : filters.projectId
-            ? eq(issues.projectId, filters.projectId)
-            : undefined,
-        filters.assignee ? assignedSql("issues", filters.assignee.type, sql`${filters.assignee.id}`) : undefined,
-        q
-          ? or(
-              sql`${issues.title} ilike ${`%${q}%`}`,
-              sql`${issues.description} ilike ${`%${q}%`}`,
-              /^#?\d+$/.test(q) ? eq(issues.number, Number(q.replace("#", ""))) : undefined,
-            )
-          : undefined,
-      ),
-    )
-    .orderBy(sql`${issues.status} in ('done', 'canceled')`, desc(issues.updatedAt))
-    .limit(Math.min(500, filters.limit ?? 200));
-  if (actor.type === "person") return views(db, rows, actor.userId);
-  const person = await runReader(db, orgId, actor);
-  const shared = person
-    ? await seenByConversation(
-        db,
-        person,
-        actor.channelId,
-        rows.map((r) => r.id),
-      )
-    : new Set<string>();
-  const visible: IssueRow[] = [];
-  for (const r of rows) if (shared.has(r.id) || (await agentReaches(db, actor, orgId, r))) visible.push(r);
-  return views(db, visible);
+    .where(where)
+    .orderBy(...listOrder())
+    .limit(Math.min(MAX_LISTED, filters.limit ?? 200));
+  return actor.type === "person" ? views(db, rows, actor.userId) : views(db, rows);
+}
+
+/** `size` of those from `offset`, with how many there are in all: two statements, however many tasks are out of reach. */
+export async function pageOfIssues(
+  db: Database,
+  actor: IssueActor,
+  orgId: string,
+  filters: IssueFilters,
+  { offset, size }: { offset: number; size: number },
+) {
+  const where = await visibleWhere(db, actor, orgId, filters);
+  const rows = await db
+    .select()
+    .from(issues)
+    .where(where)
+    .orderBy(...listOrder())
+    .limit(size)
+    .offset(offset);
+  const total = await db.$count(issues, where);
+  return { list: await (actor.type === "person" ? views(db, rows, actor.userId) : views(db, rows)), total };
+}
+
+/** Open first, then by the most recent update; the number breaks ties, so pages don't overlap. */
+const listOrder = () => [sql`${issues.status} in ('done', 'canceled')`, desc(issues.updatedAt), desc(issues.number)];
+
+/** The tasks of a list, as one condition on `issues`: the filters, and what the actor sees (`agentListsSql`). */
+async function visibleWhere(db: Database, actor: IssueActor, orgId: string, filters: IssueFilters) {
+  const membership = await requireOrgMember(db, actor, orgId);
+  const q = filters.q?.trim();
+  const labels = checkLabelsFilter(filters.labels);
+  const due = checkDueFilter(filters.due);
+  // An administrator sees every task of the workspace: no per-row check for them, and none of the permission
+  // subquery for anyone else (this list is one workspace's, whose membership is already read).
+  const seen =
+    actor.type === "agent"
+      ? await agentListsSql(db, actor, orgId, "issues")
+      : can(membership, "administrator")
+        ? undefined
+        : taskSeenSql("issues", sql`${actor.userId}::text`, { notAdmin: true });
+  return and(
+    eq(issues.orgId, orgId),
+    seen,
+    filters.status ? eq(issues.status, filters.status) : undefined,
+    filters.parentIssueId ? eq(issues.parentIssueId, filters.parentIssueId) : undefined,
+    filters.projectId === "none"
+      ? isNull(issues.projectId)
+      : filters.projectId
+        ? eq(issues.projectId, filters.projectId)
+        : undefined,
+    filters.assignee ? assignedSql("issues", filters.assignee.type, sql`${filters.assignee.id}`) : undefined,
+    filters.priority ? eq(issues.priority, filters.priority) : undefined,
+    labels ? arrayOverlaps(issues.labels, labels) : undefined,
+    due === "overdue"
+      ? and(lt(issues.dueDate, today()), notInArray(issues.status, ["done", "canceled"]))
+      : due
+        ? lte(issues.dueDate, due)
+        : undefined,
+    q
+      ? or(
+          sql`${issues.title} ilike ${`%${q}%`}`,
+          sql`${issues.description} ilike ${`%${q}%`}`,
+          /^#?\d+$/.test(q) ? eq(issues.number, Number(q.replace("#", ""))) : undefined,
+        )
+      : undefined,
+  );
 }
 
 /** Mirrors `GITHUB_LINK`, packages/client/src/lib/github-link.ts. */

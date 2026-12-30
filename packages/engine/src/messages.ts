@@ -22,7 +22,7 @@ import { HANDLE_END } from "@contobot/tokens/handle-end";
 import { withoutStrayDirectives } from "@contobot/ui/answer/cards";
 import { CHANNEL_REF } from "@contobot/ui/channel-refs";
 import { clipWhole } from "@contobot/ui/clip";
-import { plainLine } from "@contobot/ui/markdown";
+import { ownLine, plainLine } from "@contobot/ui/markdown";
 import { type AgentActionView, actionsFor } from "./agent-actions";
 import { currentHandles } from "./agents";
 import { withDeletedArtifacts } from "./artifacts";
@@ -54,6 +54,7 @@ import { isLearnedLine, isMemoryReviewLine } from "./learned-words";
 import { PLATFORM_CAP } from "./limits";
 import { OPEN_COMMENT } from "./live/comments";
 import { admitFileAgents, type LiveAskSelection, type LiveRef, liveRefFor, liveRefOf } from "./live/conversation";
+import { cleanMarks, marksOf } from "./marks";
 import { isMediaAfterReply, isStickerMood, type MessageMedia, mediaOf, mediaSettings, type StickerMood } from "./media";
 import { type MessageMemory, memoriesFor } from "./message-memories";
 import { readableBody, voiceOf } from "./message-preview";
@@ -65,6 +66,7 @@ import { takeOpenedSession } from "./person-browser/sessions";
 import { afterReplyAnswered } from "./questions";
 import { isQuickAck } from "./quick-ack";
 import { rightHandReaches } from "./right-hand";
+import { staleDeliveries } from "./run-delivery";
 import {
   type Arrival,
   askedBy,
@@ -821,7 +823,8 @@ export async function insertMessageWithRuns(
   const attached = input.meta?.artifacts;
   const files = Array.isArray(attached) && attached.length > 0;
   const media = mediaOf(input.meta);
-  if (body === "" && !files && !media) throw new ValidationError("Message is empty");
+  if (body === "" && !files && !media && marksOf(input.meta).length === 0)
+    throw new ValidationError("Message is empty");
   // A GIF or a sticker alone is like a reaction (ADR 0091 §1): it routes to nobody, starts no run, reaches no run in
   // progress (nor answers its question), suggests nothing in a mission and reopens no thread. Agents read it in the
   // conversation later. Nothing to search in it either.
@@ -1647,6 +1650,8 @@ export async function postPersonMessage(
      * checked and cut by `cleanPageRef`, stored as `meta.page`.
      */
     page?: PageRefInput | null;
+    /** Points marked on attached pictures and code lines (`cleanMarks`), stored as `meta.marks`. */
+    marks?: unknown;
     /**
      * Typed in the ContoBot panel of the person's own Chrome (docs/adr/doug-0079-person-browser.md, addendum
      * 2026-12-07): stored as `meta.fromBrowser`, read by the agent as "do this turn's web work in their browser".
@@ -1719,6 +1724,7 @@ export async function postPersonMessage(
   }
   const comment = input.comment && liveRef ? OPEN_COMMENT : null;
   const page = input.page ? cleanPageRef(input.page) : null;
+  const marks = cleanMarks(input.marks);
   // Only what the person typed in ContoBot's own apps can say it came from their browser.
   const fromBrowser = input.fromBrowser === true && (input.origin ?? "app") === "app";
   const qa = fromBrowser && input.qa === true;
@@ -1753,12 +1759,21 @@ export async function postPersonMessage(
       : null;
   const referencedIds = [...new Set([...(addressees?.referenced ?? []), ...(everyone?.referenced ?? [])])];
   const meta =
-    replyTo || files || media || referencedIds.length > 0 || everyone || liveRef || page || fromBrowser
+    replyTo ||
+    files ||
+    media ||
+    referencedIds.length > 0 ||
+    everyone ||
+    liveRef ||
+    page ||
+    marks.length > 0 ||
+    fromBrowser
       ? {
           ...(input.meta ?? {}),
           ...(liveRef ? { liveRef } : {}),
           ...(comment ? { comment } : {}),
           ...(page ? { page } : {}),
+          ...(marks.length > 0 ? { marks } : {}),
           ...(fromBrowser ? { fromBrowser: true } : {}),
           ...(tabLink ? { tabLink } : {}),
           ...(panelSession ? { panelSession: true } : {}),
@@ -2184,7 +2199,7 @@ async function replyRefFor(
     author: { type: row.authorType, id: authorIdOf(row) },
     authorName: (person ? row.userName : row.authorType === "app" ? appAuthorOf(row.meta)?.name : row.agentName) ?? "",
     // A file with no words is quoted by its name, so people and agents still see what is answered.
-    excerpt: replyExcerpt(readableBody(row.body, row.meta) || fileNameOf(row.meta)),
+    excerpt: clipWhole(ownLine(readableBody(row.body, row.meta) || fileNameOf(row.meta)), REPLY_EXCERPT_LENGTH),
     // A voice message with typed text is quoted by that text (`readableBody`), else named as one.
     ...(voice ? (voice.text ? {} : { mediaKind: "voice" as const }) : media ? { mediaKind: media.kind } : {}),
   };
@@ -2312,6 +2327,54 @@ export async function listMessages(
   }
   const views = await withReceipts(db, orgId, rows);
   return options.includeReplies ? withReplies(db, orgId, views) : views;
+}
+
+/**
+ * What an edit changed in a channel in the last two minutes (ADR doug-0225: a version replaces the message with another):
+ * the top-level messages of those edits that are on screen now, and the ids of the versions that left it. For an app
+ * back from a connection lost for a few seconds, whose read of what is new says nothing of the messages it had. Two
+ * minutes hold such a gap, the silence before it was noticed and the wait of the read.
+ */
+export async function changedMessages(
+  db: Database,
+  orgId: string,
+  channelId: string,
+): Promise<{ messages: MessageView[]; gone: string[] }> {
+  const v = schema.messageVersions;
+  const here = and(eq(v.orgId, orgId), eq(v.channelId, channelId), isNull(v.threadId));
+  const groups = await db
+    .selectDistinct({ id: v.groupId })
+    .from(v)
+    .where(and(here, gt(v.createdAt, sql`now() - interval '2 minutes'`)));
+  if (groups.length === 0) return { messages: [], gone: [] };
+  const versions = await db
+    .select({ id: v.messageId })
+    .from(v)
+    .where(
+      and(
+        here,
+        inArray(
+          v.groupId,
+          groups.map((g) => g.id),
+        ),
+      ),
+    );
+  const ids = [...new Set(versions.map((x) => x.id))];
+  const rows = await db
+    .select()
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        eq(messages.channelId, channelId),
+        isNull(messages.threadId),
+        isNull(messages.deletedAt),
+        inArray(messages.id, ids),
+      ),
+    )
+    .orderBy(asc(messages.createdAt), asc(messages.id));
+  const shown = new Set(rows.map((r) => r.id));
+  return { messages: await withReceipts(db, orgId, rows), gone: ids.filter((id) => !shown.has(id)) };
 }
 
 /** How many replies each thread has, when the last came, and the last three (with usage). */
@@ -2472,7 +2535,9 @@ export async function withReceipts(db: Database, orgId: string, list: Message[])
       ...longWorkOf(m, works),
     };
   });
-  return withGoneQuotes(db, orgId, await withDeletedArtifacts(db, orgId, await withWikiLinks(db, orgId, views)));
+  // A file checked and changed since reads `stale`, never verified (docs/adr/doug-0231-verified-delivery.md).
+  const checked = await staleDeliveries(db, orgId, views);
+  return withGoneQuotes(db, orgId, await withDeletedArtifacts(db, orgId, await withWikiLinks(db, orgId, checked)));
 }
 
 /** A quote of a message deleted since keeps only that: the words saved with it go when the original does. */

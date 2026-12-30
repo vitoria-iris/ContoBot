@@ -203,6 +203,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Un server o VPS**: esegui una riga nel suo terminale, poi fallo entrare. La riga funziona una volta, per 10 minuti.",
             ],
           },
+          "Se esegui la riga su Linux come amministratore (root), gli agenti non lavorano mai come root. Su Debian 13 ognuno ha un utente proprio. Su un altro Linux condividono l’utente `dougbot`, senza `sudo` e isolato dal resto del server. Se lì non si può, il server non viene collegato e il terminale dice cosa manca.",
           "L’app si collega con un clic solo a un indirizzo con https, come uno di Tailscale che finisce con `.ts.net`. Con un semplice indirizzo http, usa la riga per il terminale.",
         ],
       },
@@ -455,7 +456,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Un’azione nella casella di posta di qualcuno aspetta solo quella persona. Un nuovo accesso per un agente aspetta chi gestisce gli agenti.",
-          "Doug, il tuo braccio destro, può anche approvare per te i nuovi agenti proposti da altri agenti e le modifiche a modello, budget e canali di un agente, solo quando l’hai chiesto tu. Chi ti copre e cosa approva Doug si scelgono in **Impostazioni\u00a0›\u00a0Il tuo account\u00a0›\u00a0Approvazioni**.",
+          "ContoBot, il tuo braccio destro, può anche approvare per te i nuovi agenti proposti da altri agenti e le modifiche a modello, budget e canali di un agente, solo quando l’hai chiesto tu. Chi ti copre e cosa approva ContoBot si scelgono in **Impostazioni\u00a0›\u00a0Il tuo account\u00a0›\u00a0Approvazioni**.",
         ],
       },
       {
@@ -743,7 +744,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "Installazione a cura del team",
         blocks: [
-          "Preferisci che ce ne occupiamo noi? Il team di DougBot lo installa nella tua azienda. Scrivi a [contato@contobot.com.br](mailto:contato@contobot.com.br).",
+          "Preferisci che ce ne occupiamo noi? Il team di ContoBot lo installa nella tua azienda. Scrivi a [contato@contobot.com.br](mailto:contato@contobot.com.br).",
         ],
       },
       {

@@ -164,6 +164,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Bir sunucu ya da VPS**: terminalinde tek bir satır çalıştırın, sonra katılmasına izin verin. Satır yalnızca bir kez ve 10 dakika boyunca çalışır.",
             ],
           },
+          "Satırı Linux'ta yönetici (root) olarak çalıştırsanız bile ajanlar hiçbir zaman root olarak çalışmaz. Debian 13'te her birinin kendi kullanıcısı olur. Başka bir Linux'ta `sudo` yetkisi olmayan ve sunucunun geri kalanından ayrılmış `dougbot` kullanıcısını paylaşırlar. Orada bu mümkün değilse sunucu bağlanmaz ve terminal neyin eksik olduğunu söyler.",
           "Uygulama tek tıkla yalnızca https kullanan bir adrese bağlanır, örneğin `.ts.net` ile biten bir Tailscale adresine. Düz bir http adresinde terminal satırını kullanın.",
         ],
       },
@@ -457,7 +458,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Birinin kendi posta kutusundaki bir işlem yalnızca o kişiyi bekler. Bir ajan için yeni erişim, ajanları yönetenleri bekler.",
-          "Sağ kolunuz Doug de diğer ajanların önerdiği yeni ajanları ve bir ajanın modeli, bütçesi ve kanallarındaki değişiklikleri, yalnızca siz istediyseniz, sizin yerinize onaylayabilir. Kimin sizin yerinize baktığını ve Doug’nin neyi onaylayacağını **Ayarlar\u00a0›\u00a0Hesabınız\u00a0›\u00a0Onaylar** bölümünden seçersiniz.",
+          "Sağ kolunuz ContoBot de diğer ajanların önerdiği yeni ajanları ve bir ajanın modeli, bütçesi ve kanallarındaki değişiklikleri, yalnızca siz istediyseniz, sizin yerinize onaylayabilir. Kimin sizin yerinize baktığını ve ContoBot’nin neyi onaylayacağını **Ayarlar\u00a0›\u00a0Hesabınız\u00a0›\u00a0Onaylar** bölümünden seçersiniz.",
         ],
       },
       {
@@ -743,7 +744,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "team",
         heading: "Ekip kurulumu",
         blocks: [
-          "Kurulumu bizim yapmamızı mı istersiniz? DougBot ekibi onu şirketinizde kurar. [contato@contobot.com.br](mailto:contato@contobot.com.br) adresine yazın.",
+          "Kurulumu bizim yapmamızı mı istersiniz? ContoBot ekibi onu şirketinizde kurar. [contato@contobot.com.br](mailto:contato@contobot.com.br) adresine yazın.",
         ],
       },
       {

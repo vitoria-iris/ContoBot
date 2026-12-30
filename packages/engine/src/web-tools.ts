@@ -244,6 +244,22 @@ const BLOCKED_PAGE =
 
 export const blockedPage = (text: string) => BLOCKED_PAGE.test(text.slice(0, 5000));
 
+/** A wall says a sentence or two; a page about captchas, or code that handles one, says much more than this. */
+const WALL_MAX_CHARS = 1_500;
+
+/** The statuses a site refuses this server with, whatever the page says. */
+const REFUSED = new Set([401, 403, 429, 503]);
+
+/**
+ * Whether a page a site did answer with (a 200, say) is a wall all the same: HTML with little text that speaks of a
+ * check. Its words alone prove nothing, since any article, documentation or source file may use them, so plain text,
+ * JSON and feeds never are one. `text` is the page's text, `body` what came, for an answer that names no type.
+ */
+function isWall(type: string, body: string, text: string): boolean {
+  const html = type ? /html/i.test(type) : /^\s*</.test(body);
+  return html && text.trim().length <= WALL_MAX_CHARS && blockedPage(text);
+}
+
 /** DuckDuckGo's HTML results: a link `result__a` (through its `/l/?uddg=` redirect) and a `result__snippet`. */
 export function parseDuckDuckGoHtml(html: string): SearchResult[] {
   const out: SearchResult[] = [];
@@ -764,7 +780,7 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
           ? screenMarkdownPage(at.toString(), body)
           : screenPageText(at.toString(), body));
       const text = screened.text;
-      if (res.status === 401 || res.status === 403 || res.status === 429 || res.status === 503 || blockedPage(text)) {
+      if (REFUSED.has(res.status) || isWall(type, body, text)) {
         return {
           ok: false,
           text: `${at.host} answered ${res.status}${blockedPage(text) ? " with a captcha or a bot check" : ""}: it blocks this server. Try another source or a search, or open it in your browser if you have one: a page that needs a sign-in there (a social profile, a feed) is handed to the person at its sign-in step with browser_ask_person, never replaced by an older note about it.`,

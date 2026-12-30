@@ -24,6 +24,7 @@ import { actingFor } from "./audit-chain";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
 import { usesFixedIp } from "./fixed-ip";
+import { asRootDeadline, runsAsRoot } from "./machine-as-root";
 import type { MachineCaller, MachineHub } from "./machine-hub";
 import {
   borrowsInternet,
@@ -79,7 +80,8 @@ export type DeviceStatus =
   | { kind: "busy"; running: number; max: number }
   | { kind: "needs_you"; reason: PhoneReason | string }
   | { kind: "preparing"; reason: PhoneReason | string }
-  | { kind: "paused"; until: string | null }
+  /** `asRoot`: not a pause, its runner is root and it is to be connected again before it takes agents' work. */
+  | { kind: "paused"; until: string | null; asRoot?: true }
   /** `withHost`: a phone whose host is offline. `cause`: a computer's, as `offlineCause` reads it. */
   | { kind: "offline"; lastSeenAt: string | null; withHost?: boolean; cause?: OfflineCause }
   | { kind: "unsupported"; reason: PhoneReason | string };
@@ -126,6 +128,13 @@ export interface ComputerDevice {
   shareInternet: { on: boolean; inUse: boolean } | null;
   /** Each agent works as its own OS user there (a server install). */
   systemMode: boolean;
+  /**
+   * The runner on this Linux computer is root: connecting it again gives agents a user of their own
+   * (docs/adr/doug-0108-contained-runner-everywhere.md, addendum 2026-12-29). Said only to who manages it.
+   */
+  asRoot: boolean;
+  /** When it stops taking agents' work for that (`machine-as-root.ts`); null: not root, or it hasn't connected since. */
+  asRootUntil: string | null;
   audience: DeviceAudience;
   status: DeviceStatus;
   /** Background tasks it runs at once. */
@@ -358,7 +367,7 @@ function computerStatus(m: MachineRow, running: number, now: Date): DeviceStatus
     return { kind: "offline", lastSeenAt: iso(m.lastSeenAt), ...(cause ? { cause } : {}) };
   }
   const pause = machinePause(m, now);
-  if (pause) return { kind: "paused", until: pause.until };
+  if (pause) return { kind: "paused", ...pause };
   if (running > 0) return { kind: "busy", running, max: DEFAULT_MAX_TASKS };
   return { kind: "ready" };
 }
@@ -520,6 +529,8 @@ export async function listDevices(
       shareInternet:
         lendsInternet && m.kind === "connected" ? { on: m.egressShare, inUse: m.egressShare && lentLately(m) } : null,
       systemMode: m.executors?.mode === "system",
+      asRoot: mayManage && runsAsRoot(m),
+      asRootUntil: mayManage ? iso(asRootDeadline(m)) : null,
       audience: rule.audience,
       status: computerStatus(m, busy.get(m.id) ?? 0, now),
       maxTasks: null,

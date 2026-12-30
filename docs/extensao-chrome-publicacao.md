@@ -2,7 +2,7 @@
 
 Guia para quem publica, com os textos prontos para copiar. Regras da loja conferidas na documentação oficial em
 26/12/2026 (links no fim). A decisão técnica está em
-[doug-0228](adr/doug-0228-extension-for-accounting-and-the-store.md).
+[doug-0250](adr/doug-0250-extension-for-accounting-and-the-store.md).
 
 ## Antes de enviar
 
@@ -84,7 +84,7 @@ ContoBot.
 | Permissão | Texto para colar |
 | --- | --- |
 | `sidePanel` | Mostra a conversa com o agente no painel lateral, ao lado da página. |
-| `storage` | Guarda no navegador o endereço do servidor, as preferências e qual conversa está em cada aba. |
+| `storage` | Guarda no navegador o endereço do servidor, as preferências, qual conversa está em cada aba e, só pelo tempo necessário, o endereço das abas em uso por um agente e o pedido que vai começar em uma aba nova. |
 | `scripting` | Mostra na página o cartão de aprovação e o botão Parar, e permite que a pessoa marque pontos para perguntar. Também reconhece uma aba em que o ContoBot já está aberto, lendo só o nome do aplicativo. |
 | `tabs` | Sabe o endereço e o título da aba ao lado do painel, para o pedido se referir à página certa, e abre uma aba para cada conversa nova. |
 | `activeTab` | Dá acesso à aba atual quando a pessoa clica no ícone, inclusive quando ela limitou os sites da extensão no Chrome. |
@@ -100,13 +100,13 @@ ContoBot.
 
 | Categoria | Marcar | Por quê |
 | --- | --- | --- |
-| Conteúdo de sites | Sim | O agente lê o texto, os campos e capturas da página, depois de permitido. |
+| Conteúdo de sites | Sim | O agente lê o texto, os campos e capturas da página, depois de permitido. Os pontos que a pessoa marca levam o texto de cada um. |
 | Histórico da Web | Sim | Cada pedido leva o endereço e o título da aba. |
 | Atividade do usuário | Sim | Os pontos marcados na página e as informações de rede e de erro da aba, quando o agente precisa. |
 | Comunicações pessoais | Sim | As mensagens, os áudios e os arquivos enviados ao agente. |
 | Informações de identificação pessoal | Sim | Podem aparecer na página ou no pedido. |
 | Informações financeiras | Sim | Podem aparecer na página, comum em contabilidade. |
-| Informações de autenticação | Não | O valor de campos de senha não é lido. A entrada é feita na página do servidor. |
+| Informações de autenticação | Não | O valor de um campo de senha não é lido enquanto a página o mantém escondido. A entrada é feita na página do servidor. |
 | Saúde | Não | A extensão não procura esse dado. Marque se a sua equipe for usar em sistemas de saúde. |
 | Localização | Não | Não é usada. |
 
@@ -127,7 +127,7 @@ O endereço do servidor precisa ser `https`. Um endereço `http` serve só para 
 **Rascunho para revisão jurídica.** O texto proposto está em `docs/legal/privacidade.pt-BR.md` (item 13) e em
 `docs/legal/privacy.en.md`. Ele precisa dizer:
 
-- o que vai em cada pedido (endereço, título, anexos, áudio e marcações) e o que só é lido com permissão;
+- o que vai em cada pedido (endereço, título, anexos, áudio e marcações, com o texto de cada ponto) e o que só é lido com permissão;
 - que os dados vão para o servidor da pessoa e, dali, para os provedores de IA do workspace;
 - o que fica guardado no navegador;
 - que `debugger` e o acesso aos sites são concedidos na instalação, e `notifications` é opcional;

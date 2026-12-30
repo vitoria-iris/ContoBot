@@ -293,6 +293,7 @@ export const featureKeysPtBR = {
     tapNoteAhead: "Aprovar agora vale para {{when}}.",
     refuseTitle: "Recusar o pedido",
     refuseAsk: "Recusar o pedido?",
+    over: "Este pedido já foi decidido ou venceu.",
     /** On a high-risk request's top line, after its kind: it acts outside the workspace. */
     leaves: "sai da empresa",
     leavesPersonal: "sai do seu workspace",

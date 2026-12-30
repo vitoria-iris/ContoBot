@@ -307,3 +307,21 @@ In DougBot the checklist's strip (`PlanStrip`) is a row of rounded squares in th
 strip in the agent's tones: done lime, doing a lime light gliding through, waiting for you a lime ring that breathes,
 stopped a still silver ring, to do a faint well (docs/adr/doug-0055-redesign-vidro.md, addendum of 27 November 2026).
 The words it carries are the same.
+
+## Addendum (2026-12-11): each background task has its own Claude Code or Codex session
+
+This replaces "in the conversation's session" for `start_task` and "`session_id` (the thread id for Claude Code)" in
+"Background tasks as built". Every task of a conversation took the thread's id as its session, so tasks started in
+the same turn, or while another ran, wrote one transcript: each loaded the others' prompts, tool calls and results as
+its own history and could act on their folders (#2091).
+
+1. **A new session per task.** An agent's Claude Code or Codex `start_task` runs in a session of its own, named by the
+   task's id (`StartTaskInput.ownSession`: `machine_tasks.session_id` is the row's `id`, sent as `task.start`'s
+   `session` without `resume`). It sees neither the conversation nor the agent's other tasks, so the tool tells the
+   agent to put everything the task needs in `prompt`. No migration and no runner change: the runner already starts
+   a session it doesn't have with `--session-id`, and keeps a Codex thread per session id.
+2. **Resuming keeps it.** A task resumed after its computer was away keeps the session of the task it resumes, as
+   before: the chain's first task's id, so it continues its own transcript and no other.
+3. **The agent's own task, told apart.** `isAgentTask` (an agent's own task, not a mission item's session) reads
+   such a session too: the row's own id, or, for a resumed task, the id of a task whose session is its own id. Rows
+   from before keep the thread's id and read as before. Mission item sessions keep the mission's ids.

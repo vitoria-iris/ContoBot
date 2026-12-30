@@ -188,6 +188,9 @@ nsis:
   include: build/installer/installer.nsh
 linux:
   executableName: contobot
+  # The open window says which launcher is its own (`desktopName` in package.json). Without it Electron makes one up
+  # from the package's name, "contobot-desktop", and the dock shows that instead of ContoBot and its icon.
+  syncDesktopName: true
   extraResources:
     - from: resources/binaries
       to: bin
@@ -209,6 +212,9 @@ linux:
         - x64
         - arm64
 deb:
+  # The package's name in apt, not the app's: the one v1.0.0 was installed under, before the product's name was
+  # corrected. Under another name apt would keep both, and the new one fails on the launcher the old one owns.
+  packageName: contbot
   recommends:
     - fonts-noto-cjk
 publish: null

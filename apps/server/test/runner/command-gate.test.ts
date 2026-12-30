@@ -274,3 +274,30 @@ test.skipIf(!hasGit)(
   },
   30_000,
 );
+
+test.skipIf(!hasGit)("a git alias is read from the repository it is used in, as what it runs", async () => {
+  const { root, work, git } = gitRepo(dirs);
+  git("config", "alias.ship", "!gh pr merge 1 --squash");
+  git("config", "alias.up", "push origin");
+  git("config", "alias.st", "status");
+  mkdirSync(path.join(work, ".agentes"));
+  writeFileSync(path.join(work, ".agentes", "run-9.sh"), "npm test\ngit ship\n");
+  const above = path.relative(root, work).replaceAll("\\", "/");
+  for (const [command, cwd] of [
+    ["git ship", work],
+    ["sh -c 'git ship'", work],
+    [`git -C ${above} ship`, root],
+    [`cd ${above} && git ship`, root],
+    ["cd $NOWHERE && git ship", work],
+    ["bash .agentes/run-9.sh", work],
+  ] as const) {
+    expect([command, await gate(command, cwd, { script: true })]).toEqual([
+      command,
+      expect.stringContaining("This is a merge: a person approves it first."),
+    ]);
+  }
+  expect(await gate("git up develop", work)).toContain("default branch develop");
+  for (const command of ["git up agentes/dev/fix", "git st", "git nothing", "git status"]) {
+    expect([command, await gate(command, work)]).toEqual([command, null]);
+  }
+});

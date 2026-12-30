@@ -19,6 +19,7 @@ import { parseBoxStatus } from "@contobot/setup/src/box";
 import {
   allowedBefore,
   allowFolder,
+  BOX_REFUSED_EXIT,
   boxLine,
   boxReport,
   boxStatusJson,
@@ -46,6 +47,8 @@ import {
   readJsonFile,
   readPins,
   readState,
+  requireBox,
+  rootWarning,
   sealSignIns,
   setBoxOff,
   type ToolFs,
@@ -642,6 +645,43 @@ describe.skipIf(!linux)("a start that goes on without the box, and says why", ()
     } finally {
       holder.kill();
     }
+  });
+
+  test.skipIf(asRoot)(
+    "a required box: no start without it, however often it failed, and only the owner lifts it",
+    async () => {
+      const { ctx, log, runner } = context();
+      requireBox(runner);
+      // Neither the config's mode nor a box that kept failing changes that.
+      writeFileSync(path.join(runner, "config.json"), JSON.stringify({ server: "https://x.example", mode: "system" }));
+      writeFileSync(
+        path.join(runner, "box/state.json"),
+        JSON.stringify({
+          version: RUNNER_VERSION,
+          failures: 3,
+          pausedUntil: new Date(Date.now() + 3_600_000).toISOString(),
+        }),
+      );
+      expect(await enter(ctx)).toBe(BOX_REFUSED_EXIT);
+      expect(log.at(-1)).toContain("doesn't start without it");
+      rmSync(path.join(runner, "config.json"));
+      // SELinux enforcing: no box here, so no runner either. The breaker is not even asked.
+      log.length = 0;
+      expect(await enter({ ...ctx, selinux: true })).toBe(BOX_REFUSED_EXIT);
+      expect(log.join("\n")).not.toContain("put aside");
+      setBoxOff(runner, true);
+      expect(await enter(ctx)).toBeNull();
+      // Never as root, whatever the switch says.
+      expect(await enter(ctx, { root: true })).toBe(BOX_REFUSED_EXIT);
+      expect(log.join("\n")).toContain("never runs as root");
+    },
+  );
+
+  test("a runner that is root says at every start how to connect the computer again, and only that one", () => {
+    expect(rootWarning({ uid: 0, platform: "linux" })).toContain("Connect this computer again");
+    expect(rootWarning({ uid: 0, platform: "linux", mode: "system" })).toBeNull();
+    expect(rootWarning({ uid: 1000, platform: "linux" })).toBeNull();
+    expect(rootWarning({ uid: 0, platform: "darwin" })).toBeNull();
   });
 
   test("a restart asked in that moment is passed on once, and only once", () => {

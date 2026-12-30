@@ -6,6 +6,7 @@ import {
   checkServer,
   connectLink,
   helpUrl,
+  isLocalNetwork,
   isLoopback,
   isTailnet,
   needsHttps,
@@ -83,6 +84,18 @@ describe("server addresses", () => {
     expect(isLoopback("http://localhost:3000")).toBe(true);
     expect(isLoopback("https://agentes.tail1234.ts.net")).toBe(false);
     expect(isLoopback("not a url")).toBe(false);
+  });
+
+  test("the local network: private IPv4, .local and this device", () => {
+    for (const local of [
+      "https://192.168.0.12:3000",
+      "https://10.0.0.5",
+      "https://172.20.1.1",
+      "https://mac-mini.local",
+    ])
+      expect(isLocalNetwork(local)).toBe(true);
+    for (const other of ["https://agentes.tail1234.ts.net", "https://172.40.1.1", "https://chat.example.com", "x"])
+      expect(isLocalNetwork(other)).toBe(false);
   });
 
   test("not a server address", () => {

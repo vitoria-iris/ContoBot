@@ -1317,6 +1317,59 @@ describe("missions (ADR 0029)", () => {
       expect((runner.started.at(-1) as TaskStartRequest).mission?.allow).toEqual(["Bash(swift build *)"]);
     });
 
+    test("git running another program asks each time, whatever was allowed for the mission before", async () => {
+      const { view, runner, main, prompt: ask } = await working();
+      const prompt = (command: string) =>
+        ask(main.taskId, { tool_name: "Bash", input: { command }, scope: { cwd: "/w/app", folders: ["/w/app"] } });
+      // Kept before this rule existed.
+      for (const rule of ["Bash(git *)", "Bash(git rebase *)", "Bash(git submodule *)", "Bash(git ship *)"]) {
+        await f.db.insert(schema.missionEvents).values({
+          orgId: f.org.id,
+          missionId: view.id,
+          kind: "command_rule",
+          data: { rule, by: f.owner.id },
+        });
+      }
+      expect((await listMissionCommands(md(), f.owner.id, f.org.id, view.id)).rules).toEqual([
+        "Bash(git rebase *)",
+        "Bash(git submodule *)",
+      ]);
+      expect(await prompt("git rebase main")).toEqual({ behavior: "allow" });
+      expect(await prompt("git status")).toEqual({ behavior: "allow" });
+      for (const command of [
+        "git rebase --exec 'npm test' main",
+        "git submodule foreach 'npm test'",
+        "git bisect run npm test",
+        "git config alias.ship '!npm test'",
+        "git ship",
+        "git -C sub commit -m x",
+      ]) {
+        const asked = await prompt(command);
+        expect([command, asked.status]).toEqual([command, "pending"]);
+        const card = (await listMissionCommands(md(), f.owner.id, f.org.id, view.id)).commands.find(
+          (c) => c.id === asked.request_id,
+        );
+        expect(card).toMatchObject({ rules: [], agentKind: null });
+        await expect(
+          decideCommand(md(), f.owner.id, f.org.id, view.id, asked.request_id as string, "always"),
+        ).rejects.toMatchObject({ code: "approval.always_unavailable" });
+        // Allowed once, it asks again the next time.
+        await decideCommand(md(), f.owner.id, f.org.id, view.id, asked.request_id as string, "allow");
+        expect((await prompt(command)).status).toBe("pending");
+      }
+      expect(await prompt("git submodule foreach 'gh pr merge 1'")).toMatchObject({ behavior: "deny", code: "never" });
+      // Claude Code's own settings get none of them: it would apply one without reading the program.
+      done(await mainCall("start_task", { title: "Release", prompt: "Build it", branch: "release" }));
+      const item = runner.started.at(-1) as TaskStartRequest;
+      expect(item.mission?.allow).toEqual([]);
+      const command = "git rebase --exec 'npm test' main";
+      await runner.done(item.taskId, { denials: [{ tool: "Bash", command }] });
+      await drainOutbox(f.db, f.handlers);
+      await expect(
+        retryBlockedCommand(md(), f.owner.id, f.org.id, view.id, { taskId: item.taskId, command }),
+      ).rejects.toMatchObject({ code: "approval.always_unavailable" });
+    });
+
     test("Aprovar sempre para o agente keeps the command's kind for the agent; read-only gh needs no card", async () => {
       const { view, main, prompt: ask } = await working();
       // Where the session runs, as the runner says: plain reads and writes inside it are code's to allow.

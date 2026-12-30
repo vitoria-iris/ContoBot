@@ -356,7 +356,36 @@ export interface SkillDetail extends SkillView {
   changes: SkillAgentChange[];
 }
 
-const view = (s: SkillRow): SkillView => ({
+/** The columns `view` reads: what a list shows of a skill, without its text (`body`, `linkBase`). */
+const viewColumns = {
+  id: skills.id,
+  name: skills.name,
+  description: skills.description,
+  version: skills.version,
+  source: skills.source,
+  sourceUrl: skills.sourceUrl,
+  sourceVia: skills.sourceVia,
+  defaultForNewAgents: skills.defaultForNewAgents,
+  metadata: skills.metadata,
+  origin: skills.origin,
+  ownerAgentId: skills.ownerAgentId,
+  ownerUserId: skills.ownerUserId,
+  locked: skills.locked,
+  houseSkill: skills.houseSkill,
+  useCount: skills.useCount,
+  lastUsedAt: skills.lastUsedAt,
+  autoUpdate: skills.autoUpdate,
+  checkedAt: skills.checkedAt,
+  pendingUpdate: skills.pendingUpdate,
+  updateError: skills.updateError,
+  lastUpdate: skills.lastUpdate,
+  agentsImprove: skills.agentsImprove,
+  createdAt: skills.createdAt,
+  updatedAt: skills.updatedAt,
+};
+type ViewedSkill = Pick<SkillRow, keyof typeof viewColumns>;
+
+const view = (s: ViewedSkill): SkillView => ({
   id: s.id,
   name: s.name,
   description: s.description,
@@ -637,6 +666,8 @@ export async function saveSkill(
     files?: SkillFileInput[];
     /** Only its text changes: the skill's files go on to the new version (an edit; an install brings its own). */
     keepFiles?: boolean;
+    /** A person wrote it in the app (`updateSkill`): every agent reads it, off any revision of its own. */
+    byHand?: boolean;
     defaultForNewAgents?: boolean;
     /** A personal skill's person (only that person saves it); null or absent: the team's. */
     owner?: string | null;
@@ -688,6 +719,13 @@ export async function saveSkill(
         .where(eq(skills.id, existing.id))
         .returning();
       if (updated && input.keepFiles && !existing.deletedAt) await copyFiles(tx, updated, existing.version);
+      // What a person writes is what every agent reads from now on: none stays on a revision it learned before
+      // (docs/adr/doug-0096-memory-reviewer.md, addendum 2026-12-29). Those revisions stay in `skill_revisions`.
+      if (updated && input.byHand)
+        await tx
+          .update(agentSkills)
+          .set({ installedRevision: null })
+          .where(and(eq(agentSkills.orgId, orgId), eq(agentSkills.skillId, existing.id)));
       return updated;
     });
     if (!updated) throw new Error("skill update returned nothing");
@@ -1825,7 +1863,13 @@ export async function listSkills(db: Database, actorId: string, orgId: string, o
 /** `listSkills`' rows once its caller checked who may see everyone else's personal skills (`others`). */
 async function skillsWithCounts(db: Database, actorId: string, orgId: string, others: boolean) {
   const rows = await db
-    .select()
+    .select({
+      ...viewColumns,
+      slug: skills.slug,
+      marketplaceSource: skills.marketplaceSource,
+      // Only a skill from the Marketplace has its text compared (`marketplaceOriginForSkills`); the list shows none.
+      body: sql<string | null>`case when ${skills.marketplaceSource} is not null then ${skills.body} end`,
+    })
     .from(skills)
     .where(
       and(
@@ -1852,7 +1896,7 @@ async function skillsWithCounts(db: Database, actorId: string, orgId: string, ot
 }
 
 /** A skill as `actorId` may see it: someone else's personal skill shows its name and person only, never its text. */
-function othersView(s: SkillRow, actorId: string, marketplace: MarketplaceOriginView | null = null): SkillView {
+function othersView(s: ViewedSkill, actorId: string, marketplace: MarketplaceOriginView | null = null): SkillView {
   const v = view(s);
   if (!s.ownerUserId || s.ownerUserId === actorId) return { ...v, marketplace };
   return {
@@ -1895,6 +1939,7 @@ export async function updateSkill(
     source: "manual",
     sourceUrl: s.sourceUrl,
     keepFiles: true,
+    byHand: true,
     defaultForNewAgents: input.defaultForNewAgents,
     owner: s.ownerUserId,
   });

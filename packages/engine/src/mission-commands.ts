@@ -1,7 +1,6 @@
 import {
   ASK_IN_CHAT,
   ASK_WITH_WRITE_FILE,
-  allowedBy,
   approvalMessage,
   backstageVerdict,
   badActorReason,
@@ -12,12 +11,14 @@ import {
   deniedMessage,
   forbiddenReason,
   inlineCodeCall,
+  isSafeRule,
+  missionRulesCover,
+  missionRulesFor,
   NO_TERMINAL_COMMANDS,
   outboundCallProblem,
   PERMISSION_TIMEOUT_MESSAGE,
   PERMISSION_WAIT_MS,
   readOnlyCall,
-  rulesFor,
   SECRET_MESSAGE,
   secretRead,
   TASK_LIMITS,
@@ -175,7 +176,7 @@ async function autoApproved(
   probability: number | null,
 ) {
   const shown = cutText(noMentions(call.command), TASK_LIMITS.denial * 2);
-  const rules = rulesFor(call.tool, call.tool === "Bash" ? { command: call.command } : {});
+  const rules = missionRulesFor(call.tool, call.tool === "Bash" ? { command: call.command } : {});
   await recordMissionEvent(deps.db, mission, "command_auto", {
     taskId: task.id,
     tool: call.tool,
@@ -281,7 +282,8 @@ async function readPrompts(db: Executor, missionId: string, promptId?: string): 
         tool: str(d.tool),
         command: str(d.command),
         state: "pending",
-        rules: Array.isArray(d.rules) ? d.rules.map(String) : [],
+        // A card from before may still offer a rule nobody keeps any more (`Bash(git *)`).
+        rules: Array.isArray(d.rules) ? d.rules.map(String).filter(isSafeRule) : [],
         decidedBy: null,
         decidedAt: null,
         always: false,
@@ -375,8 +377,8 @@ export async function handlePermissionPrompt(
   if (scope && readOnlyCall(tool, input, scope)) return allow();
   if (mission.status !== "active" && mission.status !== "awaiting_close")
     return deny("The plan isn't approved yet: only read for now.", "plan");
-  // "Aprovar sempre nesta missão" covers it.
-  if (allowedBy(await missionAllowRules(deps.db, mission.id), tool, input)) return allow();
+  // "Aprovar sempre nesta missão" covers it (never git running another program, whatever was kept).
+  if (missionRulesCover(await missionAllowRules(deps.db, mission.id), tool, input)) return allow();
   // "Aprovar sempre para o agente" covers its kind (never the deny list, a push, a secret or what code refuses).
   const agentKind = agentCommandKind(tool, input, scope);
   if (agentKind && (await agentCommandRule(deps.db, mission, agentKind))) return allow();
@@ -416,7 +418,7 @@ export async function handlePermissionPrompt(
     );
   }
   const promptId = crypto.randomUUID();
-  const rules = rulesFor(tool, input);
+  const rules = missionRulesFor(tool, input);
   const shown = cutText(noMentions(command), TASK_LIMITS.denial * 2);
   const message = await deps.db.transaction(async (tx) => {
     await recordMissionEvent(tx, mission, "command_prompt", {
@@ -492,6 +494,9 @@ export async function decideCommand(
       p.state === "expired" ? "mission.command_expired" : "mission.command_decided",
     );
   }
+  if (decision === "always" && p.rules.length === 0) {
+    throw new ConflictError("This command can't be approved for good", "approval.always_unavailable");
+  }
   if (decision === "agent") {
     // Only who decides the agent's approvals keeps something for it everywhere (its owner, `approve_actions`).
     const agent = p.agentKind ? await getAgent(deps.db, orgId, mission.agentId) : null;
@@ -560,10 +565,17 @@ export async function retryBlockedCommand(
   const task = rows[0];
   if (!task?.session_id) throw new NotFoundError("Task not found", "task.not_found");
   const all: string[] = [];
-  for (const denial of denials as NonNullable<(typeof denials)[number]>[]) {
+  const allowed = (denials as NonNullable<(typeof denials)[number]>[]).map((denial) => {
     // A non-shell tool's line is "<Tool> <what>" (`WebFetch https://…`).
     const what = denial.command.slice(denial.tool.length).trim();
-    const rules = rulesFor(denial.tool, denial.tool === "Bash" ? { command: denial.command } : { url: what });
+    const input = denial.tool === "Bash" ? { command: denial.command } : { url: what };
+    return { denial, rules: missionRulesFor(denial.tool, input) };
+  });
+  // No rule fits one of them (git running another program): tried again, it asks on a card of its own.
+  if (allowed.some((a) => a.rules.length === 0)) {
+    throw new ConflictError("This command can't be approved for good", "approval.always_unavailable");
+  }
+  for (const { denial, rules } of allowed) {
     const added = await addMissionAllowRules(deps.db, mission, rules, { userId });
     all.push(...(added.length ? added : rules));
     await recordAudit(deps.db, {

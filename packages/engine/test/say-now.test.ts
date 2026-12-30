@@ -23,6 +23,7 @@ import {
   drainOutbox,
   insertMessage,
   isSayNow,
+  isWorkCall,
   loadReplyPolicy,
   type MachineStatus,
   mergeToolEffects,
@@ -312,6 +313,9 @@ describe("the line", () => {
     expect(isSayNow(`mcp__agentes__${SAY_NOW_TOOL}`)).toBe(true);
     expect(isSayNow("say_now_later")).toBe(false);
     expect(isSayNow("react")).toBe(false);
+    // Neither its talk nor a pass is work; another server's tool of that name is.
+    for (const name of [SAY_NOW_TOOL, "pass", "mcp__agentes__pass"]) expect(isWorkCall(name)).toBe(false);
+    for (const name of ["react", "mcp__linear__pass"]) expect(isWorkCall(name)).toBe(true);
   });
 
   test("it rides the turn's effects, from the loop and from the bridge alike", () => {

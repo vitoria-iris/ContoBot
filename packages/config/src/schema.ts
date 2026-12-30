@@ -217,7 +217,7 @@ export const envVars = {
   CONTOBOT_IMAGE: {
     schema: z.string().optional(),
     description:
-      "The image the compose file runs, which it also passes to the app with the rest of `.env`. A version tag, a digest or an image of this machine holds that version. Unset: `ghcr.io/vitoria-iris/contobot:latest`, published once a day. Legacy alias: `DOUGBOT_IMAGE`.",
+      "The image the compose file runs, which it also passes to the app with the rest of `.env`. A version tag, a digest or an image of this machine holds that version. Unset: `ghcr.io/vitoria-iris/contobot:latest`, the stable version. `ghcr.io/vitoria-iris/contobot:continua` gets every update, once a day (docs/adr/doug-0242-stable-and-continuous.md). Legacy alias: `DOUGBOT_IMAGE`.",
     section: "Server",
     example: "ghcr.io/vitoria-iris/contobot:latest",
   },
@@ -272,7 +272,7 @@ export const envVars = {
       .regex(/^[a-z0-9.-]+(:\d+)?\/[a-z0-9._/-]+:[\w.-]+$/, "must be an image such as ghcr.io/org/name:tag")
       .default("ghcr.io/vitoria-iris/contobot:latest"),
     description:
-      "A published image `UPDATES` compares this server with, read from its registry without an account (a registry that hands out anonymous pull tokens at `/token`, as ghcr.io does). Default: ContoBot's image, published once a day (`.github/workflows/publish-image.yml`). The machine's updater pulls it instead of building. A Git updater from before this still builds the branch when its heartbeat says `source: \"git\"`.",
+      "A published image `UPDATES` compares this server with, read from its registry without an account (a registry that hands out anonymous pull tokens at `/token`, as ghcr.io does). Default: ContoBot's stable image, or the continuous one when `CONTOBOT_IMAGE` names it (`.github/workflows/publish-image.yml`). The machine's updater pulls it instead of building. A Git updater from before this still builds the branch when its heartbeat says `source: \"git\"`.",
     section: "Server",
     example: "ghcr.io/vitoria-iris/contobot:latest",
   },

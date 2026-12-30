@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { asks, type ControlFacts, needsCheck, type RiskAction, riskOf, words } from "../src/risk";
 
-/** What a step in the person's tab may do (docs/adr/doug-0228-extension-for-accounting-and-the-store.md). */
+/** What a step in the person's tab may do (docs/adr/doug-0250-extension-for-accounting-and-the-store.md). */
 
 const facts = (over: Partial<ControlFacts> = {}): ControlFacts => ({
   kind: "button",

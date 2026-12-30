@@ -1,5 +1,6 @@
 import { type ShadowLayer, type ShadowName, type ThemeColors, shadows as tokenShadows } from "@contobot/tokens";
 import { CORES_BOTS, dbTokens } from "../brand/tokens";
+import { accented } from "./accent";
 
 /**
  * The phone app's colors (pure: no React Native import, so it is unit-tested). The design system's tokens,
@@ -55,7 +56,7 @@ export interface AppColors extends ThemeColors {
  * for the main action and what is chosen, cool grays for the stage. An agent's own color stays on its mascot.
  */
 function fromBrand(scheme: Scheme): AppColors {
-  const t = dbTokens(scheme);
+  const t = accented(dbTokens(scheme));
   const dark = scheme === "dark";
   return {
     bg: t.palco,
@@ -205,7 +206,7 @@ const GLASS_INKS: Record<Scheme, Partial<AppColors>> = {
 };
 
 export function appColors(scheme: Scheme): AppColors {
-  return { ...fromBrand(scheme), ...GLASS_INKS[scheme] };
+  return { ...fromBrand(scheme), ...accented(GLASS_INKS)[scheme] };
 }
 
 /** A card inside a dark sheet: one step above the sheet, as the sheet is one above the screen. */
@@ -277,9 +278,9 @@ function relativeLuminance([r, g, b]: [number, number, number]): number {
  */
 export function accentInk(hex: string, scheme: Scheme): string {
   if (scheme === "dark") return hex;
-  if (hex.toLowerCase() === "#33aca2") return "#0B6E6D";
+  if (hex.toLowerCase() === accented("#33aca2")) return accented("#0B6E6D");
   const rgb = parseHexRgb(hex);
-  if (!rgb) return "#0B6E6D";
+  if (!rgb) return accented("#0B6E6D");
   const stageLum = relativeLuminance([0xee, 0xf0, 0xf2]);
   const ratio = (c: [number, number, number]) => {
     const l = relativeLuminance(c);

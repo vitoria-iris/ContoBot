@@ -7,7 +7,7 @@ import { actingFor } from "./audit-chain";
 import { BROWSER_SCOPE, BROWSER_TOOL_INFO, BROWSER_TOOLS, DESKTOP_SCOPE, DESKTOP_TOOL_INFO } from "./browser/types";
 import { caches } from "./cache";
 import { queueConnectionCheck } from "./connection-check";
-import { CONNECTOR_CATALOG } from "./connectors/catalog";
+import { CONNECTOR_CATALOG, catalogToolName, fullToolScope } from "./connectors/catalog";
 import { connectorGrantValidator, toolPrefixOfConnection } from "./connectors/connections";
 import { classifiedTools, customScope, isCustom, type ToolAccess } from "./connectors/custom";
 import { exposedToolName } from "./connectors/mcp";
@@ -27,6 +27,7 @@ import {
   freshGrantedKeys,
   grantedScopeKeys,
   grantKey,
+  grantRows,
   holdsConnection,
   impliedByWrite,
   isAllowed,
@@ -514,7 +515,6 @@ export async function orgToolCatalog(db: Database, orgId: string, options: { vie
     }
     const def = CONNECTOR_CATALOG[c.connector];
     if (!def) continue;
-    const prefix = toolPrefixOfConnection(c).replace(/-/g, "_");
     out.push({
       connectionId: c.id,
       connector: def.id,
@@ -533,7 +533,7 @@ export async function orgToolCatalog(db: Database, orgId: string, options: { vie
           tools: Object.entries(def.tools)
             .filter(([name, t]) => t.scope === id && signInCoversTool(c, name))
             .map(([name, t]) => {
-              const exposed = t.ours && !def.native ? name : exposedToolName(prefix, name);
+              const exposed = catalogToolName(c, name);
               return {
                 name: exposed,
                 label: humanize(name),
@@ -699,10 +699,15 @@ export async function setAgentAccess(
     throw new ForbiddenError("Only an admin or the agent's owner can change its access");
   }
   const live = await db
-    .select({ id: connectorConnections.id, ownerUserId: connectorConnections.ownerUserId })
+    .select({
+      id: connectorConnections.id,
+      ownerUserId: connectorConnections.ownerUserId,
+      connector: connectorConnections.connector,
+      toolPrefix: connectorConnections.toolPrefix,
+    })
     .from(connectorConnections)
     .where(and(eq(connectorConnections.orgId, orgId), isNull(connectorConnections.revokedAt)));
-  const active = new Set(live.map((r) => r.id));
+  const active = new Map(live.map((r) => [r.id, r]));
   const rows: ScopeGrant[] = [];
   if (input.all) rows.push({ connectionId: null, scope: ALL_TOOLS });
   for (const [connectionId, on] of Object.entries(input.connectors ?? {})) {
@@ -725,7 +730,12 @@ export async function setAgentAccess(
     if (ref.connectionId && !active.has(ref.connectionId)) {
       throw new ValidationError(`${ref.connectionId} is not an active connection`);
     }
-    return { connectionId: ref.connectionId ?? null, scope: deny ? toolDenyScope(name) : toolAllowScope(name) };
+    // Stored under the name the agent calls, whichever an app opened before or a kept proposal says.
+    const scope = fullToolScope(
+      ref.connectionId ? active.get(ref.connectionId) : null,
+      deny ? toolDenyScope(name) : toolAllowScope(name),
+    );
+    return { connectionId: ref.connectionId ?? null, scope };
   };
   for (const ref of input.tools?.allow ?? []) rows.push(toolRow(ref, false));
   for (const ref of input.tools?.deny ?? []) rows.push(toolRow(ref, true));
@@ -824,11 +834,9 @@ export async function setAgentAccess(
  * for the right hand the scopes it holds in code too, so a save made from this list turns none of them off.
  */
 export async function replaceableGrants(db: Executor, orgId: string, agentId: string): Promise<ScopeGrant[]> {
-  const rows = await db
-    .select({ connectionId: agentScopes.connectionId, scope: agentScopes.scope })
-    .from(agentScopes)
-    .where(and(eq(agentScopes.orgId, orgId), eq(agentScopes.agentId, agentId), notMailGrant(orgId)))
-    .orderBy(asc(agentScopes.createdAt), asc(agentScopes.scope));
+  const rows = (
+    await grantRows(db, and(eq(agentScopes.orgId, orgId), eq(agentScopes.agentId, agentId), notMailGrant(orgId)))
+  ).map(({ connectionId, scope }) => ({ connectionId, scope }));
   if (!(await isRightHandId(db, orgId, agentId))) return rows;
   const held = new Set(rows.map((r) => grantKey(r.connectionId, r.scope)));
   return [
@@ -1017,15 +1025,13 @@ export async function accessMatrix(db: Database, actorId: string, orgId: string)
     .filter((a) => managesAgent(a, actorId, membership))
     .map((a) => ({ id: a.id, name: a.name, handle: a.handle }));
   const grants = agentRows.length
-    ? await db
-        .select({ agentId: agentScopes.agentId, connectionId: agentScopes.connectionId, scope: agentScopes.scope })
-        .from(agentScopes)
-        .where(
-          inArray(
-            agentScopes.agentId,
-            agentRows.map((a) => a.id),
-          ),
-        )
+    ? await grantRows(
+        db,
+        inArray(
+          agentScopes.agentId,
+          agentRows.map((a) => a.id),
+        ),
+      )
     : [];
   const cells: Record<string, Record<string, AccessState>> = {};
   for (const a of agentRows) {

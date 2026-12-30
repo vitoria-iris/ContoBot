@@ -6,7 +6,7 @@ import { AUTO_MODEL } from "@contobot/providers";
 import { MASCOT_DEFAULT_COLORS } from "@contobot/tokens/look";
 import type { Agent } from "./agents";
 import { recordAudit } from "./audit";
-import { accountablePerson, fedByRoutine, fromApp, personOfMessage, runAuthorityById } from "./authority";
+import { accountablePerson, fedByRoutine, ourToolsOnly, personOfMessage, runAuthorityById } from "./authority";
 import type { BrainUnavailability, ModelScope } from "./brains/select";
 import { caches } from "./cache";
 import { ForbiddenError } from "./errors";
@@ -403,14 +403,14 @@ export const RIGHT_HAND_TURN = { mode: "chat" } as const;
 /**
  * Whether a computer turn is locked to ContoBot's tools (`RIGHT_HAND_TURN`): the right hand's, and one of a run an
  * integration app's message started (ADR 0252), where the CLI's own shell and files would read the computer, unasked,
- * for someone outside.
+ * for someone outside. A run that only reads too (`readOnlyRun`): that shell would write.
  */
 export async function locksTurn(
   db: Executor,
   agent: Parameters<typeof isRightHand>[0],
   turn: { orgId: string; runId: string },
 ): Promise<boolean> {
-  return isRightHand(agent) || fromApp(await runAuthorityById(db, turn.orgId, turn.runId));
+  return isRightHand(agent) || ourToolsOnly(await runAuthorityById(db, turn.orgId, turn.runId));
 }
 
 type ThinkingAgent = Pick<Agent, "orgId" | "brainAccountId" | "machineId"> &
@@ -660,7 +660,7 @@ async function keyLabel(db: Executor, agent: Pick<Agent, "orgId" | "credentialId
 export type StandInWhy = "needsComputer" | "away" | "notShared" | "limit" | "cant";
 
 export function standInWhy(code: string): StandInWhy {
-  if (code === "machine_offline" || code === "machine_paused") return "away";
+  if (code === "machine_offline" || code === "machine_paused" || code === "machine_as_root") return "away";
   if (code === "plan_limit") return "limit";
   if (code === "plan_not_shared" || code === "plan_not_owner" || code === "plan_unattended") return "notShared";
   if (code === "no_computer" || code === "no_session" || code === "not_logged_in" || code === "no_key")
@@ -851,7 +851,7 @@ export async function rightHandPlanRefusal(
  * person asked for), a program to update or turned off there, the plan's CLI not installed, or what any agent says.
  */
 export function rightHandNoAiReason(code: string, scope?: ModelScope): NoAiCardReason {
-  if (code === "machine_offline" || code === "machine_paused") return "computer_away";
+  if (code === "machine_offline" || code === "machine_paused" || code === "machine_as_root") return "computer_away";
   if (code === "plan_limit")
     return scope === "region"
       ? "model_region"

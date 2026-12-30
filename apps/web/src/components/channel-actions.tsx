@@ -33,6 +33,11 @@ export interface ChannelActions {
    */
   reply?: (message: MessageType) => void;
   /**
+   * "Direcionar" on a long work's card: the box that reaches it, open and focused (the work's thread, or this one in a
+   * thread view). Absent where nothing can be written.
+   */
+  steer?: (threadId: string) => void;
+  /**
    * "Citar trecho": a card over the words selected in the message takes a comment, then the quote waits in this
    * conversation's own box, to go with the next message. `range`: where the words are. Absent where this person can't
    * write.

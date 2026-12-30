@@ -3,7 +3,8 @@ import { and, type Database, desc, type Executor, eq, gte, inArray, isNull, ne, 
 import type { SystemBlock } from "@contobot/providers";
 import { parseBlockSpec } from "@contobot/ui/blocks/spec";
 import { type ArtifactDeps, createConversationArtifact, filesOfRun } from "./artifacts";
-import { fromApp, runAuthority } from "./authority";
+import { askedAfterUnclear, waitsForSimplerWords } from "./ask-again";
+import { ourToolsOnly, runAuthority } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { sameSentence } from "./context/items";
 import { deliverNotice, publishDelivery } from "./delivery";
@@ -29,7 +30,9 @@ import { holdPastedError } from "./pasted-errors";
 import { isRightHandId } from "./right-hand";
 import type { RoutineBrief } from "./routine-brief";
 import { endedItsRoutine, personCanPost, tellRoutineFinished } from "./routine-state";
+import { runDelivery } from "./run-delivery";
 import { goalOf } from "./run-goal";
+import { runProof } from "./run-proof";
 import { type AgentRun, addRunStep } from "./runs";
 import { localDateTimeOf } from "./schedule-reader";
 import { enqueueIndex } from "./search";
@@ -577,6 +580,13 @@ export async function deliverRoutineReport(
   // A routine's report is what its people read of the run: it says which pages hid instructions from it.
   const hidden = await hiddenHostsOfRun(tx, run.orgId, run.id);
   const hiding = hidden.length > 0 ? { hiddenInstructions: hidden } : {};
+  // The report carries its proof and how it was checked, as a reply does (doug-0040, doug-0231): a routine speaks once.
+  const proved = await runProof(tx, { ...run, channelId: brief.deliverTo.channelId }).catch(() => null);
+  const delivery = await runDelivery(tx, run, proved?.items ?? []).catch(() => null);
+  const proven = {
+    ...(proved && proved.items.length > 0 ? { proof: proved.items } : {}),
+    ...(delivery ? { delivery } : {}),
+  };
   if (!input.wake) {
     // Agents and people it names outside that conversation: its mention reaches nobody, and the tool's result says so.
     const unreached = await unreachedAgents(tx, {
@@ -605,13 +615,16 @@ export async function deliverRoutineReport(
     if (today) {
       const before = Array.isArray(today.meta.artifacts) ? (today.meta.artifacts as { id: string }[]) : [];
       const artifacts = [...before, ...attached.filter((f) => !before.some((b) => b.id === f.id))];
+      // What an earlier run checked says nothing of these new words: only this run's check stays.
+      const { delivery: _earlier, ...kept } = today.meta;
       const [message] = await tx
         .update(messages)
         .set({
           body: `${today.body}\n\n${text.trim()}`,
           meta: {
-            ...today.meta,
+            ...kept,
             ...(artifacts.length > 0 ? { artifacts } : {}),
+            ...proven,
             ...(relays ? { readOutside: true } : {}),
           },
           editedAt: new Date(),
@@ -658,6 +671,7 @@ export async function deliverRoutineReport(
         ...(missed.length > 0 ? { unreachedPeople: missed } : {}),
         ...(relays ? { readOutside: true } : {}),
         ...hiding,
+        ...proven,
         ...withoutHouse,
       },
     });
@@ -673,8 +687,8 @@ export async function deliverRoutineReport(
     hop: 0,
     stretchId: null,
     readOutside: relays,
-    ...(input.report || hidden.length > 0
-      ? { meta: { ...(input.report ? { routineReport: input.report } : {}), ...hiding } }
+    ...(input.report || hidden.length > 0 || delivery
+      ? { meta: { ...(input.report ? { routineReport: input.report } : {}), ...hiding, ...proven } }
       : {}),
     notice: {
       kind: "routine_handoff",
@@ -981,12 +995,12 @@ async function runEvidence(deps: ResourcefulDeps, ctx: ToolContext, run: RunRow)
     ?.list(ctx)
     .catch(() => []);
   const names = new Set((listed ?? []).map((x) => x.name));
-  // The right hand's turn (and an app-started run's, ADR 0252) is locked (`RIGHT_HAND_TURN`): a nudge toward shell
+  // The right hand's turn (and an app-started run's, ADR 0252, or one that only reads) is locked (`RIGHT_HAND_TURN`): a nudge toward shell
   // or files would get it killed.
   const own =
     ctx.bridge &&
     !(await isRightHandId(ctx.db, ctx.orgId, ctx.agentId)) &&
-    !fromApp(await runAuthority(ctx.db, run).catch(() => null))
+    !ourToolsOnly(await runAuthority(ctx.db, run).catch(() => null))
       ? ["your computer's own tools: shell and files"]
       : [];
   const teammates = reachesTeammates(names) ? await teammateMeans(ctx).catch(() => []) : [];
@@ -1162,7 +1176,9 @@ const RECENT_QUESTIONS = 5;
 
 /**
  * What the run reads when a question is the same as, or nearly the same as, one it already asked (a withdrawn one may
- * come back): what came of the first, instead of a second card. Null: not asked yet.
+ * come back): what came of the first, instead of a second card. Null: not asked yet. One a person didn't understand
+ * may be asked again once per "I don't understand" (`ask-again.ts`): after that, what came of the one that took its
+ * place is read instead.
  */
 export async function repeatedAsk(db: Executor, run: { id: string; orgId: string }, text: string) {
   const asked = await db
@@ -1177,7 +1193,9 @@ export async function repeatedAsk(db: Executor, run: { id: string; orgId: string
     )
     .orderBy(desc(schema.agentQuestions.createdAt))
     .limit(RECENT_QUESTIONS);
-  const same = asked.find((q) => sameSentence(q.text, text));
+  const repeats = asked.find((q) => sameSentence(q.text, text));
+  if (!repeats) return null;
+  const same = repeats.status === "unclear" ? await askedAfterUnclear(db, run, repeats.id) : repeats;
   if (!same) return null;
   if (same.status === "open") return "Not asked: you already asked this and it is still open. Wait for the answer.";
   // Loaded here, as `questions.ts` loads this file.
@@ -1216,13 +1234,16 @@ const SECRET_IN_CHAT = "Not asked: a secret typed in the chat stays in the conve
  * `request_secret` (on a judge error, a question naming a secret is refused too), and one that asks the person for
  * nothing the run needs (a status note, an optional offer) is refused every time, so the run never waits on it (on a
  * judge error it is asked, unless it says so itself). One that asks to approve or review a plan, a text or a file nobody
- * here can see is held once (`UNPOSTED_ASK`). One it already asked is refused before any of this. Null: ask it.
+ * here can see is held once (`UNPOSTED_ASK`). One it already asked is refused before any of this. One asked in place of
+ * another the person didn't understand is held only for a secret. Null: ask it.
  */
 export async function holdAsk(deps: ResourcefulDeps, ctx: ToolContext, question: string): Promise<string | null> {
   const repeated = await repeatedAsk(ctx.db, { id: ctx.runId, orgId: ctx.orgId }, question);
   if (repeated) return repeated;
   if (asksNothingReal(question)) return ASKS_NOTHING_REAL;
   if (await toldNotToAsk(ctx.db, ctx.orgId, ctx.triggerMessageId)) return TOLD_NOT_TO_ASK;
+  // Asked in place of one the person didn't understand: it was let through once, so only a secret holds it now.
+  const again = Boolean(await waitsForSimplerWords(ctx.db, { id: ctx.runId, orgId: ctx.orgId }, question));
   if (deps.conductJudges === false) {
     if (saysNeedsNothing(question)) return ASKS_NOTHING;
     if (!NAMES_SECRET.test(question)) return null;
@@ -1282,6 +1303,7 @@ export async function holdAsk(deps: ResourcefulDeps, ctx: ToolContext, question:
   }).catch((): AskVerdict => (NAMES_SECRET.test(question) ? "secret" : saysNeedsNothing(question) ? "none" : "person"));
   if (
     verdict === "person" ||
+    (again && verdict !== "secret") ||
     (verdict === "findable" && held.includes("findable")) ||
     (verdict === "unposted" && held.includes("unposted"))
   )

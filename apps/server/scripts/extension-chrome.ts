@@ -1,7 +1,7 @@
 /**
  * The extension in a real Chrome (`bun apps/server/scripts/extension-chrome.ts`): a ContoBot server of this checkout
  * in memory, a made-up accounting page on this computer, and an agent's calls through the server to the panel, answered
- * with real clicks (docs/adr/doug-0228-extension-for-accounting-and-the-store.md). No account, no site outside this
+ * with real clicks (docs/adr/doug-0250-extension-for-accounting-and-the-store.md). No account, no site outside this
  * computer, nothing kept. Needs Google Chrome (`CHROME` names another). `--shots <folder>` saves
  * pictures.
  */

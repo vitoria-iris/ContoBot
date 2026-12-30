@@ -566,6 +566,10 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
     void qc.invalidateQueries({ queryKey: keys.me });
     return true;
   }
+  if (event.type === "org.billing_notice") {
+    void qc.invalidateQueries({ queryKey: keys.me });
+    return true;
+  }
   if (event.type === "org.limits") {
     void qc.invalidateQueries({ queryKey: keys.limits(orgId) });
     return true;

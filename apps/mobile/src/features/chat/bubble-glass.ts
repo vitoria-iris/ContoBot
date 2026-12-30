@@ -1,3 +1,4 @@
+import { accented } from "@/ui/accent";
 import { type GlassLook, type GlassRim, glassLook } from "@/ui/glass-look";
 import type { Scheme } from "@/ui/palette";
 
@@ -53,8 +54,8 @@ export function bubbleGlass(scheme: Scheme, mine: boolean): BubbleGlass {
   if (mine) {
     const baseLook = glassLook(scheme, scheme === "dark" ? "card" : "own");
     return {
-      base: OWN_BASE[scheme],
-      look: { ...baseLook, rim: scheme === "dark" ? DARK_OWN_RIM : LIGHT_OWN_RIM },
+      base: accented(OWN_BASE)[scheme],
+      look: { ...baseLook, rim: scheme === "dark" ? accented(DARK_OWN_RIM) : accented(LIGHT_OWN_RIM) },
       stamp: OWN_STAMP[scheme],
     };
   }

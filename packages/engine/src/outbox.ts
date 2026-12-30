@@ -1,5 +1,5 @@
 import { startInFlight } from "@contobot/adapters/in-flight";
-import { and, type Database, type Executor, eq, gt, inArray, type SQL, schema, sql } from "@contobot/db";
+import { and, type Database, type Executor, eq, gt, inArray, rowsOf, type SQL, schema, sql } from "@contobot/db";
 import { runAutomatically } from "./audit-chain";
 import { errorNumber } from "./errors";
 import { percentile } from "./format";
@@ -191,6 +191,20 @@ function laneJobs(skipKinds: string[] = []): Record<Lane, SQL> {
 }
 
 /**
+ * The jobs due at `at`, each state read alone, in the order of its own partial index, and only then filtered (`offset 0`
+ * keeps the two apart): a plain index scan. It clears the entries of finished jobs it walks past, which stay in these
+ * indexes until the next vacuum of a table that keeps every done job for days. As one condition Postgres reads bitmaps,
+ * which never clear any: each claim walked every job finished since that vacuum.
+ */
+const dueJobsSql = (at: SQL) => sql`(
+      (select * from ${outbox} where ${outbox.status} = 'pending' and ${outbox.nextAttemptAt} <= ${at}
+        order by ${outbox.nextAttemptAt} offset 0)
+      union all
+      (select * from ${outbox} where ${outbox.status} = 'processing' and ${outbox.lockedUntil} < ${at}
+        order by ${outbox.lockedUntil} offset 0)
+    ) as ${outbox}`;
+
+/**
  * Claims due jobs: pending ones whose time has come, and processing ones whose lease expired (except a dead
  * worker's agent run, `orphanedRunJobSql`). Quick jobs first, then long ones up to `maxLong` in the slots left,
  * then background ones up to `maxBackground` in the long room left.
@@ -248,13 +262,7 @@ export async function claimJobs(db: Database, options: ProcessOptions): Promise<
  */
 async function dueKinds(db: Database, now: Date, skipKinds: string[] = []): Promise<string[]> {
   const at = sql`${now.toISOString()}::timestamptz`;
-  const rows = await db
-    .selectDistinct({ kind: outbox.kind })
-    .from(outbox)
-    .where(
-      sql`(${outbox.status} = 'pending' and ${outbox.nextAttemptAt} <= ${at})
-        or (${outbox.status} = 'processing' and ${outbox.lockedUntil} < ${at})`,
-    );
+  const rows = rowsOf<{ kind: string }>(await db.execute(sql`select distinct ${outbox.kind} from ${dueJobsSql(at)}`));
   return rows.map((row) => row.kind).filter((kind) => !skipKinds.includes(kind));
 }
 
@@ -283,17 +291,6 @@ function claimWhere(db: Database, options: ClaimOptions, now: Date, filter: SQL,
     and ${filter}`;
   const due = sql`((${outbox.status} = 'pending' and ${outbox.nextAttemptAt} <= ${at})
       or (${outbox.status} = 'processing' and ${outbox.lockedUntil} < ${at})) and ${mine}`;
-  // Each state read alone, in the order of its own partial index, and only then filtered (`offset 0` keeps the two
-  // apart): a plain index scan. It clears the entries of finished jobs it walks past, which stay in these indexes until
-  // the next vacuum of a table that keeps every done job for days. As one condition Postgres reads bitmaps, which
-  // never clear any: each claim walked every job finished since that vacuum.
-  const dueJobs = sql`(
-      (select * from ${outbox} where ${outbox.status} = 'pending' and ${outbox.nextAttemptAt} <= ${at}
-        order by ${outbox.nextAttemptAt} offset 0)
-      union all
-      (select * from ${outbox} where ${outbox.status} = 'processing' and ${outbox.lockedUntil} < ${at}
-        order by ${outbox.lockedUntil} offset 0)
-    ) as ${outbox}`;
   // ponytail: every due job of the lane is read and sorted by workspace; about 60 ms for 100,000 on PGlite. Past
   // backlogs like that, an index on (workspace, due) and a lateral per workspace.
   const room = limit * 2 + 64;
@@ -316,7 +313,7 @@ function claimWhere(db: Database, options: ClaimOptions, now: Date, filter: SQL,
           from (
             select ${outbox.id} as id, ${turnKey} as key, ${outbox.nextAttemptAt} as due_at,
               row_number() over (partition by ${turnKey} order by ${outbox.nextAttemptAt}, ${outbox.id}) as nth
-            from ${dueJobs} where ${mine}
+            from ${dueJobsSql(at)} where ${mine}
           ) c left join busy b on b.key = c.key
           where c.nth <= ${room}
           order by turn, c.due_at
@@ -370,21 +367,24 @@ export async function completeJob(db: Executor, job: OutboxJob, now = new Date()
   return rows.length > 0;
 }
 
-/** Back in the queue, due `now`, with the attempt it was claimed for given back: its worker stopped, not the job. */
-const handedBack = (now: Date) => ({
+/** Back in the queue, due `at`, with the attempt it was claimed for given back: its worker stopped, not the job. */
+const handedBack = (at: Date) => ({
   status: "pending" as const,
   attempts: sql`greatest(${outbox.attempts} - 1, 0)`,
   lockedUntil: null,
   lockedBy: null,
-  nextAttemptAt: now,
+  nextAttemptAt: at,
 });
 
-/** A handler that stopped because its worker is shutting down throws an error with `handback: true`. */
+/**
+ * A handler that stopped because its worker is shutting down throws an error with `handback: true`; so does one whose
+ * work must wait for something else, with `retryAt` (when to look again).
+ */
 export const isHandback = (error: unknown) => (error as { handback?: unknown } | null)?.handback === true;
 
 /**
  * Records a failure: schedules a retry with backoff, or marks the job `failed`. A handback (`isHandback`) is no
- * failure: the job is due again at once, the attempt not spent.
+ * failure: the job is due again at once (or at its `retryAt`), the attempt not spent.
  */
 export async function failJob(
   db: Database,
@@ -397,9 +397,10 @@ export async function failJob(
   // An adapter's error says the status its provider answered (`EmailError`, `PushError`): kept beside the words.
   const said = { lastError: message, lastErrorStatus: errorNumber(error, "status", 100, 599) };
   if (isHandback(error)) {
+    const { retryAt } = error as { retryAt?: unknown };
     await db
       .update(outbox)
-      .set({ ...handedBack(now), ...said })
+      .set({ ...handedBack(retryAt instanceof Date ? retryAt : now), ...said })
       .where(held(job));
     return "retry";
   }

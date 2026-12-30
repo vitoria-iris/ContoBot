@@ -323,6 +323,8 @@ export function ComposerFile({
   retryLabel,
   onRemove,
   onRetry,
+  onOpen,
+  openLabel,
 }: {
   name: string;
   icon?: IconName;
@@ -339,6 +341,10 @@ export function ComposerFile({
   retryLabel?: string;
   onRemove: () => void;
   onRetry?: () => void;
+  /** An image's thumbnail is pressed (to point at places on it). */
+  onOpen?: () => void;
+  /** "Apontar em print.png". */
+  openLabel?: string;
 }) {
   const remove = (
     <button type="button" className="ac-composer__file-remove" aria-label={removeLabel} onClick={onRemove}>
@@ -367,6 +373,17 @@ export function ComposerFile({
         title={name}
       >
         <img src={src} alt="" />
+        {onOpen && (
+          <button
+            type="button"
+            className="ac-composer__file-open"
+            aria-label={openLabel}
+            title={openLabel}
+            onClick={onOpen}
+          >
+            <Icon name="pin" size={14} />
+          </button>
+        )}
         <span className="ac-visually-hidden">{name}</span>
         {status !== "done" &&
           (status === "failed" && onRetry ? (

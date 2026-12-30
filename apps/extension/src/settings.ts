@@ -43,7 +43,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   agentNotifyHandoff: "off",
 };
 
-/** "Aprovar envios" unless the person chose "Automático" themselves (doug-0228). */
+/** "Aprovar envios" unless the person chose "Automático" themselves (doug-0250). */
 export function parseAgentMode(value: unknown): AgentMode {
   return value === "auto" ? "auto" : "approve";
 }

@@ -30,7 +30,7 @@ import {
   withoutContainers,
   withoutSignIns,
 } from "./accounts";
-import { CODEX_EXEC_NO_ANALYTICS, CODEX_ROUTE_OFF } from "./brain-route";
+import { CODEX_EXEC_NEVER_ASKS, CODEX_EXEC_NO_ANALYTICS, CODEX_ROUTE_OFF } from "./brain-route";
 import { codexDisabledOverrides, codexServerNames } from "./cli-mcp";
 import { codexRefused, endedBareCall, ourBareCalls } from "./codex-refused";
 import {
@@ -68,8 +68,8 @@ import { type ChildProcess, execFile, spawn } from "./spawn";
  *   (`E2BIG`), so what doesn't fit of longer instructions leads the thread's
  *   first prompt, on stdin (`splitInstructions`): nothing is cut.
  * - ADR 0053 §3: the turn's permission profile is its sandbox, never with the
- *   network: `plan` is read-only, `work` writes in its folders. `exec` can't
- *   ask for approvals (it forces approval_policy=never), so whatever the
+ *   network: `plan` is read-only, `work` writes in its folders. `exec` never
+ *   asks for approvals (`CODEX_EXEC_NEVER_ASKS`), so whatever the
  *   sandbox refuses stays refused; the app-server mode answers Codex's
  *   approvals with the command policy instead (`brain-codex-app.ts`). Nothing
  *   in the Codex home lifts the sandbox: its network and writable roots are
@@ -274,7 +274,7 @@ export const CODEX_DIRECT_MCP_CONFIG = `features.code_mode.direct_only_tool_name
  * `request_user_input` either: nobody answers it here, the model asks in its reply.
  */
 export const CODEX_CHAT_CONFIG = [
-  'approval_policy="never"',
+  CODEX_EXEC_NEVER_ASKS,
   'web_search="disabled"',
   "project_doc_max_bytes=0",
   CODEX_DIRECT_MCP_CONFIG,
@@ -305,6 +305,8 @@ export const codexInstructions = (system: string | undefined, chat?: boolean, to
   chat && tools?.split(" ").includes("run_code")
     ? [system?.trim(), CODEX_CHAT_NOTE].filter(Boolean).join("\n\n")
     : (system ?? "");
+
+const CODEX_LISTINGS: ReadonlySet<unknown> = new Set(["list_mcp_resources", "list_mcp_resource_templates"]);
 
 /**
  * Codex's own tools a `chat` turn may name without being stopped: none runs, reads or writes anything of the
@@ -339,6 +341,11 @@ export function codexChatBreach(ev: Record<string, unknown>): string | null {
   // A result handed to the thread as input, no call (0.178.0): the model's own calls come as their own items.
   if (item.type === "function_call_output") return null;
   if (item.type === "mcp_tool_call" && item.server === CODEX_MCP_SERVER) return null;
+  // Asked for no server in particular, Codex lists the resources of those it has and names the server `codex`
+  // (0.180.0): here our bridge, and any a system-wide config of the computer adds (no user config, apps or plugins).
+  // A listing says which resources there are, not what is in them: a read always names its server, so one of theirs
+  // still ends the turn. No switch turns these tools off.
+  if (item.type === "mcp_tool_call" && item.server === "codex" && CODEX_LISTINGS.has(item.tool)) return null;
   if (item.type === "tool_call" && typeof item.tool === "string" && CODEX_CHAT_INERT.has(item.tool)) return null;
   const what = typeof item.type === "string" ? item.type.slice(0, 64) : "unknown";
   // The model writes these names: only what a tool's name is made of, cut.
@@ -672,6 +679,7 @@ export function codexTurnArgs(input: {
     sandbox,
     "-c",
     CODEX_EXEC_NO_ANALYTICS,
+    ...(input.chat ? [] : ["-c", CODEX_EXEC_NEVER_ASKS]),
     ...(sandbox === "workspace-write"
       ? ["-c", CODEX_NO_NETWORK, "-c", codexWritableRoots(input.writableRoots ?? [])]
       : []),

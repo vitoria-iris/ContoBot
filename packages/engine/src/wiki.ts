@@ -15,7 +15,7 @@ import {
   schema,
   sql,
 } from "@contobot/db";
-import { plainLine } from "@contobot/ui/markdown";
+import { headingOf, plainLine } from "@contobot/ui/markdown";
 import { getAgent } from "./agents";
 import { ARTIFACT_TRASH_DAYS } from "./artifacts";
 import { recordAudit } from "./audit";
@@ -26,7 +26,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { publishOrgEvent } from "./events";
 import { cutText } from "./format";
 import { getMessage } from "./messages";
-import { can, type Membership, requireActiveMembership } from "./organizations";
+import { can, getMembership, type Membership, requireActiveMembership } from "./organizations";
 import { maySql } from "./permissions";
 import { enqueueIndex, type SearchDeps, searchVisible } from "./search";
 import { registerDocumentBuilder, registerReindexSource } from "./search-sources";
@@ -1439,11 +1439,11 @@ function findSection(body: string, section: string) {
   let level = 0;
   let contentStart = 0;
   for (const line of lines) {
-    const h = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    const h = headingOf(line, true);
     if (h) {
-      const hl = (h[1] as string).length;
+      const hl = h.level;
       if (start >= 0 && hl <= level) return { start, contentStart, end: offset };
-      if (start < 0 && (h[2] as string).trim().toLowerCase() === want) {
+      if (start < 0 && h.text.trim().toLowerCase() === want) {
         start = offset;
         level = hl;
         contentStart = offset + line.length;
@@ -2701,10 +2701,23 @@ async function searchPages(
   const q = text.trim();
   if (!q) return [];
   if (deps.search) {
+    // Hidden pages, and trashed ones the index still has, stay out of the search itself: dropped only afterwards, they
+    // would take a visible one's place. A run's context (`minTextRank`) does without: it would be one wait more on the
+    // database before every model call.
+    const hidden =
+      minTextRank === undefined
+        ? await deps.db
+            .select({ id: wikiPages.id })
+            .from(wikiPages)
+            .where(
+              and(eq(wikiPages.orgId, orgId), sql`(${wikiPages.deletedAt} is not null or not (${visibleTo(actor)}))`),
+            )
+        : [];
     const hits = await searchVisible(deps.search, {
       orgId,
       text: q.slice(0, 500),
       visibleChannelIds: [],
+      hiddenSourceIds: hidden.map((p) => p.id),
       kinds: ["wiki"],
       limit,
       match: "any",
@@ -2935,7 +2948,48 @@ export async function searchWikiForRun(deps: WikiDeps, actor: WikiActor, orgId: 
     hits.map((p) => p.id),
   );
   const best = hits[0];
-  return { pages: hits.filter((p) => seen.has(p.id)), held: Boolean(best && !seen.has(best.id)) };
+  // Pages only this conversation keeps from the run were ranked above, to know whether the answer goes by DM: with any
+  // among them, the pages are searched again without them, so they take no readable page's place.
+  const pages = seen.size === hits.length ? hits : await searchWiki(deps, actor, orgId, text, limit);
+  return { pages, held: Boolean(best && !seen.has(best.id)) };
+}
+
+/** How alike two titles are for one to be suggested for the other (pg_trgm's own default), and at most how many are. */
+const CLOSE_TITLE = 0.3;
+const CLOSE_TITLES = 5;
+
+/** A title's words in runs of three letters, as pg_trgm cuts them (it is optional, so the database can't be asked). */
+function trigrams(title: string) {
+  const plain = (title.split("/").pop() || title)
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase();
+  const words = plain.match(/[\p{L}\p{N}]+/gu) ?? [];
+  return new Set(words.flatMap((w) => Array.from({ length: w.length + 1 }, (_, i) => `  ${w} `.slice(i, i + 3))));
+}
+
+/**
+ * The pages with a title close to one that isn't there, the closest first. Only pages the run reads are compared, so
+ * neither the list nor its order tells of a hidden one. A run with no member of the workspace behind it gets none.
+ */
+export async function similarWikiPages(db: Database, actor: WikiActor, orgId: string, title: string) {
+  const userId = actor.type === "person" ? actor.userId : actor.requestedByUserId;
+  if (!userId || !(await getMembership(db, userId, orgId))) return [];
+  const pages = await db
+    .select({ title: wikiPages.title, slug: wikiPages.slug })
+    .from(wikiPages)
+    .where(and(eq(wikiPages.orgId, orgId), isNull(wikiPages.deletedAt), visibleTo(actor)))
+    .orderBy(asc(wikiPages.slug));
+  const asked = trigrams(title);
+  return pages
+    .map((page) => {
+      const own = trigrams(page.title);
+      const shared = [...own].filter((t) => asked.has(t)).length;
+      return { ...page, closeness: shared / (own.size + asked.size - shared || 1) };
+    })
+    .filter((page) => page.closeness >= CLOSE_TITLE)
+    .sort((a, b) => b.closeness - a.closeness)
+    .slice(0, CLOSE_TITLES);
 }
 
 /** What a search over everything hands an agent: wiki hits only for pages this run may read. */

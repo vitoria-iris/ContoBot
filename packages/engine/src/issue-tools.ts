@@ -18,9 +18,9 @@ import {
   type IssuePriority,
   type IssueStatus,
   type IssueView,
-  listIssues,
   nameableIn,
   openTaskConversation,
+  pageOfIssues,
   setCriterion,
   updateIssue,
   type WorkActor,
@@ -84,8 +84,11 @@ async function assigneeNames(deps: IssueDeps, ctx: ToolContext, list: IssueView[
   return names;
 }
 
-const line = (i: IssueView, names: Map<string, string>) =>
+/** `facets`: with its priority and labels, which a list filters by. */
+const line = (i: IssueView, names: Map<string, string>, facets = false) =>
   `#${i.number} [${i.status}] ${i.title}${i.project ? ` [project: ${i.project.name}]` : ""}${
+    facets ? ` [priority: ${i.priority}]${i.labels.length ? ` [labels: ${i.labels.join(", ")}]` : ""}` : ""
+  }${
     i.assignees.length
       ? ` (${i.assignees.length === 1 ? "assignee" : "assignees"}: ${i.assignees
           .map((a) => names.get(a.id) ?? `${a.type} ${a.id}`)
@@ -465,13 +468,33 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
   const tools: ToolDefinition[] = [
     {
       name: "list_issues",
-      description: "List or find issues of the organization (by words, number or status). Also shows one in detail.",
+      description:
+        "List or find issues of the organization (by words, number, status, priority, labels or due date). Also shows one in detail.",
       scope: "issues:read",
       inputSchema: {
         type: "object",
         properties: {
           query: { type: "string", maxLength: 200 },
           status: { enum: STATUSES },
+          priority: { enum: PRIORITIES },
+          labels: {
+            type: "array",
+            items: { type: "string", maxLength: 40 },
+            maxItems: 10,
+            description: "Only tasks with any of these labels",
+          },
+          due: {
+            type: "string",
+            maxLength: 10,
+            description:
+              '"overdue" for tasks past their due date and not done; or a day (YYYY-MM-DD) for tasks due on or before it',
+          },
+          offset: {
+            type: "integer",
+            minimum: 0,
+            maximum: 100_000,
+            description: "Where the list continues, as the last one said.",
+          },
           project: {
             type: "string",
             maxLength: 80,
@@ -486,24 +509,39 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
           if (str(input.issue))
             return { content: await describeIssue(deps, ctx, await find(deps, ctx, str(input.issue))) };
           const reader = await rightHandReader(ctx);
-          const list = await listIssues(
+          const offset = typeof input.offset === "number" ? input.offset : 0;
+          const { list, total } = await pageOfIssues(
             deps.db,
             reader ? { type: "person", userId: reader } : actorOf(ctx),
             ctx.orgId,
             {
               q: str(input.query) || undefined,
               status: (input.status as IssueStatus | undefined) ?? undefined,
+              priority: (input.priority as IssuePriority | undefined) ?? undefined,
+              labels: Array.isArray(input.labels) ? input.labels.map(String) : undefined,
+              due: str(input.due) || undefined,
               projectId:
                 projectOf(input).toLowerCase() === "none"
                   ? "none"
                   : projectOf(input)
                     ? (await projectByName(deps, ctx.orgId, projectOf(input), "list")).id
                     : undefined,
-              limit: 30,
             },
+            { offset, size: 30 },
           );
           const names = await assigneeNames(deps, ctx, list);
-          return { content: list.length ? list.map((i) => line(i, names)).join("\n") : "No issues." };
+          if (list.length === 0) return { content: total ? `No more issues: ${total} in all.` : "No issues." };
+          const next = offset + list.length;
+          return {
+            content: [
+              ...list.map((i) => line(i, names, true)),
+              next < total
+                ? `Shown: ${offset + 1} to ${next} of ${total}. The rest: offset ${next}, or narrow down with status, project, priority, labels, due or query.`
+                : "",
+            ]
+              .filter(Boolean)
+              .join("\n"),
+          };
         } catch (error) {
           return failed(error);
         }

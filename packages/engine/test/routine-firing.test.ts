@@ -6,6 +6,8 @@ import {
   deleteRoutine,
   executeRoutineRun,
   ForbiddenError,
+  fireRoutineEvent,
+  processOutbox,
   queueRoutineRun,
   removeMember,
   resumeRunsWaitingForMachine,
@@ -58,6 +60,87 @@ describe("the claim", () => {
     await executeRoutineRun(routineDeps(f), again?.id ?? "");
     expect(await routineRunRow(f, again?.id ?? "")).toMatchObject({ status: "started" });
     expect(await agentRunsOf()).toHaveLength(2);
+  });
+});
+
+describe("an agent at its task limit", () => {
+  /** The agent working on as many tasks as it may, and one slot of a routine of it, due now. */
+  async function full(input: Parameters<typeof channelRoutine>[1] = {}) {
+    f = await setup();
+    await f.db.update(schema.agents).set({ taskLimit: 1 }).where(eq(schema.agents.id, f.agent.id));
+    const busy = await fire(f, (await channelRoutine(f, { name: "Outra" })).id, new Date());
+    const routine = await channelRoutine(f, input);
+    return { routine, busyRunId: busy.agentRunId ?? "" };
+  }
+  /** One round of the outbox `minutes` from now, only the routines' jobs doing anything. */
+  const look = (minutes: number) =>
+    processOutbox(
+      f.db,
+      { "routine.run": (job) => executeRoutineRun(routineDeps(f), String(job.payload.routineRunId)) },
+      { workerId: "w", now: minutesFromNow(minutes) },
+    );
+  const jobOf = async (routineRunId: string) =>
+    (
+      await f.db
+        .select()
+        .from(schema.outbox)
+        .where(eq(schema.outbox.dedupeKey, `routine.run:${routineRunId}`))
+    )[0];
+
+  test("the run waits its turn, however many looks it takes, and starts when a task ends", async () => {
+    const { routine, busyRunId } = await full();
+    const queued = await queueRoutineRun({ db: f.db }, await routineRow(f, routine.id), new Date(), "schedule");
+    const id = queued?.id ?? "";
+    for (let i = 1; i <= 6; i++) {
+      await look(i);
+      expect(await routineRunRow(f, id)).toMatchObject({ status: "queued", agentRunId: null, code: null });
+      expect(await jobOf(id)).toMatchObject({ status: "pending", attempts: 0 });
+    }
+    expect(await agentRunsOf()).toHaveLength(1);
+    // Nothing of it was written while it waited, no brief included.
+    expect(await briefs(f)).toHaveLength(1);
+
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, busyRunId));
+    await look(7);
+    expect(await routineRunRow(f, id)).toMatchObject({ status: "started" });
+    expect(await agentRunsOf()).toHaveLength(2);
+    expect(await jobOf(id)).toMatchObject({ status: "done" });
+  });
+
+  test("an event that comes while the run waits joins it", async () => {
+    const { routine, busyRunId } = await full({ trigger: { type: "event", event: "github.pr_opened" } });
+    const send = (n: number) =>
+      fireRoutineEvent({ db: f.db }, f.org.id, "github.pr_opened", { summary: `PR #${n} opened` });
+    await send(1);
+    await look(1);
+    await send(2);
+    const runs = () => f.db.select().from(schema.routineRuns).where(eq(schema.routineRuns.routineId, routine.id));
+    expect(await runs()).toHaveLength(1);
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, busyRunId));
+    await look(2);
+    const [run] = await runs();
+    expect(run).toMatchObject({ status: "started" });
+    expect(run?.event?.events).toHaveLength(2);
+  });
+
+  test("a waiting run stops with its routine, and past 12 hours it is missed", async () => {
+    const { routine } = await full();
+    const first = await queueRoutineRun({ db: f.db }, await routineRow(f, routine.id), new Date(), "schedule");
+    await look(1);
+    await stopRoutineRun(ledger(), f.owner.id, f.org.id, routine.id);
+    await look(2);
+    expect(await routineRunRow(f, first?.id ?? "")).toMatchObject({ status: "canceled", code: "stopped" });
+
+    const second = await queueRoutineRun({ db: f.db }, await routineRow(f, routine.id), minutesFromNow(5), "schedule");
+    const id = second?.id ?? "";
+    await look(6);
+    expect(await routineRunRow(f, id)).toMatchObject({ status: "queued" });
+    await f.db
+      .update(schema.routineRuns)
+      .set({ at: minutesFromNow(-13 * 60) })
+      .where(eq(schema.routineRuns.id, id));
+    await look(7);
+    expect(await routineRunRow(f, id)).toMatchObject({ status: "missed", code: "stale" });
   });
 });
 
@@ -217,10 +300,29 @@ describe("one run at a time", () => {
       .where(eq(schema.agentRuns.id, first.agentRunId ?? ""));
 
     const second = await fire(f, routine.id, minutesFromNow(-120), "schedule");
-    expect(second).toMatchObject({ status: "skipped", code: "previous_waiting" });
+    expect(second).toMatchObject({ status: "skipped", code: "previous_in_line" });
     expect(await routineRunRow(f, first.id)).toMatchObject({ status: "started" });
     expect((await agentRunRow(f, first.agentRunId)).status).toBe("waiting_input");
     expect(await notificationsOf(f, "routine_stalled")).toEqual([]);
+  });
+
+  test("parked on its AI's outage: the slot it skips doesn't say a person is asked, and it gives way later on", async () => {
+    f = await setup();
+    const routine = await channelRoutine(f);
+    const first = await fire(f, routine.id, minutesFromNow(-180), "schedule");
+    await f.db
+      .update(schema.agentRuns)
+      .set({
+        status: "waiting_input",
+        transcript: { messages: [], outage: { since: Date.now(), n: 1, waitId: "w1", at: Date.now() + 60_000 } },
+      })
+      .where(eq(schema.agentRuns.id, first.agentRunId ?? ""));
+
+    const second = await fire(f, routine.id, minutesFromNow(-120), "schedule");
+    expect(second).toMatchObject({ status: "skipped", code: "previous_outage" });
+    await fire(f, routine.id, new Date(Date.now() + 60_000), "schedule");
+    await fire(f, routine.id, new Date(Date.now() + 120_000), "schedule");
+    expect(await routineRunRow(f, first.id)).toMatchObject({ status: "superseded", code: "superseded" });
   });
 
   test("a computer online that can't take the turn (an old runner, its plan's limit) notifies once, not every slot", async () => {

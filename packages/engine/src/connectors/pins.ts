@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, type Database, eq, inArray, schema } from "@contobot/db";
+import { and, type Database, type Executor, eq, inArray, schema } from "@contobot/db";
 import { recordAudit } from "../audit";
 import { cutText } from "../format";
 import { canonicalJson } from "../tools/json-schema";
@@ -26,6 +26,8 @@ export async function applyToolPins(
   deps: {
     db: Database;
     reclassify?: () => Promise<unknown>;
+    /** The levels stored are behind this listing in something no pin holds: they are worked out again too. */
+    behind?: boolean;
     log?: { warn(message: string, data?: Record<string, unknown>): void };
   },
   connection: Pick<ConnectorConnection, "id" | "orgId" | "label" | "accountLabel" | "ownerUserId">,
@@ -57,10 +59,15 @@ export async function applyToolPins(
     } else if (pin.fingerprint !== fingerprint) changed.push({ tool, pin, fingerprint });
     else if (pin.pendingFingerprint) await deps.db.update(pins).set(NOTHING_PENDING).where(eq(pins.id, pin.id));
   }
-  if (fresh.length > 0) await deps.db.insert(pins).values(fresh).onConflictDoNothing();
-  if (changed.length === 0) return tools;
+  const pinFresh = async () => {
+    if (fresh.length > 0) await deps.db.insert(pins).values(fresh).onConflictDoNothing();
+  };
+  if (changed.length === 0 && !deps.behind) {
+    await pinFresh();
+    return tools;
+  }
   try {
-    // Before the pin moves: a listing that finds the new pin may trust the stored level.
+    // Before a pin is made or moves: a listing that finds the new pin may trust the stored level.
     await deps.reclassify?.();
   } catch (error) {
     deps.log?.warn("connector tools changed but could not be classified again", {
@@ -74,6 +81,7 @@ export async function applyToolPins(
       return pin ? { ...t, description: pin.description, inputSchema: pin.inputSchema } : t;
     });
   }
+  await pinFresh();
   const moved: Record<string, unknown>[] = [];
   for (const { tool, pin, fingerprint } of changed) {
     const description = tool.description ?? "";
@@ -117,7 +125,7 @@ const NOTHING_PENDING = { pendingFingerprint: null, pendingDescription: null, pe
  * keeps its pin): the first text an agent sees is the one the levels were worked out from.
  */
 export async function seedToolPins(
-  db: Database,
+  db: Executor,
   connection: Pick<ConnectorConnection, "id" | "orgId">,
   tools: McpTool[],
 ) {

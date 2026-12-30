@@ -284,6 +284,7 @@
     "tapNoteAhead": "Şimdi onaylarsanız {{when}} için de geçerli olur.",
     "refuseTitle": "İsteği reddet",
     "refuseAsk": "İstek reddedilsin mi?",
+    "over": "Bu isteğe zaten karar verildi ya da süresi doldu.",
     "leaves": "şirket dışına çıkar",
     "leavesPersonal": "çalışma alanınızın dışına çıkar",
     "refuseWhyF": "{{name}} nedeninizden öğrenir. İsteğe bağlı.",

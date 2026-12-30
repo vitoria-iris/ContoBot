@@ -14,7 +14,7 @@ import { errorNumber } from "./errors";
 import { mediaOf } from "./media";
 import { holdReason, memberHold } from "./member-access";
 import { type PreviewMediaKind, previewMediaKind, voiceOf } from "./message-preview";
-import { NOTICE_KINDS, type NoticePrefs, noticeOn, readNoticePrefs } from "./notice-prefs";
+import { agentsMuted, NOTICE_KINDS, type NoticePrefs, noticeOn, readNoticePrefs } from "./notice-prefs";
 import type { NotificationActor, NotificationLatest, NotificationSource } from "./notifications";
 import { enqueue } from "./outbox";
 import type { PushBlock } from "./push-actions";
@@ -175,11 +175,12 @@ export function alertDueLater(latest: unknown, now: Date): boolean {
 /** Whether a notification should be on the person's devices (now), given their choices in its workspace. */
 export function pushWorthy(
   row: Pick<NotificationRow, "kind" | "waiting" | "readAt" | "doneAt" | "snoozedUntil"> &
-    Partial<Pick<NotificationRow, "latest">>,
+    Partial<Pick<NotificationRow, "latest" | "actors">>,
   now: Date,
   prefs: NoticePrefs = {},
 ): boolean {
   if (!noticeOn(prefs, row.kind, row.waiting)) return false;
+  if (agentsMuted(prefs, row, row.actors ?? [])) return false;
   // What a routine found rings the phone as it rings the desktop, but for one whose deadline is still far off: that one
   // waits on Início (doug-0165, addendum 2026-12-11).
   if (row.kind === "routine_alert" && alertDueLater(row.latest, now)) return false;

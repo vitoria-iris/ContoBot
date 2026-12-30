@@ -179,7 +179,7 @@ test("on: a turn reads a lean system, its essential memory, only the skills of i
   expect(turn?.system).not.toContain("# Available skills");
   // The lab's rule on files (doug-0068 addendum 2026-12-01): a file made on the computer is attached, never a path.
   expect(turn?.system).toContain("# Delivering files");
-  expect(turn?.system).toContain("upload_file");
+  expect(turn?.system).toContain("Your computer is temporary.");
   expect(turn?.skills?.map((s) => s.slug)).toEqual(["ronda", "editar-video"]);
   // No judge sizes the turn; the first words' (doug-0037 addendum 2026-12-06) is the only one asked.
   const kinds = (f.context.judge as unknown as { calls: { kind: string }[] }).calls.map((c) => c.kind);
@@ -310,4 +310,40 @@ test("cliSession=false claude_code work turns still receive resolved jobSkills (
   const turn = seen[0];
   expect(turn?.skills?.map((s) => s.slug)).toEqual([slug]);
   expect(turn?.skills?.[0]?.body).toBe(expectedBody);
+});
+
+test("a terminal session without Drive reports an undelivered PDF instead of claiming success", async () => {
+  f = await setup({ chatTools: true });
+  await cliAgent(f, { model: "auto" });
+  const { brain, seen } = scriptedCli((n) =>
+    n === 0
+      ? [
+          {
+            type: "tool_call",
+            id: "a",
+            name: "Bash",
+            input: { command: "python report.py" },
+            executed: { content: "abril.pdf" },
+          },
+          { type: "done", text: "Pronto, abril.pdf." },
+        ]
+      : [{ type: "done", text: "Pronto!" }],
+  );
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+  await post(f, "@dev faça o relatório em PDF");
+  await drainOutbox(f.db, handlers);
+  const replies = (await f.db.select().from(schema.messages))
+    .filter((m) => m.authorType === "agent")
+    .map((m) => m.body)
+    .join(" ");
+  expect(seen).toHaveLength(2);
+  expect(replies).toContain("Drive");
+  expect(replies).toContain("abril.pdf");
+  expect(replies).not.toContain("Pronto");
+  expect(seen[0]?.system).not.toContain("verify each file for the user");
+  expect(await f.db.select().from(schema.artifacts)).toHaveLength(0);
 });

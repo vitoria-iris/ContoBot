@@ -17,7 +17,7 @@ import { AgentAvatar } from "@/components/AgentAvatar";
 import { useChooseComputer } from "@/components/ChooseComputer";
 import { coverOf, MoreInMarketplace } from "@/components/marketplace/PublicCard";
 import { categoryName, useMarketplaceError, useMarketplaceWords } from "@/components/marketplace/words";
-import { LandingBar, LandingFoot } from "./CompaniesLanding";
+import { SiteBar, SiteFoot } from "./SiteFrame";
 import "./shared-item.css";
 
 /** Instructions longer than this open folded, "Ler mais" showing the rest. */
@@ -100,15 +100,14 @@ export function SharedItemPage({ shareId }: { shareId: string }) {
   );
 }
 
-/** The site's frame for a public Marketplace page: the landing's bar and foot, the dark stage between. */
+/** The site's frame for a public Marketplace page: a bar and a foot, the dark stage between. */
 export function ItemPageFrame({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
-  const config = useAuthConfig();
   const me = useMe();
   return (
     <div className="cl share-page" data-theme="dark">
-      <LandingBar away sections={config.data?.landingPage === true} signIn={!me.data} marketplace={Boolean(me.data)} />
+      <SiteBar signIn={!me.data} marketplace={Boolean(me.data)} />
       <main className={wide ? "share-page__main share-page__main--wide" : "share-page__main"}>{children}</main>
-      <LandingFoot marketplace={Boolean(me.data)} />
+      <SiteFoot marketplace={Boolean(me.data)} />
     </div>
   );
 }

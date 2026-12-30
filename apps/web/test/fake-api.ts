@@ -2162,6 +2162,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("account.setWorkArea", area);
         if (state.me) state.me.user.workArea = area;
       },
+      setPlan: async (plan) => {
+        log("account.setPlan", plan);
+        if (state.me) state.me.user.pickedPlan = plan;
+      },
       addPassword: async (password) => {
         log("account.addPassword", { password });
         if (state.addPasswordError) throw state.addPasswordError;
@@ -4175,6 +4179,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             (r) => (!filter.agentId || r.agentId === filter.agentId) && (!filter.status || r.status === filter.status),
           )
           .slice(0, filter.limit),
+      workChanges: async () => ({ available: false, files: [], images: [], stages: [] }),
       cancelRun: async (orgId, runId, reason, chain) => {
         if (chain) log("agents.cancelRun", orgId, runId, reason, "chain");
         else if (reason === undefined) log("agents.cancelRun", orgId, runId);
@@ -4873,6 +4878,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           };
         }
         if (input.attachments?.length) meta.artifacts = input.attachments.map((a) => ({ id: a, version: 1 }));
+        if (input.marks?.length) meta.marks = input.marks;
         // A comment on a live file (doug-0152): the selection as sent, open.
         if (input.comment && input.liveRef) {
           meta.liveRef = { ...input.liveRef, kind: "document", title: "" };
@@ -4943,8 +4949,9 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         return structuredClone(a);
       },
       source: async () => ({ status: "none", message: null }),
-      approve: async (orgId, approvalId, reason, always, via, edits) => {
+      approve: async (orgId, approvalId, reason, always, via, edits, access) => {
         if (via) log("via", via);
+        if (access) log("approvals.access", approvalId, access);
         if (edits) log("approvals.edits", approvalId, edits);
         if (!always) return decide(orgId, approvalId, "approved", reason);
         const a = state.approvals.find((x) => x.id === approvalId);
@@ -5363,6 +5370,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       unreadTasks: async () => structuredClone(state.unreadTasks ?? []),
     },
     questions: {
+      get: async (_orgId, questionId) => {
+        const meta = state.messages.find(
+          (m) => (m.meta?.question as AgentQuestion | undefined)?.id === questionId,
+        )?.meta;
+        if (!meta?.question) throw new ApiError(404, "not_found", "Question not found");
+        const why = typeof meta.why === "string" ? { why: meta.why } : {};
+        return structuredClone({ ...(meta.question as AgentQuestion), ...why });
+      },
       // Same rules as the server: the choice must be one of the options; answering twice is 409.
       answer: async (orgId, questionId, input) => {
         log("questions.answer", orgId, questionId, input);
@@ -5379,6 +5394,19 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const answer =
           input.choice && input.text ? `${input.choice} (${input.text})` : (input.choice ?? input.text ?? null);
         Object.assign(q, { status: "answered", answer, answeredByUserId: state.me?.user.id ?? null });
+        return structuredClone(q);
+      },
+      explain: async (orgId, questionId) => {
+        log("questions.explain", orgId, questionId);
+        await state.answerHold;
+        const msg = state.messages.find((m) => (m.meta?.question as AgentQuestion | undefined)?.id === questionId);
+        const q = msg?.meta?.question as AgentQuestion | undefined;
+        if (!q) throw new ApiError(404, "not_found", "Question not found");
+        if ((q.status === "answered" && !q.unclear) || state.answeredElsewhere?.has(questionId)) {
+          throw new ApiError(409, "conflict", "This question was already answered");
+        }
+        if (!q.unclear)
+          Object.assign(q, { status: "answered", answeredByUserId: state.me?.user.id ?? null, unclear: true });
         return structuredClone(q);
       },
       dismiss: async (orgId, questionId) => {

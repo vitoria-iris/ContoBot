@@ -121,7 +121,7 @@ describe("a personal workspace's settings list", () => {
   test("Plan and billing is a line right under AI and usage where a billing service runs, for who manages it", async () => {
     const state = personal();
     state.authConfig = { ...state.authConfig, billingUrl: "https://billing.example.com" };
-    await go(state, "settings/usage");
+    await go(state, "settings/usage#advanced");
     expect(marked()).toBe("IA e uso");
     expect(screen().getAllByRole("heading", { level: 2, name: "IA e uso" }).length).toBeGreaterThan(0);
     expect(screen().queryByRole("heading", { level: 2, name: "Plano e cobrança" })).toBeNull();
@@ -144,7 +144,7 @@ describe("a personal workspace's settings list", () => {
     expect(within(nav()).getByRole("button", { name: "Avançado" }).getAttribute("aria-expanded")).toBe("false");
     cleanup();
     if (state.me?.organizations[0]) state.me.organizations[0].role = "member";
-    await go(state, "settings/usage");
+    await go(state, "settings/usage#advanced");
     expect(rows()).not.toContain("Plano e cobrança");
   });
 

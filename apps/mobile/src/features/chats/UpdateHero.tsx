@@ -25,6 +25,7 @@ import { DB_FONTES } from "@/brand/tokens";
 import { openLink } from "@/lib/open-link";
 import { useAppActive } from "@/lib/useAppActive";
 import { haptics, Icon, TabFoot, Text, useReducedMotion, useTheme, weights } from "@/ui";
+import { accented } from "@/ui/accent";
 import { glassInk, stageLook } from "@/ui/glass-look";
 import { useStillMotion } from "@/ui/motion/still";
 import { PressScale } from "@/ui/PressScale";
@@ -190,7 +191,7 @@ export function UpdateHero({
   const title = w.title(model.version);
   const subtitle = heroSubtitle(w, { updating, failed, ...(model.howTo.pinned ? { pinned: true } : {}) });
   const hasChangelog = hasUpdateChangelog(model);
-  const limeColors = dark ? HERO_LIME.dark : HERO_LIME.light;
+  const limeColors = dark ? accented(HERO_LIME).dark : accented(HERO_LIME).light;
 
   const onUpdate = () => {
     haptics.light();

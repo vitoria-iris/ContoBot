@@ -3,11 +3,11 @@ import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
 
-import type { DougTeamTemplate, DougTemplateMember, TeamTemplate } from "@contobot/client";
+import type { DougTeamTemplate, DougTemplateMember, MachineAccount, TeamTemplate } from "@contobot/client";
 import { ApiError, keys } from "@contobot/client";
 import type { OnboardingStepId } from "@contobot/client/lib/onboarding";
 import { browserTimezone } from "@contobot/client/lib/routines";
-import { act, cleanup, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { connectRequest } from "@/pages/onboarding/AiStep";
 import {
@@ -447,6 +447,80 @@ describe("a workspace being set up resumes from its data", () => {
   });
 });
 
+describe("I don't subscribe to any AI, at the AI step", () => {
+  const open = async () => {
+    const state = settingUp({ context: "Loja online.", step: "agents" });
+    const app = await renderApp("/onboarding", { api: createFakeApiWithComputer(state) });
+    await settle(14);
+    expect(heading()).toBe(AI);
+    return { ...app, state };
+  };
+  const row = () => button(/^Não assino nenhuma IA/);
+  const help = () => document.getElementById(row().getAttribute("aria-controls") ?? "") as HTMLElement;
+
+  test("opens and closes in place, connecting nothing", async () => {
+    const { state, router } = await open();
+    expect(row().getAttribute("aria-expanded")).toBe("false");
+    expect(help().hidden).toBe(true);
+    await click(row());
+    expect(row().getAttribute("aria-expanded")).toBe("true");
+    expect(help().hidden).toBe(false);
+    snapshot();
+    expect(screen().queryByRole("dialog")).toBeNull();
+    expect(landed(router)).toBe("/onboarding");
+    expect(calls(state, "agents.setBrain")).toHaveLength(0);
+    expect(calls(state, "machines.startLogin")).toHaveLength(0);
+    await click(row());
+    expect(help().hidden).toBe(true);
+    expect(help().textContent).toBe("");
+  });
+
+  test("the free models, then Claude, then ChatGPT, with the notices and the official pages", async () => {
+    await open();
+    await click(row());
+    const ways = within(help()).getAllByRole("listitem");
+    expect(ways.map((w) => w.querySelector("b")?.textContent)).toEqual([
+      "Comece pelos modelos grátis",
+      "Se quiser pagar, escolha o Claude",
+      "O ChatGPT é a alternativa",
+    ]);
+    expect(ways[0]?.textContent).toContain("O uso tem limite");
+    expect(ways[0]?.textContent).toContain("não envie dados confidenciais");
+    expect(ways[1]?.textContent).toContain("A conta grátis do Claude não serve aqui");
+    expect(help().textContent).not.toMatch(/R\$|US\$|\$/);
+    const links = within(help()).getAllByRole("link") as HTMLAnchorElement[];
+    expect(links.map((a) => a.href)).toEqual([
+      "https://opencode.ai/docs/console/models/#privacy",
+      "https://claude.com/pricing",
+      "https://chatgpt.com/pricing/",
+    ]);
+    for (const a of links) expect([a.target, a.rel]).toEqual(["_blank", "noopener noreferrer"]);
+  });
+
+  for (const [action, card] of [
+    ["Usar modelos grátis", /^Começar grátis/],
+    ["Conectar o Claude", /^Claude/],
+    ["Conectar o ChatGPT", /^ChatGPT/],
+  ] as const)
+    test(`"${action}" opens the same connection as its card`, async () => {
+      await open();
+      await click(row());
+      await click(within(help()).getByRole("button", { name: action }), 10);
+      const fromHelp = screen().getByRole("dialog").textContent;
+      cleanup();
+      await open();
+      await click(button(card), 10);
+      expect(fromHelp).toBe(screen().getByRole("dialog").textContent);
+    });
+
+  test("Connect later still goes on, with the help open", async () => {
+    await open();
+    await click(row());
+    await click(button("Conectar depois"), 24);
+    expect(heading()).not.toBe(AI);
+  });
+});
+
 describe("the first screen's other cases", () => {
   test("where new workspaces take an invitation: said, and the cards stay off", async () => {
     const state = newcomer();
@@ -596,6 +670,48 @@ describe("installing the plan's CLI during onboarding", () => {
       expect(screen().queryByRole("button", { name: "Instalar" })).toBeNull();
     });
   }
+
+  test("the team thinks as soon as it is connected, and the step waits for the AI's test to be seen", async () => {
+    const { dialog, machines, state, api } = await open("opencode", "linux", true);
+    const setBrain = api.agents.setBrain;
+    api.agents.setBrain = async (orgId, agentId, input) => {
+      const view = await setBrain(orgId, agentId, input);
+      Object.defineProperty(state, "aiStatus", {
+        configurable: true,
+        get: () => ({ any: true, agents: state.agents.map((a) => ({ agentId: a.id, state: "ready" as const })) }),
+      });
+      return view;
+    };
+    machines?.endLogin("login_1", {
+      state: "done",
+      account: {
+        id: "acct_new",
+        kind: "opencode",
+        label: "OpenCode",
+        email: null,
+        plan: null,
+        status: "active",
+        ownerId: "u-walter",
+        ownerName: "Walter",
+        mine: true,
+        usedBy: [],
+        provider: null,
+        keyHint: null,
+      } as unknown as MachineAccount,
+    });
+    const key = within(dialog).getByLabelText("Chave do OpenCode");
+    await act(async () => fireEvent.change(key, { target: { value: `sk-${"a1B2".repeat(12)}` } }));
+    await click(within(dialog).getByRole("button", { name: "Enviar ao Estúdio" }));
+    await waitFor(() => expect(dialog.querySelector(".ai-test")).not.toBeNull(), { timeout: 10_000 });
+    await settle(20);
+    expect(calls(state, "machines.testAi")).toHaveLength(1);
+    expect(dialog.isConnected).toBe(true);
+    expect(dialog.textContent).toContain("Tudo certo");
+    expect(heading()).toBe(AI);
+    await click(within(dialog).getByRole("button", { name: "Pronto" }), 20);
+    expect(screen().queryByRole("dialog")).toBeNull();
+    expect(heading()).not.toBe(AI);
+  });
 
   test("a finished install checks that computer again and proceeds to sign-in without leaving the dialog", async () => {
     const { machines, dialog, found, poll, state, starts } = await open("codex");

@@ -9,7 +9,7 @@
 export const X_HANDLES = ["dougbotapp"] as const;
 
 /**
- * Off: ContoBot has no account on X to call yet (docs/adr/doug-0228-extension-for-accounting-and-the-store.md). The
+ * Off: ContoBot has no account on X to call yet (docs/adr/doug-0250-extension-for-accounting-and-the-store.md). The
  * panel offers nothing and no script goes to x.com; one left by an earlier version is taken away.
  */
 export const X_REPLIES_ON: boolean = false;

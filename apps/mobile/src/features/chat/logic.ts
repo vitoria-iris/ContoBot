@@ -1,6 +1,7 @@
 import type {
   Agent,
   AgentQuestion,
+  ChoiceNote,
   LiveConsult,
   LiveRun,
   Message,
@@ -454,6 +455,8 @@ export function questionOf(meta: Message["meta"]): AgentQuestion | null {
     messageId: str(q.messageId) || null,
     text: str(q.text),
     choices: choices.length > 0 ? choices : null,
+    // Read by `choiceRows`, which leaves out what isn't one.
+    ...(Array.isArray(q.choiceNotes) ? { choiceNotes: q.choiceNotes as ChoiceNote[] } : {}),
     status: q.status === "answered" ? "answered" : "open",
     answer: str(q.answer) || null,
     answeredByUserId: str(q.answeredByUserId) || null,
@@ -461,6 +464,8 @@ export function questionOf(meta: Message["meta"]): AgentQuestion | null {
     ...(str(q.requestedForUserId) ? { requestedForUserId: str(q.requestedForUserId) } : {}),
     ...(q.withdrawn === true ? { withdrawn: true as const } : {}),
     ...(q.dismissed === true ? { dismissed: true as const } : {}),
+    ...(q.unclear === true ? { unclear: true as const } : {}),
+    ...(q.explainable === true ? { explainable: true as const } : {}),
   };
 }
 

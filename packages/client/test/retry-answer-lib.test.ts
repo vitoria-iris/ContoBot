@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { ApiClient } from "../src/api/client";
 import { ApiError } from "../src/api/http";
 import type { Message } from "../src/api/types";
+import { replyGoesInto } from "../src/lib/reply";
 import { retryAnswer } from "../src/lib/retry-answer";
 
 const message = { id: "m1", body: "resume o canal" } as Message;
@@ -95,4 +96,16 @@ test("a voice message that can't start over is never sent again as text, nor dro
     () => resent++,
   );
   expect(resent).toBe(0);
+});
+
+test("words going again into a thread answer only a message of that thread, which is what the server takes", () => {
+  const ref = { author: { type: "person" as const, id: "u-1" }, authorName: "Zoe", excerpt: "Lunch?" };
+  const root = { ...ref, messageId: "m-root", threadId: null };
+  const inThread = { ...ref, messageId: "m-3", threadId: "m-root" };
+  const outside = { ...ref, messageId: "m-1", threadId: null };
+  expect(replyGoesInto(root, "m-root")).toBe(true);
+  expect(replyGoesInto(inThread, "m-root")).toBe(true);
+  expect(replyGoesInto(outside, null)).toBe(true);
+  // The thread's first message answered one of the channel: its words go again without it.
+  expect(replyGoesInto(outside, "m-root")).toBe(false);
 });

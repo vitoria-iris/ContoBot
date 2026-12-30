@@ -2,7 +2,9 @@ import { type CodeToken, codeHighlighter, codeLabel, formatJson, isJsonLang } fr
 import { Button, Dialog, DialogBody } from "@contobot/ui";
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { linesOf, MarkCodeDialog } from "@/components/marks/MarkCodeDialog";
 import { useGrowFrom } from "@/lib/grow";
+import { useCanMark } from "@/lib/marks";
 
 /**
  * Fenced code in a message or document: the language on top, copy
@@ -18,9 +20,12 @@ export function CodeBlock({
   text,
   preview,
   action,
+  source,
 }: {
   lang: string;
   text: string;
+  /** The file's name, when the code is a file: what a pointed line is named by. */
+  source?: string | undefined;
   preview?: ReactNode;
   action?: ReactNode;
 }) {
@@ -35,6 +40,8 @@ export function CodeBlock({
   const [wrap, setWrap] = useState(false);
   const [code, setCode] = useState(false);
   const drawing = code ? null : preview;
+  const canMark = useCanMark();
+  const [marking, setMarking] = useState(false);
   const card = useRef<HTMLDivElement>(null);
   const remember = useGrowFrom(open, card, ".code-viewer");
   const expand = () => {
@@ -58,6 +65,17 @@ export function CodeBlock({
               {t("common.raw")}
             </Button>
           )}
+          {canMark && !drawing && (
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon="pin"
+              aria-label={t("marks.pointLine")}
+              title={t("marks.pointLine")}
+              onClick={() => setMarking(true)}
+            />
+          )}
           <CopyCode text={shown} />
           <Button
             variant="ghost"
@@ -78,6 +96,9 @@ export function CodeBlock({
             <CodePages pages={pages} hang={pretty} />
           </code>
         </pre>
+      )}
+      {marking && (
+        <MarkCodeDialog source={source ?? label} lang={lang} lines={linesOf(shown)} onClose={() => setMarking(false)} />
       )}
       <Dialog
         open={open}

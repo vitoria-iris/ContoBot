@@ -114,6 +114,7 @@ const KNOWN = {
   "proposal.not_requester": "errors.agentProposal.notRequester",
   "agent_proposal.decided": "errors.agentProposal.decided",
   "approval.always_unavailable": "errors.approval.alwaysUnavailable",
+  "approval.access_unavailable": "errors.approval.accessUnavailable",
   "approval.not_editable": "errors.approval.notEditable",
   "approval.edits_on_refuse": "errors.approval.editsOnRefuse",
   "approval.field_not_editable": "errors.approval.fieldNotEditable",
@@ -228,6 +229,7 @@ const KNOWN = {
   "machine.offline": "errors.machine.offline",
   "browser.sites_empty": "browser.agent.sitesEmpty",
   "machine.paused": "errors.machine.paused",
+  "machine.as_root": "errors.machine.asRoot",
   "machine.timeout": "errors.machine.timeout",
   "machine.mcp_invalid": "errors.machine.mcpInvalid",
   "machine.exec_disabled": "errors.mission.execDisabled",
@@ -405,6 +407,7 @@ const KNOWN = {
   "email.undo_taken": "emailUndo.takenLead",
   "invitation.ask_to_join": "errors.invitation.askToJoin",
   "org.create_invite_only": "errors.org.createInviteOnly",
+  "org.create_unconfirmed": "errors.org.createUnconfirmed",
   "org.not_restorable": "errors.org.notRestorable",
   "account.not_restorable": "errors.account.notRestorable",
   "issue.assignee_outside": "errors.issue.assigneeOutside",
@@ -740,6 +743,7 @@ const KNOWN = {
   "action_card.decided": "errors.said.alreadyDone",
   // A card that names all it does (an invite's addresses, a key) is applied only by an app that words it.
   "action_card.update_app": "errors.rightHand.updateApp",
+  "agent.browser_access": "errors.rightHand.browserAccess",
   "action_card.nobody_new": "errors.rightHand.nobodyNew",
   "agent_proposal.asked": "errors.said.alreadyDone",
   "approval.not_ahead": "errors.said.alreadyDone",
@@ -1122,7 +1126,7 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
   // Own keys only: a code from an address (`/login?error=toString`) names no line of Object's.
   const key = Object.hasOwn(KNOWN, error.code) ? KNOWN[error.code as keyof typeof KNOWN] : undefined;
   // Never leak raw `{{name}}` when a computer error arrives without its name (e.g. an older server or runner refusal).
-  if ((error.code === "machine.paused" || error.code === "machine.offline") && key) {
+  if (["machine.paused", "machine.as_root", "machine.offline"].includes(error.code) && key) {
     const name =
       typeof error.params?.name === "string" && error.params.name.trim()
         ? error.params.name

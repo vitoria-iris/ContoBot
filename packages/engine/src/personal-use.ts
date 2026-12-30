@@ -3,6 +3,7 @@ import { getAgent } from "./agents";
 import { namesLabel, namesOf } from "./approvals";
 import { canTalkTo, speakerFor } from "./audience";
 import { accountablePerson, type RunAuthority, runChain, steeredByOthers } from "./authority";
+import { exposedToolName } from "./connectors/catalog";
 import { auditLabel } from "./connectors/personal";
 import { getMembership } from "./organizations";
 import { routineCreatorOf } from "./requester";
@@ -78,6 +79,8 @@ async function othersSpoke(db: Database, orgId: string, personId: string, runId:
         eq(schema.agentQuestions.orgId, orgId),
         inArray(schema.agentQuestions.runId, runIds),
         ne(schema.agentQuestions.answeredByUserId, personId),
+        // "I don't understand" carries no words of theirs.
+        ne(schema.agentQuestions.status, "unclear"),
       ),
     )
     .limit(1);
@@ -115,7 +118,7 @@ export async function personalLostNote(ctx: RunRef, toolName: string): Promise<s
         isNull(schema.connectorConnections.revokedAt),
       ),
     );
-  const named = own.filter((c) => toolName.startsWith(`${c.prefix}_`));
+  const named = own.filter((c) => toolName.startsWith(exposedToolName(c.prefix, "")));
   if (named.length === 0) return null;
   const { joined } = await ownerOnlyUse(ctx);
   const hit = named.find((c) => c.ownerUserId === joined);

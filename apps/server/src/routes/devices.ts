@@ -75,7 +75,13 @@ const Status = z
     z.object({ kind: z.literal("busy"), running: z.number().int(), max: z.number().int() }),
     z.object({ kind: z.literal("needs_you"), reason: Reason }),
     z.object({ kind: z.literal("preparing"), reason: Reason }),
-    z.object({ kind: z.literal("paused"), until: z.string().nullable() }),
+    z.object({
+      kind: z.literal("paused"),
+      until: z.string().nullable(),
+      asRoot: z.literal(true).optional().openapi({
+        description: "Not a pause: it takes no agents' work until it is connected again with a user of its own.",
+      }),
+    }),
     z.object({
       kind: z.literal("offline"),
       lastSeenAt: z.string().nullable(),
@@ -137,6 +143,14 @@ const Computer = z
         "A person's computer where computers lend their internet (ADR 0237, `lendsInternet`): whether its owner lends it, and whether it carried agents' web traffic in the last five minutes. Null: nothing to lend to.",
     }),
     systemMode: z.boolean().openapi({ description: "Each agent works as its own OS user there (a server install)." }),
+    asRootUntil: z.string().nullable().openapi({
+      description:
+        "When a computer with `asRoot` stops taking agents' work (work already begun goes on). Null: it isn't one, or it hasn't connected since. Said only to who manages the computer.",
+    }),
+    asRoot: z.boolean().openapi({
+      description:
+        "The runner on this Linux computer is root: connecting it again gives agents a user of their own. Said only to who manages the computer.",
+    }),
     audience: Audience,
     status: Status,
     maxTasks: z.number().int().nullable(),

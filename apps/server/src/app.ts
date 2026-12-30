@@ -18,6 +18,7 @@ import { compressJson } from "./http/compress";
 import { errorPages } from "./http/error-page";
 import { apiError, domainErrorResponse, routeOf, validationHook } from "./http/errors";
 import { createLocalizedPage } from "./http/page-lang";
+import { pathOf } from "./http/path-ids";
 import { createReadCache } from "./http/read-cache";
 import type { RouteTimings } from "./http/route-timings";
 import { previewLine, withSharedPreview } from "./http/shared-page";
@@ -576,7 +577,7 @@ export function createApp(options: AppOptions) {
     api.get("/reference", Scalar({ url: "/api/openapi.json", pageTitle: "ContoBot API" }));
   }
 
-  const app = new OpenAPIHono();
+  const app = new OpenAPIHono({ getPath: pathOf });
   app.onError((error, c) => {
     const mapped = domainErrorResponse(error, c);
     if (mapped) return mapped;
@@ -622,7 +623,12 @@ export function createApp(options: AppOptions) {
       extensionCsp && !c.req.path.startsWith("/api/") && (h.get("content-type") ?? "").startsWith("text/html");
     if (framed && !h.has("content-security-policy")) h.set("content-security-policy", extensionCsp);
     if (!framed && !h.has("x-frame-options")) h.set("x-frame-options", "DENY");
-    if (!h.has("content-security-policy")) h.set("content-security-policy", APP_CSP);
+    // What the API answers with is data: opened in a browser, nothing in it runs. Its few pages bring a policy.
+    if (!h.has("content-security-policy"))
+      h.set(
+        "content-security-policy",
+        c.req.path.startsWith("/api/") ? `script-src 'none'; form-action 'none'; ${APP_CSP}` : APP_CSP,
+      );
     if (httpsPublicUrl && !h.has("strict-transport-security")) h.set("strict-transport-security", "max-age=63072000");
   });
   // A CDN in front may cache by the path's extension, whatever the type: without this, a private
@@ -775,6 +781,10 @@ export function createApp(options: AppOptions) {
         c.res.headers.set("cache-control", "no-cache");
       else if (c.req.path.startsWith("/assets/"))
         c.res.headers.set("cache-control", "public, max-age=31536000, immutable");
+      // The mascots' pictures are on every screen and keep their names: a day without asking, then the old one shows
+      // while the browser asks again. With no header every avatar waited a round trip on each load.
+      else if (c.req.path.startsWith("/mascotes/"))
+        c.res.headers.set("cache-control", "public, max-age=86400, stale-while-revalidate=604800");
     });
     // The app's page says the reader's language (`http/page-lang.ts`): its own address is asked before `assets`, which
     // would send the file as built.

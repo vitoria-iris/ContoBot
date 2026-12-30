@@ -2500,22 +2500,6 @@ html[data-shape="lab"][data-theme="light"] :is(.lab-usage__card, .lab-usage-one)
   --warn: #9a5b00;
 }
 
-/* Someone else's bubble in the lab keeps no time and receipt inside (the receipt is a mark on my own messages, as in
-   WhatsApp; the time stays in the row's hover), and no room kept for them at the end of the last line (it pushed the
-   mark to a line of its own, an empty gap in the bubble). As the phone already does (vidro.css). */
-html[data-shape="lab"] .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__text > .ac-msg__stamp {
-  display: none;
-}
-html[data-shape="lab"] .ac-msg[data-look]:not(.ac-msg--own) .ac-msg__text .md > p:last-child::after,
-html[data-shape="lab"]
-  .ac-msg[data-look]:not(.ac-msg--own)
-  .ac-msg__text
-  .md
-  > :is(ul, ol):last-child
-  > li:last-child::after {
-  content: none;
-}
-
 /* The agent page's tab bar, stuck at the top, on what the page sits on (the lab blurs nothing, so a see-through bar
    showed the page scrolling under its tabs): the ground on a phone, the pane from 761px and in the panel. */
 html[data-shape="lab"] .agp {
@@ -2952,4 +2936,11 @@ html:not([data-pointer]) .qg__row:focus-visible {
   box-shadow:
     0 0 0 2px var(--bg),
     0 0 0 4px var(--ink);
+}
+/* A file held over a conversation's row, in either sidebar: dashed, as every place a file can land (ui-polish rule 6c).
+   The line is drawn inside the row, so a list that scrolls never cuts it and nothing moves. */
+nav.sidebar a[data-file-drop] {
+  background: var(--cb-primaria-suave, var(--lab-lens-bg));
+  outline: 2px dashed var(--cb-primaria, var(--accent));
+  outline-offset: -2px;
 }

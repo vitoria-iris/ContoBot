@@ -1,8 +1,8 @@
 export const enBoot = {
   app: {
-    name: "DougBot",
+    name: "ContoBot",
     /** The browser tab's title on every screen that doesn't set its own. */
-    tabTitle: "DougBot · Your team and your agents, in the same conversation",
+    tabTitle: "ContoBot · Your team and your agents, in the same conversation",
   },
   common: {
     close: "Close",
@@ -33,7 +33,7 @@ export const enBoot = {
     /** A server error (a 5xx of its own): nothing the person did, and nothing they can fix. */
     ourSide: "Something went wrong on our side. Try again in a little while.",
     signedOut: "Your session ended. Sign in again to continue.",
-    newVersion: "A new version of DougBot is out.",
+    newVersion: "A new version of ContoBot is out.",
     reload: "Reload",
     /** A file the desktop app downloaded: the folder it went to (the file's name goes under it). */
     downloadedIn: "Saved in {{folder}}",
@@ -43,12 +43,12 @@ export const enBoot = {
     updateShowAll: "Show all {{count}}",
     updateShowLess: "Show less",
     updateLater: "Later",
-    appUpdateTitle: "DougBot {{version}} is here",
+    appUpdateTitle: "ContoBot {{version}} is here",
     appUpdateBody: "Updates in seconds and reopens right where you were.",
     appUpdateNow: "Update now",
     appUpdateProgress: "Downloading · {{percent}}%",
     appUpdateProgressSize: "Downloading · {{size}} MB",
-    appUpdateReopening: "Reopening DougBot…",
+    appUpdateReopening: "Reopening ContoBot…",
     appUpdateFailed: "The update didn't download. Check your internet and try again.",
     appUpdateInstallFailed: "Couldn't install the update from here. Download the new version from the site.",
     appUpdateDownload: "Download from the site",
@@ -83,7 +83,7 @@ export const enBoot = {
     notAllowed: "You don't have permission for this.",
     tooMany: "Too many tries. Try again later.",
     offline: "You're offline. Check your connection and try again.",
-    unreachable: "Can't reach DougBot right now. Try again in a moment.",
+    unreachable: "Can't reach ContoBot right now. Try again in a moment.",
   },
   auth: {
     email: "Email",
@@ -110,6 +110,15 @@ export const enBoot = {
     emailConfirmed: "Email confirmed.",
     emailLinkExpired: "This confirmation link is no longer valid. Your account works as usual.",
     sendNewLink: "Send a new link",
+    /** The plan picked on the site, over the sign-up's first field. `{{price}}`: as the billing service writes it. */
+    plan: {
+      line: "<b>{{name}} plan</b>, {{price}} a month",
+      name: "<b>{{name}} plan</b>",
+      later: "You only pay at the end of the sign-up.",
+      /** Read out for "Change" beside it. */
+      change: "Change the plan",
+      option: "{{name}}, {{price}} a month",
+    },
     newLinkSent: "We sent a new link to {{email}}.",
     unconfirmed:
       "This email already has an account with a password that isn't confirmed yet. Sign in with the password, or create a new one by email.",
@@ -156,27 +165,27 @@ export const enBoot = {
       newPassword: "Now a password.",
       newPasswordNamed: "Great, {{name}}. Now a password.",
       closed: "I couldn't find this email here.",
-      closedLead: "Ask someone who already uses DougBot with you for an invitation.",
+      closedLead: "Ask someone who already uses ContoBot with you for an invitation.",
       /** The same in the desktop app, which can change servers: `server` is the host it looked on (dougbot.app). */
       closedOn: "I couldn't find this email on {{server}}.",
       /** The same when the server is the one the desktop app runs on this computer. */
-      closedOnDevice: "I couldn't find this email on the DougBot on this {{device}}.",
+      closedOnDevice: "I couldn't find this email on the ContoBot on this {{device}}.",
       closedOnLead:
-        "If your DougBot lives at another address, sign in there. If not, ask someone who already uses it with you for an invitation.",
+        "If your ContoBot lives at another address, sign in there. If not, ask someone who already uses it with you for an invitation.",
       /** Opens the app's choice of servers. */
-      otherServer: "My DougBot is at another address",
+      otherServer: "My ContoBot is at another address",
       fixEmail: "Fix the email",
       /** Under the e-mail's question where the app only signs in: DougBot's own server. */
       emailLeadSignIn: "To sign in to your account on {{server}}.",
       /** An e-mail with no account on DougBot's own server, as its sign-up is (by invitation, or open). */
-      closedInvite: "Sign-up on {{server}} is by invitation only. On your own server, DougBot is free.",
-      closedNoSignUp: "This app doesn't make accounts on {{server}}. On your own server, DougBot is free.",
+      closedInvite: "Sign-up on {{server}} is by invitation only. On your own server, ContoBot is free.",
+      closedNoSignUp: "This app doesn't make accounts on {{server}}. On your own server, ContoBot is free.",
       /** The ways on from there: sign in on one's own server, or learn to install one. */
       ownServer: "Sign in to my server",
       getServer: "Set up my own, free",
       /** A sign-in (a provider's, or a sign-up) refused because this e-mail has no account and sign-up is closed. */
       closedRefused:
-        "This email has no account here yet. If your DougBot is at another address, sign in there. If not, ask someone who already uses DougBot with you for an invitation.",
+        "This email has no account here yet. If your ContoBot is at another address, sign in there. If not, ask someone who already uses ContoBot with you for an invitation.",
       expired: "This invitation expired.",
       expiredLead: "Ask for a new one at {{email}}.",
       expiredLeadAsk: "Ask whoever invited you for a new one.",
@@ -190,13 +199,13 @@ export const enBoot = {
       openMail: "Open {{app}}",
       ownerWaits: "This server waits for its owner.",
       ownerWaitsLead: "Open this server's owner link (it ends in /owner#claim=…), on this computer or on your phone.",
-      noPassword: "This account signs in from the DougBot app.",
+      noPassword: "This account signs in from the ContoBot app.",
       noPasswordLead:
         "On the computer that runs this server, open the app and choose Add a password in Settings\u00a0›\u00a0Your account.",
       backToSignIn: "Back to sign in",
       /** Under the sign-in opened by "Add account": back to the account still signed in. */
       backToAccount: "Back to {{name}}",
-      toAuthorizeApp: "To connect an app to DougBot.",
+      toAuthorizeApp: "To connect an app to ContoBot.",
     },
     desktop: {
       browser: "Continue in your browser",
@@ -207,11 +216,11 @@ export const enBoot = {
       otherServer: "Use another server",
       opening: "Opening {{provider}}…",
       confirm: "Is this your app?",
-      confirmLead: "This code should match the one shown by the DougBot app on your computer.",
+      confirmLead: "This code should match the one shown by the ContoBot app on your computer.",
       confirmYes: "Yes, sign the app in",
       confirmNo: "This wasn't me",
       done: "All set.",
-      doneLead: "You're signed in to the DougBot app. You can close this tab.",
+      doneLead: "You're signed in to the ContoBot app. You can close this tab.",
       expired: "This request expired.",
       expiredLead: "Go back to the app and choose {{provider}} again.",
       handover: "Signing in with your account from the other device…",
@@ -221,7 +230,7 @@ export const enBoot = {
       refused: "Sign-in didn't finish.",
       refusedLead: "Go back to the app to try again.",
       /** The expired page's way back: opens the app (`dougbot://open`), on its window. */
-      backToApp: "Back to the DougBot app",
+      backToApp: "Back to the ContoBot app",
     },
     refused: {
       cancelled: "Sign-in was cancelled.",
@@ -233,24 +242,24 @@ export const enBoot = {
     },
     desktopOwner: {
       continue: "Continue on this {{device}}",
-      text: "You set up DougBot on this {{device}}: no password needed.",
+      text: "You set up ContoBot on this {{device}}: no password needed.",
       /** Continue on this Mac refused: the server's owner deleted their account, while others still have one. */
       gone: "This server's owner deleted their account, so Continue on this {{device}} can't sign anyone in. Sign in with your own email instead.",
       /** Continue on this Mac refused: no account is left, and the app opened its window to make the new owner. */
-      none: "No account is left on the DougBot on this {{device}}. Make its new owner in the window that opened.",
+      none: "No account is left on the ContoBot on this {{device}}. Make its new owner in the window that opened.",
     },
     /** The line under every sign-in: which server it signs in to (ADR 0158). */
     server: {
       into: "Signing in to <b>{{server}}</b>",
-      intoHere: "Signing in to the DougBot <b>on this {{device}}</b>",
-      intoCloud: "Signing in to <b>DougBot</b>",
+      intoHere: "Signing in to the ContoBot <b>on this {{device}}</b>",
+      intoCloud: "Signing in to <b>ContoBot</b>",
       /** Change's name for screen readers: the email's Change sits on the same screen. */
       change: "Change server",
     },
     /** "Forgot password" on a server that sends no email (ADR 0158). */
     forgotHere: {
       ownerTitle: "You don't need a password here.",
-      ownerLead: "You set up DougBot on this {{device}}. Sign in here, then create a new password.",
+      ownerLead: "You set up ContoBot on this {{device}}. Sign in here, then create a new password.",
       notOwner: "Not the account of whoever set it up? Ask an owner of your workspace for a new-password link.",
       title: "This server doesn't send email.",
       lead: "Ask an owner of your workspace for a new-password link. They make it in Members, and it works for 1 hour.",
@@ -260,7 +269,7 @@ export const enBoot = {
       sudo: 'If it answers "permission denied", start the command with sudo.',
       /** Under the two commands, where the server doesn't say its service's name: which one to run. */
       which:
-        "Use the command with the name your docker-compose.yml has: {{current}} on today's installs, {{old}} on ones from before the DougBot name.",
+        "Use the command with the name your docker-compose.yml has: {{current}} on today's installs, {{old}} on ones from before the ContoBot name.",
       back: "Back to the password",
     },
     reset: {
@@ -427,7 +436,7 @@ export const enBoot = {
     /** Beside a server's name above its workspaces, when it isn't DougBot. */
     yourServer: "Your server",
     /** A server's line in "Your workspaces" in the desktop app: the one on this computer, and its state (ADR 0158). */
-    serverHere: "The DougBot on this {{device}}",
+    serverHere: "The ContoBot on this {{device}}",
     serverStopped: "stopped",
     serverOffline: "offline since {{time}}",
     serverSignedOut: "not signed in",
@@ -888,17 +897,44 @@ export const enBoot = {
     },
     unreadDivider: "New",
     offline: "No connection. Whatever you send goes out on its own when it's back.",
-    serverReconnecting: "Reconnecting to DougBot. Whatever you send goes out on its own when it's back.",
+    serverReconnecting: "Reconnecting to ContoBot. Whatever you send goes out on its own when it's back.",
     backOnline: "Connected again",
     sendingOffline: "goes out when the connection is back",
     endOfReply: "End of reply",
     mentionSuggestions: "Mention suggestions",
   },
   /** A request in the conversation (approval, secret, question, help in the agent's screen, proposal): one card for all. */
+  marks: {
+    list: "Pointed places",
+    notePlaceholder: "What should change here?",
+    noteLabel: "Note for pin #{{index}}",
+    remove: "Remove pin #{{index}}",
+    drop: "Remove all pins",
+    count_one: "{{count}} pin",
+    count_other: "{{count}} pins",
+    point: "Point",
+    pointOn: "Point at places on {{name}}",
+    pointLine: "Point at a line",
+    done: "Done",
+    imageTitle: "Point at the picture",
+    imageHint: "Click a place to number it and write a note. Nothing is sent until you press send.",
+    pictureAlt: "{{name}}, press to add a pin",
+    pin: "Pin #{{index}}, arrow keys move it",
+    codeTitle: "Point at lines of {{name}}",
+    codeHint: "Press a line to number it and write a note. Nothing is sent until you press send.",
+    line: "Line {{line}}: {{text}}",
+    full: "A message takes up to {{max}} pins.",
+    cut: "Only the first {{max}} lines can be pointed at.",
+    compare: "Compare",
+    compareTitle: "Compare versions",
+    compareWith: "Compare with",
+    version: "Version {{version}}",
+    versionAlt: "{{title}}, version {{version}}",
+  },
   home: {
     /** Home's one line about the apps (doug-0055): closed or followed, it never comes back on that browser. */
     apps: {
-      title: "Use DougBot on your Mac, Windows PC and iPhone",
+      title: "Use ContoBot on your Mac, Windows PC and iPhone",
       action: "See the apps",
     },
     greeting: {
@@ -1203,7 +1239,7 @@ export const enBoot = {
     crashTitle: "Something went wrong",
     crashText: "Reload the page to carry on.",
     crashCode: "If you ask for help, give the code {{id}}.",
-    unreachableTitle: "Can't reach DougBot",
+    unreachableTitle: "Can't reach ContoBot",
     unreachableText: "It may be restarting. This page opens by itself as soon as it's back.",
     offlineTitle: "You're offline",
     offlineText: "This page opens by itself when you're back online.",
@@ -1277,6 +1313,7 @@ export const enBoot = {
     searchShort: "Search",
     clean: {
       favorites: "Favorites",
+      newChat: "New conversation",
       search: "Search or type @ to start a topic",
       more: "More",
       drawer: "Places",
@@ -1390,11 +1427,11 @@ export const enBoot = {
       me: "Call me",
       other: "Call someone",
       you: "you",
-      noLineTitle: "The Doug has no phone line yet",
-      noLineOwner: "Connect your calling service once in Settings › AI and plan › Voice and the Doug can call.",
+      noLineTitle: "The ContoBot has no phone line yet",
+      noLineOwner: "Connect your calling service once in Settings › AI and plan › Voice and the ContoBot can call.",
       noLineMember: "An owner of the workspace connects the phone line. Ask them.",
-      notAllowed: "Only owners and admins ask the Doug for calls.",
-      toMine: "The Doug calls you at {{number}}.",
+      notAllowed: "Only owners and admins ask the ContoBot for calls.",
+      toMine: "The ContoBot calls you at {{number}}.",
       myNumber: "Your number",
       myNumberHint: "With the country code. Saved for next time.",
       number: "Number",
@@ -1449,7 +1486,7 @@ export const enBoot = {
       media: "GIFs and stickers",
       mediaSub: "What agents send in the chat",
       voice: "Voice and calls",
-      voiceSub: "Live voice and the Doug's phone line",
+      voiceSub: "Live voice and the ContoBot's phone line",
       portal: "Clients' portal",
       portalSub: "Your clients and their links",
       valueSee: "See",
@@ -1457,7 +1494,7 @@ export const enBoot = {
       brandSub: "Colors, tone of voice and guide",
       privacy: "Privacy",
       privacySub: "Where AI calls go and what the decision model reads",
-      brandEmpty: "No brand yet. The Doug asks for it in your conversation with it.",
+      brandEmpty: "No brand yet. The ContoBot asks for it in your conversation with it.",
       brandTone: "Tone of voice",
       brandSite: "Site",
       brandAudience: "Who it is for",

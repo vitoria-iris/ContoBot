@@ -1,4 +1,6 @@
-import type { OrgStanding } from "../api/types";
+import type { TFunction } from "i18next";
+import type { OrgStanding, OrgSummary } from "../api/types";
+import { formatShortDate } from "./format";
 
 /** Mirror of the server's billing holds (`packages/engine/src/standing.ts`, ADR 0079). */
 export const BILLING_HOLDS = ["payment", "unpaid", "ended"] as const;
@@ -12,6 +14,19 @@ export const billingHoldOf = (
   standing: Pick<OrgStanding, "state" | "reason"> | null | undefined,
 ): BillingHold | null =>
   standing?.state === "hold" ? (BILLING_HOLDS.find((code) => code === standing.reason) ?? null) : null;
+
+/**
+ * The line before a billing hold (ADR 0079 §8): why, and the day the agents pause. Null with nothing coming, or once
+ * the workspace is held, which its own line says.
+ */
+export function billingNoticeText(t: TFunction, locale: string, org: Pick<OrgSummary, "standing" | "billingNotice">) {
+  const notice = org.billingNotice;
+  if (!notice || !standingActive(org.standing)) return null;
+  // Noon on the reader's own clock: a day alone is read as UTC, the day before in the Americas.
+  return t(`standing.billing.soon.${notice.reason}`, {
+    date: formatShortDate(locale, `${notice.pausesOn}T12:00:00`),
+  });
+}
 
 /**
  * Nothing held over the workspace and no suspension: with billing on, the server's only word that its plan is in
@@ -33,25 +48,51 @@ export interface PlanOffer {
   key: string;
   name: string;
   price?: string;
+  /** What it includes, in the billing service's words ("Up to 3 people"); none said, none shown. */
+  includes?: string[];
+  /** The billing service takes coupons: the onboarding offers the way to use one. */
+  coupons?: true;
 }
 
 const PLAN_KEY = /^[a-z][a-z0-9_]{0,31}$/;
+/** A plan's key as an address carries it (`/signup?plan=`, `/start?plan=`), or undefined when it can't be one. */
+export const planKey = (v: unknown) => (typeof v === "string" && PLAN_KEY.test(v) ? v : undefined);
+/** At most this many lines of what a plan includes: the card stays a card. */
+const MAX_INCLUDES = 8;
 const shortText = (v: unknown, max: number) =>
   typeof v === "string" && v.trim() && v.length <= max ? v.trim() : undefined;
 
+/** The plans of the billing service's public list (`GET {billingUrl}/plans.json`) that can be read, in its order. */
+export function planListOf(json: unknown): PlanOffer[] {
+  if (!json || typeof json !== "object") return [];
+  const { plans, coupons } = json as { plans?: unknown; coupons?: unknown };
+  if (!Array.isArray(plans)) return [];
+  return plans.flatMap((p: unknown) => {
+    const plan = p && typeof p === "object" ? (p as Record<string, unknown>) : {};
+    const key = planKey(plan.key);
+    const name = shortText(plan.name, 40);
+    if (!key || !name) return [];
+    const price = shortText(plan.price, 24);
+    const includes = (Array.isArray(plan.includes) ? plan.includes : [])
+      .flatMap((line) => shortText(line, 60) ?? [])
+      .slice(0, MAX_INCLUDES);
+    return {
+      key,
+      name,
+      ...(price ? { price } : {}),
+      ...(includes.length > 0 ? { includes } : {}),
+      ...(coupons === true ? { coupons } : {}),
+    };
+  });
+}
+
 /**
- * The recommended plan from the billing service's public plan list (`GET {billingUrl}/plans.json`), or null when the
- * list isn't one: the onboarding then names no plan. The core server never names a plan nor a price (ADR 0079 §6).
+ * The plan to offer from the billing service's public list: the one the person picked on the way in (`wanted`) while
+ * it is still sold, else the one it recommends, or null when the list isn't one: the onboarding then names no plan. The
+ * core server never names a plan nor a price (ADR 0079 §6).
  */
-export function planOfferOf(json: unknown): PlanOffer | null {
-  if (!json || typeof json !== "object") return null;
-  const { recommended, plans } = json as { recommended?: unknown; plans?: unknown };
-  if (typeof recommended !== "string" || !Array.isArray(plans)) return null;
-  const plan = plans.find((p) => (p as { key?: unknown } | null)?.key === recommended) as
-    | Record<string, unknown>
-    | undefined;
-  const name = shortText(plan?.name, 40);
-  if (!plan || !PLAN_KEY.test(recommended) || !name) return null;
-  const price = shortText(plan.price, 24);
-  return { key: recommended, name, ...(price ? { price } : {}) };
+export function planOfferOf(json: unknown, wanted?: string | null): PlanOffer | null {
+  const plans = planListOf(json);
+  const recommended = (json as { recommended?: unknown } | null)?.recommended;
+  return plans.find((p) => p.key === wanted) ?? plans.find((p) => p.key === recommended) ?? null;
 }

@@ -3,11 +3,12 @@
  * Modificado para o ContoBot em 2026-12-14.
  */
 import type { MergeDone } from "./command-policy";
+import { gitRuleReach } from "./git-programs";
 /**
  * The wire protocol between our server and the runner on a connected
  * computer (ADR 0025). JSON text frames over one WebSocket the runner opens
  * to `/api/machines/connect`. Shared by the server and the runner bundle, so
- * this file imports nothing.
+ * this file imports nothing that does (`git-programs.ts` is words only).
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
@@ -3429,6 +3430,7 @@ export interface RunnerTask {
 
 /** `task.done`: how a task ended. Sent once per task, again after a reconnect until acknowledged. */
 export interface TaskDone {
+  changes?: { path: string; before: string; after: string }[];
   taskId: string;
   /** Null when there is no exit code (killed by a signal, or interrupted). */
   exitCode: number | null;
@@ -4426,6 +4428,11 @@ export type ServerFrame =
       /** `EGRESS_UPSTREAM_PROTOCOL`: the fixed IP's proxy its web traffic chains to (docs/adr/doug-0075-ip-fixo.md). */
       egressUpstream?: EgressUpstream;
       /**
+       * The host of the server's public address, which its git remotes and links name and this computer may be paired
+       * at another one than: its agents' programs reach it directly, never through a lent connection (ADR 0237).
+       */
+      publicHost?: string;
+      /**
        * The server runs each `mcp.call` once per `callId` and answers a copy with the first answer: a call cut by
        * a reconnect may be sent again. Absent (older servers): sent again it would run twice.
        */
@@ -4584,6 +4591,12 @@ export interface McpToolInfo {
  * The runner sets it on the tools every run reaches for; the server on what one kind of run needs at once.
  */
 export const MCP_ALWAYS_LOAD = "anthropic/alwaysLoad";
+
+/**
+ * A tool's `_meta` key the runner reads: the tool only reads, so it is listed to the CLI as MCP's `readOnlyHint` and
+ * the calls of one step run at the same time (ADR 0109, addendum of 2026-12-28). An older runner passes it on as is.
+ */
+export const MCP_READ_ONLY = "agentes/readOnly";
 
 /** Most tools one `mcp.tools` frame carries. */
 export const MCP_TOOLS_MAX = 500;
@@ -5295,6 +5308,21 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
       const session = cut(f.session, 64);
       const denials = denialList(f.denials);
       // Protocol 14: both or neither.
+      const changes = Array.isArray(f.changes)
+        ? f.changes
+            .slice(0, 8)
+            .flatMap((c) =>
+              isObject(c) &&
+              isString(c.path) &&
+              c.path.length <= 200 &&
+              isString(c.before) &&
+              c.before.length <= 16384 &&
+              isString(c.after) &&
+              c.after.length <= 16384
+                ? [{ path: c.path, before: c.before, after: c.after }]
+                : [],
+            )
+        : [];
       const shas = isSha(f.startSha) && isSha(f.endSha) ? { startSha: f.startSha, endSha: f.endSha } : {};
       return {
         type: "task.done",
@@ -5310,6 +5338,7 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
         ...(f.interrupted === true ? { interrupted: true } : {}),
         ...(session !== undefined ? { session } : {}),
         ...(denials.length ? { denials } : {}),
+        ...(changes.length ? { changes } : {}),
         ...shas,
       };
     }
@@ -5750,7 +5779,8 @@ const TWO_WORD_COMMANDS = new Set([
  * "Aprovar sempre nesta missão": the rules that allow this call from now on,
  * from the first word (or two) of each part (`swift build -c release` →
  * `Bash(swift build *)`; `sips -Z 800 a.png` → `Bash(sips *)`); another
- * tool: its name (WebFetch: its domain). At most 5.
+ * tool: its name (WebFetch: its domain). At most 5. None when a part is a git command no narrow rule fits
+ * (`git -C dir commit`, whose first word alone would allow all of git).
  */
 export function rulesFor(toolName: string, input: Record<string, unknown> | null | undefined): string[] {
   if (toolName === "Bash") {
@@ -5759,6 +5789,7 @@ export function rulesFor(toolName: string, input: Record<string, unknown> | null
       const words = part.split(" ").filter((w) => !/^[A-Z_][A-Z0-9_]*=/.test(w));
       const first = words[0];
       if (!first) continue;
+      if (gitRuleReach(words) === "none") return [];
       const second = words[1];
       const head = TWO_WORD_COMMANDS.has(first) && second && !second.startsWith("-") ? `${first} ${second}` : first;
       const rule = `Bash(${head.replace(/[()*]/g, "")} *)`;
@@ -5777,11 +5808,23 @@ export function rulesFor(toolName: string, input: Record<string, unknown> | null
   return /^[A-Za-z_][\w]*$/.test(toolName) ? [toolName] : [];
 }
 
-/** A rule we accept from the server for a task's settings (no wildcards for whole tools, no odd characters). */
+/** How far a `Bash(...)` rule for git reaches (`gitRuleReach`); null for any other. */
+const ruleReach = (rule: string) => gitRuleReach((bashPattern(rule) ?? "").split(" "));
+
+/**
+ * A rule we accept for a mission (no wildcards for whole tools, no odd characters, nothing as wide as `Bash(git *)`,
+ * which "Aprovar sempre" once kept: a saved one counts for nothing).
+ */
 export const isSafeRule = (rule: string) =>
-  /^Bash\([^()\n]{1,200}\)$/.test(rule) ||
+  (/^Bash\([^()\n]{1,200}\)$/.test(rule) && ruleReach(rule) !== "none") ||
   /^WebFetch\(domain:[\w.-]{1,200}\)$/.test(rule) ||
   /^(WebFetch|WebSearch)$/.test(rule);
+
+/**
+ * A mission rule Claude Code may apply by itself, from a task's settings. One for a git command that can run another
+ * program (`Bash(git rebase *)` would cover `--exec`) stays with the server, which reads each command first.
+ */
+export const isSettingsRule = (rule: string) => isSafeRule(rule) && ruleReach(rule) !== "checked";
 
 /** `hello.paused` / `runner.state.paused`, checked. */
 export function parsePause(v: unknown): RunnerPause | undefined {

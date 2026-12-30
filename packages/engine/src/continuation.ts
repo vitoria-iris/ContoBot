@@ -1,7 +1,8 @@
 import type { PubSub } from "@contobot/adapters";
 import { and, type Database, desc, eq, inArray, isNull, schema, sql } from "@contobot/db";
-import type { ModelMessage, SystemBlock } from "@contobot/providers";
+import type { SystemBlock } from "@contobot/providers";
 import { getAgentCached } from "./agents";
+import { UNCLEAR_NUDGE } from "./ask-again";
 import { unreachableWhy } from "./audience";
 import { accountablePerson, runAuthority } from "./authority";
 import { endsAsking } from "./brakes";
@@ -13,18 +14,21 @@ import { decisionNudge, FOLLOW_THROUGH_NUDGE, FOLLOW_THROUGH_NUDGE_DM, MISSION_A
 import { cutText, writtenLanguage } from "./format";
 import { asksGatedAction, INSTINCT_NUDGE, LEAVE_CRITERION } from "./instinct";
 import { type Judge, judgeNameFor } from "./judge";
+import { MEETING_BROWSER_REFUSED } from "./meetings-web-guard";
 import type { NoticeKind } from "./notices";
 import { notifyRunFailed } from "./notification-producers";
 import { ANSWER_NUDGE } from "./reply-policy";
+import type { CheckStep } from "./run-delivery";
 import { goalForJudge, goalReminder, type RunGoal } from "./run-goal";
 import { deliverNoticeToRun } from "./run-resume";
 import { type AgentRun, parseGuardrailPausedRunError } from "./runs";
-import { isSayNow } from "./say-now";
+import { isSayNow, isWorkCall } from "./say-now";
 import { standingErrorDetail } from "./standing";
 import { runStretchOf } from "./stretch";
-import { HAND_OVER_STEP } from "./tools/directory";
-import { neutralizeUntrusted, untrustedBlock } from "./untrusted";
+import { HAND_OVER_STEP, HARNESS_PREFIX } from "./tools/directory";
+import { neutralizeUntrusted, untrustedBlock, withoutMarkers } from "./untrusted";
 import { parseUsageCapRunError } from "./usage-caps";
+import { WHATSAPP_PAGE_FIRST } from "./whatsapp/web-first";
 import { TURNED_AWAY_MAX, TURNED_AWAY_NUDGE, turnsAwayWhoAsked } from "./who-gives-work";
 
 /**
@@ -66,8 +70,10 @@ export interface ContinuationState {
    * becomes the question card.
    */
   askPending?: boolean;
-  /** It was told once that nobody can open files on its computer (`localPathsNudge`): the next reply is posted. */
+  /** The next unconfirmed claim gets a pending notice instead of another rewrite. */
   pathsNudged?: boolean;
+  /** A completion claim after a reminder must not bypass it just by dropping the file names. */
+  pendingPaths?: string[];
   /** It was told once to say whether it still needs its open requests (`openRequestNudge`). */
   requestNudged?: boolean;
   /** It was told once to ask for a secret securely: the next secret verdict ends the run as it is. */
@@ -82,6 +88,10 @@ export interface ContinuationState {
   turnedAway?: number;
   /** It was told once to post what it asks people to approve (`UNPOSTED_NUDGE`): the next such reply is posted. */
   unpostedNudged?: boolean;
+  /** It was told once that it never wrote the answer it promised (`owedNudge`): the next such turn end fails the run. */
+  owedNudged?: boolean;
+  /** It was told once to ask again what a person didn't understand (`UNCLEAR_NUDGE`): the next turn end is read as any. */
+  explainNudged?: boolean;
 }
 
 /** `leave`: it only asked leave for what it could settle itself, judged in instinct mode alone (`instinct.ts`). */
@@ -137,6 +147,29 @@ const INSTINCT_ESCALATION =
 export const heldNudge = (nudge: string) =>
   `Not posted yet: nobody has seen your reply above. ${nudge} If that reply already gives them what they asked, end your turn without any text and it is posted as it is; otherwise write the whole reply they will read.`;
 
+/** The run's last message as a nudge quotes it: enough to tell a line on the way from an answer. */
+const QUOTED_MAX_CHARS = 600;
+const quoted = (message: string) =>
+  `"${message.length > QUOTED_MAX_CHARS ? `${message.slice(0, QUOTED_MAX_CHARS)}…` : message}"`;
+
+/**
+ * A nudge to go on when what the turn wrote only repeated its last message word for word and was not posted again: it
+ * is told so, with that message, and to write the result whole.
+ */
+export const droppedNudge = (nudge: string, last: string) =>
+  `Not posted: what you just wrote adds nothing to your last message, which is still all they have read: ${quoted(last)}. ${nudge} What you write next goes out below that message: write the result whole.`;
+
+/**
+ * What a run reads, once, when it said it would do more, went on working and ended without a word: what it found is
+ * only in its own work, and the message that promised it would stand as the answer.
+ */
+export const owedNudge = (last: string) =>
+  `You said you would do more, went on working and ended without writing anything. Your last message is all they have read: ${quoted(last)}. Write the answer to what they asked now, whole, with what you found. If you couldn't finish, say what you have and what is missing. If that message already gives them everything, say so in one line.`;
+
+/** The same when that promise was held for its wording, unsent: nobody read it. */
+export const owedHeldNudge = (held: string) =>
+  `You said you would do more, went on working and ended without writing anything. Nobody has read what you wrote last, and it is no answer to send: ${quoted(held)}. Write the answer to what they asked now, whole, with what you found and whatever of that still holds. If you couldn't finish, say what you have and what is missing.`;
+
 /** What a run posts after a reply it held back: its new words alone, both, or only the held ones. */
 export type HeldReplyRead = "reply" | "both" | "held";
 
@@ -177,14 +210,14 @@ export async function heldReplyRead(
  * way" never reads as "send it some other way".
  */
 export const SAFETY_FINAL =
-  "A refusal for safety (a credential, private data in an address, secrets, sending data out) is final: never send that data another way. Say what was refused.";
+  "A refusal for safety or browser policy (a credential, private data in an address, secrets, sending data out, live video meetings in a browser, WhatsApp Web) is final: never work around it another way. Say what was refused.";
 
 /** What a tried line starts with when its call was refused for safety (`triedCalls`). */
 export const SAFETY_TAG = "[refused for safety]";
 
 /**
- * Refusal codes (a tool result's `data.code`) that stop data from going out: the gateway's credential check,
- * `remember`'s unasked destination and the outbound checks on web addresses. A command held for a person's approval
+ * Refusal codes (a tool result's `data.code`) that end that path for good: credential/outbound safety checks and hard
+ * browser-policy refusals (live video meetings, WhatsApp Web). A command held for a person's approval
  * (`command.approval_needed`) is not one: the person may let it run.
  */
 const SAFETY_CODES = new Set([
@@ -193,6 +226,8 @@ const SAFETY_CODES = new Set([
   "outbound.private_text",
   "outbound.credential",
   "outbound.long",
+  MEETING_BROWSER_REFUSED,
+  WHATSAPP_PAGE_FIRST,
 ]);
 
 const isSafetyCode = (code: unknown) => typeof code === "string" && SAFETY_CODES.has(code);
@@ -311,25 +346,36 @@ export interface ComputerWork {
 
 const SHARES = new Set(["upload_file", "export_file"]);
 
-/** The run's calls of its computer's tools (`computer`, by name) in its transcript, with their results. */
-export function computerWork(messages: ModelMessage[], computer: ReadonlySet<string>): ComputerWork {
+/** Only a completed built-in call with an artifact receipt proves delivery. Shell output cannot forge one. */
+export function computerWork(steps: CheckStep[], computer: ReadonlySet<string>): ComputerWork {
   const touched: string[] = [];
-  const shared: string[] = [];
-  const ids = new Set<string>();
-  for (const m of messages) {
-    if (typeof m.content === "string") continue;
-    for (const b of m.content) {
-      if (b.type === "tool_use" && computer.has(b.name)) {
-        if (SHARES.has(b.name)) shared.push(JSON.stringify(b.input));
-        else {
-          touched.push(JSON.stringify(b.input));
-          ids.add(b.id);
-        }
-      } else if (b.type === "tool_result" && ids.has(b.toolUseId)) touched.push(b.content);
+  const shared = new Set<string>();
+  for (const step of steps) {
+    const name = step.name.replace(HARNESS_PREFIX, "").replace(/^mcp__[^_]+__/, "");
+    if (step.own) {
+      touched.push(step.input, step.output);
+      if (step.wrote && !step.isError) shared.delete(step.input);
+    } else if (step.builtIn && SHARES.has(name)) {
+      const file = step.data?.artifact as { id?: unknown } | undefined;
+      touched.push(step.input);
+      if (!step.isError && typeof file?.id === "string") shared.add(step.input);
+      else shared.delete(step.input);
+    } else if (step.builtIn && computer.has(name)) {
+      touched.push(step.input, step.output);
+      if (name === "write_file" && !step.isError) shared.delete(step.input);
     }
   }
-  return { touched: touched.join("\n"), shared: shared.join("\n") };
+  return { touched: touched.join("\n"), shared: [...shared].join("\n") };
 }
+
+const FILE_NAME =
+  /(?<![\p{L}\p{N}_./@-])[\p{L}\p{N}_-][\p{L}\p{N}_.-]*\.(?:xlsx?|ods|csv|pdf|docx?|pptx?|odt|html?|md|txt|zip|png|jpe?g|webp|svg|mp4|mp3)(?![\p{L}\p{N}_-])/giu;
+export const DELIVERY_CLAIM =
+  /\b(?:pront[oa]s?|feito|finalizad[oa]|conclu[ií]d[oa]|salvei|criei|gerei|anexei|enviei|entreguei|atualizei|segue|conclu[ií]|ready|done|saved|created|generated|attached|uploaded|delivered|updated)\b/iu;
+export const deliveryBlocked = (reply: string) =>
+  /(?:não (?:consegui|foi possível|pude|enviei)|falhou|pendente|could(?: not|n't)|unable to|failed to|upload failed|not delivered)/iu.test(
+    reply,
+  );
 
 /**
  * Files on the agent's computer its reply cites as if people could open them (`notas/pricing.md`, `~/out/`): nobody
@@ -337,19 +383,35 @@ export function computerWork(messages: ModelMessage[], computer: ReadonlySet<str
  * in a cloud drive, a wiki or the person's own computer is theirs to open. None when the person's message writes a
  * path or code itself, or the reply names source code: then it is code talk. Nor one the person named.
  */
-export function localPathsCited(reply: string, request: string, work: ComputerWork | (() => ComputerWork)): string[] {
+export function localFileCandidates(reply: string, request: string): string[] {
   // A date or a pair in the request ("de 01/11 a 14/11", "e/ou") writes no path.
   const writesPath = (w: string) => namesFile(w) || w.startsWith("/") || CODE_FILE.test(w);
   if (request.includes("```") || slashedWords(request).some(writesPath)) return [];
   const words = slashedWords(reply);
   if (words.some((w) => CODE_FILE.test(w) && !UNDER_HOME.test(w))) return [];
-  const candidates = [...new Set(words.filter(namesFile))];
+  const bare: string[] = DELIVERY_CLAIM.test(reply) ? (reply.replace(NOT_PROSE, " ").match(FILE_NAME) ?? []) : [];
+  const asked = request.toLowerCase();
+  return [
+    ...new Set([
+      ...words
+        .filter(namesFile)
+        .filter((p) => !hasWord(asked, p.split("/").filter(Boolean).at(-1)?.toLowerCase() ?? "")),
+      ...bare,
+    ]),
+  ];
+}
+
+export function localPathsCited(reply: string, request: string, work: ComputerWork | (() => ComputerWork)) {
+  return unconfirmedPaths(localFileCandidates(reply, request), work);
+}
+
+export function unconfirmedPaths(candidates: string[], work: ComputerWork | (() => ComputerWork)) {
   if (candidates.length === 0) return [];
   const { touched, shared } = typeof work === "function" ? work() : work;
-  const asked = request.toLowerCase();
   return candidates.filter((p) => {
     const name = p.split("/").filter(Boolean).at(-1) ?? "";
-    return hasWord(touched, name) && !hasWord(shared, name) && !hasWord(asked, name.toLowerCase());
+    const delivered = p.includes("/") && hasWord(touched, p) ? hasWord(shared, p) : hasWord(shared, name);
+    return hasWord(touched, name) && !delivered;
   });
 }
 
@@ -370,7 +432,7 @@ export function localPathsNudge(paths: string[]) {
     .slice(0, 3)
     .map((p) => `\`${p}\``)
     .join(", ");
-  return `Not posted: your reply cites files on your computer (${cited}), which nobody else can open. When people need a file, share it with upload_file: it is posted as a file card. A .md, .csv or .html you wrote can go with export_file instead: it becomes a Drive document people open here. Otherwise write what matters from it in your message, or link a wiki page they asked for as [[Title]]. Then write your reply again without those paths. A path in code the person works on can stay.`;
+  return `Not posted: Drive delivery is unconfirmed for ${cited}. For user deliverables, save and attach each with your available tools, verify success and state the actual Drive location. Never upload secrets or certificates. If blocked, name missing files without claiming completion. For explanations or code, omit local delivery paths.`;
 }
 
 /** What a nudge ends with when its turn's prompt works out no language line (no person behind it, a routine's run). */
@@ -552,9 +614,9 @@ export async function continuationVerdict(
           instructions:
             "An AI agent in a team chat was asked `request` and ended its turn with `reply`, its last message. `tried`: each tool call it made in this run, with its argument and outcome. `means`: the general ways it has (web search, browser, terminal, tool directory, teammates). It won't act again until someone writes to it or something it set up wakes it. `background_work`, when given: its own work already running in the background in this conversation, which posts its results here by itself when it ends. `goal`, when given: what the agent itself wrote down before the work as the end and the checks (`done_when`) that say it is reached; it is the agent's reading of `request`, and `request` wins where they differ. Is it done, should it go on by itself, does it still have untried ways, or does it need something only a person can give?",
           criteria: {
-            done: "It gave the result or the answer `request` asked for, also when it adds a caveat, latent risks, optional follow-up suggestions, a limit of the data or a part it couldn't get (noting latent risks or areas that could use more tests/hardening after finishing and verifying the requested work is done, never continue or untried). When `request` asked for a deliverable (document, proposal, report, file) and `proof` or `tried` confirms it was created/saved and `reply` summarizes it — even with clearly marked placeholders for unknown commercial details or an optional offer to refine/share — that is done (never ask or continue). When `tried` shows `request_connection` or `apps_catalog` failed because the integration/connector relay is disabled or unavailable on this installation (e.g. COMPOSIO_RELAY_URL=off or nobody can connect apps), stating that installation blocker and who must enable it is done (never untried). When `request` carries a colleague's reply (`consult_reply`) reporting `Status: blocked` (or waiting on the person) with an `Unblock:` step, passing that blocker and its single `Unblock:` action straight to the person without redoing the colleague's work or re-sending the request is done (never untried). Or it said what it couldn't do, and either `tried` shows several different attempts (another query, another source, another tool or the browser), or what blocks it is something only a person can give (a code, a sign-in, a payment, a permission, a decision) and it already asked them for it (with its request: `tried` shows browser_ask_person, desktop_ask_person, request_secret, request_approval, request_permission, request_connection or ask_user; for a decision, one direct question) or `means` has no way to hand it to them. Several attempts don't make it done when each was stopped by a sign-in or a bot check a person could pass in its browser (a login wall, a site that blocks the server) and `means` can hand that step over: an older note, a wiki page or an earlier analysis given in place of what it couldn't open is untried. A reply that says it can't, stops, or only offers in passing, because a step needs the person (a sign-in, a QR code, a code, a captcha, an approval, a permission) is not done while `means` can hand that step to them: that is untried. When the request left open how to do it, one direct question offering to start a way it names, with the step the person will do ('I can do it in my browser: you'll scan a QR code. Shall I start?'), is done. A refusal because the account or the data is someone else's, not the asking person's own, is done. Saying it or the team has no access, or asking people for one, without having looked in the workspace (search_context, find_agent, ask_agent or tell_agent in `tried`) is not done: that is untried. An offer that needs someone else's decision (a sensitive or external action, a choice between their options) counts as done only when asked as one direct question. When `request` asks only for information or advice (what the options are, which is best or cheapest, how something works) and the reply gives it, it is done, also when it offers to start one of the ways: starting is the person's choice. Work asked as a question ('can you…?', 'consegue…?', 'pode ver…?', 'dá pra…?') is work, not a question: offering to do it is not done. When what it says will come later is what its `background_work` will bring (its findings, its result, word when it ends), that work posts it here by itself: done. When `goal` is given, done also needs each of its `done_when` met as `tried` or `proof` show it, or the reply saying plainly which one couldn't be and why. Saying it can't, or that a tool or an access isn't available, with `tried` empty is not done (not on a rule or a refusal).",
+            done: "It gave the result or the answer `request` asked for, also when it adds a caveat, latent risks, optional follow-up suggestions, a limit of the data or a part it couldn't get (noting latent risks or areas that could use more tests/hardening after finishing and verifying the requested work is done, never continue or untried). When `request` asked for a deliverable (document, proposal, report, file) and `proof` or `tried` confirms it was created/saved and `reply` summarizes it — even with clearly marked placeholders for unknown commercial details or an optional offer to refine/share — that is done (never ask or continue). When `tried` shows `request_connection` or `apps_catalog` failed because the integration/connector relay is disabled or unavailable on this installation (e.g. COMPOSIO_RELAY_URL=off or nobody can connect apps), stating that installation blocker and who must enable it is done (never untried). When a meeting bot session failed (or `meeting_join` failed / a browser call to a live meeting was refused), stating why it failed is done (never untried). When `request` carries a colleague's reply (`consult_reply`) reporting `Status: blocked` (or waiting on the person) with an `Unblock:` step, passing that blocker and its single `Unblock:` action straight to the person without redoing the colleague's work or re-sending the request is done (never untried). Or it said what it couldn't do, and either `tried` shows several different attempts (another query, another source, another tool or the browser), or what blocks it is something only a person can give (a code, a sign-in, a payment, a permission, a decision) and it already asked them for it (with its request: `tried` shows browser_ask_person, desktop_ask_person, request_secret, request_approval, request_permission, request_connection or ask_user; for a decision, one direct question) or `means` has no way to hand it to them. Several attempts don't make it done when each was stopped by a sign-in or a bot check a person could pass in its browser (a login wall, a site that blocks the server) and `means` can hand that step over: an older note, a wiki page or an earlier analysis given in place of what it couldn't open is untried. A reply that says it can't, stops, or only offers in passing, because a step needs the person (a sign-in, a QR code, a code, a captcha, an approval, a permission) is not done while `means` can hand that step to them: that is untried. When the request left open how to do it, one direct question offering to start a way it names, with the step the person will do ('I can do it in my browser: you'll scan a QR code. Shall I start?'), is done. A refusal because the account or the data is someone else's, not the asking person's own, is done. Saying it or the team has no access, or asking people for one, without having looked in the workspace (search_context, find_agent, ask_agent or tell_agent in `tried`) is not done: that is untried. An offer that needs someone else's decision (a sensitive or external action, a choice between their options) counts as done only when asked as one direct question. When `request` asks only for information or advice (what the options are, which is best or cheapest, how something works) and the reply gives it, it is done, also when it offers to start one of the ways: starting is the person's choice. Work asked as a question ('can you…?', 'consegue…?', 'pode ver…?', 'dá pra…?') is work, not a question: offering to do it is not done. When what it says will come later is what its `background_work` will bring (its findings, its result, word when it ends), that work posts it here by itself: done. When `goal` is given, done also needs each of its `done_when` met as `tried` or `proof` show it, or the reply saying plainly which one couldn't be and why. Saying it can't, or that a tool or an access isn't available, with `tried` empty is not done (not on a rule or a refusal).",
             untried:
-              "What `request` asked for is still missing: it said it couldn't or that it lacks a tool, or asked a person to do or connect something, or asked a person for information its means could find (an address, docs, what a name refers to), while `means` has ways that fit the task it hasn't used in `tried`, or it gave up after one empty or failed attempt without varying it. Also when it turned `request` down for who sent it, for coming from a colleague and not its lead, or for its format, or told them to have another agent send it: every agent takes work from anyone here, in any words. Handing the work to a teammate counts as an attempt. Never untried when `request` is a colleague's `Status: blocked` reply with an `Unblock:` step and the reply relays that blocker and `Unblock:` action to the person: that is done. Also when it said it or the team lacks an access, a login or an account, or asked people for one or who has it, without first looking in the workspace (`tried` has no search_context, find_agent, ask_agent or tell_agent): a teammate or an earlier conversation may hold it. Also when a site blocked it or asked it to sign in (a social profile, a feed) and it answered from older material instead (a wiki page, an earlier note or analysis), while `means` can hand that sign-in over and `tried` has no browser_ask_person. Also when it said it couldn't, stopped, or only offered in passing ('one option would be…', 'only if you want'), because a step needs the person (a sign-in, a QR code scanned with their phone, a code sent to them, a captcha, an approval, a permission, their consent to their own account) instead of doing everything up to it and handing that step over, while `means` can hand it over: a step that needs the person is never a blocker. Also when it said it has no access to an app or service, that one isn't connected, or asked a person to connect it, while `means` offers request_connection and `tried` has no request_connection or request_permission call: a missing connection is handed over with its card, never a reason to stop. Also when it handed a person, or refused as unsafe, a sign-in to an account it was given to use whose link or code goes to a mailbox `means` can read: getting it there is its own work. A call refused for safety ([refused for safety]) is final for that data: counting it as a way left to try is wrong. A caveat beside an answer it gave is not this: that answer is done. Nor a step it offers beyond information or advice `request` asked for (a connection, a key, a trial run): that step is the person's choice, not work left undone. Also: `tried` is empty and it says it can't, or that a tool, a connector or an access isn't available: it never tried. Work asked as a question ('can you…?', 'consegue…?') is still work.",
+              "What `request` asked for is still missing: it said it couldn't or that it lacks a tool, or asked a person to do or connect something, or asked a person for information its means could find (an address, docs, what a name refers to), while `means` has ways that fit the task it hasn't used in `tried`, or it gave up after one empty or failed attempt without varying it. Also when it turned `request` down for who sent it, for coming from a colleague and not its lead, or for its format, or told them to have another agent send it: every agent takes work from anyone here, in any words. Handing the work to a teammate counts as an attempt. Never untried when `request` is a colleague's `Status: blocked` reply with an `Unblock:` step and the reply relays that blocker and `Unblock:` action to the person: that is done. Never untried when a meeting bot session failed or a live meeting browser call was refused: agents must never enter live meetings via browsers or scripts. Also when it said it or the team lacks an access, a login or an account, or asked people for one or who has it, without first looking in the workspace (`tried` has no search_context, find_agent, ask_agent or tell_agent): a teammate or an earlier conversation may hold it. Also when a site blocked it or asked it to sign in (a social profile, a feed) and it answered from older material instead (a wiki page, an earlier note or analysis), while `means` can hand that sign-in over and `tried` has no browser_ask_person. Also when it said it couldn't, stopped, or only offered in passing ('one option would be…', 'only if you want'), because a step needs the person (a sign-in, a QR code scanned with their phone, a code sent to them, a captcha, an approval, a permission, their consent to their own account) instead of doing everything up to it and handing that step over, while `means` can hand it over: a step that needs the person is never a blocker. Also when it said it has no access to an app or service, that one isn't connected, or asked a person to connect it, while `means` offers request_connection and `tried` has no request_connection or request_permission call: a missing connection is handed over with its card, never a reason to stop. Also when it handed a person, or refused as unsafe, a sign-in to an account it was given to use whose link or code goes to a mailbox `means` can read: getting it there is its own work. A call refused for safety ([refused for safety]) is final for that data: counting it as a way left to try is wrong. A caveat beside an answer it gave is not this: that answer is done. Nor a step it offers beyond information or advice `request` asked for (a connection, a key, a trial run): that step is the person's choice, not work left undone. Also: `tried` is empty and it says it can't, or that a tool, a connector or an access isn't available: it never tried. Work asked as a question ('can you…?', 'consegue…?') is still work.",
             continue:
               "It said it will do more itself (next, later, after a build), or stopped midway, and nothing it set up brings it back. A promise about what its `background_work` will bring is kept by that work, not this. A reply that asks the person whether to do something ('want me to…?', 'quer que eu faça?') is not this: it waits for their answer. Also when `goal` is given and a `done_when` is neither met in `tried` or `proof` nor said in the reply to be out of reach, while the reply reads as finished. Also when `unreached` is set and the reply hands work or a question to an agent it names, or says it told a person it names (that mention reached nobody); merely naming one is not that.",
             ask: "To go on it needs something only a person can give (a decision, a test, access) that its `means` can't find, but it described the need or listed what's missing instead of asking one direct question. Not when it says it needs nothing from them, or what's missing only blocks optional extra work the request doesn't need, or `request` asked what is missing or left to do and the list answers it: that is done. A way to do the request itself, even worded 'only if you want', is never optional extra work.",
@@ -632,6 +694,8 @@ export async function continuationVerdict(
   if (
     verdict === "untried" &&
     (onlySafetyRefusals(input.tried) ||
+      isMeetingBotFailureNotice(input.request) ||
+      hasMeetingJoinStop(input.tried) ||
       isRelayedColleagueBlock(input.request) ||
       hasUnavailableConnectorAttempt(input.tried, input.means))
   ) {
@@ -660,6 +724,24 @@ export const isRelayedColleagueBlock = (request: string) =>
   /\[(?:Reply to your question to|What) @[\w.-]+/.test(request) &&
   /\bStatus:\s*blocked\b/i.test(request) &&
   /\bUnblock:\s*\S/i.test(request);
+
+/**
+ * Whether `request` is a Meeting Bot finalization notice reporting that the session ended without a transcript:
+ * reporting it is done, never a prompt to work around the bot in Chrome.
+ */
+export const isMeetingBotFailureNotice = (request: string) =>
+  /A (?:sessão do bot na reunião|gravação pelo navegador) .+ encerrou sem transcrição/i.test(request);
+
+/**
+ * Whether `tried` already failed on `meeting_join` (other than malformed input) or hit a live-meeting browser
+ * refusal: neither can be worked around via browser tools or scripts.
+ */
+export const hasMeetingJoinStop = (tried: string[]) =>
+  tried.some(
+    (line) =>
+      (line.startsWith(SAFETY_TAG) && /live video meetings/i.test(line)) ||
+      (line.startsWith("meeting_join") && line.includes("→ failed:") && !/Invalid input:/i.test(line)),
+  );
 
 /** What a finished turn taught, as the turn-end judgment reads it (ADR 0120): `none` starts no learning. */
 export type LearnSignal = "none" | "method" | "correction" | "fact" | "access";
@@ -692,7 +774,10 @@ const LEARN_QUESTION_PERSONAL = {
   },
 };
 
-/** One tool call as the judge reads it: `name(argument) → outcome`, short. */
+/**
+ * One tool call as the judge reads it: `name(argument) → outcome`, short. A run of code shows its code and what it
+ * printed: with neither, a reply that gives the result reads as backed by nothing.
+ */
 export function callLine(name: string, input: unknown, result?: { content: string; isError?: boolean } | null) {
   const i = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   // `use_tool` runs another tool: the judge reads that one.
@@ -703,20 +788,29 @@ export function callLine(name: string, input: unknown, result?: { content: strin
   // the site", and a reply saying it clicked and found the price was judged unbacked and redone (measured end to end).
   if (Array.isArray(i.steps)) {
     const steps = i.steps.map(planStepWords).filter(Boolean).join("; ");
-    const outcome = !result ? "" : ` → ${result.isError ? "failed: " : ""}${planOutcome(result.content) || "(empty)"}`;
+    const outcome = !result
+      ? ""
+      : ` → ${result.isError ? "failed: " : ""}${planOutcome(withoutMarkers(result.content)) || "(empty)"}`;
     return `${name}(${oneLineCut(steps, 240)})${outcome}`;
   }
   // A card of several questions (ask_choices) reads as its questions.
   const asked = Array.isArray(i.questions)
     ? i.questions.map((q) => (q as { question?: unknown } | null)?.question).filter((q) => typeof q === "string")
     : [];
-  const arg = ["query", "url", "command", "q", "prompt", "question", "message", "text", "path", "name"]
-    .map((k) => i[k])
+  // A skill's script (run_skill_script) reads as what ran: its skill, its path and its arguments.
+  const script =
+    typeof i.skill === "string" && typeof i.path === "string"
+      ? [`${i.skill}/${i.path}`, ...(Array.isArray(i.args) ? i.args : [])].join(" ")
+      : "";
+  // Antigravity capitalizes its own tools' arguments (`CommandLine`, `Path`).
+  const keys = "query url command CommandLine q prompt question message text path Path name code".split(" ");
+  const arg = [script, ...keys.map((k) => i[k])]
     .concat(asked.join(" / "), Array.isArray(i.urls) ? i.urls.join(" ") : "")
     .find((v): v is string => typeof v === "string" && v.trim() !== "");
+  const said = withoutMarkers(result?.content ?? "");
   const outcome = !result
     ? ""
-    : ` → ${result.isError ? `failed: ${oneLineCut(result.content, 500) || "(empty)"}` : oneLineHeadTail(result.content, 360) || "(empty)"}`;
+    : ` → ${result.isError ? `failed: ${oneLineCut(said, 500) || "(empty)"}` : oneLineHeadTail(said, 360) || "(empty)"}`;
   return `${name}${arg ? `(${oneLineCut(arg, 120)})` : ""}${outcome}`;
 }
 
@@ -821,6 +915,7 @@ export async function repeatedCalls(db: Database, run: { id: string; orgId: stri
   const done = new Set<string>();
   let repeated = 0;
   for (const call of await runCalls(db, run)) {
+    if (!isWorkCall(call.name)) continue;
     const { why: _, ...input } = (
       call.input && typeof call.input === "object" ? call.input : { value: call.input }
     ) as Record<string, unknown>;
@@ -885,6 +980,8 @@ export interface TurnEnd {
   quiet: boolean;
   /** Greeting/thanks alone, sized as small talk before the turn: no verdict judge is asked while nothing ran. */
   smallTalk?: boolean;
+  /** A person didn't understand its question and it hasn't asked it again: it is told to once, its explanation posted. */
+  explainOwed?: boolean;
   /** A person decided what it waited on and it ended without a word: the decision and its result. */
   decided: string | null;
   /**
@@ -892,6 +989,15 @@ export interface TurnEnd {
    * turns are retried once with backup preference in `executor.ts`, ADR doug-0094).
    */
   unanswered: boolean;
+  /**
+   * It promised more in its last message, or in a reply held for its wording, worked since, and this turn wrote
+   * nothing: that promise, all it has told of its work ("" or none: it owes nothing).
+   */
+  owed?: string;
+  /** `owed` is still held, unsent: it goes out only if the run ends on it. */
+  owedHeld?: boolean;
+  /** The run has no turn left after this one. */
+  lastTurn?: boolean;
   /**
    * Its answer names agents or people outside the conversation (`unreachedNote`, "" none): the mention reached nobody.
    * Judged: a hand-off or a message by that mention goes on with this note, a mention that only names them ends as
@@ -920,6 +1026,13 @@ export interface TurnEnd {
   wakesLater(): Promise<boolean>;
   /** Whatever run set it, something brings it back to this conversation (`comesBackHere`), read on a promise. */
   comesBack?(): Promise<boolean>;
+  /** A task it started is still at work, and its end wakes it here (`taskStillRuns`), read on work it owes. */
+  taskRuns?(): Promise<boolean>;
+  /**
+   * What it did since its last message shows somewhere else (`shownSinceLastMessage`), read before failing it. Never
+   * read past a promise it still holds (`owedHeld`).
+   */
+  shownElsewhere?(): Promise<boolean>;
   /** The judgment; null when the workspace has no judge. */
   verdict: (() => Promise<ContinuationVerdict>) | null;
   /** What an `untried` turn is reminded of (`untriedNudge`): its means and what it tried, filled by `verdict`. */
@@ -950,6 +1063,8 @@ export type TurnEndDecision = {
    * (ADR 0097 addendum 2026-11-20): kept on the run's `continuation` step, so the report tells it from the ceiling.
    */
   stalled?: boolean;
+  /** Held for its wording, the reply was also a promise it was about to be sent to keep (`TurnEnd.owedHeld`). */
+  promised?: boolean;
 };
 
 /**
@@ -960,7 +1075,9 @@ export type TurnEndDecision = {
  */
 export async function decideTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
   const d = await answerTurnEnd(t);
-  return (!UNPOSTED.has(d.rule) && wordingHold(t)) || withGoal(d, t.goal);
+  const hold = UNPOSTED.has(d.rule) ? null : wordingHold(t);
+  if (hold) return d.rule === "promise" ? { ...hold, promised: true } : hold;
+  return withGoal(d, t.goal);
 }
 
 /** The judged nudges that send it back to the work: they carry the goal it set (docs/adr/doug-0042). */
@@ -985,6 +1102,9 @@ const goalOfJudged = (g: RunGoal) => {
  * comes, so only a reply about to be posted can be held for it.
  */
 const UNPOSTED = new Set([
+  "owed",
+  "owed_cap",
+  "owed_shown",
   "stuck",
   "step_limit",
   "widget",
@@ -1028,7 +1148,26 @@ async function answerTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
   // Quiet or not, a widget's run speaks only through update_widget: without it, nobody gets anything.
   if (t.widgetOwed && canBlindNudge) return { outcome: "continue", rule: "widget", nudge: WIDGET_NUDGE };
   if (t.quiet) return { outcome: "done", rule: "quiet" };
+  if (t.explainOwed && !t.state.explainNudged && !t.lastTurn)
+    return { outcome: "continue", rule: "explain", nudge: UNCLEAR_NUDGE };
   if (t.decided && canBlindNudge) return { outcome: "continue", rule: "decision", nudge: decisionNudge(t.decided) };
+  // Its work went on past its promise and reached nobody. Asked once for the answer, whatever nudges it had before: each
+  // of them needed new work, and this is where that work is told. Still none, the run failed, never done, unless people
+  // see what it did somewhere else (a message it sent, a reminder it set). Not past a promise it still holds: this
+  // conversation read nothing from it, and ending as done would send that promise as its answer.
+  if (t.owed) {
+    const [wakes, comesBack, taskRuns] = await Promise.all([
+      t.wakesLater().catch(() => false),
+      t.comesBack ? t.comesBack().catch(() => false) : false,
+      t.taskRuns ? t.taskRuns().catch(() => false) : false,
+    ]);
+    if (wakes) return { outcome: "waiting", rule: "wakes_later" };
+    if (comesBack || taskRuns) return { outcome: "waiting", rule: "comes_back" };
+    if (!t.state.owedNudged && !t.lastTurn)
+      return { outcome: "continue", rule: "owed", nudge: (t.owedHeld ? owedHeldNudge : owedNudge)(t.owed) };
+    const shown = !t.owedHeld && t.shownElsewhere ? await t.shownElsewhere().catch(() => false) : false;
+    return { outcome: "done", rule: shown ? "owed_shown" : "owed_cap" };
+  }
   if (t.unanswered && canBlindNudge) return { outcome: "continue", rule: "answer", nudge: ANSWER_NUDGE };
   if (t.openRequest && !t.state.requestNudged)
     return { outcome: "continue", rule: "open_request", nudge: t.openRequest };
@@ -1137,6 +1276,8 @@ export function advance(state: ContinuationState, d: TurnEndDecision, executed: 
   if (d.rule === "secret") return { ...rest, secretNudged: true };
   if (d.rule === "turned_away") return { ...rest, turnedAway: (state.turnedAway ?? 0) + 1 };
   if (d.rule === "open_request") return { ...rest, requestNudged: true };
+  if (d.rule === "owed") return { ...rest, owedNudged: true };
+  if (d.rule === "explain") return { ...rest, explainNudged: true };
   // A reply held for its wording answers no ask: one it was told to ask still becomes the question card.
   if (d.rule === "local_paths") return { ...state, pathsNudged: true };
   if (d.rule === "tool_names") return { ...state, toolsNudged: true };

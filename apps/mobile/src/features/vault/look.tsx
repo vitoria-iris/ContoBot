@@ -5,6 +5,7 @@ import { Text as RNText, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { DB_FONTES } from "@/brand/tokens";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
+import { accented } from "@/ui/accent";
 import { useTheme } from "@/ui/theme";
 import { CLIPBOARD_CLEAR_MS, itemTile, parseFavorites, stillOurs, toggleFavorite } from "./logic";
 
@@ -18,7 +19,7 @@ import { CLIPBOARD_CLEAR_MS, itemTile, parseFavorites, stillOurs, toggleFavorite
 
 export function useVaultLook() {
   const { scheme } = useTheme();
-  return scheme === "dark" ? DARK : LIGHT;
+  return scheme === "dark" ? accented(DARK) : accented(LIGHT);
 }
 
 const DARK = {

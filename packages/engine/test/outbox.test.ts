@@ -1054,11 +1054,11 @@ const expectOneJob = async () => {
 };
 
 /** The statements that lock jobs, as `work` ran them. */
-async function lockingStatements(work: () => Promise<unknown>) {
+async function lockingStatements(work: () => Promise<unknown>, mark = "skip locked") {
   const run: { query: string; params: unknown[] }[] = [];
   const log = tracingLogger.logQuery;
   tracingLogger.logQuery = (query = "", params: unknown[] = []) => {
-    if (query.includes("skip locked")) run.push({ query, params });
+    if (query.includes(mark)) run.push({ query, params });
   };
   try {
     await work();
@@ -1083,11 +1083,16 @@ test("a claim reads what is due in the order of its indexes, which clears finish
     select gen_random_uuid(), 'test.job', '{}', (case when i <= 30000 then 'done' else 'pending' end)::outbox_status,
       now() - (32000 - i) * interval '1 second' from generate_series(1, 33000) i`);
   await db.execute(sql`analyze outbox`);
-  const [claim] = await lockingStatements(() => claimJobs(db, { workerId: "w", batchSize: 5 }));
+  const look = () => claimJobs(db, { workerId: "w", batchSize: 5 });
+  const [claim] = await lockingStatements(look);
+  // The small one before it, which says what is due.
+  const [due] = await lockingStatements(look, "select distinct");
   const client = (db as unknown as { $client: { query(q: string, p: unknown[]): Promise<{ rows: object[] }> } })
     .$client;
-  const plan = JSON.stringify((await client.query(`explain ${claim?.query}`, claim?.params ?? [])).rows);
-  expect(plan).toContain("Index Scan using outbox_due_idx");
-  expect(plan).toContain("Index Scan using outbox_leased_idx");
-  expect(plan).not.toContain("Bitmap");
+  for (const statement of [claim, due]) {
+    const plan = JSON.stringify((await client.query(`explain ${statement?.query}`, statement?.params ?? [])).rows);
+    expect(plan).toContain("Index Scan using outbox_due_idx");
+    expect(plan).toContain("Index Scan using outbox_leased_idx");
+    expect(plan).not.toContain("Bitmap");
+  }
 });

@@ -11,6 +11,7 @@ import { Pressable, Text as RNText, ScrollView, StyleSheet, View } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DB_FONTES } from "@/brand/tokens";
 import { haptics, Icon, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { GlassCard } from "@/ui/GlassCard";
 import { glassInk } from "@/ui/glass-look";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
@@ -226,7 +227,7 @@ const DayCell = memo(function DayCell({
               : "rgba(255, 255, 255, 0.4)",
         },
         today
-          ? { borderWidth: 1.5, borderColor: dark ? "#33ACA2" : "#33ACA2" }
+          ? { borderWidth: 1.5, borderColor: dark ? accented("#33ACA2") : accented("#33ACA2") }
           : chosen
             ? { borderWidth: 1, borderColor: dark ? "rgba(255, 255, 255, 0.22)" : "#FFFFFF" }
             : null,
@@ -242,8 +243,8 @@ const DayCell = memo(function DayCell({
                 : "rgba(13, 14, 12, 0.22)"
               : today
                 ? dark
-                  ? "#7ADBD1"
-                  : "#0B6E6D"
+                  ? accented("#7ADBD1")
+                  : accented("#0B6E6D")
                 : chosen
                   ? ink.ink
                   : ink.ink2,

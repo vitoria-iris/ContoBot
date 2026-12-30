@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-na
 import { DB_FONTES } from "@/brand/tokens";
 import { TAB_BADGE } from "@/lib/nav";
 import { useReducedMotion, useTheme } from "@/ui";
+import { accented } from "@/ui/accent";
 import { TabGlyphSvg } from "@/ui/TabGlyphSvg";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import {
@@ -32,8 +33,8 @@ const LENS_SPRING = { damping: 20, stiffness: 240, mass: 1 } as const;
 export function WebTabBar({ state, emitter, navigateToTab, insets, tabs }: WebTabBarProps) {
   const { scheme, colors } = useTheme();
   const reduced = useReducedMotion();
-  const lime = TAB_LIME[scheme];
-  const indicator = TAB_INDICATOR[scheme];
+  const lime = accented(TAB_LIME)[scheme];
+  const indicator = accented(TAB_INDICATOR)[scheme];
   const dark = scheme === "dark";
   const bottom = webTabBarBottom(insets.bottom);
   const badgeRing = dark ? "rgba(24, 26, 25, 0.92)" : "rgba(250, 251, 249, 0.95)";
@@ -80,8 +81,8 @@ export function WebTabBar({ state, emitter, navigateToTab, insets, tabs }: WebTa
               styles.lens,
               {
                 backgroundColor: indicator,
-                borderTopColor: dark ? "rgba(122, 219, 209, 0.34)" : "rgba(14, 124, 123, 0.28)",
-                borderColor: dark ? "rgba(51, 172, 162, 0.16)" : "rgba(14, 124, 123, 0.14)",
+                borderTopColor: dark ? accented("rgba(122, 219, 209, 0.34)") : accented("rgba(14, 124, 123, 0.28)"),
+                borderColor: dark ? accented("rgba(51, 172, 162, 0.16)") : accented("rgba(14, 124, 123, 0.14)"),
               },
               lensStyle,
             ]}

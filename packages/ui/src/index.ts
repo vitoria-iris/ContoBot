@@ -517,7 +517,7 @@ export {
   voiceRecordingSupported,
 } from "./components/voice-recorder";
 export { Reaction, Reactions, type WorkStep, WorkSummary } from "./components/Work";
-export { WorkLine, WorkLineAction, type WorkLineTone, WorkPlan } from "./components/WorkLine";
+export { WorkLine, WorkLineAction, type WorkLineTone, WorkPlan, WorkProgress } from "./components/WorkLine";
 export { COMPUTER_GRID, COMPUTER_KINDS, COMPUTER_STATES, drawComputer, PHONE_KINDS } from "./computer/portrait.js";
 export { cx } from "./cx";
 export {

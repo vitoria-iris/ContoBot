@@ -294,6 +294,60 @@ describe("issues", () => {
     );
   });
 
+  test("a visible handoff in review replaces a false stall only while it is open", async () => {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const actor = person(f.owner.id);
+    const create = async (title: string) => {
+      const task = await createIssue(deps, actor, f.org.id, { title });
+      return updateIssue(deps, actor, f.org.id, task.id, {
+        status: "in_progress",
+        assignees: [{ type: "agent", id: f.agent.id }],
+      });
+    };
+    const parent = await create("Parent");
+    const child = await create("Handoff");
+    const other = await addMember(f.db, f.org.id, "member", "other");
+    await f.db
+      .update(schema.issues)
+      .set({ conversationChannelId: f.general.id })
+      .where(eq(schema.issues.id, parent.id));
+    await f.db.insert(schema.agentWorks).values({
+      orgId: f.org.id,
+      channelId: f.general.id,
+      agentId: f.agent.id,
+      issueId: child.id,
+      how: "handed",
+      status: "done",
+      anchorMessageId: Bun.randomUUIDv7(),
+      ownThread: true,
+      title: "Handoff",
+      lastUpdateAt: new Date(),
+    });
+    const read = (who = actor) => getIssue(f.db, who, f.org.id, { id: parent.id });
+    expect((await read()).work?.state).toBe("stalled");
+    await f.db
+      .update(schema.issues)
+      .set({ status: "in_review", restricted: true, audienceUserIds: [f.owner.id] })
+      .where(eq(schema.issues.id, child.id));
+    expect(await read()).toMatchObject({
+      work: null,
+      downstream: [{ number: child.number, agentId: f.agent.id, state: "in_review" }],
+    });
+    expect((await read(person(other.id))).downstream).toBeUndefined();
+    // Handed over and being worked on, it counts too.
+    await f.db.update(schema.issues).set({ status: "in_progress" }).where(eq(schema.issues.id, child.id));
+    await askAgentToImplement(deps, f.owner.id, f.org.id, child.id, f.agent.id);
+    expect((await read()).downstream).toMatchObject([{ number: child.number, state: "running" }]);
+    await f.db.update(schema.issues).set({ status: "done" }).where(eq(schema.issues.id, child.id));
+    expect((await read()).work?.state).toBe("stalled");
+    const step = await createIssue(deps, actor, f.org.id, { title: "Step", parentIssueId: parent.id });
+    await askAgentToImplement(deps, f.owner.id, f.org.id, step.id, f.agent.id);
+    expect((await read()).downstream?.[0]).toMatchObject({ number: step.number, state: "running" });
+    await askAgentToImplement(deps, f.owner.id, f.org.id, parent.id, f.agent.id);
+    expect((await read()).work?.state).toBe("running");
+  });
+
   test("the issue follows the agent's work: in progress when it starts, working while the run lives, stalled after, review with a PR", async () => {
     let step = 0;
     f = await setup({
@@ -737,8 +791,8 @@ describe("issues", () => {
     await createIssue(deps, person(f.owner.id), f.org.id, { title: "Sem prazo" });
     const list = (await createIssueToolSource(f.artifactDeps).tools(ctx)).find((t) => t.name === "list_issues");
     const { content } = (await list?.execute({}, ctx)) ?? { content: "" };
-    expect(content).toContain("Com prazo due 2026-10-20 id=");
-    expect(content).toMatch(/Sem prazo id=/);
+    expect(content).toContain("Com prazo [priority: normal] due 2026-10-20 id=");
+    expect(content).toMatch(/Sem prazo \[priority: normal\] id=/);
   });
 
   test("update_issue links only an https pull request; any other address is refused", async () => {

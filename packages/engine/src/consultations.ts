@@ -21,7 +21,7 @@ import { waitSinceIn } from "./agent-work";
 import { currentHandles } from "./agents";
 import { type AiStatusDeps, agentAiState } from "./ai-status";
 import { canTalkTo, onOwnersPlanOnly, speakerFor, unreachableWhy, viaAgent } from "./audience";
-import { runAuthorityById, UUID } from "./authority";
+import { authorityOfRun, runAuthorityById, UUID } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { type BrakeOutcome, brakeWakes, callableAgents, LATER_JOB, notCallableText } from "./brakes";
 import { canceledBy, stopRun } from "./cancel";
@@ -42,6 +42,7 @@ import { notifyAgentUnreached } from "./notification-producers";
 import { runReadOutsideById } from "./outside";
 import { actingRoutineOfCall, personBehindCall, routineCreatorOf } from "./requester";
 import { isRoutineRoomKey } from "./routine-brief";
+import { type Delivery, staleDeliveries } from "./run-delivery";
 import { stoppedToSend } from "./run-inbox";
 import { deliverNoticeToRun, resumeRunWithResult } from "./run-resume";
 import { inChannelRun } from "./run-scope";
@@ -2142,6 +2143,8 @@ export interface RunConsultation {
    * it moving: how many messages, the start of the latest, and when. Null when it posted nothing yet.
    */
   progress: { posts: number; latest: string; at: Date } | null;
+  /** Answered: how the consulted run's work was checked (`meta.delivery` of what it posted, doug-0231). */
+  delivery?: Delivery;
   createdAt: Date;
   answeredAt: Date | null;
   expiresAt: Date;
@@ -2196,7 +2199,7 @@ async function viewConsultations(db: Executor, orgId: string, rows: ListedRow[])
           waitingMachineId: agentRuns.waitingMachineId,
           handedOn: handedOnSql,
           outage: outageParkedSql,
-          since: waitSinceSql(),
+          since: heldSinceSql(),
         })
         .from(agentRuns)
         .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, held)))
@@ -2209,19 +2212,57 @@ async function viewConsultations(db: Executor, orgId: string, rows: ListedRow[])
       r.status === "open" && r.targetRunId ? [{ runId: r.targetRunId, dmId: r.dmId, since: r.createdAt }] : [],
     ),
   );
-  const hidden = new Set(
-    (
+  // Batch-load all unique target runs with their agents in one query instead of N+1 `answersAgentsOnly` calls,
+  // and skip authority checks for agents open to everyone (`audienceMode === "everyone"`).
+  const uniqueTargetIds = [...new Set(rows.flatMap((r) => (r.targetRunId ? [r.targetRunId] : [])))];
+  const hidden = new Set<string>();
+  if (uniqueTargetIds.length > 0) {
+    const targetAgents = await db
+      .select({
+        id: agentRuns.id,
+        orgId: agentRuns.orgId,
+        triggerMessageId: agentRuns.triggerMessageId,
+        background: agentRuns.background,
+        agent: agents,
+      })
+      .from(agentRuns)
+      .innerJoin(agents, eq(agents.id, agentRuns.agentId))
+      .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, uniqueTargetIds)));
+    const restricted = targetAgents.filter((t) => t.agent.audienceMode !== "everyone");
+    if (restricted.length > 0) {
+      const speakers = new Map<string, ReturnType<typeof speakerFor>>();
+      const speakerOf = (person: string) => {
+        let p = speakers.get(person);
+        if (!p) {
+          p = speakerFor(db, orgId, person);
+          speakers.set(person, p);
+        }
+        return p;
+      };
       await Promise.all(
-        [...new Set(rows.flatMap((r) => (r.targetRunId ? [r.targetRunId] : [])))].map(async (id) =>
-          (await answersAgentsOnly(db, orgId, id)) ? [id] : [],
-        ),
-      )
-    ).flat(),
+        restricted.map(async ({ agent, ...run }) => {
+          const authority = await authorityOfRun(db, run);
+          const person = authority.kind === "person" ? authority.personId : routineCreatorOf(authority);
+          if (person && !canTalkTo(agent, person, await speakerOf(person))) hidden.add(run.id);
+        }),
+      );
+    }
+  }
+  const delivered = await deliveriesIn(
+    db,
+    orgId,
+    rows.flatMap((r) =>
+      r.status === "answered" && r.targetRunId && !hidden.has(r.targetRunId)
+        ? [{ runId: r.targetRunId, dmId: r.dmId, since: r.createdAt }]
+        : [],
+    ),
   );
   return rows.map((r) => {
     const kept = !!r.targetRunId && hidden.has(r.targetRunId);
+    const delivery = r.status === "answered" && r.targetRunId ? delivered.get(r.targetRunId) : undefined;
     return {
       ...consultationView(r, waitOf, kept),
+      ...(delivery ? { delivery } : {}),
       progress: r.status === "open" && r.targetRunId && !kept ? (progressOf.get(r.targetRunId) ?? null) : null,
     };
   });
@@ -2329,6 +2370,30 @@ export async function agentExchangesIn(
   return kept.map((row) => consultationView(row, new Map()));
 }
 
+/** How each answered run's work was checked, from the latest message of it in the agents' DM that says so. */
+async function deliveriesIn(db: Executor, orgId: string, targets: { runId: string; dmId: string; since: Date }[]) {
+  if (targets.length === 0) return new Map<string, Delivery>();
+  const rows = await db
+    .select({ runId: messages.agentRunId, meta: messages.meta })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        inArray(messages.channelId, [...new Set(targets.map((t) => t.dmId))]),
+        gte(messages.createdAt, new Date(Math.min(...targets.map((t) => t.since.getTime())))),
+        inArray(
+          messages.agentRunId,
+          targets.map((t) => t.runId),
+        ),
+        isNull(messages.deletedAt),
+        sql`${messages.meta} ? 'delivery'`,
+      ),
+    )
+    .orderBy(messages.createdAt);
+  const checked = await staleDeliveries(db, orgId, rows);
+  return new Map(checked.flatMap((r) => (r.runId ? [[r.runId, r.meta.delivery as Delivery] as const] : [])));
+}
+
 /**
  * What each consulted run posted so far in its agents' DM since the consultation (its messages, not notices): how
  * many, and its latest's start and time. Bounded by DM and time, so `(channel_id, created_at)` and the partitions
@@ -2363,8 +2428,8 @@ type ConsultationRow = Pick<
   "id" | "kind" | "targetRunId" | "status" | "question" | "answer" | "createdAt" | "answeredAt" | "expiresAt"
 > & { runId: string; agentId: string; consultedAgentId: string };
 
-/** What a consulted run is held on, and since when (`waitSinceSql`, ms); null while it works. */
-const heldOn = (run: Parameters<typeof consultationWait>[0] & { since: string | number }) => {
+/** What a consulted run is held on, and since when (`heldSinceSql`, ms); null while it works. */
+const heldOn = (run: Parameters<typeof consultationWait>[0] & { since: string | number | null }) => {
   const waiting = consultationWait(run);
   return waiting ? { waiting, since: new Date(Number(run.since)) } : null;
 };
@@ -2460,7 +2525,7 @@ export async function consultationConversation(
           waitingMachineId: agentRuns.waitingMachineId,
           handedOn: handedOnSql,
           outage: outageParkedSql,
-          since: waitSinceSql(),
+          since: heldSinceSql(),
           createdAt: agentRuns.createdAt,
         })
         .from(agentRuns)
@@ -2676,6 +2741,13 @@ function stuckOn(
  * import this one, so it may not be loaded yet when this module is.
  */
 const waitSinceSql = () => sql<string>`(extract(epoch from ${waitSinceIn("agent_runs")}) * 1000)::bigint`;
+
+/**
+ * `waitSinceSql` for a select over `agent_runs`, only where `consultationWait` may say the run waits; null for one
+ * ended with nothing out. The wait unpacks the run's transcript, stored out of line, and most consulted runs ended.
+ */
+const heldSinceSql = () => sql<string | null>`case when ${agentRuns.status} not in ('done', 'failed', 'canceled')
+  or ${handedOnSql} then ${waitSinceSql()} end`;
 
 /**
  * The worker's sweep, every minute (ADR 0095). A colleague at it (queued, running, waiting on a person, or done but

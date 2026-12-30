@@ -12,7 +12,7 @@ import { renderApp, screen, settle } from "./render";
 
 /** Replies on X that call DougBot (docs/adr/doug-0148-x-replies.md): the catalog's entry, its two steps, its row. */
 
-// ContoBot shows none of it today (docs/adr/doug-0228); what it does when shown is kept and tested.
+// ContoBot shows none of it today (docs/adr/doug-0250); what it does when shown is kept and tested.
 beforeEach(() => {
   xRepliesFeature.shown = true;
 });

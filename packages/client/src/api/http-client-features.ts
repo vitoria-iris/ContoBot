@@ -113,6 +113,7 @@ import type {
   AiAccounts,
   AiCockpit,
   AiCockpitBatchResult,
+  AiConnectionTest,
   AiLimit,
   AiPrivacy,
   AppConsent,
@@ -948,6 +949,7 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
       runs: async (orgId, filter = {}) =>
         (await request<{ runs: Run[] }>(`${org(orgId)}/runs`, { query: filter })).runs,
       run: (orgId, runId) => request<{ run: Run; steps: RunStep[] }>(`${org(orgId)}/runs/${enc(runId)}`),
+      workChanges: (orgId, id, summary) => request(`${org(orgId)}/works/${enc(id)}/changes?summary=${summary ? 1 : 0}`),
       cancelRun: (orgId, runId, reason, chain) =>
         request<void>(`${org(orgId)}/runs/${enc(runId)}/cancel`, {
           json: { ...(reason ? { reason } : {}), ...(chain ? { chain } : {}) },
@@ -1095,6 +1097,11 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
       prefs: (orgId) => request<NoticePrefs>(`${org(orgId)}/notification-prefs`),
       setPref: (orgId, category, on) =>
         request<NoticePrefs>(`${org(orgId)}/notification-prefs`, { method: "PUT", json: { category, on } }),
+      setAgentNotices: (orgId, agentId, notices) =>
+        request<NoticePrefs>(`${org(orgId)}/notification-prefs/agents/${enc(agentId)}`, {
+          method: "PUT",
+          json: notices,
+        }),
       askAdmins: (orgId, ask) => request<{ sent: number }>(`${org(orgId)}/admin-asks`, { json: ask }),
     } satisfies Partial<HttpApi["notifications"]>,
     actions: {
@@ -1918,13 +1925,14 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
         (await request<{ approvals: Approval[] }>(`${org(orgId)}/approvals`, { query: filter })).approvals,
       get: (orgId, id) => request<Approval>(`${org(orgId)}/approvals/${enc(id)}`),
       source: (orgId, id) => request<ApprovalSource>(`${org(orgId)}/approvals/${enc(id)}/source`),
-      approve: (orgId, id, reason, always, via, edits) =>
+      approve: (orgId, id, reason, always, via, edits, access) =>
         request<Approval>(`${org(orgId)}/approvals/${enc(id)}/approve`, {
           json: {
             ...(reason ? { reason } : {}),
             ...(always ? { always: true } : {}),
             ...(via ? { via } : {}),
             ...(edits ? { edits } : {}),
+            ...(access ? { access } : {}),
           },
         }),
       refuse: (orgId, id, reason, via) =>
@@ -2220,6 +2228,8 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
       aiAccounts: (orgId) => request<AiAccounts>(`${org(orgId)}/ai-accounts`),
       recheckAccount: (orgId, accountId) =>
         request<void>(`${org(orgId)}/ai-accounts/${enc(accountId)}/recheck`, { json: {} }),
+      testAi: (orgId, input, signal) =>
+        request<AiConnectionTest>(`${org(orgId)}/ai-accounts/test`, { json: input, ...(signal ? { signal } : {}) }),
       takeBackPlan: (orgId, accountId, agentId) =>
         request<{ agentIds: string[] }>(`${org(orgId)}/ai-accounts/${enc(accountId)}/take-back`, {
           json: agentId ? { agentId } : {},
@@ -3086,10 +3096,13 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
         request<void>(`${org(orgId)}/connectors/custom/${enc(serverId)}`, { method: "DELETE" }),
     },
     questions: {
+      get: (orgId, questionId) => request<AgentQuestion>(`${org(orgId)}/questions/${enc(questionId)}`),
       answer: (orgId, questionId, input) =>
         request<AgentQuestion>(`${org(orgId)}/questions/${enc(questionId)}/answer`, { json: input }),
       dismiss: (orgId, questionId) =>
         request<AgentQuestion>(`${org(orgId)}/questions/${enc(questionId)}/dismiss`, { json: {} }),
+      explain: (orgId, questionId) =>
+        request<AgentQuestion>(`${org(orgId)}/questions/${enc(questionId)}/explain`, { json: {} }),
     },
     secrets: {
       get: (orgId, requestId) => request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}`),
@@ -3110,12 +3123,13 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
         request<VaultItem>(`${org(orgId)}/secret-requests/${enc(requestId)}/vault`, { json: input }),
     },
     proposals: {
-      list: async (orgId, filter) =>
-        (
-          await request<{ proposals: Proposal[] }>(
-            `${org(orgId)}/proposals${filter?.ids ? `?ids=${enc(filter.ids.join(","))}` : ""}`,
-          )
-        ).proposals,
+      list: async (orgId, filter) => {
+        const params = new URLSearchParams();
+        if (filter?.ids) params.set("ids", filter.ids.join(","));
+        if (filter?.status) params.set("status", filter.status);
+        const qs = params.toString();
+        return (await request<{ proposals: Proposal[] }>(`${org(orgId)}/proposals${qs ? `?${qs}` : ""}`)).proposals;
+      },
       accept: (orgId, id, text) =>
         request<Proposal>(`${org(orgId)}/proposals/${enc(id)}/accept`, { json: text === undefined ? {} : { text } }),
       refuse: (orgId, id) => request<Proposal>(`${org(orgId)}/proposals/${enc(id)}/refuse`, { json: {} }),

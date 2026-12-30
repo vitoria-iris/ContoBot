@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { sealSecret, secretAad } from "@contobot/adapters";
 import { asc, eq, inArray, ne, schema, sql } from "@contobot/db";
+import { statementsDuring } from "@contobot/db/testing";
 import type { ModelRequest } from "@contobot/providers";
 import { systemText } from "@contobot/providers";
 import type { FakeReply } from "@contobot/providers/testing";
@@ -18,6 +19,7 @@ import {
   createAgent,
   createAgentRuns,
   createArtifact,
+  createChannel,
   createIssue,
   decideApproval,
   deleteAgent,
@@ -43,6 +45,7 @@ import {
   releaseInbox,
   reportHandOffs,
   runAuthority,
+  runAuthorityById,
   STRETCH,
   sendNote,
   setAgentComputerTarget,
@@ -2332,6 +2335,72 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     expect(await notesBack()).toEqual([]);
   });
 
+  test("since when a consulted run waits is worked out only for one that waits, and reads the same", async () => {
+    f = await setup({ askAgent: true });
+    const infra = await addInfra();
+    const ops = await addAgent("Ops");
+    const qa = await addAgent("QA");
+    const dev = await devRun("@dev confere tudo do deploy");
+    await ended(dev.id);
+    for (const handle of ["@infra", "@ops", "@qa"]) await tell(dev, handle, `Confere o deploy (${handle}).`);
+    const rowOf = async (agentId: string) => {
+      const row = (await consultations()).find((c) => c.targetAgentId === agentId && c.askerRunId === dev.id);
+      if (!row) throw new Error("no consultation");
+      return row;
+    };
+    const infraRow = await rowOf(infra.id);
+    const opsRow = await rowOf(ops.id);
+    const qaRow = await rowOf(qa.id);
+    const at = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+    const [handedAt, computerAt, endedAt] = [at(7), at(12), at(20)];
+    // QA ended and still waits on what it handed on; Infra asks its computer again; Ops ended with nothing out.
+    const qaRun = await runFor(qaRow);
+    await tell(qaRun, "@infra", "Quanto tempo o deploy levou?");
+    const set = (id: string, values: Partial<typeof schema.agentRuns.$inferInsert>) =>
+      f.db.update(schema.agentRuns).set(values).where(eq(schema.agentRuns.id, id));
+    await set(qaRun.id, { status: "done", updatedAt: handedAt });
+    await set((await runFor(opsRow)).id, { status: "done", updatedAt: endedAt });
+    const machineId = Bun.randomUUIDv7();
+    await set((await runFor(infraRow)).id, {
+      status: "running",
+      waitingMachineId: machineId,
+      transcript: {
+        messages: [],
+        postedUpTo: 0,
+        postedCount: 0,
+        deltaSeq: 0,
+        waitingForBrain: {
+          kind: "claude_code",
+          machineId,
+          code: "machine_offline",
+          waitId: Bun.randomUUIDv7(),
+          since: computerAt.getTime(),
+        },
+      },
+    });
+
+    const expected = [
+      { id: qaRow.id, waiting: "agents", waitingSince: handedAt },
+      { id: infraRow.id, waiting: "computer", waitingSince: computerAt },
+      { id: opsRow.id, waiting: null, waitingSince: null },
+    ];
+    const reads = await statementsDuring(async () => {
+      const listed = await consultationsIn(f.db, f.org.id, f.general.id);
+      for (const want of expected) {
+        expect(listed.find((c) => c.id === want.id)).toMatchObject(want);
+        const one = await consultationConversation(f.db, f.org.id, f.general.id, want.id, f.owner.id);
+        expect(one?.consultation).toMatchObject(want);
+      }
+    });
+    // The wait unpacks the run's transcript, stored out of line: never for an ended run with nothing out.
+    const waits = reads.filter((s) => s.includes("roomWaitSince"));
+    expect(waits).toHaveLength(1 + expected.length);
+    for (const s of waits)
+      expect(s).toMatch(
+        /case when [^ ]*"status" not in \('done', 'failed', 'canceled'\)\s+or exists \([^)]*\)\s+then \(extract\(epoch from coalesce\(/,
+      );
+  });
+
   test("a note the stretch held is taken by the run Continuar starts, and its result comes back", async () => {
     f = await setup({
       askAgent: true,
@@ -2896,7 +2965,8 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
         author: { type: "agent", agentId: f.agent.id, runId: devRuns[0]?.id ?? null, hop: 1, stretchId: null },
         body: "Check Y?",
       });
-      const fakeAskerRun = devRuns[1] as AgentRun;
+      // Another run than the one that asked X: `runsOf` gives no order, and that one's answer is already handled.
+      const fakeAskerRun = devRuns.find((r) => r.id !== cReal?.askerRunId) as AgentRun;
       const synthId = Bun.randomUUIDv7();
       await f.db.insert(schema.agentConsultations).values({
         id: synthId,
@@ -3264,4 +3334,79 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
       );
     });
   });
+});
+
+test("who wrote into the run that asked isn't who the consulted run works for", async () => {
+  f = await setup();
+  const infra = await addInfra();
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  await f.db
+    .update(schema.agents)
+    .set({ audienceMode: "people", audienceUserIds: [], consultable: false })
+    .where(eq(schema.agents.id, infra.id));
+  const dm = await createChannel(f.db, f.owner.id, f.org.id, { name: "between", visibility: "private" });
+  const said = (channelId: string, runId: string | null) =>
+    insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId,
+      author: { type: "agent", agentId: f.agent.id, runId, hop: 0, stretchId: null },
+      body: "How is staging deployed?",
+    });
+  const run = async (agentId: string, channelId: string, trigger: string, transcript: Record<string, unknown>) => {
+    const [row] = await f.db
+      .insert(schema.agentRuns)
+      .values({
+        orgId: f.org.id,
+        agentId,
+        channelId,
+        threadRootId: trigger,
+        triggerMessageId: trigger,
+        trigger: "mention",
+        hop: 1,
+        status: "done",
+        transcript,
+      })
+      .returning({ id: schema.agentRuns.id });
+    return row?.id ?? "";
+  };
+  // Nobody is behind the run that asks until Bia, who may not talk to @infra, writes into it.
+  const nobodys = await run(f.agent.id, f.general.id, (await said(f.general.id, null)).id, { steeredBy: bia.id });
+  const asked = async (steeredBy?: string, asker = nobodys) => {
+    const question = await said(dm.id, asker);
+    const targetRunId = await run(infra.id, dm.id, question.id, steeredBy ? { steeredBy } : {});
+    await f.db.insert(schema.agentConsultations).values({
+      orgId: f.org.id,
+      askerRunId: asker,
+      askerAgentId: f.agent.id,
+      targetAgentId: infra.id,
+      channelId: dm.id,
+      messageId: question.id,
+      targetRunId,
+      waitId: crypto.randomUUID(),
+      question: "How is staging deployed?",
+      chain: [f.agent.id],
+      status: "answered",
+      answer: "With deploy.sh",
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    return targetRunId;
+  };
+  const shown = await asked();
+  const hidden = await asked(bia.id);
+  // Bia asked for it herself.
+  const hers = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    author: { type: "person", userId: bia.id },
+    body: "@dev how do we deploy?",
+  });
+  const herRun = await run(f.agent.id, f.general.id, hers.id, {});
+  const herFirst = await asked(undefined, herRun);
+  const herSecond = await asked(undefined, herRun);
+  expect(await runAuthorityById(f.db, f.org.id, shown)).toMatchObject({ kind: "unattended" });
+  const answers = new Map(
+    (await consultationsIn(f.db, f.org.id, f.general.id)).map((c) => [c.consultedRunId, c.answer]),
+  );
+  expect(answers.get(shown)).toBe("With deploy.sh");
+  for (const id of [hidden, herFirst, herSecond]) expect(answers.get(id)).toBeNull();
 });

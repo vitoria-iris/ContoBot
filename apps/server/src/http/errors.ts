@@ -136,6 +136,7 @@ function domainError(error: unknown): [ContentfulStatusCode, string, string, Rec
   // A connected computer (ADR 0025, ADR 0036) that can't take the request now.
   if (error instanceof MachineOfflineError) return [409, "machine.offline", error.message, { name: error.machineName }];
   if (error instanceof MachinePausedError) {
+    if (error.asRoot) return [409, "machine.as_root", error.message, { name: error.machineName }];
     return [409, "machine.paused", error.message, { name: error.machineName, until: error.until }];
   }
   // Not a 502: behind Cloudflare an origin's 502 never reaches the app (Cloudflare shows its own page instead).

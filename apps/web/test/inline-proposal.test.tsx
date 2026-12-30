@@ -103,6 +103,16 @@ describe("a skill proposed in the chat", () => {
     expect(accepted(state)).toEqual(["p-skill"]);
   });
 
+  test("proposed after reading outside content: the card says so, quiet once decided", async () => {
+    const outside = { whyCode: "outside" as const, why: "Proposed after reading outside content." };
+    await openCard([{ ...skill("p-skill"), ...outside }]);
+    const warning = () => screen().getByText("Proposto depois de ler conteúdo de fora.").closest(".rq__warning");
+    expect(warning()?.getAttribute("data-tone")).toBe("warn");
+    cleanup();
+    await openCard([{ ...skill("p-skill"), ...outside, status: "accepted" as const }]);
+    expect(warning()?.getAttribute("data-tone")).toBe("quiet");
+  });
+
   test("whoever can't decide it sees whom it waits for and the change", async () => {
     await openCard([{ ...skill("p-skill"), canDecide: false }]);
     const card = screen().getByRole("group", { name: "Proposta de mudança de Atlas" });

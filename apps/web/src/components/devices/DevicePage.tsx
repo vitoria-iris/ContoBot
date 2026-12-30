@@ -1,6 +1,7 @@
 import type { ComputerDevice, DeviceAudience, Machine, PermissionNeed, PhoneDevice } from "@contobot/client";
 import { useMachinePause, useMachines } from "@contobot/client";
 import {
+  asRootText,
   deviceName,
   findPhone,
   iosOf,
@@ -315,6 +316,18 @@ function WorkFailed({ failed, computer }: { failed: NonNullable<ComputerDevice["
   );
 }
 
+/** A server whose runner is root: what that means, until when it takes agents' work and how to connect it again. */
+function AsRoot({ device }: { device: ComputerDevice }) {
+  const { t, i18n } = useTranslation();
+  const { title, text } = asRootText(t, i18n.language, device);
+  return (
+    <Alert tone="danger" className="dv-permission">
+      <strong className="dv-permission__title">{title}</strong>
+      {text}
+    </Alert>
+  );
+}
+
 const TASKS = ["1", "2", "3", "4", "6", "8"] as const;
 
 /**
@@ -344,7 +357,11 @@ function ComputerPage({ machineId }: { machineId: string }) {
   // The computer's own events patch the machines list at once (a pause, going offline): the line follows them.
   const status: ComputerDevice["status"] =
     machine && isPaused(machine)
-      ? { kind: "paused", until: machine.paused?.until ?? null }
+      ? {
+          kind: "paused",
+          until: machine.paused?.until ?? null,
+          ...(machine.paused?.asRoot ? { asRoot: true as const } : {}),
+        }
       : machine && !machine.online && d.status.kind !== "offline"
         ? {
             kind: "offline",
@@ -359,7 +376,9 @@ function ComputerPage({ machineId }: { machineId: string }) {
   // Someone else's lends now: its owner may pick this one instead (on again moves it first).
   const mayPick = internet?.on === true && !internet.inUse && lending !== null && owner;
   const pausedFromApps = status.kind === "paused" ? pausedByText(t, i18n.language, machine?.paused, me.user.id) : null;
-  const pausable = machine?.canManage && machine.online ? machine : null;
+  // Not a pause to resume: it is to be connected again.
+  const toReconnect = status.kind === "paused" && status.asRoot === true;
+  const pausable = machine?.canManage && machine.online && !toReconnect ? machine : null;
   const save = (input: Parameters<typeof update.mutate>[0], done?: string) =>
     update.mutate(input, {
       onSuccess: () => done && toast.show(done),
@@ -426,12 +445,15 @@ function ComputerPage({ machineId }: { machineId: string }) {
         />
         <StatusLine status={status} text={pausedFromApps} />
         {d.workFailed && status.kind !== "offline" && <WorkFailed failed={d.workFailed} computer={d.name} />}
+        {d.asRoot && <AsRoot device={d} />}
         {(d.permissions ?? []).map((need) => (
           <PermissionWait key={need.permission} need={need} computer={d.name} />
         ))}
         {pausable && !pausable.remotePause && <span className="small muted">{t("machines.remotePause.outdated")}</span>}
         <Facts facts={facts} />
-        {status.kind === "paused" && !pausedFromApps && <span className="small muted">{t("machines.pausedHint")}</span>}
+        {status.kind === "paused" && !toReconnect && !pausedFromApps && (
+          <span className="small muted">{t("machines.pausedHint")}</span>
+        )}
         {d.mayManage && (
           <>
             {machine && <MachineFactsExtra machine={machine} />}

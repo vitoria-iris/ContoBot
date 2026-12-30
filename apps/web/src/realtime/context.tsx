@@ -8,6 +8,7 @@ import type {
   ChannelEvent,
   IssueColumn,
   MachineTask,
+  Member,
   Message,
   NotificationCount,
   SecretRequest,
@@ -89,6 +90,7 @@ import {
   type SocketFactory,
   type StreamsState,
   seedReceipt,
+  seedReceipts,
   sessionKeys,
   staleProvisional,
   startThreadCache,
@@ -304,12 +306,9 @@ export function createStreamsStore(
      * read as it is.
      */
     seed: (messages: Message[], before?: ReceiptsState) => {
-      let receipts = state.receipts;
+      const receipts = seedReceipts(state.receipts, messages, before);
       let memory = state.memory;
-      for (const m of messages) {
-        receipts = seedReceipt(receipts, m, before !== undefined && receipts[m.id] === before[m.id]);
-        memory = dropMemoryCards(memory, m.channelId, m);
-      }
+      for (const m of messages) memory = dropMemoryCards(memory, m.channelId, m);
       set({ ...state, receipts, memory });
     },
     /** Right after sending: provisional "pensando…" rows and receipts for the agents we mentioned. */
@@ -488,7 +487,9 @@ function useRealtimeRuntime(orgId: string, createSocket: SocketFactory, streams:
       ) {
         const agentOf = (id: string) => qc.getQueryData<Agent[]>(keys.agents(orgId))?.find((a) => a.id === id);
         const agentName = (id: string) => agentOf(id)?.name;
-        const notice = desktopNotice(tRef.current, orgId, event.notification, agentName);
+        const personName = (id: string) =>
+          qc.getQueryData<Member[]>(keys.members(orgId))?.find((m) => m.userId === id)?.name;
+        const notice = desktopNotice(tRef.current, orgId, event.notification, agentName, personName);
         // The notch's island on a Mac (the app picks what it shows): a new one from an agent, unread.
         const n = event.notification;
         const actor = n.actors.find((a) => a.type === "agent");

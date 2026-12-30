@@ -14,6 +14,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { accented } from "@/ui/accent";
 import { ContoFace } from "../motion/ContoFace";
 import { shockwaveEnvelope, VIDRO_ORB_SHADER, warningShiftRgb } from "../motion/vidro-lima";
 import { getVidroEffect } from "../motion/vidro-skia";
@@ -193,7 +194,7 @@ export function StageBlock() {
   });
   const rippleOp = useDerivedValue(() => shockwaveEnvelope(stage.stepRipple.value).opacity * 0.78);
   const rippleW = useDerivedValue(() => shockwaveEnvelope(stage.stepRipple.value).width);
-  const rippleColor = moodFace(request?.mood ?? "idle") === "surprised" ? "#FB7185" : "#33ACA2";
+  const rippleColor = moodFace(request?.mood ?? "idle") === "surprised" ? "#FB7185" : accented("#33ACA2");
   const logoStyle = useAnimatedStyle(() => {
     const frame = logoFrame(stage.edge.value - stage.lift.value, height, top, stage.max.value);
     return {
@@ -229,7 +230,10 @@ export function StageBlock() {
             <View
               style={[
                 styles.glowFallback,
-                { backgroundColor: scheme === "dark" ? "rgba(51,172,162,0.14)" : "rgba(51,172,162,0.12)" },
+                {
+                  backgroundColor:
+                    scheme === "dark" ? accented("rgba(51,172,162,0.14)") : accented("rgba(51,172,162,0.12)"),
+                },
               ]}
             />
           )}

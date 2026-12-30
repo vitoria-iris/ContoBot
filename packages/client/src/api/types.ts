@@ -493,6 +493,7 @@ export type BillingFrom =
   | "settings"
   | "hold"
   | "onboarding"
+  | "coupon"
   | "new_workspace"
   | "invite_full"
   | "upload_full"
@@ -663,6 +664,10 @@ export interface User {
   localeAuto?: boolean;
   /** Their own area, asked once during the onboarding (`WORK_AREAS`), or `skipped`; null until asked. */
   workArea?: string | null;
+  /** The plan picked before the account existed (`/signup?plan=`), offered by the onboarding; null with none. */
+  pickedPlan?: string | null;
+  /** A new workspace waits for them to confirm their address (`org.create_unconfirmed`). */
+  confirmEmailFirst?: boolean;
 }
 
 /** ADR 0056 §8: `hold` pauses the agents, `suspended` closes the workspace. */
@@ -693,6 +698,11 @@ export interface OrgSummary {
   createdAt?: string;
   /** From `GET /me`; absent from older servers (active). Changes come as `org.standing` events. */
   standing?: OrgStanding;
+  /**
+   * From `GET /me`, to whoever manages billing, while the workspace works: the billing hold on its way and the day
+   * (`YYYY-MM-DD`) its agents pause (ADR 0079 §8). Read again on `org.billing_notice`.
+   */
+  billingNotice?: { reason: "payment" | "unpaid" | "ended"; pausesOn: string };
   /**
    * From `GET /me`, to its owner only, while they haven't finished setting it up: the apps open its onboarding,
    * which resumes it, instead of the workspace. Absent: finished, not theirs to set up, or an older server.
@@ -1330,6 +1340,8 @@ export interface Agent {
   neverAskReasonSet?: boolean;
   /** Per-agent busy-message mode override (`steer` | `queue`), or null to inherit the workspace default. */
   busyMessageMode?: BusyMessageMode | null;
+  /** Where it works (docs/adr/doug-0229-where-an-agent-works.md); absent from an older server (`auto`). */
+  workPlace?: AgentWorkPlace;
   /**
    * Its setup checklist at the top of its chat (ADR 0155 §2): the ready-made role it started from and the steps a
    * person confirmed. Null or absent: an agent made before it (none shows).
@@ -1579,12 +1591,17 @@ export interface AgentInput {
   neverAskReason?: string | null;
   /** Per-agent busy-message mode override (docs/adr/doug-0091-steer-like-lab.md); null follows the workspace's. */
   busyMessageMode?: BusyMessageMode | null;
+  /** Where it works; null: it chooses (the default). Its owner or who manages it sets it. */
+  workPlace?: AgentWorkPlace | null;
   /**
    * Creating only: the ready-made role it starts from, for its setup checklist (ADR 0155 §2), and what its card said
    * (ADR 0164): how it introduced itself, the personal starter it began as, the apps it will use at their levels.
    */
   setup?: { role: RoleId | null; hello?: string; starter?: string; apps?: Record<string, "read" | "write"> };
 }
+
+/** Where an agent works: `computer_first` keeps the server as reserve. */
+export type AgentWorkPlace = "computer_first" | "computer_only" | "server" | "auto";
 
 /** A person's answer to an agent's proposal of costly work nobody asked for (ADR 0131 §3). */
 export type CostlyDecision = "go" | "not_now" | "never" | "always";
@@ -2392,6 +2409,8 @@ export interface RunConsultation {
   answer: string | null;
   /** Open: what the consulted agent posted in the agents' DM so far (ADR 0097). Older servers send none. */
   progress?: { posts: number; latest: string; at: string } | null;
+  /** Answered: how its work was checked; read it with `deliveryOf` (`lib/delivery.ts`). Older servers send none. */
+  delivery?: unknown;
   createdAt: string;
   answeredAt: string | null;
   expiresAt: string;
@@ -2989,6 +3008,17 @@ export interface ApprovalDraftEdits {
   from?: string;
 }
 
+/** The level of a connector's access request, and what its card offers (docs/adr/doug-0244-access-request-level.md). */
+export type ApprovalAccessLevel = "read" | "write";
+export interface ApprovalAccess {
+  asked: ApprovalAccessLevel | null;
+  /** Only `write`: the connector can't separate reading from writing, or the agent reads it already (`reads`). */
+  levels: ApprovalAccessLevel[];
+  reads: boolean;
+  /** Catalog id of the connection, `custom:{id}` for a server by address. */
+  connector: string;
+}
+
 /** A sensitive action waiting for a person (apps/server/src/routes/app/approvals.ts). */
 export interface Approval {
   id: string;
@@ -3036,6 +3066,11 @@ export interface Approval {
    * asked before it on its card (that id) was refused or expired after it was approved.
    */
   result?: { ok: boolean; text: string; notRunAfter?: string } | null;
+  /**
+   * An agent's access request to a connector, waiting: the level it asked for (null: from before it said one), the ones
+   * it may be given at, and whether it reads it already. Null or absent: anything else.
+   */
+  access?: ApprovalAccess | null;
   /** The connector it goes through ("github") and its account. */
   connector?: string | null;
   connectorAccount?: string | null;
@@ -3430,7 +3465,7 @@ export interface GitHubAppSetup {
   canCreate: boolean;
   /**
    * The events agents hear that the app isn't subscribed to on GitHub (by GitHub's names), and its page there where
-   * they're ticked. Absent when it has them all, or GitHub didn't answer.
+   * they're ticked. Absent when it has them all, GitHub didn't answer, or GitHub can't reach the server.
    */
   events?: { missing: string[]; url: string };
 }
@@ -3610,6 +3645,7 @@ export interface Proposal {
     | "corrected"
     | "seen"
     | "skill"
+    | "outside"
     | "asked"
     | "budget"
     | "no_channel"
@@ -4683,6 +4719,14 @@ export interface DirectMessage {
   openedAt?: string;
 }
 
+/** What an agent adds to one of its question's choices: what happens if it is picked, or that it recommends it. */
+export interface ChoiceNote {
+  /** The choice it is about, in the exact words of `choices`. */
+  choice: string;
+  consequence?: string;
+  recommended?: true;
+}
+
 /**
  * A question an agent asked (`ask_user`). Expected shape, to confirm when the
  * backend lands it: carried by `question.asked` and by the question message
@@ -4700,6 +4744,8 @@ export interface AgentQuestion {
   text: string;
   /** Buttons to answer with; null = free answer in the composer. */
   choices: string[] | null;
+  /** What some of `choices` lead to, and the one recommended; absent on an older server (`choiceRows` reads both). */
+  choiceNotes?: ChoiceNote[];
   /** The one person who may answer it; null or absent (an older server): anyone in the conversation. */
   requestedForUserId?: string | null;
   status: "open" | "answered";
@@ -4711,6 +4757,12 @@ export interface AgentQuestion {
   withdrawn?: true;
   /** A person (`answeredByUserId`) skipped it: the agent went on without an answer. */
   dismissed?: true;
+  /** A person (`answeredByUserId`) didn't understand it: the agent explains it and asks again, in a card of its own. */
+  unclear?: true;
+  /** The server takes "I don't understand"; absent on an older server, where the card shows no button for it. */
+  explainable?: true;
+  /** Why the agent asks. Only where one question is read (`questions.get`): in a conversation its message carries it. */
+  why?: string;
 }
 
 /**
@@ -4937,7 +4989,8 @@ export type ArtifactLiveContent =
 /** One question of a choice card (ADR 0124): its options show as A, B, C…, then "Outra resposta". */
 export interface ChoiceQuestion {
   question: string;
-  options: { label: string; description?: string }[];
+  /** `recommended`: the one the agent recommends, a mark only; absent on an older server. */
+  options: { label: string; description?: string; recommended?: true }[];
 }
 
 /**
@@ -5333,6 +5386,14 @@ export interface MessageCards {
   approvals?: Approval[];
 }
 
+/** What was edited, deleted or brought back in a channel in the last two minutes (`include=changes`). */
+export interface MessageChanges {
+  /** Its top-level messages as they are now. */
+  messages: Message[];
+  /** The ids of those no longer there. */
+  gone: string[];
+}
+
 export interface ArtifactFilters {
   /** Words in the title, the text or the conversation's name. */
   q?: string;
@@ -5471,6 +5532,13 @@ export interface Issue {
   /** The GitHub issue or pull request it is about: only a link, nothing syncs. */
   githubUrl: string | null;
   artifacts: { id: string; title: string; createdBy: Actor }[];
+  /** Visible open work linked to this task by a handoff or a child assignment. */
+  downstream?: {
+    number: number;
+    title: string;
+    agentId: string;
+    state: "running" | "waiting_approval" | "waiting_input" | "in_review";
+  }[];
   work?: IssueWork | null;
   /** Background work stopped on something (ADR 0121): a badge, the card stays in its stage. */
   blocked?: { reason: string; since: string; text?: string } | null;
@@ -5674,6 +5742,8 @@ export interface RoutineWebhookTrigger {
   signed: boolean;
   /** The HTTP methods its address answers (POST by default; GET passes its query string as the run's data). */
   methods: RoutineHookMethod[];
+  /** "Só leitura": its runs get no tool that writes, sends, publishes or runs code. A server before it says nothing. */
+  readOnly?: boolean;
 }
 
 export const ROUTINE_HOOK_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
@@ -5975,6 +6045,8 @@ export interface RoutineRun {
   weight?: number;
   /** The brain that ran it (`claude_code`, `codex`, `model`). */
   brain: string | null;
+  /** Actual agent models recorded for this run, only with current model and record access. */
+  models?: string[];
   /** The agent's message people saw ("Abrir na conversa"). */
   link: { channelId: string; threadId: string | null; messageId: string } | null;
   /** Waiting for this approval ("Esperando sua aprovação"). */
@@ -5993,7 +6065,7 @@ export interface RoutineInput {
     | { type: "event"; event: RoutineEvent }
     | { type: "once"; at: string; timezone?: string }
     | Omit<RoutineEmailTrigger, "status">
-    | { type: "webhook"; methods?: RoutineHookMethod[] }
+    | { type: "webhook"; methods?: RoutineHookMethod[]; readOnly?: boolean }
     | Omit<RoutineConnectorTrigger, "status" | "lastError">;
   /** Ignored: every routine acts (ADR 0109). */
   access?: RoutineAccess;
@@ -6687,6 +6759,8 @@ export interface MachinePause {
   until?: string | null;
   /** Who paused it from the apps; null or absent: on the computer itself. */
   by?: { id: string; name: string } | null;
+  /** Not a pause: its runner is root, and it takes no agents' work until it is connected again. */
+  asRoot?: true;
 }
 
 /** A tool the person turns on or off on the machine. */
@@ -7963,6 +8037,21 @@ export type BrainSpeed = "standard" | "fast";
 export type MachineAccountKind = "claude_code" | "codex" | "cursor" | "opencode" | "grok" | "antigravity" | "devin";
 
 /** ADR 0041 §3, ADR 0059: a Claude Code or Codex account signed in on a connected computer (metadata only). */
+/** A connection's four steps, in the order a person can fix them (ADR 0059, addendum 2026-12-29). */
+export type AiTestStep = "computer" | "program" | "login" | "test";
+
+/** One real, short answer asked of a plan just connected, or the first step that failed and why (`aiTestWhy`). */
+export type AiConnectionTest =
+  | { ok: true; ms: number }
+  | { ok: false; step: AiTestStep; cause: string; resetsAt?: string };
+
+/** What is tested: the agent with exactly what it thinks with, or an account alone. */
+export interface AiConnectionTestInput {
+  accountId?: string;
+  agentId?: string;
+  scope?: BrainScope;
+}
+
 export interface MachineAccount {
   id: string;
   kind: MachineAccountKind;
@@ -9033,6 +9122,8 @@ export interface NotificationLatest {
   steps?: { done: number; total: number; failedAt?: number };
   /** An agent's question with options. */
   suggestions?: string[];
+  /** `agent_question`: what some of `suggestions` lead to, and the one recommended. */
+  choiceNotes?: ChoiceNote[];
   /** An agent's question: the message its run posted just before asking (markdown), what the question refers to. */
   context?: string;
   /** Approvals. */
@@ -9596,9 +9687,17 @@ export type NoticeCategory =
   | "computers"
   | "reactions";
 
+/** What one agent notifies me of: its requests (whatever waits on me) and everything else it does. */
+export interface AgentNotices {
+  messages: boolean;
+  approvals: boolean;
+}
+
 export interface NoticePrefs {
   /** Every category, in the order the settings show them. */
   categories: { id: NoticeCategory; on: boolean }[];
+  /** Agents I silenced, in whole or in part (doug-0232); absent from a server that doesn't know how to. */
+  agents?: ({ id: string } & AgentNotices)[];
   /** My phones that get pushes (the phone app). */
   phones: number;
 }
@@ -10704,6 +10803,8 @@ export interface UsageCapState {
   warn: boolean;
   reached: boolean;
   resetsAt: string;
+  /** A monthly cap's first use this month, which its pace is counted from; absent with none, or from an older server. */
+  since?: string;
 }
 
 export interface UsageCapBucketTotals {
@@ -11000,7 +11101,8 @@ export type DeviceStatus =
   | { kind: "busy"; running: number; max: number }
   | { kind: "needs_you"; reason: string }
   | { kind: "preparing"; reason: string }
-  | { kind: "paused"; until: string | null }
+  /** `asRoot`: not a pause, it is to be connected again before it takes agents' work. */
+  | { kind: "paused"; until: string | null; asRoot?: true }
   /** `cause`: a computer's, as `Machine.offlineCause`; absent: unknown. */
   | { kind: "offline"; lastSeenAt: string | null; withHost?: boolean; cause?: MachineOfflineCause }
   | { kind: "unsupported"; reason: string };
@@ -11058,6 +11160,10 @@ export interface ComputerDevice {
    */
   shareInternet?: { on: boolean; inUse: boolean } | null;
   systemMode: boolean;
+  /** Its runner is root: it is to be connected again (said to who manages it); absent from an older server. */
+  asRoot?: boolean;
+  /** When it stops taking agents' work for that; null or absent: not known yet (it hasn't connected since). */
+  asRootUntil?: string | null;
   audience: DeviceAudience;
   status: DeviceStatus;
   maxTasks: number | null;

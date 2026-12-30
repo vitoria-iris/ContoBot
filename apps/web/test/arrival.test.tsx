@@ -59,6 +59,12 @@ describe("the arrival, right after the onboarding", () => {
     await click(more);
     expect(more.getAttribute("aria-expanded")).toBe("false");
     expect(within(connect).queryByRole("button", { name: /^Gemini/ })).toBeNull();
+    // Whoever subscribes to none finds where to start in the team's dialog too.
+    const none = within(connect).getByRole("button", { name: /^Não assino nenhuma IA/ });
+    await click(none);
+    expect(within(connect).getByRole("button", { name: "Usar modelos grátis" })).toBeTruthy();
+    await click(none);
+    expect(within(connect).queryByRole("button", { name: "Usar modelos grátis" })).toBeNull();
     // Not now: the dialog closes and nothing was connected.
     await click(within(connect).getByRole("button", { name: "Agora não" }));
     await settle(2);

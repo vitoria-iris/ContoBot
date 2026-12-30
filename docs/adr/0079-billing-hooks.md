@@ -1,6 +1,6 @@
 # 0079. Billing hooks: billing holds, limits and a signed link
 
-- Status: Accepted. Amended 2026-10-30 by ADR 0088 (§2: a workspace being deleted waits for no plan, and restoring one keeps the rule). Amended 2026-11-06 (§6, §7: the wall is the first send to an agent, and a key is no way around a hold)
+- Status: Accepted. Amended 2026-10-30 by ADR 0088 (§2: a workspace being deleted waits for no plan, and restoring one keeps the rule). Amended 2026-11-06 (§6, §7: the wall is the first send to an agent, and a key is no way around a hold). Amended 2026-12-27 (§8: a notice before the hold)
 - Date: 2026-10-27
 - Extends: ADR 0002 (the core knows no plans), ADR 0056 (operator API, standing, external provisioning)
 - Code: `packages/engine/src/standing.ts` (`BILLING_HOLDS`, `setBillingHold`), `packages/engine/src/organizations.ts` (`createOrganization`, `manage_billing`), `packages/engine/src/billing-link.ts`, `packages/engine/src/limits.ts`, `apps/server/src/routes/app/billing.ts`, `apps/server/src/operator/limits.ts`, `packages/client/src/lib/billing.ts`, `apps/web/src/components/BillingLinkButton.tsx`, `apps/web/src/routes/org.$orgId.onboarding.tsx`
@@ -79,6 +79,14 @@ An unpaid workspace runs no agent and makes no model call, with or without a key
 
 The words name no price (§6). A server whose operator sets no hold never gets any of it (amended 2026-12-25).
 
+### 8. A notice before the hold
+
+*Added 2026-12-27.* A hold that arrives unannounced stops an office in the middle of its work. `PUT /api/operator/v1/orgs/{orgId}/billing-notice` with `{ notice: { reason, pausesOn } | null }` says which billing hold is coming and the day the agents pause. It is kept in `organizations.billing_notice`, stops nothing, and the server never acts on the date: the billing service still puts the hold itself.
+
+- `GET /me` carries it (`billingNotice`) only to whoever has `manage_billing`, and only while the workspace is active and isn't being deleted: the others can't sort it out, and a held workspace has its own line.
+- `org.billing_notice` tells the apps to read `/me` again, without its content, since every member hears an org event.
+- The web app shows it at the top with the billing link. The phone app doesn't yet.
+
 ## Consequences
 
 - A self-hosted server changes nothing: with no hold set through the operator API nothing stops, without `BILLING_URL` no button leads to a billing service, and without limits nothing is enforced.
@@ -115,3 +123,24 @@ message under a hold asked to connect an AI that was connected, and the kept mes
 - **A message sent into a task the hold then stops** is kept like any other, where it used to be dropped with the task.
 - **Unchanged.** A channel message nobody mentioned is kept only on `payment`; on `unpaid` and `ended` the router
   skips it and nothing is stored (§7). DMs and @mentions are kept on all three.
+
+## Amendment (2026-12-28): the plan picked on the site, kept until it is in force (§4, §6)
+
+Someone who picked a plan on the site met it again only if they paid in the same visit: the address carried it, and the
+confirmation email, a sign-in with Google or another device lost it.
+
+- **The way in.** The site links to `/signup?plan=<key>` (or `/start?plan=<key>`). The sign-up shows the plan and its
+  price over its steps, with the others a tap away, and every way of signing up or in comes back to `/start?plan=`.
+- **Kept on the account.** `/start` stores the key (`users.picked_plan`, `PUT /me/plan`) before anything else, so the
+  onboarding offers it from any device, however long it takes. The server checks only its shape: it still knows no plan.
+  A key the billing service no longer sells is ignored, and its recommended plan is offered.
+- **Let go.** Lifting the first hold (`payment`) clears it for the workspace's owners. `unpaid` and `ended` leave it.
+- **Someone who already manages workspaces** says which one the plan is for. One that waits goes to paying for it; one
+  that works opens its own plan and billing, so nobody pays twice. Nothing is charged for opening the page.
+- **The address first.** With `BILLING_HOLD_NEW_WORKSPACES`, and only where the server sends email, a workspace is made
+  once its owner's address is confirmed (`org.create_unconfirmed`): the receipts and the notices before a hold go there.
+  `GET /me` says so (`confirmEmailFirst`), and the page goes on by itself when the link is opened anywhere.
+- **What it includes, and coupons.** `plans.json` may add `includes` (short lines) to a plan and `coupons: true` to the
+  list. The link's `from: "coupon"` asks the billing service for its coupon page instead of Checkout.
+- **Back from Checkout** the words no longer say a payment arrived: a coupon comes back the same way, and the hold
+  lifting is the only proof of either.

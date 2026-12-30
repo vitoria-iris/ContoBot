@@ -118,12 +118,9 @@ export function CalmTyping({
   label,
   run,
   onStop,
-  children,
 }: {
   agentId?: string | null;
   label: string;
-  /** What it is on, after the dots: a long work's task (`CalmWorkTask`). */
-  children?: ReactNode;
   /** The run behind the dots, when it is one a person may stop (the calm line then carries "Parar"). */
   run?: LiveRun;
   onStop?: (r: LiveRun) => void;
@@ -155,7 +152,6 @@ export function CalmTyping({
       <span className="ac-visually-hidden" role="status">
         {label}
       </span>
-      {children}
       {run && onStop && <StopButton run={run} onStop={onStop} place="calm" />}
     </div>
   );

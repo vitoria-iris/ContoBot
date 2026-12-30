@@ -411,6 +411,48 @@ describe("Settings › Devices", () => {
     expect(row.querySelector(".dv-row__name")?.textContent).toBe("Sam's MacBook Pro");
     expect(within(row).getByText("Needs you")).toBeTruthy();
   });
+
+  test("a server whose runner is root: its page says what that means and how to connect it again", async () => {
+    await open(`/org/${ORG_ID}/settings/devices/${MAC}`, (devices) => {
+      const list = acmeDevices();
+      const mac = list.devices.find((d) => d.id === MAC) as ComputerDevice | undefined;
+      if (!mac) throw new Error("fixture");
+      mac.status = { kind: "ready" };
+      mac.asRoot = true;
+      devices.set(list);
+    });
+    const card = screen().getByRole("heading", { name: "Sam's MacBook Pro" }).closest(".ac-card") as HTMLElement;
+    const said = card.querySelector(".dv-permission")?.textContent;
+    expect(said).toContain("Agents run as administrator on Sam's MacBook Pro");
+    expect(said).toContain("Run a new line from Connect a device there");
+    // Not connected since the server's update: no date yet, so none is made up.
+    expect(said).not.toContain("It takes agents' work until");
+  });
+
+  test("until when such a server takes agents' work, then that it stopped, with nothing to resume", async () => {
+    const show = async (until: number) => {
+      await open(`/org/${ORG_ID}/settings/devices/${MAC}`, (devices) => {
+        const list = acmeDevices();
+        const mac = list.devices.find((d) => d.id === MAC) as ComputerDevice | undefined;
+        if (!mac) throw new Error("fixture");
+        mac.asRoot = true;
+        mac.asRootUntil = new Date(until).toISOString();
+        mac.status = until > Date.now() ? { kind: "ready" } : { kind: "paused", until: null, asRoot: true };
+        devices.set(list);
+      });
+      return screen().getByRole("heading", { name: "Sam's MacBook Pro" }).closest(".ac-card") as HTMLElement;
+    };
+    const before = await show(Date.now() + 9 * 24 * 60 * 60_000);
+    expect(before.querySelector(".dv-permission")?.textContent).toContain("It takes agents' work until ");
+    cleanup();
+    const after = await show(Date.now() - 1000);
+    const said = after.querySelector(".dv-permission")?.textContent;
+    expect(said).toContain("Sam's MacBook Pro stopped taking agents' work");
+    expect(said).toContain("Run a new line from Connect a device there");
+    expect(said).toContain("Nothing on it was deleted");
+    expect(after.textContent).toContain("Connect it again");
+    expect(within(after).queryByRole("button", { name: /resume/i })).toBeNull();
+  });
 });
 
 describe("Connect a device", () => {

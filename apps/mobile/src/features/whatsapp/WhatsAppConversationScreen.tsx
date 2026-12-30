@@ -59,6 +59,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { openLink } from "@/lib/open-link";
 import { Button, Glass, Icon, IconButton, type IconName, Text, useTheme, useToast } from "@/ui";
 import { spokenActions } from "@/ui/a11y";
+import { accented } from "@/ui/accent";
 import { GlassFill } from "@/ui/GlassFill";
 import { glassBox, glassLook } from "@/ui/glass-look";
 import { haptics } from "@/ui/haptics";
@@ -1155,7 +1156,7 @@ const Bubble = memo(function Bubble({
   const whiteStamp = (
     <View style={styles.stamp}>
       <RNText style={[styles.clock, { color: "#FFFFFF" }]}>{clock}</RNText>
-      {mine ? <WaTicks status={tickStatus} color="#FFFFFF" read="#33ACA2" failed="#FFFFFF" /> : null}
+      {mine ? <WaTicks status={tickStatus} color="#FFFFFF" read={accented("#33ACA2")} failed="#FFFFFF" /> : null}
     </View>
   );
   return (

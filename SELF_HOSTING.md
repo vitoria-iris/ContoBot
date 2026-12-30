@@ -45,7 +45,7 @@ never sent to browsers.
 On the server:
 
 ```sh
-git clone https://github.com/vitoria-iris/ContoBot.git contobot
+git clone --branch estavel https://github.com/vitoria-iris/ContoBot.git contobot
 cd contobot
 (umask 077 && printf 'CONTOBOT_SECRET=%s\nPOSTGRES_PASSWORD=%s\nPUBLIC_URL=http://localhost:3000\n' "$(openssl rand -base64 48)" "$(openssl rand -hex 24)" > .env)
 sudo sh deploy/update/doug-update.sh install
@@ -102,10 +102,23 @@ the top of the app, with **How to update**, and a row in **You** on the phone. C
 loads again: it comes back until the server is updated. `SERVER_UPDATE_CHECK=off` in `.env` turns the check and the
 notice off (docs/adr/doug-0071-outdated-server-notice.md).
 
+#### Stable or continuous
+
+Every install runs the **stable** version: what was tried and promoted. To get every change as soon as it is ready,
+which can break, ask for the **continuous** version. In `.env`:
+
+```sh
+CONTOBOT_IMAGE=ghcr.io/vitoria-iris/contobot:continua
+```
+
+then `docker compose pull && docker compose up -d`. To go back, take the line out. The server keeps the version it has
+until the stable one catches up with it: an older version can't open a database a newer one changed, so don't pull before
+the app offers the update. On the Mac app, it is **ContoBot › Get every update (continuous version)** in the menu bar.
+
 <details>
 <summary><b>Updates from the app</b></summary>
 
-GitHub Actions builds ContoBot's image once a day (`ghcr.io/vitoria-iris/contobot:latest`) and the server pulls it.
+GitHub Actions publishes ContoBot's stable image (`ghcr.io/vitoria-iris/contobot:latest`) and the server pulls it.
 It does not build on this machine. The server can't replace its own container, so a small updater does the swap, run
 every minute by a systemd timer. Turn it on once, in the folder with `docker-compose.yml` and `.env`:
 
@@ -455,7 +468,7 @@ where others can reach ContoBot's port too, list your proxy in `TRUSTED_PROXIES`
 To try ContoBot at http://localhost:3000 without the updater, by hand:
 
 ```sh
-git clone https://github.com/vitoria-iris/ContoBot.git contobot
+git clone --branch estavel https://github.com/vitoria-iris/ContoBot.git contobot
 cd contobot
 (umask 077 && printf 'CONTOBOT_SECRET=%s\nPOSTGRES_PASSWORD=%s\nPUBLIC_URL=http://localhost:3000\n' "$(openssl rand -base64 48)" "$(openssl rand -hex 24)" > .env)
 docker compose up -d
@@ -1251,7 +1264,10 @@ There are two ways to set the app up:
   app**, chooses **Create the app on GitHub**. GitHub creates the app under their GitHub account with everything
   filled in, and sends them back; the app's keys are kept sealed in the database (they open only with this
   `CONTOBOT_SECRET`). To own it under a GitHub organization, transfer it on GitHub afterwards. Only the server's
-  owner sees the card. The phone app's **Create in the browser** opens it on the web.
+  owner sees the card. The phone app's **Create in the browser** opens it on the web. A server GitHub can't reach
+  (localhost, a private network, no https) gets an app without a webhook or events: it hears nothing from GitHub, and
+  reading the GitHub panel brings its installations up to date. Once it is public, delete the app on GitHub, remove it
+  here and create it again.
 - **With environment variables** (they win when set): register a GitHub App by hand and set `GITHUB_APP_ID`,
   `GITHUB_APP_PRIVATE_KEY` (the PEM, raw or base64), `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`,
   `GITHUB_APP_CLIENT_SECRET` and, with a webhook, `GITHUB_APP_WEBHOOK_SECRET`. Register it with:
@@ -1381,7 +1397,18 @@ one profile for it, `/etc/apparmor.d/dougbot-pasta`; the system's restriction
 allowance, as with Ubuntu's own profiles of this kind; `sudo apparmor_parser -R /etc/apparmor.d/dougbot-pasta && sudo rm
 /etc/apparmor.d/dougbot-pasta` takes it back, and the box with it. On the server's own computer the setup ends by saying
 what the box's check really found: on, or why it stayed off and the command to type.
-Commands run as the user that runs the runner, so give it a dedicated user or a VM.
+Commands run as the user that runs the runner, so give it a dedicated user or a VM. Run as root on Linux without
+`--system`, the installer (a connect link's line included) does that itself: where systemd can keep agents apart
+(Debian 13), a link's line installs `--system`; anywhere else agents work as `dougbot`, a user without sudo it makes,
+and only inside the box above. It installs the box's packages, checks the box before the computer connects and refuses,
+saying what is missing, where the box doesn't work (Ubuntu 22.04 has no `passt`, SELinux enforcing); that runner also never
+starts later without its box. To give the
+agents of a computer already connected with root a user of their own, connect it again: its page under
+**Settings › Devices** and its log say when that applies. Run a new line there, move the agents to the new computer that
+appears beside it, then turn the first one off with `/root/.dougbot-runner/bin/dougbot-runner service uninstall` (its
+files in `/root` stay). A computer connected with root takes agents' work for 30 days from the first time it connects to a
+server with this version: its page says the date. After it, what is already running finishes, nothing new starts there, and
+nothing is deleted. It works again once connected as an ordinary user.
 On a computer connected before the ContoBot name, the `dougbot-runner` command is `agentes-runner`.
 `dougbot-runner tools disable commands` (or `claude`, `codex`, `cursor`, `opencode`, `grok`, `antigravity` or `devin`) turns a capability off on that
 computer, and `dougbot-runner folders allow <path>` shares a folder besides the agents' own.
@@ -1937,7 +1964,7 @@ it again. Elsewhere, have your supervisor start it again after any exit, a clean
 To run your own changes, build the image from a checkout. You need Git and Docker:
 
 ```sh
-git clone https://github.com/vitoria-iris/ContoBot.git contobot
+git clone --branch estavel https://github.com/vitoria-iris/ContoBot.git contobot
 cd contobot
 docker build -t contobot:local .
 ```

@@ -389,7 +389,7 @@ describe("install.sh", () => {
 
   test("everywhere people are told to install, they clone ContoBot, never pipe the other project's installer", () => {
     // Not install.sh: it is the original project's installer, kept for the servers it made.
-    const places = ["SELF_HOSTING.md", ".github/README.md", "apps/web/src/pages/CompaniesLanding.tsx"];
+    const places = ["SELF_HOSTING.md", ".github/README.md"];
     for (const file of places) {
       const words = readFileSync(join(import.meta.dir, "../../..", file), "utf8");
       expect({ file, given: words.includes(GIVEN), other: words.includes("dougbot.app/install") }).toEqual({

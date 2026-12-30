@@ -7,13 +7,14 @@ import {
   type ArtifactContent,
   type ArtifactDeps,
   type ArtifactDetailView,
+  artifactRef,
   type ChoiceQuestion,
   createConversationArtifact,
   getArtifact,
   updateArtifact,
 } from "./artifacts";
 import { type RunAuthority, runAuthorityById } from "./authority";
-import { type BlockStateView, getBlockState, refuseAppView } from "./block-state";
+import { type BlockStateView, loadBlockState, refuseAppView } from "./block-state";
 import { requireChannelAccess } from "./channels";
 import { getChannelCached } from "./context";
 import { publishDelivery } from "./delivery";
@@ -193,7 +194,7 @@ async function loadPollView(db: Database, orgId: string, artifactId: string, cha
 
 /** A poll, for someone who can see its conversation. */
 export async function getPoll(deps: ArtifactDeps, userId: string, orgId: string, artifactId: string) {
-  const a = await getArtifact(deps, { type: "person", userId }, orgId, artifactId);
+  const a = await artifactRef(deps, { type: "person", userId }, orgId, artifactId);
   if (a.kind !== "poll" || !a.channelId) throw new NotFoundError("Poll not found");
   return loadPollView(deps.db, orgId, artifactId, a.channelId);
 }
@@ -398,7 +399,7 @@ async function loadChoicesView(db: Database, orgId: string, artifactId: string):
 
 /** A choice card and its answer, for someone who can see its conversation. */
 export async function getChoices(deps: ArtifactDeps, userId: string, orgId: string, artifactId: string) {
-  const a = await getArtifact(deps, { type: "person", userId }, orgId, artifactId);
+  const a = await artifactRef(deps, { type: "person", userId }, orgId, artifactId);
   if (a.kind !== "choices") throw new NotFoundError("Choice card not found");
   return loadChoicesView(deps.db, orgId, artifactId);
 }
@@ -625,7 +626,17 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
                   type: "object",
                   properties: {
                     label: { type: "string", minLength: 1, maxLength: 120 },
-                    description: { type: "string", maxLength: 200 },
+                    description: {
+                      type: "string",
+                      maxLength: 200,
+                      description:
+                        "What happens if they pick it, in one short sentence, only when it adds something. Always clear for something sensitive.",
+                    },
+                    recommended: {
+                      type: "boolean",
+                      description:
+                        "One option per question at most, only with a real reason. Never on a matter of taste.",
+                    },
                   },
                   required: ["label"],
                   additionalProperties: false,
@@ -817,9 +828,10 @@ export async function messageCards(
     const a = await getArtifact(deps, { type: "person", userId }, orgId, id, version);
     return {
       artifact: a,
-      poll: a.kind === "poll" ? await getPoll(deps, userId, orgId, id) : null,
-      choices: a.kind === "choices" ? await getChoices(deps, userId, orgId, id) : null,
-      block: a.kind === "block" ? await getBlockState(deps, userId, orgId, id, a.shownVersion) : null,
+      // `getArtifact` already authorized this person: the card's state is read without asking again.
+      poll: a.kind === "poll" && a.channelId ? await loadPollView(deps.db, orgId, id, a.channelId) : null,
+      choices: a.kind === "choices" ? await loadChoicesView(deps.db, orgId, id) : null,
+      block: a.kind === "block" && a.channelId ? await loadBlockState(deps.db, orgId, id, a.shownVersion) : null,
     };
   };
   // The conversation never waits on the storage of its files: a card it doesn't give in time, or can't, is left out

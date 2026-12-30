@@ -55,6 +55,7 @@ import {
   Text,
   useTheme,
 } from "@/ui";
+import { accented } from "@/ui/accent";
 import { glassInk } from "@/ui/glass-look";
 import { router } from "@/ui/navigation";
 import { useSettledFocus } from "@/ui/settled-focus";
@@ -515,8 +516,8 @@ function Home({ pane }: { pane: "summary" | "chats" }) {
       </CollapsibleSection>
     );
   };
-  const unreadPillBg = scheme === "dark" ? "#33ACA2" : "#AAE7E0";
-  const unreadPillInk = scheme === "dark" ? "#0A0A0A" : "#143634";
+  const unreadPillBg = scheme === "dark" ? accented("#33ACA2") : accented("#AAE7E0");
+  const unreadPillInk = scheme === "dark" ? "#0A0A0A" : accented("#143634");
   const labReady = lab && !org?.deletion && !failed && !empty && !list.loading;
   const labChips = labReady ? (
     <View style={styles.chips}>
@@ -898,6 +899,14 @@ function Home({ pane }: { pane: "summary" | "chats" }) {
       {...(!summary
         ? {
             actions: [
+              // Leads to everyone to talk to, and to a new group: the one action here that starts something.
+              {
+                icon: "compose" as const,
+                sf: "square.and.pencil" as const,
+                label: t("places.clean.newChat"),
+                main: true,
+                onPress: () => router.push("/new"),
+              },
               {
                 icon: "list" as const,
                 sf: "line.3.horizontal" as const,

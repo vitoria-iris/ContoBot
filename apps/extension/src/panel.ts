@@ -1511,7 +1511,7 @@ function freshHere() {
  * "Nova sessão": a draft in this same tab whenever this tab already holds a session, at work or not: the person writes
  * the new task on the page they are on, and only sending it opens a tab of the same page beside this one, where the
  * new session starts with its own colour. A session keeps its tab, so a new one never acts in an older one's page
- * (docs/adr/doug-0228-extension-for-accounting-and-the-store.md). A tab with no session yet starts it here.
+ * (docs/adr/doug-0250-extension-for-accounting-and-the-store.md). A tab with no session yet starts it here.
  */
 async function startSession() {
   if (!api || !orgId || !agent) return;

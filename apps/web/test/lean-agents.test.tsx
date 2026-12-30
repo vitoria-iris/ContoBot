@@ -96,12 +96,11 @@ describe("Equipe opens on Seu time agora", () => {
   });
 });
 
-describe("Painel de IA", () => {
-  test("who uses what, and the accounts", async () => {
+describe("IA e uso", () => {
+  test("its old address lands on IA e uso: the accounts, then each agent", async () => {
     await go("ai");
-    expect(screen().getByRole("heading", { level: 1, name: "Controle de planos e IAs" })).toBeTruthy();
-    expect(screen().getByRole("heading", { name: "Matriz por agente e contexto" })).toBeTruthy();
-    expect(screen().getByRole("heading", { name: "Suas contas e fila de reserva" })).toBeTruthy();
+    expect(screen().getByRole("heading", { name: "Contas" })).toBeTruthy();
+    expect(screen().getByRole("heading", { name: "Agentes" })).toBeTruthy();
     for (const id of [ADA_ID, ATLAS_ID])
       expect(document.querySelector(`.aip-who[href="/org/${ORG_ID}/agents/${id}"]`)).not.toBeNull();
   });

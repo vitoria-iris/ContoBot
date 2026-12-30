@@ -85,6 +85,7 @@ export interface SkillChange {
   proposalIds: string[];
   scripts: string[];
   why?: "outside" | "person" | "locked";
+  personal?: boolean;
 }
 
 /**
@@ -290,6 +291,12 @@ export async function changeSkillAsAgent(
   }
   const why = verdict.decision === "propose" ? verdict.why : undefined;
 
+  // A script's proposal would be decided by who manages agents, who may not read a personal skill.
+  if (skill.ownerUserId && scripts.length > 0)
+    throw new ValidationError(
+      "This is a personal skill, and a script needs someone else's review. Show the person the change to make in their Skills.",
+    );
+
   const bodyChanged = text !== undefined && text !== skill.body;
   if (!bodyChanged && !metadataChanged && textFiles.length === 0 && scripts.length === 0)
     return { action: "unchanged", proposalIds: [], scripts: [] };
@@ -299,7 +306,7 @@ export async function changeSkillAsAgent(
   const propose = async (body: string, file?: { path: string; text: string }) => {
     const p = await proposeSkillChange(
       { db: ctx.db, pubsub: deps.pubsub },
-      { orgId: ctx.orgId, agentId: ctx.agentId, skill, body, file, requesterId: asked?.person },
+      { orgId: ctx.orgId, agentId: ctx.agentId, skill, body, file, requesterId: asked?.person, origin: why },
     );
     if (p) proposalIds.push(p.id);
   };
@@ -415,6 +422,7 @@ export async function changeSkillAsAgent(
     proposalIds,
     scripts: scripts.map((f) => f.path),
     ...(why ? { why } : {}),
+    ...(skill.ownerUserId ? { personal: true } : {}),
   };
 }
 

@@ -12,17 +12,33 @@ import {
   type ZimMedia,
   ZimMediaError,
 } from "@contobot/adapters";
-import { and, type Database, type Executor, eq, gte, inArray, isNull, lt, ne, or, schema, sql } from "@contobot/db";
+import {
+  and,
+  asc,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  or,
+  schema,
+  sql,
+} from "@contobot/db";
 import { getAgentCached } from "./agents";
 import {
   type ArtifactActor,
   type ArtifactDeps,
+  addFileVersion,
   createFileArtifact,
   fileArtifacts,
   storedFileOfArtifact,
 } from "./artifacts";
 import { folderAtPath } from "./drive-folders";
-import { ConflictError, NotFoundError, ValidationError } from "./errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishMessageCreated } from "./events";
 import type { MachineCaller } from "./machine-hub";
 import { drawOnPlan, PLAN_IMAGE_NAMES, type PlanImageKind } from "./media-plan";
@@ -591,6 +607,8 @@ export async function startGeneration(
     idempotencyKey: string;
     /** The allowance this generation holds (`reserveAllowance`): its own row takes the place, or it's given back. */
     reservationId?: string;
+    /** The Drive picture this one remakes: saved as its next version (`savePicture`). */
+    replaces?: string;
   },
 ): Promise<{ row: MediaRow; generation: MediaGeneration; balance: number }> {
   const zim = deps.zimMedia;
@@ -627,7 +645,7 @@ export async function startGeneration(
         kind: generation.kind,
         model: generation.model,
         prompt: generation.prompt,
-        options: generation.options,
+        options: { ...generation.options, ...(input.replaces ? { replaces: input.replaces } : {}) },
         credits: generation.credits,
         status: generation.status === "failed" ? "failed" : "running",
         error: generation.error?.message ?? null,
@@ -747,7 +765,8 @@ async function saveFile(deps: MediaDeps, zim: ZimMedia, row: MediaRow, options: 
   // Who asked is gone (a person removed, an agent deleted): nobody to save the file for.
   if (!actor) throw new PermanentJobError("the generation's requester is gone");
   const title = fileTitle(row.kind, row.prompt);
-  const artifact = await createFileArtifact(deps.artifacts, actor, row.orgId, {
+  const { artifact, remade } = await savePicture(deps, actor, row.orgId, {
+    replaces: row.kind === "image" ? row.options.replaces : undefined,
     title,
     name: `${
       title
@@ -759,10 +778,16 @@ async function saveFile(deps: MediaDeps, zim: ZimMedia, row: MediaRow, options: 
     bytes: file.bytes,
     note: `${row.model} · ${row.credits} créditos · geração ${row.id}`,
   });
-  await fileInMediaFolder(deps, actor, row, artifact.id);
+  // A remade picture stays where the one before it is filed.
+  if (!remade) await fileInMediaFolder(deps, actor, row, artifact.id);
   const [done] = await deps.db
     .update(mediaGenerations)
-    .set({ status: "succeeded", artifactId: artifact.id, finishedAt: new Date() })
+    .set({
+      status: "succeeded",
+      artifactId: artifact.id,
+      finishedAt: new Date(),
+      options: { ...row.options, version: artifact.version },
+    })
     .where(and(eq(mediaGenerations.id, row.id), eq(mediaGenerations.status, "running")))
     .returning();
   if (done && options.post) {
@@ -779,6 +804,30 @@ async function saveFile(deps: MediaDeps, zim: ZimMedia, row: MediaRow, options: 
     );
   }
   return done ?? row;
+}
+
+/**
+ * A made file in the Drive: the next version of the picture it remakes (the one before kept to compare), or a file of
+ * its own when it remakes none or that one can't take a version (gone, not a picture, not the requester's to write).
+ */
+async function savePicture(
+  deps: MediaDeps,
+  actor: ArtifactActor,
+  orgId: string,
+  input: { replaces?: string; title: string; name: string; contentType: string; bytes: Uint8Array; note: string },
+) {
+  const { replaces, title, ...file } = input;
+  if (replaces) {
+    try {
+      const artifact = await addFileVersion(deps.artifacts, actor, orgId, replaces, { ...file, remake: true });
+      return { artifact, remade: true };
+    } catch (error) {
+      // Refused, not broken: the picture is kept on its own.
+      const refused = [ConflictError, ForbiddenError, NotFoundError, ValidationError].some((E) => error instanceof E);
+      if (!refused) throw error;
+    }
+  }
+  return { artifact: await createFileArtifact(deps.artifacts, actor, orgId, { ...file, title }), remade: false };
 }
 
 /** Where generations land in the Drive: one folder per kind under "Mídia", made the first time. */
@@ -822,6 +871,7 @@ export async function generationOfArtifact(
     .select()
     .from(mediaGenerations)
     .where(and(eq(mediaGenerations.orgId, orgId), eq(mediaGenerations.artifactId, artifactId)))
+    .orderBy(desc(mediaGenerations.createdAt))
     .limit(1);
   return row ? generationFact(row) : null;
 }
@@ -839,7 +889,8 @@ export async function generationsOfArtifacts(
   const rows = await db
     .select()
     .from(mediaGenerations)
-    .where(and(eq(mediaGenerations.orgId, orgId), inArray(mediaGenerations.artifactId, [...artifactIds])));
+    .where(and(eq(mediaGenerations.orgId, orgId), inArray(mediaGenerations.artifactId, [...artifactIds])))
+    .orderBy(asc(mediaGenerations.createdAt));
   return new Map(rows.flatMap((row) => (row.artifactId ? [[row.artifactId, generationFact(row)] as const] : [])));
 }
 
@@ -1179,6 +1230,15 @@ function mediaTool(
               },
             }
           : {}),
+        ...(kind === "image"
+          ? {
+              replaces: {
+                type: "string",
+                description:
+                  "The Drive id of a picture you are remaking: saved as its next version, the old one kept to compare. Pass it in reference_ids too to edit it.",
+              },
+            }
+          : {}),
         why: { type: "string", maxLength: 300, description: "When it needs approval: what this is for, in one line." },
       },
       required: ["model", "prompt"],
@@ -1299,6 +1359,7 @@ function mediaTool(
           idempotencyKey: `run:${ctx.runId}:${ctx.toolUseId ?? crypto.randomUUID()}`,
           request,
           tokens,
+          ...(str(input.replaces) && kind === "image" ? { replaces: str(input.replaces) } : {}),
           ...(held.reservationId ? { reservationId: held.reservationId } : {}),
         });
         if (generation.status === "failed") {
@@ -1339,7 +1400,7 @@ function mediaTool(
           data: {
             artifact: {
               id: done.artifactId,
-              version: 1,
+              version: done.options.version ?? 1,
               title: fileTitle("image", done.prompt),
               generation: lookOf(done),
             },
@@ -1372,6 +1433,11 @@ function planImageTool(deps: MediaDeps, kind: PlanImageKind): ToolDefinition {
           type: "string",
           description: "Aspect ratio such as 1:1, 16:9 or 9:16; the plan's default when left out.",
         },
+        replaces: {
+          type: "string",
+          description:
+            "The Drive id of a picture you are remaking: saved as its next version, the old one kept to compare.",
+        },
       },
       required: ["prompt"],
       additionalProperties: false,
@@ -1394,11 +1460,12 @@ function planImageTool(deps: MediaDeps, kind: PlanImageKind): ToolDefinition {
         const threadId = replyThreadOf(ctx);
         const title = fileTitle("image", prompt);
         const ext = EXT[drawn.contentType] ?? "png";
-        const artifact = await createFileArtifact(
-          deps.artifacts,
+        const { artifact } = await savePicture(
+          deps,
           { type: "agent", agentId: ctx.agentId, channelId: ctx.channelId, threadId, runId: ctx.runId },
           ctx.orgId,
           {
+            replaces: str(input.replaces) || undefined,
             title,
             name: `${
               title
@@ -1420,7 +1487,7 @@ function planImageTool(deps: MediaDeps, kind: PlanImageKind): ToolDefinition {
             kind: "image",
             model: kind,
             prompt,
-            options: { quality: "", aspect: aspect ?? "", seconds: 0, audio: false },
+            options: { quality: "", aspect: aspect ?? "", seconds: 0, audio: false, version: artifact.version },
             credits: 0,
             status: "succeeded",
             agentId: ctx.agentId,

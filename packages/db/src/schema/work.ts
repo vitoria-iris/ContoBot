@@ -293,6 +293,11 @@ export const routines = pgTable(
      */
     cooldownMinutes: integer(),
     /**
+     * Its runs only read (docs/adr/doug-0245-read-only-runs.md): no tool that writes, sends, publishes or runs code.
+     * Set by the webhook trigger today; `access` is a stored value nobody reads (ADR 0109). Created by `EXTRA_COLUMNS`.
+     */
+    readOnly: boolean().notNull().default(false),
+    /**
      * A one-off's moment (`trigger_type` `once`), kept while it is paused, when `next_run_at` is cleared
      * (docs/adr/doug-0153-one-off-scheduled-tasks.md). Null for any other routine and for one-offs made before it.
      * Created by `EXTRA_COLUMNS`.

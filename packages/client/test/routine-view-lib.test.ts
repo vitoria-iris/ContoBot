@@ -7,6 +7,7 @@ import { openTarget } from "../src/lib/notifications";
 import {
   busyOnComputer,
   healthWords,
+  isInLine,
   isStoppable,
   pausedFix,
   routineChannelOf,
@@ -131,6 +132,18 @@ describe("a routine's runs", () => {
 });
 
 describe("a routine's state and its one-tap fix", () => {
+  test("a routine whose run is still in line says so, never that it is running", () => {
+    const queued = run({ status: "queued" });
+    const at = (...recentRuns: RoutineRun[]) => ({ ...state({ state: "running" }), recentRuns });
+    expect(isInLine(at(queued))).toBe(true);
+    expect(routineStateWords(at(queued))).toMatchObject({ key: "routines.outcome.queued", icon: "waiting" });
+    // One of its runs working: it is running, whatever else waits.
+    const both = at(queued, run({ status: "running" }));
+    expect(isInLine(both)).toBe(false);
+    expect(routineStateWords(both).key).toBe("routines.state.running");
+    expect(isInLine(state({ state: "active", recentRuns: [queued] }))).toBe(false);
+  });
+
   test("paused near its plan's limit: until its reset, quietly; who may continue it now", () => {
     const now = new Date(2026, 10, 1, 11, 0);
     const resetsAt = new Date(2026, 10, 1, 14, 0).toISOString();

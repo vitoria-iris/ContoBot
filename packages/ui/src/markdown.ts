@@ -49,6 +49,36 @@ export function nestLevel(indent: number, open: number[]): number {
 /** A column's alignment: from the separator (`:---`, `:---:`, `---:`), else right when every cell is a number. */
 export type TableAlign = "left" | "center" | "right";
 
+/** What `.` never takes: a heading's words stop there. */
+const LINE_BREAK = /[\n\r\u2028\u2029]/;
+
+/**
+ * A `# Title ##` line's level and words, or null when the line is no heading: what `^(#{1,6})\s+(.*?)\s*#*\s*$` reads
+ * (with `needsWords`, `.+?`), in one pass from each end. That rule is cubic on a long run of spaces between two words:
+ * 2,000 of them held the reader's tab for seconds.
+ */
+export function headingOf(line: string, needsWords = false): { level: number; text: string } | null {
+  const mark = /^(#{1,6})\s+/.exec(line);
+  if (!mark) return null;
+  const level = (mark[1] as string).length;
+  const rest = line.slice(mark[0].length);
+  let end = rest.trimEnd().length;
+  while (rest[end - 1] === "#") end--;
+  let text = rest.slice(0, end).trimEnd();
+  if (!text && needsWords) {
+    // `.+?` takes one character all the same: the first `#` of "# ##", else the last space past the one after the mark.
+    const one =
+      rest[0] ??
+      mark[0]
+        .slice(level + 1)
+        .match(/./g)
+        ?.at(-1);
+    if (!one) return null;
+    text = one;
+  }
+  return LINE_BREAK.test(text) ? null : { level, text };
+}
+
 const LIST = /^\s*([-*+]|\d+[.)])\s+(.*)$/;
 
 /**
@@ -114,6 +144,13 @@ const SUMMARY = /^\s*<summary>(.*?)<\/summary>(.*)$/i;
 /** `</details>` ends the line that closes the block, after the body's last words or on its own. */
 export const DETAILS_CLOSE = /<\/details>\s*$/i;
 const FENCE = /^\s*```/;
+
+/** The line that opens a code block and its language, or null: a backtick after the fence makes it plain text. */
+function fenceOf(line: string): { lang: string } | null {
+  // Two steps, each one pass: one rule for the whole line goes back over every space when a backtick ends it.
+  const open = line.match(/^\s*```\s*([\w+#.-]*)/);
+  return open && !line.includes("`", open[0].length) ? { lang: open[1] ?? "" } : null;
+}
 
 /**
  * A collapsed block starting at `lines[i]`, written as HTML's `<details>` (ADR 0147: agents put what only some want
@@ -192,23 +229,23 @@ export function parseMarkdown(source: string, options: ParseOptions & { ranges?:
     start = i;
     const line = lines[i] as string;
     // An info string may follow the language ("```ts title=a.ts", "```c#", "```ts:src/a.ts"), never a backtick.
-    const fence = line.match(/^\s*```\s*([\w+#.-]*)[^`]*$/);
+    const fence = fenceOf(line);
     if (fence) {
       const body: string[] = [];
       i++;
       while (i < lines.length && !/^\s*```\s*$/.test(lines[i] as string)) body.push(lines[i++] as string);
       i = Math.min(i + 1, lines.length);
-      push({ type: "code", lang: fence[1] ?? "", text: body.join("\n") });
+      push({ type: "code", lang: fence.lang, text: body.join("\n") });
       continue;
     }
     if (!line.trim()) {
       i++;
       continue;
     }
-    const heading = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/);
+    const heading = headingOf(line);
     if (heading) {
       i++;
-      push({ type: "heading", level: (heading[1] as string).length, text: heading[2] ?? "" });
+      push({ type: "heading", level: heading.level, text: heading.text });
       continue;
     }
     if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
@@ -486,7 +523,21 @@ const plainProse = (text: string) =>
  * bodies (marks and addresses take room, hence the margin).
  */
 export function plainLine(source: string, shown = Number.POSITIVE_INFINITY): string {
-  return parseMarkdown(source.slice(0, shown * 8), { breaks: true })
+  return lineOf(parseMarkdown(source.slice(0, shown * 8), { breaks: true }));
+}
+
+/**
+ * The line a reply quotes a message by: what its author says themselves. A passage it quotes from somebody else would
+ * read as theirs under their name; a message that is only quotes is told by them. The whole text is read, since long
+ * passages may come before the first word of its own.
+ */
+export function ownLine(source: string): string {
+  const blocks = parseMarkdown(source, { breaks: true });
+  return lineOf(blocks.filter((b) => b.type !== "quote")) || lineOf(blocks);
+}
+
+function lineOf(blocks: MdBlock[]): string {
+  return blocks
     .flatMap((b) => {
       if (b.type === "code") return [b.text];
       if (b.type === "paragraph" || b.type === "heading") return [plainProse(b.text)];

@@ -2,9 +2,11 @@ import { afterEach, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -1561,7 +1563,10 @@ test.if(posix)(
     expect(wsettings.permissions.deny).not.toContain("Edit");
     expect(wsettings.permissions.allow).not.toContain("Bash(cat *)");
     // Every push reaches the prompt tool, even past the owner's allow rules, which reads where it goes.
-    expect(wsettings.permissions.ask).toEqual([...PUSH_ASK_RULES, ...INLINE_CODE_DENY_RULES]);
+    expect(wsettings.permissions.ask).toEqual(expect.arrayContaining([...PUSH_ASK_RULES]));
+    // So does a merge, which it refuses with how to ask: a deny rule would win and only say "denied".
+    expect(wsettings.permissions.ask).toContain("Bash(gh pr merge *)");
+    expect(wsettings.permissions.deny).not.toContain("Bash(gh pr merge *)");
     const wconfig = JSON.parse(readFileSync(wargs[wargs.indexOf("--mcp-config") + 1] as string, "utf8")) as {
       mcpServers: { agentes: { env: Record<string, string> } };
     };
@@ -1635,6 +1640,64 @@ test.if(posix)("a wrong session flag on a one-shot start is retried once with th
     delete process.env.FAKE_CLAUDE_NO_SESSION;
   }
 });
+
+// A turn stopped as its session starts can leave a transcript with no conversation in it: refused by both flags.
+for (const keepAlive of [true, false]) {
+  test.if(posix)(
+    `a refused resume sets the transcript aside and starts the session over (${keepAlive ? "kept" : "one-shot"} process)`,
+    async () => {
+      const accountDir = tempDir("claude-account-");
+      dirs.push(accountDir);
+      const { spawns, turn, ws } = setup({
+        accounts: { accountDir: (kind, id) => (kind === "claude_code" && id === ACCOUNT ? accountDir : null) },
+      });
+      const file = claudeSessionFile(accountDir, await agentWorkspace(ws, AGENT), SESSION(1));
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, "");
+      process.env.FAKE_CLAUDE_EMPTY_TRANSCRIPT = file;
+      try {
+        const r = await turn(1, "and now?", {
+          account: ACCOUNT,
+          keepAlive,
+          session: { id: SESSION(1), resume: true },
+        });
+        expect(r.final).toMatchObject({ type: "done", text: "echo 1: and now?" });
+        expect(spawns().map((s) => s.args.at(-2))).toEqual(["--resume", "--session-id"]);
+        expect(r.events.map((e) => e.type)).not.toContain("error");
+        expect(existsSync(file)).toBe(false);
+        expect(readFileSync(`${file}.refused`, "utf8")).toBe("");
+      } finally {
+        delete process.env.FAKE_CLAUDE_EMPTY_TRANSCRIPT;
+      }
+    },
+  );
+}
+
+test.if(posix)(
+  "a refused resume the engine can hand over says the session is lost, the transcript set aside",
+  async () => {
+    const accountDir = tempDir("claude-account-");
+    dirs.push(accountDir);
+    const { turn, ws } = setup({
+      accounts: { accountDir: (kind, id) => (kind === "claude_code" && id === ACCOUNT ? accountDir : null) },
+    });
+    const file = claudeSessionFile(accountDir, await agentWorkspace(ws, AGENT), SESSION(1));
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, "");
+    process.env.FAKE_CLAUDE_EMPTY_TRANSCRIPT = file;
+    try {
+      const r = await turn(1, "and now?", {
+        account: ACCOUNT,
+        requireResume: true,
+        session: { id: SESSION(1), resume: true },
+      });
+      expect(r.final).toMatchObject({ type: "error", code: "session_not_found" });
+      expect(existsSync(`${file}.refused`)).toBe(true);
+    } finally {
+      delete process.env.FAKE_CLAUDE_EMPTY_TRANSCRIPT;
+    }
+  },
+);
 
 test.if(posix)("no Claude Code, a canceled turn, and bad requests", async () => {
   const missing = setup({ claudeCommand: ["/nonexistent/claude-xyz"] });
@@ -2938,6 +3001,7 @@ function delegatedSetup(over: Partial<DelegatedTurn> = {}) {
       cwd: room,
     }),
     carry: () => {},
+    setAside: (file) => renameSync(file, `${file}.refused`),
     bridge: async (f) => void frames.push(f),
     cancel: (session) => void canceled.push(session),
     detach: (session) => void detached.push(session),
@@ -3091,6 +3155,47 @@ test.if(posix)("delegated: a resume needs root's record and a plain transcript, 
   expect(await resumed({ [session]: { agent: "someone-else", account: SHARED } }, "plain")).toBe("--session-id");
   expect(await resumed({ [session]: { agent: AGENT.id, account: "another" } }, "plain")).toBe("--session-id");
 });
+
+test.if(posix)(
+  "delegated: a refused resume has the sign-in's user set the transcript aside; where it can't, the turn says why",
+  async () => {
+    const session = SESSION(1);
+    const refused = async (setAside: (file: string) => void) => {
+      const asked: string[] = [];
+      const s = delegatedSetup({
+        setAside: (file) => {
+          asked.push(file);
+          setAside(file);
+        },
+      });
+      writeFileSync(
+        path.join(s.room, "sessions.json"),
+        JSON.stringify({ [session]: { agent: AGENT.id, account: SHARED } }),
+      );
+      const file = claudeSessionFile(s.configDir, s.ws, session);
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, "");
+      process.env.FAKE_CLAUDE_EMPTY_TRANSCRIPT = file;
+      try {
+        const r = await s.turn(1, "hi", { session: { id: session, resume: true } });
+        expect(asked).toEqual([file]);
+        const flags = s.spawns().map((spawn) => spawn.args.at(-2));
+        s.m.close();
+        return { final: r.final, flags };
+      } finally {
+        delete process.env.FAKE_CLAUDE_EMPTY_TRANSCRIPT;
+      }
+    };
+    const over = await refused((file) => renameSync(file, `${file}.refused`));
+    expect(over.final).toMatchObject({ type: "done" });
+    expect(over.flags).toEqual(["--resume", "--session-id"]);
+    const stuck = await refused(() => {
+      throw new Error("not allowed");
+    });
+    expect(stuck.final).toMatchObject({ type: "error", message: expect.stringContaining("No conversation found") });
+    expect(stuck.flags).toEqual(["--resume"]);
+  },
+);
 
 test.if(posix)("delegated: a session it doesn't own is never resumed on the CLI's word", async () => {
   process.env.FAKE_CLAUDE_SESSION_TAKEN = "1";
@@ -3764,6 +3869,25 @@ test.if(posix)(
     expect(combinedLogs).not.toContain(SECRET_V1);
     expect(combinedLogs).not.toContain(SECRET_V2);
     expect(combinedLogs).not.toContain("npm_secret_333");
+  },
+);
+
+test.if(posix)(
+  "the same permissions with their fields in another order go on with the open process; other ones start a new one",
+  async () => {
+    const { spawns, turn } = setup();
+    const on = (permissions: BrainTurnRequest["permissions"], resume = true) => ({
+      system: "S1",
+      permissions,
+      session: { id: SESSION(1), resume },
+    });
+    await turn(1, "hi", on({ mode: "work", branchPrefix: "agentes/ada/", asks: "never" }, false));
+    const same = await turn(2, "again", on({ asks: "never", mode: "work", branchPrefix: "agentes/ada/" }));
+    expect(same.final).toMatchObject({ type: "done", timings: { warm: true } });
+    expect(spawns()).toHaveLength(1);
+    const other = await turn(3, "more", on({ asks: "always", mode: "work", branchPrefix: "agentes/ada/" }));
+    expect(other.final).toMatchObject({ type: "done", timings: { warm: false } });
+    expect(spawns()).toHaveLength(2);
   },
 );
 

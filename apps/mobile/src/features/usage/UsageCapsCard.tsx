@@ -15,6 +15,7 @@ import { can } from "@contobot/client/lib/permissions";
 import { usageShown } from "@contobot/client/lib/plan-usage";
 import {
   CAP_FIELDS,
+  capForecastLine,
   capFormFromLimits,
   capLevelOf,
   capPeriodLabel,
@@ -115,6 +116,7 @@ function UsageCapsCardBody({
             {states.map((s) => {
               const label = capPeriodLabel(t, s.period, s.unit);
               const level = capLevelOf(s);
+              const forecast = capForecastLine(t, i18n.language, s);
               const tone = level === "limited" ? c.danger : level === "almost" ? c.warn : c.ink;
               return (
                 <View key={s.id} style={styles.meterRow}>
@@ -139,6 +141,11 @@ function UsageCapsCardBody({
                       .filter(Boolean)
                       .join(" · ")}
                   </Text>
+                  {forecast ? (
+                    <Text variant="caption" tone="muted">
+                      {forecast}
+                    </Text>
+                  ) : null}
                 </View>
               );
             })}

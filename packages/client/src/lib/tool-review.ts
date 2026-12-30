@@ -32,6 +32,8 @@ export interface ReviewTool {
   sensitive: boolean;
   /** Waits in "Precisam da sua decisão". */
   pending: boolean;
+  /** The server has a level kept for it: this list only read it. */
+  stored?: boolean;
   /** The label people had (approval cards); saved back as is. */
   savedLabel: string;
   /** The levels this tool can take, when fewer than the usual (email: reads only Consulta · Desligada). */
@@ -242,6 +244,7 @@ export function reviewTool(t: TFunction, tool: CustomTool): ReviewTool {
     reason: tool.suggestionReason ?? null,
     sensitive,
     pending: tool.pending === true,
+    stored: Boolean(tool.access),
     savedLabel: tool.label || humanize(tool.name),
   };
 }
@@ -280,12 +283,16 @@ export function matchTool(tool: { label: string; name: string }, query: string):
   return { ok: false, tech: false };
 }
 
-/** The `PUT …/tools` body: each tool's level; pending ones the person didn't decide stay pending. */
+/**
+ * The `PUT …/tools` body: each tool's level. Confirmed are those the person picked and, saved for the first time, those
+ * whose name says what they do. The rest go as they are: a pending one stays pending, and a level the screen read
+ * before a listing or another person changed it isn't put back.
+ */
 export function reviewDecisions(tools: ReviewTool[], levels: Record<string, ToolDecision>, decided: Set<string>) {
   return tools.map((x) => ({
     name: x.name,
     access: levels[x.name] ?? x.level,
     label: x.savedLabel,
-    confirmed: !x.pending || decided.has(x.name),
+    confirmed: decided.has(x.name) || (!x.pending && (levels[x.name] !== undefined || !x.stored)),
   }));
 }

@@ -6,6 +6,7 @@ import {
   answerNow,
   cancelFollowUp,
   cancelScheduledMessage,
+  changedMessages,
   channelCard,
   consultationConversation,
   consultationsIn,
@@ -20,6 +21,7 @@ import {
   listMessages,
   listScheduledMessages,
   listWorkingRuns,
+  MARK_LIMITS,
   MAX_MESSAGE_LENGTH,
   MAX_SCHEDULED_MESSAGE_BODY,
   MEDIA_REFUSALS,
@@ -113,6 +115,20 @@ const Consultation = z.object({
     description:
       "Open: what the consulted agent posted in the agents' DM so far (how many messages, the start of the latest, when). Null when nothing yet.",
   }),
+  delivery: z
+    .object({
+      state: z.enum(["done", "stopped"]),
+      check: z.enum(["verified", "unchecked", "error", "stale"]),
+      ran: z.object({ label: z.string(), result: z.string() }).optional(),
+      notChecked: z.string().optional(),
+      needs: z.string().optional(),
+      link: z.string().optional(),
+      before: z.object({ ref: z.string(), label: z.string() }).optional(),
+      after: z.object({ ref: z.string(), label: z.string() }).optional(),
+      files: z.array(z.object({ ref: z.string(), version: z.number() })).optional(),
+    })
+    .optional()
+    .openapi({ description: "Answered: how the consulted agent's work was checked (`meta.delivery`)." }),
   createdAt: z.string(),
   answeredAt: z.string().nullable(),
   expiresAt: z.string(),
@@ -711,7 +727,7 @@ export function chatRoutes(deps: AppDeps) {
           limit: z.coerce.number().int().min(1).max(200).optional(),
           include: z.string().optional().openapi({
             description:
-              "`replies`: add reply count, last activity and the latest replies per thread. `cards`: add `cards`, what the messages' live blocks, votes, question cards, attached files and approval cards show, so they draw whole at once.",
+              "`replies`: add reply count, last activity and the latest replies per thread. `cards`: add `cards`, what the messages' live blocks, votes, question cards, attached files and approval cards show, so they draw whole at once. `changes`: add `changed`, what an edit changed here in the last two minutes.",
           }),
         }),
       },
@@ -735,6 +751,13 @@ export function chatRoutes(deps: AppDeps) {
                 description:
                   "With `include=cards`: each card on these messages at the version it shows, with its state, the details of the files they attach (in `artifacts`, as `GET …/artifacts/{artifactId}` answers them, the newest 40) and the approvals their cards ask for (cards the reader can't see are left out).",
               }),
+            changed: z
+              .object({ messages: z.array(Message), gone: z.array(z.uuid()) })
+              .optional()
+              .openapi({
+                description:
+                  "With `include=changes`: the channel's top-level messages an edit put on screen in the last two minutes, and in `gone` the ids of the versions that left it, wherever they stood in the conversation. Absent from an older server.",
+              }),
           }),
         ),
         ...errors,
@@ -752,9 +775,10 @@ export function chatRoutes(deps: AppDeps) {
         limit: q.limit,
         includeReplies: include.includes("replies"),
       });
+      const changed = include.includes("changes") ? await changedMessages(db, orgId, channelId) : undefined;
       const artifacts = deps.extras?.artifacts;
-      if (!include.includes("cards") || !artifacts) return c.json({ messages }, 200);
-      const cards = await messageCards(artifacts, userId, orgId, messages);
+      if (!include.includes("cards") || !artifacts) return c.json({ messages, changed }, 200);
+      const cards = await messageCards(artifacts, userId, orgId, [...(changed?.messages ?? []), ...messages]);
       // As `GET …/artifacts/{id}` answers each: a generated picture keeps its frame (model, price) on the reply.
       const made = await generationsOfArtifacts(
         db,
@@ -766,7 +790,7 @@ export function chatRoutes(deps: AppDeps) {
         return generation ? { ...a, generation } : a;
       });
       return c.json(
-        { messages, cards: { ...cards, artifacts: await withPersonFacts(db, userId, orgId, details) } },
+        { messages, changed, cards: { ...cards, artifacts: await withPersonFacts(db, userId, orgId, details) } },
         200,
       );
     },
@@ -790,7 +814,7 @@ export function chatRoutes(deps: AppDeps) {
               .string()
               .max(MAX_MESSAGE_LENGTH * 10)
               .openapi({
-                description: `Markdown, up to ${MAX_MESSAGE_LENGTH} characters (400 \`message.too_long\` with \`params.length\` and \`params.max\`). May be empty only when \`attachments\` has files or \`media\` is set.`,
+                description: `Markdown, up to ${MAX_MESSAGE_LENGTH} characters (400 \`message.too_long\` with \`params.length\` and \`params.max\`). May be empty only when \`attachments\` has files, \`media\` is set or \`marks\` is sent.`,
               }),
             threadId: z.uuid().nullable().optional(),
             replyTo: z.uuid().nullable().optional().openapi({
@@ -831,6 +855,35 @@ export function chatRoutes(deps: AppDeps) {
               description:
                 "With `liveRef`: a comment on that part of the file, which the agent it names carries out in the file (docs/adr/doug-0152-comments-the-agent-carries-out.md). Stored as `meta.comment` ({ state: `open` }); it becomes `done` when the agent's run changes the file, or by `PUT …/messages/{messageId}/comment`. 400 `message.comment` without `liveRef`.",
             }),
+            marks: z
+              .array(
+                z.discriminatedUnion("kind", [
+                  z.object({
+                    kind: z.literal("image"),
+                    index: z.number().int().min(1).max(MARK_LIMITS.max),
+                    note: z.string().max(MARK_LIMITS.note * 2),
+                    artifactId: z.uuid(),
+                    version: z.number().int().min(1),
+                    name: z.string().max(MARK_LIMITS.name * 4),
+                    x: z.number().min(0).max(1),
+                    y: z.number().min(0).max(1),
+                  }),
+                  z.object({
+                    kind: z.literal("code"),
+                    index: z.number().int().min(1).max(MARK_LIMITS.max),
+                    note: z.string().max(MARK_LIMITS.note * 2),
+                    source: z.string().max(MARK_LIMITS.name * 4),
+                    line: z.number().int().min(1),
+                    text: z.string().max(MARK_LIMITS.line * 4),
+                  }),
+                ]),
+              )
+              .max(MARK_LIMITS.max)
+              .optional()
+              .openapi({
+                description:
+                  "Points marked on attached pictures and lines of code (docs/adr/doug-0087-browser-annotation-mode.md). Stored as `meta.marks`, numbered in order; each `note` is trusted author text, a file's name and a line's text are read by the agent as outside data. `body` may be empty then.",
+              }),
             page: z
               .object({
                 url: z.string().max(PAGE_LIMITS.url),

@@ -4,9 +4,11 @@
  */
 import { ACCOUNT_KINDS, BRAIN_EFFORTS, BRAIN_SPEEDS } from "@contobot/adapters";
 import {
+  ACCENTS,
   AGENT_ACTION_KINDS,
   AGENT_FALLBACK_MODES,
   AGENT_STYLES,
+  BILLING_HOLDS,
   CHANNEL_BROWSER_MODES,
   CHANNEL_LEAD_MODES,
   CHAT_OPEN_AT,
@@ -226,6 +228,9 @@ export const ChatPrefs = z
       description:
         'What this person calls the sidebar\'s groups ("Clientes", "Projetos"); absent or empty: the app\'s own word.',
     }),
+    accent: z.enum(ACCENTS).optional().openapi({
+      description: "The system's highlight color; absent: ContoBot's green.",
+    }),
   })
   .openapi("ChatPrefs");
 
@@ -268,6 +273,16 @@ export const Organization = z
       })
       .optional()
       .openapi({ description: "In `GET /me` (ADR 0056 §8). Changes come as `org.standing` org events." }),
+    billingNotice: z
+      .object({
+        reason: z.enum(BILLING_HOLDS),
+        pausesOn: z.string().openapi({ description: "The day its agents pause (`YYYY-MM-DD`)." }),
+      })
+      .optional()
+      .openapi({
+        description:
+          "In `GET /me`, to whoever manages billing, while the workspace is active: the billing hold on its way (ADR 0079 §8). Read again on `org.billing_notice`.",
+      }),
     onboarding: z
       .object({
         step: z.enum(ONBOARDING_STEPS).openapi({ description: "The furthest step reached: where it resumes." }),
@@ -765,6 +780,9 @@ export const Agent = z
     approvalsLevelOwn: z.boolean().optional().openapi({
       description:
         "Whether `approvalsLevel` is the agent's own choice. False: it follows the workspace's (`approvalsLevel` in the workspace's settings) and changes with it.",
+    }),
+    workPlace: z.enum(["computer_first", "computer_only", "server", "auto"]).optional().openapi({
+      description: "Where it works (docs/adr/doug-0229-where-an-agent-works.md); absent from an older server (`auto`).",
     }),
     busyMessageMode: BusyMessageMode.nullable().optional().openapi({
       description:
@@ -1807,3 +1825,10 @@ export const MissionBrain = z
     canSetModel: z.boolean().openapi({ description: "While open, the owner or someone who decides." }),
   })
   .openapi("MissionBrain");
+
+/** What an agent adds to one of its question's choices (docs/adr/doug-0246-choices-with-consequences.md). */
+export const ChoiceNote = z.object({
+  choice: z.string(),
+  consequence: z.string().optional(),
+  recommended: z.literal(true).optional(),
+});

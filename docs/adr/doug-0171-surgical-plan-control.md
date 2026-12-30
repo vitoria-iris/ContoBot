@@ -77,3 +77,13 @@ which slot runs what, under which ceiling, and in which order.
   `nextAccountPlan`, `agentAiState`), with zero LLM guesswork.
 - Existing `account_stand_in` and `routine_brain` behaviors are preserved when `policy`, `routine_brain`, `handoff_brain`,
   and `brain_chain` are unset (`null`).
+
+## Addendum (2026-12-26): one screen, no panel
+
+The panel at `/org/$orgId/ai` and Settings › IA e uso showed the same accounts twice, and people did not know which to
+use. There is one screen now, Settings › IA e uso, and the panel's address redirects to it (`?agent=` still opens
+"Trocar a IA"). In order: the accounts (one list, in the queue's order), the agents (one field each, the account it
+thinks with; routines, handoffs, the end of the queue and "Trocar a IA" under "Mais opções"; "Alterar vários" for the
+batch), and "Avançado", closed, with the caps, keys, house AI, fixed IP, API spend, cache, budget and decision model.
+The escalation ladder is gone: each account's row says its place, and says when its ceiling was reached. This replaces
+the first point of §4's amendment.

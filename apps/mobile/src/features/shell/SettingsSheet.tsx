@@ -13,6 +13,7 @@ import { GlassMenu, GlassMenuRow } from "@/ui/GlassMenu";
 import { glassInk } from "@/ui/glass-look";
 import { goBack, router } from "@/ui/navigation";
 import { PressScale } from "@/ui/PressScale";
+import { AccentChoice } from "../me/AccentChoice";
 import { simpleSections, visibleSections } from "../settings/logic";
 import { useAreaValues } from "../settings/WorkspaceScreen";
 import { firstName, genderOf } from "../shared/logic";
@@ -186,6 +187,7 @@ export function SettingsSheet() {
             items={THEME_PREFERENCES.map((key) => ({ key, label: t(`places.settings.theme.${key}`) }))}
           />
         </View>
+        <AccentChoice />
       </GlassMenu>
       <GlassMenu>
         <GlassMenuRow key="signOut" label={t("mobile.me.signOut")} danger onPress={confirmSignOut} />

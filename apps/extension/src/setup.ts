@@ -58,7 +58,7 @@ export function refusalWords(result: Exclude<Awaited<ReturnType<typeof findServe
 }
 
 /**
- * "Conectar ao ContoBot" (docs/adr/doug-0228-extension-for-accounting-and-the-store.md): a ContoBot already open in one
+ * "Conectar ao ContoBot" (docs/adr/doug-0250-extension-for-accounting-and-the-store.md): a ContoBot already open in one
  * of the person's tabs, or any address typed. Saved only once it answers as ContoBot, with Chrome's access asked on the
  * click; `onSaved` gets the origin.
  */

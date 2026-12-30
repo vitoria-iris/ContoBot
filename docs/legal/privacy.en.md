@@ -213,11 +213,11 @@ This installation has no waiting-list form, and nothing is collected that way.
 
 The Service uses a session cookie to keep the person signed in. The browser and the apps keep preferences on the device itself, such as language, theme, app icon and unsent message drafts. We use no advertising or cross-site tracking cookies.
 
-**Browser extension (ContoBot):** each request made in the panel carries the address (URL) and title of the tab beside it, with the files the person attaches, the audio they record and the points they mark on the page. The page's text, the contents of its fields, screenshots, the page's audio and technical error and network information are read only when an agent needs them for the work asked, after the person taps Allow in the panel or chooses Automatic mode. Access lasts until the person taps Stop or closes the panel. The value of password fields is not read.
+**Browser extension (ContoBot):** each request made in the panel carries the address (URL) and title of the tab beside it, with the files the person attaches, the audio they record and the points they mark on the page, with the text of each point. The rest of the page's text, the contents of its fields, screenshots, the page's audio and technical error and network information are read only when an agent needs them for the work asked, after the person taps Allow in the panel or chooses Automatic mode. Access lasts until the person taps Stop or closes the panel. The value of a password field is not read while the page keeps it hidden.
 
 That data goes to the ContoBot server the person connected. From there, what the agent needs to answer goes on to the artificial intelligence providers configured in the workspace. It is not sold, nor used for advertising or to assess credit.
 
-In the browser, the extension keeps the server's address, preferences (language, theme, approval mode, tabs and notices), the last workspace and agent used and, while the browser is open, which conversation is in each tab.
+In the browser, the extension keeps the server's address, preferences (language, theme, approval mode, tabs and notices), the last workspace and agent used and, while the browser is open, which conversation is in each tab. It also keeps, only for as long as needed, the address of the tabs an agent is using and a request about to start in a new tab.
 
 Access to sites and the `debugger` permission, which lets it click and type in the tab, are granted at installation, because Chrome does not let an extension ask for `debugger` later. The extension uses `debugger` only while the agent has been given access, and Chrome shows a notice meanwhile. The `notifications` permission is optional and is asked for only if the person turns notices on.
 

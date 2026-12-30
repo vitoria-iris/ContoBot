@@ -2,7 +2,7 @@ import { localNetworkHost, originPattern, serverCandidates } from "./protocol";
 
 /**
  * Finding the person's ContoBot server before it is saved (docs/adr/doug-0078-browser-extension.md, addendum
- * 2026-12-16; docs/adr/doug-0228-extension-for-accounting-and-the-store.md): an address is saved only once it answers as
+ * 2026-12-16; docs/adr/doug-0250-extension-for-accounting-and-the-store.md): an address is saved only once it answers as
  * a ContoBot server; a ContoBot already open in one of their tabs is offered without typing. No server is suggested by
  * name: each company runs its own.
  */

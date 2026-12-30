@@ -3,9 +3,12 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  CONTINUOUS_IMAGE,
+  followedImage,
   githubRepoOf,
-  parseImage,
+  holdsVersion,
   PUBLISHED_IMAGE,
+  parseImage,
   publishedCommit,
   repairOffered,
   requestDatabaseRepair,
@@ -231,4 +234,32 @@ describe("a database that failed its integrity check (Reparar banco)", () => {
     await status("held", { reason: "database" });
     expect(repairOffered(await serverUpdateView(deps()))).toBe(false);
   });
+});
+
+test("the continuous version is one setting, and a server ahead of the stable one is offered nothing", async () => {
+  expect(followedImage(PUBLISHED_IMAGE, undefined)).toBe(PUBLISHED_IMAGE);
+  expect(followedImage(PUBLISHED_IMAGE, PUBLISHED_IMAGE)).toBe(PUBLISHED_IMAGE);
+  expect(followedImage(PUBLISHED_IMAGE, CONTINUOUS_IMAGE)).toBe(CONTINUOUS_IMAGE);
+  expect(followedImage("ghcr.io/acme/chat:latest", CONTINUOUS_IMAGE)).toBe("ghcr.io/acme/chat:latest");
+  expect(holdsVersion(CONTINUOUS_IMAGE)).toBe(false);
+
+  resetServerUpdateCache();
+  const older = "b".repeat(40);
+  const answers = (ahead: number) =>
+    (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes("/compare/")) return Response.json({ ahead_by: ahead, commits: [] });
+      if (url.includes("/token")) return Response.json({ token: "t" });
+      if (url.includes("/manifests/")) return Response.json({ config: { digest: "sha256:c" } });
+      return Response.json({ config: { Env: [`DOUG_COMMIT=${older}`] } });
+    }) as typeof fetch;
+  const deps = { filesDir: undefined, image: PUBLISHED_IMAGE, sourceUrl: "https://github.com/vitoria-iris/ContoBot" };
+  const ahead = await serverUpdateView({ ...deps, commit: "a".repeat(40), fetch: answers(0) });
+  expect(ahead).toMatchObject({ latest: older, available: false, behind: 0 });
+  resetServerUpdateCache();
+  expect(await serverUpdateView({ ...deps, commit: "a".repeat(40), fetch: answers(2) })).toMatchObject({
+    available: true,
+    behind: 2,
+  });
+  resetServerUpdateCache();
 });

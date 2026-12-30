@@ -69,6 +69,7 @@ import {
   createCrmToolSource,
   createDashboardToolSource,
   createDatabaseToolSource,
+  createDeliveryToolSource,
   createDesignReviewToolSource,
   createDesktopControl,
   createDesktopPointers,
@@ -722,12 +723,15 @@ export function buildEngine(o: EngineOptions) {
     db,
     pubsub: adapters.pubsub,
     replicaId: o.replicaId,
+    publicUrl: config.PUBLIC_URL,
     readyEmail: adapters.email.delivers ? { publicUrl: config.PUBLIC_URL, gateway } : null,
     errors: o.errors,
     egressUpstream: (orgId) => fixedIp.upstream(orgId),
     egressUpstreamFailed: (orgId) => void fixedIp.failing(orgId).catch(() => undefined),
     runnerSha256: runnerBundleSha256(config.WEB_DIR),
   });
+  // Learning asks a connected computer's plan where the workspace has no key (ADR 0120 addendum).
+  context.plans = machineHub;
   // An agent's pictures drawn on a ChatGPT or Gemini plan go through the computers (docs/adr/doug-0159).
   media.machines = machineHub;
   // Live files (ADR 0196): the documents this process hosts, for people's sockets and for agents' tools, which may run
@@ -855,6 +859,7 @@ export function buildEngine(o: EngineOptions) {
     errors: o.errors,
     vault,
     artifacts,
+    meetingBot: Boolean(meetings.bridge),
   });
   // ContoBot's `web_task` (docs/adr/doug-0062-doug-server-browser.md): a fast navigator plans, Jev finds and checks,
   // in ContoBot's seat when it has one for the run, else in the server's own browser.
@@ -865,6 +870,7 @@ export function buildEngine(o: EngineOptions) {
     serverBrowser: o.serverBrowser ?? null,
     seatLink: (ctx) => browserTools.seatLink(ctx),
     vault,
+    meetingBot: Boolean(meetings.bridge),
     // Mercury first where the server has Inception's key, then OpenRouter's list (doug-0062, addendum 2026-12-09); on
     // ContoBot's wallet relay, Mercury first too, where the relay runs it (doug-0135, addendum 2026-12-11): a call with
     // no way to Mercury goes on to the next model.
@@ -892,12 +898,29 @@ export function buildEngine(o: EngineOptions) {
   const conductJudges = config.CONDUCT_JUDGES !== "off";
   // The workspace's cap of live background works (ADR 0121 §7).
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
+  const connectorTools = createConnectorToolSource({
+    ...connectorDeps,
+    // MCP Apps (docs/adr/doug-0133-mcp-apps-inline-cards.md): only with `MCP_APPS=on` do these sessions advertise
+    // views, and are they read and kept.
+    connect: withComposio(o.mcpConnect ?? connectOverHttpWith({ mcpApps: config.MCP_APPS === "on" }), composio),
+    mcpApps: config.MCP_APPS === "on",
+    artifacts,
+    media: connectorMediaLinks({
+      secret: config.AGENTES_SECRET,
+      publicUrl: config.PUBLIC_URL,
+      resolveHost: o.resolveHost,
+    }),
+    log: o.log,
+    judge: context.judge,
+    githubApp: githubAppAccess,
+    callerIdentity: mcpCallerIdentity(config),
+  });
   const tools = createToolGateway({
     sources: [
       // A question for what the agent could find, or a secret asked in the chat, is held first (ADR 0109).
       createAskUserToolSource({ judge: context.judge, tools: () => tools, conductJudges, vault }),
       // Missing something a request needs: ask for it (an approval card) instead of failing.
-      createPermissionToolSource(),
+      createPermissionToolSource({ servedAgents: connectorTools.servedAgents }),
       // Missing an app the workspace hasn't connected: a Connect card, and the run goes on once it is
       // (docs/adr/doug-0039-connect-and-continue.md).
       createConnectionRequestToolSource({
@@ -910,6 +933,7 @@ export function buildEngine(o: EngineOptions) {
         machines: { hub: machineHub },
         vault,
         whatsappPage: Boolean(adapters.whatsapp),
+        meetingBot: Boolean(meetings.bridge),
       }),
       // The agent takes back a request for a person it no longer needs (listed while it has one open).
       createWithdrawRequestToolSource({ pubsub: adapters.pubsub }),
@@ -957,6 +981,8 @@ export function buildEngine(o: EngineOptions) {
       createApprovalGrantToolSource({ pubsub: adapters.pubsub }),
       // The goal of the work and how to know it's done, read by the turn-end judge (docs/adr/doug-0042).
       createGoalToolSource(),
+      // What checked a delivery, or what is left when it stopped halfway (docs/adr/doug-0231-verified-delivery.md).
+      createDeliveryToolSource(),
       // The option it would use among the files its reply offers (`meta.pick`): checked in the apps, with "Usar".
       createFilePickToolSource(),
       // A GIF or the agent's sticker when asked (ADR 0091): listed by the workspace's switches and the agent's.
@@ -1116,23 +1142,7 @@ export function buildEngine(o: EngineOptions) {
       createContextToolSource(context),
       createProductHelpToolSource(isAgentesCloud(config.PUBLIC_URL) ? "cloud" : "selfhost"),
       createHistoryToolSource({ blobs: artifacts.blobs }),
-      createConnectorToolSource({
-        ...connectorDeps,
-        // MCP Apps (docs/adr/doug-0133-mcp-apps-inline-cards.md): only with `MCP_APPS=on` do these sessions advertise
-        // views, and are they read and kept.
-        connect: withComposio(o.mcpConnect ?? connectOverHttpWith({ mcpApps: config.MCP_APPS === "on" }), composio),
-        mcpApps: config.MCP_APPS === "on",
-        artifacts,
-        media: connectorMediaLinks({
-          secret: config.AGENTES_SECRET,
-          publicUrl: config.PUBLIC_URL,
-          resolveHost: o.resolveHost,
-        }),
-        log: o.log,
-        judge: context.judge,
-        githubApp: githubAppAccess,
-        callerIdentity: mcpCallerIdentity(config),
-      }),
+      connectorTools,
       // Connectors of our own (ADR 0170): no MCP server, every tool served here.
       createNativeConnectorToolSource({
         ...connectorDeps,
@@ -1238,6 +1248,7 @@ export function buildEngine(o: EngineOptions) {
         vision,
         vault,
         navigator: webTask.navigator,
+        meetingBot: Boolean(meetings.bridge),
         // Attached below, with the engines that hear an audio file.
         speech: () => artifacts.speech?.() ?? [],
       }),
@@ -1258,6 +1269,7 @@ export function buildEngine(o: EngineOptions) {
     pubsub: adapters.pubsub,
     // WhatsApp Web in an agent's browser gives way to the workspace's WhatsApp page (docs/adr/doug-0001).
     whatsappPage: Boolean(adapters.whatsapp),
+    meetingBot: Boolean(meetings.bridge),
     // One of our own tools broke: where the server takes feedback, the agent may offer a report (ADR 0160 §12).
     ...(feedbackDestination(config) ? { faultHint: APP_FAULT_HINT } : {}),
   });
@@ -1306,7 +1318,7 @@ export function buildEngine(o: EngineOptions) {
   // Agents' desktops and terminals (ADR 0058): each person's stream paired with the runner's data socket for it,
   // its access checked again while open; control changing hands closes the views it hides. Where sessions are
   // screened no terminal opens: a shell nobody screens would be the way around it.
-  const egressRelay = createEgressRelay({ db, hub: machineHub, log: o.log });
+  const egressRelay = createEgressRelay({ db, hub: machineHub, publicUrl: config.PUBLIC_URL, log: o.log });
   const egressFetch = createEgressFetch(egressRelay, {
     upstream: (orgId) => fixedIp.upstream(orgId),
     failing: (orgId) => void fixedIp.failing(orgId).catch(() => undefined),

@@ -19,7 +19,13 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ASK_AGAIN, MISSION_DENY_RULES, PUSH_ASK_RULES } from "@contobot/adapters/command-policy";
+import {
+  ASK_AGAIN,
+  GIT_PROGRAM_ASK_RULES,
+  PUSH_ASK_RULES,
+  SENSITIVE_ASK_RULES,
+  TOKEN_DENY_RULES,
+} from "@contobot/adapters/command-policy";
 import {
   type AccountKind,
   type AgentScope,
@@ -53,7 +59,7 @@ import {
   yieldRoute,
 } from "./accounts";
 import { codexThreadKey, unwrapShell } from "./brain-codex";
-import { CODEX_EXEC_NO_ANALYTICS } from "./brain-route";
+import { CODEX_EXEC_NEVER_ASKS, CODEX_EXEC_NO_ANALYTICS } from "./brain-route";
 import { coAuthorLines } from "./co-authors";
 import { commandApproval, ownBranches } from "./command-gate";
 import { RunnerError } from "./errors";
@@ -77,6 +83,7 @@ import { commitPathspecs, excludeLocally, git, gitWhy } from "./mission-worktree
 import { isInside, resolveForAgent } from "./paths";
 import type { Spawn } from "./scope-gate";
 import { type ChildProcess, spawn, spawnOutliving, spawnSync } from "./spawn";
+import { taskBaseline, taskChanges } from "./work-changes";
 
 export { excludeLocally };
 
@@ -195,6 +202,7 @@ interface Entry {
   /** Protocol 14: commit what changed at the end with this message; `HEAD` when it started. */
   commit?: string;
   startSha?: string;
+  baseline?: ReturnType<typeof taskBaseline>;
   /** Protocol 63: the lines its commits end with (`AgentScope.coAuthors`), for that commit and a start again. */
   coAuthors?: string[];
   /** Protocol 31: the agent's account its CLI signs in with (absent: the computer's own sign-in). */
@@ -246,6 +254,7 @@ export interface HostedTask {
 export type HostedExit = Pick<ExitFile, "exitCode" | "signal" | "reason" | "error">;
 
 export interface TaskSecrets {
+  files?: readonly string[];
   env: Record<string, string>;
   redact: (text: string) => string;
   /** The longest secret − 1: what streamed text holds back so a value split between batches is still caught. */
@@ -567,7 +576,7 @@ export function executorCommand(
   }
   // `extra`: a mission task's MCP server and rules (already quoted for the shell).
   if (executor === "codex") {
-    // `codex exec` (JSONL events) runs unattended with approval_policy=never: the sandbox is the limit, so
+    // `codex exec` (JSONL events) runs unattended and never asks: the sandbox is the limit, so
     // workspace-write with network (git push, installs) for work, read-only for a plan. No `--full-auto` (removed).
     // Nothing in the Codex home lifts it: no one's own rules (an allow there runs a command outside it), no folder
     // but the agent's. Global options go before `resume`; the prompt comes on stdin (`-`). Always resumed by id.
@@ -581,6 +590,8 @@ export function executorCommand(
       "--ignore-rules",
       "-c",
       q(CODEX_EXEC_NO_ANALYTICS),
+      "-c",
+      q(CODEX_EXEC_NEVER_ASKS),
       ...(c ? ["-C", q(c.cwd), "--sandbox", c.sandbox] : []),
       ...(c?.sandbox === "workspace-write"
         ? ["-c", q("sandbox_workspace_write.network_access=true"), "-c", q(codexWritableRoots(addDirs))]
@@ -1009,6 +1020,7 @@ export class TaskManager {
     const t = this.journal.tasks.find((x) => x.taskId === taskId);
     if (!t || t.delivered) return;
     t.delivered = true;
+    if (t.done) delete t.done.changes;
     this.save();
   }
 
@@ -1201,7 +1213,8 @@ export class TaskManager {
       typeof req.commit?.message === "string" && req.commit.message.trim()
         ? req.commit.message.trim().slice(0, COMMIT_MESSAGE_MAX)
         : undefined;
-    const startSha = commitMessage ? headSha(cwd) : undefined;
+    const startSha = headSha(cwd);
+    const baseline = taskBaseline(cwd, startSha);
     const baseBehind = req.baseCheck ? commitsBehind(cwd, req.baseCheck) : undefined;
     // Claude Code resumes a session it has (this folder, or any project folder), else starts it with that id. On an
     // account its sessions are in the account's folder: one with none there has none to resume.
@@ -1309,9 +1322,9 @@ export class TaskManager {
         resumed: Boolean(codexThread),
       });
     } else if (executor === "claude" && this.opts.mcp) {
-      // Outside a mission, Claude Code keeps the computer owner's own settings, plus the deny list, and every
-      // push asks our prompt tool, which answers on this computer alone (ADR 0053 §3). With the server's token it
-      // also gets the agent's own tools through the bridge.
+      // Outside a mission, Claude Code keeps the computer owner's own settings, plus the token rules; every push and
+      // what a person approves first ask our prompt tool, which answers on this computer alone (ADR 0053 §3). With the
+      // server's token it also gets the agent's own tools through the bridge.
       if (agentTools) {
         mcpToken = newMcpToken();
         writeFileSync(path.join(dir, MCP_TOKEN_FILE), mcpToken, { mode: 0o600 });
@@ -1333,7 +1346,10 @@ export class TaskManager {
       writeFileSync(
         settingsFile,
         JSON.stringify({
-          permissions: { ask: [...PUSH_ASK_RULES], deny: [...MISSION_DENY_RULES] },
+          permissions: {
+            ask: [...PUSH_ASK_RULES, ...GIT_PROGRAM_ASK_RULES, ...SENSITIVE_ASK_RULES],
+            deny: [...TOKEN_DENY_RULES],
+          },
           ...accountSettings,
         }),
         { mode: 0o600 },
@@ -1460,6 +1476,7 @@ export class TaskManager {
       ...(missionId ? { missionId } : {}),
       ...(mcpToken ? { mcpToken } : {}),
       ...(mcpToken && serverToken ? { serverToken } : {}),
+      ...(baseline && !secrets?.files?.length ? { baseline } : {}),
       ...(commitMessage && startSha ? { commit: commitMessage, startSha } : {}),
       ...(coAuthors.length > 0 ? { coAuthors } : {}),
       ...(signIn ? { account: signIn.account } : {}),
@@ -1881,7 +1898,12 @@ export class TaskManager {
       .slice(0, TASK_LIMITS.result);
     t.status = interrupted ? "interrupted" : "done";
     t.endedAt = endedAt;
+    const changes = taskChanges(t.cwd, t.baseline)?.filter(
+      (c) => w.redact(c.path) === c.path && w.redact(c.before) === c.before && w.redact(c.after) === c.after,
+    );
+    delete t.baseline;
     t.done = {
+      ...(changes ? { changes } : {}),
       taskId: t.taskId,
       exitCode: exit ? exit.exitCode : null,
       signal: exit?.signal ?? (canceled && !exit ? "SIGTERM" : null),

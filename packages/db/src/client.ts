@@ -1909,6 +1909,8 @@ export const EXTRA_COLUMNS = [
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "brain" jsonb`,
   // An event routine's cooldown (docs/adr/doug-0128-finite-routines-and-cooldown.md).
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "cooldown_minutes" integer`,
+  // A routine whose runs only read (docs/adr/doug-0245-read-only-runs.md).
+  `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "read_only" boolean NOT NULL DEFAULT false`,
   // A one-off task's moment, kept through a pause (docs/adr/doug-0153-one-off-scheduled-tasks.md).
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "once_at" timestamptz`,
   // Common instructions across all agents and agent groups (docs/adr/doug-0086-common-agent-instructions.md).
@@ -2034,6 +2036,8 @@ export const EXTRA_COLUMNS = [
   // Busy-message steering mode (docs/adr/doug-0091-steer-like-lab.md): workspace default and per-agent override.
   `ALTER TABLE "organization_settings" ADD COLUMN IF NOT EXISTS "busy_message_mode" text NOT NULL DEFAULT 'steer'`,
   `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "busy_message_mode" text`,
+  // Where an agent works (docs/adr/doug-0229-where-an-agent-works.md).
+  `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "work_place" text`,
   // Background memory and skill reviewer (docs/adr/doug-0096-memory-reviewer.md): workspace settings, memory
   // inclusion/user control, review epoch, per-conversation state, immutable skill revisions and reversible cleanup.
   `ALTER TABLE "organization_settings" ADD COLUMN IF NOT EXISTS "memory_review_interval" integer`,
@@ -3160,6 +3164,12 @@ export const EXTRA_COLUMNS = [
     CONSTRAINT "vault_drive_scopes_connection_id_folder_id_pk" PRIMARY KEY ("connection_id", "folder_id")
   )`,
   `CREATE INDEX IF NOT EXISTS "vault_drive_scopes_org_id_index" ON "vault_drive_scopes" ("org_id")`,
+  // The notice a billing service shows before a billing hold (ADR 0079 §8, `schema/tenancy.ts`).
+  `ALTER TABLE "organizations" ADD COLUMN IF NOT EXISTS "billing_notice" jsonb`,
+  // The plan someone picked before having an account (`/signup?plan=`), kept until a workspace of theirs has one.
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "picked_plan" text`,
+  // When a computer's people were first asked to connect it again (docs/adr/doug-0108-contained-runner-everywhere.md).
+  `ALTER TABLE "machines" ADD COLUMN IF NOT EXISTS "as_root_noticed_at" timestamp with time zone`,
 ];
 
 /** The advisory lock every process takes around its migrations (`DatabaseHandle.migrate`). */

@@ -1,6 +1,6 @@
 import type { ComputerDevice, DeviceStatus, PhoneDevice } from "@contobot/client";
 import { useRoles } from "@contobot/client";
-import { lendsInternet, permissionWaitLines, workFailedLines } from "@contobot/client/lib/devices";
+import { asRootText, lendsInternet, permissionWaitLines, workFailedLines } from "@contobot/client/lib/devices";
 import { errorText } from "@contobot/client/lib/errors";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -294,6 +294,18 @@ export function WorkFailed({ device }: { device: ComputerDevice }) {
         subLines={0}
         subTone="amber"
       />
+    </GroupedList>
+  );
+}
+
+/** Under the state of a server whose runner is root: what that means, until when it takes agents' work and how to connect it again. */
+export function AsRoot({ device }: { device: ComputerDevice }) {
+  const { t, i18n } = useTranslation();
+  if (!device.asRoot) return null;
+  const { title, text } = asRootText(t, i18n.language, device);
+  return (
+    <GroupedList>
+      <GroupedRow icon="info" label={title} labelLines={0} sub={text} subLines={0} subTone="amber" />
     </GroupedList>
   );
 }
