@@ -103,7 +103,6 @@ export function RowWarning({ approval }: { approval: Approval }) {
  */
 export function useApprovalGlance(approval: Approval) {
   const { t } = useTranslation();
-  const { org } = useOrg();
   const via = useApprovalVia(approval);
   const title = approvalTitle(t, approval);
   const where = approval.email
