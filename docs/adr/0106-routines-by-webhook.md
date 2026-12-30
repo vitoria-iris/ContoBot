@@ -53,4 +53,4 @@ A delivery id (`Idempotency-Key`, `X-GitHub-Delivery`, `Webhook-ID`) travels in 
 
 ## Addendum: a webhook whose runs only read (2026-12-29)
 
-The trigger takes `readOnly` (`{ type: "webhook", readOnly }`), off by default: its runs get no tool that writes, sends, publishes or runs code. §8's "there is no read-only routine run" holds only for a routine without it. See doug-0242.
+The trigger takes `readOnly` (`{ type: "webhook", readOnly }`), off by default: its runs get no tool that writes, sends, publishes or runs code. §8's "there is no read-only routine run" holds only for a routine without it. See doug-0245.

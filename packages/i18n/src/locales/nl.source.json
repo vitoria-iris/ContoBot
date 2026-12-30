@@ -21517,6 +21517,138 @@
   "connectAi.title.api_key": {
     "value": "Add an API key"
   },
+  "connectAi.test.title.running": {
+    "value": "Testing the connection"
+  },
+  "connectAi.test.title.ok": {
+    "value": "All set"
+  },
+  "connectAi.test.title.failed": {
+    "value": "The connection isn't working yet"
+  },
+  "connectAi.test.title.none": {
+    "value": "Connected, but not tested"
+  },
+  "connectAi.test.step.computer": {
+    "value": "Computer"
+  },
+  "connectAi.test.step.program": {
+    "value": "Program"
+  },
+  "connectAi.test.step.login": {
+    "value": "Sign-in"
+  },
+  "connectAi.test.step.test": {
+    "value": "Test"
+  },
+  "connectAi.test.mark.done": {
+    "value": "Ready"
+  },
+  "connectAi.test.mark.running": {
+    "value": "Checking"
+  },
+  "connectAi.test.mark.failed": {
+    "value": "Failed"
+  },
+  "connectAi.test.mark.waiting": {
+    "value": "Waiting"
+  },
+  "connectAi.test.mark.untested": {
+    "value": "Not tested"
+  },
+  "connectAi.test.asking": {
+    "value": "Waiting for a short answer"
+  },
+  "connectAi.test.answered": {
+    "value": "Answered in {{seconds}} s"
+  },
+  "connectAi.test.cost": {
+    "value": "The test is one short answer and counts toward your plan's usage."
+  },
+  "connectAi.test.skip": {
+    "value": "Skip test"
+  },
+  "connectAi.test.again": {
+    "value": "Test again"
+  },
+  "connectAi.test.check": {
+    "value": "Check again"
+  },
+  "connectAi.test.now": {
+    "value": "Test now"
+  },
+  "connectAi.test.why.no_computer": {
+    "value": "This agent has no computer. Choose one on its page."
+  },
+  "connectAi.test.why.offline": {
+    "value": "The computer is off or has no internet. Turn it on and check again."
+  },
+  "connectAi.test.why.paused": {
+    "value": "The computer is paused. Resume it and check again."
+  },
+  "connectAi.test.why.runner_old": {
+    "value": "ContoBot is out of date on the computer. Update it there and check again."
+  },
+  "connectAi.test.why.busy": {
+    "value": "The computer is busy with other work. Try again in a moment."
+  },
+  "connectAi.test.why.missing": {
+    "value": "The AI's program isn't on the computer."
+  },
+  "connectAi.test.why.off": {
+    "value": "The AI's program is turned off on the computer. Turn it on there and check again."
+  },
+  "connectAi.test.why.signed_out": {
+    "value": "The account is signed out. Sign in again."
+  },
+  "connectAi.test.why.refused": {
+    "value": "The AI refused this account. Sign in again."
+  },
+  "connectAi.test.why.not_served": {
+    "value": "This account can't answer for this agent. Choose another one on the agent's page."
+  },
+  "connectAi.test.why.limit": {
+    "value": "The plan reached its usage limit. Test again when it resets."
+  },
+  "connectAi.test.why.limitUntil": {
+    "value": "The plan reached its usage limit. It resets {{when}}."
+  },
+  "connectAi.test.why.cap": {
+    "value": "The workspace reached its usage limit."
+  },
+  "connectAi.test.why.capUntil": {
+    "value": "The workspace reached its usage limit. It resets {{when}}."
+  },
+  "connectAi.test.why.hold": {
+    "value": "Agents are paused in this workspace. Test again once they're back."
+  },
+  "connectAi.test.why.policy": {
+    "value": "This account's rules in ContoBot don't allow this answer. Review them in AI accounts."
+  },
+  "connectAi.test.why.billing": {
+    "value": "The account has a payment or credit problem. Sort it out with the provider and test again."
+  },
+  "connectAi.test.why.model": {
+    "value": "This account can't use the model chosen. Choose another one on the agent's page."
+  },
+  "connectAi.test.why.network": {
+    "value": "The computer couldn't reach the AI. Check its internet and test again."
+  },
+  "connectAi.test.why.provider": {
+    "value": "The AI service is unstable right now. Try again in a moment."
+  },
+  "connectAi.test.why.timeout": {
+    "value": "The AI took too long to answer. Test again."
+  },
+  "connectAi.test.why.empty": {
+    "value": "The AI answered with nothing. Test again."
+  },
+  "connectAi.test.why.unknown": {
+    "value": "The AI didn't answer. Test again."
+  },
+  "connectAi.test.why.no_reply": {
+    "value": "ContoBot didn't answer. Check your internet and test again."
+  },
   "connectAi.cli.missing": {
     "value": "{{program}} isn't on {{computer}} yet."
   },
@@ -62374,6 +62506,12 @@
   },
   "usageCaps.resetsAt": {
     "value": "Resets {{when}}"
+  },
+  "usageCaps.paceReaches": {
+    "value": "At this pace, reaches the cap on {{date}}"
+  },
+  "usageCaps.paceLasts": {
+    "value": "At this pace, lasts until the end of the month"
   },
   "usageCaps.nearLimit": {
     "value": "80% reached"

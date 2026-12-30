@@ -352,6 +352,10 @@ export function createFakeMachines(ctx: MockContext, log: (method: string, ...ar
       recheckAccount: async (orgId, accountId) => {
         log("machines.recheckAccount", orgId, accountId);
       },
+      testAi: async (orgId, input) => {
+        log("machines.testAi", orgId, input);
+        return { ok: true, ms: 2400 };
+      },
       takeBackPlan: async (orgId, accountId, agentId) => {
         log("machines.takeBackPlan", orgId, accountId, agentId);
         return { agentIds: agentId ? [agentId] : [] };

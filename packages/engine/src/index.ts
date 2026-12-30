@@ -38,6 +38,7 @@ export * from "./ai-account-agents";
 export * from "./ai-account-match";
 export * from "./ai-accounts-analytics";
 export * from "./ai-cockpit";
+export * from "./ai-connection-test";
 export * from "./ai-governance";
 export * from "./ai-intent";
 export * from "./ai-limits";

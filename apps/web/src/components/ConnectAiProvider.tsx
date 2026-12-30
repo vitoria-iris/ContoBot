@@ -97,6 +97,7 @@ export function ConnectAiProvider({
   children,
   poll,
   settingUp = false,
+  onShown,
 }: {
   children: ReactNode;
   /**
@@ -109,6 +110,8 @@ export function ConnectAiProvider({
    * dialog offers no way out to one (Computers, the keys), saying what comes after instead.
    */
   settingUp?: boolean;
+  /** Whether the Connect dialog is on screen: a page whose steps follow the AI's state waits for it to close. */
+  onShown?: (shown: boolean) => void;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -116,6 +119,11 @@ export function ConnectAiProvider({
   const toast = useToast();
   // Each opening is its own dialog (`n`): what was chosen in another one doesn't carry over.
   const [request, setRequest] = useState<(ConnectAiRequest & { n: number }) | null>(null);
+  const shown = request !== null;
+  useEffect(() => {
+    onShown?.(shown);
+    return () => onShown?.(false);
+  }, [shown, onShown]);
   const [answered, setAnswered] = useState<Record<string, AnswerState>>({});
   const open = useCallback((next: ConnectAiRequest) => {
     setRequest((current) => (current && next.auto ? current : { ...next, n: (current?.n ?? 0) + 1 }));
