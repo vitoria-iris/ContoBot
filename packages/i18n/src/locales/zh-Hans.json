@@ -1214,6 +1214,7 @@
     "searchShort": "搜索",
     "clean": {
       "favorites": "收藏",
+      "newChat": "新对话",
       "search": "搜索或输入 @ 以开始一个主题",
       "more": "更多",
       "drawer": "位置",
@@ -11710,6 +11711,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "自己填写",
+    "askDraft": "我想要一个新智能体来 ",
     "computer": {
       "label": "电脑",
       "title": "在哪台电脑上？",

@@ -8345,6 +8345,10 @@ export const enRest = {
     },
   },
   newAgent: {
+    /** The second way to make an agent, after "Ask Conti": the form. */
+    fillMyself: "Fill it in myself",
+    /** Already in the composer when asking the right hand for one: the person ends the sentence. */
+    askDraft: "I want a new agent to ",
     // Kept out of Trans's key union (see LooseWords).
     computer: {
       label: "Computer",

@@ -1209,6 +1209,7 @@
     "searchShort": "検索",
     "clean": {
       "favorites": "お気に入り",
+      "newChat": "新しい会話",
       "search": "検索するか @ を入力してトピックを開始",
       "more": "その他",
       "drawer": "場所",
@@ -11621,6 +11622,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "自分で入力する",
+    "askDraft": "新しいエージェントがほしいです。内容: ",
     "computer": {
       "label": "コンピューター",
       "title": "どのコンピューターで動かしますか？",

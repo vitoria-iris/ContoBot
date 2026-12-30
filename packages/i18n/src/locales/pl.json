@@ -1317,6 +1317,7 @@
     "searchShort": "Szukaj",
     "clean": {
       "favorites": "Ulubione",
+      "newChat": "Nowa rozmowa",
       "search": "Szukaj lub wpisz @, aby zacząć temat",
       "more": "Więcej",
       "drawer": "Miejsca",
@@ -13040,6 +13041,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Wypełnię to",
+    "askDraft": "Chcę nowego agenta, który ",
     "computer": {
       "label": "Komputer",
       "title": "Na którym komputerze?",

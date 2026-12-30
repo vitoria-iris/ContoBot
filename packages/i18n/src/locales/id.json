@@ -1211,6 +1211,7 @@
     "searchShort": "Cari",
     "clean": {
       "favorites": "Favorit",
+      "newChat": "Percakapan baru",
       "search": "Cari atau ketik @ untuk memulai topik",
       "more": "Lainnya",
       "drawer": "Tempat",
@@ -11699,6 +11700,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Isi sendiri",
+    "askDraft": "Saya mau agen baru untuk ",
     "computer": {
       "label": "Komputer",
       "title": "Di komputer mana?",

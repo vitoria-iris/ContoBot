@@ -4751,6 +4751,8 @@ export interface AgentQuestion {
   unclear?: true;
   /** The server takes "I don't understand"; absent on an older server, where the card shows no button for it. */
   explainable?: true;
+  /** Why the agent asks. Only where one question is read (`questions.get`): in a conversation its message carries it. */
+  why?: string;
 }
 
 /**

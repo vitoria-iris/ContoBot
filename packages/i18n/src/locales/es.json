@@ -1280,6 +1280,7 @@
     "searchShort": "Buscar",
     "clean": {
       "favorites": "Favoritos",
+      "newChat": "Nueva conversación",
       "search": "Busca o escribe @ para empezar un tema",
       "more": "Más",
       "drawer": "Lugares",
@@ -12534,6 +12535,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Rellenarlo por mi cuenta",
+    "askDraft": "Quiero un agente nuevo para ",
     "computer": {
       "label": "Ordenador",
       "title": "¿En qué ordenador?",

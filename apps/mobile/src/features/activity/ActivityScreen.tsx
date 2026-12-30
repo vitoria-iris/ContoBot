@@ -16,6 +16,7 @@ import {
   useProposals,
   useRoutines,
 } from "@contobot/client";
+import { approvalInList, approvalLeaves, approvalSpends } from "@contobot/client/lib/approval-in-list";
 import { approvalOriginWords } from "@contobot/client/lib/approval-origin";
 import { approvalDoing } from "@contobot/client/lib/approval-words";
 import { errorText, restrictionLine } from "@contobot/client/lib/errors";
@@ -58,8 +59,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { PAGE_X } from "@/ui/rhythm";
-import { approvalAction } from "../approvals/logic";
-import { approvalHeadline, useApproveNow } from "../approvals/parts";
+import { approvalHeadline } from "../approvals/parts";
 import type { AskKind } from "../chat/ask-store";
 import { ASK_ICON } from "../chat/asks";
 import { SeeAllRow } from "../chats/HomeSection";
@@ -106,6 +106,7 @@ import {
   waitingCardOf,
 } from "./logic";
 import { useNoticeTitle } from "./noticeTitle";
+import { useNoticeApproval, WaitingApproval, WaitingQuestion } from "./WaitingRows";
 
 /**
  * Atividade: what waits on you on top as the chat's request cards (who asks, the kind, the exact request, why, and the
@@ -136,7 +137,8 @@ function ActivityPage() {
   // the history as before.
   const params = useLocalSearchParams<{ filter?: string; at?: string }>();
   // The lab's shape (docs/adr/doug-0045-simple-mode.md, addendum 2026-11-26, §3): this place is Notificações, the
-  // history alone; a decision is made on its card in the conversation, which a notice opens.
+  // history alone, with what waits on top: a common request is settled there or on its card in the conversation, which a
+  // notice opens (addendum 2026-12-30).
   const lab = labShape(useOrg().org);
   const [view, setView] = useState<View_>(
     params.filter === "all" || (lab && params.filter !== "done")
@@ -295,20 +297,17 @@ function ActivityPage() {
       ) : null}
       {/* Kept rows under a load that failed: the line says so, what loaded stays readable. */}
       {list.isError && list.data && !list.isLoading ? <RetryLine onRetry={() => void list.refetch()} /> : null}
-      {/* Notificações: what waits on the person first, each row opening its card in the conversation. */}
+      {/* Notificações: what waits on the person first, a common request or a question settled right here. */}
       {lab && view === "history" && waiting.filter(said).length > 0 ? (
         <View>
           <SectionHeader title={t("lab.home.waiting")} />
-          {waiting.filter(said).map((n, i) => (
-            <ActivityRow
-              key={n.id}
-              item={n}
-              approval={
-                n.kind === "approval" && n.source.approvalId ? approvalById.get(n.source.approvalId) : undefined
-              }
-              divider={i > 0}
-            />
-          ))}
+          <View style={styles.cards}>
+            {waiting.filter(said).map((n) => (
+              <Animated.View key={n.id} {...cardMotion}>
+                <WaitingItem item={n} />
+              </Animated.View>
+            ))}
+          </View>
         </View>
       ) : null}
       {days.map(([group, groupItems]) => (
@@ -350,17 +349,45 @@ const DECISION_ICON: Record<DecisionKind, IconName> = {
   other: "chat",
 };
 
-/** An approval that spends money (ads, a payment, a budget): the coin, as Gastos' own decisions. */
-const spends = (request: { scope?: string | null; tool?: string | null } | undefined) =>
-  /spend|pay|charge|budget|billing/i.test(`${request?.scope ?? ""} ${request?.tool ?? ""}`);
+/**
+ * One thing waiting on you in Notificações: a request or a question settled here (`WaitingRows.tsx`); anything else,
+ * and one that couldn't be read, is the row that opens its conversation.
+ */
+function WaitingItem({ item: n }: { item: AppNotification }) {
+  const request = useNoticeApproval(n);
+  if (request) return <WaitingApproval item={n} approval={request} />;
+  const row = (
+    <View style={styles.bleed}>
+      <ActivityRow item={n} divider={false} />
+    </View>
+  );
+  return n.kind === "agent_question" ? <WaitingQuestion item={n}>{row}</WaitingQuestion> : row;
+}
+
+/** One thing waiting on you: a request or a question settled on its row (`WaitingRows.tsx`), or the way to it. */
+function DecisionView({ item: n }: { item: AppNotification }) {
+  const request = useNoticeApproval(n);
+  const waiting = useWaitingApprovals();
+  const onCard = request?.messageId ? waiting.filter((a) => a.messageId === request.messageId).length : 1;
+  // A decided one keeps its card until its notice leaves, so it never turns back into a row with a button. One that
+  // leaves the company says so there, with "Ver" alone.
+  if (request && (approvalInList(request, { onCard }) !== "open" || approvalLeaves(request)))
+    return <WaitingApproval item={n} approval={request} />;
+  if (n.kind === "agent_question")
+    return (
+      <WaitingQuestion item={n}>
+        <DecisionLink item={n} />
+      </WaitingQuestion>
+    );
+  return <DecisionLink item={n} />;
+}
 
 /**
- * One thing waiting on you, as Decisões' glass row: who asks or the kind's square, the exact request, who · where ·
- * when (or the time left), and the decision at the right: Aprovar in green where it is decided here, else the way
- * to it (Conectar, Responder, Ver) in clear glass. The whole row opens where it is decided, with the why and the rest.
- * A limit keeps its choices under the row.
+ * What is decided elsewhere, as Decisões' glass row: who asks or the kind's square, the exact request, who · where ·
+ * when, and at the right the way to it (Conectar, Responder, Ver) in clear glass. The whole row opens it too. A limit
+ * keeps its choices under the row.
  */
-function DecisionView({ item: n }: { item: AppNotification }) {
+function DecisionLink({ item: n }: { item: AppNotification }) {
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   const dir = useDirectory();
@@ -374,9 +401,6 @@ function DecisionView({ item: n }: { item: AppNotification }) {
   const request = waitingApprovals.find((a) => a.id === n.source.approvalId);
   // One notification per approval card: how many on it still wait for you.
   const onCard = request?.messageId ? waitingApprovals.filter((a) => a.messageId === request.messageId).length : 0;
-  // Decided here when it stands for one request this person may decide; a card of several opens where they are, and
-  // money going out is seen on its own screen before it is approved ("Ver", the `dec` mockup's R$ 40).
-  const decidable = card.kind === "approval" && request?.canDecide && onCard <= 1 && !spends(request) ? request : null;
   // Someone asking to join: who asked (the first names, how many in all), with their faces.
   const join = card.kind === "join" ? joinRequestLine(t, n) : null;
   const notice = useNoticeTitle(n);
@@ -445,16 +469,15 @@ function DecisionView({ item: n }: { item: AppNotification }) {
   const about =
     card.kind === "approval" || decision === "connect" ? (n.latest.detail ?? request?.detail ?? null) : null;
   const sub = (about ? [name, about] : [name, place, when.short(asked)]).filter(Boolean).join(" · ");
-  const action = decidable ? (
-    <ApproveHere approval={decidable} />
-  ) : (href || web) && card.kind !== "limit" ? (
-    <Button variant="secondary" size="sm" label={button} onPress={open} />
-  ) : null;
+  const action =
+    (href || web) && card.kind !== "limit" ? (
+      <Button variant="secondary" size="sm" label={button} onPress={open} />
+    ) : null;
   return (
     <DecisionRow
       {...(leading
         ? { leading }
-        : { icon: decision === "other" ? kind.icon : spends(request) ? "coin" : DECISION_ICON[decision] })}
+        : { icon: decision === "other" ? kind.icon : approvalSpends(request) ? "coin" : DECISION_ICON[decision] })}
       // A decision about a file (a live file's conversation, a piece to review): its picture, the icon without one.
       thumb={leading ? null : noticeThumbPath(orgId, n)}
       title={title || kind.label}
@@ -493,33 +516,6 @@ function kindOf(t: TFunction, kind: WaitingCardKind, screen?: string): { icon: I
 }
 
 const OWN_ICON = { join: "members", limit: "chart" } as const;
-
-/**
- * The request's decision at the row's end: Aprovar in green, decided here. A high-risk one is held to approve on the
- * request's own screen ("Ver"), where Recusar and the reasons are too.
- */
-function ApproveHere({ approval: a }: { approval: Approval }) {
-  const { t } = useTranslation();
-  const { approve, pending, high } = useApproveNow(a);
-  if (high)
-    return (
-      <Button
-        variant="secondary"
-        size="sm"
-        label={t("mobile.vidro.places.see")}
-        onPress={() => router.push(`/approval/${a.id}`)}
-      />
-    );
-  return (
-    <Button
-      variant="primary"
-      size="sm"
-      label={approvalAction(a) === "draft" ? t("approval.approve.draft") : t("mobile.approval.approve")}
-      disabled={pending}
-      onPress={() => approve()}
-    />
-  );
-}
 
 /**
  * Nothing waits on you, right on the page: the sky with the team on its horizon, "Nada esperando você" and one calm
@@ -987,6 +983,8 @@ const styles = StyleSheet.create({
   // Cards 12 apart, at the screen's margin.
   // 12 from the chips to the first card (the mock's `.chips` foot; the row keeps 4 of its own).
   cards: { gap: 12, paddingHorizontal: 16, paddingTop: 8 },
+  // A plain row among the cards keeps the page's whole width, its words on the other rows' edge.
+  bleed: { marginHorizontal: -16 },
   // A grouped panel at the screen's margin (running work, posts to schedule).
   panel: { paddingHorizontal: 16 },
   change: { paddingHorizontal: 16, paddingBottom: 12 },

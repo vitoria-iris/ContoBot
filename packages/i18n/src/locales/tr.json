@@ -1244,6 +1244,7 @@
     "searchShort": "Ara",
     "clean": {
       "favorites": "Favoriler",
+      "newChat": "Yeni sohbet",
       "search": "Arayın veya konu başlatmak için @ yazın",
       "more": "Daha fazla",
       "drawer": "Yerler",
@@ -12062,6 +12063,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Kendim doldurayım",
+    "askDraft": "Şunun için yeni bir ajan istiyorum: ",
     "computer": {
       "label": "Bilgisayar",
       "title": "Hangi bilgisayarda?",

@@ -27,6 +27,7 @@ const AgentQuestion = z
       .optional()
       .openapi({ description: "A person didn't understand it: the agent explains it and asks again." }),
     explainable: z.literal(true).optional().openapi({ description: "Open, and `explain` may be called on it." }),
+    why: z.string().optional().openapi({ description: "Why the agent asks; only where one question is read." }),
   })
   .openapi("AgentQuestion");
 
