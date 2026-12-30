@@ -1260,6 +1260,11 @@ export const featureKeysPtBR = {
       /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
       audience_narrowed_one: "Só você fala com {{names}} agora: o plano de outra pessoa saiu",
       audience_narrowed_other: "Só você fala com {{names}} agora: o plano de outra pessoa saiu",
+      /** An agent stopped reading an account's mailbox, which nobody had picked (`app_access_ended`): `account` its address; `names` the agent. */
+      app_access_ended_one:
+        "{{names}} não lê mais o Gmail da conta {{account}}. Esse acesso não tinha sido escolhido. Se precisar dele, ligue na página do agente, na web",
+      app_access_ended_other:
+        "{{names}} não lê mais o Gmail da conta {{account}}. Esse acesso não tinha sido escolhido. Se precisar dele, ligue na página do agente, na web",
       computer_disk_full_one: "O disco de um computador está quase cheio",
       computer_disk_full_other: "O disco de um computador está quase cheio",
       computer_no_chrome_one: "Um computador precisa do Google Chrome. Baixe em google.com/chrome",

@@ -231,6 +231,7 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
     [icon, label] = ["bulb", t("settings.section.usage")];
   else if (n.kind === "plan_model_dropped") [icon, label] = ["bulb", t("brain.title")];
   else if (n.kind === "audience_narrowed") [icon, label] = ["person", t("agentPage.fields.audience")];
+  else if (n.kind === "app_access_ended") [icon, label] = ["plug", t("settings.section.connectors")];
   else if (n.kind === "browser_handoff") [icon, label] = ["globe", t("notifications.source.browser")];
   else if (s.issueNumber != null)
     [icon, label] = ["issues", t("notifications.source.issue", { number: s.issueNumber })];

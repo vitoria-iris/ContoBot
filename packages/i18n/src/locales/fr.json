@@ -4629,6 +4629,7 @@
       "planServes": "Votre {{plan}} sert désormais tout le workspace",
       "planModelDropped": "{{model}} a quitté {{plan}}. <b>{{name}}</b> utilise {{runs}} jusqu’à ce que tu choisisses un autre modèle.",
       "audienceNarrowed": "Vous êtes désormais seul à pouvoir parler à <b>{{name}}</b> : le forfait d'une autre personne lui a été retiré, et le vôtre ne répond qu'à vous.",
+      "appAccessEnded": "<b>{{name}}</b> ne lit plus le Gmail de {{account}}. Personne n'avait choisi cet accès. Si vous en avez besoin, activez-le sur la page de l'agent.",
       "routineWaitingPlan": "<b>{{name}}</b> attend la réinitialisation de son abonnement pour exécuter une routine",
       "routineWaitingPlanAt_one": "{{count}} routine attend le retour de {{plan}} {{when}}",
       "routineWaitingPlanAt_many": "{{count}} routines attendent le retour de {{plan}} {{when}}",

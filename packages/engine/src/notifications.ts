@@ -217,6 +217,13 @@ export const NOTIFICATION_KINDS = [
    */
   "audience_narrowed",
   /**
+   * An agent no longer reads the mailbox of a connected account, an access nobody had picked for it
+   * (`settlePickedAccess`): who connected the account, who approved the agent and its owner, those of them who see the
+   * agent, once per agent and connection (`appAccessEndedGroup`), the agent as actor, `source.agentId` and its name in
+   * `source.label`, the account's name in `latest.title`. Inbox only, opening what the agent may use.
+   */
+  "app_access_ended",
+  /**
    * An AI app connected as the person created agents, routines, skills, memories or channels for them (ADR 0119):
    * one row per connection merging while unread, `latest.title` the app's name and `latest.created` how many of each
    * kind; `source.agentId` or `source.routineId` the newest one it opens. Inbox only.

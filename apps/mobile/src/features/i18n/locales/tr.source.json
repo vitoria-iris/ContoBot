@@ -2897,6 +2897,18 @@
       "other": "{{model}} left {{plan}}. {{names}} is using {{runs}} for now"
     }
   },
+  "activity.kind.audience_narrowed": {
+    "value": {
+      "one": "Only you can talk to {{names}} now: someone else's plan left it",
+      "other": "Only you can talk to {{names}} now: someone else's plan left them"
+    }
+  },
+  "activity.kind.app_access_ended": {
+    "value": {
+      "one": "{{names}} no longer reads the Gmail of {{account}}. Nobody had chosen that access. If you need it, turn it on in the agent's page on the web",
+      "other": "{{names}} no longer reads the Gmail of {{account}}. Nobody had chosen that access. If you need it, turn it on in the agent's page on the web"
+    }
+  },
   "activity.kind.computer_disk_full": {
     "value": {
       "one": "A computer's disk is almost full",
@@ -9722,6 +9734,69 @@
   "usageSheet.monthWorth": {
     "value": "This month would cost {{amount}} through the API"
   },
+  "clean.favorites": {
+    "value": "Favorites"
+  },
+  "clean.search": {
+    "value": "Search or type @ to start a topic"
+  },
+  "clean.more": {
+    "value": "More"
+  },
+  "clean.drawer": {
+    "value": "Places"
+  },
+  "clean.menu": {
+    "value": "Menu"
+  },
+  "clean.addAgent": {
+    "value": "Add an agent"
+  },
+  "clean.newFolder": {
+    "value": "New folder"
+  },
+  "clean.newChannel": {
+    "value": "New channel"
+  },
+  "clean.sort": {
+    "value": "Sort conversations"
+  },
+  "clean.sortLatest": {
+    "value": "Latest first"
+  },
+  "clean.sortName": {
+    "value": "By name"
+  },
+  "clean.markRead": {
+    "value": "Mark all as read"
+  },
+  "clean.markedRead": {
+    "value": "Marked as read"
+  },
+  "clean.archived": {
+    "value": "Archived channels"
+  },
+  "clean.usage": {
+    "value": "Usage"
+  },
+  "clean.limitsTitle": {
+    "value": "Plan limits"
+  },
+  "clean.limitsEmpty": {
+    "value": "No plan usage to show yet."
+  },
+  "clean.limitsUnknown": {
+    "value": "No window yet"
+  },
+  "clean.limitsLeft": {
+    "value": "{{percent}}% left"
+  },
+  "clean.folderName": {
+    "value": "Folder name"
+  },
+  "clean.folderCreate": {
+    "value": "Create"
+  },
   "vidro.place.chats": {
     "value": "Chats"
   },
@@ -10672,74 +10747,5 @@
   },
   "vidro.phone.callerIdBrazil": {
     "value": "Calls to Brazil (+55) go out from {{line}} because carriers block external caller IDs."
-  },
-  "clean.favorites": {
-    "value": "Favorites"
-  },
-  "clean.search": {
-    "value": "Search or type @ to start a topic"
-  },
-  "clean.more": {
-    "value": "More"
-  },
-  "clean.drawer": {
-    "value": "Places"
-  },
-  "clean.menu": {
-    "value": "Menu"
-  },
-  "clean.addAgent": {
-    "value": "Add an agent"
-  },
-  "clean.newFolder": {
-    "value": "New folder"
-  },
-  "clean.newChannel": {
-    "value": "New channel"
-  },
-  "clean.sort": {
-    "value": "Sort conversations"
-  },
-  "clean.sortLatest": {
-    "value": "Latest first"
-  },
-  "clean.sortName": {
-    "value": "By name"
-  },
-  "clean.markRead": {
-    "value": "Mark all as read"
-  },
-  "clean.markedRead": {
-    "value": "Marked as read"
-  },
-  "clean.archived": {
-    "value": "Archived channels"
-  },
-  "clean.usage": {
-    "value": "Usage"
-  },
-  "clean.limitsTitle": {
-    "value": "Plan limits"
-  },
-  "clean.limitsEmpty": {
-    "value": "No plan usage to show yet."
-  },
-  "clean.limitsUnknown": {
-    "value": "No window yet"
-  },
-  "clean.limitsLeft": {
-    "value": "{{percent}}% left"
-  },
-  "clean.folderName": {
-    "value": "Folder name"
-  },
-  "clean.folderCreate": {
-    "value": "Create"
-  },
-  "activity.kind.audience_narrowed": {
-    "value": {
-      "one": "Only you can talk to {{names}} now: someone else's plan left it",
-      "other": "Only you can talk to {{names}} now: someone else's plan left them"
-    }
   }
 }

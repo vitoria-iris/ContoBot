@@ -4862,6 +4862,7 @@
       "planServes": "Twój {{plan}} obsługuje teraz cały workspace",
       "planModelDropped": "{{model}} zniknął z {{plan}}. <b>{{name}}</b> używa {{runs}}, dopóki nie wybierzesz innego modelu.",
       "audienceNarrowed": "Teraz tylko ty możesz rozmawiać z <b>{{name}}</b>: plan innej osoby został odłączony, a twój odpowiada tylko tobie.",
+      "appAccessEnded": "<b>{{name}}</b> nie czyta już Gmaila konta {{account}}. Nikt nie wybrał tego dostępu. Jeśli go potrzebujesz, włącz go na stronie agenta.",
       "routineWaitingPlan": "<b>{{name}}</b> czeka na odnowienie limitu planu, by uruchomić rutynę",
       "routineWaitingPlanAt_one": "{{count}} rutyna czeka, aż {{plan}} wróci {{when}}",
       "routineWaitingPlanAt_few": "{{count}} rutyny czekają, aż {{plan}} wróci {{when}}",

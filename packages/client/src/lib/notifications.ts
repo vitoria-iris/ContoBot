@@ -456,7 +456,7 @@ export type OpenTarget =
   | {
       to: "/org/$orgId/agents/$agentId";
       params: { agentId: string };
-      search?: { sec: "brain" | "audience"; brain?: "model" } | { tab: "usage" };
+      search?: { sec: "brain" | "audience"; brain?: "model" } | { tab: "usage" | "access" };
     }
   | { to: "/org/$orgId/dm/person/$userId"; params: { userId: string }; search?: { m: string } }
   | { to: "/org/$orgId/issues/$number"; params: { number: string }; search?: { m: string } }
@@ -633,6 +633,9 @@ export function openTarget(
   // Only its owner talks to the agent now that someone else's plan left it: its page, on "Quem pode falar".
   if (n.kind === "audience_narrowed" && s.agentId)
     return { to: "/org/$orgId/agents/$agentId", params: { agentId: s.agentId }, search: { sec: "audience" } };
+  // An access of the agent ended: what it may use, where a person picks it.
+  if (n.kind === "app_access_ended" && s.agentId)
+    return { to: "/org/$orgId/agents/$agentId", params: { agentId: s.agentId }, search: { tab: "access" } };
   // An account of theirs at its limit with agents stopped (ADR doug-0003, addendum 2026-11-27): Painel de IA, where
   // the agents' AI changes and the backup order is.
   if (n.kind === "ai_limit") return { to: "/org/$orgId/ai" };
