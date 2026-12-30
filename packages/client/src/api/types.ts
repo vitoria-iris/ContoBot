@@ -11107,6 +11107,8 @@ export interface ComputerDevice {
    */
   shareInternet?: { on: boolean; inUse: boolean } | null;
   systemMode: boolean;
+  /** Its runner is root: it is to be connected again (said to who manages it); absent from an older server. */
+  asRoot?: boolean;
   audience: DeviceAudience;
   status: DeviceStatus;
   maxTasks: number | null;

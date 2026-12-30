@@ -411,6 +411,21 @@ describe("Settings › Devices", () => {
     expect(row.querySelector(".dv-row__name")?.textContent).toBe("Sam's MacBook Pro");
     expect(within(row).getByText("Needs you")).toBeTruthy();
   });
+
+  test("a server whose runner is root: its page says what that means and how to connect it again", async () => {
+    await open(`/org/${ORG_ID}/settings/devices/${MAC}`, (devices) => {
+      const list = acmeDevices();
+      const mac = list.devices.find((d) => d.id === MAC) as ComputerDevice | undefined;
+      if (!mac) throw new Error("fixture");
+      mac.status = { kind: "ready" };
+      mac.asRoot = true;
+      devices.set(list);
+    });
+    const card = screen().getByRole("heading", { name: "Sam's MacBook Pro" }).closest(".ac-card") as HTMLElement;
+    const said = card.querySelector(".dv-permission")?.textContent;
+    expect(said).toContain("Agents run as administrator on Sam's MacBook Pro");
+    expect(said).toContain("Run a new line from Connect a device there");
+  });
 });
 
 describe("Connect a device", () => {

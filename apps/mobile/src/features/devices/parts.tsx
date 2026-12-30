@@ -298,6 +298,24 @@ export function WorkFailed({ device }: { device: ComputerDevice }) {
   );
 }
 
+/** Under the state of a server whose runner is root: what that means and how to connect it again. */
+export function AsRoot({ device }: { device: ComputerDevice }) {
+  const { t } = useTranslation();
+  if (!device.asRoot) return null;
+  return (
+    <GroupedList>
+      <GroupedRow
+        icon="info"
+        label={t("devices.asRoot.title", { computer: device.name })}
+        labelLines={0}
+        sub={t("devices.asRoot.next")}
+        subLines={0}
+        subTone="amber"
+      />
+    </GroupedList>
+  );
+}
+
 /**
  * The OS permissions a computer waits on, under its state: what and where, that it is allowed in the ContoBot app
  * there (the only place it can be), and which agent asked it for what. Nothing while none waits.
