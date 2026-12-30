@@ -17,6 +17,7 @@ import {
   switchScript,
 } from "../../electron/main/github-update";
 import { APP_ID, SERVER_FOLDER } from "../../electron/main/paths";
+import { readChannel } from "../../electron/main/update-channel";
 import { buildNumber, contobotVersion, readableVersion, versionParts } from "../../electron/shared/contobot-version";
 
 /** A Git server on disk. A file URL exercises the same filtered fetch as GitHub, with no network. */
@@ -27,7 +28,7 @@ function mainFixture(root: string) {
   const git = (...args: string[]) => execFileSync("/usr/bin/git", args, { cwd: repo, encoding: "utf8" }).trim();
   mkdirSync(join(desktop, "electron/main"), { recursive: true });
   mkdirSync(join(desktop, "scripts"));
-  git("init", "-q", "-b", "main");
+  git("init", "-q", "-b", "estavel");
   git("config", "uploadpack.allowFilter", "true");
   const commit = (title: string) => {
     git("add", ".");
@@ -43,7 +44,7 @@ function mainFixture(root: string) {
   const file = join(repo, "change.txt");
   writeFileSync(file, "first");
   const next = commit("First change");
-  return { cache, url: pathToFileURL(repo).href, current, next, file, config, commit };
+  return { cache, url: pathToFileURL(repo).href, current, next, file, config, commit, git };
 }
 
 test("the Mac needs no checkout and builds the exact main it offered, even after another check", async () => {
@@ -64,6 +65,30 @@ test("the Mac needs no checkout and builds the exact main it offered, even after
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("the stable version is the default, the continuous one follows main, and going back waits for the stable one", async () => {
+  const root = mkdtempSync(join(tmpdir(), "contobot-channel-"));
+  try {
+    const { cache, url, next, file, commit, git } = mainFixture(root);
+    git("checkout", "-q", "-b", "main");
+    writeFileSync(file, "untried");
+    const untried = commit("Untried change");
+    expect(await checkMain(next, cache, url)).toBeNull();
+    expect(await checkMain(next, cache, url, "continua")).toMatchObject({ sha: untried, changes: "Untried change" });
+    // Ahead of the stable version, with an empty cache too: no update and no error.
+    expect(await checkMain(untried, cache, url)).toBeNull();
+    expect(await checkMain(untried, join(root, "empty.git"), url)).toBeNull();
+    git("branch", "-f", "estavel", untried);
+    expect(await checkMain(next, cache, url)).toMatchObject({ sha: untried });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("only a clear choice leaves the stable version", () => {
+  for (const text of ["", "null", "{}", '{"channel":"main"}']) expect(readChannel(text)).toBe("estavel");
+  expect(readChannel('{"channel":"continua"}')).toBe("continua");
 });
 
 test("the updater distinguishes a local folder failure, an unreachable remote and unsafe replacements", async () => {

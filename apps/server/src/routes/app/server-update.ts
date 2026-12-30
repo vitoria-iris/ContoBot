@@ -3,6 +3,7 @@ import {
   AUTO_UPDATE_TIME,
   AUTO_UPDATE_ZONE,
   autoUpdateSchedule,
+  followedImage,
   isAgentesCloud,
   NotFoundError,
   pinnedOwner,
@@ -73,7 +74,7 @@ export function serverUpdateDeps(config: Config, fetcher?: typeof fetch): Server
   return {
     filesDir: config.FILES_DIR,
     commit: config.DOUG_COMMIT,
-    image: config.UPDATE_IMAGE,
+    image: followedImage(config.UPDATE_IMAGE, config.DOUGBOT_IMAGE),
     pinnedImage: config.DOUGBOT_IMAGE,
     sourceUrl: config.SOURCE_URL,
     ...(fetcher ? { fetch: fetcher } : {}),
