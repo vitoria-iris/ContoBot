@@ -124,6 +124,7 @@ import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
 import { AgentBusyError, startRoutineRun } from "./routine-room";
 import { scriptKey } from "./routine-script";
 import {
+  dropKeptSlot,
   pauseRoutine,
   personCanPost,
   ROUTINE_CATCH_UP_MS,
@@ -2279,6 +2280,8 @@ export async function updateRoutine(
       patch.trigger?.type === "webhook" ? patch.trigger.methods : DEFAULT_HOOK_METHODS,
     );
   if (connectorTrigger || hadConnector) await syncConnector(deps, row, connectorTrigger);
+  // New times: a slot of the old ones, kept while a run works, doesn't run after it.
+  if (patch.trigger !== undefined) await dropKeptSlot(db, row.id, "previous_running");
   // A shorter cooldown or none: what waited for it may start now.
   if (set.cooldownMinutes !== undefined) await startGatheredRun(deps, row.id);
   // Pausing also stops its work in progress (§6.7); resuming clears why it paused itself.
@@ -3151,7 +3154,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
 
   const gate = await makeWayForRun(deps, routine, run);
   if (gate === "gathered") {
-    // An event run waits for the one working (it may have just ended).
+    // An event run or a slot waits for the one working (it may have just ended).
     await startGatheredRun(deps, routine.id);
     return;
   }
