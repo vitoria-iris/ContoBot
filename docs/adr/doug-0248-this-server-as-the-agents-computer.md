@@ -1,4 +1,4 @@
-# doug-0246: The installer sets this server up as the agents' computer
+# doug-0248: The installer sets this server up as the agents' computer
 
 Status: accepted, 30 December 2026. This instance's own. Builds on ADR 0153 (the server's own computer and the setup's
 simple mode), docs/adr/doug-0063-update-from-the-app.md (the machine's updater) and

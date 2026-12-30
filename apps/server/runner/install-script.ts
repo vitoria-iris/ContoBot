@@ -318,7 +318,7 @@ agy_to() {
  *
  * Root on Linux without `--system` never gets a runner of its own (`install_from_root`,
  * docs/adr/doug-0108-contained-runner-everywhere.md, addendum 2026-12-29), `--host-token-file` included
- * (docs/adr/doug-0246-this-server-as-the-agents-computer.md): the installer makes the setup's simple-mode
+ * (docs/adr/doug-0248-this-server-as-the-agents-computer.md): the installer makes the setup's simple-mode
  * user (`SIMPLE_USER_NAME`, no sudo), installs the box's packages, and runs itself again as that user with
  * `--from-root`, which connects only once the box works there and keeps the runner from ever starting without it.
  */

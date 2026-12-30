@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { NO_BOX_EXIT } from "../../apps/server/runner/install-script";
 
-// This server as the agents' computer (docs/adr/doug-0246-this-server-as-the-agents-computer.md): `doug-update.sh
+// This server as the agents' computer (docs/adr/doug-0248-this-server-as-the-agents-computer.md): `doug-update.sh
 // computer` and the end of its `install`, with stand-ins for docker, systemd and the installer the image prints.
 // `script` gives the question a terminal. Every folder it writes is the test's own.
 const script = resolve(import.meta.dir, "doug-update.sh");

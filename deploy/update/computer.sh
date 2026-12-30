@@ -1,6 +1,6 @@
 # shellcheck shell=sh
 # This server as the agents' computer, for doug-update.sh, which reads this file
-# (docs/adr/doug-0246-this-server-as-the-agents-computer.md): the question of `install`, the `computer` command and the
+# (docs/adr/doug-0248-this-server-as-the-agents-computer.md): the question of `install`, the `computer` command and the
 # timer's upkeep of the program that runs the agents here. What people read is in computer-words.sh.
 #
 # The choice is made in a terminal, by who is already root on this server; nothing the site asks for ever starts this.

@@ -1681,7 +1681,7 @@ makes the token (`HOST_COMPUTER_TOKEN` in `.env`, and `host-computer-token` besi
 the program with Claude Code, Codex and a browser, starts the app again with the token, and waits for the program to
 answer. A failure on the way leaves ContoBot as it was. Running it again duplicates nothing, and the updater's timer
 keeps the program at the app's version, when no agent is working
-(docs/adr/doug-0246-this-server-as-the-agents-computer.md). It is refused while sign-up is open, with
+(docs/adr/doug-0248-this-server-as-the-agents-computer.md). It is refused while sign-up is open, with
 `MACHINE_PROVISIONING`, and on a machine that hosts several clients. To take it back, remove the `HOST_COMPUTER_TOKEN`
 line from `.env`, run `sudo docker compose up -d`, and remove the service: `sudo dougbot-runner service uninstall --host`
 on Debian 13, and on Ubuntu
