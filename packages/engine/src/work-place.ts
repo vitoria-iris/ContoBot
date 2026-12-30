@@ -87,7 +87,7 @@ async function personComputer(db: Executor, agent: PlacedAgent, home: MachineRow
 async function serverFor(db: Executor, agent: PlacedAgent): Promise<string | null> {
   const id = await workspaceHomeId(db as Database, agent.orgId);
   const [row] = id ? await db.select().from(machines).where(eq(machines.id, id)) : [];
-  return row && (await mayUseHost(db, row, agent.ownerUserId)) ? row.id : null;
+  return row && (await mayUseHost(db, row, agent.ownerUserId ?? null)) ? row.id : null;
 }
 
 /** Where this agent works now. Read from the database each time: the computer comes and goes under a live session. */

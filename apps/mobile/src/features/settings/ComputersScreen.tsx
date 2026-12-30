@@ -99,7 +99,7 @@ export function ServerComputerSwitch() {
   };
   return (
     <>
-      <GroupedHeader>{label}</GroupedHeader>
+      {state ? <Gap /> : <GroupedHeader>{label}</GroupedHeader>}
       {state ? (
         <GroupedList>
           <GroupedRow

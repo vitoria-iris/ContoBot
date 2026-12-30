@@ -70,7 +70,13 @@ export function ServerComputerScreen() {
                 {refused}
               </Text>
             ) : null}
-            <Button label={t("machines.host.turnOn")} loading={busy} disabled={!password || busy} onPress={submit} />
+            <Button
+              label={t("machines.host.turnOn")}
+              variant="primary"
+              loading={busy}
+              disabled={!password || busy}
+              onPress={submit}
+            />
           </>
         )}
       </View>
