@@ -8,12 +8,13 @@ import {
   moveStep,
   otherChoice,
   pickChoice,
+  recommendedOption,
 } from "@contobot/client/lib/choices";
 import { MAX_MESSAGE_LENGTH, tooLongRefusal } from "@contobot/client/lib/message-length";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
-import { Icon, MEDIA_ROW, MediaRow, Sky, Text, useToast } from "@/ui";
+import { Chip, Icon, MEDIA_ROW, MediaRow, Sky, Text, useToast } from "@/ui";
 import { initialText } from "@/ui/type-scale";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
@@ -113,6 +114,7 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
   const q = questions[d.step];
   if (!q) return null;
   const other = otherChoice(q);
+  const advised = recommendedOption(q);
   const pick = (option: number, written?: string) => {
     if (answer.isPending) return;
     tapHaptic();
@@ -166,12 +168,13 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
               key={o.label}
               accessibilityRole="button"
               accessibilityState={{ selected: on, disabled: answer.isPending }}
-              accessibilityLabel={`${choiceLetter(i)}. ${o.label}${o.description ? `. ${o.description}` : ""}`}
+              accessibilityLabel={`${choiceLetter(i)}. ${o.label}${advised === i ? `. ${t("question.recommended")}` : ""}${o.description ? `. ${o.description}` : ""}`}
               disabled={answer.isPending}
               onPress={() => pick(i)}
               style={({ pressed }) => [styles.option, { borderColor: c.line2 }, pressed && { backgroundColor: c.line }]}
             >
               <MediaRow size="row" name={o.label} face={<Letter letter={choiceLetter(i)} on={on} />}>
+                {advised === i ? <Chip label={t("question.recommended")} /> : null}
                 {o.description ? (
                   <Text variant="footnote" tone="muted">
                     {o.description}

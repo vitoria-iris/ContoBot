@@ -68,6 +68,10 @@ app, a package or the Docker files also boots the image with `docker-compose.yml
   (`bun run check:migrations`). Generate such an index in a migration of its own: nothing else in
   that migration is undone on a failure either. Not on `messages`: Postgres builds no index
   concurrently on a partitioned table.
+  Any other migration waits at most 5 seconds for a lock, so the table's queries don't queue behind it
+  for as long as a dump reads the table. It is then rolled back with the pending ones of its step and
+  tried again, for 5 minutes: write no `lock_timeout` of your own, unless it needs another limit
+  (`SET LOCAL`).
 - **Environment variables** are declared only in `packages/config/src/schema.ts`. Then run
   `bun run docs:env`, which regenerates `.env.example`.
 - **Drizzle operators** come from `@dougbot/db`, never from `drizzle-orm` directly.

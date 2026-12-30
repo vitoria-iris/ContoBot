@@ -35,6 +35,7 @@ import { actingFor } from "./audit-chain";
 import { runAuthorityById, runPerson, UUID } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { rangePart } from "./byte-range";
+import { oneRecommended } from "./choice-notes";
 import { answersAgentsOnly, peopleSee } from "./consultations";
 import { isAgentOnlyDm, openDm } from "./dms";
 import { markdownToDocx } from "./docx";
@@ -206,7 +207,8 @@ export type ArtifactContent =
  */
 export interface ChoiceQuestion {
   question: string;
-  options: { label: string; description?: string }[];
+  /** `recommended`: the one the agent recommends, never picked for the person (docs/adr/doug-0246-choices-with-consequences.md). */
+  options: { label: string; description?: string; recommended?: true }[];
 }
 
 /**
@@ -224,7 +226,8 @@ export function choicesText(questions: ChoiceQuestion[]): string {
       [
         questions.length > 1 ? `${i + 1}. ${q.question}` : q.question,
         ...q.options.map(
-          (o, j) => `${String.fromCharCode(65 + j)}. ${o.label}${o.description ? ` (${o.description})` : ""}`,
+          (o, j) =>
+            `${String.fromCharCode(65 + j)}. ${o.label}${o.recommended ? " [recommended]" : ""}${o.description ? ` (${o.description})` : ""}`,
         ),
       ].join("\n"),
     )
@@ -430,14 +433,19 @@ export function validateContent(raw: unknown): TextContent {
           if (!label) throw new ValidationError("every option needs a label");
           if (label.length > L.choiceLabelChars || description.length > L.choiceDescriptionChars)
             throw tooBig("option");
-          return description ? { label, description } : { label };
+          return {
+            label,
+            ...(description ? { description } : {}),
+            ...(o.recommended === true ? { recommended: true as const } : {}),
+          };
         });
         if (options.length < 2 || options.length > L.choiceOptions)
           throw new ValidationError(`a question takes 2 to ${L.choiceOptions} options`);
         if (new Set(options.map((o) => o.label)).size !== options.length)
           throw new ValidationError("options must differ");
         const named = options.filter((o) => !OTHER_OPTION.test(o.label));
-        return { question, options: named.length > 0 ? named : options };
+        const kept = named.length > 0 ? named : options;
+        return { question, options: oneRecommended(kept) ? kept : kept.map(({ recommended: _, ...o }) => o) };
       });
       return { kind: "choices", questions };
     }
@@ -1694,7 +1702,7 @@ export async function updateArtifact(
     note: input.note,
     title: input.title,
   });
-  await syncLocalAppFromArtifact(deps.db, deps.pubsub, orgId, artifactId, version, content).catch(() => {});
+  await syncLocalAppFromArtifact(deps.db, deps.pubsub, actor, orgId, artifactId, version, content).catch(() => {});
   return detail(artifact, version, content);
 }
 

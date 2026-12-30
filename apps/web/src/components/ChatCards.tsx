@@ -8,8 +8,11 @@ import {
   useSaveSecretToVault,
 } from "@contobot/client";
 import {
+  type ChoiceRow,
   choiceKey,
   choiceLetter,
+  choiceRows,
+  choiceSpoken,
   questionParts,
   questionWaitsOn,
   questionWhy,
@@ -78,6 +81,7 @@ import { useLive, useLiveStore } from "@/realtime/context";
 import { AgentAvatar } from "./AgentAvatar";
 import { useOpenAgentPanel } from "./agent-panel-context";
 import { SiteIcon } from "./browser/SiteIcon";
+import { ChoiceConsequence, ChoiceWords } from "./ChoiceWords";
 import { useOrg } from "./org-context";
 import { ProseDiff } from "./ProseDiff";
 import {
@@ -635,7 +639,7 @@ export function QuestionCard({
   // Open: a request card, the choices a list in its body, each with its number key, and "Outra resposta" the list's
   // last line, opening a field to write one. For someone else, it says who it waits for and nothing else.
   const mine = !done && questionWaitsOn(current, me.user.id);
-  const choices = current.choices ?? [];
+  const rows = choiceRows(current.choices, current.choiceNotes);
   const why = done ? null : questionWhy(said, current.text);
   const explainButton = mine && current.explainable && (
     <Button
@@ -698,7 +702,7 @@ export function QuestionCard({
         text={current.text}
         why={why}
         explain={explainButton}
-        choices={choices}
+        choices={rows}
         busy={busy}
         picking={picking}
         onPick={pick}
@@ -739,12 +743,12 @@ export function QuestionCard({
       answer={how}
       onDismiss={() => skip.mutateAsync()}
       body={
-        (mine && choices.length > 0) || (mine && field) || errorLine ? (
+        (mine && rows.length > 0) || (mine && field) || errorLine ? (
           <>
-            {mine && choices.length > 0 && (
+            {mine && rows.length > 0 && (
               <RequestChoices
-                choices={choices.map((label) => ({ label, busy: picking(label) }))}
-                onPick={(i) => pick(choices[i])}
+                choices={rows.map((row) => ({ ...row, busy: picking(row.label) }))}
+                onPick={(i) => pick(rows[i]?.label)}
                 disabled={busy}
                 other={
                   writing ? undefined : { label: t("ask.otherAnswer"), onClick: () => setWriting(true), ref: reopen }
@@ -786,9 +790,9 @@ export function QuestionCard({
               {t("common.cancel")}
             </Button>
           </>
-        ) : choices.length > 1 ? (
-          <RequestKeys count={choices.length} />
-        ) : choices.length === 0 ? (
+        ) : rows.length > 1 ? (
+          <RequestKeys count={rows.length} />
+        ) : rows.length === 0 ? (
           <Button ref={reopen} variant="primary" size="sm" onClick={() => setWriting(true)}>
             {t("question.answer")}
           </Button>
@@ -857,7 +861,7 @@ function CalmQuestion({
   why: string | null;
   /** "I don't understand", under the ways to answer; none on an older server's question. */
   explain: ReactNode;
-  choices: readonly string[];
+  choices: readonly ChoiceRow[];
   busy: boolean;
   picking: (choice: string) => boolean;
   onPick: (choice: string | undefined) => void;
@@ -885,7 +889,7 @@ function CalmQuestion({
       const n = choiceKey(e.key);
       if (n < 0 || n >= Math.min(choices.length, CHOICE_KEYS)) return;
       e.preventDefault();
-      onPick(choices[n]);
+      onPick(choices[n]?.label);
     };
     card.addEventListener("keydown", onKey);
     return () => card.removeEventListener("keydown", onKey);
@@ -921,21 +925,24 @@ function CalmQuestion({
         {why && <p className="q-card__why">{why}</p>}
         {choices.length > 0 && (
           <ul className="q-card__choices">
-            {choices.map((choice, i) => (
-              <li key={choice}>
+            {choices.map((row, i) => (
+              <li key={row.label}>
                 <button
                   type="button"
                   className="q-card__choice"
                   data-choice=""
+                  data-noted={row.consequence ? "" : undefined}
+                  aria-label={choiceSpoken(row, t("question.recommended"))}
                   disabled={busy}
-                  aria-busy={picking(choice) || undefined}
-                  onClick={() => onPick(choice)}
+                  aria-busy={picking(row.label) || undefined}
+                  onClick={() => onPick(row.label)}
                 >
                   <span className="q-card__letter" aria-hidden="true">
                     {choiceLetter(i)}
                   </span>
-                  <span className="q-card__choice-text">{choice}</span>
-                  {picking(choice) && <Spinner size={14} />}
+                  <ChoiceWords row={row} className="q-card__choice-text" />
+                  {picking(row.label) && <Spinner size={14} />}
+                  <ChoiceConsequence row={row} />
                 </button>
               </li>
             ))}

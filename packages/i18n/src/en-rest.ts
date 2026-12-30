@@ -6056,6 +6056,8 @@ export const enRest = {
     dismissedByYou: "You skipped this question.",
     /** On a question's card: asks the agent to explain it in simple words and ask again. Chooses nothing, skips nothing. */
     unclear: "I don't understand",
+    /** A quiet mark on the one choice the agent recommends, after the choice's words. Nothing is picked by it. */
+    recommended: "Recommended",
     /** On the closed card, after "I don't understand": who asked the agent to explain. */
     explaining: "{{name}} asked for an explanation.",
     explainingByYou: "You asked for an explanation.",
@@ -17743,6 +17745,11 @@ export const enRest = {
       answerForbidden: "Only who asked, the agent's owner or an admin can do this.",
       stopReasonForbidden: "Only who stopped it can say why.",
     },
+    /** Saving as an app an agent's page that someone else changed (docs/adr/doug-0133-mini-apps.md). */
+    localApp: {
+      usesNotDeclared:
+        "Only the agent that made this page can add connected tools to it. Ask it to add them, then save again.",
+    },
     artifact: {
       fileTooLarge: "The file is over {{max}} MB, the limit per file.",
       notVersioned: "An image, a video or a recording has no versions. Send it as a new file.",
@@ -28226,6 +28233,23 @@ export const enRest = {
       freeText: "Free models from OpenCode",
       /** A short label at the end of the free option's card. */
       noPlan: "No subscription",
+      /** For a person who subscribes to no AI (`firstAis`): the row that opens it, then each way to start, in order. */
+      first: "I don't subscribe to any AI",
+      firstText: "See where to start",
+      firstFreeTitle: "Start with the free models",
+      firstFreeText:
+        "OpenCode's free models need no subscription. Usage has a limit and each model is free for a limited time. Some keep what you send or use it to improve the model, so don't send confidential data.",
+      firstFreeAction: "Use free models",
+      firstFreeLink: "See how your data is used",
+      firstClaudeTitle: "To pay for one, choose Claude",
+      /** `plans`: the plans the connection takes ("Pro, Max, Team or Enterprise"). */
+      firstClaudeText: "The connection takes a paid plan: {{plans}}. A free Claude account doesn't work here.",
+      firstClaudeAction: "Connect Claude",
+      firstClaudeLink: "See Claude's plans",
+      firstChatgptTitle: "ChatGPT is the alternative",
+      firstChatgptText: "It connects with these plans: {{plans}}.",
+      firstChatgptAction: "Connect ChatGPT",
+      firstChatgptLink: "See ChatGPT's plans",
       without: "Without an AI, agents don't answer.",
       later: "Not now",
     } as LooseWords,

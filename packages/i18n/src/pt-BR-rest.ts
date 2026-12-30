@@ -5911,6 +5911,7 @@ export const ptBRRest = {
     dismissed: "{{name}} pulou esta pergunta.",
     dismissedByYou: "Você pulou esta pergunta.",
     unclear: "Não entendi",
+    recommended: "Recomendada",
     explaining: "{{name}} pediu uma explicação.",
     explainingByYou: "Você pediu uma explicação.",
     explainFailed: "Não foi possível pedir a explicação. Tente de novo.",
@@ -17673,6 +17674,11 @@ export const ptBRRest = {
       answerForbidden: "Só quem pediu, o dono do agente ou um admin pode fazer isso.",
       stopReasonForbidden: "Só quem parou pode dizer o motivo.",
     },
+    /** Saving as an app an agent's page that someone else changed (docs/adr/doug-0133-mini-apps.md). */
+    localApp: {
+      usesNotDeclared:
+        "Só o agente que fez esta página pode acrescentar ferramentas conectadas a ela. Peça para ele acrescentar e salve de novo.",
+    },
     artifact: {
       fileTooLarge: "O arquivo passa de {{max}} MB, o limite por arquivo.",
       notVersioned: "Imagem, vídeo ou gravação não tem versões. Envie como um arquivo novo.",
@@ -27922,6 +27928,21 @@ export const ptBRRest = {
       free: "Começar grátis",
       freeText: "Modelos gratuitos do OpenCode",
       noPlan: "Sem assinatura",
+      first: "Não assino nenhuma IA",
+      firstText: "Veja por onde começar",
+      firstFreeTitle: "Comece pelos modelos grátis",
+      firstFreeText:
+        "Os modelos grátis do OpenCode não pedem assinatura. O uso tem limite e cada modelo é grátis por tempo limitado. Alguns guardam o que você envia ou usam para melhorar o modelo, então não envie dados confidenciais.",
+      firstFreeAction: "Usar modelos grátis",
+      firstFreeLink: "Ver como seus dados são usados",
+      firstClaudeTitle: "Se quiser pagar, escolha o Claude",
+      firstClaudeText: "A conexão pede um plano pago: {{plans}}. A conta grátis do Claude não serve aqui.",
+      firstClaudeAction: "Conectar o Claude",
+      firstClaudeLink: "Ver os planos do Claude",
+      firstChatgptTitle: "O ChatGPT é a alternativa",
+      firstChatgptText: "Conecta com estes planos: {{plans}}.",
+      firstChatgptAction: "Conectar o ChatGPT",
+      firstChatgptLink: "Ver os planos do ChatGPT",
       without: "Sem uma IA, os agentes não respondem.",
       later: "Agora não",
     },

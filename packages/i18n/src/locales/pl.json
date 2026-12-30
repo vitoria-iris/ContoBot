@@ -11015,6 +11015,7 @@
     "dismissed": "Pytanie pominięte przez: {{name}}.",
     "dismissedByYou": "Pominięto to pytanie.",
     "unclear": "Nie rozumiem",
+    "recommended": "Zalecana",
     "explaining": "Prośba o wyjaśnienie: {{name}}.",
     "explainingByYou": "Poproszono o wyjaśnienie.",
     "explainFailed": "Nie udało się poprosić o wyjaśnienie. Spróbuj ponownie.",
@@ -21227,6 +21228,9 @@
       "answerForbidden": "Może to zrobić tylko osoba, która prosiła, właściciel agenta albo administrator.",
       "stopReasonForbidden": "Tylko osoba, która zatrzymała, może podać powód."
     },
+    "localApp": {
+      "usesNotDeclared": "Tylko agent, który utworzył tę stronę, może dodać do niej połączone narzędzia. Poproś go o ich dodanie, a potem zapisz ponownie."
+    },
     "artifact": {
       "fileTooLarge": "Plik przekracza {{max}} MB, czyli limit na plik.",
       "notVersioned": "Obraz, wideo ani nagranie nie mają wersji. Wyślij jako nowy plik.",
@@ -30381,6 +30385,20 @@
       "free": "Zacznij za darmo",
       "freeText": "Bezpłatne modele OpenCode",
       "noPlan": "Bez subskrypcji",
+      "first": "Nie mam subskrypcji żadnej AI",
+      "firstText": "Zobacz, od czego zacząć",
+      "firstFreeTitle": "Zacznij od darmowych modeli",
+      "firstFreeText": "Darmowe modele OpenCode nie wymagają subskrypcji. Użycie ma limit, a każdy model jest darmowy przez ograniczony czas. Niektóre przechowują to, co wysyłasz, lub używają tego do ulepszania modelu, więc nie wysyłaj poufnych danych.",
+      "firstFreeAction": "Użyj darmowych modeli",
+      "firstFreeLink": "Zobacz, jak używane są Twoje dane",
+      "firstClaudeTitle": "Jeśli chcesz płacić, wybierz Claude",
+      "firstClaudeText": "Połączenie wymaga płatnego planu: {{plans}}. Darmowe konto Claude tutaj nie działa.",
+      "firstClaudeAction": "Połącz Claude",
+      "firstClaudeLink": "Zobacz plany Claude",
+      "firstChatgptTitle": "Alternatywą jest ChatGPT",
+      "firstChatgptText": "Łączy się z tymi planami: {{plans}}.",
+      "firstChatgptAction": "Połącz ChatGPT",
+      "firstChatgptLink": "Zobacz plany ChatGPT",
       "without": "Bez AI agenci nie odpowiadają.",
       "later": "Nie teraz"
     }

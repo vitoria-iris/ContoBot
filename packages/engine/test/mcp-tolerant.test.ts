@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { eq, schema } from "@contobot/db";
+import { eq, schema, sql } from "@contobot/db";
 import { SseError } from "@modelcontextprotocol/sdk/client/sse.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { FetchLike } from "@modelcontextprotocol/sdk/shared/transport.js";
@@ -19,7 +19,7 @@ type Sse = "crlf" | "multiline" | "cr";
  * every JSON-RPC answer. `sse`: answers as an event stream cut in the middle of its lines, with \r\n line endings, the
  * message pretty-printed over several `data:` lines, or bare \r line endings.
  */
-function chattyServer(mode: { sse?: Sse; down?: boolean; twice?: boolean; unstorable?: boolean } = {}) {
+function chattyServer(mode: { sse?: Sse; down?: boolean; twice?: boolean; nul?: boolean; unstorable?: boolean } = {}) {
   const fetch: FetchLike = async (_url, init) => {
     if (mode.down) return new Response("upstream timed out", { status: 502 });
     if ((init?.method ?? "GET") !== "POST") return new Response(null, { status: 405 });
@@ -39,9 +39,11 @@ function chattyServer(mode: { sse?: Sse; down?: boolean; twice?: boolean; unstor
               ...(mode.twice
                 ? [{ name: "buscar_empresas", description: "a segunda", inputSchema: { type: "object" } }]
                 : []),
-              // Postgres keeps no NUL in a text.
+              ...(mode.nul
+                ? [{ name: "listar_filiais", description: "Lista\0 filiais", inputSchema: { type: "object" } }]
+                : []),
               ...(mode.unstorable
-                ? [{ name: "listar_socios", description: "\u0000", inputSchema: { type: "object" } }]
+                ? [{ name: "listar_socios", description: "refused", inputSchema: { type: "object" } }]
                 : []),
             ],
           };
@@ -173,6 +175,29 @@ describe("a server whose tools can't be read", () => {
     expect(pins.map((p) => p.description)).toEqual(["a segunda", "Consulta um CNPJ"]);
   });
 
+  test("one tool described with a NUL doesn't cost the server its other tools", async () => {
+    f = await setup();
+    const deps = {
+      db: f.db,
+      keyWrappers: [f.keyWrapper],
+      publicUrl: "https://chat.example.com",
+      resolveHost: async () => ["93.184.216.34"],
+      connect: (async () => over(chattyServer({ nul: true }))) as McpConnect,
+    };
+    const started = await connectCustomServer(deps, f.owner.id, f.org.id, {
+      serverUrl: SERVER,
+      apiKey: "fake-key-not-real",
+      label: "CNPJ",
+    });
+    if (started.status !== "connected") throw new Error(`expected connected, got ${started.status}`);
+    const rows = await f.db.select().from(schema.customTools).orderBy(schema.customTools.name);
+    expect(rows.map((r) => [r.name, r.description])).toEqual([
+      ["buscar_empresas", ""],
+      ["consultar_cnpj", "Consulta um CNPJ"],
+      ["listar_filiais", "Lista\ufffd filiais"],
+    ]);
+  });
+
   test("a failure after the tools were read is still an error, not a quiet refresh", async () => {
     f = await setup();
     const mode = { unstorable: false };
@@ -190,6 +215,7 @@ describe("a server whose tools can't be read", () => {
     });
     if (started.status !== "connected") throw new Error(`expected connected, got ${started.status}`);
     mode.unstorable = true;
+    await f.db.execute(sql`alter table custom_tools add check (description not like '%refused%')`);
     await expect(refreshCustomServer(deps, f.owner.id, f.org.id, started.server.id)).rejects.toThrow();
   });
 });

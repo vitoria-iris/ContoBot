@@ -287,7 +287,8 @@ export function FirstRunCard({ agent, channelId }: { agent: Agent; channelId: st
         total={steps.length}
         rows={shown.length > 0 ? shown : rows}
         foot={
-          next === "about" && run.state !== "complete" ? (
+          // Once the saved context is here: an answer kept before it would replace it.
+          next === "about" && run.ready && run.state !== "complete" ? (
             <AboutYouAnswers
               // The areas already tapped go along, so the screen opens with them picked.
               onOther={(areas) => (areas ? openSetupStep(agent.id, "about", areas) : act.about())}

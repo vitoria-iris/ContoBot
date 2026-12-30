@@ -9863,6 +9863,7 @@
     "dismissed": "{{name}}跳过了此问题。",
     "dismissedByYou": "你跳过了此问题。",
     "unclear": "我没看懂",
+    "recommended": "推荐",
     "explaining": "{{name}}请求了解释。",
     "explainingByYou": "你请求了解释。",
     "explainFailed": "无法请求解释，请重试。",
@@ -19403,6 +19404,9 @@
       "answerForbidden": "只有提问者、智能体负责人或管理员可以执行此操作。",
       "stopReasonForbidden": "只有停止它的人可以说明原因。"
     },
+    "localApp": {
+      "usesNotDeclared": "只有创建此页面的智能体才能为它添加已连接的工具。请让它添加，然后重新保存。"
+    },
     "artifact": {
       "fileTooLarge": "文件超过 {{max}} MB，这是单个文件的上限。",
       "notVersioned": "图片、视频或录音没有版本。请作为新文件发送。",
@@ -28163,6 +28167,20 @@
       "free": "免费开始",
       "freeText": "OpenCode 免费模型",
       "noPlan": "无需订阅",
+      "first": "我没有订阅任何 AI",
+      "firstText": "看看从哪里开始",
+      "firstFreeTitle": "先从免费模型开始",
+      "firstFreeText": "OpenCode 的免费模型无需订阅。用量有上限，每个模型只在限定时间内免费。部分模型会保留你发送的内容或用它来改进模型，因此请不要发送机密数据。",
+      "firstFreeAction": "使用免费模型",
+      "firstFreeLink": "查看你的数据如何被使用",
+      "firstClaudeTitle": "如果愿意付费，选择 Claude",
+      "firstClaudeText": "连接需要付费套餐：{{plans}}。Claude 免费账号在这里不可用。",
+      "firstClaudeAction": "连接 Claude",
+      "firstClaudeLink": "查看 Claude 的套餐",
+      "firstChatgptTitle": "ChatGPT 是另一个选择",
+      "firstChatgptText": "可用这些套餐连接：{{plans}}。",
+      "firstChatgptAction": "连接 ChatGPT",
+      "firstChatgptLink": "查看 ChatGPT 的套餐",
       "without": "没有 AI，智能体不会回复。",
       "later": "暂时不用"
     }
