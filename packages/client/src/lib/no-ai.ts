@@ -852,7 +852,7 @@ export function gateLine(
     edition: Edition | null;
     kind: MachineAccountKind;
     computer: string;
-    machine?: Partial<Pick<Machine, "lastSeenAt" | "kind">> | null;
+    machine?: Partial<Pick<Machine, "lastSeenAt" | "kind" | "paused">> | null;
     hold?: string | null;
     now?: number;
   },
@@ -864,7 +864,12 @@ export function gateLine(
     return { text: hold, rechecks: false };
   if (gate.state === "missing" && edition === "cloud")
     return { text: t("aiAccounts.connect.needsCloud.stuck", { computer, program }), rechecks };
-  if (gate.state === "paused") return { text: t("brain.paused", { computer }), rechecks: false };
+  if (gate.state === "paused") {
+    const words = machine?.paused?.asRoot
+      ? t("errors.machine.asRoot", { name: computer })
+      : t("brain.paused", { computer });
+    return { text: words, rechecks: false };
+  }
   if (gate.state === "offline") {
     const seen = machine?.lastSeenAt ? Date.parse(machine.lastSeenAt) : null;
     if (edition === "cloud" && seen !== null && now - seen >= CLOUD_AWAY_MS)
@@ -901,7 +906,7 @@ export function dimmedLine(
     edition: Edition | null;
     kind: MachineAccountKind;
     computer: string;
-    machine?: Partial<Pick<Machine, "lastSeenAt" | "kind">> | null;
+    machine?: Partial<Pick<Machine, "lastSeenAt" | "kind" | "paused">> | null;
   },
 ) {
   if (gate.state === "billing") return t(planHoldKey(where.edition));

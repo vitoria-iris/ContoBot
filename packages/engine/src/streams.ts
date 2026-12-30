@@ -253,7 +253,7 @@ export function createStreamBroker(deps: StreamBrokerDeps) {
   /** Why the computer didn't open it, as the viewer's close code and reason. */
   function refusal(error: unknown): [number, string] {
     if (error instanceof MachineOfflineError) return [STREAM_CLOSE.unreachable, "offline"];
-    if (error instanceof MachinePausedError) return [STREAM_CLOSE.refused, "machine_paused"];
+    if (error instanceof MachinePausedError) return [STREAM_CLOSE.refused, error.code];
     // The hub's own check, for what starts something (control; a start on an older runner).
     if (error instanceof AgentHeldError || error instanceof OrgPausedError) return [STREAM_CLOSE.refused, "held"];
     if (error instanceof MachineRequestError) {

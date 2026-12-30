@@ -123,7 +123,7 @@ export function createDeviceToolSource(deps: DeviceToolDeps): ToolSource {
         `${phone.name} isn't connected to any computer right now (${seenAgo(phone.lastSeenAt)}). Ask the person to plug it into a connected computer. ${waitHint(phone.name)}`,
         "device.phone_missing",
       );
-    const status = await hub.status(host.id);
+    const status = await hub.status(host.id, { runId: ctx.runId });
     if (!status?.online) {
       // Its phone may be all the person may use of it.
       const seen = (await mayStillUseComputer(ctx, host.id)) ? ` (${seenAgo(host.lastSeenAt)})` : "";
@@ -133,7 +133,10 @@ export function createDeviceToolSource(deps: DeviceToolDeps): ToolSource {
       );
     }
     if (status.paused)
-      return refusal(pausedMessage(host.name, status.paused.until, status.paused.timezone), "device.paused");
+      return refusal(
+        pausedMessage(host.name, status.paused.until, status.paused.timezone, status.paused.asRoot),
+        "device.paused",
+      );
     if (status.protocol < PHONES_PROTOCOL)
       return refusal(
         `The ${BRAND_NAME} app on ${host.name} is too old to reach phones. ${runnerUpdateWay(status)}`,

@@ -229,6 +229,7 @@ const KNOWN = {
   "machine.offline": "errors.machine.offline",
   "browser.sites_empty": "browser.agent.sitesEmpty",
   "machine.paused": "errors.machine.paused",
+  "machine.as_root": "errors.machine.asRoot",
   "machine.timeout": "errors.machine.timeout",
   "machine.mcp_invalid": "errors.machine.mcpInvalid",
   "machine.exec_disabled": "errors.mission.execDisabled",
@@ -1125,7 +1126,7 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
   // Own keys only: a code from an address (`/login?error=toString`) names no line of Object's.
   const key = Object.hasOwn(KNOWN, error.code) ? KNOWN[error.code as keyof typeof KNOWN] : undefined;
   // Never leak raw `{{name}}` when a computer error arrives without its name (e.g. an older server or runner refusal).
-  if ((error.code === "machine.paused" || error.code === "machine.offline") && key) {
+  if (["machine.paused", "machine.as_root", "machine.offline"].includes(error.code) && key) {
     const name =
       typeof error.params?.name === "string" && error.params.name.trim()
         ? error.params.name

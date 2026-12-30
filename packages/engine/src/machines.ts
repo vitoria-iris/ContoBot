@@ -42,6 +42,14 @@ import { isCoderRole } from "./coder-role";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
 import { untilClock } from "./format";
+import {
+  type AsRootRow,
+  asRootDeadline,
+  asRootEnded,
+  asRootMessage,
+  startedBefore,
+  type WorkOf,
+} from "./machine-as-root";
 import { can, requireActiveMembership, requirePermission } from "./organizations";
 import { maySql } from "./permissions";
 import { accountServes } from "./plan-access";
@@ -125,20 +133,33 @@ export class MachineDroppedError extends MachineOfflineError {
  * they resume (or `until` passes). The message is for the agent to relay.
  */
 export class MachinePausedError extends Error {
-  readonly code = "machine_paused";
+  /** `machine_as_root`: not a pause, it is to be connected again (`machine-as-root.ts`). */
+  readonly code: "machine_paused" | "machine_as_root";
   constructor(
     readonly machineName: string,
     /** ISO time, or null: until the owner resumes. */
     readonly until: string | null,
     timezone?: string | null,
+    readonly asRoot = false,
   ) {
-    super(pausedMessage(machineName, until, timezone));
+    super(pausedMessage(machineName, until, timezone, asRoot));
     this.name = "MachinePausedError";
+    this.code = pausedCode({ asRoot });
   }
 }
 
+/** The error code of a computer that takes no new work (`MachineStatus.paused`). */
+export const pausedCode = (pause: { asRoot?: boolean }) => (pause.asRoot ? "machine_as_root" : "machine_paused");
+
 /** "The owner paused the computer X until 16:24 (UTC)." in the owner's time zone when known. */
-export function pausedMessage(name: string, until: string | null, timezone?: string | null, now = new Date()) {
+export function pausedMessage(
+  name: string,
+  until: string | null,
+  timezone?: string | null,
+  asRoot = false,
+  now = new Date(),
+) {
+  if (asRoot) return asRootMessage(name);
   if (!until) return `The owner paused the computer ${name} until they resume it. Nothing new can start there now.`;
   const at = new Date(until);
   const zone = timezone || "UTC";
@@ -186,8 +207,19 @@ export function offlineCause(
   return "dropped";
 }
 
-/** The pause in force now (a past `until` is over); null when not paused. */
+/**
+ * Why nothing new starts there now: its runner is root and the time to connect it again is over (`asRoot`), or its
+ * owner's pause (a past `until` is over); null when it takes work.
+ */
 export function machinePause(
+  row: Pick<MachineRow, "paused" | "pausedUntil"> & AsRootRow,
+  now = new Date(),
+): { until: string | null; asRoot?: true } | null {
+  return asRootEnded(row, now) ? { until: null, asRoot: true } : ownerPause(row, now);
+}
+
+/** The owner's pause alone. */
+export function ownerPause(
   row: Pick<MachineRow, "paused" | "pausedUntil">,
   now = new Date(),
 ): { until: string | null } | null {
@@ -208,12 +240,21 @@ export async function pauserNames(db: Database, orgId: string, ids: readonly str
   return new Map(rows.map((r) => [r.id, r.name]));
 }
 
+/** `machinePause` for this work: a run begun before a root computer's deadline goes on there. */
+export async function pauseFor(db: Database, row: MachineRow, work: WorkOf = {}, now = new Date()) {
+  const deadline = asRootDeadline(row);
+  if (!deadline || deadline.getTime() > now.getTime()) return ownerPause(row, now);
+  return (await startedBefore(db, row.orgId, deadline, work)) ? ownerPause(row, now) : machinePause(row, now);
+}
+
 /** A pause as the apps read it: until when, and who paused it from the apps (null: on the computer itself). */
 export async function pauseForApps(
   db: Database,
   orgId: string,
   pause: { until: string | null; by?: string | null } | null,
-): Promise<{ until: string | null; by: { id: string; name: string } | null } | null> {
+  row?: AsRootRow,
+): Promise<{ until: string | null; by: { id: string; name: string } | null; asRoot?: true } | null> {
+  if (row && asRootEnded(row)) return { until: null, by: null, asRoot: true };
   if (!pause) return null;
   const name = pause.by ? (await pauserNames(db, orgId, [pause.by])).get(pause.by) : undefined;
   return { until: pause.until, by: pause.by && name !== undefined ? { id: pause.by, name } : null };
@@ -242,11 +283,12 @@ export async function machineOwnerTimezone(db: Database, row: Pick<MachineRow, "
   return m?.timezone ?? null;
 }
 
-/** Throws `MachinePausedError` when the owner paused this machine. */
-export async function assertNotPaused(db: Database, row: MachineRow, now = new Date()) {
-  const pause = machinePause(row, now);
+/** Throws `MachinePausedError` when this machine takes no new work (`machinePause`), unless it is work already begun. */
+export async function assertNotPaused(db: Database, row: MachineRow, work: WorkOf = {}, now = new Date()) {
+  const pause = await pauseFor(db, row, work, now);
   if (!pause) return;
-  throw new MachinePausedError(row.name, pause.until, await machineOwnerTimezone(db, row).catch(() => null));
+  const timezone = await machineOwnerTimezone(db, row).catch(() => null);
+  throw new MachinePausedError(row.name, pause.until, timezone, "asRoot" in pause);
 }
 
 export const cleanMachineName = (name: string | undefined | null) =>
@@ -629,8 +671,10 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
       paused: pause
         ? {
             until: pause.until,
+            /** Not a pause: its runner is root and it is to be connected again (`machine-as-root.ts`). */
+            ...(pause.asRoot ? { asRoot: true as const } : {}),
             by:
-              m.pausedByUserId && pausers.has(m.pausedByUserId)
+              !pause.asRoot && m.pausedByUserId && pausers.has(m.pausedByUserId)
                 ? { id: m.pausedByUserId, name: pausers.get(m.pausedByUserId) ?? "" }
                 : null,
           }

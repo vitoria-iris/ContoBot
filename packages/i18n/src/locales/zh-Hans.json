@@ -4329,6 +4329,7 @@
       "plan_limit": "{{plan}} 套餐已达上限",
       "machine_offline": "电脑已离线",
       "machine_paused": "电脑已暂停",
+      "machine_as_root": "电脑需要重新连接",
       "computer_busy": "电脑一直忙于其他工作",
       "runner_outdated": "电脑上的程序需要更新",
       "budget_exceeded": "本月预算已用完",
@@ -8379,6 +8380,7 @@
         "no_computer": "这个智能体没有电脑。请在它的页面上选择一台。",
         "offline": "电脑已关机或没有联网。请开机后重新检查。",
         "paused": "电脑已暂停。请恢复后重新检查。",
+        "as_root": "电脑需要重新连接后，智能体才能在上面工作。设置 › 设备中它的页面有说明。",
         "runner_old": "电脑上的 ContoBot 版本过旧。请在电脑上更新后重新检查。",
         "busy": "电脑正忙于其他工作。请稍后再试。",
         "missing": "电脑上没有这个 AI 的程序。",
@@ -19493,6 +19495,7 @@
       "accountCliMissing": "{{name}} 上还没有安装 {{program}}。请在那里安装后再登录。",
       "offline": "{{name}} 现在离线，等它恢复后再试。",
       "paused": "{{name}} 已暂停：恢复之前不会在上面开始新的工作。",
+      "asRoot": "{{name}} 需要重新连接后，智能体才能在上面工作。设置 › 设备中它的页面有说明。",
       "thisComputer": "这台电脑",
       "timeout": "电脑没有及时响应，请重试。",
       "mcpInvalid": "这个服务器这样无法添加。请检查各项。"
@@ -19857,7 +19860,10 @@
     },
     "asRoot": {
       "title": "智能体正在 {{computer}} 上以管理员身份运行",
-      "next": "它们可以读取和删除这台服务器上的任何内容。请在“连接设备”中生成新的一行命令并在那里运行，它会创建一个受保护的用户。然后把智能体移到新电脑，并移除这台。"
+      "next": "它们可以读取和删除这台服务器上的任何内容。请在“连接设备”中生成新的一行命令并在那里运行，它会创建一个受保护的用户。然后把智能体移到新电脑，并移除这台。",
+      "until": "它接受智能体工作的截止时间：{{date}}。",
+      "endedTitle": "{{computer}} 已不再接受智能体的工作",
+      "endedNext": "智能体在那里以管理员身份工作。请在“连接设备”中生成新的一行命令并在那里运行，它会创建一个受保护的用户。然后把智能体移到新电脑，并移除这台。上面的内容没有被删除。"
     },
     "permission": {
       "title": "正在等待 {{computer}} 上的“{{permission}}”权限",
@@ -19998,6 +20004,7 @@
       "needs": "需要你处理",
       "preparing": "准备中",
       "paused": "已暂停",
+      "asRoot": "需要重新连接",
       "offline": "离线",
       "unsupported": "不支持"
     },
@@ -27134,6 +27141,7 @@
       "machine_offline": "{{computer}} 已离线。",
       "brain_unavailable": "{{brain}} 暂时无法回答。恢复后我会回复。",
       "brain_unavailable_paused": "{{brain}} 运行的电脑已暂停。恢复后我会回复。",
+      "brain_unavailable_as_root": "我的电脑需要重新连接后，我才能在上面工作。负责它的人可以在设置 › 设备中它的页面上查看方法。",
       "brain_unavailable_commands_off": "我的电脑上 {{brain}} 已关闭。负责这台电脑的人打开后我会回复。",
       "brain_unavailable_outdated": "我电脑上的程序需要更新，{{brain}} 才能回答。更新后我会立即回复。",
       "brain_update_app": "新版 agentes.chat 应用已解决这个问题。要更新它，请在 {{computer}} 上打开应用的设置，然后进入“更新”。",
