@@ -9,6 +9,7 @@ import postgres from "postgres";
 import { assertMigrationsMatch } from "./migration-guard";
 import { openPglite, pgliteFolder } from "./pglite";
 import * as schema from "./schema";
+import { storeAnyText } from "./storable";
 import { tracingLogger } from "./trace";
 
 /**
@@ -3229,6 +3230,7 @@ export function createDatabase(options: DatabaseOptions): DatabaseHandle {
   });
   const db = drizzle(client, { schema, casing: "snake_case", logger: tracingLogger });
   serializeDates(client);
+  storeAnyText(client.options.serializers);
   return {
     db: db as unknown as Database,
     client,

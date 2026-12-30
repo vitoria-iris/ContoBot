@@ -49,7 +49,7 @@ import { isCoderRole } from "./coder-role";
 import { sha256 } from "./crypto";
 import { type MachinePhoneRow, publishDevicesChanged, syncMachinePhones } from "./devices";
 import { usesFixedIp } from "./fixed-ip";
-import { cutText, pgSafeJson } from "./format";
+import { cutText } from "./format";
 import { agentCoAuthorLine } from "./git/signature";
 import {
   applyAccessDecided,
@@ -1360,11 +1360,9 @@ export function createMachineHub(deps: MachineHubDeps) {
           });
     const out: McpOutcome = await run().catch(bridgeFailed);
     const kept: McpOutcome = out.ok ? { ...out, text: cutText(out.text, MCP_TEXT_CHARS) } : out;
-    const write = async (result: McpOutcome) => {
-      await db.update(machineMcpCalls).set({ result }).where(callKey(machineId, frame.callId));
+    const store = async () => {
+      await db.update(machineMcpCalls).set({ result: kept }).where(callKey(machineId, frame.callId));
     };
-    // Text Postgres refuses (a NUL in a command's output) must not lose the answer to a process that reads it there.
-    const store = () => write(kept).catch(() => write(pgSafeJson(kept)));
     await (readThere ? untilWritten(store) : store()).catch(() => undefined);
     return kept;
   }
