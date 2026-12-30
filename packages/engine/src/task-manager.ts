@@ -27,6 +27,7 @@ import { requireActiveMembership } from "./organizations";
 import { pendingIds } from "./recovery";
 import { canceledBySql, personStopOf, replyThreadOf, shownStatusSql } from "./runs";
 import { channelReaderSql } from "./task-access";
+import { redactCredentials, withoutCredentials } from "./tool-detail";
 import { canViewCost } from "./usage";
 import { mayContinuePause } from "./usage-pause";
 import { type UsageSummary, usageForRuns } from "./usage-summary";
@@ -689,7 +690,7 @@ function nowOf(r: Row): TaskNow | null {
   if (!data || !tool || !r.last_at) return null;
   return {
     tool,
-    detail: str(data.detail),
+    detail: redactCredentials(str(data.detail) ?? "") || null,
     connector: str(data.connector),
     service: str(data.service),
     serviceIcon: str(data.serviceIcon),
@@ -931,7 +932,7 @@ const PERMISSION_TOOL = "permission_prompt";
 /**
  * A task's steps for the task manager's "Ver passos" (ADR 0128), to whoever sees the task there: what each call was
  * (the chat chip's fields) and how it ended, never a connector's input or a tool's output (only a permission check's
- * answer, which says whether it ran). The full trail (`getRun`) stays with usage access.
+ * answer, which says whether it ran), credentials masked. The full trail (`getRun`) stays with usage access.
  */
 export async function taskSteps(
   db: Database,
@@ -975,7 +976,12 @@ export async function taskSteps(
         : r.kind === "tool_result"
           ? { ...pick(["toolUseId", "name", "isError"]), ...(data.name === PERMISSION_TOOL ? pick(["content"]) : {}) }
           : pick(["narration", "turn"]);
-    return { seq: Number(r.seq), kind: r.kind, data: shown, createdAt: iso(r.created_at) as string };
+    return {
+      seq: Number(r.seq),
+      kind: r.kind,
+      data: withoutCredentials(shown),
+      createdAt: iso(r.created_at) as string,
+    };
   });
   return { run: { createdAt: iso(run.created_at) as string, finishedAt: iso(run.finished_at) }, steps };
 }
