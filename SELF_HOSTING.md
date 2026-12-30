@@ -1406,7 +1406,9 @@ starts later without its box. To give the
 agents of a computer already connected with root a user of their own, connect it again: its page under
 **Settings › Devices** and its log say when that applies. Run a new line there, move the agents to the new computer that
 appears beside it, then turn the first one off with `/root/.dougbot-runner/bin/dougbot-runner service uninstall` (its
-files in `/root` stay).
+files in `/root` stay). A computer connected with root takes agents' work for 30 days from the first time it connects to a
+server with this version: its page says the date. After it, what is already running finishes, nothing new starts there, and
+nothing is deleted. It works again once connected as an ordinary user.
 On a computer connected before the ContoBot name, the `dougbot-runner` command is `agentes-runner`.
 `dougbot-runner tools disable commands` (or `claude`, `codex`, `cursor`, `opencode`, `grok`, `antigravity` or `devin`) turns a capability off on that
 computer, and `dougbot-runner folders allow <path>` shares a folder besides the agents' own.
@@ -1715,8 +1717,15 @@ curl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sh -s -- --system --d
 ```
 
 Within a minute it shows as "This server's computer" in each of those organizations, and agents
-without a computer start using it; admins stop it per organization there. `HOST_COMPUTER_TOKEN` can't
-be set with `ALLOW_SIGNUP=true`, and a new token retires the old one's connections when the server
+without a computer start using it; admins stop it per organization there. On Linux as root, an AI account
+works only in the organization it was connected in, so connect it in each one that needs it. One connected
+with an older version, which didn't keep that, still works and still shows in all of them: nobody has to
+connect again. It goes from all of them when any one of them removes it or is deleted, or when the person
+it belongs to there leaves. To keep it to one organization, remove it first, then connect it in each
+organization that needs it and give it to its agents again: connecting it while the old one is still there
+can be refused as a duplicate.
+
+`HOST_COMPUTER_TOKEN` can't be set with `ALLOW_SIGNUP=true`, and a new token retires the old one's connections when the server
 restarts. Its agents reach the app at the address the runner connects to and the ports Docker publishes
 on public addresses (Caddy's 80 and 443), never Postgres or the containers' network; a service you run
 natively on this machine for them takes `sudo dougbot-runner services allow tcp/<port>` (`tcp/443` for

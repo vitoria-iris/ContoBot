@@ -168,6 +168,7 @@ import {
   grantKey,
   holdsConnection,
   isAllowed,
+  isPrivateConnectorScope,
   NOT_IN_ALL,
   toolAccess,
 } from "./scopes";
@@ -664,9 +665,13 @@ const heldForPerson = (output: ToolOutput) =>
 /** A check that failed for any reason never stops the action (ADR 0064): it only misses a notice. */
 const UNCHECKED: TeamCheck = { proceed: true, reason: null };
 
+/** The level a connector's tool needs, as `request_permission` takes it: anything not known to only read is a write. */
+const accessFor = (tool: Pick<ToolDefinition, "scope" | "sensitive">) =>
+  /[.:]read$/.test(tool.scope) && !tool.sensitive ? ("read" as const) : ("write" as const);
+
 /**
  * Why the agent may not call a tool that exists, in words it can pass on: turned off by name, a connector it holds
- * with less access than the tool needs (`request_permission` only offers what it has none of), or a permission it
+ * with less access than the tool needs (`request_permission` offers what it has none of or only reads), or a permission it
  * can ask for. Each says who can change it.
  */
 /**
@@ -683,13 +688,17 @@ async function refusalOf(
   if (access.state === "denied") {
     return `${of === tool ? "this tool" : of.name} is turned off for this agent, not for good: an admin can turn it back on, on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso). Say so in plain words (the person asking may be that admin), never that it can't be done`;
   }
-  if (of === tool && holdsConnection(granted, tool.connectionId)) {
+  const permission = of === tool && tool.connectionId ? `connector:${tool.connectionId}` : of.scope;
+  const offered = (await missingPermissions(ctx)).find((m) => m.id === permission);
+  // A connector it only reads: writing is asked for with a card too, never a mailbox's, which that wouldn't give.
+  const asksMore = offered?.reads === true && !isPrivateConnectorScope(tool.scope);
+  if (of === tool && !asksMore && holdsConnection(granted, tool.connectionId)) {
     const level = /^custom:[^:]+:(read|write)$/.exec(tool.scope)?.[1];
     return `${tool.name} exists, but this agent's access to ${tool.connectorLabel ?? "its connector"} doesn't cover it (it needs ${level ? `${level} access` : `the scope ${tool.scope}`}). Only an admin can change that, on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso): say so (the person asking may be that admin), never that the tool doesn't exist`;
   }
-  const permission = of === tool && tool.connectionId ? `connector:${tool.connectionId}` : of.scope;
-  if ((await missingPermissions(ctx)).some((m) => m.id === permission)) {
-    return `this agent lacks the scope ${of.scope}. If the request needs it, call ${REQUEST_PERMISSION_TOOL} now with permission "${permission}": a card asks a person and your work goes on once they decide. Never ask the person to try again`;
+  if (offered) {
+    const access = offered.connectionId ? ` and access "${accessFor(tool)}"` : "";
+    return `this agent lacks the scope ${of.scope}. If the request needs it, call ${REQUEST_PERMISSION_TOOL} now with permission "${permission}"${access}: a card asks a person and your work goes on once they decide. Never ask the person to try again`;
   }
   return `this agent lacks the scope ${of.scope}, which ${REQUEST_PERMISSION_TOOL} can't offer. Only an admin can give it, on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso): say so, never ask the person to try again`;
 }
@@ -812,7 +821,7 @@ export type InvokeResult =
   | { type: "result"; output: ToolOutput; ran?: Approval; autoApproved?: AutoApproval }
   | { type: "approval"; approval: Approval }
   /** `ask_user`: the executor posts the question and suspends the run. */
-  | { type: "question"; text: string; choices: string[] | null; requestedForUserId: string | null; why: string }
+  | ({ type: "question"; why: string } & NonNullable<ToolOutput["waitForAnswer"]>)
   /** `request_secret`: the executor posts the card and suspends the run. */
   | { type: "secret"; requestId: string };
 
@@ -1047,7 +1056,10 @@ export function createToolGateway(deps: {
       )
         return [];
       if (own === "denied" || needs?.state === "denied") return [{ tool, permissions: null }];
-      const asked = lacks.flatMap((id) => offered.get(id) ?? []);
+      const asked = lacks.flatMap((id) => {
+        const m = offered.get(id);
+        return m && !(m.reads && isPrivateConnectorScope(tool.scope)) ? [m] : [];
+      });
       // A connector the agent holds with less access than this tool needs: only an admin changes that.
       if (asked.length < lacks.length) {
         return !isAllowed(own) && holdsConnection(keys, tool.connectionId) ? [{ tool, permissions: [] }] : [];
@@ -1055,7 +1067,11 @@ export function createToolGateway(deps: {
       // The computer's scopes ("all tools" never covers them) say what they give, for the person approving.
       const permissions = asked.map((m) => {
         const plain = NOT_IN_ALL.has(m.scope) ? BUILTIN_SCOPES[m.scope]?.description : undefined;
-        return { id: m.id, label: plain ? `${m.label}: ${plain}` : m.label };
+        return {
+          id: m.id,
+          label: plain ? `${m.label}: ${plain}` : m.label,
+          ...(m.connectionId ? { access: accessFor(tool) } : {}),
+        };
       });
       return [{ tool, permissions }];
     });
@@ -1835,7 +1851,8 @@ export function createToolGateway(deps: {
       if (!isAllowed(access.state))
         return `Not allowed: this agent lost the scope ${access.of.scope} since the approval. An admin can give it back on the agent's page in Tools and access (in Portuguese, Ferramentas e acesso); then asking again runs it`;
       // Rules about the arguments again: a repository or recipient may have been removed while waiting.
-      const check = await checkToolCall(tool, approval.params, ctx);
+      // As the call it answers: a tool may read its own card (`request_permission`, one from before it had a level).
+      const check = await checkToolCall(tool, approval.params, { ...ctx, toolUseId });
       return check.ok ? null : check.message;
     };
     let output: ToolOutput;

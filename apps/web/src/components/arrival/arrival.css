@@ -345,6 +345,45 @@
   padding-inline-start: var(--space-3);
   border-inline-start: 1px solid var(--line2);
 }
+/* Where to start with no subscription: one way after the other, in order, between hairlines. */
+.arrival-first {
+  margin: 0;
+  padding-block: 0;
+  list-style: none;
+}
+.arrival-first__way {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+.arrival-first__way + .arrival-first__way {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--line);
+}
+.arrival-first__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.arrival-first__head > b {
+  min-width: 0;
+  font-weight: 600;
+}
+.arrival-first__way > p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+/* The official page's link takes a row of its own when it doesn't fit beside the button, whole in every language. */
+.arrival-first__way > .ac-acts {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+.arrival-first__way .ac-link--action {
+  font-size: 13px;
+  white-space: normal;
+}
 .arrival-chat .arrival-hero {
   height: calc(var(--control-h-lg) + var(--control-h-md));
 }

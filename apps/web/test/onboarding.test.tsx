@@ -447,6 +447,80 @@ describe("a workspace being set up resumes from its data", () => {
   });
 });
 
+describe("I don't subscribe to any AI, at the AI step", () => {
+  const open = async () => {
+    const state = settingUp({ context: "Loja online.", step: "agents" });
+    const app = await renderApp("/onboarding", { api: createFakeApiWithComputer(state) });
+    await settle(14);
+    expect(heading()).toBe(AI);
+    return { ...app, state };
+  };
+  const row = () => button(/^Não assino nenhuma IA/);
+  const help = () => document.getElementById(row().getAttribute("aria-controls") ?? "") as HTMLElement;
+
+  test("opens and closes in place, connecting nothing", async () => {
+    const { state, router } = await open();
+    expect(row().getAttribute("aria-expanded")).toBe("false");
+    expect(help().hidden).toBe(true);
+    await click(row());
+    expect(row().getAttribute("aria-expanded")).toBe("true");
+    expect(help().hidden).toBe(false);
+    snapshot();
+    expect(screen().queryByRole("dialog")).toBeNull();
+    expect(landed(router)).toBe("/onboarding");
+    expect(calls(state, "agents.setBrain")).toHaveLength(0);
+    expect(calls(state, "machines.startLogin")).toHaveLength(0);
+    await click(row());
+    expect(help().hidden).toBe(true);
+    expect(help().textContent).toBe("");
+  });
+
+  test("the free models, then Claude, then ChatGPT, with the notices and the official pages", async () => {
+    await open();
+    await click(row());
+    const ways = within(help()).getAllByRole("listitem");
+    expect(ways.map((w) => w.querySelector("b")?.textContent)).toEqual([
+      "Comece pelos modelos grátis",
+      "Se quiser pagar, escolha o Claude",
+      "O ChatGPT é a alternativa",
+    ]);
+    expect(ways[0]?.textContent).toContain("O uso tem limite");
+    expect(ways[0]?.textContent).toContain("não envie dados confidenciais");
+    expect(ways[1]?.textContent).toContain("A conta grátis do Claude não serve aqui");
+    expect(help().textContent).not.toMatch(/R\$|US\$|\$/);
+    const links = within(help()).getAllByRole("link") as HTMLAnchorElement[];
+    expect(links.map((a) => a.href)).toEqual([
+      "https://opencode.ai/docs/console/models/#privacy",
+      "https://claude.com/pricing",
+      "https://chatgpt.com/pricing/",
+    ]);
+    for (const a of links) expect([a.target, a.rel]).toEqual(["_blank", "noopener noreferrer"]);
+  });
+
+  for (const [action, card] of [
+    ["Usar modelos grátis", /^Começar grátis/],
+    ["Conectar o Claude", /^Claude/],
+    ["Conectar o ChatGPT", /^ChatGPT/],
+  ] as const)
+    test(`"${action}" opens the same connection as its card`, async () => {
+      await open();
+      await click(row());
+      await click(within(help()).getByRole("button", { name: action }), 10);
+      const fromHelp = screen().getByRole("dialog").textContent;
+      cleanup();
+      await open();
+      await click(button(card), 10);
+      expect(fromHelp).toBe(screen().getByRole("dialog").textContent);
+    });
+
+  test("Connect later still goes on, with the help open", async () => {
+    await open();
+    await click(row());
+    await click(button("Conectar depois"), 24);
+    expect(heading()).not.toBe(AI);
+  });
+});
+
 describe("the first screen's other cases", () => {
   test("where new workspaces take an invitation: said, and the cards stay off", async () => {
     const state = newcomer();

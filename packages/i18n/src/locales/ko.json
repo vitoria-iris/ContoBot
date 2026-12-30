@@ -1209,6 +1209,7 @@
     "searchShort": "검색",
     "clean": {
       "favorites": "즐겨찾기",
+      "newChat": "새 대화",
       "search": "검색하거나 @를 입력해 주제를 시작하세요",
       "more": "더보기",
       "drawer": "장소",
@@ -4310,6 +4311,7 @@
       "plan_limit": "{{plan}} 요금제가 한도에 도달했어요",
       "machine_offline": "컴퓨터가 오프라인이 됐어요",
       "machine_paused": "컴퓨터가 일시 중지됐어요",
+      "machine_as_root": "컴퓨터를 다시 연결해야 해요",
       "computer_busy": "컴퓨터가 다른 작업으로 계속 바빴어요",
       "runner_outdated": "컴퓨터의 프로그램을 업데이트해야 해요",
       "budget_exceeded": "이번 달 예산을 다 썼어요",
@@ -8316,6 +8318,7 @@
         "no_computer": "이 에이전트에는 컴퓨터가 없습니다. 에이전트 페이지에서 선택하세요.",
         "offline": "컴퓨터가 꺼져 있거나 인터넷에 연결되지 않았습니다. 켠 다음 다시 확인하세요.",
         "paused": "컴퓨터가 일시 중지되었습니다. 다시 시작한 다음 다시 확인하세요.",
+        "as_root": "컴퓨터를 다시 연결해야 에이전트가 작업할 수 있어요. 설정 › 기기의 컴퓨터 페이지에 방법이 있어요.",
         "runner_old": "컴퓨터의 ContoBot이 최신 버전이 아닙니다. 컴퓨터에서 업데이트한 다음 다시 확인하세요.",
         "busy": "컴퓨터가 다른 작업을 하고 있습니다. 잠시 후 다시 시도하세요.",
         "missing": "AI 프로그램이 컴퓨터에 없습니다.",
@@ -9797,6 +9800,7 @@
     "dismissed": "{{name}}님이 이 질문을 건너뛰었습니다.",
     "dismissedByYou": "이 질문을 건너뛰었습니다.",
     "unclear": "이해가 안 돼요",
+    "recommended": "추천",
     "explaining": "{{name}}님이 설명을 요청했습니다.",
     "explainingByYou": "설명을 요청했습니다.",
     "explainFailed": "설명을 요청할 수 없습니다. 다시 시도해 주세요.",
@@ -9813,6 +9817,18 @@
       "inDm": "{{author}} · 다이렉트 메시지",
       "inTask": "{{author}} · 작업 #{{number}}",
       "inFile": "{{author}} · 파일 “{{name}}”"
+    },
+    "access": {
+      "label": "액세스 수준",
+      "read": "읽기 전용",
+      "write": "읽기 및 쓰기",
+      "readText": "조회하고 검색해요. 만들거나 변경하거나 삭제하지 않아요.",
+      "writeText": "조회하고, 만들고, 변경하고, 삭제해요.",
+      "less": "에이전트가 요청한 것보다 적은 권한이에요.",
+      "more": "에이전트가 요청한 것보다 많은 권한이에요.",
+      "only": "{{name}}에서는 읽기와 쓰기를 나눌 수 없어요. 승인하면 둘 다 허용돼요.",
+      "adds": "에이전트가 이미 {{name}}을(를) 읽을 수 있어요. 승인하면 만들기, 변경, 삭제도 할 수 있어요.",
+      "gmail": "Gmail은 비공개로 유지돼요."
     },
     "expiredChip": "만료됨 · {{when}}",
     "canceledChip": "취소됨 · {{when}}",
@@ -10034,6 +10050,8 @@
       "run_skill_script": "스킬 {{skill}} 사용",
       "post_message": "#{{channel}}에 게시",
       "request_permission": "켜기: {{permission}}",
+      "request_permission_read": "켜기: {{permission}} (읽기 전용)",
+      "request_permission_write": "켜기: {{permission}} (읽기 및 쓰기)",
       "delete_branches_other": "{{repo}}의 브랜치 {{count}}개 삭제",
       "request_branch_push": "{{repo}}의 {{branch}}에 푸시(24시간, 강제 푸시 없음)",
       "action": {
@@ -11600,6 +11618,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "직접 입력하기",
+    "askDraft": "새 에이전트가 필요해요. 할 일: ",
     "computer": {
       "label": "컴퓨터",
       "title": "어느 컴퓨터에서 작업할까요?",
@@ -19115,6 +19135,7 @@
     },
     "approval": {
       "alwaysUnavailable": "이 요청은 영구 승인할 수 없어요. 이번 요청만 승인하세요.",
+      "accessUnavailable": "이 액세스 수준은 더 이상 사용할 수 없어요. 요청을 확인하고 다시 승인하세요.",
       "notEditable": "이 요청에는 바꿀 수 있는 텍스트가 없습니다.",
       "editsOnRefuse": "거절로는 메시지를 바꿀 수 없습니다. 바꿀 내용은 이유에 적어 주세요.",
       "fieldNotEditable": "요청의 그 부분은 바꿀 수 없습니다.",
@@ -19360,6 +19381,7 @@
       "accountCliMissing": "{{name}}에 아직 {{program}}이(가) 설치되어 있지 않아요. 로그인하려면 거기에 설치하세요.",
       "offline": "{{name}}은(는) 지금 오프라인이에요. 돌아오면 다시 시도해 주세요.",
       "paused": "{{name}}이(가) 일시 중지됐어요: 다시 시작될 때까지 새 작업이 시작되지 않아요.",
+      "asRoot": "{{name}}을(를) 다시 연결해야 에이전트가 작업할 수 있어요. 설정 › 기기의 컴퓨터 페이지에 방법이 있어요.",
       "thisComputer": "이 컴퓨터",
       "timeout": "컴퓨터가 제때 응답하지 않았어요. 다시 시도해 주세요.",
       "mcpInvalid": "이대로는 그 서버를 추가할 수 없습니다. 항목을 확인하세요."
@@ -19722,7 +19744,10 @@
     },
     "asRoot": {
       "title": "{{computer}}에서 에이전트가 관리자로 실행되고 있어요",
-      "next": "이 서버의 모든 것을 읽고 지울 수 있어요. 기기 연결에서 새 줄을 만들어 그 서버에서 실행하면 보호된 사용자가 만들어져요. 그런 다음 에이전트를 새 컴퓨터로 옮기고 이 컴퓨터를 삭제하세요."
+      "next": "이 서버의 모든 것을 읽고 지울 수 있어요. 기기 연결에서 새 줄을 만들어 그 서버에서 실행하면 보호된 사용자가 만들어져요. 그런 다음 에이전트를 새 컴퓨터로 옮기고 이 컴퓨터를 삭제하세요.",
+      "until": "{{date}}까지 에이전트의 작업을 받아요.",
+      "endedTitle": "{{computer}}에서 더 이상 에이전트의 작업을 받지 않아요",
+      "endedNext": "에이전트가 이 서버에서 관리자로 작업했어요. 기기 연결에서 새 줄을 만들어 그 서버에서 실행하면 보호된 사용자가 만들어져요. 그런 다음 에이전트를 새 컴퓨터로 옮기고 이 컴퓨터를 삭제하세요. 이 컴퓨터에서 삭제된 것은 없어요."
     },
     "permission": {
       "title": "{{computer}}에서 {{permission}} 허용을 기다리는 중",
@@ -19863,6 +19888,7 @@
       "needs": "확인 필요",
       "preparing": "준비 중",
       "paused": "일시 중지됨",
+      "asRoot": "다시 연결 필요",
       "offline": "오프라인",
       "unsupported": "지원되지 않음"
     },
@@ -26933,6 +26959,7 @@
       "machine_offline": "{{computer}}이(가) 오프라인이 됐어요.",
       "brain_unavailable": "지금은 {{brain}}이(가) 답할 수 없어요. 돌아오면 답할게요.",
       "brain_unavailable_paused": "{{brain}}이(가) 실행되는 컴퓨터가 일시 중지됐어요. 다시 시작되면 답할게요.",
+      "brain_unavailable_as_root": "제 컴퓨터를 다시 연결해야 거기서 작업할 수 있어요. 컴퓨터를 관리하는 사람은 설정 › 기기의 컴퓨터 페이지에서 방법을 볼 수 있어요.",
       "brain_unavailable_commands_off": "내 컴퓨터에서 {{brain}}이(가) 꺼져 있어요. 관리하는 사람이 켜면 답할게요.",
       "brain_unavailable_outdated": "{{brain}}이(가) 답하려면 내 컴퓨터의 프로그램을 업데이트해야 해요. 업데이트되면 바로 답할게요.",
       "brain_update_app": "agentes.chat 앱의 새 버전에서 해결돼요. 업데이트하려면 {{computer}}에서 앱 설정을 열고 업데이트로 이동하세요.",
@@ -27943,6 +27970,20 @@
       "free": "무료로 시작",
       "freeText": "OpenCode 무료 모델",
       "noPlan": "구독 없이",
+      "first": "구독 중인 AI가 없어요",
+      "firstText": "어디서 시작할지 보기",
+      "firstFreeTitle": "무료 모델로 시작하세요",
+      "firstFreeText": "OpenCode의 무료 모델은 구독이 필요 없습니다. 사용량에 한도가 있고 각 모델은 한정된 기간 동안만 무료입니다. 일부 모델은 보낸 내용을 보관하거나 모델 개선에 사용하므로 기밀 데이터는 보내지 마세요.",
+      "firstFreeAction": "무료 모델 사용",
+      "firstFreeLink": "데이터가 어떻게 사용되는지 보기",
+      "firstClaudeTitle": "유료로 쓰려면 Claude를 선택하세요",
+      "firstClaudeText": "연결하려면 유료 요금제가 필요합니다: {{plans}}. Claude 무료 계정은 여기서 사용할 수 없습니다.",
+      "firstClaudeAction": "Claude 연결",
+      "firstClaudeLink": "Claude 요금제 보기",
+      "firstChatgptTitle": "다른 선택지는 ChatGPT입니다",
+      "firstChatgptText": "다음 요금제로 연결됩니다: {{plans}}.",
+      "firstChatgptAction": "ChatGPT 연결",
+      "firstChatgptLink": "ChatGPT 요금제 보기",
       "without": "AI가 없으면 에이전트가 답하지 않아요.",
       "later": "나중에"
     }

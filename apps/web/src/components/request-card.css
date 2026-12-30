@@ -756,6 +756,11 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   box-shadow: none;
   background: none;
 }
+/* What a choice leads to goes under its key and words, at the row's width (a MediaRow's shape). */
+:is(.rq__choice, .q-card__choice)[data-noted] {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
 /* "Tecle 1–4 para responder": only where there are keys. */
 .rq__keys {
   font-size: 12.5px;

@@ -1,7 +1,11 @@
 import { useArchivedChannels, useChannels, useDms, useMarkChannelRead, usePlanUsage } from "@contobot/client";
+import { mayAsk } from "@contobot/client/lib/audience";
+import { setDraftFor } from "@contobot/client/lib/drafts";
+import { agentGrammar } from "@contobot/client/lib/grammar";
 import { marketplaceWords } from "@contobot/client/lib/marketplace-words";
 import { can, makesAgents } from "@contobot/client/lib/permissions";
 import { groupUsageAccounts } from "@contobot/client/lib/plan-usage";
+import { rightHandOf } from "@contobot/client/lib/right-hand";
 import { Button, Dialog, DialogBody, DialogFooter, Icon, Meter, ProviderLogo } from "@contobot/ui";
 import { planWindows } from "@contobot/ui/plan-state";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -14,6 +18,7 @@ import { NewChannelDialog } from "@/components/NewChannelDialog";
 import { useOrg } from "@/components/org-context";
 import { openPalette } from "@/components/shell-events";
 import { HomeRoster } from "@/components/widgets/HomeRoster";
+import { useDirectory } from "@/hooks/useDirectory";
 import "./conversations-page.css";
 
 /**
@@ -31,6 +36,10 @@ export function ConversationsPage() {
   const [limits, setLimits] = useState(false);
   const [newFolder, setNewFolder] = useState(false);
   const [newChannel, setNewChannel] = useState(false);
+  const [newAgent, setNewAgent] = useState(false);
+  const right = rightHandOf(useDirectory(org.id).agents);
+  // Who can't talk to it (or a workspace with none) goes straight to the form.
+  const asked = right && mayAsk(org, right) ? right : null;
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [sort, setSort] = useState<"latest" | "name">("latest");
   const archived = useArchivedChannels(org.id).data?.length ?? 0;
@@ -78,6 +87,14 @@ export function ConversationsPage() {
           onClick={() => setPlaces(true)}
         />
         <span className="vd-clean__title">{t("places.conversations")}</span>
+        {/* The palette: everyone to talk to, and a new group. */}
+        <Button
+          variant="primary"
+          iconOnly
+          icon="edit"
+          aria-label={t("places.clean.newChat")}
+          onClick={() => openPalette()}
+        />
         <Button
           variant="ghost"
           iconOnly
@@ -111,7 +128,17 @@ export function ConversationsPage() {
       <Dialog open={more} onOpenChange={setMore} title={t("places.clean.more")} closeLabel={t("common.close")}>
         <DialogBody>
           <div className="vd-clean__menu">
-            {makesAgents(org) ? (
+            {makesAgents(org) && asked ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMore(false);
+                  setNewAgent(true);
+                }}
+              >
+                {t("places.clean.addAgent")}
+              </button>
+            ) : makesAgents(org) ? (
               <Link to="/org/$orgId/agents/new" params={{ orgId: org.id }} onClick={() => setMore(false)}>
                 {t("places.clean.addAgent")}
               </Link>
@@ -161,6 +188,36 @@ export function ConversationsPage() {
                 {t("places.clean.archived")}
               </button>
             ) : null}
+          </div>
+        </DialogBody>
+      </Dialog>
+      {/* The phone app's two ways: ask the right hand, or fill the form in. */}
+      <Dialog
+        open={newAgent && Boolean(asked)}
+        onOpenChange={setNewAgent}
+        title={t("places.clean.addAgent")}
+        closeLabel={t("common.close")}
+      >
+        <DialogBody>
+          <div className="vd-clean__menu">
+            {asked ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setNewAgent(false);
+                  setDraftFor(`agent:${asked.id}`, t("newAgent.askDraft"));
+                  void navigate({
+                    to: "/org/$orgId/dm/agent/$agentId",
+                    params: { orgId: org.id, agentId: asked.id },
+                  });
+                }}
+              >
+                {t("issues.askButton", agentGrammar(asked.name))}
+              </button>
+            ) : null}
+            <Link to="/org/$orgId/agents/new" params={{ orgId: org.id }} onClick={() => setNewAgent(false)}>
+              {t("newAgent.fillMyself")}
+            </Link>
           </div>
         </DialogBody>
       </Dialog>
