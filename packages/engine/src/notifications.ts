@@ -21,6 +21,7 @@ import { clipWhole } from "@contobot/ui/clip";
 import { plainLine } from "@contobot/ui/markdown";
 import { decidableBySql } from "./approvals";
 import { blockersOf } from "./block-checks";
+import type { ChoiceNote } from "./choice-notes";
 import { NotFoundError, ValidationError } from "./errors";
 import { publishUserEvent } from "./events";
 import type { PreviewMediaKind, PreviewMeta } from "./message-preview";
@@ -457,6 +458,8 @@ export interface NotificationLatest {
   billingHold?: string;
   steps?: { done: number; total: number; failedAt?: number };
   suggestions?: string[];
+  /** `agent_question`: what some of `suggestions` lead to, and the one recommended (`choice-notes.ts`). */
+  choiceNotes?: ChoiceNote[];
   /** `agent_question`: the message its run posted just before asking, as written (markdown, ≤ 1,500 chars). */
   context?: string;
   expiresAt?: string;

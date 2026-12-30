@@ -10224,6 +10224,7 @@
     "dismissed": "{{name}} hat diese Frage übersprungen.",
     "dismissedByYou": "Du hast diese Frage übersprungen.",
     "unclear": "Verstehe ich nicht",
+    "recommended": "Empfohlen",
     "explaining": "{{name}} hat um eine Erklärung gebeten.",
     "explainingByYou": "Du hast um eine Erklärung gebeten.",
     "explainFailed": "Die Erklärung konnte nicht angefragt werden. Versuch es noch einmal.",

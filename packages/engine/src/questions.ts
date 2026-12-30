@@ -4,6 +4,7 @@ import { unclearQuestion } from "./ask-again";
 import { runAuthorityById } from "./authority";
 import { readableChannelIds, requireChannelAccess } from "./channels";
 import { findMember, plainName } from "./chat-tools";
+import { type ChoiceNote, CONSEQUENCE_MAX_CHARS, choiceNotesOf } from "./choice-notes";
 import { consultedFor, NO_PERSON_READS } from "./consultations";
 import { isAgentOnlyDm } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
@@ -42,6 +43,8 @@ export interface AgentQuestion {
   runId: string;
   text: string;
   choices: string[] | null;
+  /** What some of the choices lead to and the one recommended (`choice-notes.ts`); absent when the agent added nothing. */
+  choiceNotes?: ChoiceNote[];
   /** The one person it is for: only they answer it. Null: anyone in the conversation. */
   requestedForUserId: string | null;
   status: "open" | "answered";
@@ -69,6 +72,7 @@ export function questionView(q: AgentQuestionRow): AgentQuestion {
     runId: q.runId,
     text: q.text,
     choices: q.choices && q.choices.length > 0 ? q.choices : null,
+    ...(q.choiceNotes?.length ? { choiceNotes: q.choiceNotes } : {}),
     requestedForUserId: q.requestedForUserId,
     // An expired question is closed for the app; it shows as answered without an answer.
     status: q.status === "open" ? "open" : "answered",
@@ -114,6 +118,31 @@ export function createAskUserToolSource(deps: ResourcefulDeps & { vault?: VaultD
         // No maxLength: a longer question gets `questionTooLong`, which says what to do instead.
         question: { type: "string", minLength: 1 },
         choices: { type: "array", items: { type: "string", minLength: 1, maxLength: 200 }, minItems: 2, maxItems: 4 },
+        choice_notes: {
+          type: "array",
+          maxItems: 4,
+          description:
+            "Optional, shown under the choices. Leave it out when the choices speak for themselves. When a choice does something sensitive (sends, pays, publishes, deletes, can't be undone), always say clearly what it does.",
+          items: {
+            type: "object",
+            properties: {
+              choice: { type: "string", minLength: 1, maxLength: 200, description: "The choice, word for word" },
+              consequence: {
+                type: "string",
+                maxLength: CONSEQUENCE_MAX_CHARS,
+                description:
+                  "One short sentence: what happens if they pick it. Only when it adds something the choice doesn't say.",
+              },
+              recommended: {
+                type: "boolean",
+                description:
+                  "On one choice at most, and only with a real reason, which your text or its consequence gives. Never on a matter of taste or one only they can know. It is only a mark: nothing is picked for them.",
+              },
+            },
+            required: ["choice"],
+            additionalProperties: false,
+          },
+        },
         person: {
           type: "string",
           maxLength: 200,
@@ -158,6 +187,14 @@ export function createAskUserToolSource(deps: ResourcefulDeps & { vault?: VaultD
       const choices = Array.isArray(input.choices)
         ? [...new Set((input.choices as unknown[]).map((c) => String(c).trim()).filter(Boolean))]
         : [];
+      const offered = choices.length >= 2 ? choices.slice(0, 4) : null;
+      const { notes, unknown } = choiceNotesOf(offered ? input.choice_notes : null, offered ?? []);
+      if (unknown !== undefined) {
+        return {
+          content: `Not asked: choice_notes speaks of "${unknown}", which isn't one of the choices. Copy the choice's words exactly and call ask_user again.`,
+          isError: true,
+        };
+      }
       if (!hasQuestionMark(text) && choices.length < 2) return { content: NOT_A_QUESTION, isError: true };
       // An open question for contact details the Vault may hold: look there first, once (ADR 0144 §12).
       const hint = choices.length < 2 ? await holdForVaultContact(deps.vault, ctx, ASK_USER_TOOL, text) : null;
@@ -167,7 +204,7 @@ export function createAskUserToolSource(deps: ResourcefulDeps & { vault?: VaultD
       if (held) return { content: held, data: { held: true } };
       return {
         content: "",
-        waitForAnswer: { text, choices: choices.length >= 2 ? choices.slice(0, 4) : null, requestedForUserId },
+        waitForAnswer: { text, choices: offered, choiceNotes: notes, requestedForUserId },
       };
     },
   };

@@ -9435,6 +9435,7 @@ async function executeRunInner(
               toolUseId: use.id,
               text: outcome.text,
               choices: outcome.choices,
+              choiceNotes: outcome.choiceNotes,
               requestedForUserId: outcome.requestedForUserId,
               why: outcome.why,
             });

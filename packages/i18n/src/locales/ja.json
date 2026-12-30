@@ -9802,6 +9802,7 @@
     "dismissed": "{{name}}がこの質問をスキップしました。",
     "dismissedByYou": "この質問をスキップしました。",
     "unclear": "よくわかりません",
+    "recommended": "おすすめ",
     "explaining": "{{name}}が説明を求めました。",
     "explainingByYou": "説明を求めました。",
     "explainFailed": "説明を求められませんでした。もう一度お試しください。",

@@ -1,5 +1,6 @@
 import type { AppNotification } from "@contobot/client";
 import { useNotificationAction, useNotificationReply } from "@contobot/client";
+import { choiceSpoken } from "@contobot/client/lib/agent-questions";
 import { type IslandItem, islandLead, noticeLine } from "@contobot/client/lib/island";
 import { mediaWord } from "@contobot/client/lib/media";
 import { quickReply, waitingCardOf } from "@contobot/client/lib/notifications";
@@ -657,7 +658,16 @@ const IslandRow = memo(function IslandRow({ n, onOpened }: { n: AppNotification;
             ) : null}
             <View style={styles.acts}>
               {suggestions.map((s) => (
-                <Chip key={s} label={s} outline disabled={reply.isPending} onPress={() => answer(s, true)} />
+                <Chip
+                  key={s.label}
+                  label={s.label}
+                  mark={s.recommended ? t("question.recommended") : undefined}
+                  note={s.consequence}
+                  spoken={choiceSpoken(s, t("question.recommended"))}
+                  outline
+                  disabled={reply.isPending}
+                  onPress={() => answer(s.label, true)}
+                />
               ))}
               {primary ? (
                 <Chip
@@ -699,6 +709,9 @@ const IslandRow = memo(function IslandRow({ n, onOpened }: { n: AppNotification;
 /** A button on the island: white on the dark for the main one, a soft tint for the rest, a ring for a choice. */
 function Chip({
   label,
+  mark,
+  note,
+  spoken = label,
   icon,
   iconOnly,
   primary,
@@ -707,6 +720,11 @@ function Chip({
   onPress,
 }: {
   label: string;
+  /** A choice's quiet word after its own ("Recomendada"), and what it leads to, under them. */
+  mark?: string;
+  note?: string;
+  /** What a screen reader says, when it is more than the label. */
+  spoken?: string;
   icon?: IconName;
   iconOnly?: boolean;
   primary?: boolean;
@@ -723,11 +741,12 @@ function Chip({
       }}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={spoken}
       accessibilityState={{ disabled: Boolean(disabled) }}
       style={({ pressed }) => [
         styles.chip,
         iconOnly && styles.chipIcon,
+        note ? styles.chipNoted : null,
         primary ? styles.chipPrimary : outline ? styles.chipOutline : styles.chipSoft,
         (pressed || disabled) && { opacity: disabled ? 0.45 : 0.75 },
       ]}
@@ -736,8 +755,18 @@ function Chip({
       {iconOnly ? null : (
         <Text variant="subhead" style={[styles.chipText, { color: ink }]}>
           {label}
+          {mark ? (
+            <Text variant="footnote" style={styles.chipQuiet}>
+              {` · ${mark}`}
+            </Text>
+          ) : null}
         </Text>
       )}
+      {note ? (
+        <Text variant="footnote" style={styles.chipQuiet}>
+          {note}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -816,6 +845,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   chipText: { flexShrink: 1, fontWeight: "600" },
+  chipQuiet: { color: MUTED },
+  // A choice with what it leads to: a row of its own, that under its words.
+  chipNoted: { width: "100%", flexDirection: "column", alignItems: "flex-start", justifyContent: "flex-start", gap: 2 },
   chipIcon: { width: 36, paddingHorizontal: 0 },
   chipPrimary: { backgroundColor: WHITE },
   chipSoft: { backgroundColor: "rgba(255,255,255,0.14)" },

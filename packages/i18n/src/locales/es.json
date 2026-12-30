@@ -10598,6 +10598,7 @@
     "dismissed": "{{name}} omitió esta pregunta.",
     "dismissedByYou": "Omitiste esta pregunta.",
     "unclear": "No lo entiendo",
+    "recommended": "Recomendada",
     "explaining": "{{name}} pidió una explicación.",
     "explainingByYou": "Pediste una explicación.",
     "explainFailed": "No se pudo pedir la explicación. Inténtalo de nuevo.",

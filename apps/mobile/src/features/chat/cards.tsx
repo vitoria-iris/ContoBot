@@ -9,7 +9,15 @@ import {
   useDecideApproval,
   useDecideApprovals,
 } from "@contobot/client";
-import { choiceLetter, questionParts, questionWaitsOn, questionWhy } from "@contobot/client/lib/agent-questions";
+import {
+  type ChoiceRow,
+  choiceLetter,
+  choiceRows,
+  choiceSpoken,
+  questionParts,
+  questionWaitsOn,
+  questionWhy,
+} from "@contobot/client/lib/agent-questions";
 import {
   threadWorkState,
   threadWorkTone,
@@ -54,6 +62,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useOrgMaybe } from "@/providers/org";
 import {
   Button,
+  Chip,
   Count,
   HoldButton,
   Icon,
@@ -756,7 +765,7 @@ export function QuestionCard({
   const [picking, setPicking] = useState<string | null>(null);
   const calm = calmChat(useOrgMaybe()?.org);
   const q = answered ?? question;
-  const choices = q.choices ?? [];
+  const choices = choiceRows(q.choices, q.choiceNotes);
   // Refused because it ended (someone answered, its run stopped): the card closes here, even if no event came.
   const [ended, setEnded] = useState(false);
   const refused = (err: unknown, failed: string) => {
@@ -920,24 +929,29 @@ export function QuestionCard({
         <AskFoot>
           {choices.length > 0 ? (
             <View style={styles.opts}>
-              {choices.map((choice) => {
-                const on = picking === choice;
+              {choices.map((row) => {
+                const on = picking === row.label;
                 return (
                   <Pressable
-                    key={choice}
+                    key={row.label}
                     disabled={busy}
-                    onPress={() => void answer({ choice })}
+                    onPress={() => void answer({ choice: row.label })}
                     accessibilityRole="button"
+                    accessibilityLabel={choiceSpoken(row, t("question.recommended"))}
                     accessibilityState={{ selected: on, disabled: busy }}
                     style={({ pressed }) => [
                       styles.opt,
+                      row.consequence ? styles.optNoted : null,
                       { backgroundColor: on ? c.ink : c.sunken },
                       pressed && styles.optPressed,
                     ]}
                   >
-                    <Text variant="callout" style={[styles.optText, { color: on ? c.bg : c.ink }]}>
-                      {choice}
-                    </Text>
+                    <ChoiceWords row={row} color={on ? c.bg : c.ink} />
+                    {row.consequence ? (
+                      <Text variant="footnote" style={{ color: on ? c.bg : c.muted }}>
+                        {row.consequence}
+                      </Text>
+                    ) : null}
                   </Pressable>
                 );
               })}
@@ -976,6 +990,23 @@ export function QuestionCard({
   );
 }
 
+/** A choice's own words, with the agent's quiet "Recomendada" beside them: a word, never a color alone. */
+function ChoiceWords({ row, color }: { row: ChoiceRow; color: string }) {
+  const { t } = useTranslation();
+  const words = (
+    <Text variant="callout" style={[styles.optText, { color }]}>
+      {row.label}
+    </Text>
+  );
+  if (!row.recommended) return words;
+  return (
+    <View style={styles.optWords}>
+      {words}
+      <Chip label={t("question.recommended")} />
+    </View>
+  );
+}
+
 /**
  * An open question in calm chat: the question in bold with a × that skips it, what it found in muted words, the
  * choices as lettered rows, a last row that answers in words on the card (its sheet), and under the card, outside it,
@@ -1001,7 +1032,7 @@ function CalmQuestion({
   reason: ReactNode;
   /** "I don't understand", under the ways to answer; none on an older server's question. */
   explain: ReactNode;
-  choices: readonly string[];
+  choices: readonly ChoiceRow[];
   busy: boolean;
   picking: string | null;
   skipping: boolean;
@@ -1048,28 +1079,34 @@ function CalmQuestion({
         {reason}
         {choices.length > 0 ? (
           <View style={styles.qChoices}>
-            {choices.map((choice, i) => (
+            {choices.map((row, i) => (
               <Pressable
-                key={choice}
+                key={row.label}
                 disabled={busy}
-                onPress={() => onPick(choice)}
+                onPress={() => onPick(row.label)}
                 accessibilityRole="button"
-                accessibilityLabel={choice}
-                accessibilityState={{ disabled: busy, busy: picking === choice }}
+                accessibilityLabel={choiceSpoken(row, t("question.recommended")) ?? row.label}
+                accessibilityState={{ disabled: busy, busy: picking === row.label }}
                 style={({ pressed }) => [
                   { backgroundColor: card.choiceBg, borderColor: card.choiceBorder },
                   styles.qChoice,
+                  row.consequence ? styles.qNoted : null,
                   pressed && { backgroundColor: c.sunken },
                 ]}
               >
-                <View style={[styles.qLetter, { backgroundColor: card.letterBg, borderColor: card.letterBorder }]}>
-                  <Text variant="footnote" tone="ink" style={styles.qLetterText}>
-                    {choiceLetter(i)}
-                  </Text>
+                <View style={styles.qLine}>
+                  <View style={[styles.qLetter, { backgroundColor: card.letterBg, borderColor: card.letterBorder }]}>
+                    <Text variant="footnote" tone="ink" style={styles.qLetterText}>
+                      {choiceLetter(i)}
+                    </Text>
+                  </View>
+                  <ChoiceWords row={row} color={c.ink} />
                 </View>
-                <Text variant="callout" tone="ink" style={styles.optText}>
-                  {choice}
-                </Text>
+                {row.consequence ? (
+                  <Text variant="footnote" tone="muted">
+                    {row.consequence}
+                  </Text>
+                ) : null}
               </Pressable>
             ))}
           </View>
@@ -1246,6 +1283,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderCurve: "continuous",
   },
+  // A choice with what it leads to: that under the letter's line, at the row's width.
+  qNoted: { flexDirection: "column", alignItems: "stretch", gap: 4 },
+  qLine: { flexDirection: "row", alignItems: "center", gap: 12, flexShrink: 1 },
   qLetter: {
     width: 26,
     height: 26,
@@ -1292,6 +1332,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   optText: { flexShrink: 1 },
+  optNoted: { flexDirection: "column", alignItems: "stretch", gap: 4 },
+  // The mark beside the words while they fit on one line, else under them.
+  optWords: { flexShrink: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4 },
   optPressed: { transform: [{ scale: 0.98 }] },
   other: { backgroundColor: "transparent", borderWidth: 1 },
   tlink: {

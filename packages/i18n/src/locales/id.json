@@ -9877,6 +9877,7 @@
     "dismissed": "{{name}} melewati pertanyaan ini.",
     "dismissedByYou": "Kamu melewati pertanyaan ini.",
     "unclear": "Saya tidak paham",
+    "recommended": "Disarankan",
     "explaining": "{{name}} meminta penjelasan.",
     "explainingByYou": "Kamu meminta penjelasan.",
     "explainFailed": "Tidak dapat meminta penjelasan. Coba lagi.",

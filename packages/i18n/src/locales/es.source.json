@@ -25164,6 +25164,9 @@
   "question.unclear": {
     "value": "I don't understand"
   },
+  "question.recommended": {
+    "value": "Recommended"
+  },
   "question.explaining": {
     "value": "{{name}} asked for an explanation."
   },

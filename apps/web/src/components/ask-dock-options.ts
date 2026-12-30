@@ -6,8 +6,10 @@
  * no new state, so neither redraws the dock.
  */
 
-/** `key`: its place among the card's buttons and its words, so React keeps each one's focus as the card changes. */
-export type DockOption = { key: string; label: string; button: HTMLButtonElement; press: () => void };
+import type { ChoiceRow } from "@contobot/client/lib/agent-questions";
+
+/** `row`: its words, with what a question's choice leads to. `key`: its place among the card's buttons and those, so React keeps each one's focus as the card changes. */
+export type DockOption = { key: string; row: ChoiceRow; button: HTMLButtonElement; press: () => void };
 
 /** The same options: the same words in the same places, on the same buttons. */
 export function sameOptions(a: readonly DockOption[], b: readonly DockOption[]): boolean {
