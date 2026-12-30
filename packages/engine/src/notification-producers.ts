@@ -457,7 +457,11 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
     .from(channels)
     .where(eq(channels.id, q.channelId));
   if (q.threadId) await followThread(deps.db, q.orgId, q.channelId, q.threadId, [to]).catch(() => {});
-  const latest = { text: notificationSnippet(q.text), suggestions: q.choices ?? undefined };
+  const latest = {
+    text: notificationSnippet(q.text),
+    suggestions: q.choices ?? undefined,
+    ...(q.choiceNotes?.length ? { choiceNotes: q.choiceNotes } : {}),
+  };
   const context = await questionContext(deps, q);
   // The message before it only for who reads its channel: an owner it falls back to may not.
   const withContext = Boolean(context) && (await readsOrMayJoin(deps.db, q.orgId, to, [q.channelId])).has(q.channelId);

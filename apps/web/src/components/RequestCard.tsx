@@ -1,4 +1,5 @@
 import type { Agent } from "@contobot/client";
+import { type ChoiceRow, choiceSpoken } from "@contobot/client/lib/agent-questions";
 import { askKindWords } from "@contobot/client/lib/approval-words";
 import {
   cx,
@@ -27,6 +28,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { inlineWords } from "@/lib/markdown";
+import { ChoiceConsequence, ChoiceWords } from "./ChoiceWords";
 import { CardSky, colorOf } from "./Sky";
 import "./request-card.css";
 
@@ -851,12 +853,13 @@ export function RequestChoices({
   disabled = false,
   other,
 }: {
-  choices: readonly { label: string; busy?: boolean }[];
+  choices: readonly (ChoiceRow & { busy?: boolean })[];
   onPick: (index: number) => void;
   disabled?: boolean;
   /** The last line, writing an answer of one's own; none while that field is open. */
   other?: { label: string; onClick: () => void; ref?: Ref<HTMLButtonElement> };
 }) {
+  const { t } = useTranslation();
   return (
     <ul
       className="rq__choices"
@@ -870,6 +873,8 @@ export function RequestChoices({
             type="button"
             className="rq__choice"
             data-choice=""
+            data-noted={c.consequence ? "" : undefined}
+            aria-label={choiceSpoken(c, t("question.recommended"))}
             disabled={disabled}
             aria-busy={c.busy || undefined}
             onClick={() => onPick(i)}
@@ -879,8 +884,9 @@ export function RequestChoices({
                 {i + 1}
               </span>
             )}
-            <span className="rq__choice-text">{c.label}</span>
+            <ChoiceWords row={c} className="rq__choice-text" />
             {c.busy && <Spinner size={14} />}
+            <ChoiceConsequence row={c} />
           </button>
         </li>
       ))}

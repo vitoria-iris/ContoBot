@@ -32,6 +32,7 @@ import {
   defaultTarget,
   dimmedLine,
   firstAgent,
+  firstAis,
   freePlanAccount,
   gateDims,
   gateLine,
@@ -135,6 +136,29 @@ const MAC: AiComputer = {
   keys: true,
   brains: { claude_code: true, codex: true },
 };
+
+describe("firstAis: where to start with no subscription", () => {
+  test("the free models, then Claude, then ChatGPT, each a plan the app connects", () => {
+    const ways = firstAis(enT);
+    expect(ways.map((w) => w.choice)).toEqual(["zen", "claude", "chatgpt"]);
+    for (const w of ways) expect(PLAN_CHOICES).toContain(w.choice);
+  });
+  test("the free models say their limit and what may happen to the data", () => {
+    const text = firstAis(enT)[0]?.text ?? "";
+    for (const words of ["Usage has a limit", "limited time", "keep what you send", "confidential"])
+      expect(text).toContain(words);
+  });
+  test("only official pages, no price, and the plans the connection takes", () => {
+    const ways = firstAis(enT);
+    expect(ways.map((w) => new URL(w.href).host)).toEqual(["opencode.ai", "claude.com", "chatgpt.com"]);
+    for (const w of ways) {
+      expect(new URL(w.href).protocol).toBe("https:");
+      expect(Object.values(w).join(" ")).not.toMatch(/[$€£]|R\$|\{\{|arrival\./);
+    }
+    expect(ways[1]?.text).toContain(enT("connectAi.plan.claude.tiers"));
+    expect(ways[2]?.text).toContain(enT("connectAi.plan.chatgpt.tiers"));
+  });
+});
 
 describe("ownSignInElsewhere: one click onto a computer of the owner's whose CLI is signed in", () => {
   const server: AiComputer = { ...MAC, machineId: "host", name: "Server", mine: false };
