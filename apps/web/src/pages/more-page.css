@@ -6,7 +6,7 @@
 }
 .more-page__me {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   padding: 14px;
   border-radius: 20px;
@@ -20,7 +20,12 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.more-page__me > .vd-acct__chev {
+  align-self: center;
+}
 .more-page__who b {
+  display: block;
+  line-height: 24px;
   font-size: 18px;
   font-weight: 700;
 }

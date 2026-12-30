@@ -251,6 +251,33 @@ html:not([data-pointer]) .lab-prof__row:focus-visible {
 .lab-prof__row:has(.lab-prof__sub) {
   row-gap: 2px;
 }
+/* The words take the row's room, so its end needs no push. */
+.lab-prof__row:has(.lab-prof__sub) > .lab-prof__chevron {
+  margin-inline-start: 0;
+}
+/* 48 tall on one line, as the others, and its icon stays on the first when the words take two. */
+.lab-prof__rows--routines .lab-prof__row {
+  align-items: flex-start;
+  padding-block: 13px;
+  line-height: 22px;
+}
+.lab-prof__rows--routines .lab-prof__chevron {
+  align-self: center;
+}
+/* Its icon stands on the name's line, however many lines come under it. */
+.lab-prof__row:has(.lab-prof__sub) > :is(.ac-icon, .ac-brand):first-child,
+.lab-prof__rows--routines .lab-prof__row > .ac-icon:first-child {
+  align-self: flex-start;
+  font-size: 15px;
+  line-height: inherit;
+  translate: 0 calc(11px - var(--cap-mid) - 50%);
+}
+@supports (top: 1lh) {
+  .lab-prof__row:has(.lab-prof__sub) > :is(.ac-icon, .ac-brand):first-child,
+  .lab-prof__rows--routines .lab-prof__row > .ac-icon:first-child {
+    translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+  }
+}
 .lab-prof__label:has(> .lab-prof__sub) {
   flex: 1 1 0;
   min-width: 0;

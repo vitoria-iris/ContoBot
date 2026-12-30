@@ -137,12 +137,12 @@ export function MorePage() {
         to="/org/$orgId/settings/$section"
         params={{ orgId: org.id, section: "account" }}
         className="more-page__me vd-card"
+        aria-label={`${shownName(me.user.name)}, ${t("places.settings.entry.account")}`}
       >
         <MyFace size="lg" />
         <span className="more-page__who">
-          <b>{shownName(me.user.name)}</b>
+          <b className="ac-captop">{shownName(me.user.name)}</b>
           <small>{[t(`roles.${org.role}`), personal ? "" : org.name].filter(Boolean).join(" · ")}</small>
-          <small>{t("places.settings.entry.account")}</small>
         </span>
         <Icon name="chevronRight" size={16} className="vd-acct__chev" />
       </Link>

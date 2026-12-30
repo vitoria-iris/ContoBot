@@ -159,7 +159,7 @@
   padding: 16px 0 8px;
 }
 /* The page inside keeps no scroll, no edges and no room for the bar of its own. */
-[data-theme] .shell .vd-today__body > :is(.lab-home, .page) {
+[data-theme] .shell .vd-today .vd-today__body > :is(.lab-home, .page) {
   height: auto;
   padding: 0;
   overflow: visible;
