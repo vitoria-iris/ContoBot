@@ -4,6 +4,8 @@ import { appLocale } from "./locale";
 /** Also read by Electron before the first window has loaded its translations. */
 const words = {
   "pt-BR": {
+    look: `Atualizar o ${BRAND_NAME}…`,
+    continuous: "Receber todas as atualizações (versão contínua)",
     offer: `Atualizar o ${BRAND_NAME} pelo GitHub?`,
     installed: (version: string) => `${BRAND_NAME} atualizado para a versão ${version}`,
     current: (version: string) => `Seu ${BRAND_NAME} já está atualizado (versão ${version}).`,
@@ -37,6 +39,8 @@ const words = {
     },
   },
   en: {
+    look: `Update ${BRAND_NAME}…`,
+    continuous: "Get every update (continuous version)",
     offer: `Update ${BRAND_NAME} from GitHub?`,
     installed: (version: string) => `${BRAND_NAME} updated to version ${version}`,
     current: (version: string) => `${BRAND_NAME} is up to date (version ${version}).`,
@@ -70,6 +74,8 @@ const words = {
     },
   },
   es: {
+    look: `Actualizar ${BRAND_NAME}…`,
+    continuous: "Recibir todas las actualizaciones (versión continua)",
     offer: `¿Actualizar ${BRAND_NAME} desde GitHub?`,
     installed: (version: string) => `${BRAND_NAME} se actualizó a la versión ${version}`,
     current: (version: string) => `${BRAND_NAME} ya está actualizado (versión ${version}).`,
