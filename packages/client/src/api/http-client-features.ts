@@ -1925,13 +1925,14 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
         (await request<{ approvals: Approval[] }>(`${org(orgId)}/approvals`, { query: filter })).approvals,
       get: (orgId, id) => request<Approval>(`${org(orgId)}/approvals/${enc(id)}`),
       source: (orgId, id) => request<ApprovalSource>(`${org(orgId)}/approvals/${enc(id)}/source`),
-      approve: (orgId, id, reason, always, via, edits) =>
+      approve: (orgId, id, reason, always, via, edits, access) =>
         request<Approval>(`${org(orgId)}/approvals/${enc(id)}/approve`, {
           json: {
             ...(reason ? { reason } : {}),
             ...(always ? { always: true } : {}),
             ...(via ? { via } : {}),
             ...(edits ? { edits } : {}),
+            ...(access ? { access } : {}),
           },
         }),
       refuse: (orgId, id, reason, via) =>
