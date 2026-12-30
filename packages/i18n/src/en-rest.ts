@@ -3983,12 +3983,23 @@ export const enRest = {
     androidText: "Installed straight from the APK file.",
     downloadApk: "Download the APK",
     apkLink: "Download for Android (APK)",
+    /** A server that offers no phone app (`IOS_APP_STORE_URL=off`): the phone's browser, with its notifications. */
+    phoneSoon: "The phone app isn't available yet. For now, use ContoBot in your phone's browser.",
+    browserOpen: "On your phone, open <0>{{host}}</0> and sign in.",
+    /** "Share" and "Add to Home Screen" are Safari's own words on an iPhone in this language. */
+    browserIphone:
+      "On an iPhone, notifications need a shortcut: in Safari, tap Share, then Add to Home Screen, and open ContoBot from there.",
+    /** `settings`, `notifications` and `browser` are the names those have on screen. */
+    browserNotices: "For notifications, open {{settings}} › {{notifications}} and turn on “{{browser}}”.",
   },
   openOnPhone: {
     qr: "QR code to sign in to the ContoBot app",
     making: "Making the code…",
     /** Followed by the App Store and Google Play, each marked Soon until the app is in it. */
     stepApp: "Install the ContoBot app on your phone.",
+    /** Every phone app turned off on this server; the code still signs in a phone that already has the app. */
+    stepNoApp:
+      "The phone app can't be downloaded yet. If it's already on your phone, go to the next step. If not, open <0>{{host}}</0> in your phone's browser.",
     /** The iPhone app through TestFlight (doug-0055): its invitation's code beside the link that opens it. */
     stepAppTestflight: "On an iPhone, install ContoBot through TestFlight (code {{code}}).",
     /** The Android app as an APK file: the page the phone's browser opens to get it (the server's /download). */
@@ -17379,6 +17390,9 @@ export const enRest = {
         "This server asks for a sign-in, and a sign-in can't carry headers yet. Remove the headers to sign in, or connect with an API key.",
       /** Reconnecting an account whose saved headers, kept encrypted, could no longer be opened. */
       headersUnreadable: "The saved headers couldn't be read. Type them again, or remove them.",
+      /** A key typed to connect a service, tried before it is kept: refused, or its server didn't say. */
+      keyRefused: "This key wasn't accepted. Copy it again, or make a new one.",
+      keyUnchecked: "The service didn't answer, so this key couldn't be checked. Try again in a moment.",
     },
     wiki: {
       githubNoNotes: "No Markdown notes in this link.",
@@ -17747,6 +17761,11 @@ export const enRest = {
       cancelForbidden: "Only who asked, the agent's owner or an admin can stop it.",
       answerForbidden: "Only who asked, the agent's owner or an admin can do this.",
       stopReasonForbidden: "Only who stopped it can say why.",
+    },
+    /** Saving as an app an agent's page that someone else changed (docs/adr/doug-0133-mini-apps.md). */
+    localApp: {
+      usesNotDeclared:
+        "Only the agent that made this page can add connected tools to it. Ask it to add them, then save again.",
     },
     artifact: {
       fileTooLarge: "The file is over {{max}} MB, the limit per file.",
@@ -27689,6 +27708,7 @@ export const enRest = {
     phone: "Phone",
     phoneOn: "In the phone app, even with the phone locked",
     phoneOff: "Turn them on in the phone app",
+    phoneSoon: "The phone app isn't available yet. On your phone, turn them on in its browser.",
     mac: "Mac app",
     macHelp: "While the app is open, even in the background",
     sound: "Sound for new notifications",

@@ -848,6 +848,7 @@
   "home": {
     "apps": {
       "title": "Mac, Windows PC, iPhone에서 ContoBot 사용하기",
+      "titleComputers": "Mac과 Windows PC에서 ContoBot 사용하기",
       "action": "앱 보기"
     },
     "greeting": {
@@ -7981,12 +7982,17 @@
     "android": "Android",
     "androidText": "APK 파일로 바로 설치합니다.",
     "downloadApk": "APK 다운로드",
-    "apkLink": "Android용 다운로드 (APK)"
+    "apkLink": "Android용 다운로드 (APK)",
+    "phoneSoon": "휴대폰 앱은 아직 사용할 수 없어요. 당분간 휴대폰 브라우저에서 ContoBot을 사용하세요.",
+    "browserOpen": "휴대폰에서 <0>{{host}}</0>을(를) 열고 로그인하세요.",
+    "browserIphone": "iPhone에서 알림을 받으려면 바로가기가 필요해요. Safari에서 공유를 누르고 홈 화면에 추가를 누른 다음, 거기에서 ContoBot을 여세요.",
+    "browserNotices": "알림을 받으려면 {{settings}} › {{notifications}}을(를) 열고 ‘{{browser}}’를 켜세요."
   },
   "openOnPhone": {
     "qr": "ContoBot 앱에 로그인하는 QR 코드",
     "making": "코드를 만드는 중…",
     "stepApp": "휴대폰에 ContoBot 앱을 설치하세요.",
+    "stepNoApp": "휴대폰 앱은 아직 다운로드할 수 없어요. 이미 휴대폰에 있다면 다음 단계로 가세요. 없다면 휴대폰 브라우저에서 <0>{{host}}</0>을(를) 여세요.",
     "stepAppTestflight": "iPhone에서는 TestFlight로 ContoBot을 설치하세요(코드 {{code}}).",
     "stepAndroidApk": "Android에서는 휴대전화 브라우저로 <0>{{page}}</0>을 열고 APK 파일을 설치하세요.",
     "stepIphoneSoon": "iPhone에서는 아직 앱을 사용할 수 없습니다.",
@@ -18949,7 +18955,9 @@
       "headerAndKey": "API 키는 이미 Authorization으로 보내져요. 키를 지우거나 이 헤더를 삭제하세요.",
       "headersTooMany": "서버 하나에 헤더는 {{max}}개까지예요. 추가하려면 하나를 삭제하세요.",
       "headersWithSignIn": "이 서버는 로그인을 요구하는데, 로그인으로는 아직 헤더를 보낼 수 없어요. 헤더를 삭제하고 로그인하거나 API 키로 연결하세요.",
-      "headersUnreadable": "저장된 헤더를 읽지 못했어요. 다시 입력하거나 삭제하세요."
+      "headersUnreadable": "저장된 헤더를 읽지 못했어요. 다시 입력하거나 삭제하세요.",
+      "keyRefused": "이 키는 승인되지 않았어요. 다시 복사하거나 새로 만드세요.",
+      "keyUnchecked": "서비스가 응답하지 않아 키를 확인하지 못했어요. 잠시 후 다시 시도하세요."
     },
     "wiki": {
       "githubNoNotes": "이 링크에는 Markdown 노트가 없어요.",
@@ -19288,6 +19296,9 @@
       "cancelForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 멈출 수 있어요.",
       "answerForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 할 수 있어요.",
       "stopReasonForbidden": "멈춘 사람만 이유를 말할 수 있어요."
+    },
+    "localApp": {
+      "usesNotDeclared": "이 페이지를 만든 에이전트만 연결된 도구를 추가할 수 있어요. 에이전트에게 추가를 요청한 다음 다시 저장하세요."
     },
     "artifact": {
       "fileTooLarge": "파일이 파일당 한도인 {{max}}MB를 넘어요.",
@@ -27475,6 +27486,7 @@
     "phone": "휴대폰",
     "phoneOn": "휴대폰 앱에서, 휴대폰이 잠겨 있어도",
     "phoneOff": "휴대폰 앱에서 켜세요",
+    "phoneSoon": "휴대폰 앱은 아직 사용할 수 없어요. 휴대폰에서는 브라우저에서 켜세요.",
     "mac": "Mac 앱",
     "macHelp": "앱이 열려 있는 동안, 백그라운드에서도",
     "sound": "새 알림 소리",

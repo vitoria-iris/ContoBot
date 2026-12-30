@@ -2273,6 +2273,9 @@
   "home.apps.title": {
     "value": "Use ContoBot on your Mac, Windows PC and iPhone"
   },
+  "home.apps.titleComputers": {
+    "value": "Use ContoBot on your Mac and Windows PC"
+  },
   "home.apps.action": {
     "value": "See the apps"
   },
@@ -20758,6 +20761,18 @@
   "appsDownload.apkLink": {
     "value": "Download for Android (APK)"
   },
+  "appsDownload.phoneSoon": {
+    "value": "The phone app isn't available yet. For now, use ContoBot in your phone's browser."
+  },
+  "appsDownload.browserOpen": {
+    "value": "On your phone, open <0>{{host}}</0> and sign in."
+  },
+  "appsDownload.browserIphone": {
+    "value": "On an iPhone, notifications need a shortcut: in Safari, tap Share, then Add to Home Screen, and open ContoBot from there."
+  },
+  "appsDownload.browserNotices": {
+    "value": "For notifications, open {{settings}} › {{notifications}} and turn on “{{browser}}”."
+  },
   "openOnPhone.qr": {
     "value": "QR code to sign in to the ContoBot app"
   },
@@ -20766,6 +20781,9 @@
   },
   "openOnPhone.stepApp": {
     "value": "Install the ContoBot app on your phone."
+  },
+  "openOnPhone.stepNoApp": {
+    "value": "The phone app can't be downloaded yet. If it's already on your phone, go to the next step. If not, open <0>{{host}}</0> in your phone's browser."
   },
   "openOnPhone.stepAppTestflight": {
     "value": "On an iPhone, install ContoBot through TestFlight (code {{code}})."
@@ -47852,6 +47870,12 @@
   "errors.connector.headersUnreadable": {
     "value": "The saved headers couldn't be read. Type them again, or remove them."
   },
+  "errors.connector.keyRefused": {
+    "value": "This key wasn't accepted. Copy it again, or make a new one."
+  },
+  "errors.connector.keyUnchecked": {
+    "value": "The service didn't answer, so this key couldn't be checked. Try again in a moment."
+  },
   "errors.wiki.githubNoNotes": {
     "value": "No Markdown notes in this link."
   },
@@ -48658,6 +48682,9 @@
   },
   "errors.run.stopReasonForbidden": {
     "value": "Only who stopped it can say why."
+  },
+  "errors.localApp.usesNotDeclared": {
+    "value": "Only the agent that made this page can add connected tools to it. Ask it to add them, then save again."
   },
   "errors.artifact.fileTooLarge": {
     "value": "The file is over {{max}} MB, the limit per file."
@@ -68964,6 +68991,9 @@
   },
   "noticePrefs.phoneOff": {
     "value": "Turn them on in the phone app"
+  },
+  "noticePrefs.phoneSoon": {
+    "value": "The phone app isn't available yet. On your phone, turn them on in its browser."
   },
   "noticePrefs.mac": {
     "value": "Mac app"

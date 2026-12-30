@@ -165,6 +165,16 @@ export const envVars = {
     section: "Server",
     example: "abcdefghijklmnopabcdefghijklmnop",
   },
+  CONTENT_POLICY_REPORTS: {
+    schema: z
+      .stringbool()
+      .transform((on) => (on ? "on" : "off") as "on" | "off")
+      .default("on"),
+    description:
+      "Whether browsers tell this server what a stricter content policy would stop on the app's pages (docs/adr/doug-0249-content-policy-report-only.md). Nothing is blocked by it. The server's log gets one line an hour with the directive, the origin cut down to its registered domain and how many times, never an address. `off`: the pages leave without the header and reports that still arrive are ignored.",
+    section: "Server",
+    example: "off",
+  },
   LANDING_URL: {
     schema: z.url().optional(),
     description:
@@ -297,6 +307,12 @@ export const envVars = {
     schema: z.string().default("./source-offer"),
     description:
       "Where the source archive `SOURCE_ARCHIVE` serves is, with its `source-offer.json`. The Docker image sets it.",
+    section: "Server",
+  },
+  IOS_APP_STORE_URL: {
+    schema: z.union([z.literal("off"), z.url()]).default("https://apps.apple.com/us/app/dougbot/id6834280635"),
+    description:
+      "The iPhone app's page on the App Store (docs/adr/doug-0055-plug-and-play-install.md): Settings › ContoBot apps and the public `/download` page link to it. Default: the original project's app. `off` hides it, for a server with no iPhone app to offer. With `IOS_TESTFLIGHT_URL` and `ANDROID_APK_URL` off too, those screens say the phone app isn't available yet and how to use the phone's browser, with its notifications.",
     section: "Server",
   },
   IOS_TESTFLIGHT_URL: {

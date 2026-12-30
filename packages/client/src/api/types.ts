@@ -547,6 +547,11 @@ export interface Instance {
    */
   cloud?: boolean;
   /**
+   * The iPhone app's page on the App Store. Null: this server offers none. Absent (an older server): the app's own
+   * page, as before (`phoneAppsOf`).
+   */
+  appStore?: string | null;
+  /**
    * Where to get the iPhone app before the App Store lists it (docs/adr/doug-0055-plug-and-play-install.md): the
    * TestFlight link and the code typed in TestFlight instead. Null or absent (an older server): none to offer.
    */
