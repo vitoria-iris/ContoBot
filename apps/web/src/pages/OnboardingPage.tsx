@@ -202,9 +202,12 @@ export function OnboardingPage() {
   const screenOf = (at: typeof rail.at): Screen | "open" =>
     at === "name" ? (orgId === null && !pro ? "type" : "company") : at === "team" ? "template" : at;
   const lastScreen = useRef<Screen | "open" | null>(null);
-  const screen = deciding || leaving.current ? (lastScreen.current ?? screenOf(rail.at)) : screenOf(rail.at);
+  // The team thinks as soon as the dialog connects it, and the AI's test is still on it: the step moves on as it closes.
+  const [connecting, setConnecting] = useState(false);
+  const testing = connecting && lastScreen.current === "ai";
+  const screen = deciding || testing || leaving.current ? (lastScreen.current ?? screenOf(rail.at)) : screenOf(rail.at);
   useEffect(() => {
-    if (loaded && !deciding && !leaving.current) lastScreen.current = screen;
+    if (loaded && !deciding && !testing && !leaving.current) lastScreen.current = screen;
   });
   useEffect(() => setPolling(screen === "ai"), [screen]);
   const plans = usePlanOffer(i18n.language, me.data?.user.pickedPlan);
@@ -764,7 +767,7 @@ export function OnboardingPage() {
         )}
 
         {screen === "ai" && orgId && mine && (
-          <AiHost org={mine} me={me.data}>
+          <AiHost org={mine} me={me.data} onConnecting={setConnecting}>
             <FirstRunStep
               title={
                 waitsForComputer

@@ -16,6 +16,7 @@ import { can } from "@contobot/client/lib/permissions";
 import { usageShown } from "@contobot/client/lib/plan-usage";
 import {
   CAP_FIELDS,
+  capForecastLine,
   capFormFromLimits,
   capLevelOf,
   capPeriodLabel,
@@ -111,6 +112,7 @@ function UsageCapsCardBody({
             {states.map((s) => {
               const label = capPeriodLabel(t, s.period, s.unit);
               const level = capLevelOf(s);
+              const forecast = capForecastLine(t, i18n.language, s);
               return (
                 <div key={s.id} className="usage-caps__row" data-level={level}>
                   <div className="usage-caps__row-head">
@@ -126,6 +128,7 @@ function UsageCapsCardBody({
                   </div>
                   <Meter value={Math.min(100, s.percent)} max={100} label={label} marks={[80]} />
                   <p className="usage-caps__reset">{capResetLine(t, i18n.language, s.resetsAt)}</p>
+                  {forecast && <p className="usage-caps__reset">{forecast}</p>}
                 </div>
               );
             })}

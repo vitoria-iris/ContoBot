@@ -8649,6 +8649,60 @@
       "zen": "OpenCode'u bağlayın",
       "api_key": "API anahtarı ekleyin"
     },
+    "test": {
+      "title": {
+        "running": "Bağlantı test ediliyor",
+        "ok": "Her şey hazır",
+        "failed": "Bağlantı henüz çalışmıyor",
+        "none": "Bağlandı ama test edilmedi"
+      },
+      "step": {
+        "computer": "Bilgisayar",
+        "program": "Program",
+        "login": "Giriş",
+        "test": "Test"
+      },
+      "mark": {
+        "done": "Hazır",
+        "running": "Kontrol ediliyor",
+        "failed": "Başarısız",
+        "waiting": "Bekliyor",
+        "untested": "Test edilmedi"
+      },
+      "asking": "Kısa bir yanıt bekleniyor",
+      "answered": "{{seconds}} sn içinde yanıtladı",
+      "cost": "Test tek bir kısa yanıttır ve planınızın kullanımına sayılır.",
+      "skip": "Testi atla",
+      "again": "Yeniden test et",
+      "check": "Yeniden kontrol et",
+      "now": "Şimdi test et",
+      "why": {
+        "no_computer": "Bu ajanın bilgisayarı yok. Sayfasından bir tane seçin.",
+        "offline": "Bilgisayar kapalı veya internete bağlı değil. Açın ve yeniden kontrol edin.",
+        "paused": "Bilgisayar duraklatılmış. Devam ettirin ve yeniden kontrol edin.",
+        "runner_old": "Bilgisayardaki ContoBot güncel değil. Orada güncelleyin ve yeniden kontrol edin.",
+        "busy": "Bilgisayar başka bir işle meşgul. Birazdan yeniden deneyin.",
+        "missing": "Yapay zekânın programı bilgisayarda yok.",
+        "off": "Yapay zekânın programı bilgisayarda kapalı. Orada açın ve yeniden kontrol edin.",
+        "signed_out": "Hesabın oturumu kapalı. Yeniden giriş yapın.",
+        "refused": "Yapay zekâ bu hesabı reddetti. Yeniden giriş yapın.",
+        "not_served": "Bu hesap bu ajan adına yanıt veremez. Ajanın sayfasından başka bir hesap seçin.",
+        "limit": "Plan kullanım sınırına ulaştı. Yenilendiğinde yeniden test edin.",
+        "limitUntil": "Plan kullanım sınırına ulaştı. Yenilenme: {{when}}.",
+        "cap": "Çalışma alanı kullanım sınırına ulaştı.",
+        "capUntil": "Çalışma alanı kullanım sınırına ulaştı. Yenilenme: {{when}}.",
+        "hold": "Bu çalışma alanındaki ajanlar duraklatılmış. Geri döndüklerinde yeniden test edin.",
+        "policy": "Bu hesabın ContoBot'taki kuralları bu yanıta izin vermiyor. Yapay zekâ hesaplarından gözden geçirin.",
+        "billing": "Hesapta bir ödeme veya kredi sorunu var. Sağlayıcıyla çözün ve yeniden test edin.",
+        "model": "Bu hesap seçilen modeli kullanamıyor. Ajanın sayfasından başka bir model seçin.",
+        "network": "Bilgisayar yapay zekâya ulaşamadı. İnternetini kontrol edin ve yeniden test edin.",
+        "provider": "Yapay zekâ hizmeti şu anda kararsız. Birazdan yeniden deneyin.",
+        "timeout": "Yapay zekânın yanıtı çok uzun sürdü. Yeniden test edin.",
+        "empty": "Yapay zekâ boş yanıt verdi. Yeniden test edin.",
+        "unknown": "Yapay zekâ yanıt vermedi. Yeniden test edin.",
+        "no_reply": "ContoBot yanıt vermedi. İnternetinizi kontrol edin ve yeniden test edin."
+      }
+    },
     "cli": {
       "missing": "{{program}} henüz {{computer}} üzerinde yok.",
       "claudeApp": "Claude uygulaması yetmez: ajanlar bilgisayarda çalışan Claude Code'u kullanır.",
@@ -25582,6 +25636,8 @@
     "periodDailyTokens": "Günlük token",
     "periodMonthlyTokens": "Aylık token",
     "resetsAt": "{{when}} sıfırlanır",
+    "paceReaches": "Mevcut hızla sınıra {{date}} tarihinde ulaşılır",
+    "paceLasts": "Mevcut hızla ay sonuna kadar yeter",
     "nearLimit": "%80 ulaşıldı",
     "atLimit": "Sınıra ulaşıldı",
     "workspaceBlockedNote": "Bir çalışma alanı sınırına ulaşıldı, otonom görevler {{when}} tarihine kadar engellendi",

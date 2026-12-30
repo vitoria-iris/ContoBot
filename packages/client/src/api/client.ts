@@ -150,6 +150,8 @@ import type {
   AiCockpit,
   AiCockpitBatchInput,
   AiCockpitBatchResult,
+  AiConnectionTest,
+  AiConnectionTestInput,
   AiLimit,
   AiPrivacy,
   AiRoute,
@@ -2311,6 +2313,8 @@ export interface ApiClient {
      * finds arrives as `machine.updated`.
      */
     recheckAccount(orgId: string, accountId: string): Promise<void>;
+    /** Asks the viewer's plan for one short, real answer. `signal`: "Pular" stops it on the computer too. */
+    testAi(orgId: string, input: AiConnectionTestInput, signal?: AbortSignal): Promise<AiConnectionTest>;
     /** Who the viewer's plan thinks for (ADR 0059 §3): everyone in the workspace, or only them. */
     setAccountServes(
       orgId: string,

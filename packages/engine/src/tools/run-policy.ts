@@ -39,7 +39,7 @@ import type { ToolDefinition } from "./types";
  *   else is refused with why, `hand_off` included: a widget's refresh never posts. `update_widget` is no other run's.
  *   What it starts with in hand, where a brain's harness would hold tools back behind a search: `widgetUpFront`.
  *
- * - A run that only reads (`readOnlyRun`, docs/adr/doug-0242-read-only-runs.md): the routine's whose brief says so, and
+ * - A run that only reads (`readOnlyRun`, docs/adr/doug-0245-read-only-runs.md): the routine's whose brief says so, and
  *   the runs its report or its work wakes. Reads, its report and `request_approval`; everything else is refused, never
  *   turned into a card, so no level, rule, own action or approval ahead lifts it.
  *

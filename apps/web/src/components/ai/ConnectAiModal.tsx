@@ -81,6 +81,7 @@ import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import "../no-ai.css";
 import { AccountAssignmentDialog } from "@/components/ai/AccountAssignmentDialog";
+import { AiTestCard } from "@/components/ai/AiTestCard";
 import {
   AiPicker,
   ExistingRows,
@@ -853,6 +854,8 @@ export function ConnectAiDialog({
     const left = stayed.filter((id) => !handOf(id));
     const handLeft = stayed.find(handOf);
     const thinking = woke.filter((id) => !handOf(id));
+    // One of them answers for the plan just connected: the first it was connected for in this round.
+    const tested = nobody ? undefined : forTeam.find((id) => !handOf(id) && linked[id] !== undefined);
     // Done with a plan: who woke, who didn't and why, and whom they answer; or nobody, every agent passed over. A key's
     // own panel says it is saved.
     const finished = choice !== "key" && (nobody || (connected && woke.length > 0));
@@ -1066,6 +1069,15 @@ export function ConnectAiDialog({
             )}
             {everyone.length > 1 && (
               <FaceStrip agents={faces(everyone)} stateOf={(a) => (awoke(a.id) ? "done" : "failed")} />
+            )}
+            {tested && (
+              <AiTestCard
+                key={`${round}:${tested}`}
+                input={{ agentId: tested, ...(thinksWith ? { accountId: thinksWith.id } : {}) }}
+                kind={kindOf(choice)}
+                account={thinksWith}
+                machineId={machineOf(tested)}
+              />
             )}
             {/* Whom they answer, on the plan just connected (its seat's own words): the team's right hand serves each
                 person alone. A plan only: `finished` is never true for a key, which has no subscription to answer on. */}

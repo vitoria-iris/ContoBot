@@ -8733,6 +8733,60 @@
       "zen": "Koppel OpenCode",
       "api_key": "Een API-sleutel toevoegen"
     },
+    "test": {
+      "title": {
+        "running": "Verbinding testen",
+        "ok": "Alles klaar",
+        "failed": "De verbinding werkt nog niet",
+        "none": "Verbonden, maar niet getest"
+      },
+      "step": {
+        "computer": "Computer",
+        "program": "Programma",
+        "login": "Inloggen",
+        "test": "Test"
+      },
+      "mark": {
+        "done": "Klaar",
+        "running": "Controleren",
+        "failed": "Mislukt",
+        "waiting": "Wacht",
+        "untested": "Niet getest"
+      },
+      "asking": "Wacht op een kort antwoord",
+      "answered": "Antwoord na {{seconds}} s",
+      "cost": "De test is één kort antwoord en telt mee in het gebruik van je abonnement.",
+      "skip": "Test overslaan",
+      "again": "Opnieuw testen",
+      "check": "Opnieuw controleren",
+      "now": "Nu testen",
+      "why": {
+        "no_computer": "Deze agent heeft geen computer. Kies er een op de pagina van de agent.",
+        "offline": "De computer staat uit of heeft geen internet. Zet hem aan en controleer opnieuw.",
+        "paused": "De computer is gepauzeerd. Hervat hem en controleer opnieuw.",
+        "runner_old": "ContoBot is verouderd op de computer. Werk het daar bij en controleer opnieuw.",
+        "busy": "De computer is bezig met ander werk. Probeer het zo nog eens.",
+        "missing": "Het programma van de AI staat niet op de computer.",
+        "off": "Het programma van de AI staat uit op de computer. Zet het daar aan en controleer opnieuw.",
+        "signed_out": "Het account is uitgelogd. Log opnieuw in.",
+        "refused": "De AI weigerde dit account. Log opnieuw in.",
+        "not_served": "Dit account kan niet antwoorden voor deze agent. Kies een ander account op de pagina van de agent.",
+        "limit": "Het abonnement heeft zijn gebruikslimiet bereikt. Test opnieuw zodra het wordt vernieuwd.",
+        "limitUntil": "Het abonnement heeft zijn gebruikslimiet bereikt. Het wordt {{when}} vernieuwd.",
+        "cap": "De werkruimte heeft haar gebruikslimiet bereikt.",
+        "capUntil": "De werkruimte heeft haar gebruikslimiet bereikt. Die wordt {{when}} vernieuwd.",
+        "hold": "De agents in deze werkruimte zijn gepauzeerd. Test opnieuw als ze terug zijn.",
+        "policy": "De regels van dit account in ContoBot staan dit antwoord niet toe. Bekijk ze bij AI-accounts.",
+        "billing": "Het account heeft een betalings- of tegoedprobleem. Los het op bij de aanbieder en test opnieuw.",
+        "model": "Dit account kan het gekozen model niet gebruiken. Kies een ander model op de pagina van de agent.",
+        "network": "De computer kon de AI niet bereiken. Controleer de internetverbinding en test opnieuw.",
+        "provider": "De AI-dienst is nu instabiel. Probeer het zo nog eens.",
+        "timeout": "De AI deed te lang over het antwoord. Test opnieuw.",
+        "empty": "De AI gaf een leeg antwoord. Test opnieuw.",
+        "unknown": "De AI gaf geen antwoord. Test opnieuw.",
+        "no_reply": "ContoBot gaf geen antwoord. Controleer je internet en test opnieuw."
+      }
+    },
     "cli": {
       "missing": "{{program}} staat nog niet op {{computer}}.",
       "claudeApp": "De Claude-app is niet genoeg: agents gebruiken Claude Code, dat op de computer draait.",
@@ -25818,6 +25872,8 @@
     "periodDailyTokens": "Tokens per dag",
     "periodMonthlyTokens": "Tokens per maand",
     "resetsAt": "Reset {{when}}",
+    "paceReaches": "In het huidige tempo wordt de limiet bereikt op {{date}}",
+    "paceLasts": "In het huidige tempo genoeg tot het einde van de maand",
     "nearLimit": "80% bereikt",
     "atLimit": "Limiet bereikt",
     "workspaceBlockedNote": "Een werkruimtelimiet is bereikt, autonoom werk is geblokkeerd tot {{when}}",
