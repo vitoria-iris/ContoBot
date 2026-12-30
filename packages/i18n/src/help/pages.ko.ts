@@ -164,6 +164,7 @@ export const helpKo: Partial<Record<HelpSlug, HelpDocument>> = {
               "**서버 또는 VPS**: 그 서버의 터미널에서 한 줄을 실행하고 참여를 허락하세요. 이 줄은 10분 안에 한 번만 쓸 수 있어요.",
             ],
           },
+          "Linux에서 관리자(root)로 이 줄을 실행해도 에이전트는 root로 일하지 않아요. Debian 13에서는 에이전트마다 자기 사용자가 생겨요. 다른 Linux에서는 `sudo`가 없고 서버의 나머지와 분리된 `dougbot` 사용자를 함께 써요. 그렇게 할 수 없으면 서버가 연결되지 않고, 무엇이 부족한지 터미널에 나와요.",
           "앱이 클릭 한 번으로 연결하는 건 `.ts.net`으로 끝나는 Tailscale 주소처럼 https 주소뿐이에요. 일반 http 주소에서는 터미널 한 줄을 쓰세요.",
         ],
       },

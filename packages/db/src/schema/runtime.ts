@@ -945,6 +945,8 @@ export const agentQuestionStatusEnum = pgEnum("agent_question_status", [
   "canceled",
   /** A person skipped it: the run goes on without an answer. */
   "dismissed",
+  /** A person didn't understand it: the run explains it and asks again (docs/adr/doug-0243-explain-a-question.md). */
+  "unclear",
 ]);
 
 /**

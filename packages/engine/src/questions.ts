@@ -1,5 +1,6 @@
 import type { PubSub } from "@contobot/adapters";
 import { and, type Database, desc, type Executor, eq, gte, isNull, lt, ne, schema, sql } from "@contobot/db";
+import { unclearQuestion } from "./ask-again";
 import { runAuthorityById } from "./authority";
 import { readableChannelIds, requireChannelAccess } from "./channels";
 import { findMember, plainName } from "./chat-tools";
@@ -52,6 +53,10 @@ export interface AgentQuestion {
   withdrawn?: true;
   /** A person skipped it (`answeredByUserId`): the agent went on without an answer. */
   dismissed?: true;
+  /** A person didn't understand it (`answeredByUserId`): closed with no answer, the agent explains and asks again. */
+  unclear?: true;
+  /** This server takes "I don't understand" (`explainQuestion`): the apps show its button only then. */
+  explainable?: true;
 }
 
 export function questionView(q: AgentQuestionRow): AgentQuestion {
@@ -71,6 +76,8 @@ export function questionView(q: AgentQuestionRow): AgentQuestion {
     answeredByUserId: q.answeredByUserId,
     answeredAt: q.answeredAt?.toISOString() ?? null,
     ...(q.status === "dismissed" ? { dismissed: true as const } : {}),
+    ...(q.status === "unclear" ? { unclear: true as const } : {}),
+    ...(q.status === "open" ? { explainable: true as const } : {}),
   };
 }
 
@@ -222,10 +229,11 @@ export async function impliedAddressee(
   return named.length === 1 && one && (one.userId === personId || one.userId === last?.userId) ? one.userId : null;
 }
 
-/** What the model hears back once the question is closed. */
-export function questionResult(q: AgentQuestionRow | undefined): { content: string; isError?: boolean } {
+/** What the model hears back once the question is closed. `who`: the name of the person who closed it. */
+export function questionResult(q: AgentQuestionRow | undefined, who?: string): { content: string; isError?: boolean } {
   if (q?.status === "answered" && q.answer !== null) return { content: `The person answered: ${q.answer}` };
   if (q?.status === "canceled") return { content: "You withdrew this question: nobody will answer it." };
+  if (q?.status === "unclear") return { content: unclearQuestion(who) };
   if (q?.status === "dismissed")
     return {
       content:
@@ -303,16 +311,17 @@ export async function answerQuestion(
   return closeByPerson(deps, current, { status: "answered", answer, answeredByUserId: actorId });
 }
 
-/** A person closes an open question (answer or skip): the card changes, the run resumes, the inbox clears. */
+/** A person closes an open question (an answer, a skip, "I don't understand"): the card changes, the run resumes, the inbox clears. */
 async function closeByPerson(
   deps: { db: Database; pubsub?: PubSub },
   current: AgentQuestionRow,
-  set: { status: "answered" | "dismissed"; answer?: string; answeredByUserId: string },
+  set: { status: "answered" | "dismissed" | "unclear"; answer?: string; answeredByUserId: string },
 ): Promise<AgentQuestion> {
   const closed = await deps.db.transaction(async (tx) => {
     const [row] = await tx
       .update(agentQuestions)
-      .set({ ...set, answeredAt: new Date() })
+      // An unclear one's moment is compared with when the next was asked (`askedInPlaceOf`): both on the database's clock.
+      .set({ ...set, answeredAt: set.status === "unclear" ? sql`now()` : new Date() })
       .where(
         and(
           eq(agentQuestions.id, current.id),
@@ -348,6 +357,39 @@ export async function dismissQuestion(
   await requireChannelAccess(db, actorId, orgId, current.channelId);
   requireAddressee(current, actorId);
   return closeByPerson(deps, current, { status: "dismissed", answeredByUserId: actorId });
+}
+
+/**
+ * "I don't understand" on a question's card (docs/adr/doug-0243-explain-a-question.md): it closes with no answer, and the
+ * run explains it in simple words and asks again. Whoever may answer it may ask for this. Asked twice (a double click,
+ * two people at once), the second finds it done and gets the card as it is; closed any other way, it is a conflict.
+ */
+export async function explainQuestion(
+  deps: { db: Database; pubsub?: PubSub },
+  actorId: string,
+  orgId: string,
+  questionId: string,
+): Promise<AgentQuestion> {
+  const read = async () => {
+    const [row] = await deps.db
+      .select()
+      .from(agentQuestions)
+      .where(and(eq(agentQuestions.id, questionId), eq(agentQuestions.orgId, orgId)));
+    if (!row) throw new NotFoundError("Question not found");
+    return row;
+  };
+  const current = await read();
+  await requireChannelAccess(deps.db, actorId, orgId, current.channelId);
+  requireAddressee(current, actorId);
+  if (current.status === "unclear") return questionView(current);
+  try {
+    return await closeByPerson(deps, current, { status: "unclear", answeredByUserId: actorId });
+  } catch (error) {
+    if (!(error instanceof ConflictError)) throw error;
+    const now = await read();
+    if (now.status === "unclear") return questionView(now);
+    throw error;
+  }
 }
 
 /**

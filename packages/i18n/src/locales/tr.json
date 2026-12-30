@@ -10191,6 +10191,10 @@
     "skipFailed": "Soru atlanamadı. Tekrar deneyin.",
     "dismissed": "{{name}} bu soruyu atladı.",
     "dismissedByYou": "Bu soruyu atladınız.",
+    "unclear": "Anlamadım",
+    "explaining": "{{name}} açıklama istedi.",
+    "explainingByYou": "Açıklama istediniz.",
+    "explainFailed": "Açıklama istenemedi. Tekrar deneyin.",
     "answerHere": "Buradan, kartta yanıtla ya da bu soruyu sohbette alıntıla"
   },
   "approval": {
@@ -20326,6 +20330,10 @@
       "title_other": "{{count}} ajan {{computer}} üzerinde hiçbir şey çalıştıramıyor",
       "next": "Komutlar, görevler ve tarayıcı orada başlamıyor. Bilgisayarı yeniden başlatın, devam ederse üzerindeki ContoBot uygulamasını güncelleyin.",
       "said": "Bilgisayarın bildirdiği: {{error}}"
+    },
+    "asRoot": {
+      "title": "Ajanlar {{computer}} üzerinde yönetici olarak çalışıyor",
+      "next": "O sunucudaki her şeyi okuyup silebilirler. Orada Cihaz bağla bölümünden yeni bir satır çalıştırın, korumalı bir kullanıcı oluşturur. Sonra ajanları yeni bilgisayara taşıyın ve bunu kaldırın."
     },
     "permission": {
       "title": "{{computer}} üzerinde {{permission}} izni bekleniyor",

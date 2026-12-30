@@ -3099,6 +3099,8 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
         request<AgentQuestion>(`${org(orgId)}/questions/${enc(questionId)}/answer`, { json: input }),
       dismiss: (orgId, questionId) =>
         request<AgentQuestion>(`${org(orgId)}/questions/${enc(questionId)}/dismiss`, { json: {} }),
+      explain: (orgId, questionId) =>
+        request<AgentQuestion>(`${org(orgId)}/questions/${enc(questionId)}/explain`, { json: {} }),
     },
     secrets: {
       get: (orgId, requestId) => request<SecretRequest>(`${org(orgId)}/secret-requests/${enc(requestId)}`),

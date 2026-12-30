@@ -6052,6 +6052,12 @@ export const enRest = {
     skipFailed: "Couldn't skip the question. Try again.",
     dismissed: "{{name}} skipped this question.",
     dismissedByYou: "You skipped this question.",
+    /** On a question's card: asks the agent to explain it in simple words and ask again. Chooses nothing, skips nothing. */
+    unclear: "I don't understand",
+    /** On the closed card, after "I don't understand": who asked the agent to explain. */
+    explaining: "{{name}} asked for an explanation.",
+    explainingByYou: "You asked for an explanation.",
+    explainFailed: "Couldn't ask for an explanation. Try again.",
     /** Under a question's card in calm chat: the composer answers it too. */
     answerHere: "Answer here on the card, or quote this question in the chat",
   },
@@ -18198,6 +18204,10 @@ export const enRest = {
       title_other: "{{count}} agents can't run anything on {{computer}}",
       next: "Their commands, tasks and browser don't start there. Restart the computer and, if it goes on, update ContoBot on it.",
       said: "What it said: {{error}}",
+    },
+    asRoot: {
+      title: "Agents run as administrator on {{computer}}",
+      next: "They can read and delete anything on that server. Run a new line from Connect a device there, which sets up a protected user. Then move the agents to the new computer and remove this one.",
     },
     permission: {
       title: "Waiting for {{permission}} on {{computer}}",

@@ -4731,6 +4731,10 @@ export interface AgentQuestion {
   withdrawn?: true;
   /** A person (`answeredByUserId`) skipped it: the agent went on without an answer. */
   dismissed?: true;
+  /** A person (`answeredByUserId`) didn't understand it: the agent explains it and asks again, in a card of its own. */
+  unclear?: true;
+  /** The server takes "I don't understand"; absent on an older server, where the card shows no button for it. */
+  explainable?: true;
 }
 
 /**
@@ -11120,6 +11124,8 @@ export interface ComputerDevice {
    */
   shareInternet?: { on: boolean; inUse: boolean } | null;
   systemMode: boolean;
+  /** Its runner is root: it is to be connected again (said to who manages it); absent from an older server. */
+  asRoot?: boolean;
   audience: DeviceAudience;
   status: DeviceStatus;
   maxTasks: number | null;

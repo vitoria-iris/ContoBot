@@ -10223,6 +10223,10 @@
     "skipFailed": "Die Frage konnte nicht übersprungen werden. Versuch es noch einmal.",
     "dismissed": "{{name}} hat diese Frage übersprungen.",
     "dismissedByYou": "Du hast diese Frage übersprungen.",
+    "unclear": "Verstehe ich nicht",
+    "explaining": "{{name}} hat um eine Erklärung gebeten.",
+    "explainingByYou": "Du hast um eine Erklärung gebeten.",
+    "explainFailed": "Die Erklärung konnte nicht angefragt werden. Versuch es noch einmal.",
     "answerHere": "Antworte hier auf der Karte oder zitiere diese Frage im Chat"
   },
   "approval": {
@@ -20389,6 +20393,10 @@
       "title_other": "{{count}} Agenten können auf {{computer}} nichts ausführen",
       "next": "Befehle, Aufgaben und der Browser starten dort nicht. Starte den Computer neu und aktualisiere ContoBot darauf, wenn es weiter passiert.",
       "said": "Das hat er gemeldet: {{error}}"
+    },
+    "asRoot": {
+      "title": "Agenten laufen auf {{computer}} als Administrator",
+      "next": "Sie können auf diesem Server alles lesen und löschen. Führe dort eine neue Zeile aus Gerät verbinden aus, die einen geschützten Benutzer anlegt. Verschiebe die Agenten dann auf den neuen Computer und entferne diesen."
     },
     "permission": {
       "title": "Wartet auf {{permission}} auf {{computer}}",

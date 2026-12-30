@@ -5908,6 +5908,10 @@ export const ptBRRest = {
     skipFailed: "Não foi possível pular a pergunta. Tente de novo.",
     dismissed: "{{name}} pulou esta pergunta.",
     dismissedByYou: "Você pulou esta pergunta.",
+    unclear: "Não entendi",
+    explaining: "{{name}} pediu uma explicação.",
+    explainingByYou: "Você pediu uma explicação.",
+    explainFailed: "Não foi possível pedir a explicação. Tente de novo.",
     /** Under a question's card in calm chat: the composer answers it too. */
     answerHere: "Responda aqui no cartão ou cite esta pergunta no chat",
   },
@@ -18120,6 +18124,10 @@ export const ptBRRest = {
       title_other: "{{count}} agentes não conseguem rodar nada em {{computer}}",
       next: "Comandos, tarefas e o navegador não abrem lá. Reinicie o computador e, se continuar, atualize o ContoBot nele.",
       said: "O que ele disse: {{error}}",
+    },
+    asRoot: {
+      title: "Os agentes rodam como administrador em {{computer}}",
+      next: "Eles podem ler e apagar qualquer coisa nesse servidor. Rode nele uma linha nova de Conectar um dispositivo, que cria um usuário protegido. Depois passe os agentes para o computador novo e remova este.",
     },
     permission: {
       title: "Aguardando {{permission}} em {{computer}}",

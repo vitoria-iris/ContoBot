@@ -99,3 +99,26 @@ test("questions API: one for someone else is refused to anyone else, the workspa
   expect((await api(`/questions/${q?.id}/dismiss`, { json: {} })).status).toBe(403);
   expect((await t.db.select().from(schema.agentQuestions))[0]?.status).toBe("open");
 });
+
+test('questions API: "I don\'t understand" closes the card with no answer, twice is the same card, and only its person may', async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, channelId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}${path}`, init);
+  await api(`/channels/${channelId}/messages`, { json: { body: "@dev deploy it" } });
+  await t.drain();
+  const [q] = await t.db.select().from(schema.agentQuestions);
+  expect(await (await api(`/questions/${q?.id}`)).json()).toMatchObject({ status: "open", explainable: true });
+  await t.db.update(schema.agentQuestions).set({ requestedForUserId: "someone-else" });
+  expect((await api(`/questions/${q?.id}/explain`, { json: {} })).status).toBe(403);
+  await t.db.update(schema.agentQuestions).set({ requestedForUserId: null });
+  for (let i = 0; i < 2; i++) {
+    const res = await api(`/questions/${q?.id}/explain`, { json: {} });
+    expect(res.status).toBe(200);
+    // An app from before reads a question closed with no answer: never an answer nor a skip.
+    expect(await res.json()).toMatchObject({ status: "answered", answer: null, unclear: true });
+  }
+  expect((await api(`/questions/${q?.id}/answer`, { json: { choice: "staging" } })).status).toBe(409);
+  expect((await api(`/questions/${q?.id}/dismiss`, { json: {} })).status).toBe(409);
+});

@@ -9859,6 +9859,10 @@
     "skipFailed": "无法跳过此问题，请重试。",
     "dismissed": "{{name}}跳过了此问题。",
     "dismissedByYou": "你跳过了此问题。",
+    "unclear": "我没看懂",
+    "explaining": "{{name}}请求了解释。",
+    "explainingByYou": "你请求了解释。",
+    "explainFailed": "无法请求解释，请重试。",
     "answerHere": "在此卡片上回答，或在聊天中引用这个问题"
   },
   "approval": {
@@ -19835,6 +19839,10 @@
       "title_other": "{{count}} 个智能体无法在 {{computer}} 上运行任何内容",
       "next": "命令、任务和浏览器都无法在那里启动。请重启这台电脑，如果问题仍在，请更新电脑上的 ContoBot。",
       "said": "电脑的提示：{{error}}"
+    },
+    "asRoot": {
+      "title": "智能体正在 {{computer}} 上以管理员身份运行",
+      "next": "它们可以读取和删除这台服务器上的任何内容。请在“连接设备”中生成新的一行命令并在那里运行，它会创建一个受保护的用户。然后把智能体移到新电脑，并移除这台。"
     },
     "permission": {
       "title": "正在等待 {{computer}} 上的“{{permission}}”权限",

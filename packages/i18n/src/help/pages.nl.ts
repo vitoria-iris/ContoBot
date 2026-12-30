@@ -205,6 +205,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Een server of VPS**: voer één regel uit in de terminal ervan en laat hem dan toe. De regel werkt één keer, 10 minuten lang.",
             ],
           },
+          "Voer je de regel op Linux uit als beheerder (root), dan werken agents nog steeds nooit als root. Op Debian 13 krijgt elke agent een eigen gebruiker. Op een andere Linux delen ze de gebruiker `dougbot`, zonder `sudo` en afgeschermd van de rest van de server. Kan dat daar niet, dan wordt de server niet gekoppeld en zegt de terminal wat er ontbreekt.",
           "De app maakt met één klik alleen verbinding met een adres met https, zoals een Tailscale-adres dat eindigt op `.ts.net`. Bij een gewoon http-adres gebruik je de regel voor de terminal.",
         ],
       },

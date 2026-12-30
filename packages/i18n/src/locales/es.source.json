@@ -25161,6 +25161,18 @@
   "question.dismissedByYou": {
     "value": "You skipped this question."
   },
+  "question.unclear": {
+    "value": "I don't understand"
+  },
+  "question.explaining": {
+    "value": "{{name}} asked for an explanation."
+  },
+  "question.explainingByYou": {
+    "value": "You asked for an explanation."
+  },
+  "question.explainFailed": {
+    "value": "Couldn't ask for an explanation. Try again."
+  },
   "question.answerHere": {
     "value": "Answer here on the card, or quote this question in the chat"
   },
@@ -49719,6 +49731,12 @@
   },
   "devices.workFailed.said": {
     "value": "What it said: {{error}}"
+  },
+  "devices.asRoot.title": {
+    "value": "Agents run as administrator on {{computer}}"
+  },
+  "devices.asRoot.next": {
+    "value": "They can read and delete anything on that server. Run a new line from Connect a device there, which sets up a protected user. Then move the agents to the new computer and remove this one."
   },
   "devices.permission.title": {
     "value": "Waiting for {{permission}} on {{computer}}"

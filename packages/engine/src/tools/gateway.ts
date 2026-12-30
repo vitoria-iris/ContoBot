@@ -634,8 +634,8 @@ const needsApproval = (tool: ToolDefinition, decision: PolicyDecision) =>
   decision.action === "approve" || isSensitive(tool);
 
 /** Whether a call of this tool waits for a person: an approval, or a built-in question. */
-const asksPerson = (tool: ToolDefinition, decision: PolicyDecision) =>
-  needsApproval(tool, decision) || (tool.name === ASK_USER && isBuiltIn(tool));
+const asksPerson = (tool: ToolDefinition, decision: PolicyDecision) => needsApproval(tool, decision) || isAskUser(tool);
+const isAskUser = (tool: ToolDefinition) => tool.name === ASK_USER && isBuiltIn(tool);
 
 /** A call that asks a person's approval because it says why (`whyAsks`: a command the computer held). */
 const asksWithWhy = (tool: ToolDefinition, input: Record<string, unknown>) =>
@@ -794,7 +794,7 @@ function asListed(tool: ToolDefinition, decision: PolicyDecision, never = false)
     ...tool,
     ...(decision.action === "approve" ? { sensitive: true } : {}),
     // A tool whose own `why` is only for a command the computer held: when every call asks, the reason is required.
-    inputSchema: withWhy(tool.inputSchema, tool.whyAsks === true && needsApproval(tool, decision)),
+    inputSchema: withWhy(tool.inputSchema, tool.whyAsks === true && needsApproval(tool, decision), isAskUser(tool)),
   };
 }
 

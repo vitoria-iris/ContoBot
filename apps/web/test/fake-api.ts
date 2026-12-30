@@ -5387,6 +5387,19 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         Object.assign(q, { status: "answered", answer, answeredByUserId: state.me?.user.id ?? null });
         return structuredClone(q);
       },
+      explain: async (orgId, questionId) => {
+        log("questions.explain", orgId, questionId);
+        await state.answerHold;
+        const msg = state.messages.find((m) => (m.meta?.question as AgentQuestion | undefined)?.id === questionId);
+        const q = msg?.meta?.question as AgentQuestion | undefined;
+        if (!q) throw new ApiError(404, "not_found", "Question not found");
+        if ((q.status === "answered" && !q.unclear) || state.answeredElsewhere?.has(questionId)) {
+          throw new ApiError(409, "conflict", "This question was already answered");
+        }
+        if (!q.unclear)
+          Object.assign(q, { status: "answered", answeredByUserId: state.me?.user.id ?? null, unclear: true });
+        return structuredClone(q);
+      },
       dismiss: async (orgId, questionId) => {
         log("questions.dismiss", orgId, questionId);
         const msg = state.messages.find((m) => (m.meta?.question as AgentQuestion | undefined)?.id === questionId);

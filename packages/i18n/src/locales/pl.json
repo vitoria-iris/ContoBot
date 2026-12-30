@@ -11011,6 +11011,10 @@
     "skipFailed": "Nie udało się pominąć pytania. Spróbuj ponownie.",
     "dismissed": "Pytanie pominięte przez: {{name}}.",
     "dismissedByYou": "Pominięto to pytanie.",
+    "unclear": "Nie rozumiem",
+    "explaining": "Prośba o wyjaśnienie: {{name}}.",
+    "explainingByYou": "Poproszono o wyjaśnienie.",
+    "explainFailed": "Nie udało się poprosić o wyjaśnienie. Spróbuj ponownie.",
     "answerHere": "Odpowiedz tutaj na karcie lub zacytuj to pytanie na czacie"
   },
   "approval": {
@@ -21665,6 +21669,10 @@
       "title_other": "{{count}} agenta nie może nic uruchomić na {{computer}}",
       "next": "Polecenia, zadania i przeglądarka się tam nie uruchamiają. Uruchom komputer ponownie, a jeśli to się powtarza, zaktualizuj na nim ContoBot.",
       "said": "Komunikat komputera: {{error}}"
+    },
+    "asRoot": {
+      "title": "Agenci działają jako administrator na {{computer}}",
+      "next": "Mogą odczytać i usunąć wszystko na tym serwerze. Uruchom na nim nową linię z opcji Podłącz urządzenie, która tworzy chronionego użytkownika. Potem przenieś agentów na nowy komputer i usuń ten."
     },
     "permission": {
       "title": "Czeka na uprawnienie {{permission}} na {{computer}}",

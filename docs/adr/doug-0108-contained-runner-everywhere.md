@@ -245,3 +245,29 @@ on after a reboot, Chrome renders a page inside it with its sandbox, the private
 too. Not tried: Ubuntu releases other than 24.04, a computer that already has a distribution's `pasta` profile, arm64,
 and system mode (which has no box).
 
+
+## Addendum, 2026-12-29: the installer run as root gives the agents a user of their own
+
+A connect link's line is usually pasted on a server as root. The box of §7 needs an ordinary user, so where systemd can't
+keep agents apart (Ubuntu) the installer prepares one.
+
+**Decisions.**
+
+1. Root on Linux without `--system` never gets a runner of its own (`install_from_root` in `install-script.ts`): the
+   setup's simple-mode user (`dougbot`, or `agentes` where it has a runner; no sudo) is made, its services are kept
+   running without a login, the box's packages and AppArmor profile go in, and the installer runs again as that user
+   (`--from-root`, its own flag). A connect link on a systemd that can keep agents apart still installs `--system`, as
+   before. An existing user that is an administrator (its groups, or sudo's rules) is refused, and so is a server whose
+   own computer (`host`) already runs as that user, whose service would be replaced.
+2. There, the box is a condition. `box check --server <url>` runs the real check before the computer connects, and
+   one that fails ends the install with what is missing and what to do. `box require` then marks the home, in the folder
+   that is read-only inside the box: from then on a start that can't have its box ends (exit 5, tried again a minute
+   later) instead of going on without it, the breaker (§5) doesn't apply, and root never starts it. `box off`, which nothing
+   inside the box reaches, is still the owner's. Every other runner keeps the fallback of §5.
+3. **A computer already connected with root keeps working and is asked to be connected again.** Moving its files, accounts
+   and agents to another user is the owner's to decide. Its runner says how at every start (`rootWarning`), and the
+   computer's page says it to who manages it (`asRoot` in `packages/engine/src/devices.ts`, from the runner's own
+   `not_as_root`). Running a line there sets the new computer up beside it, touches nothing of the first one and gives the
+   command that turns it off.
+
+Not changed: `--system`, a Mac, Windows and a user who isn't root.

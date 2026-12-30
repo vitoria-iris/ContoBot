@@ -22,6 +22,8 @@ export const BOX_CONTROL_ENV = "CONTOBOT_BOX_CONTROL";
 /** The box's own files, in the runner's home: read-only inside the box, so nothing in it can change what a start trusts. */
 export const BOX_DIR = "box";
 export const BOX_OFF_FILE = "off";
+/** `box require` writes it: this runner starts in its box or not at all (a runner the installer set up from root). */
+export const BOX_REQUIRED_FILE = "required";
 export const BOX_FOLDERS_FILE = "folders";
 export const BOX_PINS_FILE = "pins.json";
 export const BOX_STATE_FILE = "state.json";

@@ -10625,6 +10625,10 @@
     "skipFailed": "Impossibile saltare la domanda. Riprova.",
     "dismissed": "{{name}} ha saltato questa domanda.",
     "dismissedByYou": "Hai saltato questa domanda.",
+    "unclear": "Non ho capito",
+    "explaining": "{{name}} ha chiesto una spiegazione.",
+    "explainingByYou": "Hai chiesto una spiegazione.",
+    "explainFailed": "Impossibile chiedere la spiegazione. Riprova.",
     "answerHere": "Rispondi qui sulla scheda o cita questa domanda nella chat"
   },
   "approval": {
@@ -21061,6 +21065,10 @@
       "title_other": "{{count}} agenti non possono eseguire nulla su {{computer}}",
       "next": "Comandi, attività e browser non si avviano lì. Riavvia il computer e, se continua, aggiorna ContoBot su quel computer.",
       "said": "Cosa ha risposto: {{error}}"
+    },
+    "asRoot": {
+      "title": "Gli agenti girano come amministratore su {{computer}}",
+      "next": "Possono leggere ed eliminare qualsiasi cosa su quel server. Esegui lì una nuova riga da Collega un dispositivo, che crea un utente protetto. Poi sposta gli agenti sul nuovo computer e rimuovi questo."
     },
     "permission": {
       "title": "In attesa di {{permission}} su {{computer}}",

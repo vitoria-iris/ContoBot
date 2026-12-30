@@ -10280,6 +10280,10 @@
     "skipFailed": "De vraag kon niet worden overgeslagen. Probeer het opnieuw.",
     "dismissed": "{{name}} heeft deze vraag overgeslagen.",
     "dismissedByYou": "Je hebt deze vraag overgeslagen.",
+    "unclear": "Ik snap het niet",
+    "explaining": "{{name}} heeft om uitleg gevraagd.",
+    "explainingByYou": "Je hebt om uitleg gevraagd.",
+    "explainFailed": "De uitleg kon niet worden gevraagd. Probeer het opnieuw.",
     "answerHere": "Antwoord hier op de kaart of citeer deze vraag in de chat"
   },
   "approval": {
@@ -20500,6 +20504,10 @@
       "title_other": "{{count}} agents kunnen niets uitvoeren op {{computer}}",
       "next": "Opdrachten, taken en de browser starten daar niet. Start de computer opnieuw op en werk ContoBot erop bij als het blijft gebeuren.",
       "said": "Dit meldde de computer: {{error}}"
+    },
+    "asRoot": {
+      "title": "Agents draaien als beheerder op {{computer}}",
+      "next": "Ze kunnen alles op die server lezen en verwijderen. Voer daar een nieuwe regel uit via Apparaat koppelen, die een beschermde gebruiker aanmaakt. Verplaats de agents dan naar de nieuwe computer en verwijder deze."
     },
     "permission": {
       "title": "Wacht op {{permission}} op {{computer}}",

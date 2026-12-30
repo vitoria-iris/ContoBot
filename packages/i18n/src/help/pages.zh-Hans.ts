@@ -163,6 +163,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
               "**服务器或 VPS**：在它的终端里运行一行命令，然后允许它加入。这行命令只能用一次，10 分钟内有效。",
             ],
           },
+          "在 Linux 上以管理员（root）身份运行这行命令时，智能体也绝不会以 root 身份工作。在 Debian 13 上，每个智能体都有自己的用户。在其他 Linux 上，它们共用用户 `dougbot`，没有 `sudo` 权限，并与服务器的其他部分隔离。如果那里做不到，服务器就不会连接，终端会说明缺少什么。",
           "应用只能一键连接 https 地址，比如以 `.ts.net` 结尾的 Tailscale 地址。如果是普通的 http 地址，请使用终端命令。",
         ],
       },

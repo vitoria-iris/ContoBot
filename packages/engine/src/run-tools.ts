@@ -3,6 +3,7 @@ import { and, type Database, type Executor, eq, inArray, isNull, type SQL, schem
 import { linkRunActions, publishMessageActions } from "./agent-actions";
 import { announceAgentStatus, followWork } from "./agent-status";
 import { openApprovalCard, publishApproval, supersedeApprovals } from "./approvals";
+import { waitsForSimplerWords } from "./ask-again";
 import { runAuthorityById } from "./authority";
 import type { BrainTool, ToolResult } from "./brains/types";
 import { withCallSignal } from "./cancel";
@@ -138,11 +139,9 @@ export const bodyCode = (code: string, params: Record<string, string> = {}) => (
 export const brainToolOf = (t: ToolDefinition): BrainTool => ({
   name: t.name,
   description: t.description,
-  inputSchema:
-    isSensitive(t) || (t.name === ASK_USER_TOOL && t.scope === "" && !t.connectionId)
-      ? withWhy(t.inputSchema)
-      : t.inputSchema,
+  inputSchema: isSensitive(t) || isAskUser(t) ? withWhy(t.inputSchema, false, isAskUser(t)) : t.inputSchema,
 });
+const isAskUser = (t: ToolDefinition) => t.name === ASK_USER_TOOL && t.scope === "" && !t.connectionId;
 
 // ── Side effects of tools ────────────────────────────────────────────────────
 
@@ -1225,6 +1224,8 @@ export async function postPauseCards(tx: Executor, run: AgentRun, requests: Paus
   for (const ask of requests.questions) {
     const requestedForUserId =
       (await reader(ask.requestedForUserId)) ??
+      // Asked again in simpler words, it is still for whom the unclear one was.
+      (await reader((await waitsForSimplerWords(tx, run, ask.text))?.requestedForUserId)) ??
       (await impliedAddressee(tx, run, asked, ask.text)) ??
       (await reader(work?.asker));
     const [inserted] = await tx

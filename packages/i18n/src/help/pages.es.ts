@@ -206,6 +206,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Un servidor o VPS**: ejecuta una línea en su terminal y luego déjalo unirse. La línea funciona una vez, durante 10 minutos.",
             ],
           },
+          "Si ejecutas la línea en Linux como administrador (root), los agentes nunca trabajan como root. En Debian 13, cada uno recibe un usuario propio. En otro Linux comparten el usuario `dougbot`, sin `sudo` y aislado del resto del servidor. Si allí no se puede, el servidor no se conecta y la terminal dice qué falta.",
           "La app se conecta con un clic solo a una dirección con https, como una de Tailscale que termina en `.ts.net`. En una dirección http simple, usa la línea de terminal.",
         ],
       },
