@@ -5,7 +5,7 @@ setupDom();
 
 import type { Instance } from "@contobot/client";
 import { PHONE_STORES } from "@contobot/client/lib/phone-stores";
-import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { createFakeApi, ORG_ID, seedState } from "./fake-api";
 import { createFakeAuth } from "./fake-auth";
 import { renderApp, screen, settle } from "./render";
@@ -41,8 +41,18 @@ async function open(path: string, instance: Partial<Instance>) {
   const state = seedState();
   state.instance = instance;
   await renderApp(path, { api: createFakeApi(state) });
-  await settle(6);
+  await arrived(PAGE_READY[path] ?? "h1, h2");
   return state;
+}
+/** What each page draws once its own chunk is in: the first test to open one waits for it, however busy the machine. */
+const PAGE_READY: Record<string, string> = {
+  [`/org/${ORG_ID}/settings/download`]: ".gapps",
+  "/download": ".dlp__hero",
+  [`/org/${ORG_ID}/settings/notifications`]: "#notice-phone-status",
+};
+async function arrived(selector: string) {
+  await waitFor(() => expect(document.querySelector(selector)).not.toBeNull(), { timeout: 10_000 });
+  await settle(6);
 }
 const links = () => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href") ?? "");
 /** No way to a phone app anywhere on the screen: no store, no TestFlight, no APK. */
