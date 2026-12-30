@@ -25700,6 +25700,8 @@
     "periodDailyTokens": "Token täglich",
     "periodMonthlyTokens": "Token monatlich",
     "resetsAt": "Setzt zurück {{when}}",
+    "paceReaches": "Beim aktuellen Tempo wird das Limit am {{date}} erreicht",
+    "paceLasts": "Reicht beim aktuellen Tempo bis zum Monatsende",
     "nearLimit": "80% erreicht",
     "atLimit": "Limit erreicht",
     "workspaceBlockedNote": "Ein Workspace-Limit ist erreicht, autonome Arbeit ist bis {{when}} blockiert",

@@ -24672,6 +24672,9 @@ export const ptBRRest = {
     periodDailyTokens: "Tokens por dia",
     periodMonthlyTokens: "Tokens por mês",
     resetsAt: "Zera {{when}}",
+    /** Under a monthly cap's meter, no full stop. {{date}} is a day and a short month ("Jan 22"). */
+    paceReaches: "No ritmo atual, chega ao teto em {{date}}",
+    paceLasts: "No ritmo atual, dá até o fim do mês",
     nearLimit: "80% atingido",
     atLimit: "Teto atingido",
     workspaceBlockedNote: "Um teto do workspace está atingido, bloqueando trabalho autônomo até {{when}}",

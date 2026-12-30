@@ -10770,6 +10770,8 @@ export interface UsageCapState {
   warn: boolean;
   reached: boolean;
   resetsAt: string;
+  /** A monthly cap's first use this month, which its pace is counted from; absent with none, or from an older server. */
+  since?: string;
 }
 
 export interface UsageCapBucketTotals {
