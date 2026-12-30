@@ -6074,6 +6074,19 @@ export const enRest = {
       inTask: "{{author}} on task #{{number}}",
       inFile: "{{author}} on the file “{{name}}”",
     },
+    /** The level a connected app's access request is given at (docs/adr/doug-0244-access-request-level.md). */
+    access: {
+      label: "Access level",
+      read: "Read only",
+      write: "Read and write",
+      readText: "Looks things up and searches. Never creates, changes or deletes anything.",
+      writeText: "Looks things up, creates, changes and deletes.",
+      less: "This is less than the agent asked for.",
+      more: "This is more than the agent asked for.",
+      only: "{{name}} can't separate reading from writing. Approving gives both.",
+      adds: "The agent already reads {{name}}. Approving also lets it create, change and delete.",
+      gmail: "Gmail stays private.",
+    },
     expiredChip: "Expired · {{when}}",
     canceledChip: "Canceled · {{when}}",
     /** After an approved request's outcome on a shared card: it runs in the order asked. */
@@ -6322,6 +6335,8 @@ export const enRest = {
       run_skill_script: "Use the {{skill}} skill",
       post_message: "Post in #{{channel}}",
       request_permission: "Turn on: {{permission}}",
+      request_permission_read: "Turn on: {{permission}} (read only)",
+      request_permission_write: "Turn on: {{permission}} (read and write)",
       delete_branches_one: "Delete {{count}} branch in {{repo}}",
       delete_branches_other: "Delete {{count}} branches in {{repo}}",
       request_branch_push: "Push to {{branch}} in {{repo}} (24 h, no force push)",
@@ -17553,6 +17568,7 @@ export const enRest = {
     },
     approval: {
       alwaysUnavailable: "This request can't be approved for good. Approve just this one.",
+      accessUnavailable: "This access level is no longer available. Check the request and approve again.",
       notEditable: "This request has no text you can change.",
       editsOnRefuse: "A refusal can't change the message. Say what to change in the reason.",
       fieldNotEditable: "That part of the request can't be changed.",

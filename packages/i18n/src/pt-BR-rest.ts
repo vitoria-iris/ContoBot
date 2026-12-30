@@ -5928,6 +5928,19 @@ export const ptBRRest = {
       inTask: "{{author}} na tarefa #{{number}}",
       inFile: "{{author}} no arquivo «{{name}}»",
     },
+    /** O nível que um pedido de acesso a um app conectado recebe (docs/adr/doug-0244-access-request-level.md). */
+    access: {
+      label: "Nível de acesso",
+      read: "Só leitura",
+      write: "Ler e escrever",
+      readText: "Consulta e busca. Não cria, altera nem apaga nada.",
+      writeText: "Consulta, cria, altera e apaga.",
+      less: "É menos do que o agente pediu.",
+      more: "É mais do que o agente pediu.",
+      only: "{{name}} não separa ler de escrever. Aprovar libera os dois.",
+      adds: "O agente já lê {{name}}. Aprovar deixa também criar, alterar e apagar.",
+      gmail: "O Gmail continua privado.",
+    },
     expiredChip: "Expirou · {{when}}",
     canceledChip: "Cancelado · {{when}}",
     /** After an approved request's outcome on a shared card: it runs in the order asked. */
@@ -6183,6 +6196,8 @@ export const ptBRRest = {
       run_skill_script: "Usar a habilidade {{skill}}",
       post_message: "Postar em #{{channel}}",
       request_permission: "Ligar: {{permission}}",
+      request_permission_read: "Ligar: {{permission}} (só leitura)",
+      request_permission_write: "Ligar: {{permission}} (ler e escrever)",
       delete_branches_one: "Apagar {{count}} branch em {{repo}}",
       delete_branches_other: "Apagar {{count}} branches em {{repo}}",
       request_branch_push: "Enviar para {{branch}} em {{repo}} (24 h, sem force push)",
@@ -17488,6 +17503,7 @@ export const ptBRRest = {
     },
     approval: {
       alwaysUnavailable: "Este pedido não pode ser aprovado para sempre. Aprove só este.",
+      accessUnavailable: "Este nível de acesso não está mais disponível. Confira o pedido e aprove de novo.",
       notEditable: "Este pedido não tem texto que você possa mudar.",
       editsOnRefuse: "Uma recusa não muda a mensagem. Diga no motivo o que mudar.",
       fieldNotEditable: "Essa parte do pedido não pode ser mudada.",

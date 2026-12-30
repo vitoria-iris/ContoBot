@@ -246,7 +246,7 @@ async function requestConnection(
   }
   if (standing.working.length > 0) {
     return {
-      content: `${found.label} is connected in this workspace but not given to you: ask for it with request_permission (permission "connector:${standing.working[0]}"). Its card asks whoever gives access, and you go on once they do.`,
+      content: `${found.label} is connected in this workspace but not given to you: ask for it with request_permission (permission "connector:${standing.working[0]}", access "read" or "write", the least you need). Its card asks whoever gives access, and you go on once they do.`,
       isError: true,
     };
   }

@@ -144,7 +144,7 @@ test("a tool of a connection the agent lacks names that connection's permission;
 
   const text = await findTools(await nothingLoaded(), "merge a pull request");
   expect(text.slice(text.indexOf(NOT_YET))).toContain(
-    `\n- permission "connector:${github.id}" (GitHub), for:\n  - github_merge_pull_request: [GitHub] Merge a pull request\n`,
+    `\n- permission "connector:${github.id}", access "write" (GitHub), for:\n  - github_merge_pull_request: [GitHub] Merge a pull request\n`,
   );
   expect(text).not.toContain(theirs.id);
   // The server lists it, but it isn't in our catalog: no agent ever gets it.

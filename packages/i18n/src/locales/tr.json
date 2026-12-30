@@ -10209,6 +10209,18 @@
       "inTask": "{{author}} · görev #{{number}}",
       "inFile": "{{author}} · “{{name}}” dosyası"
     },
+    "access": {
+      "label": "Erişim düzeyi",
+      "read": "Yalnızca okuma",
+      "write": "Okuma ve yazma",
+      "readText": "Bakar ve arar. Hiçbir şey oluşturmaz, değiştirmez veya silmez.",
+      "writeText": "Bakar, oluşturur, değiştirir ve siler.",
+      "less": "Bu, ajanın istediğinden daha az.",
+      "more": "Bu, ajanın istediğinden daha fazla.",
+      "only": "{{name}} okuma ile yazmayı ayırmıyor. Onaylarsanız ikisine de izin verirsiniz.",
+      "adds": "Ajan {{name}} uygulamasını zaten okuyor. Onaylarsanız oluşturabilir, değiştirebilir ve silebilir.",
+      "gmail": "Gmail gizli kalır."
+    },
     "expiredChip": "Süresi doldu · {{when}}",
     "canceledChip": "İptal edildi · {{when}}",
     "line": {
@@ -10433,6 +10445,8 @@
       "run_skill_script": "{{skill}} becerisini kullan",
       "post_message": "#{{channel}} kanalında paylaş",
       "request_permission": "Aç: {{permission}}",
+      "request_permission_read": "Aç: {{permission}} (yalnızca okuma)",
+      "request_permission_write": "Aç: {{permission}} (okuma ve yazma)",
       "delete_branches_one": "{{repo}} içinde {{count}} dalı sil",
       "delete_branches_other": "{{repo}} içinde {{count}} dalı sil",
       "request_branch_push": "{{repo}} içinde {{branch}} dalına gönder (24 sa, zorla gönderme yok)",
@@ -19722,6 +19736,7 @@
     },
     "approval": {
       "alwaysUnavailable": "Bu istek kalıcı olarak onaylanamaz. Yalnızca bunu onaylayın.",
+      "accessUnavailable": "Bu erişim düzeyi artık kullanılamıyor. İsteği kontrol edip yeniden onaylayın.",
       "notEditable": "Bu istekte değiştirebileceğin bir metin yok.",
       "editsOnRefuse": "Ret mesajı değiştiremez. Neyin değişeceğini gerekçeye yaz.",
       "fieldNotEditable": "İsteğin o kısmı değiştirilemez.",
