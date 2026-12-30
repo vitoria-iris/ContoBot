@@ -597,7 +597,8 @@ Ported from the original project (its pull request #939), which measured it on a
   checkout). `request_approval`, `image_search`, `create_issue` and `update_issue` wait behind Claude Code's
   ToolSearch; `send_message`, `await_event` and `edit_instructions` are no longer marked up front.
 - `run_code`'s description writes the conversation's session as `$DOUGBOT_SESSION`, filled in as the code runs, so
-  the tools' text is the same in every conversation.
+  the tools' text is the same in every conversation. Since 2026-12-29 the description holds no id and the turn gives it
+  (ADR 0025), for every brain; `$DOUGBOT_SESSION` is still filled in, for sessions told of it before.
 
 Not ported: the choice between a quick answer's short prompt and the full one, which this installation doesn't have.
 

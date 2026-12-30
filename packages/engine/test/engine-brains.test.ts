@@ -7,7 +7,7 @@ import {
   OPENCODE_ACP_PROTOCOL,
   orgTopic,
 } from "@contobot/adapters";
-import { and, eq, schema } from "@contobot/db";
+import { and, eq, schema, sql } from "@contobot/db";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
@@ -46,6 +46,7 @@ import {
   createJobHandlers,
   createMissionEngine,
   createMissionHooks,
+  createPassToolSource,
   createRoutine,
   decideApproval,
   drainLocalRuns,
@@ -398,6 +399,41 @@ test("a computer brain that keeps doing real work between promises gets both con
     "Tudo verde.",
   ]);
   expect(said.slice(1).every((m) => m.threadId === said[0]?.id)).toBe(true);
+});
+
+test("a computer brain that works past its promise and never writes the answer is asked once, then the run failed", async () => {
+  const promise = "Rodei os testes; vou corrigir o lint.";
+  f = await setup({
+    judge: (kind, _id, state) =>
+      kind === "follow_through" ? (state.reply === promise ? "continue" : "done") : undefined,
+  });
+  await computerAgent(f);
+  const ran = (id: string): BrainEvent => ({
+    type: "tool_call",
+    id,
+    name: "Bash",
+    input: { command: "bun run lint" },
+    executed: { content: "ok" },
+  });
+  const turns: BrainEvent[][] = [
+    [ran("t1"), { type: "done", text: promise }],
+    [ran("t2"), { type: "done", text: "" }],
+    [{ type: "done", text: "" }],
+  ];
+  const { brain, seen } = scriptedComputerBrain((n) => turns[n] ?? [{ type: "done", text: "EXTRA" }]);
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+  await post(f, "@dev arruma o lint e os testes");
+  await drainOutbox(f.db, handlers);
+
+  expect(seen.length).toBe(3);
+  expect(seen[2]?.trigger).toContain(promise);
+  const [run] = await f.db.select().from(schema.agentRuns);
+  expect(run?.status).toBe("failed");
+  expect(run?.error).toBe("empty_reply");
 });
 
 test("computer sessions: the conversation's session stays alive across big input and idle gaps; a routine run starts fresh", async () => {
@@ -5653,4 +5689,39 @@ test("a long turn before the pause: the resumed one reads its latest results, an
   expect(again).toContain("note_0, note_1,");
   expect(again).toContain("- note_9: note 9 written");
   expect(again).not.toContain("- note_0: note 0 written");
+});
+
+test("a bridged pass that was refused is no work, replayed by the brain or not", async () => {
+  f = await setup({ toolSources: [createPassToolSource()] });
+  const fixture = f;
+  const machineId = await computerAgent(f);
+  const refused: string[] = [];
+  const { brain } = scriptedComputerBrain(async function* (_n, turn) {
+    const id = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId };
+    // As in a run that started able to pass and was then called by name.
+    await fixture.db
+      .update(schema.agentRuns)
+      .set({ transcript: sql`${schema.agentRuns.transcript} || '{"passListed": true}'::jsonb` })
+      .where(eq(schema.agentRuns.id, turn.runId));
+    for (const replayed of [false, true]) {
+      const call = { id: `pass-${replayed}`, name: "pass", input: { reason: "" } };
+      const result = await executeToolForRun(fixture.jobDeps, id, call);
+      refused.push(result.content);
+      if (replayed) yield { type: "tool_call", ...call, executed: result };
+    }
+    yield { type: "done", text: "Tudo certo por aqui." };
+  });
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+  await post(f, "@dev confere o ambiente");
+  await drainOutbox(f.db, handlers);
+  expect(refused).toEqual([
+    expect.stringContaining("You were addressed directly"),
+    expect.stringContaining("You were addressed directly"),
+  ]);
+  const [run] = await f.db.select().from(schema.agentRuns);
+  expect([run?.status, (run?.transcript as { executedCalls?: number } | null)?.executedCalls]).toEqual(["done", 0]);
 });

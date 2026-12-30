@@ -89,10 +89,13 @@ export function SheetTabs(props: SheetTabsProps) {
         ]
       : [];
 
-  /** `opener`: the tab the keys were on when they opened it, which gets them back when the menu closes. */
-  const openMenu = (tab: SheetTab, x: number, y: number, opener?: HTMLElement) => {
+  /**
+   * `target`: what a right click landed on; the keys give none.
+   * `opener`: the tab the keys were on when they opened it, which gets them back when the menu closes.
+   */
+  const openMenu = (tab: SheetTab, x: number, y: number, target?: EventTarget, opener?: HTMLElement) => {
     const list = entries(tab);
-    if (list.length) openContextMenu(x, y, list, undefined, opener);
+    if (list.length) openContextMenu(x, y, list, target, opener);
   };
 
   /** Where a tab dropped at `x` lands in the order. */
@@ -138,7 +141,7 @@ export function SheetTabs(props: SheetTabsProps) {
     if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
       e.preventDefault();
       const r = e.currentTarget.getBoundingClientRect();
-      openMenu(tab, r.left, r.top, e.currentTarget);
+      openMenu(tab, r.left, r.top, undefined, e.currentTarget);
       return;
     }
     if (e.key === "F2" && props.editable) {
@@ -224,7 +227,7 @@ export function SheetTabs(props: SheetTabsProps) {
                 onKeyDown={(e) => onTabKey(e, tab, index)}
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  openMenu(tab, e.clientX, e.clientY);
+                  openMenu(tab, e.clientX, e.clientY, e.target);
                 }}
               >
                 {tab.tab && <span className="sheet-tabs__mark" aria-hidden="true" />}

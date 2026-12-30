@@ -339,3 +339,10 @@ so the only time read was the reserve's, the run stayed moved to it, and Claude'
 - **Any of them wakes it.** The wait sits on the own account's line; the others' keys go in `waitingForBrain.wakeKeys`,
   which `wakePlanWaits` (`usage-pause.ts`) also matches, and `waitingForBrain.returnsFirst` names the account, its plan
   and its time, which is what the wait note says.
+
+## Addendum 2026-12-29: one email, two ChatGPT accounts
+
+A personal ChatGPT plan and a Business seat may share an email. The runner said only the email and plan of a Codex
+sign-in, so the two read as one account: the second was taken for a duplicate, and neither stood in for the other. The
+runner now also says the ChatGPT account id, in `providerOrgId` as Claude's organization id, and logins that both know
+theirs are one account only when it is the same. A login that doesn't say it yet still matches by email.

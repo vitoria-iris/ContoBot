@@ -30,7 +30,7 @@ import {
   withoutContainers,
   withoutSignIns,
 } from "./accounts";
-import { CODEX_EXEC_NO_ANALYTICS, CODEX_ROUTE_OFF } from "./brain-route";
+import { CODEX_EXEC_NEVER_ASKS, CODEX_EXEC_NO_ANALYTICS, CODEX_ROUTE_OFF } from "./brain-route";
 import { codexDisabledOverrides, codexServerNames } from "./cli-mcp";
 import { codexRefused, endedBareCall, ourBareCalls } from "./codex-refused";
 import {
@@ -68,8 +68,8 @@ import { type ChildProcess, execFile, spawn } from "./spawn";
  *   (`E2BIG`), so what doesn't fit of longer instructions leads the thread's
  *   first prompt, on stdin (`splitInstructions`): nothing is cut.
  * - ADR 0053 §3: the turn's permission profile is its sandbox, never with the
- *   network: `plan` is read-only, `work` writes in its folders. `exec` can't
- *   ask for approvals (it forces approval_policy=never), so whatever the
+ *   network: `plan` is read-only, `work` writes in its folders. `exec` never
+ *   asks for approvals (`CODEX_EXEC_NEVER_ASKS`), so whatever the
  *   sandbox refuses stays refused; the app-server mode answers Codex's
  *   approvals with the command policy instead (`brain-codex-app.ts`). Nothing
  *   in the Codex home lifts the sandbox: its network and writable roots are
@@ -274,7 +274,7 @@ export const CODEX_DIRECT_MCP_CONFIG = `features.code_mode.direct_only_tool_name
  * `request_user_input` either: nobody answers it here, the model asks in its reply.
  */
 export const CODEX_CHAT_CONFIG = [
-  'approval_policy="never"',
+  CODEX_EXEC_NEVER_ASKS,
   'web_search="disabled"',
   "project_doc_max_bytes=0",
   CODEX_DIRECT_MCP_CONFIG,
@@ -679,6 +679,7 @@ export function codexTurnArgs(input: {
     sandbox,
     "-c",
     CODEX_EXEC_NO_ANALYTICS,
+    ...(input.chat ? [] : ["-c", CODEX_EXEC_NEVER_ASKS]),
     ...(sandbox === "workspace-write"
       ? ["-c", CODEX_NO_NETWORK, "-c", codexWritableRoots(input.writableRoots ?? [])]
       : []),

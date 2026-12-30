@@ -1,15 +1,25 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { createMemoryRateLimiter } from "@contobot/adapters";
+import { createMemoryRateLimiter, MACHINE_PROTOCOL_VERSION } from "@contobot/adapters";
 import { and, eq, schema } from "@contobot/db";
-import { systemText } from "@contobot/providers";
+import { ProviderError, systemText } from "@contobot/providers";
 import {
   afterTurnDone,
+  type Brain,
+  type BrainEvent,
+  type BrainTurn,
+  bridgeToolsFor,
   buildRunContext,
+  clearPlanLimits,
+  clearProviderFailures,
   createApprovalRequestToolSource,
+  createJobHandlers,
   createRoutine,
   decideApproval,
+  drainOutbox,
   duplicateRoutine,
+  enableAccountStandIns,
   executeRoutineRun,
+  executeToolForRun,
   getRoutineView,
   grantScopes,
   insertMessage,
@@ -20,6 +30,8 @@ import {
   readOnlyRun,
   receiveRoutineHook,
   runAuthorityById,
+  setAgentBrain,
+  setStandInOrder,
   type ToolContext,
   type ToolSource,
   updateRoutine,
@@ -27,6 +39,7 @@ import {
 import { mayJoin } from "../src/dispatch";
 import { REFUSALS, toolPolicy } from "../src/tools/run-policy";
 import { type Fixture, SECRET, setup } from "./fixtures";
+import { pairMachine } from "./machine-fixtures";
 import { agentRunRow, fire, routineDeps, routineRunRow } from "./routine-fixtures";
 
 /** A run that only reads (docs/adr/doug-0242-read-only-runs.md): a webhook routine's option, held by the Tool Gateway. */
@@ -35,6 +48,9 @@ let f: Fixture;
 afterEach(async () => {
   const current = f;
   f = undefined as unknown as Fixture;
+  enableAccountStandIns(false);
+  clearPlanLimits();
+  clearProviderFailures();
   await current?.close();
 });
 
@@ -96,7 +112,7 @@ const WRITES: Record<string, Record<string, unknown>> = {
   shop_refund_order: {},
 };
 
-async function begin() {
+async function begin(options: Parameters<typeof setup>[0] = {}) {
   ran.length = 0;
   f = await setup({
     contextTools: true,
@@ -108,6 +124,7 @@ async function begin() {
     scheduleTools: true,
     handOff: true,
     toolSources: [fakes, createApprovalRequestToolSource()],
+    ...options,
   });
   await grantScopes(f.db, f.org.id, f.agent.id, [
     { connectionId: null, scope: "*" },
@@ -143,6 +160,16 @@ const contextOf = async (agentRunId: string | null) => {
 
 /** A call from outside to the routine's address, and the run it starts. */
 async function called(routineId: string) {
+  const { agentRunId } = await started(routineId);
+  await f.db
+    .update(schema.agentRuns)
+    .set({ status: "running" })
+    .where(eq(schema.agentRuns.id, agentRunId ?? ""));
+  return contextOf(agentRunId);
+}
+
+/** The same call, its run left for a worker to take. */
+async function started(routineId: string) {
   const view = await getRoutineView(f.db, f.owner.id, f.org.id, routineId, HOOKS);
   const token = (view.trigger.type === "webhook" ? view.trigger.url : null)?.split("/api/hooks/")[1] ?? "";
   const answer = await receiveRoutineHook(
@@ -155,12 +182,7 @@ async function called(routineId: string) {
   );
   const routineRunId = "runId" in answer ? (answer.runId ?? "") : "";
   await executeRoutineRun(deps(), routineRunId);
-  const { agentRunId } = await routineRunRow(f, routineRunId);
-  await f.db
-    .update(schema.agentRuns)
-    .set({ status: "running" })
-    .where(eq(schema.agentRuns.id, agentRunId ?? ""));
-  return contextOf(agentRunId);
+  return routineRunRow(f, routineRunId);
 }
 
 const tools = () => {
@@ -446,5 +468,183 @@ describe("the option", () => {
       expect(toolPolicy(run, t)).toEqual({ action: "refuse", reason: REFUSALS.readOnly });
     for (const t of [tool("web_search"), tool("list_issues", "issues:read"), tool("pass"), tool("request_approval")])
       expect(toolPolicy(run, t, "always")).toEqual({ action: "allow" });
+  });
+});
+
+describe("the AI runs out of credit in the middle of a run that only reads", () => {
+  const FORBIDDEN = Object.keys(WRITES);
+  type First = "claude_code" | "model";
+
+  /** The agent's AI fails for lack of credit after a read, and `backup` goes on, trying to write. What each was given. */
+  async function switched(first: First, backup: "codex" | "claude_code" | "model", readOnly = true) {
+    const requests: Fixture["provider"]["calls"][number]["request"][] = [];
+    let step = 0;
+    await begin({
+      reply: (req) => {
+        requests.push(req);
+        // The agent's own model reads, then has no credit. A backup model tries to write, then ends.
+        const own = first === "model" ? ["read", "fail", "write", "end"] : ["write", "end"];
+        const now = own[step++] ?? "end";
+        if (now === "fail") throw new ProviderError("Insufficient credits", false, 402);
+        if (now === "read") return { chunks: [], toolUses: [{ id: "tc_read", name: "shop_list_orders", input: {} }] };
+        if (now === "write")
+          return {
+            chunks: [],
+            toolUses: [
+              { id: "tc_1", name: "remember", input: { ...WRITES.remember } },
+              { id: "tc_2", name: "run_code", input: { why: WHY } },
+            ],
+          };
+        return { chunks: ["Finished by the backup."] };
+      },
+    });
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+      name: "Box",
+      hostname: "box",
+      os: "linux",
+      arch: "x64",
+      version: "0.8.0",
+      protocol: MACHINE_PROTOCOL_VERSION,
+      workspace: "/home/agentes/agentes",
+      exec: true,
+    });
+    const accounts = { claude_code: crypto.randomUUID(), codex: crypto.randomUUID() };
+    await f.db.insert(schema.machineAccounts).values(
+      (["claude_code", "codex"] as const).map((kind) => ({
+        id: accounts[kind],
+        orgId: f.org.id,
+        machineId,
+        kind,
+        label: kind,
+        status: "active" as const,
+        shared: true,
+        createdBy: f.owner.id,
+      })),
+    );
+    await setStandInOrder(f, f.owner.id, f.org.id, [accounts.claude_code, accounts.codex]);
+    await f.db
+      .update(schema.agents)
+      .set({
+        machineId,
+        brain: first,
+        brainAccountId: first === "model" ? null : accounts.claude_code,
+        ...(first === "model" && backup === "model" ? { backupModels: [{ model: "claude-haiku-5-5" }] } : {}),
+      })
+      .where(eq(schema.agents.id, f.agent.id));
+    if (first === "model" ? backup !== "model" : backup === "model")
+      await setAgentBrain({ db: f.db }, f.owner.id, f.org.id, f.agent.id, {
+        fallbackMode: "custom",
+        fallbacks: [
+          backup === "model"
+            ? { kind: "api", model: "claude-haiku-5-5" }
+            : { kind: backup, machineId, machineAccountId: accounts[backup], model: null },
+        ],
+      });
+
+    const turns: { kind: string; locked: boolean; tools: string[]; results: string[] }[] = [];
+    const brain = (kind: "claude_code" | "codex"): Brain => ({
+      kind,
+      async *run(turn: BrainTurn): AsyncGenerator<BrainEvent> {
+        const id = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId };
+        const results: string[] = [];
+        const agent = await f.db.query.agents.findFirst({ where: eq(schema.agents.id, turn.agentId) });
+        turns.push({
+          kind,
+          locked: await locksTurn(f.db, agent ?? f.agent, turn),
+          tools: (await bridgeToolsFor(f.jobDeps, id)).map((t) => t.name),
+          results,
+        });
+        const use = async (name: string, input: Record<string, unknown>) =>
+          results.push((await executeToolForRun(f.jobDeps, id, { id: `${kind}_${name}`, name, input })).content);
+        if (kind === first) {
+          await use("shop_list_orders", {});
+          yield {
+            type: "error",
+            code: "claude_failed",
+            message: "402 Your credit balance is too low",
+            retryable: false,
+            worked: true,
+            cause: "billing",
+            httpStatus: 402,
+          };
+          return;
+        }
+        await use("remember", { ...WRITES.remember });
+        await use("run_code", { why: WHY });
+        yield { type: "done", text: "Finished by the backup." };
+      },
+    });
+    const routine = await webhookRoutine(readOnly);
+    const { agentRunId } = await started(routine.id);
+    const before = await trail();
+    await drainOutbox(
+      f.db,
+      createJobHandlers({
+        ...f.jobDeps,
+        brains: { claude_code: () => brain("claude_code"), codex: () => brain("codex") },
+        machines: {
+          status: async () => ({
+            id: machineId,
+            orgId: f.org.id,
+            name: "Box",
+            online: true,
+            execAllowed: true,
+            os: "linux",
+            protocol: MACHINE_PROTOCOL_VERSION,
+            executors: {
+              claude: { version: "2.1.318", loggedIn: true },
+              codex: { version: "0.118.0" },
+              detectedAt: new Date().toISOString(),
+            },
+          }),
+        },
+      }),
+    );
+    const run = await agentRunRow(f, agentRunId);
+    // Only this run's own requests carry tools (a judge's or a title's don't).
+    return { run, turns, requests: requests.filter((r) => r.tools?.length), before, after: await trail() };
+  }
+
+  for (const [first, backup] of [
+    ["claude_code", "codex"],
+    ["claude_code", "model"],
+    ["model", "claude_code"],
+    ["model", "model"],
+  ] as const)
+    test(`${first} to ${backup}: the backup is held the same way`, async () => {
+      const { run, turns, requests, before, after } = await switched(first, backup);
+      expect(run.status).toBe("done");
+      // The backup did take over.
+      const last = backup === "model" ? requests.at(-1) : null;
+      if (last) expect(last.model).toBe("claude-haiku-5-5");
+      else expect(turns.at(-1)?.kind).toBe(backup);
+      for (const turn of turns) {
+        expect(turn.locked).toBe(true);
+        expect(turn.tools).toContain("shop_list_orders");
+        expect(turn.tools.filter((n) => FORBIDDEN.includes(n))).toEqual([]);
+      }
+      for (const r of requests)
+        expect((r.tools ?? []).map((t) => t.name).filter((n) => FORBIDDEN.includes(n))).toEqual([]);
+      if (last) expect(JSON.stringify(last.messages)).toContain(REFUSALS.readOnly);
+      else expect(turns.at(-1)?.results).toEqual([REFUSALS.readOnly, REFUSALS.readOnly]);
+      expect(ran).toEqual(["shop_list_orders"]);
+      const { memory, wiki, drive, issues, approvals } = after;
+      expect({ memory, wiki, drive, issues, approvals }).toEqual({
+        memory: before.memory,
+        wiki: before.wiki,
+        drive: before.drive,
+        issues: before.issues,
+        approvals: before.approvals,
+      });
+    });
+
+  test("with the option off the backup works with the agent's own tools", async () => {
+    const { turns, before, after } = await switched("claude_code", "codex", false);
+    expect(turns.map((t) => [t.kind, t.locked])).toEqual([
+      ["claude_code", false],
+      ["codex", false],
+    ]);
+    expect(ran).toEqual(["shop_list_orders", "run_code"]);
+    expect(after.memory).toBe(before.memory + 1);
   });
 });

@@ -26,6 +26,7 @@ import {
   ASK_IN_CHAT,
   type CommandProfile,
   type CommandScope,
+  GIT_PROGRAM_ASK_RULES,
   INLINE_CODE_DENY_RULES,
   isSecretRead,
   localVerdict,
@@ -38,8 +39,9 @@ import {
   unaskedMessage,
 } from "@contobot/adapters/command-policy";
 import {
-  isSafeRule,
+  isSettingsRule,
   MCP_ARGS_MAX_CHARS,
+  MCP_READ_ONLY,
   type McpToolInfo,
   MISSION_MCP_TOOLS,
   PERMISSION_POLL_MS,
@@ -1292,9 +1294,11 @@ export const MCP_PROTOCOL_VERSION = "2025-06-18";
 /**
  * Our tools that only read (MCP `readOnlyHint`). Claude Code and Codex run the calls of one step at the same time only
  * for tools marked so; any other waits for the one before it, so ten pages would be read one by one (ADR 0109,
- * addendum of 2026-12-24).
+ * addendum of 2026-12-24). The server marks the rest of them in the list it sends (`MCP_READ_ONLY`); these are what an
+ * older server's list, and a mission's fixed one, hold.
  */
 const READ_ONLY_TOOLS = new Set(["get_context", "web_search", "web_fetch", "image_search"]);
+const readsOnly = (tool: McpToolInfo) => READ_ONLY_TOOLS.has(tool.name) || tool._meta?.[MCP_READ_ONLY] === true;
 
 /**
  * Our tools Claude Code always lists (`_meta` "anthropic/alwaysLoad"); the rest wait behind its ToolSearch, named in
@@ -1559,13 +1563,13 @@ export async function handleMcpMessage(
           // Read-only tools say so (Codex runs them without an approval even when told to ask).
           tools: [
             ...(delegated?.tools ?? []),
-            ...(list ? await list() : MISSION_MCP_TOOLS)
+            ...((list ? await list() : MISSION_MCP_TOOLS) as readonly McpToolInfo[])
               .filter((tool) => !delegated?.tools.some((t) => t.name === tool.name))
               .map((tool) => ({
                 ...tool,
                 ...(names ? { name: names.shown(tool.name) } : {}),
-                ...(READ_ONLY_TOOLS.has(tool.name) ? { annotations: { readOnlyHint: true } } : {}),
-                ...(ALWAYS_LOADED.has(tool.name) ? { _meta: { "anthropic/alwaysLoad": true } } : {}),
+                ...(readsOnly(tool) ? { annotations: { readOnlyHint: true } } : {}),
+                ...(ALWAYS_LOADED.has(tool.name) ? { _meta: { ...tool._meta, "anthropic/alwaysLoad": true } } : {}),
               })),
           ],
         },
@@ -2216,12 +2220,17 @@ export const ALWAYS_DENY_RULES: readonly string[] = [
 ];
 
 /**
- * A `work` turn's `ask` rules, which outrank allow rules: every push, code given inline to an interpreter, which
+ * A `work` turn's `ask` rules, which outrank allow rules: every push, git that runs another program, code given inline to an interpreter, which
  * `Bash(node *)`, `Bash(python3 *)` would otherwise allow, and what a person approves first (merges, deploys,
  * publishing). All reach our prompt tool: the server decides inline code (a mission's card; outside one, ordinary
  * work), and the last are refused there with how to ask.
  */
-const WORK_ASK_RULES: readonly string[] = [...PUSH_ASK_RULES, ...INLINE_CODE_DENY_RULES, ...SENSITIVE_ASK_RULES];
+const WORK_ASK_RULES: readonly string[] = [
+  ...PUSH_ASK_RULES,
+  ...GIT_PROGRAM_ASK_RULES,
+  ...INLINE_CODE_DENY_RULES,
+  ...SENSITIVE_ASK_RULES,
+];
 /** What a `work` turn denies: printed tokens and credential stores. */
 const WORK_DENY_RULES: readonly string[] = [...TOKEN_DENY_RULES, ...SECRET_BASH_DENY_RULES, ...SECRET_READ_DENY_RULES];
 
@@ -2286,7 +2295,7 @@ export function claudePermissionSettings(
           ...(opts.promptReads ? [] : gitC(GIT_READ.flatMap((c) => [`Bash(git ${c})`, `Bash(git ${c} *)`]))),
           ...missionFolderRules(missionFolder, ["Read"]),
         ],
-        ask: [...PUSH_ASK_RULES],
+        ask: [...PUSH_ASK_RULES, ...GIT_PROGRAM_ASK_RULES],
         deny: [...PLAN_DENY, ...ALWAYS_DENY_RULES, ...INLINE_CODE_DENY_RULES, ...homeDeny],
       },
     };
@@ -2321,7 +2330,7 @@ export function claudePermissionSettings(
         // The mission folder, for an item working in its own worktree or subfolder.
         ...missionFolderRules(missionFolder, ["Read", "Edit", "Write"]),
         // What a person allowed for the whole mission ("Aprovar sempre nesta missão").
-        ...missionAllow.filter(isSafeRule).slice(0, 100),
+        ...missionAllow.filter(isSettingsRule).slice(0, 100),
       ],
       ask: [...WORK_ASK_RULES],
       deny: [...WORK_DENY_RULES, ...homeDeny],

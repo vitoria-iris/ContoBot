@@ -1267,7 +1267,10 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           );
           if (list.length === 0) {
             if (str(input.id))
-              return { content: `No routine ${str(input.id)} here. Use list_routines.`, isError: true };
+              return {
+                content: `No routine ${str(input.id)} that you can see${handle && handle !== "all" ? ` among @${handle}'s` : ""}: it was deleted, it isn't a routine, its agent isn't one the person can talk to, or it reports to a conversation they aren't in. list_routines with agent "all" and no id shows the ones you can, with their ids.`,
+                isError: true,
+              };
             return {
               content: mineOnly
                 ? "You have no routines."

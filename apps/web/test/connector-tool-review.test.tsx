@@ -155,6 +155,12 @@ describe("readable names, subjects and search", () => {
     expect(by.report_task_run).toMatchObject({ access: "approval", confirmed: false });
     expect(by.campaign_delete).toMatchObject({ access: "approval", confirmed: true });
   });
+
+  test("a level already stored goes as decided only when the person picks it: a stale screen puts none back", () => {
+    const tools = reviewToolsOf(pt, SERVER).map((x) => ({ ...x, stored: true }));
+    const body = reviewDecisions(tools, { campaign_list: "off" }, new Set(["campaign_list"]));
+    expect(body.filter((b) => b.confirmed).map((b) => b.name)).toEqual(["campaign_list"]);
+  });
 });
 
 describe("the tools step", () => {

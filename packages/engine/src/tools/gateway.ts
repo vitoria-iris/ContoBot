@@ -1,6 +1,7 @@
 import {
   ASK_AGAIN,
   commandKind,
+  gitRunsPrograms,
   heldCommandKind,
   heldForPerson as heldMessage,
   loneMerge,
@@ -209,6 +210,9 @@ const sensitiveByName = (name: string, scope = "") =>
 export const isSensitive = (tool: Pick<ToolDefinition, "name" | "scope" | "sensitive" | "unasked">) =>
   !tool.unasked && (tool.sensitive === true || sensitiveByName(tool.name, tool.scope));
 
+/** It only reads and asks nobody: a step's calls of such tools, next to each other, run at the same time. */
+export const callsOnlyRead = (tool: ToolDefinition) => !isSensitive(tool) && toolKind(tool).kind === "read";
+
 /**
  * Also as a noun or under another name: a deployment, a build, a dispatch or a release (they start workflows), a
  * branch's reference, an alias or a rolling release (production traffic), a re-run, a restore.
@@ -261,7 +265,8 @@ export const highRisk = (tool: string, scope: string) =>
  * - Our tools whose job is asking (`asksByChoice`) are never kept: the agent chose to ask.
  * - A tool that runs one shell command on the agent's computer (`rememberCommand`) is kept by the command's kind
  *   (`commandKind`: `gh pr merge`), for that agent alone. Only a command with no kind (a script, a pipeline) is kept
- *   by the tool itself, and that rule covers no command that has a kind.
+ *   by the tool itself, and that rule covers no command that has a kind. One that has git run another program
+ *   (`git rebase --exec`, an alias) is never kept, nor covered: it asks each time.
  * - A tool that runs SQL (`sqlReads`) is kept by the reads of its project when the Postgres guard proves the call
  *   read-only, then by the tool itself.
  * - Any other is kept by its name and, when it runs other actions, by each action (none: the tool itself).
@@ -281,6 +286,7 @@ export async function rememberKinds(
   const kinds: RememberedKind[] = [];
   if (tool.rememberCommand && !tool.connectionId) {
     const command = tool.rememberCommand(input);
+    if (command && gitRunsPrograms(command)) return [];
     const kind = command ? (commandKind(command) ?? commandKind(command, true)) : null;
     // A command with a kind of its own is kept by that kind alone: the whole-tool rule someone kept on a script's
     // card must not also cover a merge or a deploy the computer holds.

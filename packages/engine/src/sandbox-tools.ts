@@ -412,14 +412,15 @@ function timeoutOf(input: Record<string, unknown>, fallback: number, max: number
 
 /**
  * Claude Code on a connected computer, the way it keeps context: one session
- * per conversation (the thread's id, a UUID), resumed on every follow-up.
- * Sessions live per folder, and each agent has its own folder there.
+ * per conversation (the thread's root id, or the channel's in the main timeline,
+ * given in "# This turn"), resumed on every follow-up. Sessions live per folder,
+ * and each agent has its own folder there.
  */
-export function claudeCodeSentence(sessionId: string, tasks = false, managed = false) {
+export function claudeCodeSentence(tasks = false, managed = false) {
   if (managed) {
     return `\`claude\` in run_code has no sign-in here: never ask anyone to sign in because of it.${tasks ? ' Use start_task with executor "claude" instead.' : ""}`;
   }
-  const run = `Claude Code (\`claude\`): \`claude -p --session-id ${sessionId} "<task>"\` then \`claude -p --resume ${sessionId} "<follow-up>"\` with \`--permission-mode acceptEdits\`, never --dangerously-skip-permissions unless the person asks.`;
+  const run = `Claude Code (\`claude\`): \`claude -p --session-id <id> "<task>"\` then \`claude -p --resume <id> "<follow-up>"\`, <id> being the Claude Code session id in "# This turn", with \`--permission-mode acceptEdits\`, never --dangerously-skip-permissions unless the person asks.`;
   return tasks
     ? `${run} For long work (>2m), use start_task with executor "claude".`
     : `${run} Set a long timeout_seconds.`;
@@ -980,13 +981,15 @@ export function createSandboxToolSource(
     requireApproval: boolean,
     execTimeout: number,
     computerInfo: ComputerInfo = { kind: "none", preparing: false },
-    sessionId?: string,
     devices = false,
     maxTimeout = SANDBOX_LIMITS.machineMaxTimeoutSeconds,
   ): ToolDefinition[] => [
     {
       name: "run_code",
-      description: `Run Python, Node.js or bash code. ${computerSentence(computerInfo)}${computerInfo.kind === "machine" && computerInfo.execAllowed && sessionId ? ` ${claudeCodeSentence(sessionId, tasksOn(computerInfo), computerInfo.managed)}` : ""}${computerInfo.kind === "machine" && computerInfo.execAllowed && !tasksOn(computerInfo) ? ` Runner too old for background tasks. ${runnerUpdateWay({ kind: computerInfo.managed ? "managed" : null })}` : ""} Default timeout ${execTimeout} s, at most ${maxTimeout} s.${deps.vault ? " `keys`: Vault env var names from vault_list (never printed)." : ""}`,
+      description: `Run Python, Node.js or bash code. ${computerSentence(computerInfo)}${computerInfo.kind === "machine" && computerInfo.execAllowed ? ` ${claudeCodeSentence(tasksOn(computerInfo), computerInfo.managed)}` : ""}${computerInfo.kind === "machine" && computerInfo.execAllowed && !tasksOn(computerInfo) ? ` Runner too old for background tasks. ${runnerUpdateWay({ kind: computerInfo.managed ? "managed" : null })}` : ""} Default timeout ${execTimeout} s, at most ${maxTimeout} s.${deps.vault ? " `keys`: Vault env var names from vault_list (never printed)." : ""}`,
+      ...(computerInfo.kind === "machine" && computerInfo.execAllowed && !computerInfo.managed
+        ? { claudeCodeSession: true as const }
+        : {}),
       scope: SANDBOX_SCOPE,
       readsOutside: true,
       sensitive: requireApproval,
@@ -2063,12 +2066,11 @@ export function createSandboxToolSource(
     requireApproval: boolean,
     execTimeout: number,
     computerInfo: ComputerInfo = { kind: "none", preparing: false },
-    sessionId?: string,
     devices = false,
     holds = "",
     rightHand = false,
   ): ToolDefinition[] => [
-    ...baseTools(requireApproval, execTimeout, computerInfo, sessionId, devices),
+    ...baseTools(requireApproval, execTimeout, computerInfo, devices),
     ...(computerInfo.kind === "machine" && tasksOn(computerInfo)
       ? taskTools(requireApproval, computerInfo, devices)
       : []),
@@ -2129,15 +2131,7 @@ export function createSandboxToolSource(
         : "";
       const rightHand = await isRightHandId(ctx.db, ctx.orgId, ctx.agentId);
       const tools = keep(
-        build(
-          settings.requireApproval,
-          settings.execTimeoutSeconds,
-          computer,
-          ctx.threadRootId,
-          devices,
-          holds,
-          rightHand,
-        ),
+        build(settings.requireApproval, settings.execTimeoutSeconds, computer, devices, holds, rightHand),
       );
       if (!mission) return tools;
       return tools.map((t) => ({

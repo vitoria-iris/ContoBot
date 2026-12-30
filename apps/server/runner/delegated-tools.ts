@@ -12,18 +12,13 @@ import {
   inBrowserProfile,
   insideFolders,
   localVerdict,
+  missionRulesCover,
   PLAN_MESSAGE,
   SECRET_READ_DENY_RULES,
   simpleCommands,
   unaskedMessage,
 } from "@contobot/adapters/command-policy";
-import {
-  type AgentScope,
-  allowedBy,
-  type McpToolInfo,
-  ruleMatches,
-  type ToolNotice,
-} from "@contobot/adapters/machine-protocol";
+import { type AgentScope, type McpToolInfo, ruleMatches, type ToolNotice } from "@contobot/adapters/machine-protocol";
 import { exitCodeOf, formatBytes, killTree, runCommand } from "./exec";
 import { isExecutable, resolveCommand } from "./executors";
 import { touchesGitInternals } from "./git-guard";
@@ -732,7 +727,7 @@ export class DelegatedTools {
     const parts = simpleCommands(String(input.command));
     return (
       parts?.every((part) => part.writes.every((file) => insideFolders(scope, file))) === true &&
-      allowedBy(s.rules.allow, tool, input)
+      missionRulesCover(s.rules.allow, tool, input)
     );
   }
 

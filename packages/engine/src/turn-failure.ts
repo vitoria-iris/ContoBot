@@ -31,6 +31,7 @@ export const CONTINUE_AFTER_WORK_CAUSES: ReadonlySet<TurnFailureCause> = new Set
   "provider_unavailable",
   "network",
   "timeout",
+  "billing",
 ]);
 
 /**
@@ -38,7 +39,6 @@ export const CONTINUE_AFTER_WORK_CAUSES: ReadonlySet<TurnFailureCause> = new Set
  */
 export const PRE_WORK_FAILOVER_CAUSES: ReadonlySet<TurnFailureCause> = new Set([
   ...CONTINUE_AFTER_WORK_CAUSES,
-  "billing",
   "empty_reply",
   "model_not_found",
   "invalid_request",
@@ -224,7 +224,12 @@ export function classifyTurnFailure(error: unknown): TurnFailureCause {
       const byStatus = fromHttpStatus(provider.httpStatus, message);
       if (byStatus) return byStatus;
     }
-    return fromMessageText(message);
+    const byWords = fromMessageText(message);
+    // Words nobody mapped, on a failure the runner says passes: the run would wait it out as an outage, so the next
+    // account is asked first. A refusal on safety grounds stays where it is.
+    return byWords === "other" && error.retryable && !SAFETY_OR_MODERATION.test(message)
+      ? "provider_unavailable"
+      : byWords;
   }
 
   if (error instanceof Error) {

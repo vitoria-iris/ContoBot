@@ -16,6 +16,8 @@ A webhook brings text from whoever holds its address. The run it starts has the 
 6. **What it wakes only reads too.** The report can carry the text it read, so a run woken by the report or by its work keeps the option, whichever agent it is. A person's message never joins such a run and starts one of their own, with the agent's tools. News of a run that only reads never joins one that may act, nor the other way round.
 7. **An approval is an answer, not a key.** The agent asks with `request_approval` and says why. The yes doesn't open the run: it is reported, and a person has the work done from the conversation.
 
+8. **A backup AI is held the same way.** When the agent's AI stops halfway and another goes on (a model or a computer), the question is asked again of the same run: its tools are the reads, and a computer's turn is locked.
+
 ## Consequences
 
 - A tool that both reads and writes is refused whole: the browser, a connected app's SQL tool with a write scope. `web_search` and `web_fetch` stay, so a run can still make GET requests to addresses it chooses. This option protects what the agent can change, not what it can look up.
