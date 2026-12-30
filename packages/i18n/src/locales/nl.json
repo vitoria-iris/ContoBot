@@ -25869,6 +25869,8 @@
     "periodDailyTokens": "Tokens per dag",
     "periodMonthlyTokens": "Tokens per maand",
     "resetsAt": "Reset {{when}}",
+    "paceReaches": "In het huidige tempo wordt de limiet bereikt op {{date}}",
+    "paceLasts": "In het huidige tempo genoeg tot het einde van de maand",
     "nearLimit": "80% bereikt",
     "atLimit": "Limiet bereikt",
     "workspaceBlockedNote": "Een werkruimtelimiet is bereikt, autonoom werk is geblokkeerd tot {{when}}",

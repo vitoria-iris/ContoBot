@@ -42,6 +42,9 @@ const CapStateSchema = z
     warn: z.boolean(),
     reached: z.boolean(),
     resetsAt: z.string(),
+    since: z.string().optional().openapi({
+      description: "A monthly cap's first use this UTC month, which its pace is counted from; absent with none.",
+    }),
   })
   .openapi("UsageCapState");
 

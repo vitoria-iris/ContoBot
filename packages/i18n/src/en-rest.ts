@@ -24948,6 +24948,9 @@ export const enRest = {
     periodDailyTokens: "Daily tokens",
     periodMonthlyTokens: "Monthly tokens",
     resetsAt: "Resets {{when}}",
+    /** Under a monthly cap's meter, no full stop. {{date}} is a day and a short month ("Jan 22"). */
+    paceReaches: "At this pace, reaches the cap on {{date}}",
+    paceLasts: "At this pace, lasts until the end of the month",
     nearLimit: "80% reached",
     atLimit: "Cap reached",
     workspaceBlockedNote: "A workspace cap is currently reached, blocking unattended work until {{when}}",
