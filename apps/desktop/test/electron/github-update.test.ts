@@ -67,6 +67,25 @@ test("the Mac needs no checkout and builds the exact main it offered, even after
   }
 });
 
+test("the Mac goes from 0.8.26 to 1.0.0 by its commits, and a lower number never holds an update back", async () => {
+  const root = mkdtempSync(join(tmpdir(), "contobot-version-"));
+  try {
+    const { cache, url, current, next, commit } = mainFixture(root);
+    const pkg = join(root, "remote/apps/desktop/package.json");
+    writeFileSync(pkg, JSON.stringify({ version: "1.0.0" }));
+    const renumbered = commit("Version 1.0.0");
+    for (const from of [current, next])
+      expect(await checkMain(from, cache, url)).toMatchObject({ sha: renumbered, build: 3, version: "1.0.0.3" });
+    expect(await checkMain(renumbered, cache, url)).toBeNull();
+    writeFileSync(pkg, JSON.stringify({ version: "0.9.0" }));
+    expect(await checkMain(renumbered, cache, url)).toBeNull();
+    const lower = commit("A lower number");
+    expect(await checkMain(renumbered, cache, url)).toMatchObject({ sha: lower, version: "0.9.0.4" });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("the stable version is the default, the continuous one follows main, and going back waits for the stable one", async () => {
   const root = mkdtempSync(join(tmpdir(), "contobot-channel-"));
   try {
