@@ -117,3 +117,7 @@ Measured with the real CLIs against a made-up model and made-up tools, five call
 `read_skill_file` gives the same. Five `remember` of 1 s each, a change, still go one at a time: 5.3 s on Codex and 5.4 s
 on Claude Code. What it saves is what the calls take past the slowest one: seconds where the server answers slowly,
 little where it answers at once. An agent that asks for one skill per step gains nothing here.
+
+## Addendum: a read-only run by choice (2026-12-29)
+
+§1 stands for every routine as it is. A webhook routine may now be set, by a person, so its runs only read (doug-0242). It is a new option and not the old `access`, whose stored values still read as `act`.

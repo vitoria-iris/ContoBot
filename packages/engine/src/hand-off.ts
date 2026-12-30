@@ -3,7 +3,7 @@ import { and, type Database, desc, type Executor, eq, gte, inArray, isNull, ne, 
 import type { SystemBlock } from "@contobot/providers";
 import { parseBlockSpec } from "@contobot/ui/blocks/spec";
 import { type ArtifactDeps, createConversationArtifact, filesOfRun } from "./artifacts";
-import { fromApp, runAuthority } from "./authority";
+import { ourToolsOnly, runAuthority } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { sameSentence } from "./context/items";
 import { deliverNotice, publishDelivery } from "./delivery";
@@ -994,12 +994,12 @@ async function runEvidence(deps: ResourcefulDeps, ctx: ToolContext, run: RunRow)
     ?.list(ctx)
     .catch(() => []);
   const names = new Set((listed ?? []).map((x) => x.name));
-  // The right hand's turn (and an app-started run's, ADR 0252) is locked (`RIGHT_HAND_TURN`): a nudge toward shell
+  // The right hand's turn (and an app-started run's, ADR 0252, or one that only reads) is locked (`RIGHT_HAND_TURN`): a nudge toward shell
   // or files would get it killed.
   const own =
     ctx.bridge &&
     !(await isRightHandId(ctx.db, ctx.orgId, ctx.agentId)) &&
-    !fromApp(await runAuthority(ctx.db, run).catch(() => null))
+    !ourToolsOnly(await runAuthority(ctx.db, run).catch(() => null))
       ? ["your computer's own tools: shell and files"]
       : [];
   const teammates = reachesTeammates(names) ? await teammateMeans(ctx).catch(() => []) : [];

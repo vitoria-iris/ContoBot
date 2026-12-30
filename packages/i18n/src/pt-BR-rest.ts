@@ -10327,6 +10327,13 @@ export const ptBRRest = {
         "O endereço só responde aos métodos marcados. Num GET, os parâmetros da URL viram os dados da chamada.",
       /** After "Roda a cada chamada…" on the routine's page: `methods` are HTTP methods ("GET, POST"). */
       methodsLine: "Aceita {{methods}}.",
+      readOnly: "Só leitura",
+      readOnlyHelp:
+        "Uma chamada traz texto de fora. Com esta opção, esse texto não consegue fazer o agente mudar a memória, os arquivos ou os apps, escrever para outras pessoas nem rodar código. Se algo precisar ser feito, o agente pede a uma pessoa.",
+      readOnlyOn: "Ligada: o agente lê e conta o que viu, sem mudar nada.",
+      readOnlyOff: "Desligada: o agente pode usar todas as ferramentas dele.",
+      /** After "Aceita…" on the routine's page. */
+      readOnlyLine: "Só lê.",
       address: "Endereço",
       addressHelp: "Quem tiver o endereço aciona o agente. Guarde como uma senha e gere outro se vazar.",
       copied: "Endereço copiado.",
