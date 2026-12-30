@@ -10958,6 +10958,10 @@
     "skipFailed": "Nie udało się pominąć pytania. Spróbuj ponownie.",
     "dismissed": "Pytanie pominięte przez: {{name}}.",
     "dismissedByYou": "Pominięto to pytanie.",
+    "unclear": "Nie rozumiem",
+    "explaining": "Prośba o wyjaśnienie: {{name}}.",
+    "explainingByYou": "Poproszono o wyjaśnienie.",
+    "explainFailed": "Nie udało się poprosić o wyjaśnienie. Spróbuj ponownie.",
     "answerHere": "Odpowiedz tutaj na karcie lub zacytuj to pytanie na czacie"
   },
   "approval": {

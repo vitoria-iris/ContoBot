@@ -10556,6 +10556,10 @@
     "skipFailed": "Impossible de passer la question. Réessayez.",
     "dismissed": "{{name}} a passé cette question.",
     "dismissedByYou": "Vous avez passé cette question.",
+    "unclear": "Je ne comprends pas",
+    "explaining": "{{name}} a demandé une explication.",
+    "explainingByYou": "Vous avez demandé une explication.",
+    "explainFailed": "Impossible de demander une explication. Réessayez.",
     "answerHere": "Répondez ici sur la carte, ou citez cette question dans le chat"
   },
   "approval": {

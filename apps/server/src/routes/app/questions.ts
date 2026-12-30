@@ -1,4 +1,4 @@
-import { answerQuestion, dismissQuestion, getQuestion, MAX_MESSAGE_LENGTH } from "@contobot/engine";
+import { answerQuestion, dismissQuestion, explainQuestion, getQuestion, MAX_MESSAGE_LENGTH } from "@contobot/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, body, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
@@ -22,6 +22,11 @@ const AgentQuestion = z
     answeredByUserId: z.string().nullable(),
     answeredAt: z.string().nullable().openapi({ description: "When a person answered or skipped it." }),
     dismissed: z.literal(true).optional(),
+    unclear: z
+      .literal(true)
+      .optional()
+      .openapi({ description: "A person didn't understand it: the agent explains it and asks again." }),
+    explainable: z.literal(true).optional().openapi({ description: "Open, and `explain` may be called on it." }),
   })
   .openapi("AgentQuestion");
 
@@ -94,6 +99,24 @@ export function questionRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, questionId } = c.req.valid("param");
       return c.json(await dismissQuestion({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, questionId), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/questions/{questionId}/explain",
+      tags,
+      security,
+      summary: "Say you don't understand an agent's question; it explains in simple words and asks again",
+      description:
+        "Closes the question with no answer: nothing is chosen, approved or skipped. Calling it again returns the same closed question.",
+      request: { params: QuestionParams },
+      responses: { 200: json(AgentQuestion), ...errors },
+    }),
+    async (c) => {
+      const { orgId, questionId } = c.req.valid("param");
+      return c.json(await explainQuestion({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, questionId), 200);
     },
   );
 

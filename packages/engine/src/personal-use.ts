@@ -79,6 +79,8 @@ async function othersSpoke(db: Database, orgId: string, personId: string, runId:
         eq(schema.agentQuestions.orgId, orgId),
         inArray(schema.agentQuestions.runId, runIds),
         ne(schema.agentQuestions.answeredByUserId, personId),
+        // "I don't understand" carries no words of theirs.
+        ne(schema.agentQuestions.status, "unclear"),
       ),
     )
     .limit(1);

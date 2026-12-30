@@ -3,6 +3,7 @@ import { and, type Database, desc, type Executor, eq, gte, inArray, isNull, ne, 
 import type { SystemBlock } from "@contobot/providers";
 import { parseBlockSpec } from "@contobot/ui/blocks/spec";
 import { type ArtifactDeps, createConversationArtifact, filesOfRun } from "./artifacts";
+import { askedAfterUnclear, waitsForSimplerWords } from "./ask-again";
 import { ourToolsOnly, runAuthority } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { sameSentence } from "./context/items";
@@ -1175,7 +1176,9 @@ const RECENT_QUESTIONS = 5;
 
 /**
  * What the run reads when a question is the same as, or nearly the same as, one it already asked (a withdrawn one may
- * come back): what came of the first, instead of a second card. Null: not asked yet.
+ * come back): what came of the first, instead of a second card. Null: not asked yet. One a person didn't understand
+ * may be asked again once per "I don't understand" (`ask-again.ts`): after that, what came of the one that took its
+ * place is read instead.
  */
 export async function repeatedAsk(db: Executor, run: { id: string; orgId: string }, text: string) {
   const asked = await db
@@ -1190,7 +1193,9 @@ export async function repeatedAsk(db: Executor, run: { id: string; orgId: string
     )
     .orderBy(desc(schema.agentQuestions.createdAt))
     .limit(RECENT_QUESTIONS);
-  const same = asked.find((q) => sameSentence(q.text, text));
+  const repeats = asked.find((q) => sameSentence(q.text, text));
+  if (!repeats) return null;
+  const same = repeats.status === "unclear" ? await askedAfterUnclear(db, run, repeats.id) : repeats;
   if (!same) return null;
   if (same.status === "open") return "Not asked: you already asked this and it is still open. Wait for the answer.";
   // Loaded here, as `questions.ts` loads this file.
@@ -1229,13 +1234,16 @@ const SECRET_IN_CHAT = "Not asked: a secret typed in the chat stays in the conve
  * `request_secret` (on a judge error, a question naming a secret is refused too), and one that asks the person for
  * nothing the run needs (a status note, an optional offer) is refused every time, so the run never waits on it (on a
  * judge error it is asked, unless it says so itself). One that asks to approve or review a plan, a text or a file nobody
- * here can see is held once (`UNPOSTED_ASK`). One it already asked is refused before any of this. Null: ask it.
+ * here can see is held once (`UNPOSTED_ASK`). One it already asked is refused before any of this. One asked in place of
+ * another the person didn't understand is held only for a secret. Null: ask it.
  */
 export async function holdAsk(deps: ResourcefulDeps, ctx: ToolContext, question: string): Promise<string | null> {
   const repeated = await repeatedAsk(ctx.db, { id: ctx.runId, orgId: ctx.orgId }, question);
   if (repeated) return repeated;
   if (asksNothingReal(question)) return ASKS_NOTHING_REAL;
   if (await toldNotToAsk(ctx.db, ctx.orgId, ctx.triggerMessageId)) return TOLD_NOT_TO_ASK;
+  // Asked in place of one the person didn't understand: it was let through once, so only a secret holds it now.
+  const again = Boolean(await waitsForSimplerWords(ctx.db, { id: ctx.runId, orgId: ctx.orgId }, question));
   if (deps.conductJudges === false) {
     if (saysNeedsNothing(question)) return ASKS_NOTHING;
     if (!NAMES_SECRET.test(question)) return null;
@@ -1295,6 +1303,7 @@ export async function holdAsk(deps: ResourcefulDeps, ctx: ToolContext, question:
   }).catch((): AskVerdict => (NAMES_SECRET.test(question) ? "secret" : saysNeedsNothing(question) ? "none" : "person"));
   if (
     verdict === "person" ||
+    (again && verdict !== "secret") ||
     (verdict === "findable" && held.includes("findable")) ||
     (verdict === "unposted" && held.includes("unposted"))
   )

@@ -9823,6 +9823,10 @@
     "skipFailed": "Tidak dapat melewati pertanyaan. Coba lagi.",
     "dismissed": "{{name}} melewati pertanyaan ini.",
     "dismissedByYou": "Kamu melewati pertanyaan ini.",
+    "unclear": "Saya tidak paham",
+    "explaining": "{{name}} meminta penjelasan.",
+    "explainingByYou": "Kamu meminta penjelasan.",
+    "explainFailed": "Tidak dapat meminta penjelasan. Coba lagi.",
     "answerHere": "Jawab di kartu ini, atau kutip pertanyaan ini di obrolan"
   },
   "approval": {

@@ -826,22 +826,29 @@ const WHY_PROPERTY: JsonSchema = {
     "For the approver on the card (their language, plain words, no tool/script names): start with <80-char concrete action, then findings and why.",
 };
 
+/** The same for `ask_user`: read by the person under the question (`questionWhy` in packages/client). */
+const WHY_ASK_PROPERTY: JsonSchema = {
+  ...WHY_PROPERTY,
+  description:
+    "For the person, shown under the question (their language, plain words, no tool/script names): one short sentence with what you found that makes you ask. Never the question again.",
+};
+
 /** Whether a tool's own schema already has a `why` (then it is the tool's, never stripped). */
 const ownsWhy = (schema: JsonSchema) =>
   typeof schema.properties === "object" && schema.properties !== null && "why" in schema.properties;
 
 /**
  * A tool's input schema with the required `why` added (as is when the tool has its own). `replace`: the tool's own
- * `why` is optional and every call asks, so the required one takes its place.
+ * `why` is optional and every call asks, so the required one takes its place. `question`: it is `ask_user`'s.
  */
-export function withWhy(schema: JsonSchema, replace = false): JsonSchema {
+export function withWhy(schema: JsonSchema, replace = false, question = false): JsonSchema {
   if (ownsWhy(schema) && !replace) return schema;
   const properties = (schema.properties ?? {}) as Record<string, unknown>;
   const required = Array.isArray(schema.required) ? schema.required.filter((r) => r !== "why") : [];
   return {
     ...schema,
     type: "object",
-    properties: { ...properties, why: WHY_PROPERTY },
+    properties: { ...properties, why: question ? WHY_ASK_PROPERTY : WHY_PROPERTY },
     required: [...required, "why"],
   };
 }
