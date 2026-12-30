@@ -94,6 +94,7 @@ import { AgentFace } from "../shared/Face";
 import { pickOne } from "../shared/PickerSheet";
 import { PickList } from "../shared/PickList";
 import { AddAccount } from "./AddAccount";
+import { AiTestCard } from "./AiTestCard";
 import { CliMissingCard } from "./CliMissingCard";
 import type { ConnectKey } from "./ConnectAi";
 import { EndpointForm } from "./EndpointForm";
@@ -331,6 +332,10 @@ export function ConnectAiFlow(props: ConnectAiFlowProps) {
   const models = useModels();
   const [login, setLogin] = useState<ExistingSignIn | null>(null);
   const [busy, setBusy] = useState(false);
+  // An account of theirs just put on the agent from the first page's rows: tested there, over the ways in.
+  const [used, setUsed] = useState<{ id: string; name: string; account: MachineAccount; scope?: BrainScope } | null>(
+    null,
+  );
   const have =
     forAgent &&
     gates.view?.agentId === forAgent.id &&
@@ -364,6 +369,7 @@ export function ConnectAiFlow(props: ConnectAiFlowProps) {
     label: string,
     run: () => Promise<unknown>,
     scope?: BrainScope,
+    account?: MachineAccount,
   ) => {
     setBusy(true);
     try {
@@ -375,7 +381,8 @@ export function ConnectAiFlow(props: ConnectAiFlowProps) {
         keys.aiStatus(orgId),
       ])
         void qc.invalidateQueries({ queryKey: key });
-      toast({ title: thinksWithLine(t, scope, to.name, label), icon: "check" });
+      if (account?.mine) setUsed({ ...to, account, ...(scope ? { scope } : {}) });
+      else toast({ title: thinksWithLine(t, scope, to.name, label), icon: "check" });
       props.onPlanDone(to.id);
     } catch (error) {
       const refusal = keyRefusal(t, error);
@@ -437,6 +444,7 @@ export function ConnectAiFlow(props: ConnectAiFlowProps) {
             ),
           ),
         gates.view?.scope,
+        a,
       );
     if (row.act === "use") return take(false);
     if (row.act === "move") {
@@ -494,6 +502,18 @@ export function ConnectAiFlow(props: ConnectAiFlowProps) {
             {t("mobile.common.back")}
           </Text>
         </Pressable>
+      ) : null}
+      {view.page === "home" && used ? (
+        <AiTestCard
+          key={used.account.id}
+          input={{ agentId: used.id, accountId: used.account.id, ...(used.scope ? { scope: used.scope } : {}) }}
+          kind={used.account.kind}
+          account={used.account}
+          machineId={gates.view?.computer?.machineId}
+          computer={gates.view?.computer?.name}
+        >
+          {thinksWithLine(t, used.scope, used.name, used.account.label)}
+        </AiTestCard>
       ) : null}
       {view.page === "home" ? (
         <Home
@@ -798,7 +818,12 @@ function PlanPage(
   const { colors: c } = useTheme();
   const { choice, agents, locked, onView, gates, agentId, onAgent } = props;
   const agent = agents.find((a) => a.id === agentId);
-  const [done, setDone] = useState<{ agentId: string; agent: string; label: string } | null>(null);
+  const [done, setDone] = useState<{
+    agentId: string;
+    agent: string;
+    label: string;
+    account: MachineAccount | null;
+  } | null>(null);
   const kind = kindOf(choice);
   const replies = useReplies(gates, agentId, kind);
   // The team's right hand's own AI for the person serves them alone: no switch.
@@ -831,6 +856,17 @@ function PlanPage(
         <Text variant="title2" tone="ink" style={styles.center}>
           {thinksWithLine(t, gates.view?.scope, done.agent, done.label)}
         </Text>
+        <AiTestCard
+          input={{
+            agentId: done.agentId,
+            ...(done.account ? { accountId: done.account.id } : {}),
+            ...(gates.view?.scope ? { scope: gates.view.scope } : {}),
+          }}
+          kind={kind}
+          account={done.account}
+          machineId={gates.view?.computer?.machineId}
+          computer={gates.view?.computer?.name}
+        />
         <View style={styles.doneReplies}>{repliesRow}</View>
       </View>
     );
@@ -918,7 +954,12 @@ function PlanPage(
             onDone={(account) => {
               // The flow stays on that agent; another plan moves on to the next one with no AI.
               onAgent(agent.id);
-              setDone({ agentId: agent.id, agent: agent.name, label: account?.label ?? planLabel(t, choice) });
+              setDone({
+                agentId: agent.id,
+                agent: agent.name,
+                label: account?.label ?? planLabel(t, choice),
+                account,
+              });
               props.onPlanDone(agent.id);
             }}
           />
@@ -974,9 +1015,21 @@ function PlanWithoutAgent({
   if (has) {
     return (
       <View style={styles.gap}>
-        <InfoCard icon="check" live>
-          {t("connectAi.forNewAgents", { label: has.label })}
-        </InfoCard>
+        {added && !fresh ? (
+          <AiTestCard
+            input={{ accountId: added.id }}
+            kind={added.kind}
+            account={added}
+            machineId={computer?.machineId}
+            computer={name}
+          >
+            {t("connectAi.forNewAgents", { label: added.label })}
+          </AiTestCard>
+        ) : (
+          <InfoCard icon="check" live>
+            {t("connectAi.forNewAgents", { label: has.label })}
+          </InfoCard>
+        )}
         {choice === "gemini" && geminiPersonal(has) ? (
           <Note icon="info">{t("connectAi.plan.gemini.warning")}</Note>
         ) : null}

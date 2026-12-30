@@ -8360,6 +8360,60 @@
       "zen": "Hubungkan OpenCode",
       "api_key": "Tambahkan kunci API"
     },
+    "test": {
+      "title": {
+        "running": "Menguji koneksi",
+        "ok": "Semua siap",
+        "failed": "Koneksi belum berfungsi",
+        "none": "Terhubung, tetapi belum diuji"
+      },
+      "step": {
+        "computer": "Komputer",
+        "program": "Program",
+        "login": "Login",
+        "test": "Uji"
+      },
+      "mark": {
+        "done": "Siap",
+        "running": "Memeriksa",
+        "failed": "Gagal",
+        "waiting": "Menunggu",
+        "untested": "Belum diuji"
+      },
+      "asking": "Menunggu jawaban singkat",
+      "answered": "Menjawab dalam {{seconds}} dtk",
+      "cost": "Pengujian ini satu jawaban singkat dan dihitung dalam pemakaian paket Anda.",
+      "skip": "Lewati pengujian",
+      "again": "Uji lagi",
+      "check": "Periksa lagi",
+      "now": "Uji sekarang",
+      "why": {
+        "no_computer": "Agen ini tidak punya komputer. Pilih satu di halamannya.",
+        "offline": "Komputer mati atau tidak ada internet. Nyalakan lalu periksa lagi.",
+        "paused": "Komputer sedang dijeda. Lanjutkan lalu periksa lagi.",
+        "runner_old": "ContoBot di komputer sudah usang. Perbarui di sana lalu periksa lagi.",
+        "busy": "Komputer sedang sibuk dengan pekerjaan lain. Coba lagi sebentar lagi.",
+        "missing": "Program AI belum ada di komputer.",
+        "off": "Program AI dimatikan di komputer. Nyalakan di sana lalu periksa lagi.",
+        "signed_out": "Akun sudah keluar. Masuk lagi.",
+        "refused": "AI menolak akun ini. Masuk lagi.",
+        "not_served": "Akun ini tidak bisa menjawab untuk agen ini. Pilih akun lain di halaman agen.",
+        "limit": "Paket mencapai batas pemakaian. Uji lagi setelah diperbarui.",
+        "limitUntil": "Paket mencapai batas pemakaian. Diperbarui {{when}}.",
+        "cap": "Ruang kerja mencapai batas pemakaian.",
+        "capUntil": "Ruang kerja mencapai batas pemakaian. Diperbarui {{when}}.",
+        "hold": "Agen di ruang kerja ini sedang dijeda. Uji lagi setelah mereka kembali.",
+        "policy": "Aturan akun ini di ContoBot tidak mengizinkan jawaban ini. Tinjau di Akun AI.",
+        "billing": "Akun bermasalah dengan pembayaran atau kredit. Selesaikan dengan penyedia lalu uji lagi.",
+        "model": "Akun ini tidak bisa memakai model yang dipilih. Pilih model lain di halaman agen.",
+        "network": "Komputer tidak bisa menghubungi AI. Periksa internetnya lalu uji lagi.",
+        "provider": "Layanan AI sedang tidak stabil. Coba lagi sebentar lagi.",
+        "timeout": "AI terlalu lama menjawab. Uji lagi.",
+        "empty": "AI memberi jawaban kosong. Uji lagi.",
+        "unknown": "AI tidak menjawab. Uji lagi.",
+        "no_reply": "ContoBot tidak menjawab. Periksa internet Anda lalu uji lagi."
+      }
+    },
     "cli": {
       "missing": "{{program}} belum ada di {{computer}}.",
       "claudeApp": "Aplikasi Claude saja tidak cukup: agen memakai Claude Code, yang berjalan di komputer.",

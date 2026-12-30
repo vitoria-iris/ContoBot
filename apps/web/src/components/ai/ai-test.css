@@ -1,0 +1,73 @@
+/* The card after a plan's sign-in: its four steps in a well, each one line, its state at the line's end. */
+.ai-test {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  text-wrap: pretty;
+}
+.ai-test :is(.ai-test__title, .ai-test__line, .ac-setnote) {
+  margin: 0;
+}
+.ai-test__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ai-test__title {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 20px;
+}
+.ai-test__line {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+.ai-test__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 20px;
+}
+.ai-test__step > .ac-icon {
+  color: var(--ink-muted);
+}
+.ai-test__step[data-mark="done"] > .ac-icon {
+  color: var(--ok);
+}
+.ai-test__step[data-mark="failed"] > .ac-icon,
+.ai-test__step[data-mark="failed"] > .ai-test__word {
+  color: var(--danger);
+}
+.ai-test__name {
+  flex: none;
+}
+/* Its words wrap at the line's end, never cut: a long language takes a second line. */
+.ai-test__word {
+  flex: 1;
+  min-width: 0;
+  text-align: end;
+  color: var(--ink-muted);
+  transition: color 160ms ease;
+}
+.ai-test > .ac-acts {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+@media (max-width: 640px) {
+  .ai-test > .ac-acts > .ac-btn:not(.ac-btn--ghost) {
+    flex: 1 1 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-test__word {
+    transition: none;
+  }
+}

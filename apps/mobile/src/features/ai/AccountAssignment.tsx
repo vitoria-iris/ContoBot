@@ -14,6 +14,7 @@ import { Button, GroupedList, GroupedRow, ProviderLogo, SearchField, Text, useTo
 import { AgentFace } from "../shared/Face";
 import { useColors } from "../shared/hooks";
 import { PushedHeader } from "../shared/parts";
+import { AiTestCard } from "./AiTestCard";
 import { Note } from "./parts";
 
 export function AccountAssignment({
@@ -61,6 +62,15 @@ export function AccountAssignment({
             sub={[accountLogin(t, account), account.computer].filter(Boolean).join(" · ")}
           />
         </GroupedList>
+        {justConnected ? (
+          <AiTestCard
+            input={{ accountId: login.id }}
+            kind={login.kind}
+            account={login}
+            machineId={login.machineId}
+            computer={login.computer}
+          />
+        ) : null}
         {loading ? (
           <ActivityIndicator color={colors.faint} />
         ) : unavailable ? (
