@@ -84,7 +84,7 @@ run([
 const { version } = config.extraMetadata;
 const deb = join(desktop, `release/${BRAND_NAME}_${version}_amd64.deb`);
 const appImage = join(desktop, `release/${BRAND_NAME}_${version}_x86_64.AppImage`);
-const expected = { name: BRAND_NAME, version };
+const expected = { name: BRAND_NAME, version, desktopName: pkg.desktopName };
 const problems = [
   ...packageProblems(readDeb(deb), expected).map((p) => `.deb: ${p}`),
   ...packageProblems(readAppImage(appImage), expected).map((p) => `.AppImage: ${p}`),

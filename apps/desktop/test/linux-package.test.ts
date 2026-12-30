@@ -11,7 +11,7 @@ import { buildCount, numberedConfig } from "../scripts/local-build";
 const DESKTOP = resolve(import.meta.dir, "..");
 const settings = Bun.YAML.parse(readFileSync(join(DESKTOP, "electron-builder.yml"), "utf8")) as {
   productName: string;
-  linux: { executableName: string };
+  linux: { executableName: string; syncDesktopName: boolean };
   deb: { packageName: string };
   protocols: { name: string }[];
 };
@@ -35,8 +35,8 @@ function asar(path: string, version: string): void {
   writeFileSync(path, Buffer.concat([head, Buffer.from(json.padEnd(padded, "\0")), Buffer.from(body)]));
 }
 
-const launcher = (name: string) =>
-  `[Desktop Entry]\nName=${name}\nExec=/opt/${name}/contobot %U\nStartupWMClass=${name}\n`;
+const launcher = (name: string, windowClass = name === "ContoBot" ? "contobot" : name) =>
+  `[Desktop Entry]\nName=${name}\nExec=/opt/${name}/contobot %U\nStartupWMClass=${windowClass}\n`;
 
 /** A `.deb` with the three things that say a name or a version. */
 function deb(name: string, packageVersion: string, appVersion: string): string {
@@ -59,13 +59,13 @@ describe("what a Linux installer says it is", () => {
   const version = "0.8.26-contobot.14538";
   const good: LinuxPackage = {
     menuName: "ContoBot",
-    windowClass: "ContoBot",
+    windowClass: "contobot",
     exec: "/opt/ContoBot/contobot %U",
     versions: { package: version, app: version },
   };
 
   test("v1.0.0's name and a version of its own are refused", () => {
-    const expected = { name: BRAND_NAME, version };
+    const expected = { name: BRAND_NAME, version, desktopName: pkg.desktopName };
     expect(packageProblems(good, expected)).toEqual([]);
     expect(
       packageProblems(
@@ -86,9 +86,21 @@ describe("what a Linux installer says it is", () => {
   });
 
   test.skipIf(!Bun.which("dpkg-deb"))("a finished .deb is read whole", () => {
-    expect(packageProblems(readDeb(deb("ContoBot", version, version)), { name: BRAND_NAME, version })).toEqual([]);
+    expect(
+      packageProblems(readDeb(deb("ContoBot", version, version)), {
+        name: BRAND_NAME,
+        version,
+        desktopName: pkg.desktopName,
+      }),
+    ).toEqual([]);
     rmSync(join(dir, "root"), { recursive: true });
-    expect(packageProblems(readDeb(deb("ContBot", "0.8.26", version)), { name: BRAND_NAME, version })).toHaveLength(4);
+    expect(
+      packageProblems(readDeb(deb("ContBot", "0.8.26", version)), {
+        name: BRAND_NAME,
+        version,
+        desktopName: pkg.desktopName,
+      }),
+    ).toHaveLength(4);
   });
 });
 
@@ -97,7 +109,10 @@ describe("the names and the number an installer is built with", () => {
     expect(settings.productName).toBe(BRAND_NAME);
     expect(settings.protocols.map((p) => p.name)).toEqual([BRAND_NAME]);
     expect(entryText(["/a"])).toContain(`\nName=${BRAND_NAME}\n`);
-    expect(entryText(["/a"])).toContain(`\nStartupWMClass=${settings.productName}\n`);
+    // The window, the two launchers and the package's file go by one name, or the dock shows another app.
+    expect(settings.linux.syncDesktopName).toBe(true);
+    expect(pkg.desktopName).toBe(`${settings.linux.executableName}.desktop`);
+    expect(entryText(["/a"])).toContain(`\nStartupWMClass=${settings.linux.executableName}\n`);
     expect(entryText(["/a"])).toContain(`\nIcon=${settings.linux.executableName}\n`);
   });
 

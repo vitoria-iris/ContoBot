@@ -53,7 +53,7 @@ export function entryText(command: readonly string[]): string {
     "Icon=contobot",
     "Terminal=false",
     "NoDisplay=true",
-    "StartupWMClass=ContoBot",
+    "StartupWMClass=contobot",
     "Categories=Network;Chat;",
     `MimeType=${SCHEMES.map((s) => `x-scheme-handler/${s}`).join(";")};`,
     "",

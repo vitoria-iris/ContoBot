@@ -103,11 +103,15 @@ export function readAppImage(appImage: string): LinuxPackage {
 }
 
 /** What in the installer isn't the app's name or version, one line each; empty when it says what it is. */
-export function packageProblems(pkg: LinuxPackage, expected: { name: string; version: string }): string[] {
+export function packageProblems(
+  pkg: LinuxPackage,
+  expected: { name: string; version: string; desktopName: string },
+): string[] {
   const problems: string[] = [];
   if (pkg.menuName !== expected.name) problems.push(`the menu says "${pkg.menuName}", not "${expected.name}"`);
-  if (pkg.windowClass !== expected.name)
-    problems.push(`the window belongs to "${pkg.windowClass}", not "${expected.name}"`);
+  const windowClass = expected.desktopName.replace(/\.desktop$/, "");
+  if (pkg.windowClass !== windowClass)
+    problems.push(`the launcher waits for the window "${pkg.windowClass}", not "${windowClass}"`);
   const folder = /^\/opt\/([^/]+)\//.exec(pkg.exec ?? "")?.[1];
   if (folder && folder !== expected.name) problems.push(`it installs in /opt/${folder}`);
   for (const [where, version] of Object.entries(pkg.versions))

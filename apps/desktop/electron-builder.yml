@@ -188,6 +188,9 @@ nsis:
   include: build/installer/installer.nsh
 linux:
   executableName: contobot
+  # The open window says which launcher is its own (`desktopName` in package.json). Without it Electron makes one up
+  # from the package's name, "contobot-desktop", and the dock shows that instead of ContoBot and its icon.
+  syncDesktopName: true
   extraResources:
     - from: resources/binaries
       to: bin

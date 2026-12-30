@@ -31,3 +31,14 @@ database, files, keys and backups under the old spelling.
 - The old app stays in Applications until the person removes it. Opened again, it finds its data through the links.
 - A backup is `contobot-<date>.tar.gz`; `agentes-<date>.tar.gz` ones are still listed and restored.
 - Code taken from the upstream project needs its names adapted by hand.
+
+## Addendum, 30 December 2026: the Linux package
+
+The Linux and Windows installers of v1.0.0 were built on 20 and 21 December, before this decision, so they say "ContBot".
+
+- The `.deb` keeps the package name `contbot` (`deb.packageName` in `apps/desktop/electron-builder.yml`), the one v1.0.0
+  has in apt. electron-builder would otherwise name it after the product, and `contobot` is another package: apt keeps
+  both, and the second fails on `/usr/share/applications/contobot.desktop`, which the first one owns. Everything a person
+  sees in the menu and in the app says ContoBot.
+- Linux installers are built with `bun run package:linux:local` (`apps/desktop`), which numbers them like the Mac's and
+  refuses to finish when the name or the version inside a finished file is not the app's (`scripts/linux-package.ts`).
