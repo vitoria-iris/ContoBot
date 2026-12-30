@@ -5,10 +5,10 @@ setupDom();
 
 import type { UsageCapState } from "@contobot/client";
 import { capForecastLine } from "@contobot/client/lib/usage-caps";
-import { cleanup } from "@testing-library/react";
+import { cleanup, waitFor } from "@testing-library/react";
 import { createI18n } from "@/i18n";
 import { ADA_ID, createFakeApi, ORG_ID, seedState } from "./fake-api";
-import { renderApp, screen, settle } from "./render";
+import { renderApp, screen } from "./render";
 
 afterEach(() => cleanup());
 
@@ -32,6 +32,8 @@ const monthly = (over: Partial<UsageCapState>): UsageCapState => ({
   ...over,
 });
 const lines = () => [...document.querySelectorAll(".usage-caps__reset")].map((e) => e.textContent ?? "");
+/** The page loads on demand: its card is waited for, never a fixed number of turns. */
+const drawn = (count: number) => waitFor(() => expect(lines()).toHaveLength(count), { timeout: 10_000 });
 const paces = () => lines().filter((l) => l.startsWith("No ritmo atual"));
 
 test("Configurações › IA e uso: a monthly cap says the day it is reached, a daily one only when it resets", async () => {
@@ -43,8 +45,7 @@ test("Configurações › IA e uso: a monthly cap says the day it is reached, a 
   ];
   api.orgs.usageCaps = async (orgId) => ({ ...(await read(orgId)), states });
   await renderApp(`/org/${ORG_ID}/settings/usage`, { api });
-  await settle(8);
-  expect(lines()).toHaveLength(3);
+  await drawn(3);
   const expected = capForecastLine(createI18n("pt-BR").t, "pt-BR", monthly({}));
   expect(expected).toMatch(/^No ritmo atual, chega ao teto em \d{1,2} \p{L}{3}$/u);
   expect(paces()).toEqual([expected ?? ""]);
@@ -60,7 +61,7 @@ test("an agent's page: its monthly cap lasts the month, one already reached says
   ];
   api.agents.usageCaps = async (orgId, agentId) => ({ ...(await read(orgId, agentId)), states });
   await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=usage`, { api });
-  await settle(8);
+  await drawn(3);
   expect(paces()).toEqual(["No ritmo atual, dá até o fim do mês"]);
   expect(screen().getAllByText("Teto atingido")).toHaveLength(1);
 });
