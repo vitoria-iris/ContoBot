@@ -45,6 +45,7 @@ const SERVICES = (on: Partial<LegalFacts["services"]>): LegalFacts["services"] =
   pushDirect: false,
   pushRelay: false,
   composio: false,
+  composioRelay: false,
   embeddings: false,
   whatsapp: false,
   errors: false,
@@ -176,6 +177,7 @@ describe("fillLegal", () => {
     storage: "database",
     telemetryForced: false,
     companyRequestsRetentionDays: null,
+    composioRelayHost: null,
     services: SERVICES({}),
   };
 
@@ -365,6 +367,7 @@ describe("the paragraphs that depend on the installation", () => {
     storage: "database",
     telemetryForced: false,
     companyRequestsRetentionDays: null,
+    composioRelayHost: null,
     services: SERVICES({}),
   };
 
@@ -509,6 +512,38 @@ describe("the paragraphs that depend on the installation", () => {
     expect(privacy()).toMatch(/\| Relay da carteira do DougBot \(Doug Wallet\) \|[^\n]*\| Desligado \|/);
   });
 
+  test("connectors through the intermediary: the Policy says what passes there, and where, in both languages", () => {
+    const relayed = {
+      composioRelayHost: "apps.example.com",
+      services: SERVICES({ composio: true, composioRelay: true }),
+    };
+    const pt = privacy(relayed);
+    expect(pt).toContain("**Integrador de serviços (Composio), por um serviço intermediário**");
+    expect(pt).toContain("em `apps.example.com`, e depois pelo Composio");
+    expect(pt).toContain("e-mails) passa pelos dois");
+    expect(pt).toMatch(/\| Intermediário do integrador [^\n]*\| Ligado \|/);
+    // The host is this installation's setting, never assumed.
+    expect(pt.split("\n").find((line) => line.includes("por um serviço intermediário"))).not.toContain("dougbot.app");
+    const en = privacy(relayed, "en");
+    expect(en).toContain("**Service integrator (Composio), through an intermediary service**");
+    expect(en).toContain("at `apps.example.com`, and then through Composio");
+    expect(en).toMatch(/\| The integrator's intermediary [^\n]*\| On \|/);
+    for (const text of [pt, en]) expect(text).not.toContain("{{");
+  });
+
+  test("connectors with the installation's own Composio key read as they always did, and with neither say nothing", () => {
+    const own = privacy({ services: SERVICES({ composio: true }) });
+    expect(own).toContain(
+      "- **Integrador de serviços (Composio)**, para conectar caixas de e-mail e outros aplicativos. Recebe o que a chamada do conector precisa, e o conteúdo que o conector lê ou envia (por exemplo, e-mails) passa por ele.",
+    );
+    expect(own).not.toContain("por um serviço intermediário");
+    expect(own).toMatch(/\| Integrador de serviços \(Composio\) \|[^\n]*\| Ligado \|/);
+    expect(own).toMatch(/\| Intermediário do integrador [^\n]*\| Desligado \|/);
+    const none = privacy();
+    expect(none).not.toContain("- **Integrador de serviços (Composio)");
+    expect(none).toMatch(/\| Intermediário do integrador [^\n]*\| Desligado \|/);
+  });
+
   test("the waiting list's section describes the form only where there is one, with its retention", () => {
     expect(privacy()).toContain("Esta instalação não tem formulário de lista de espera");
     const on = privacy({ companyRequestsRetentionDays: 365 });
@@ -554,6 +589,7 @@ describe("the company's own words in the documents", () => {
     storage: "database",
     telemetryForced: false,
     companyRequestsRetentionDays: null,
+    composioRelayHost: null,
     services: SERVICES({}),
   };
 

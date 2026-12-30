@@ -602,6 +602,8 @@ export interface LegalFacts {
   telemetryForced: boolean;
   /** Days a company's waiting-list request is kept; null: this server has no such form. */
   companyRequestsRetentionDays: number | null;
+  /** The host the connectors' intermediary is at, while they go through it (`services.composioRelay`); null: they don't. */
+  composioRelayHost: string | null;
   /** Each optional outside service, on or off by its setting. Never a key or an address. */
   services: Record<LegalService, boolean>;
 }
@@ -618,6 +620,7 @@ export type LegalService =
   | "pushDirect"
   | "pushRelay"
   | "composio"
+  | "composioRelay"
   | "embeddings"
   | "whatsapp"
   | "errors"
