@@ -1,5 +1,6 @@
 import type { AppNotification } from "@contobot/client";
 import { useApprovals, useChannels, useNotificationAction, useNotificationReply } from "@contobot/client";
+import { choiceSpoken } from "@contobot/client/lib/agent-questions";
 import { approvalTitle } from "@contobot/client/lib/approval-words";
 import { type IslandItem, islandLead, noticeLine } from "@contobot/client/lib/island";
 import { mediaWord } from "@contobot/client/lib/media";
@@ -30,6 +31,7 @@ import { type Dir, Face, Headline, SystemFace } from "@/components/NotificationP
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { island } from "@/lib/island";
+import { ChoiceConsequence, ChoiceWords } from "./ChoiceWords";
 import "./notice-island.css";
 
 /** How often the island counts its notices' time down. */
@@ -427,8 +429,16 @@ function NoticeRow({ n, dir, channelName }: { n: AppNotification; dir: Dir; chan
               <Locked when={reply.isPending}>
                 <div className="ni__acts">
                   {suggestions.map((s) => (
-                    <button key={s} type="button" className="ni__choice" onClick={() => answer(s, true)}>
-                      {s}
+                    <button
+                      key={s.label}
+                      type="button"
+                      className="ni__choice"
+                      data-noted={s.consequence ? "" : undefined}
+                      aria-label={choiceSpoken(s, t("question.recommended"))}
+                      onClick={() => answer(s.label, true)}
+                    >
+                      <ChoiceWords row={s} />
+                      <ChoiceConsequence row={s} />
                     </button>
                   ))}
                   {/* Buttons alone end at the right edge with the main one last, in the page's order too, so Tab

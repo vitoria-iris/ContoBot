@@ -5911,6 +5911,7 @@ export const ptBRRest = {
     dismissed: "{{name}} pulou esta pergunta.",
     dismissedByYou: "Você pulou esta pergunta.",
     unclear: "Não entendi",
+    recommended: "Recomendada",
     explaining: "{{name}} pediu uma explicação.",
     explainingByYou: "Você pediu uma explicação.",
     explainFailed: "Não foi possível pedir a explicação. Tente de novo.",

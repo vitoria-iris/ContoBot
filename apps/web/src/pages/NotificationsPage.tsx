@@ -21,7 +21,7 @@ import {
   useThreadMessages,
   useWhatsAppChatAgent,
 } from "@contobot/client";
-import { questionWhy } from "@contobot/client/lib/agent-questions";
+import { choiceRows, questionWhy } from "@contobot/client/lib/agent-questions";
 import { approvalCardItems } from "@contobot/client/lib/approval-card";
 import { approvalInList, approvalSeenFirst } from "@contobot/client/lib/approval-in-list";
 import { cleanNotificationApprovalTitle, isCodeApprovalTitle } from "@contobot/client/lib/approval-lead";
@@ -1186,7 +1186,7 @@ function WaitCard({
   } else {
     const title = l.title ?? l.text ?? "";
     const source = sourceOf(t, n, channelName);
-    const suggestions = l.suggestions ?? [];
+    const suggestions = choiceRows(l.suggestions, l.choiceNotes);
     // ponytail: guessed from its size (the preview's ~7 lines), as the open item isn't measured; a short one reads whole.
     const longContext = Boolean(l.context && (l.context.length > 360 || l.context.split("\n").length > 7));
     card = (
@@ -1221,9 +1221,9 @@ function WaitCard({
                 {/* The agent's suggested answers: one a line with its key; a pick answers. */}
                 {suggestions.length > 0 && (
                   <RequestChoices
-                    choices={suggestions.map((label) => ({ label, busy: s.sending && s.draft === label }))}
+                    choices={suggestions.map((row) => ({ ...row, busy: s.sending && s.draft === row.label }))}
                     onPick={(i) => {
-                      const sug = suggestions[i];
+                      const sug = suggestions[i]?.label;
                       if (sug === undefined) return;
                       h.onDraft(n, sug);
                       h.onSend(n, sug, true);
@@ -1239,7 +1239,13 @@ function WaitCard({
                     draft={s.draft}
                     sending={s.sending}
                     onDraft={(text) => h.onDraft(n, text)}
-                    onSend={() => h.onSend(n, s.draft, suggestions.includes(s.draft.trim()))}
+                    onSend={() =>
+                      h.onSend(
+                        n,
+                        s.draft,
+                        suggestions.some((row) => row.label === s.draft.trim()),
+                      )
+                    }
                     onCancel={h.onCancel}
                   />
                 )}

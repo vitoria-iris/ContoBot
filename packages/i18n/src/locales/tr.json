@@ -10195,6 +10195,7 @@
     "dismissed": "{{name}} bu soruyu atladı.",
     "dismissedByYou": "Bu soruyu atladınız.",
     "unclear": "Anlamadım",
+    "recommended": "Önerilen",
     "explaining": "{{name}} açıklama istedi.",
     "explainingByYou": "Açıklama istediniz.",
     "explainFailed": "Açıklama istenemedi. Tekrar deneyin.",

@@ -10629,6 +10629,7 @@
     "dismissed": "{{name}} ha saltato questa domanda.",
     "dismissedByYou": "Hai saltato questa domanda.",
     "unclear": "Non ho capito",
+    "recommended": "Consigliata",
     "explaining": "{{name}} ha chiesto una spiegazione.",
     "explainingByYou": "Hai chiesto una spiegazione.",
     "explainFailed": "Impossibile chiedere la spiegazione. Riprova.",

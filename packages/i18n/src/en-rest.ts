@@ -6056,6 +6056,8 @@ export const enRest = {
     dismissedByYou: "You skipped this question.",
     /** On a question's card: asks the agent to explain it in simple words and ask again. Chooses nothing, skips nothing. */
     unclear: "I don't understand",
+    /** A quiet mark on the one choice the agent recommends, after the choice's words. Nothing is picked by it. */
+    recommended: "Recommended",
     /** On the closed card, after "I don't understand": who asked the agent to explain. */
     explaining: "{{name}} asked for an explanation.",
     explainingByYou: "You asked for an explanation.",

@@ -10284,6 +10284,7 @@
     "dismissed": "{{name}} heeft deze vraag overgeslagen.",
     "dismissedByYou": "Je hebt deze vraag overgeslagen.",
     "unclear": "Ik snap het niet",
+    "recommended": "Aanbevolen",
     "explaining": "{{name}} heeft om uitleg gevraagd.",
     "explainingByYou": "Je hebt om uitleg gevraagd.",
     "explainFailed": "De uitleg kon niet worden gevraagd. Probeer het opnieuw.",

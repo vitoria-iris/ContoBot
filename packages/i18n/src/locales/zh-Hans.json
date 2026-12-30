@@ -9863,6 +9863,7 @@
     "dismissed": "{{name}}跳过了此问题。",
     "dismissedByYou": "你跳过了此问题。",
     "unclear": "我没看懂",
+    "recommended": "推荐",
     "explaining": "{{name}}请求了解释。",
     "explainingByYou": "你请求了解释。",
     "explainFailed": "无法请求解释，请重试。",

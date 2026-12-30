@@ -11015,6 +11015,7 @@
     "dismissed": "Pytanie pominięte przez: {{name}}.",
     "dismissedByYou": "Pominięto to pytanie.",
     "unclear": "Nie rozumiem",
+    "recommended": "Zalecana",
     "explaining": "Prośba o wyjaśnienie: {{name}}.",
     "explainingByYou": "Poproszono o wyjaśnienie.",
     "explainFailed": "Nie udało się poprosić o wyjaśnienie. Spróbuj ponownie.",
