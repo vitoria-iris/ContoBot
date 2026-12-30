@@ -69,6 +69,7 @@ import {
   type DatabaseHandle,
   DatabaseIntegrityError,
   ensureMessagePartitions,
+  lockNotAvailable,
   MigrationMismatchError,
   schema,
 } from "@contobot/db";
@@ -1432,7 +1433,9 @@ export async function prepareDatabase(database: DatabaseHandle, log: Logger, mig
   if (migrate) {
     log.info("applying database migrations");
     try {
-      await database.migrate();
+      await database.migrate((blockedBy) =>
+        log.warn("a migration waited too long for a lock: rolled back, tried again shortly", { blockedBy }),
+      );
     } catch (error) {
       if (error instanceof MigrationMismatchError) {
         // Never re-run or skip a changed migration against a real database.
@@ -1443,6 +1446,10 @@ export async function prepareDatabase(database: DatabaseHandle, log: Logger, mig
         await log.flush(EXIT_FLUSH_MS);
         process.exit(error.kind === "other_build" ? EXIT_OTHER_BUILD : 1);
       }
+      if (lockNotAvailable(error))
+        log.error(
+          "gave up waiting for a lock on the database: nothing was lost, run it again once what holds it has ended",
+        );
       throw error;
     }
   }
