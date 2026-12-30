@@ -632,6 +632,23 @@ describe("Configurações → Dispositivos (self-host)", () => {
     expect(screen().queryByRole("dialog")).toBeNull();
   });
 
+  test("this server's own computer, off, for an account with no password: one is added first", async () => {
+    const state = seedState();
+    if (state.me) state.me.user.hasPassword = false;
+    const api = createFakeApi(state);
+    fakeMachinesOf.get(api)?.setHost({ machineId: "m-host", on: false, canTurnOn: true });
+    await renderApp(`/org/${ORG_ID}/settings/devices`, { api });
+    await settle(8);
+    await click(within(screen().getByRole("region", { name: "Computador deste servidor" })).getByRole("switch"));
+    const ask = screen().getByRole("dialog", { name: "Ligar o computador deste servidor?" });
+    expect(within(ask).queryByLabelText("Sua senha")).toBeNull();
+    expect(within(ask).queryByRole("button", { name: "Ligar" })).toBeNull();
+    await click(within(ask).getByRole("button", { name: "Adicionar uma senha" }));
+    await settle(4);
+    expect(screen().getAllByRole("dialog").length).toBeGreaterThan(0);
+    expect(state.calls.some((c) => c.method === "machines.hostOn")).toBe(false);
+  });
+
   test("this server's own computer, off, for someone who didn't install it: the switch says who can", async () => {
     const api = createFakeApi(seedState());
     fakeMachinesOf.get(api)?.setHost({ machineId: "m-host", on: false, canTurnOn: false });
