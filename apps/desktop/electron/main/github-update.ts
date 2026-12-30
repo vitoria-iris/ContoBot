@@ -29,6 +29,7 @@ import {
 import { backupFromWindow, folder } from "./local-server";
 import { systemNotify } from "./notify";
 import { appDataDir } from "./paths";
+import { CHANNEL_BRANCH, type UpdateChannel, updateChannel } from "./update-channel";
 import { stopChildrenBeforeUpdate } from "./updater";
 
 const run = promisify(execFile);
@@ -49,7 +50,7 @@ export function compatibleMain(config: string, paths: string): boolean {
   );
 }
 
-/** A newer version on GitHub's main that this app could update to, as people read it: "0.8.26.13570". */
+/** A newer version on this app's branch on GitHub (update-channel.ts) that it could update to, as people read it: "0.8.26.13570". */
 export interface MainUpdate {
   version: string;
 }
@@ -72,12 +73,21 @@ class MainCheckError extends Error {}
 /**
  * A Mac with only the app installed has no development checkout. Keep the history needed to check ancestry and
  * count builds in the app's own bare repository. Git downloads file contents only as we read them or make the
- * archive. Pin the fetch and the archive to the same main, even if it moves while the dialog is open.
+ * archive. Pin the fetch and the archive to the same commit, even if the branch moves while the dialog is open.
+ *
+ * `estavel` only ever moves to commits of `main`, so an app that leaves the continuous version can be ahead of it: that
+ * is no update and no error, it waits for the stable one to catch up (docs/adr/doug-0242-stable-and-continuous.md).
  */
-export async function checkMain(current: string, cache: string, url = remote) {
-  let failure = "Não foi possível consultar a main no GitHub. Confira a conexão e tente de novo.";
+export async function checkMain(current: string, cache: string, url = remote, channel: UpdateChannel = "estavel") {
+  const branch = CHANNEL_BRANCH[channel];
+  let failure = "Não foi possível consultar as atualizações no GitHub. Confira a conexão e tente de novo.";
   try {
-    const ref = await command("/usr/bin/git", ["ls-remote", "--exit-code", url, "refs/heads/main"], undefined, 120_000);
+    const ref = await command(
+      "/usr/bin/git",
+      ["ls-remote", "--exit-code", url, `refs/heads/${branch}`],
+      undefined,
+      120_000,
+    );
     const sha = ref.split("\t")[0] ?? "";
     if (!revision.test(sha)) throw new Error();
     if (sha === current) return null;
@@ -87,22 +97,34 @@ export async function checkMain(current: string, cache: string, url = remote) {
     const git = (...args: string[]) => command("/usr/bin/git", ["--git-dir=.", ...args], cache, 120_000);
     if (!existsSync(join(cache, "HEAD"))) await git("init", "--bare");
     failure = "Não foi possível baixar a atualização do GitHub. Tente de novo.";
-    await git(
-      "fetch",
-      "--no-write-fetch-head",
-      "--no-tags",
-      "--filter=blob:none",
-      url,
-      `+${sha}:refs/remotes/origin/main`,
-    );
+    const fetchTo = (from: string, to: string) =>
+      git(
+        "fetch",
+        "--no-write-fetch-head",
+        "--no-tags",
+        "--filter=blob:none",
+        url,
+        `+${from}:refs/remotes/origin/${to}`,
+      );
+    await fetchTo(sha, branch);
+    const isAncestor = (older: string, newer: string) =>
+      git("merge-base", "--is-ancestor", older, newer).then(
+        () => true,
+        () => false,
+      );
+    if (channel === "estavel" && !(await isAncestor(current, sha))) {
+      await fetchTo("refs/heads/main", "main").catch(() => {});
+      if (await isAncestor(sha, current)) return null;
+    }
     const read = (name: string) => git("show", `${sha}:apps/desktop/${name}`);
     const config = await read("electron-builder.yml");
     const paths = await read("electron/main/paths.ts");
     await read("scripts/package-mac-local.ts");
     const pkg = JSON.parse(await read("package.json")) as { version?: unknown };
-    failure = "A main ainda não contém uma versão compatível do ContoBot. Seu app foi mantido.";
+    failure = "O GitHub ainda não tem uma versão compatível do ContoBot. Seu app foi mantido.";
     if (!compatibleMain(config, paths) || typeof pkg.version !== "string") throw new Error();
-    failure = "Não foi possível confirmar que a main é mais recente que a versão instalada. Seu app foi mantido.";
+    failure =
+      "Não foi possível confirmar que a versão do GitHub é mais recente que a versão instalada. Seu app foi mantido.";
     await git("merge-base", "--is-ancestor", current, sha);
     const build = buildNumber(await git("rev-list", "--count", sha));
     if (build === null) throw new Error();
@@ -124,20 +146,20 @@ export async function checkMain(current: string, cache: string, url = remote) {
 // The menu and a scheduled check can reach an empty cache at the same time.
 let checking: ReturnType<typeof checkMain> | null = null;
 function latestMain(current: string) {
-  checking ??= checkMain(current, join(appDataDir(), "github-update.git")).finally(() => {
+  checking ??= checkMain(current, join(appDataDir(), "github-update.git"), remote, updateChannel()).finally(() => {
     checking = null;
   });
   return checking;
 }
 
 /**
- * Whether GitHub's main has a version this app could update to (the sidebar's notice): newer than the one running,
- * after it on main and a ContoBot build, the same checks the update makes before asking. GitHub is asked at most once a
+ * Whether this app's branch on GitHub has a version it could update to (the sidebar's notice): newer than the one
+ * running, after it in the history and a ContoBot build, the same checks the update makes before asking. GitHub is asked at most once a
  * day (`LOOK_EVERY_MS`, kept across restarts); the sidebar's asks between are answered from that look. Null when there
  * is none, and when GitHub or a development run can't tell: the notice only shows what is sure.
  */
 export async function availableMainUpdate(now: number = Date.now(), fresh = false): Promise<MainUpdate | null> {
-  // The daily update (daily-update.ts) looks again: a day-old look could miss what reached main since.
+  // The daily update (daily-update.ts) looks again: a day-old look could miss what reached the branch since.
   if (fresh) await looking;
   looking ??= (async () => {
     let current: string;
@@ -255,7 +277,7 @@ export async function sweepStaleStages(now: number = Date.now(), dir: string = "
 }
 
 /**
- * The update from GitHub's main. `unattended`: the daily update at the owner's hour (daily-update.ts,
+ * The update from this app's branch on GitHub. `unattended`: the daily update at the owner's hour (daily-update.ts,
  * docs/adr/doug-0174-contobot-daily-update.md): nothing is asked, and what would be a dialog is a notification.
  */
 export async function githubUpdate(options: { unattended?: boolean } = {}): Promise<boolean> {
