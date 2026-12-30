@@ -27189,6 +27189,8 @@
     "periodDailyTokens": "Tokeny dziennie",
     "periodMonthlyTokens": "Tokeny miesięcznie",
     "resetsAt": "Reset {{when}}",
+    "paceReaches": "Przy obecnym tempie limit zostanie osiągnięty {{date}}",
+    "paceLasts": "Przy obecnym tempie starczy do końca miesiąca",
     "nearLimit": "Osiągnięto 80%",
     "atLimit": "Limit osiągnięty",
     "workspaceBlockedNote": "Osiągnięto limit przestrzeni roboczej, praca autonomiczna jest zablokowana do {{when}}",

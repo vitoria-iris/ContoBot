@@ -63,3 +63,12 @@ A cap is read from recorded usage, and usage is recorded when a call ends. Calls
 - A hold whose worker died expires in 15 minutes.
 
 Not covered: a CLI turn (Claude Code, Codex) and a live voice session, whose size nobody knows before they end. Several at once can still pass a cap by one turn each, as the addendum of 2026-12-11 says of one.
+
+## Addendum 2026-12-29: whether a monthly cap lasts the month
+
+Under a monthly cap's meter, the workspace's and an agent's, on the web and the phone, one line says the day it is reached at the current pace, or that it lasts until the end of the month (`capForecast` in `packages/client/src/lib/usage-caps.ts`). It is only a line: no gate, notice or charge reads it.
+
+- The pace is the wallet's (`dailyPace` in `packages/client/src/lib/usage-pace.ts`): what was used over the days gone, and nothing under 7 days.
+- The days count from the cap's first use in the UTC month (`since` in the two views' monthly states), not from day 1. An agent that started on the 15th would otherwise have its use spread over days it did not exist, and be told it lasts. A dollar cap counts from the first call that cost any.
+- The day shown is UTC's, as the month the cap counts. A daily cap, a cap reached, one with no use and a server that sends no `since` show nothing.
+- `since` is read by its own query, only for the views: the totals every model call reads are unchanged.

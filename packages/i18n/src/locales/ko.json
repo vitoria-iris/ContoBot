@@ -24958,6 +24958,8 @@
     "periodDailyTokens": "일일 토큰",
     "periodMonthlyTokens": "월간 토큰",
     "resetsAt": "{{when}} 초기화",
+    "paceReaches": "지금 속도라면 {{date}}에 한도에 도달합니다",
+    "paceLasts": "지금 속도라면 월말까지 사용할 수 있습니다",
     "nearLimit": "80% 도달",
     "atLimit": "한도 도달",
     "workspaceBlockedNote": "워크스페이스 한도에 도달해 {{when}}까지 자율 작업이 차단됩니다",
