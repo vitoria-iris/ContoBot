@@ -848,6 +848,7 @@
   "home": {
     "apps": {
       "title": "Pakai ContoBot di Mac, PC Windows, dan iPhone",
+      "titleComputers": "Pakai ContoBot di Mac dan PC Windows",
       "action": "Lihat aplikasinya"
     },
     "greeting": {
@@ -5258,6 +5259,10 @@
       "fixedIp": "IP tetap Brasil"
     },
     "readOnly": "Yang mengurus tagihan di sini menambahkan kredit.",
+    "closed": {
+      "short": "Isi ulang sudah ditutup.",
+      "text": "Isi ulang sudah ditutup. Sisa saldo masih bisa dipakai."
+    },
     "unavailable": "Dompet tidak menjawab saat ini. Coba lagi sebentar lagi.",
     "month": {
       "title": "Yang dibayar dompet pada {{month}}",
@@ -8053,12 +8058,17 @@
     "android": "Android",
     "androidText": "Dipasang langsung dari file APK.",
     "downloadApk": "Unduh APK",
-    "apkLink": "Unduh untuk Android (APK)"
+    "apkLink": "Unduh untuk Android (APK)",
+    "phoneSoon": "Aplikasi ponsel belum tersedia. Untuk saat ini, pakai ContoBot di browser ponselmu.",
+    "browserOpen": "Di ponsel, buka <0>{{host}}</0> lalu masuk.",
+    "browserIphone": "Di iPhone, notifikasi memerlukan pintasan: di Safari, ketuk Bagikan, lalu Tambah ke Layar Utama, dan buka ContoBot dari sana.",
+    "browserNotices": "Untuk menerima notifikasi, buka {{settings}} › {{notifications}} dan nyalakan “{{browser}}”."
   },
   "openOnPhone": {
     "qr": "Kode QR untuk masuk ke aplikasi ContoBot",
     "making": "Membuat kode…",
     "stepApp": "Pasang aplikasi ContoBot di ponselmu.",
+    "stepNoApp": "Aplikasi ponsel belum bisa diunduh. Jika sudah ada di ponselmu, lanjut ke langkah berikutnya. Jika belum, buka <0>{{host}}</0> di browser ponselmu.",
     "stepAppTestflight": "Di iPhone, pasang ContoBot lewat TestFlight (kode {{code}}).",
     "stepAndroidApk": "Di Android, buka <0>{{page}}</0> di browser ponsel lalu pasang file APK.",
     "stepIphoneSoon": "Di iPhone, aplikasinya belum tersedia.",
@@ -19050,7 +19060,9 @@
       "headerAndKey": "Kunci API sudah dikirim sebagai Authorization. Kosongkan kuncinya, atau hapus header ini.",
       "headersTooMany": "Satu server menerima paling banyak {{max}} header. Hapus satu untuk menambah yang lain.",
       "headersWithSignIn": "Server ini meminta proses masuk, dan proses masuk belum bisa membawa header. Hapus header untuk masuk, atau hubungkan dengan kunci API.",
-      "headersUnreadable": "Header yang tersimpan tidak bisa dibaca. Ketik lagi, atau hapus."
+      "headersUnreadable": "Header yang tersimpan tidak bisa dibaca. Ketik lagi, atau hapus.",
+      "keyRefused": "Kunci ini tidak diterima. Salin lagi, atau buat yang baru.",
+      "keyUnchecked": "Layanan tidak merespons, jadi kunci ini belum bisa diperiksa. Coba lagi sebentar lagi."
     },
     "wiki": {
       "githubNoNotes": "Tidak ada catatan Markdown di tautan ini.",
@@ -19075,6 +19087,7 @@
       "off": "ContoBot Wallet tidak tersedia di sini. Kunci sendiri, jika ada, tetap berfungsi.",
       "unavailable": "ContoBot Wallet tidak menjawab saat ini. Coba lagi sebentar lagi.",
       "noCredits": "Kredit tidak cukup untuk ini. Tambahkan kredit di ContoBot Wallet lalu coba lagi.",
+      "noCreditsClosed": "Kredit tidak cukup untuk ini, dan isi ulang sudah ditutup.",
       "refused": "Layanan menolak permintaan ini. Periksa apa yang diminta lalu coba lagi.",
       "serviceUnavailable": "Layanan kredit tidak menjawab saat ini. Coba lagi sebentar lagi.",
       "unknownService": "Itu bukan layanan yang dibayar dompet."
@@ -19388,6 +19401,9 @@
       "cancelForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa menghentikannya.",
       "answerForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa melakukan ini.",
       "stopReasonForbidden": "Hanya orang yang menghentikannya yang bisa menyebut alasannya."
+    },
+    "localApp": {
+      "usesNotDeclared": "Hanya agen yang membuat halaman ini yang bisa menambahkan alat terhubung. Minta agen itu menambahkannya, lalu simpan lagi."
     },
     "artifact": {
       "fileTooLarge": "File melebihi {{max}} MB, batas per file.",
@@ -27578,6 +27594,7 @@
     "phone": "Ponsel",
     "phoneOn": "Di aplikasi ponsel, bahkan saat ponsel terkunci",
     "phoneOff": "Nyalakan di aplikasi ponsel",
+    "phoneSoon": "Aplikasi ponsel belum tersedia. Di ponsel, nyalakan lewat browsernya.",
     "mac": "Aplikasi Mac",
     "macHelp": "Selama aplikasi terbuka, bahkan di latar belakang",
     "sound": "Suara notifikasi baru",

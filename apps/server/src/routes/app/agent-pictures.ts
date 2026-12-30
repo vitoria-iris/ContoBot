@@ -14,7 +14,7 @@ import {
 import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { apiError, errorResponse } from "../../http/errors";
+import { apiError, creditParams, errorResponse } from "../../http/errors";
 import {
   type AppDeps,
   body,
@@ -85,7 +85,7 @@ export function agentPictureRoutes(deps: AppDeps) {
   /** The wallet's refusal in the Mídia page's words: no credits, refused, or not answering. */
   const refused = (c: Context, error: unknown) => {
     if (!(error instanceof ZimMediaError)) throw error;
-    if (error.status === 402) return apiError(c, 402, "media.no_credits", error.message);
+    if (error.status === 402) return apiError(c, 402, "media.no_credits", error.message, creditParams(deps.config));
     if (error.status >= 400 && error.status < 500 && error.status !== 401)
       return apiError(c, 400, "media.refused", error.message);
     deps.log?.warn("media service call failed", { status: error.status, error: error.message });

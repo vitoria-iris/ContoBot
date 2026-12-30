@@ -520,6 +520,8 @@ export function useConnectWithKey(orgId: string) {
         qc.invalidateQueries({ queryKey: keys.access(orgId) }),
         qc.invalidateQueries({ queryKey: keys.githubRepos(orgId) }),
       ]),
+    // The form says its own failures: a refused key, under its field.
+    meta: { silent: true },
   });
 }
 

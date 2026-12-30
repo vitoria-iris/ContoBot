@@ -126,4 +126,8 @@ export const strings: Partial<PushStrings> = {
   liveStep: (n, total) => `${n}/${total}`,
   liveQuote: (text) => `“${text}”`,
   liveStale: "Durumu görmek için uygulamayı açın",
+  walletLowTitleClosed: (n) => `ContoBot Wallet kredilerin azalıyor (${n} kaldı)`,
+  walletEmptyTitleClosed: "ContoBot Wallet kredilerin bitti",
+  walletLowBodyClosed: "Aramalar, görseller ve diğerleri bakiye olduğu sürece çalışır. Kredi yükleme kapatıldı.",
+  walletEmptyBodyClosed: "Aramalar, görseller ve diğerleri durdu. Kredi yükleme kapatıldı.",
 };

@@ -433,7 +433,11 @@ function Form({ agent }: { agent: Agent }) {
   const planKind = agent.brain && agent.brain.kind !== "model" ? agent.brain.kind : null;
   const roles = useRoles(orgId).data?.roles ?? [];
   const update = useUpdateAgent(orgId, agent.id);
-  const [budget, setBudget] = useState(agent.monthlyBudgetUsd == null ? "" : amountText(agent.monthlyBudgetUsd));
+  const savedBudget = agent.monthlyBudgetUsd == null ? "" : amountText(agent.monthlyBudgetUsd);
+  // Only what is typed here and not saved yet: an untouched field follows the saved budget.
+  const [budgetDraft, setBudgetDraft] = useState<string | null>(null);
+  const budget = budgetDraft ?? savedBudget;
+  const budgetSave = useUpdateAgent(orgId, agent.id);
   const g = agentGrammar(agent.name);
   const audience = audienceOf(agent);
   const picked = audience.mode === "people" ? audience.roleIds : [];
@@ -445,7 +449,15 @@ function Form({ agent }: { agent: Agent }) {
       toast({ title: t("agent.budgetInvalid"), icon: "x" });
       return;
     }
-    if (amount !== (agent.monthlyBudgetUsd ?? null)) save({ monthlyBudgetUsd: amount });
+    // Undone back to the saved amount while a save is on its way, that amount goes too.
+    const kept = budgetSave.isPending ? budgetSave.variables.monthlyBudgetUsd : agent.monthlyBudgetUsd;
+    if (amount === (kept ?? null)) {
+      if (!budgetSave.isPending) setBudgetDraft(null);
+      return;
+    }
+    budgetSave
+      .mutateAsync({ monthlyBudgetUsd: amount })
+      .then(() => setBudgetDraft((now) => (now === budgetDraft ? null : now)), failed);
   };
   // The people picked on the web stay; nobody and no role left picked: everyone again.
   const toggleRole = (id: string) => {
@@ -505,7 +517,7 @@ function Form({ agent }: { agent: Agent }) {
               </Text>
               <TextInput
                 value={budget}
-                onChangeText={setBudget}
+                onChangeText={setBudgetDraft}
                 onEndEditing={saveBudget}
                 keyboardType="decimal-pad"
                 placeholder={t("rightHand.value.budgetDefault")}

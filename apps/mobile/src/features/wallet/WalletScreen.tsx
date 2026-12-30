@@ -34,7 +34,7 @@ import { router } from "@/ui/navigation";
 import { useErrorToast, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { Meter, usePlanTone } from "../usage/parts";
-import { useTopUp, useWalletOn } from "./hooks";
+import { useTopUp, useTopUpsClosedLine, useWalletOn } from "./hooks";
 import {
   balanceSub,
   historyLines,
@@ -180,6 +180,7 @@ function BalanceCard({
   const lang = i18n.language;
   const state = walletState(view, false);
   const shows = walletShows(view, billing, addable);
+  const closed = useTopUpsClosedLine(state === "empty");
   if (state === "unavailable")
     return (
       <GlassCard style={styles.hero}>
@@ -225,7 +226,7 @@ function BalanceCard({
           {t("wallet.credits", { count: balance })}
         </Text>
       </View>
-      {state === "empty" && shows.invites ? (
+      {state === "empty" && shows.invites && !closed ? (
         <View style={styles.lines}>
           <Text variant="callout" tone="ink">
             {t("wallet.empty.lead")}
@@ -241,6 +242,10 @@ function BalanceCard({
       ) : null}
       {shows.topUp ? (
         <Button variant="primary" wide label={t("wallet.add")} loading={adding} disabled={adding} onPress={onAdd} />
+      ) : closed ? (
+        <Text variant="small" tone="muted">
+          {closed}
+        </Text>
       ) : shows.readOnly ? (
         <Text variant="small" tone="muted">
           {t("wallet.readOnly")}

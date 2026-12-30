@@ -4322,6 +4322,7 @@
       "needPurpose": "Zeg waarvoor het gesprek is.",
       "numberNeeded": "Schrijf je nummer met landcode, zoals +55 11 99999-8888.",
       "noCredits": "Er zijn nu geen credits om te bellen. Vraag een eigenaar van de workspace.",
+      "noCreditsClosed": "Er zijn geen credits om te bellen en opwaarderen kan niet meer.",
       "tooMany": "Te veel oproepen achter elkaar. Wacht een minuut en probeer het opnieuw.",
       "checking": "Even kijken of ContoBot kan bellen…",
       "unreachable": "De telefoonlijn kon nu niet worden gecontroleerd.",

@@ -5,11 +5,13 @@ import { ApiError } from "../src/api/http";
 import { errorText } from "../src/lib/errors";
 import {
   BLANK_HEADER,
+  connectProblemField,
   connectsWithoutKey,
   type HeaderRow,
   headerRefusal,
   headerRefused,
   headersToSend,
+  keyUnchecked,
   savedHeadersLine,
   savedHeadersUnreadable,
   typedHeaders,
@@ -148,5 +150,16 @@ describe("a server's refusal of a header", () => {
     expect(said("connector.headers_unreadable")).toBe(
       "Não deu para ler os cabeçalhos salvos. Digite de novo, ou remova.",
     );
+  });
+});
+
+describe("where a connect's failure is said", () => {
+  test("a refused or unchecked key at the key, an address with no server at the address, the rest nowhere", () => {
+    const at = (code: string) => connectProblemField(new ApiError(400, code, "The server's own words"));
+    expect(["connector.key_refused", "connector.busy"].map(at)).toEqual(["key", "key"]);
+    expect(["connector.mcp_unreachable", "connector.mcp_status"].map(at)).toEqual(["url", "url"]);
+    expect([at("connector.label_taken"), connectProblemField(new Error("offline"))]).toEqual([null, null]);
+    expect(keyUnchecked(new ApiError(400, "connector.busy", ""))).toBe(true);
+    expect(keyUnchecked(new ApiError(400, "connector.key_refused", ""))).toBe(false);
   });
 });

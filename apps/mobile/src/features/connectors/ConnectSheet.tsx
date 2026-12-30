@@ -37,6 +37,7 @@ import {
   type HeaderRow,
   headerRefused,
   headersToSend,
+  keyUnchecked,
   savedHeadersUnreadable,
 } from "@contobot/client/lib/request-headers";
 import { connectorName, scopeText } from "@contobot/client/lib/scopes";
@@ -654,7 +655,8 @@ function ConnectStep({
   /** A failed connect by address: the server refusing a header says so where the headers are, whichever way in. */
   const failed = (error: unknown) => {
     const refusal = headerRefused(headerRows, headers, error);
-    if (!refusal) return fail(error);
+    // The service didn't answer, so the key was never checked: not the same as a key it refused.
+    if (!refusal) return keyUnchecked(error) ? oops(t("errors.connector.keyUnchecked")) : fail(error);
     errorHaptic();
     setMode("key");
     setHeadersOpen(true);
