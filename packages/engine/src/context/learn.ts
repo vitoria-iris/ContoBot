@@ -233,7 +233,7 @@ export async function afterTurnDone(
 ) {
   try {
     const { db } = deps;
-    // A run that only reads leaves nothing in memory, by its own hand or ours (docs/adr/doug-0242-read-only-runs.md).
+    // A run that only reads leaves nothing in memory, by its own hand or ours (docs/adr/doug-0245-read-only-runs.md).
     if (readOnlyRun(await runAuthorityById(db, run.orgId, run.id))) return false;
     // When the background memory reviewer is enabled (docs/adr/doug-0096-memory-reviewer.md), `executor.ts` calls
     // `recordReviewTurn` on run completion and legacy `context.learn` / `agents.learned` stay off.
