@@ -36,6 +36,7 @@ import { runAuthorityById, runPerson, UUID } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { rangePart } from "./byte-range";
 import { oneRecommended } from "./choice-notes";
+import { mapWithConcurrency } from "./concurrency";
 import { answersAgentsOnly, peopleSee } from "./consultations";
 import { isAgentOnlyDm, openDm } from "./dms";
 import { markdownToDocx } from "./docx";
@@ -3267,19 +3268,39 @@ export async function restoreArtifact(deps: ArtifactDeps, userId: string, orgId:
   return view(row, true);
 }
 
+/** Copies deleted from the storage at the same time. */
+const BLOB_DELETES_AT_ONCE = 12;
+
 /** Removes these versions' blobs and rows (the artifact row stays as a tombstone). */
 async function dropVersions(deps: ArtifactDeps, list: { version: VersionRow; orgId: string }[]) {
-  for (const { version: v, orgId } of list) {
-    const store = await deps.blobs.forConfig(orgId, v.storageConfigId).catch(() => null);
-    await store?.delete(v.blobKey).catch(() => undefined);
-    await store?.delete(transcriptKey(v.blobKey)).catch(() => undefined);
-    await store?.delete(lightKey(v.blobKey)).catch(() => undefined);
-    await store?.delete(postKey(v.blobKey)).catch(() => undefined);
-    for (const w of DESIGN_PREVIEW_WIDTHS) {
-      await store?.delete(previewKey(v.blobKey, w)).catch(() => undefined);
-    }
-    await deps.db.delete(artifactVersions).where(eq(artifactVersions.id, v.id));
-  }
+  if (list.length === 0) return 0;
+  // Each storage opened once, whatever number of versions it holds.
+  const stores = new Map<string, Promise<Awaited<ReturnType<BlobStoreResolver["forConfig"]>> | null>>();
+  const storeOf = (orgId: string, configId: string | null) => {
+    const key = `${orgId}:${configId ?? ""}`;
+    const open = stores.get(key) ?? deps.blobs.forConfig(orgId, configId).catch(() => null);
+    stores.set(key, open);
+    return open;
+  };
+  const copies = list.flatMap(({ version: v, orgId }) =>
+    [
+      v.blobKey,
+      transcriptKey(v.blobKey),
+      lightKey(v.blobKey),
+      postKey(v.blobKey),
+      ...DESIGN_PREVIEW_WIDTHS.map((w) => previewKey(v.blobKey, w)),
+    ].map((key) => ({ orgId, configId: v.storageConfigId, key })),
+  );
+  await mapWithConcurrency(copies, BLOB_DELETES_AT_ONCE, async ({ orgId, configId, key }) => {
+    const store = await storeOf(orgId, configId);
+    await store?.delete(key).catch(() => undefined);
+  });
+  await deps.db.delete(artifactVersions).where(
+    inArray(
+      artifactVersions.id,
+      list.map(({ version }) => version.id),
+    ),
+  );
   return list.length;
 }
 

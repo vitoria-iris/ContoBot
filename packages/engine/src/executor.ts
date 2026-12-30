@@ -238,6 +238,7 @@ import { pieceOf } from "./cli-session/pieces";
 import { catalogBrain } from "./cli-session/tool-catalog";
 import { type CliSessionTurn, cliSessionTurn, forgetSaid } from "./cli-session/turn-context";
 import { kickRoomQueue, publishQueueChanged, roomGate, roomHead } from "./computer-queue";
+import { mapWithConcurrency } from "./concurrency";
 import {
   announceConsultationChange,
   answersHandOffs,
@@ -11440,26 +11441,6 @@ export function isParallelReadCall(
     return Boolean(target && callsOnlyRead(target));
   }
   return callsOnlyRead(listed);
-}
-
-/** Runs `fn` over `items` with at most `limit` in flight, returning results in the original order. */
-async function mapWithConcurrency<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(Math.max(1, limit), items.length) }, async () => {
-      for (;;) {
-        const index = next++;
-        if (index >= items.length) return;
-        results[index] = await fn(items[index] as T, index);
-      }
-    }),
-  );
-  return results;
 }
 
 /** Model text this long is read as the answer: what it writes before a tool call ("I need the inbox id") is shorter. */
