@@ -5437,6 +5437,10 @@
       "fixedIp": "eine feste brasilianische IP"
     },
     "readOnly": "Wer hier die Abrechnung verwaltet, lädt die Credits auf.",
+    "closed": {
+      "short": "Aufladen ist nicht mehr möglich.",
+      "text": "Aufladen ist nicht mehr möglich. Das restliche Guthaben kannst du weiter nutzen."
+    },
     "unavailable": "Das Wallet hat gerade nicht geantwortet. Versuche es gleich noch einmal.",
     "month": {
       "title": "Was das Wallet im {{month}} bezahlt hat",
@@ -19639,6 +19643,7 @@
       "off": "ContoBot Wallet ist hier nicht verfügbar. Eigene Schlüssel funktionieren weiterhin, wo es welche gibt.",
       "unavailable": "ContoBot Wallet hat gerade nicht geantwortet. Versuche es gleich noch einmal.",
       "noCredits": "Dafür reichen die Credits nicht. Lade in ContoBot Wallet Credits auf und versuche es erneut.",
+      "noCreditsClosed": "Dafür reichen die Credits nicht, und Aufladen ist nicht mehr möglich.",
       "refused": "Der Dienst hat die Anfrage abgelehnt. Prüfe, was angefragt wurde, und versuche es erneut.",
       "serviceUnavailable": "Der Credit-Dienst hat gerade nicht geantwortet. Versuche es gleich noch einmal.",
       "unknownService": "Das ist kein Dienst, den das Guthaben bezahlt."

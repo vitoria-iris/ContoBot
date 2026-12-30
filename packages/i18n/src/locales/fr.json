@@ -5674,6 +5674,10 @@
       "fixedIp": "une IP fixe brésilienne"
     },
     "readOnly": "La personne qui gère la facturation ici ajoute les crédits.",
+    "closed": {
+      "short": "Les recharges sont fermées.",
+      "text": "Les recharges sont fermées. Le solde restant peut encore être utilisé."
+    },
     "unavailable": "Le portefeuille n'a pas répondu pour l'instant. Réessayez dans un moment.",
     "month": {
       "title": "Ce que le portefeuille a payé en {{month}}",
@@ -20293,6 +20297,7 @@
       "off": "ContoBot Wallet n'est pas disponible ici. Les clés propres, là où il y en a, fonctionnent toujours.",
       "unavailable": "ContoBot Wallet n'a pas répondu pour l'instant. Réessayez dans un moment.",
       "noCredits": "Il n'y a pas assez de crédits pour cela. Ajoutez des crédits dans ContoBot Wallet et réessayez.",
+      "noCreditsClosed": "Il n'y a pas assez de crédits pour cela, et les recharges sont fermées.",
       "refused": "Le service a refusé la demande. Vérifiez ce qui a été demandé et réessayez.",
       "serviceUnavailable": "Le service de crédits n'a pas répondu pour l'instant. Réessayez dans un moment.",
       "unknownService": "Ce n'est pas un service que le portefeuille paie."

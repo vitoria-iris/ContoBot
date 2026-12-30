@@ -39,6 +39,8 @@ export interface PhoneDeps {
   now?: () => Date;
   /** The credit wallet (Zim Mídia, ADR doug-0011) that pays the house voice; null: only GPT-Live calls. */
   media?: ZimMedia | null;
+  /** This server takes no new top-up (`WALLET_TOPUPS=off`): an agent never sends anyone to one. */
+  topUpsClosed?: boolean;
   /**
    * The wallet's reservations, where this server reaches the wallet itself (docs/adr/doug-0135-doug-wallet.md §6): a
    * call paid in credits holds its limit at its price, by its own id, until its charge is written, so calls placed at
@@ -825,6 +827,12 @@ async function applyPhoneVerifyReport(
 
 // ─── Placing a call ──────────────────────────────────────────────────────────
 
+/** What an agent tells the person when the credits are short: where to add them, or that nobody can, and what else to do. */
+const addCredits = (deps: Pick<PhoneDeps, "topUpsClosed">, place: string, other?: string) =>
+  deps.topUpsClosed
+    ? `Top-ups are closed here, so no credits can be added: tell the person that${other ? `, and ${other}` : ""}.`
+    : `Tell the person to add credits in ${place}${other ? `, or ${other}` : ""}.`;
+
 /** Why a call didn't go out, in a word the apps say in people's words (`errors.phone.*`) and a line for the agent. */
 export type PhoneRefusal = "no_line" | "engine" | "no_wallet" | "no_credits" | "agent" | "failed";
 
@@ -872,8 +880,7 @@ export async function placePhoneCall(
       return {
         ok: false,
         reason: "no_credits",
-        message:
-          "Not enough credits for a call in the workspace's ContoBot Wallet. Tell the person to add credits in ContoBot Wallet.",
+        message: `Not enough credits for a call in the workspace's ContoBot Wallet. ${addCredits(deps, "ContoBot Wallet")}`,
       };
     if (ready !== "ready")
       return {
@@ -918,8 +925,8 @@ export async function placePhoneCall(
         reason: "no_credits",
         message:
           engine === "qwen"
-            ? `Not enough credits for a call: a minute costs ${credits.perMinute} credits and the workspace has ${balance}. Tell the person to add credits in Mídia, or to switch the calls' voice to GPT-Live in Settings › Voice.`
-            : `Not enough credits for a call: a minute costs ${credits.perMinute} credits and the workspace has ${balance}. Tell the person to add credits in Mídia, or to connect their own phone line in Settings › Voice.`,
+            ? `Not enough credits for a call: a minute costs ${credits.perMinute} credits and the workspace has ${balance}. ${addCredits(deps, "Mídia", "to switch the calls' voice to GPT-Live in Settings › Voice")}`
+            : `Not enough credits for a call: a minute costs ${credits.perMinute} credits and the workspace has ${balance}. ${addCredits(deps, "Mídia", "to connect their own phone line in Settings › Voice")}`,
       };
   }
   // A call that never goes out holds nothing.
@@ -1005,8 +1012,7 @@ export async function placePhoneCall(
       return {
         ok: false,
         reason: "no_credits",
-        message:
-          "Not enough credits for a call in the workspace's ContoBot Wallet. Tell the person to add credits in ContoBot Wallet.",
+        message: `Not enough credits for a call in the workspace's ContoBot Wallet. ${addCredits(deps, "ContoBot Wallet")}`,
       };
     if (line.via === "relay" && (res?.status === 503 || !res))
       return {

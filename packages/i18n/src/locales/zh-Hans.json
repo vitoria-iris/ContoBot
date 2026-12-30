@@ -5249,6 +5249,10 @@
       "fixedIp": "巴西固定 IP"
     },
     "readOnly": "这里负责账单的人会添加积分。",
+    "closed": {
+      "short": "充值已关闭。",
+      "text": "充值已关闭。剩余的余额仍可使用。"
+    },
     "unavailable": "钱包现在没有响应。请稍后再试。",
     "month": {
       "title": "钱包在{{month}}支付的内容",
@@ -19087,6 +19091,7 @@
       "off": "这里无法使用 ContoBot Wallet。如有自己的密钥，仍然可以使用。",
       "unavailable": "ContoBot Wallet 现在没有响应。请稍后再试。",
       "noCredits": "积分不足。请在 ContoBot Wallet 中添加积分后再试。",
+      "noCreditsClosed": "积分不足，且充值已关闭。",
       "refused": "服务拒绝了该请求。请检查请求内容后再试。",
       "serviceUnavailable": "积分服务现在没有响应。请稍后再试。",
       "unknownService": "这不是钱包支付的服务。"

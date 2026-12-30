@@ -5414,6 +5414,10 @@
       "fixedIp": "sabit Brezilya IP'si"
     },
     "readOnly": "Burada faturalandırmayı yöneten kişi kredileri ekler.",
+    "closed": {
+      "short": "Kredi yükleme kapatıldı.",
+      "text": "Kredi yükleme kapatıldı. Kalan bakiye yine de kullanılabilir."
+    },
     "unavailable": "Cüzdan şu an yanıt vermedi. Biraz sonra yeniden dene.",
     "month": {
       "title": "Cüzdanın {{month}} ayında ödedikleri",
@@ -19576,6 +19580,7 @@
       "off": "ContoBot Wallet burada kullanılamıyor. Varsa kendi anahtarların çalışmaya devam eder.",
       "unavailable": "ContoBot Wallet şu an yanıt vermedi. Biraz sonra yeniden dene.",
       "noCredits": "Bunun için yeterli kredi yok. ContoBot Wallet'a kredi ekle ve yeniden dene.",
+      "noCreditsClosed": "Bunun için yeterli kredi yok ve kredi yükleme kapatıldı.",
       "refused": "Hizmet isteği reddetti. İsteneni kontrol et ve yeniden dene.",
       "serviceUnavailable": "Kredi hizmeti şu an yanıt vermedi. Biraz sonra yeniden dene.",
       "unknownService": "Bu, cüzdanın ödediği bir hizmet değil."

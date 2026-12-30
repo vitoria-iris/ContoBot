@@ -583,6 +583,11 @@ export const enRest = {
       fixedIp: "a fixed Brazilian IP",
     },
     readOnly: "Whoever handles billing here adds credits.",
+    /** Where this server takes no new top-up (`WALLET_TOPUPS=off`): in the place of each "add credits". */
+    closed: {
+      short: "Top-ups are closed.",
+      text: "Top-ups are closed. The balance left can still be used.",
+    },
     unavailable: "The wallet didn't answer just now. Try again in a moment.",
     month: {
       title: "What the wallet paid in {{month}}",
@@ -17398,6 +17403,7 @@ export const enRest = {
       off: "ContoBot Wallet isn't available here. Keys of your own, where set, still work.",
       unavailable: "ContoBot Wallet didn't answer just now. Try again in a moment.",
       noCredits: "There aren't enough credits for this. Add credits in ContoBot Wallet and try again.",
+      noCreditsClosed: "There aren't enough credits for this, and top-ups are closed.",
       refused: "The service refused this request. Check what was asked and try again.",
       serviceUnavailable: "The credit service didn't answer just now. Try again in a moment.",
       unknownService: "That isn't a service the wallet pays for.",

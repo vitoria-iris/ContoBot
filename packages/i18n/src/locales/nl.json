@@ -5498,6 +5498,10 @@
       "fixedIp": "een vast Braziliaans IP-adres"
     },
     "readOnly": "Wie hier de facturatie beheert, voegt de credits toe.",
+    "closed": {
+      "short": "Opwaarderen kan niet meer.",
+      "text": "Opwaarderen kan niet meer. Het resterende saldo kun je nog gebruiken."
+    },
     "unavailable": "De portemonnee antwoordde nu niet. Probeer het zo opnieuw.",
     "month": {
       "title": "Wat de portemonnee in {{month}} betaalde",
@@ -19750,6 +19754,7 @@
       "off": "ContoBot Wallet is hier niet beschikbaar. Eigen sleutels, waar die er zijn, blijven werken.",
       "unavailable": "ContoBot Wallet antwoordde nu niet. Probeer het zo opnieuw.",
       "noCredits": "Er zijn niet genoeg credits hiervoor. Voeg credits toe in ContoBot Wallet en probeer het opnieuw.",
+      "noCreditsClosed": "Er zijn niet genoeg credits hiervoor en opwaarderen kan niet meer.",
       "refused": "De dienst weigerde het verzoek. Controleer wat er gevraagd werd en probeer het opnieuw.",
       "serviceUnavailable": "De creditdienst antwoordde nu niet. Probeer het zo opnieuw.",
       "unknownService": "Dat is geen dienst die de portemonnee betaalt."

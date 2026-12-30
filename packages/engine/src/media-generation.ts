@@ -89,6 +89,8 @@ export interface MediaDeps {
    * (docs/adr/doug-0159-images-from-a-plan.md); absent: only the wallet draws.
    */
   machines?: MachineCaller | null;
+  /** This server takes no new top-up (`WALLET_TOPUPS=off`): an agent never sends anyone to one. */
+  topUpsClosed?: boolean;
 }
 
 export type MediaRow = typeof mediaGenerations.$inferSelect;
@@ -1069,10 +1071,10 @@ export async function refreshPersonGeneration(deps: MediaDeps, orgId: string, us
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
-const failed = (error: unknown): ToolOutput => {
+const failed = (error: unknown, topUpsClosed = false): ToolOutput => {
   if (error instanceof ZimMediaError && error.status === 402) {
     return {
-      content: `The workspace's media wallet doesn't have enough credits: this costs ${error.needed ?? "?"} and there are ${error.balance ?? 0}. Tell the person; whoever manages billing tops it up on ContoBot Wallet page (Carteira).`,
+      content: `The workspace's media wallet doesn't have enough credits: this costs ${error.needed ?? "?"} and there are ${error.balance ?? 0}. ${topUpsClosed ? "Tell the person; top-ups are closed here, so no credits can be added." : "Tell the person; whoever manages billing tops it up on ContoBot Wallet page (Carteira)."}`,
       isError: true,
     };
   }
@@ -1407,7 +1409,7 @@ function mediaTool(
           },
         };
       } catch (error) {
-        return failed(error);
+        return failed(error, deps.topUpsClosed);
       }
     },
   };
@@ -1503,7 +1505,7 @@ function planImageTool(deps: MediaDeps, kind: PlanImageKind): ToolDefinition {
           data: { artifact: { id: artifact.id, version: artifact.version, title: artifact.title } },
         };
       } catch (error) {
-        return failed(error);
+        return failed(error, deps.topUpsClosed);
       }
     },
   };

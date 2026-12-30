@@ -5258,6 +5258,10 @@
       "fixedIp": "IP tetap Brasil"
     },
     "readOnly": "Yang mengurus tagihan di sini menambahkan kredit.",
+    "closed": {
+      "short": "Isi ulang sudah ditutup.",
+      "text": "Isi ulang sudah ditutup. Sisa saldo masih bisa dipakai."
+    },
     "unavailable": "Dompet tidak menjawab saat ini. Coba lagi sebentar lagi.",
     "month": {
       "title": "Yang dibayar dompet pada {{month}}",
@@ -19074,6 +19078,7 @@
       "off": "ContoBot Wallet tidak tersedia di sini. Kunci sendiri, jika ada, tetap berfungsi.",
       "unavailable": "ContoBot Wallet tidak menjawab saat ini. Coba lagi sebentar lagi.",
       "noCredits": "Kredit tidak cukup untuk ini. Tambahkan kredit di ContoBot Wallet lalu coba lagi.",
+      "noCreditsClosed": "Kredit tidak cukup untuk ini, dan isi ulang sudah ditutup.",
       "refused": "Layanan menolak permintaan ini. Periksa apa yang diminta lalu coba lagi.",
       "serviceUnavailable": "Layanan kredit tidak menjawab saat ini. Coba lagi sebentar lagi.",
       "unknownService": "Itu bukan layanan yang dibayar dompet."

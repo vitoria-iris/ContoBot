@@ -635,6 +635,11 @@ export const ptBRRest = {
       fixedIp: "IP fixo brasileiro",
     },
     readOnly: "Quem cuida da cobrança aqui adiciona os créditos.",
+    /** Where this server takes no new top-up (`WALLET_TOPUPS=off`): in the place of each "add credits". */
+    closed: {
+      short: "As recargas foram encerradas.",
+      text: "As recargas foram encerradas. O saldo que resta ainda pode ser usado.",
+    },
     unavailable: "A carteira não respondeu agora. Tente de novo em instantes.",
     month: {
       title: "O que a carteira pagou em {{month}}",
@@ -17331,6 +17336,7 @@ export const ptBRRest = {
       off: "A ContoBot Wallet não está disponível aqui. As chaves próprias, onde houver, continuam valendo.",
       unavailable: "A ContoBot Wallet não respondeu agora. Tente de novo em instantes.",
       noCredits: "Faltam créditos para isso. Adicione créditos na ContoBot Wallet e tente de novo.",
+      noCreditsClosed: "Faltam créditos para isso, e as recargas foram encerradas.",
       refused: "O serviço recusou o pedido. Confira o que foi pedido e tente de novo.",
       serviceUnavailable: "O serviço de créditos não respondeu agora. Tente de novo em instantes.",
       unknownService: "Esse não é um serviço que a carteira paga.",

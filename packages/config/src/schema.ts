@@ -1082,6 +1082,12 @@ export const envVars = {
       "ContoBot Wallet through ContoBot (docs/adr/doug-0135-doug-wallet.md): a server without `ZIM_MEDIA_URL` and `ZIM_MEDIA_SECRET` reaches the credit wallet and the paid services that aren't an agent's brain (images and videos, the fixed IP, and the house services as ContoBot adds them) through ContoBot's wallet relay, paid by each workspace in credits. The server registers there on first use, no account needed, sending its `PUBLIC_URL` and version; what a wallet-paid service needs then passes through ContoBot's site to its provider, which keeps only what each call cost. Default: `https://dougbot.app/api/wallet-relay/v1` with `NODE_ENV=production` (the image, the installer's compose file, the desktop app); `off` otherwise, so a test or a development server registers nowhere unless this is set. `off` turns it off (no wallet, as before).",
     section: "Connectors",
   },
+  WALLET_TOPUPS: {
+    schema: z.enum(["on", "off"]).default("on"),
+    description:
+      "Whether the workspaces of this server may add credits to ContoBot Wallet (docs/adr/doug-0135-doug-wallet.md, addendum 2026-12-30). `on` (default): as always. `off`: no new top-up starts here (the server refuses it before it asks the payment service) and the apps say top-ups are closed. Balances, history, what credits pay for and the check of a top-up already started stay the same. An installation that reaches its wallet through this server's relay follows its own setting.",
+    section: "Connectors",
+  },
   MARKETPLACE_FEED_URL: {
     schema: z
       .union([

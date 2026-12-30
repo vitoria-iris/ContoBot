@@ -5664,6 +5664,10 @@
       "fixedIp": "una IP fija brasileña"
     },
     "readOnly": "Quien se encarga de la facturación aquí añade los créditos.",
+    "closed": {
+      "short": "Las recargas están cerradas.",
+      "text": "Las recargas están cerradas. El saldo que queda aún se puede usar."
+    },
     "unavailable": "La cartera no respondió ahora. Inténtalo de nuevo en un momento.",
     "month": {
       "title": "Lo que pagó la cartera en {{month}}",
@@ -20222,6 +20226,7 @@
       "off": "ContoBot Wallet no está disponible aquí. Las claves propias, donde las haya, siguen funcionando.",
       "unavailable": "ContoBot Wallet no respondió ahora. Inténtalo de nuevo en un momento.",
       "noCredits": "No hay créditos suficientes para esto. Añade créditos en ContoBot Wallet e inténtalo de nuevo.",
+      "noCreditsClosed": "No hay créditos suficientes para esto, y las recargas están cerradas.",
       "refused": "El servicio rechazó la solicitud. Revisa lo que se pidió e inténtalo de nuevo.",
       "serviceUnavailable": "El servicio de créditos no respondió ahora. Inténtalo de nuevo en un momento.",
       "unknownService": "Ese no es un servicio que pague la billetera."

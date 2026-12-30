@@ -21,7 +21,7 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { PrefRow } from "@/components/NoticePrefs";
 import { useOrg } from "@/components/org-context";
 import { OwnKeyNote, WalletPaysFold } from "@/components/wallet/WalletPays";
-import { CreditsLink, useCanTopUp, useWalletService } from "@/components/wallet/wallet-links";
+import { CreditsLink, useCanTopUp, useTopUpsClosed, useWalletService } from "@/components/wallet/wallet-links";
 
 /** Who can be chosen, in the order the list shows them. Their names are the providers' own. */
 const PROVIDERS: { id: SpeechProvider; name: string }[] = [
@@ -85,6 +85,7 @@ export function VoiceSettingsCard({
   const wallet = useWalletService("speech");
   const walletPays = wallet?.paidBy === "wallet" && !view?.provider;
   const addCredits = useCanTopUp() && needsCredits;
+  const closed = useTopUpsClosed();
   return (
     <Card aria-label={t("voice.settings.title")}>
       <div className="settings-rows">
@@ -93,7 +94,12 @@ export function VoiceSettingsCard({
           icon="mic"
           label={t("voice.settings.on")}
           hint={available ? t("voice.settings.onHelp") : undefined}
-          status={!available && t(needsCredits ? "voice.settings.noCredits" : "voice.settings.noEngine")}
+          status={
+            !available &&
+            (needsCredits
+              ? [t("voice.settings.noCredits"), closed ? t("wallet.closed.short") : null].filter(Boolean).join(" ")
+              : t("voice.settings.noEngine"))
+          }
           control={
             <Switch
               checked={available && on}

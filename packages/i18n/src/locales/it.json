@@ -5696,6 +5696,10 @@
       "fixedIp": "un IP fisso brasiliano"
     },
     "readOnly": "Chi gestisce la fatturazione qui aggiunge i crediti.",
+    "closed": {
+      "short": "Le ricariche sono chiuse.",
+      "text": "Le ricariche sono chiuse. Il saldo rimasto si può ancora usare."
+    },
     "unavailable": "Il portafoglio non ha risposto ora. Riprova tra un momento.",
     "month": {
       "title": "Cosa ha pagato il portafoglio a {{month}}",
@@ -20309,6 +20313,7 @@
       "off": "ContoBot Wallet non è disponibile qui. Le chiavi proprie, dove ci sono, continuano a funzionare.",
       "unavailable": "ContoBot Wallet non ha risposto ora. Riprova tra un momento.",
       "noCredits": "Non ci sono crediti sufficienti per questo. Aggiungi crediti in ContoBot Wallet e riprova.",
+      "noCreditsClosed": "Non ci sono crediti sufficienti per questo e le ricariche sono chiuse.",
       "refused": "Il servizio ha rifiutato la richiesta. Controlla cosa è stato chiesto e riprova.",
       "serviceUnavailable": "Il servizio dei crediti non ha risposto ora. Riprova tra un momento.",
       "unknownService": "Questo non è un servizio pagato dal portafoglio."
