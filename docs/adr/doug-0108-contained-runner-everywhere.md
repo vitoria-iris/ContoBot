@@ -264,10 +264,34 @@ keep agents apart (Ubuntu) the installer prepares one.
    that is read-only inside the box: from then on a start that can't have its box ends (exit 5, tried again a minute
    later) instead of going on without it, the breaker (§5) doesn't apply, and root never starts it. `box off`, which nothing
    inside the box reaches, is still the owner's. Every other runner keeps the fallback of §5.
-3. **A computer already connected with root keeps working and is asked to be connected again.** Moving its files, accounts
+3. **A computer already connected with root keeps working and is asked to be connected again** (for 30 days since
+   the addendum of 2026-12-30). Moving its files, accounts
    and agents to another user is the owner's to decide. Its runner says how at every start (`rootWarning`), and the
    computer's page says it to who manages it (`asRoot` in `packages/engine/src/devices.ts`, from the runner's own
    `not_as_root`). Running a line there sets the new computer up beside it, touches nothing of the first one and gives the
    command that turns it off.
 
 Not changed: `--system`, a Mac, Windows and a user who isn't root.
+
+## Addendum, 2026-12-30: a computer connected with root has 30 days to be connected again
+
+Point 3 of the addendum before left it working with no end. The owner of this instance gave it one.
+
+**Decisions.**
+
+1. The 30 days (`AS_ROOT_DAYS` in `packages/engine/src/machine-as-root.ts`) count for each computer from its first notice:
+   the first time it connects to a server that has this version. `machines.as_root_noticed_at` keeps that moment and is
+   written once, so neither a restart, a new connection nor pairing it again starts the time over. One that hasn't
+   connected since has no date, and its page gives none.
+2. Its page, on the web and the phone, says the date and how to connect it again to who manages it (`asRootUntil`,
+   `asRootText`). Everyone else who sees the computer reads "Connect it again" once the time is over.
+3. **After it, new work is refused, and only that.** `machinePause` answers as for a pause, so everything that respects
+   one does: the tools, a coding plan there, terminals, screens and a lent internet connection. The reason is its own
+   (`machine_as_root`, `machine.as_root` over HTTP), with what to do in it, and there is nothing to resume.
+4. **Work begun before the deadline goes on to its end** (`startedBefore`: a run started before it and not over, or an
+   agent with one). A run that was only queued, and the next run of a longer job, are new work.
+5. Nothing is deleted: the computer stays in the list with its agents, files and settings, and works at once when its
+   runner connects as an ordinary user.
+6. Only a sure answer counts: a connected Linux computer, outside `--system`, whose runner itself says `not_as_root`.
+   A Mac, Windows, an ordinary user, the workspace's own and the server's own computers, and a runner that doesn't say
+   are never stopped.

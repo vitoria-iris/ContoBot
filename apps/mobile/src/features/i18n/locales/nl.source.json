@@ -641,6 +641,9 @@
   "approval.refuseAsk": {
     "value": "Decline the request?"
   },
+  "approval.over": {
+    "value": "This request was already decided, or it expired."
+  },
   "approval.leaves": {
     "value": "goes outside the company"
   },

@@ -1,3 +1,4 @@
+import { choiceSpoken } from "@contobot/client/lib/agent-questions";
 import { askKindWords } from "@contobot/client/lib/approval-words";
 import { DOCK_KEYS, dockedAsk, dockKeyAction } from "@contobot/client/lib/composer-dock";
 import { Button } from "@contobot/ui";
@@ -8,6 +9,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { AskPeek } from "./AskPeek";
 import { type DockOption, sameOptions, touchesOptions } from "./ask-dock-options";
+import { ChoiceConsequence, ChoiceWords, choiceOnButton } from "./ChoiceWords";
 import type { AskRegistry, PendingAsk } from "./RequestCard";
 import "./ask-dock.css";
 
@@ -22,10 +24,10 @@ function readOptions(card: HTMLElement): DockOption[] {
   return [...card.querySelectorAll<HTMLButtonElement>(OPTIONS)]
     .map((button, place) => {
       const words = button.querySelector(".rq__choice-text, .q-card__choice-text, .ac-btn__label") ?? button;
-      const label = (words.textContent ?? "").trim();
-      return { key: `${place}:${label}`, label, button, press: () => button.click() };
+      const row = choiceOnButton(button, words);
+      return { key: `${place}:${JSON.stringify(row)}`, row, button, press: () => button.click() };
     })
-    .filter((o) => o.label)
+    .filter((o) => o.row.label)
     .slice(0, DOCK_KEYS);
 }
 
@@ -227,11 +229,20 @@ export function AskDock({
             size="sm"
             className="ask-dock__option"
             kbd={[String(i + 1)]}
+            data-noted={o.row.consequence ? "" : undefined}
+            aria-label={choiceSpoken(o.row, t("question.recommended"))}
             aria-pressed={i === selected || undefined}
             onFocus={() => setSelected(i)}
             onClick={o.press}
           >
-            {o.label}
+            {o.row.consequence ? (
+              <span className="ask-dock__choice">
+                <ChoiceWords row={o.row} />
+                <ChoiceConsequence row={o.row} />
+              </span>
+            ) : (
+              <ChoiceWords row={o.row} />
+            )}
           </Button>
         ))}
       </span>

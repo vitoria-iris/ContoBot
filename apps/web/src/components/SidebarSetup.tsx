@@ -25,6 +25,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { ErrorState } from "./Loading";
 import { useOrg } from "./org-context";
 import { sectionName, useSectionOrder } from "./SidebarOrder";
 import {
@@ -47,7 +48,7 @@ export { SIDEBAR_TOOLS, TOOL_PAIR, toolsHere, useHiddenTools, useLocalAppsOn, us
  * inside it.
  */
 function useToolOrder(orgId: string, personal = false) {
-  const order = useSidebarToolOrder(orgId, personal);
+  const { order, read } = useSidebarToolOrder(orgId, personal);
   const save = useSetSidebarToolOrder(orgId, personal);
   const focused = useRef<HTMLElement | null>(null);
   const key = order.join();
@@ -61,11 +62,11 @@ function useToolOrder(orgId: string, personal = false) {
     )?.focus();
   }, [key]);
   const put = (next: SidebarItem[], from?: Element) => {
-    if (sameOrder(next, order)) return;
+    if (!read.data || sameOrder(next, order)) return;
     if (from instanceof HTMLElement) focused.current = from;
     save.mutate(sameOrder(next, sidebarItemOrder(personal)) ? null : next);
   };
-  return { order, put };
+  return { order, put, read };
 }
 
 const TOOL_DRAG = "application/x-agentes-tool";
@@ -206,6 +207,7 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
       ? [{ value: "auto" as const, label: t("shell.sidebarSetup.auto"), title: t("shell.sidebarSetup.autoHint") }]
       : []),
   ];
+  const lost = [tools.read, sections.read].filter((q) => q.isError && !q.data);
   return (
     <Dialog
       open={open}
@@ -216,6 +218,14 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
       width={640}
     >
       <DialogBody>
+        {lost.length > 0 && (
+          <ErrorState
+            error={lost[0]?.error}
+            onRetry={() => {
+              for (const q of lost) void q.refetch();
+            }}
+          />
+        )}
         <ul className="sidebar-setup">
           {shown.map((id, i) => (
             <li key={id} className="sidebar-setup__row">
@@ -239,7 +249,7 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
                   icon="chevronUp"
                   aria-label={`${t("contextMenu.moveUp")}: ${t(`shell.${id}`)}`}
                   data-move
-                  disabled={i === 0}
+                  disabled={!tools.read.data || i === 0}
                   data-idle={i === 0 || undefined}
                   onClick={(e) => tools.put(moveShownTool(tools.order, shown, id, -1), e.currentTarget)}
                 />
@@ -250,7 +260,7 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
                   icon="chevronDown"
                   aria-label={`${t("contextMenu.moveDown")}: ${t(`shell.${id}`)}`}
                   data-move
-                  disabled={i === shown.length - 1}
+                  disabled={!tools.read.data || i === shown.length - 1}
                   data-idle={i === shown.length - 1 || undefined}
                   onClick={(e) => tools.put(moveShownTool(tools.order, shown, id, 1), e.currentTarget)}
                 />
@@ -284,7 +294,7 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
                   iconOnly
                   icon="chevronUp"
                   aria-label={`${t("contextMenu.moveUp")}: ${sectionName(t, id, personal)}`}
-                  disabled={i === 0}
+                  disabled={!sections.read.data || i === 0}
                   data-idle={i === 0 || undefined}
                   onClick={() => moveShownSection(id, -1)}
                 />
@@ -294,7 +304,7 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
                   iconOnly
                   icon="chevronDown"
                   aria-label={`${t("contextMenu.moveDown")}: ${sectionName(t, id, personal)}`}
-                  disabled={i === shownSections.length - 1}
+                  disabled={!sections.read.data || i === shownSections.length - 1}
                   data-idle={i === shownSections.length - 1 || undefined}
                   onClick={() => moveShownSection(id, 1)}
                 />

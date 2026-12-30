@@ -176,7 +176,8 @@ export async function classifyToolForRpc(
   db: Database,
   connection: ConnectorConnection,
   toolName: string,
-): Promise<{ level: "read" | "write" | "sensitive" }> {
+  /** `guessed`: nobody classified the tool, only its name says so: for an agent's access it counts as a write. */
+): Promise<{ level: "read" | "write" | "sensitive"; guessed?: true }> {
   if (toolName === COMPOSIO_EXECUTOR || COMPOSIO_ANY_ACTION.has(toolName)) {
     return { level: "sensitive" };
   }
@@ -209,7 +210,7 @@ export async function classifyToolForRpc(
   if (!byRules || byRules.sensitive || byRules.level === "approval") {
     return { level: "sensitive" };
   }
-  return { level: byRules.level };
+  return { level: byRules.level, guessed: true };
 }
 
 async function agentAllowsConnectorTool(
@@ -435,7 +436,7 @@ export async function runLocalAppRpc(
           app.agentId,
           connection,
           toolName,
-          classification.level,
+          classification.guessed ? "write" : classification.level,
         );
         if (!allowed) {
           return err("agent_denied", "The originating agent no longer has access to this connector tool");

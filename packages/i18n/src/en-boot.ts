@@ -1313,6 +1313,7 @@ export const enBoot = {
     searchShort: "Search",
     clean: {
       favorites: "Favorites",
+      newChat: "New conversation",
       search: "Search or type @ to start a topic",
       more: "More",
       drawer: "Places",

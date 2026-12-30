@@ -277,6 +277,7 @@
     "tapNoteAhead": "今承認すると、{{when}}の分も対象になります。",
     "refuseTitle": "リクエストを却下",
     "refuseAsk": "リクエストを却下しますか？",
+    "over": "このリクエストはすでに決定済みか、期限切れです。",
     "leaves": "社外に出ます",
     "leavesPersonal": "ワークスペースの外に出ます",
     "refuseWhyF": "{{name}}は理由から学びます。任意です。",

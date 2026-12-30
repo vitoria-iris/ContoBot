@@ -152,9 +152,12 @@ function ComputerView({ agentId, onLeave }: { agentId: string; onLeave: (held: B
       text={
         pausedUntil.until
           ? t("agentComputer.state.paused", { computer, time: clockAt(i18n.language, pausedUntil.until) })
-          : t("agentComputer.state.pausedPlain", { computer })
+          : t(pausedUntil.asRoot ? "errors.machine.asRoot" : "agentComputer.state.pausedPlain", {
+              computer,
+              name: computer,
+            })
       }
-      help={t("machines.pausedHint")}
+      help={pausedUntil.asRoot ? "" : t("machines.pausedHint")}
     />
   ) : null;
   // The conversation's own header: close, then the agent's face and title (`ChatTitle`), "Computador da Ada"

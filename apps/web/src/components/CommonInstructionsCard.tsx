@@ -1,6 +1,5 @@
 import { useCommonInstructions, useSetCommonInstructions } from "@contobot/client";
 import { FIELD_LIMITS } from "@contobot/client/lib/field-limits";
-import { can } from "@contobot/client/lib/permissions";
 import {
   Button,
   Card,
@@ -16,6 +15,7 @@ import {
 } from "@contobot/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { useToast } from "@/lib/toast";
@@ -91,7 +91,7 @@ export function CommonInstructionsDialog({ open, onClose }: { open: boolean; onC
     if (open) setText(saved);
   }, [open, saved]);
   if (!open) return null;
-  const editable = query.data?.canEdit ?? (can(org, "configure") || can(org, "manage_agents"));
+  const editable = query.data?.canEdit ?? false;
   const tooLong = overLimit(text, limit);
   const save = () => {
     if (!editable || tooLong) return;
@@ -116,18 +116,25 @@ export function CommonInstructionsDialog({ open, onClose }: { open: boolean; onC
     >
       <Locked when={set.isPending}>
         <DialogBody>
-          <Field label={t("commonInstructions.shortTitle")} id="dialog-common-instructions">
-            <Textarea
-              rows={8}
-              limit={limit}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              readOnly={!editable}
-              autoFocus={editable}
-              placeholder={t("commonInstructions.placeholder")}
-            />
-          </Field>
-          {!editable && (
+          {/* Never an empty field in place of the saved text: saved from it, what every agent reads would be replaced. */}
+          {query.data ? (
+            <Field label={t("commonInstructions.shortTitle")} id="dialog-common-instructions">
+              <Textarea
+                rows={8}
+                limit={limit}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                readOnly={!editable}
+                autoFocus={editable}
+                placeholder={t("commonInstructions.placeholder")}
+              />
+            </Field>
+          ) : query.isError ? (
+            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+          ) : (
+            <LoadingList count={3} avatar={false} />
+          )}
+          {query.data && !editable && (
             <SettingNote icon="lock" quiet>
               {t("commonInstructions.readOnly")}
             </SettingNote>

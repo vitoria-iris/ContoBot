@@ -4276,6 +4276,8 @@ export const ptBRRest = {
         no_computer: "Este agente não tem computador. Escolha um na página dele.",
         offline: "O computador está desligado ou sem internet. Ligue e verifique de novo.",
         paused: "O computador está em pausa. Retome e verifique de novo.",
+        as_root:
+          "O computador precisa ser conectado de novo antes que os agentes trabalhem nele. A página dele em Configurações › Dispositivos diz como.",
         runner_old: "O ContoBot está desatualizado no computador. Atualize por lá e verifique de novo.",
         busy: "O computador está ocupado com outro trabalho. Tente de novo em instantes.",
         missing: "O programa da IA não está no computador.",
@@ -5909,6 +5911,7 @@ export const ptBRRest = {
     dismissed: "{{name}} pulou esta pergunta.",
     dismissedByYou: "Você pulou esta pergunta.",
     unclear: "Não entendi",
+    recommended: "Recomendada",
     explaining: "{{name}} pediu uma explicação.",
     explainingByYou: "Você pediu uma explicação.",
     explainFailed: "Não foi possível pedir a explicação. Tente de novo.",
@@ -5927,6 +5930,19 @@ export const ptBRRest = {
       inDm: "{{author}} numa mensagem direta",
       inTask: "{{author}} na tarefa #{{number}}",
       inFile: "{{author}} no arquivo «{{name}}»",
+    },
+    /** O nível que um pedido de acesso a um app conectado recebe (docs/adr/doug-0244-access-request-level.md). */
+    access: {
+      label: "Nível de acesso",
+      read: "Só leitura",
+      write: "Ler e escrever",
+      readText: "Consulta e busca. Não cria, altera nem apaga nada.",
+      writeText: "Consulta, cria, altera e apaga.",
+      less: "É menos do que o agente pediu.",
+      more: "É mais do que o agente pediu.",
+      only: "{{name}} não separa ler de escrever. Aprovar libera os dois.",
+      adds: "O agente já lê {{name}}. Aprovar deixa também criar, alterar e apagar.",
+      gmail: "O Gmail continua privado.",
     },
     expiredChip: "Expirou · {{when}}",
     canceledChip: "Cancelado · {{when}}",
@@ -6183,6 +6199,8 @@ export const ptBRRest = {
       run_skill_script: "Usar a habilidade {{skill}}",
       post_message: "Postar em #{{channel}}",
       request_permission: "Ligar: {{permission}}",
+      request_permission_read: "Ligar: {{permission}} (só leitura)",
+      request_permission_write: "Ligar: {{permission}} (ler e escrever)",
       delete_branches_one: "Apagar {{count}} branch em {{repo}}",
       delete_branches_other: "Apagar {{count}} branches em {{repo}}",
       request_branch_push: "Enviar para {{branch}} em {{repo}} (24 h, sem force push)",
@@ -6475,6 +6493,7 @@ export const ptBRRest = {
       plan_limit: "o plano do {{plan}} chegou ao limite",
       machine_offline: "o computador ficou offline",
       machine_paused: "o computador está pausado",
+      machine_as_root: "o computador precisa ser conectado de novo",
       computer_busy: "o computador continuou ocupado com outras tarefas",
       runner_outdated: "o programa no computador precisa ser atualizado",
       budget_exceeded: "o orçamento do mês acabou",
@@ -8247,6 +8266,8 @@ export const ptBRRest = {
     },
   },
   newAgent: {
+    fillMyself: "Preencher eu mesmo",
+    askDraft: "Quero um agente novo para ",
     computer: {
       label: "Computador",
       title: "Em qual computador?",
@@ -17488,6 +17509,7 @@ export const ptBRRest = {
     },
     approval: {
       alwaysUnavailable: "Este pedido não pode ser aprovado para sempre. Aprove só este.",
+      accessUnavailable: "Este nível de acesso não está mais disponível. Confira o pedido e aprove de novo.",
       notEditable: "Este pedido não tem texto que você possa mudar.",
       editsOnRefuse: "Uma recusa não muda a mensagem. Diga no motivo o que mudar.",
       fieldNotEditable: "Essa parte do pedido não pode ser mudada.",
@@ -17752,6 +17774,8 @@ export const ptBRRest = {
       accountCliMissing: "O {{program}} ainda não está instalado no {{name}}. Instale nele para entrar.",
       offline: "{{name}} está fora do ar agora. Tente de novo quando ele voltar.",
       paused: "{{name}} está pausado: nada novo começa nele até ele ser retomado.",
+      asRoot:
+        "{{name}} precisa ser conectado de novo antes que os agentes trabalhem nele. A página dele em Configurações › Dispositivos diz como.",
       thisComputer: "Este computador",
       timeout: "O computador não respondeu a tempo. Tente de novo.",
       mcpInvalid: "Esse servidor não entra assim. Confira os campos.",
@@ -18128,6 +18152,10 @@ export const ptBRRest = {
     asRoot: {
       title: "Os agentes rodam como administrador em {{computer}}",
       next: "Eles podem ler e apagar qualquer coisa nesse servidor. Rode nele uma linha nova de Conectar um dispositivo, que cria um usuário protegido. Depois passe os agentes para o computador novo e remova este.",
+      until: "Ele aceita trabalho dos agentes até {{date}}.",
+      endedTitle: "{{computer}} parou de aceitar trabalho dos agentes",
+      endedNext:
+        "Os agentes trabalhavam ali como administrador. Rode nele uma linha nova de Conectar um dispositivo, que cria um usuário protegido. Depois passe os agentes para o computador novo e remova este. Nada nele foi apagado.",
     },
     permission: {
       title: "Aguardando {{permission}} em {{computer}}",
@@ -18262,6 +18290,7 @@ export const ptBRRest = {
       needs: "Precisa de você",
       preparing: "Preparando",
       paused: "Pausado",
+      asRoot: "Conecte de novo",
       offline: "Offline",
       unsupported: "Sem suporte",
     },
@@ -26795,6 +26824,8 @@ export const ptBRRest = {
       brain_unavailable: "O {{brain}} não está disponível agora. Respondo quando ele voltar.",
       /** Waits that don't pass by themselves (`meta.brainUnavailable.code`): the cause and who fixes it. */
       brain_unavailable_paused: "O computador em que o {{brain}} roda está pausado. Respondo quando ele for retomado.",
+      brain_unavailable_as_root:
+        "Meu computador precisa ser conectado de novo para eu trabalhar nele. Quem cuida dele vê como na página dele, em Configurações › Dispositivos.",
       brain_unavailable_commands_off:
         "O {{brain}} está desligado no meu computador. Respondo quando quem cuida dele ligar.",
       brain_unavailable_outdated:
@@ -27890,6 +27921,21 @@ export const ptBRRest = {
       free: "Começar grátis",
       freeText: "Modelos gratuitos do OpenCode",
       noPlan: "Sem assinatura",
+      first: "Não assino nenhuma IA",
+      firstText: "Veja por onde começar",
+      firstFreeTitle: "Comece pelos modelos grátis",
+      firstFreeText:
+        "Os modelos grátis do OpenCode não pedem assinatura. O uso tem limite e cada modelo é grátis por tempo limitado. Alguns guardam o que você envia ou usam para melhorar o modelo, então não envie dados confidenciais.",
+      firstFreeAction: "Usar modelos grátis",
+      firstFreeLink: "Ver como seus dados são usados",
+      firstClaudeTitle: "Se quiser pagar, escolha o Claude",
+      firstClaudeText: "A conexão pede um plano pago: {{plans}}. A conta grátis do Claude não serve aqui.",
+      firstClaudeAction: "Conectar o Claude",
+      firstClaudeLink: "Ver os planos do Claude",
+      firstChatgptTitle: "O ChatGPT é a alternativa",
+      firstChatgptText: "Conecta com estes planos: {{plans}}.",
+      firstChatgptAction: "Conectar o ChatGPT",
+      firstChatgptLink: "Ver os planos do ChatGPT",
       without: "Sem uma IA, os agentes não respondem.",
       later: "Agora não",
     },

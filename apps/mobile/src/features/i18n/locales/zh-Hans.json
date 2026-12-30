@@ -277,6 +277,7 @@
     "tapNoteAhead": "现在批准将覆盖{{when}}。",
     "refuseTitle": "拒绝请求",
     "refuseAsk": "拒绝请求？",
+    "over": "该请求已有人处理，或已过期。",
     "leaves": "会发到公司外部",
     "leavesPersonal": "会发到你的工作区外部",
     "refuseWhyF": "{{name}} 会从原因中学习。可选。",

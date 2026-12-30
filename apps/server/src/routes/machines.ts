@@ -99,6 +99,9 @@ const MachinePause = z
       .object({ id: z.string(), name: z.string() })
       .nullable()
       .openapi({ description: "Who paused it from the apps; null: paused on the computer itself." }),
+    asRoot: z.literal(true).optional().openapi({
+      description: "Not a pause: it takes no agents' work until it is connected again with a user of its own.",
+    }),
   })
   .openapi("MachinePause");
 
