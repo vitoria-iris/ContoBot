@@ -160,6 +160,5 @@ export {
   mobilePlaceOfPath,
   mobileTabBadge,
   mobileTabItems,
-  phoneNotices,
 } from "./mobile-tab-items";
 export { PlacesTabBar } from "./PlacesTabBar";

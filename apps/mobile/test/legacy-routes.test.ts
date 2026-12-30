@@ -14,20 +14,32 @@ describe("legacy routes", () => {
       "/agent-delete": "/agents",
       "/agent-more/[id]": "/agent/[id]",
       "/agent-setup/[id]": "/agent/[id]",
+      // The five tabs' addresses, kept by widgets, notices and links already out.
+      "/chats": "/",
+      "/you": "/tools",
+      "/settings": "/tools",
+      "/settings-sheet": "/tools",
     });
   });
 
   test("each redirect lands on a screen the app has", () => {
     for (const r of LEGACY_REDIRECTS) {
-      const to =
-        r.destination === "/" ? join("(app)", "(tabs)", "(home)", "index") : join("(app)", r.destination.slice(1));
-      expect(existsSync(join(APP, `${to}.tsx`))).toBe(true);
+      const name = r.destination === "/" ? "(home)" : r.destination.slice(1);
+      const here = [join("(app)", "(tabs)", name, "index.tsx"), join("(app)", `${name}.tsx`)];
+      expect({ to: r.destination, exists: here.some((f) => existsSync(join(APP, f))) }).toEqual({
+        to: r.destination,
+        exists: true,
+      });
     }
   });
 
-  test("Início is the app's `/`, Conversas is `/chats`, and no redirect shadows a real route", () => {
+  test("Conversas is the app's `/`, the places keep their addresses, and no redirect shadows a real route", () => {
     expect(existsSync(join(APP, "(app)", "(tabs)", "(home)", "index.tsx"))).toBe(true);
-    expect(existsSync(join(APP, "(app)", "(tabs)", "chats", "index.tsx"))).toBe(true);
+    // The four in the bar, and the places that left it, pushed: every address opens as before.
+    for (const tab of ["agents", "activity", "tools"])
+      expect(existsSync(join(APP, "(app)", "(tabs)", tab, "index.tsx"))).toBe(true);
+    for (const page of ["portal/index", "reviews", "all-tools", "me/index"])
+      expect(existsSync(join(APP, "(app)", `${page}.tsx`))).toBe(true);
     for (const r of LEGACY_REDIRECTS) {
       const name = r.source.slice(1);
       expect(existsSync(join(APP, `${name}.tsx`))).toBe(false);

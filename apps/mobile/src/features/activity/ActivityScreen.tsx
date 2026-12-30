@@ -16,7 +16,8 @@ import {
   useProposals,
   useRoutines,
 } from "@contobot/client";
-import { approvalInList, approvalLeaves, approvalSpends } from "@contobot/client/lib/approval-in-list";
+import { approvalInList, approvalSpends } from "@contobot/client/lib/approval-in-list";
+import { approvalLeaves } from "@contobot/client/lib/approval-kind";
 import { approvalOriginWords } from "@contobot/client/lib/approval-origin";
 import { approvalDoing } from "@contobot/client/lib/approval-words";
 import { errorText, restrictionLine } from "@contobot/client/lib/errors";
@@ -43,7 +44,6 @@ import {
   EmptyState,
   Filters,
   type HeaderAction,
-  IconButton,
   type IconName,
   LIST_AVATAR,
   LIST_INSET,
@@ -59,6 +59,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { PAGE_X } from "@/ui/rhythm";
+import { workTitle } from "../agents/work";
 import { approvalHeadline } from "../approvals/parts";
 import type { AskKind } from "../chat/ask-store";
 import { ASK_ICON } from "../chat/asks";
@@ -66,7 +67,7 @@ import { SeeAllRow } from "../chats/HomeSection";
 import { dashboardWaitingCard } from "../dashboards/logic";
 import { isDeviceNotice } from "../devices/logic";
 import { DeviceNoticeActions, DeviceNoticeCard } from "../devices/notices";
-import { notificationHref, notificationWebPath, routineHref } from "../links/logic";
+import { chatHref, notificationHref, notificationWebPath, routineHref } from "../links/logic";
 import { openWebPath } from "../links/open-web";
 import { useToSchedule } from "../portal/hooks";
 import { ScheduleOneSheet } from "../portal/ScheduleOneSheet";
@@ -76,13 +77,15 @@ import { matches } from "../search/logic";
 import { AdminAskAdd } from "../shared/AdminAsk";
 import { AgentFace, Face } from "../shared/Face";
 import { useColors, useDirectory, useOrgId, usePullRefresh, useWhen } from "../shared/hooks";
-import { PushedLargeTitle } from "../shared/PushedLargeTitle";
+import { showActionSheet } from "../shared/PickerSheet";
 import { Tile } from "../shared/parts";
-import { useWaitingApprovals } from "../shared/queries";
+import { useWaitingApprovals, useWorkingNow } from "../shared/queries";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { RetryLine } from "../shared/TeamSkyEmpty";
-import { SmallSearchField } from "../shell/TabScreen";
+import { TabScreen } from "../shell/TabScreen";
+import { usePendingCount } from "../shell/useTabPlaces";
 import { UsageLimitActions } from "../usage/people";
+import { useTightestPlan } from "../usage/usePlanNear";
 import { DecisionRow } from "./DecisionRow";
 import { decisionCount, noticeThumbPath, portalThumbPath } from "./decisions";
 import {
@@ -109,12 +112,13 @@ import { useNoticeTitle } from "./noticeTitle";
 import { useNoticeApproval, WaitingApproval, WaitingQuestion } from "./WaitingRows";
 
 /**
- * Atividade: what waits on you on top as the chat's request cards (who asks, the kind, the exact request, why, and the
- * decision on the card: Aprovar · Recusar, the page's one primary on the first card), or, with nothing waiting, the sky
- * with the team and "Nada esperando você", then the next real event (a routine's next run); then the rest by day as
- * loose rows. Nothing counts down on a request (ADR 0273). How many wait is said once, on the section (the pills
- * carry no counts). Swipe a row right to mark read or unread, left for "Feito" (a toast offers Desfazer). Tapping opens
- * where it happened. Loading: rows of the list's own shape; a load that failed is one gray line over what was kept.
+ * Pendências, the third tab (docs/adr/doug-0045-simple-mode.md, addendum 2026-12-30): what needs the person first, its
+ * number the tab's own, each settled on its row when its card allows it (`approvalInList`) or opened to be read whole;
+ * then what the team is doing now, then today's news. The rest is a tap away: Histórico and Feitas, "Marcar tudo como
+ * lido" and "Limpar tudo" live in the "…". With nothing waiting, the clear sky and the next real event (a routine's
+ * next run). Nothing counts down on a request (ADR 0273). Swipe a row right to mark read or unread, left for "Feito" (a
+ * toast offers Desfazer). Tapping opens where it happened. Loading: rows of the list's own shape; a load that failed is
+ * one gray line over what was kept. With Modo Dev, what waits has its kinds as chips and the team's ideas under it.
  */
 export function ActivityScreen() {
   return (
@@ -125,53 +129,46 @@ export function ActivityScreen() {
   );
 }
 
-/** What Decisões shows: a kind of decision (Tudo, Aprovar, Conectar, Gastos), or the history (Histórico, Feitas). */
+/** What Pendências shows: now (every kind, or with Modo Dev one of them), or the history (Histórico, Feitas). */
 type View_ = DecisionChip | "history" | "done";
 
-const filterOf = (view: View_): ActivityFilter => (view === "history" ? "all" : view === "done" ? "done" : "waiting");
+const viewOf = (filter: string | undefined): View_ =>
+  filter === "all" ? "history" : filter === "done" ? "done" : "all";
 
 function ActivityPage() {
   const { t } = useTranslation();
   const orgId = useOrgId();
-  // `?filter=waiting`: opened from Conversas' "Esperando você" (Tudo; each visit with it does). `all` and `done` open
-  // the history as before.
+  // `?filter=waiting`: opened from Conversas' "Esperando você" or a widget (each visit with it goes back to what waits).
+  // `all` and `done` open the history as before.
   const params = useLocalSearchParams<{ filter?: string; at?: string }>();
-  // The lab's shape (docs/adr/doug-0045-simple-mode.md, addendum 2026-11-26, §3): this place is Notificações, the
-  // history alone, with what waits on top: a common request is settled there or on its card in the conversation, which a
-  // notice opens (addendum 2026-12-30).
+  // The lab's shape (docs/adr/doug-0045-simple-mode.md, addendum 2026-11-26, §3): no kinds and no ideas.
   const lab = labShape(useOrg().org);
-  const [view, setView] = useState<View_>(
-    params.filter === "all" || (lab && params.filter !== "done")
-      ? "history"
-      : params.filter === "done"
-        ? "done"
-        : "all",
-  );
-  const asked = params.filter === "waiting" ? (params.at ?? "link") : null;
+  const [view, setView] = useState<View_>(viewOf(params.filter));
+  const asked = params.filter ? `${params.filter}:${params.at ?? ""}` : null;
   useEffect(() => {
-    if (asked) setView(lab ? "history" : "all");
-  }, [asked, lab]);
-  const filter = filterOf(view);
+    if (asked) setView(viewOf(asked.slice(0, asked.indexOf(":"))));
+  }, [asked]);
+  const inHistory = view === "history" || view === "done";
+  const chip: DecisionChip = inHistory ? "all" : view;
+  // What waits has a read of its own, so it is whole however long the history is.
+  const waits = useNotifications(orgId, "waiting");
+  const waiting = activitySections(waits.data?.pages.flatMap((p) => p.items) ?? [], "waiting").waiting;
+  const filter: ActivityFilter = view === "done" ? "done" : "all";
   const list = useNotifications(orgId, filter);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const counts = list.data?.pages[0]?.counts;
-  const { waiting, days } = activitySections(items, filter);
-  // The same count the home's Decisões widget shows (`decisionCount`): one read, one number.
-  const waitingCount = decisionCount(waiting, counts);
-  useBadgeAgrees(orgId, list.data ? waitingCount : null);
-  const chip: DecisionChip = view === "history" || view === "done" ? "all" : view;
+  const days = activitySections(items, filter).days;
+  useBadgeAgrees(orgId, waits.data ? decisionCount(waiting, waits.data.pages[0]?.counts) : null);
+  // The tab's own number (`usePendingCount`), so the two never differ.
+  const pending = usePendingCount();
   // Procurar in place: the decisions and the history whose words hold what is typed.
   const [query, setQuery] = useState("");
-  const said = (n: (typeof items)[number]) => matches(query, n.latest.title, n.latest.text, n.latest.quote);
-  // An idea the team can take shows once, under "Ideias do time" (the `dec` mockup), never also as a decision.
-  const ideas = useProposals(orgId).data;
-  const listed = new Set((ideas ?? []).filter((p) => isOpen(p) && p.canDecide).map((p) => p.id));
-  const shown = decisionsFor(waiting, chip)
-    .filter(said)
-    .filter((n) => !(n.source.proposalId && listed.has(n.source.proposalId)));
-  // Approved posts ready to schedule (the portal's, for who may schedule): their own rows.
+  const said = (n: AppNotification) => matches(query, n.latest.title, n.latest.text, n.latest.quote);
+  const shown = decisionsFor(waiting, chip).filter(said);
+  // Approved posts ready to schedule (the portal's, for who may schedule): their own rows, in the same number.
   const toSchedule = useToSchedule().items;
-  const pull = usePullRefresh(list.refetch);
+  const posts = chip === "all" || chip === "approve" ? toSchedule : [];
+  const pull = usePullRefresh(() => Promise.allSettled([waits.refetch(), list.refetch()]));
   const unreadCount = useNotificationCount(orgId).data?.unread;
   const readAll = useReadAll(filter, counts, unreadCount);
   const clearAll = useClearAll(filter, counts, items);
@@ -181,163 +178,196 @@ function ActivityPage() {
   const reduced = useReducedMotion();
   // A decision taken while the page shows fades out and the rest close up; a new one fades in.
   const cardMotion = reduced ? {} : { entering: CARD_IN, exiting: CARD_OUT, layout: LinearTransition };
-  // Tudo says how many only once the list came: while it loads or after it failed, the word alone (never "Tudo · 0").
-  const chipLabel = (c: DecisionChip) =>
-    c === "all"
-      ? list.data
-        ? t("mobile.vidro.places.chipAll", { count: waitingCount })
-        : t("mobile.vidro.places.chip.all")
-      : t(`mobile.vidro.places.chip.${c}`);
-  const deciding = view !== "done" && !lab;
-  const inHistory = view === "history" || view === "done";
-  const failed = list.isError && !list.data;
   // While words are typed only what they find shows: the page's other rows wait for "Cancelar".
   const asIs = !query.trim();
+  const openMore = () =>
+    showActionSheet(t("mobile.clean.more"), [
+      ...(view === "history"
+        ? []
+        : [
+            {
+              label: t("mobile.vidro.places.chip.history"),
+              icon: "clock" as const,
+              onPress: () => setView("history"),
+            },
+          ]),
+      ...(view === "done"
+        ? []
+        : [{ label: t("mobile.activity.filter.done"), icon: "checkc" as const, onPress: () => setView("done") }]),
+      ...(readAll && !readAll.disabled
+        ? [{ label: t("notifications.readAll"), icon: "eye" as const, onPress: readAll.onPress }]
+        : []),
+      ...(clearAll && !clearAll.disabled
+        ? [{ label: clearAll.label, icon: clearAll.icon, onPress: () => clearAll.onPress?.() }]
+        : []),
+    ]);
+  const chips = inHistory
+    ? // The way back to what waits, and the history's own two views.
+      [
+        { key: "all", label: t("phoneNav.pending") },
+        { key: "history", label: t("mobile.vidro.places.chip.history"), divider: true },
+        { key: "done", label: t("mobile.activity.filter.done") },
+      ]
+    : lab
+      ? null
+      : DECISION_CHIPS.map((c) => ({ key: c, label: t(`mobile.vidro.places.chip.${c}`) }));
+  const dayRows = (rows: readonly AppNotification[]) =>
+    // Loose rows on the page, as Conversas' (no card around them).
+    rows
+      .filter(said)
+      .map((n, i) => (
+        <ActivityRow
+          key={n.id}
+          item={n}
+          approval={n.kind === "approval" && n.source.approvalId ? approvalById.get(n.source.approvalId) : undefined}
+          divider={i > 0}
+        />
+      ));
+  const todays = days.find(([group]) => group === "today")?.[1] ?? [];
+  const nothingFound =
+    !asIs && (inHistory ? days.every(([, d]) => !d.some(said)) : shown.length + todays.filter(said).length === 0);
   return (
-    // Pushed from the top bar's button (the owner, 4 December 2026: out of the tab bar), with its way back; the small
-    // title and the small search beside it (rule 5), "Limpar tudo" in the bar.
-    <PushedLargeTitle
-      title={lab ? t("notifications.title") : t("mobile.vidro.place.decisions")}
-      keyboard
-      aside={<SmallSearchField value={query} onChangeText={setQuery} placeholder={t("mobile.vidro.search")} />}
-      {...(clearAll
-        ? {
-            right: (
-              <IconButton
-                icon={clearAll.icon}
-                label={clearAll.label}
-                disabled={clearAll.disabled ?? false}
-                onPress={clearAll.onPress}
-              />
-            ),
-          }
-        : {})}
+    <TabScreen
+      title={t("phoneNav.pending")}
+      find={{ query, onQuery: setQuery }}
+      actions={[{ icon: "more", sf: "ellipsis", label: t("mobile.clean.more"), onPress: openMore }]}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={PULL_TINT} />}
+      below={chips ? <Filters items={chips} value={view} onChange={(key) => setView(key as View_)} /> : undefined}
     >
-      <Filters
-        items={
-          lab
-            ? // Notificações: everything, or what is done.
-              [
-                { key: "history", label: t("mobile.vidro.places.chip.history") },
-                { key: "done", label: t("mobile.activity.filter.done") },
-              ]
-            : inHistory
-              ? // In the history: the way back to the decisions, and the history's own two views.
-                [
-                  { key: "all", label: chipLabel("all") },
-                  { key: "history", label: t("mobile.vidro.places.chip.history"), divider: true },
-                  { key: "done", label: t("mobile.activity.filter.done") },
-                ]
-              : // The mock's four chips; only Tudo says how many: the kinds are a way to look, not more numbers.
-                DECISION_CHIPS.map((c) => ({ key: c, label: chipLabel(c) }))
-        }
-        value={view}
-        onChange={(key) => setView(key as View_)}
-      />
-      {asIs && readAll ? (
-        <View style={styles.bulkBar}>
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t("notifications.readAll")}
-            disabled={readAll.disabled}
-            onPress={readAll.onPress}
-          />
-        </View>
-      ) : null}
-      {deciding && shown.length > 0 ? (
-        <LayoutAnimationConfig skipEntering skipExiting>
-          <View style={styles.cards}>
-            {shown.map((n, i) => (
-              <Animated.View key={n.id} {...cardMotion}>
-                {isDeviceNotice(n.kind) ? <DeviceNoticeCard item={n} first={i === 0} /> : <DecisionView item={n} />}
-              </Animated.View>
-            ))}
-          </View>
-        </LayoutAnimationConfig>
-      ) : list.isLoading ? (
-        <SkeletonList rows={4} />
-      ) : failed ? (
-        <RetryLine onRetry={() => void list.refetch()} />
-      ) : deciding && !asIs ? (
-        <EmptyState size="inline" title={t("mobile.find.nothing", { q: query.trim() })} />
-      ) : deciding ? (
-        // Nothing needs a decision of this kind; posts to schedule still do, so the clear sky waits for those too.
-        toSchedule.length === 0 || chip !== "all" ? (
-          chip === "all" ? (
-            <AllClear />
-          ) : (
-            <EmptyState size="inline" title={t("mobile.vidro.places.noneOfKind")} />
-          )
-        ) : null
-      ) : days.length === 0 ? (
-        // Notificações lists what waits above the days: its line only when nothing shows at all (it said "Nada
-        // concluído" over four requests waiting).
-        lab && view === "history" ? (
-          waiting.filter(said).length > 0 ? null : (
+      {nothingFound ? <EmptyState size="inline" title={t("mobile.find.nothing", { q: query.trim() })} /> : null}
+      {inHistory ? (
+        <>
+          {days.map(([group, groupItems]) =>
+            groupItems.some(said) ? (
+              <View key={group}>
+                <SectionHeader title={t(`mobile.activity.day.${group satisfies DayGroup}`)} />
+                {dayRows(groupItems)}
+              </View>
+            ) : null,
+          )}
+          {list.isLoading ? (
+            <SkeletonList rows={4} />
+          ) : days.length === 0 && asIs && !list.isError ? (
             <EmptyState
               size="inline"
-              title={asIs ? t("mobile.activity.empty") : t("mobile.find.nothing", { q: query.trim() })}
+              title={view === "done" ? t("mobile.activity.noneDone") : t("mobile.activity.empty")}
             />
-          )
-        ) : (
-          <EmptyState size="inline" title={t("mobile.activity.noneDone")} />
-        )
-      ) : null}
-      {/* Approved posts ready to schedule: a tap opens the day and time. */}
-      {asIs && deciding && (chip === "all" || chip === "approve") && !list.isLoading ? (
-        <ToSchedule items={toSchedule} />
-      ) : null}
-      {/* What the team suggests: ideas to turn into the agents' way of working. */}
-      {asIs && deciding && chip === "all" && !list.isLoading ? <TeamIdeas /> : null}
-      {/* The history a tap away, under what waits (the chips keep the mock's four). */}
-      {asIs && !inHistory && !lab && !list.isLoading && !failed ? (
-        <SeeAllRow label={t("mobile.vidro.places.seeHistory")} onPress={() => setView("history")} />
-      ) : null}
-      {/* Kept rows under a load that failed: the line says so, what loaded stays readable. */}
-      {list.isError && list.data && !list.isLoading ? <RetryLine onRetry={() => void list.refetch()} /> : null}
-      {/* Notificações: what waits on the person first, a common request or a question settled right here. */}
-      {lab && view === "history" && waiting.filter(said).length > 0 ? (
-        <View>
-          <SectionHeader title={t("lab.home.waiting")} />
-          <View style={styles.cards}>
-            {waiting.filter(said).map((n) => (
-              <Animated.View key={n.id} {...cardMotion}>
-                <WaitingItem item={n} />
-              </Animated.View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-      {days.map(([group, groupItems]) => (
-        <View key={group}>
-          <SectionHeader title={t(`mobile.activity.day.${group satisfies DayGroup}`)} />
-          {/* Loose rows on the page, as Conversas' (no card around them). */}
-          {groupItems.filter(said).map((n, i) => (
-            <ActivityRow
-              key={n.id}
-              item={n}
-              approval={
-                n.kind === "approval" && n.source.approvalId ? approvalById.get(n.source.approvalId) : undefined
-              }
-              divider={i > 0}
-            />
-          ))}
-        </View>
-      ))}
-      {list.hasNextPage && (!deciding || lab) ? (
-        <Pressable
-          onPress={() => void list.fetchNextPage()}
+          ) : null}
+          {list.isError ? <RetryLine onRetry={() => void list.refetch()} /> : null}
+          {list.hasNextPage ? <More onPress={() => void list.fetchNextPage()} /> : null}
+        </>
+      ) : (
+        <>
+          {asIs && chip === "all" ? <NearLimit /> : null}
+          {shown.length > 0 || (asIs && posts.length > 0) ? (
+            <SectionHeader title={t("phoneNav.needsYou")} {...(asIs && chip === "all" ? { count: pending } : {})} />
+          ) : null}
+          {shown.length > 0 ? (
+            <LayoutAnimationConfig skipEntering skipExiting>
+              <View style={styles.cards}>
+                {shown.map((n, i) => (
+                  <Animated.View key={n.id} {...cardMotion}>
+                    {lab ? (
+                      <WaitingItem item={n} />
+                    ) : isDeviceNotice(n.kind) ? (
+                      <DeviceNoticeCard item={n} first={i === 0} />
+                    ) : (
+                      <DecisionView item={n} />
+                    )}
+                  </Animated.View>
+                ))}
+              </View>
+            </LayoutAnimationConfig>
+          ) : waits.isLoading ? (
+            <SkeletonList rows={4} />
+          ) : asIs && posts.length === 0 && !waits.isError ? (
+            chip === "all" ? (
+              <AllClear />
+            ) : (
+              <EmptyState size="inline" title={t("mobile.vidro.places.noneOfKind")} />
+            )
+          ) : null}
+          {/* A load that failed says so; what was kept stays readable over it. */}
+          {waits.isError ? <RetryLine onRetry={() => void waits.refetch()} /> : null}
+          {waits.hasNextPage ? <More onPress={() => void waits.fetchNextPage()} /> : null}
+          {/* Approved posts ready to schedule: a tap opens the day and time. */}
+          {asIs && !waits.isLoading ? <ToSchedule items={posts} /> : null}
+          {asIs && chip === "all" ? <UnderWay /> : null}
+          {/* What the team suggests: ideas to turn into the agents' way of working. */}
+          {asIs && !lab && chip === "all" && !waits.isLoading ? (
+            <TeamIdeas asked={new Set(waiting.flatMap((n) => n.source.proposalId ?? []))} />
+          ) : null}
+          {todays.some(said) && chip === "all" ? (
+            <View>
+              <SectionHeader title={t("mobile.activity.day.today")} />
+              {dayRows(todays)}
+            </View>
+          ) : null}
+          {asIs && chip === "all" && !list.isLoading ? (
+            <SeeAllRow label={t("mobile.vidro.places.seeHistory")} onPress={() => setView("history")} />
+          ) : null}
+        </>
+      )}
+    </TabScreen>
+  );
+}
+
+/** The list's next page. */
+function More({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.more, pressed && styles.morePressed]}
+    >
+      <Text variant="small" tone="muted">
+        {t("mobile.activity.more")}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** An AI plan close to its limit: one quiet line, never in the number, whose tap opens the plans. */
+function NearLimit() {
+  const { t } = useTranslation();
+  const plan = useTightestPlan();
+  if (!plan || plan.level === "ok") return null;
+  const text = t("phoneNav.nearLimit", { brand: plan.brand, percent: Math.round(plan.outerPercent) });
+  return (
+    <Pressable
+      onPress={() => router.push("/usage-sheet")}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.near, pressed && styles.morePressed]}
+    >
+      <Text variant="footnote" tone="muted">
+        {`${text} ›`}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** What the team is doing now: who and what, each opening where it happens. */
+function UnderWay() {
+  const { t } = useTranslation();
+  const dir = useDirectory();
+  const work = useWorkingNow();
+  if (work.length === 0) return null;
+  return (
+    <View>
+      <SectionHeader title={t("phoneNav.underWay")} count={work.length} />
+      {work.map((w) => (
+        <ListRow
+          key={w.key}
+          onPress={() => router.push(w.missionId ? `/mission/${w.missionId}` : chatHref(w.channelId, w.threadId))}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.more, pressed && styles.morePressed]}
-        >
-          <Text variant="small" tone="muted">
-            {t("mobile.activity.more")}
-          </Text>
-        </Pressable>
-      ) : null}
-    </PushedLargeTitle>
+          leading={<AgentFace agentId={w.agentId} size={LIST_AVATAR - 2} live={false} />}
+          title={dir.agentById.get(w.agentId)?.name ?? ""}
+          sub={workTitle(t, w)}
+          subLines={2}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -587,8 +617,8 @@ function useBadgeAgrees(orgId: string, waiting: number | null) {
 
 /**
  * "Pronto para agendar" (ADR 9001, addendum 2026-11-17): approved posts nobody scheduled yet, the longest waiting
- * first, for who may schedule them. A row says the post and "Publicação aprovada, toque para agendar"; a tap opens
- * the day and time (`ScheduleOneSheet`). Its count is the one the tab's badge adds.
+ * first, for who may schedule them: rows of "Precisa de você", in its number. A row says the post and "Publicação aprovada, toque para agendar"; a tap opens
+ * the day and time (`ScheduleOneSheet`).
  */
 function ToSchedule({ items }: { items: PortalItem[] }) {
   const { t } = useTranslation();
@@ -597,7 +627,6 @@ function ToSchedule({ items }: { items: PortalItem[] }) {
   if (items.length === 0) return null;
   return (
     <View>
-      <SectionHeader title={t("mobile.toSchedule.title")} count={items.length} />
       <View style={styles.cards}>
         {items.map((item) => {
           const pick = () => sheet.open(<ScheduleOneSheet item={item} />);
@@ -626,14 +655,14 @@ const IDEAS_SHOWN = 3;
  * "Ideias do time": what the agents propose to change in how they work (their proposals) that this person decides,
  * each a glass row with Aceitar; the row opens the full list, where the rest and Recusar are.
  */
-function TeamIdeas() {
+function TeamIdeas({ asked }: { /** The ones "Precisa de você" already lists. */ asked: ReadonlySet<string> }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const dir = useDirectory();
   const proposals = useProposals(orgId);
   const decide = useDecideProposals(orgId);
   const toast = useToast();
-  const open = (proposals.data ?? []).filter((p) => isOpen(p) && p.canDecide);
+  const open = (proposals.data ?? []).filter((p) => isOpen(p) && p.canDecide && !asked.has(p.id));
   if (open.length === 0) return null;
   return (
     <View>
@@ -976,8 +1005,6 @@ const faceOf = (a: AppNotification["actors"][number] | undefined) =>
   a ? { type: a.type === "agent" ? "agent" : "person", id: a.id } : null;
 
 const styles = StyleSheet.create({
-  // Compact bulk action ("Marcar tudo como lido") right under the filter chips, aligned to the screen's margin.
-  bulkBar: { flexDirection: "row", alignItems: "center", paddingHorizontal: PAGE_X, paddingTop: 8, paddingBottom: 2 },
   // The decision, then "Mudar quando perguntar" on its own line at the card's words' edge.
   decision: { gap: 4 },
   // Cards 12 apart, at the screen's margin.
@@ -1002,6 +1029,7 @@ const styles = StyleSheet.create({
   bold: { fontWeight: "600" },
   divider: { position: "absolute", top: 0, left: LIST_INSET, right: 0, height: StyleSheet.hairlineWidth },
   more: { alignItems: "center", paddingVertical: 16 },
+  near: { paddingHorizontal: PAGE_X, paddingTop: 4, paddingBottom: 8 },
   morePressed: { opacity: 0.6 },
 });
 

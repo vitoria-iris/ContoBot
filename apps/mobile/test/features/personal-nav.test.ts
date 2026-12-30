@@ -16,8 +16,6 @@ describe("the tabs of a personal workspace", () => {
     expect(route).toContain('return <Redirect href={kind === "threads" ? "/issues" : "/"} />;');
     expect(read("app/(app)/threads.tsx")).toContain('<Redirect href="/issues" />');
     expect(read("src/features/issues/MissionsScreen.tsx")).toContain("<PushedLargeTitle");
-    const me = read("src/features/me/MeScreen.tsx");
-    expect(me).not.toContain('open("/conversations/threads")');
   });
 
   test("the bar holds ContoBot's signature alone: no workspace mark, no photo, no '+' (doug-0014)", () => {
@@ -30,7 +28,7 @@ describe("the tabs of a personal workspace", () => {
 describe("Conversas in a personal workspace", () => {
   test("channels are group conversations, and a quiet #general stays out while the person is alone", () => {
     const chats = read("src/features/chats/ChatsScreen.tsx");
-    expect(chats).toContain("withoutQuietGeneral(rows, hideGeneral).filter(loose)");
+    expect(chats).toContain("withoutQuietGeneral(allRows, hideGeneral)");
     expect(chats).toContain('t("shell.channelsPersonal")');
     // The rule itself lives with the lab's source of conversations, which the home and its lists share.
     expect(read("src/features/chats/useLabSource.ts")).toContain(
@@ -43,34 +41,11 @@ describe("Conversas in a personal workspace", () => {
 });
 
 describe("You in a personal workspace", () => {
-  const me = read("src/features/me/MeScreen.tsx");
-
-  test("no workspace name after the handle, and its own words under the workspace", () => {
-    expect(me).toContain("personal ? null : org.org?.name]");
-    expect(me).toContain("t(modeKey(org.org, `mobile.me.role.");
-    expect(me).toContain("<WorkspaceMark org={org.org} size={36} />");
-  });
-
-  test("Work leads with Routines and Drive and ends with Team; a team's keeps its order", () => {
-    const list = (name: string) => {
-      const from = me.indexOf(`const ${name}: WorkRow[] = [`);
-      return me
-        .slice(from, me.indexOf("];", from))
-        .match(/"(\w+)"/g)
-        ?.map((k) => k.replaceAll('"', ""));
-    };
-    expect(list("PERSONAL_WORK")).toEqual([
-      "routines",
-      "drive",
-      "issues",
-      "proposals",
-      "wiki",
-      "dashboards",
-      "memory",
-      "team",
-    ]);
-    expect(list("TEAM_WORK")).toEqual(["issues", "proposals", "routines", "wiki", "drive", "dashboards", "memory"]);
-    expect(me).toContain('onPress={() => open("/team")}');
+  test("no workspace name after the role, and its own words under the workspace", () => {
+    const more = read("src/features/shell/MoreScreen.tsx");
+    expect(more).toContain('isPersonal(org) ? "" : org?.name]');
+    expect(more).toContain("t(modeKey(org, `mobile.me.role.");
+    expect(more).toContain('isPersonal(org) ? t("mobile.me.workspace") : t("phoneNav.group.company")');
   });
 
   test("a personal workspace in the lists wears your face and says whose it is", () => {

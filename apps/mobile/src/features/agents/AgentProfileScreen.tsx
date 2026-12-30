@@ -11,7 +11,6 @@ import {
   useModels,
   useNoticePrefs,
   usePlatformKey,
-  useRoutines,
   useSetAgentNotices,
   useTeam,
   useUsage,
@@ -19,14 +18,13 @@ import {
 import { agentNoticesOf } from "@contobot/client/lib/agent-notices";
 import { editsAgent, listsAgent, managesAgent, seesDetails } from "@contobot/client/lib/audience";
 import { resolveBotState } from "@contobot/client/lib/bot-state";
-import { brainLine } from "@contobot/client/lib/brain";
 import { formatPercent } from "@contobot/client/lib/format";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { agentPlan, aiStateOf } from "@contobot/client/lib/no-ai";
 import { can } from "@contobot/client/lib/permissions";
 import { planMeterText, usageShown } from "@contobot/client/lib/plan-usage";
 import { isRightHand, rightHandOf } from "@contobot/client/lib/right-hand";
-import { exactAi, exactAiLine, showsAdvanced } from "@contobot/client/lib/simple-mode";
+import { exactAi, showsAdvanced } from "@contobot/client/lib/simple-mode";
 import { supervisorOf } from "@contobot/client/lib/team-views";
 import { planLine } from "@contobot/ui/plan-state";
 import { useTranslation } from "react-i18next";
@@ -42,24 +40,26 @@ import { usePlanHold } from "../ai/parts";
 import { useCalls } from "../call/CallProvider";
 import { rightHandRole } from "../chat/header-line";
 import { LetMeTalkButton } from "../chat/ReachLines";
+import { SessionsSheet } from "../chat/SessionsSheet";
 import { useOpenDm } from "../new/useOpenDm";
 import { openRightHandSettings } from "../right-hand/SettingsScreen";
 import { useColors, useDirectory, useErrorToast, useMeId, useNow, useOrgId, useWhen } from "../shared/hooks";
 import { agentLook, genderOf } from "../shared/logic";
 import { showActionSheet } from "../shared/PickerSheet";
 import { PushedHeader } from "../shared/parts";
-import { useWorkingNow } from "../shared/queries";
+import { useConversations, useWorkingNow } from "../shared/queries";
+import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { useAgentProfileStatus } from "../status/hooks";
 import { agentTasksHref } from "../task-manager/logic";
 import { openAgentUsage } from "../usage/UsageScreen";
 import { openAgentLook } from "./AgentLookScreen";
 import { openAgentMail, useAgentMailRow } from "./AgentMailScreen";
+import { AgentRoutines } from "./AgentRoutines";
 import { openAgentPermissions, openAgentSettings, openAgentSkills, useAskRightHand, useRemoveAgent } from "./elsewhere";
 import { HouseAwayNote, useHouseRow } from "./HouseTexts";
 import { openAgentAccess, openAgentInstructions } from "./InstructionsScreen";
 import { monthShare, todayRows } from "./lite";
 import {
-  agentRoutinesCount,
   aiValue,
   canUse,
   didLines,
@@ -70,15 +70,14 @@ import {
   spendOf,
   spendWords,
 } from "./logic";
-import { type ProfileMenuSection, type ProfileSimple, type ProfileToday, ProfileView } from "./ProfileView";
+import { type ProfileMenuSection, type ProfileToday, ProfileView } from "./ProfileView";
 import { workTitle } from "./work";
 
 /**
- * An agent's profile on the phone, kept light (the full setup is the website's, or the right hand's in words): its
- * face, name, what it does and what it is on now, Ligar / Tarefas / Ajustes, what it can use, its month and who it
- * answers to (read only), its day, and Conversar. Someone it doesn't answer sees what it is on and can ask for access.
- * In simple mode (docs/adr/doug-0045-simple-mode.md) four blocks come first, O que faz, Pode usar, IA and Gasto, and
- * the rest is under "Avançado".
+ * An agent's page (docs/adr/doug-0045-simple-mode.md, addendum 2026-12-30): its face, name, what it does and what it is
+ * on now, Conversar and Ligar; its routines, each with its switch; "Como trabalha", every row saying in one sentence
+ * what it opens; its notices on this person's devices; and its settings, one way in. Someone it doesn't answer sees what
+ * it is on and can ask for access. With Modo Dev, who it answers to and its day follow.
  */
 export function AgentProfileScreen({ id }: { id: string }) {
   const { t } = useTranslation();
@@ -93,7 +92,12 @@ export function AgentProfileScreen({ id }: { id: string }) {
       </View>
     );
   }
-  return <Profile id={id} />;
+  return (
+    // Its earlier sessions open in a sheet over the page.
+    <SheetHostProvider>
+      <Profile id={id} />
+    </SheetHostProvider>
+  );
 }
 
 function Profile({ id }: { id: string }) {
@@ -124,7 +128,8 @@ function Profile({ id }: { id: string }) {
   const detail = useAgentDetail(orgId, id);
   const access = useAgentAccess(orgId, id, details);
   const skills = useAgentSkills(orgId, id, details && !rightHand);
-  const routines = useRoutines(orgId);
+  const sheet = useSheet();
+  const conversations = useConversations().rows;
   const usage = useUsage(orgId);
   const forYou = useAgentForYou(orgId, id);
   const team = useTeam(orgId).data?.agents ?? [];
@@ -166,6 +171,13 @@ function Profile({ id }: { id: string }) {
           usage: usage.data?.find((u) => u.agentId === id) ?? null,
         })
       : null;
+  const spent = spendWords(t, i18n.language, {
+    plan: shown.plan && planNow ? { account: shown.plan.account, line: planNow.line } : null,
+    budget: shown.budget,
+    spend,
+    usesDefault: detail.data?.monthlyBudgetUsd === null,
+    admin: manages,
+  });
   const share = monthShare({ planUsed: planNow?.top?.used ?? null, spend });
 
   const teamAgent = team.find((a) => a.id === id);
@@ -244,7 +256,6 @@ function Profile({ id }: { id: string }) {
   const known = memory.data?.length;
   const perms = permissionsSummary(access.data);
   const enabledSkills = enabledSkillsCount(skills.data);
-  const routinesCount = agentRoutinesCount(routines.data, id);
   const fallbackModelSub = agent
     ? aiValue(
         t,
@@ -262,28 +273,40 @@ function Profile({ id }: { id: string }) {
         (agent.brain && agent.brain.kind !== "model" ? fallbackModelSub : ""))
       : fallbackModelSub;
 
+  // The apps it may use: for who changes that its access, for who connects apps the gallery, else only how many.
+  const apps = access.data ? canUse(access.data).filter((u) => u.app).length : null;
+  const openApps = manages
+    ? () => openAgentAccess(id)
+    : can(org, "manage_connectors")
+      ? () => router.push("/connectors")
+      : null;
+  // Its conversation, for the sessions kept in it.
+  const dmChannel = conversations.find(
+    (r) => r.kind === "dm" && r.with.type === "agent" && r.with.id === id,
+  )?.channelId;
   const menu: ProfileMenuSection[] | undefined =
     details && agent
       ? [
           {
-            key: "brain",
-            label: t("mobile.vidro.places.brainSection"),
+            key: "works",
+            label: t("phoneNav.agent.works"),
             rows: [
+              {
+                key: "tasks",
+                icon: "checkc",
+                label: t("mobile.agentLite.tasks"),
+                sub: t("phoneNav.agent.tasksSub"),
+                onPress: () => router.push(agentTasksHref(id, null)),
+              },
               {
                 key: "model",
                 icon: "cpu",
-                label: t("agentPage.fields.model"),
-                ...(modelSub ? { sub: modelSub } : {}),
+                label: t("phoneNav.agent.ai"),
+                sub: [t("phoneNav.agent.aiSub"), modelSub].filter(Boolean).join(" "),
                 ...(rightHand || picksAi
                   ? { onPress: () => (rightHand ? openRightHandSettings() : openChangeAi(id)) }
                   : {}),
               },
-            ],
-          },
-          {
-            key: "knows",
-            label: t("mobile.vidro.places.knowsSection"),
-            rows: [
               // A ContoBot team agent's instructions are protected (doug-0063): the profile says whose they are, or that
               // they are away, in a row of this menu, which it draws in simple mode and with every option alike.
               ...(houseRow
@@ -299,43 +322,38 @@ function Profile({ id }: { id: string }) {
                 : []),
               {
                 key: "memories",
-                icon: "book",
-                label: t("mobile.vidro.places.memories"),
+                icon: "brain",
+                label: t("phoneNav.row.memory"),
+                sub: t("phoneNav.agent.memorySub"),
                 ...(known !== undefined && known > 0 ? { value: String(known) } : {}),
                 onPress: () => router.push(`/memory?agent=${id}`),
               },
               {
                 key: "skills",
-                icon: "puzzle",
-                label: t("agentPage.fields.skills"),
+                icon: "bolt",
+                label: t("phoneNav.row.skills"),
+                sub: t("phoneNav.agent.skillsSub"),
                 ...(enabledSkills > 0 ? { value: String(enabledSkills) } : {}),
                 onPress: () => openAgentSkills(id),
               },
+              ...(apps !== null
+                ? [
+                    {
+                      key: "apps",
+                      icon: "link" as const,
+                      label: t("phoneNav.agent.apps"),
+                      sub: apps > 0 ? t("phoneNav.agent.appsSub") : t("agentPage.overview.noConnectors"),
+                      ...(apps > 0 ? { value: String(apps) } : {}),
+                      ...(openApps ? { onPress: openApps } : {}),
+                    },
+                  ]
+                : []),
               {
                 key: "files",
                 icon: "drive",
                 label: t("agentPage.tabs.files"),
+                sub: t("phoneNav.agent.filesSub"),
                 onPress: () => router.push({ pathname: "/drive", params: { agent: id } }),
-              },
-            ],
-          },
-          {
-            key: "does",
-            label: t("mobile.vidro.places.doesSection"),
-            rows: [
-              {
-                key: "routines",
-                icon: "calendar",
-                label: t("routines.title"),
-                ...(routinesCount > 0 ? { value: String(routinesCount) } : {}),
-                onPress: () => router.push({ pathname: "/routines", params: { agent: id } }),
-              },
-              {
-                key: "usage",
-                icon: "gauge",
-                label: t("agentPage.tabs.usage"),
-                ...(share !== null ? { value: formatPercent(i18n.language, share) } : {}),
-                onPress: () => openAgentUsage(id),
               },
               ...(mailRow.shown
                 ? [
@@ -343,31 +361,39 @@ function Profile({ id }: { id: string }) {
                       key: "mail",
                       icon: "mail" as const,
                       label: t("agentPage.ficha.mail"),
-                      sub: mailRow.address ?? t("mail.inbox.noAddress"),
+                      sub: [t("phoneNav.agent.mailSub"), mailRow.address ?? t("mail.inbox.noAddress")].join(" "),
                       ...(mailRow.unread > 0 ? { value: String(mailRow.unread) } : {}),
                       onPress: () => openAgentMail(id),
                     },
                   ]
                 : []),
-            ],
-          },
-          {
-            key: "rules",
-            label: t("mobile.vidro.places.rulesSection"),
-            rows: [
+              {
+                key: "usage",
+                icon: "gauge",
+                label: t("agentPage.tabs.usage"),
+                sub: [t("phoneNav.agent.usageSub"), spent].filter(Boolean).join(" "),
+                ...(share !== null ? { value: formatPercent(i18n.language, share) } : {}),
+                onPress: () => openAgentUsage(id),
+              },
               {
                 key: "permissions",
                 icon: "shield",
                 label: t("mobile.vidro.places.permissions"),
+                sub: t("phoneNav.agent.permissionsSub"),
                 ...(perms.total > 0 ? { value: String(perms.total) } : {}),
                 onPress: () => openAgentPermissions(id),
               },
-              {
-                key: "advanced",
-                icon: "sliders",
-                label: t("agentPage.tabs.advanced"),
-                onPress: () => (rightHand ? openRightHandSettings() : openAgentSettings(id)),
-              },
+              ...(dmChannel
+                ? [
+                    {
+                      key: "sessions",
+                      icon: "clock" as const,
+                      label: t("phoneNav.agent.sessions"),
+                      sub: t("phoneNav.agent.sessionsSub"),
+                      onPress: () => sheet.open(<SessionsSheet orgId={orgId} channelId={dmChannel} />),
+                    },
+                  ]
+                : []),
             ],
           },
           // Its notifications on my devices (doug-0232), once my choices are read.
@@ -396,6 +422,19 @@ function Profile({ id }: { id: string }) {
                 },
               ]
             : []),
+          // Everything about how it is set up, one way in.
+          {
+            key: "settings",
+            rows: [
+              {
+                key: "settings",
+                icon: "sliders",
+                label: t("mobile.agentLite.settings"),
+                sub: t("phoneNav.agent.settingsSub"),
+                onPress: () => (rightHand ? openRightHandSettings() : openAgentSettings(id)),
+              },
+            ],
+          },
           ...(!rightHand && managesAgent(agent)
             ? [
                 {
@@ -416,70 +455,6 @@ function Profile({ id }: { id: string }) {
         ]
       : undefined;
 
-  const thinks =
-    agent?.brain && agent.brain.kind !== "model" ? brainLine(t, agent.brain, "", { agents: dir.agents }) : null;
-  const simple: ProfileSimple | undefined =
-    simpleMode && agent
-      ? {
-          does: {
-            text: agent.instructions ?? "",
-            // A ContoBot team agent's own instructions are protected, never unwritten (doug-0063).
-            empty: houseRow ?? t("agent.noInstructions", agentGrammar(name)),
-            // The right hand's instructions are the product's.
-            ...(manages && !rightHand ? { onEdit: () => openAgentInstructions(id) } : {}),
-          },
-          uses:
-            details && access.data
-              ? {
-                  apps: canUse(access.data)
-                    .filter((u) => u.app)
-                    .map((u) => u.label),
-                  empty: t("agentPage.overview.noConnectors"),
-                  // Who may connect apps: the gallery, the same one-tap way as an agent's Connect card
-                  // (docs/adr/doug-0039-connect-and-continue.md); an admin who may not: its access.
-                  ...(can(org, "manage_connectors")
-                    ? { onConnect: () => router.push("/connectors") }
-                    : manages
-                      ? { onConnect: () => openAgentAccess(id) }
-                      : {}),
-                }
-              : null,
-          ai: {
-            line: rightHand
-              ? (rightHandAiLabel(t, brainSetting, meId ?? "", platform, agent) ?? "")
-              : exactAiLine(
-                  t,
-                  exactAi(agent, {
-                    t,
-                    ...(models ? { models } : {}),
-                    ...(aiStatus ? { status: aiStatus } : {}),
-                    effort: brainSetting?.effort ?? null,
-                  }),
-                ),
-            mark: thinks?.mark ?? (rightHand ? null : (agent.brain?.maker ?? null)),
-            ...(picksAi || rightHand
-              ? { onChange: () => (rightHand ? openRightHandSettings() : openChangeAi(id)) }
-              : {}),
-          },
-          spend: details ? simpleSpend() : null,
-        }
-      : undefined;
-  function simpleSpend(): ProfileSimple["spend"] {
-    const text = spendWords(t, i18n.language, {
-      plan: shown.plan && planNow ? { account: shown.plan.account, line: planNow.line } : null,
-      budget: shown.budget,
-      spend,
-      usesDefault: detail.data?.monthlyBudgetUsd === null,
-      admin: manages,
-    });
-    if (text === null && share === null) return null;
-    return {
-      percent: share,
-      text: text ?? formatPercent(i18n.language, share ?? 0),
-      onPress: () => openAgentUsage(id),
-    };
-  }
-
   const presence = status?.presence;
   const liveState = useAgentLiveBotState(id);
   const runState =
@@ -498,7 +473,6 @@ function Profile({ id }: { id: string }) {
     ...(canEditLook
       ? [{ label: t("agentPage.settings.identity"), icon: "pen" as const, onPress: () => openAgentLook(id) }]
       : []),
-    { label: t("mobile.agentLite.settings"), icon: "sliders" as const, onPress: () => openAgentSettings(id) },
     ...(doug
       ? [
           {
@@ -508,23 +482,13 @@ function Profile({ id }: { id: string }) {
           },
         ]
       : []),
-    ...(managesAgent(agent)
-      ? [
-          {
-            label: t("mobile.vidro.places.deleteAgent"),
-            icon: "trash" as const,
-            destructive: true,
-            onPress: chooseRemove,
-          },
-        ]
-      : []),
   ];
   return (
     <>
       <PushedHeader
         plate
         solid={false}
-        {...(details && !rightHand && !simpleMode
+        {...(details && !rightHand && !simpleMode && menuActions.length > 0
           ? {
               right: (
                 <IconButton
@@ -571,12 +535,9 @@ function Profile({ id }: { id: string }) {
             onPress: () => (rightHand ? openRightHandSettings() : openAgentSettings(id)),
           },
         ]}
-        uses={details && access.data ? canUse(access.data).map((u) => u.label) : null}
-        month={
-          details && share !== null
-            ? { percent: share, text: formatPercent(i18n.language, share), onPress: () => openAgentUsage(id) }
-            : null
-        }
+        // Its apps and its month are rows of the menu.
+        uses={null}
+        month={null}
         reportsTo={
           rightHand || !teamAgent
             ? null
@@ -584,9 +545,9 @@ function Profile({ id }: { id: string }) {
               ? { look: bossAgent ? agentLook(bossAgent) : look, name: boss.name }
               : { none: t("team.reportsTo.none") }
         }
-        {...(simple ? { simple } : {})}
+        simple={simpleMode}
         doug={rightHand}
-        {...(menu ? { menu } : {})}
+        {...(menu ? { menu, routines: <AgentRoutines agentId={id} /> } : {})}
         today={today}
         todayEmpty={t(`mobile.agentLite.todayEmpty${genderOf(name)}`, { name })}
         talk={

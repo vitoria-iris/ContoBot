@@ -478,7 +478,7 @@ function RoutinesSection({ agent }: { agent: Agent }) {
  * it edits it here, in the same form as on Rotinas (rule 26: a dialog opens in place); a widget's routine changes from
  * its widget, as on Rotinas.
  */
-function RoutineLine({ routine: r }: { routine: Routine }) {
+export function RoutineLine({ routine: r }: { routine: Routine }) {
   const { t } = useTranslation();
   const when = useWhen();
   const controls = useRoutineControls(r);

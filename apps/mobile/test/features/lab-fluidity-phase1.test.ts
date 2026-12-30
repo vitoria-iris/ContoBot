@@ -35,17 +35,10 @@ describe("phase 1: lightweight OLED surfaces", () => {
   });
 });
 
-describe("phase 1: native formSheet Agent Info & Settings SheetSurface", () => {
+describe("phase 1: native formSheet Agent Info SheetSurface", () => {
   test("_layout configures agent-info/[id] with switchSheet", () => {
     const layout = flat("app/(app)/_layout.tsx");
     expect(layout).toContain('<Stack.Screen name="agent-info/[id]" options={switchSheet} />');
-  });
-
-  test("settings-sheet wraps SettingsSheet in SheetSurface", () => {
-    const route = flat("app/(app)/settings-sheet.tsx");
-    expect(route).toContain("<SheetSurface>");
-    expect(route).toContain("<SettingsSheet />");
-    expect(route).toContain("</SheetSurface>");
   });
 
   test("agent-info/[id] wraps AgentInfoSheet in SheetSurface", () => {
@@ -69,17 +62,15 @@ describe("phase 1: FloatingMenu and streamlined Chat popovers", () => {
     expect(menu).not.toContain("boxShadow");
   });
 
-  test("ChatScreen wires FloatingMenu for agent pill, composer plus, and header options", () => {
+  test("the name opens the profile; the plus and the header options are popovers", () => {
     const chat = src("src/features/chat/ChatScreen.tsx");
     expect(chat).toContain("<FloatingMenu");
-    expect(chat).toContain('menu === "agent"');
+    expect(chat).not.toContain('menu === "agent"');
     expect(chat).toContain('menu === "plus"');
     expect(chat).toContain('menu === "options"');
-    expect(chat).toContain("chevron={Boolean(dmAgentId)}");
-    expect(chat).toContain('openPopover("agent")');
     expect(chat).toContain('openPopover("plus")');
     expect(chat).toContain('openPopover("options")');
-    expect(chat).toContain("openAgentInfo(dmAgentId)");
+    expect(chat).toContain("router.push(`/agent/${dmAgentId}`)");
   });
 
   test("ChatTitle uses left-aligned width outside iOS and guards chevron on wide room", () => {

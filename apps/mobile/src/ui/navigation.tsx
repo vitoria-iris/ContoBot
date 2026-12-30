@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DB_FONTES } from "@/brand/tokens";
-import { clearBarTop, glassHeaderOptions, needsHeaderBlur, pushOnce } from "@/lib/nav";
+import { clearBarTop, glassHeaderOptions, isTabHref, needsHeaderBlur, pushOnce } from "@/lib/nav";
 import { BarLeft } from "./BarLeft";
 import { IconButton } from "./IconButton";
 import { sheetColors } from "./palette";
@@ -27,14 +27,20 @@ import { useTheme } from "./theme";
 
 const legacyBlur = needsHeaderBlur(Platform.OS, Platform.Version);
 
-const push = pushOnce((...args: Parameters<typeof expoRouter.push>) => expoRouter.push(...args));
+const push = pushOnce((...args: Parameters<typeof expoRouter.push>) =>
+  isTabHref(args[0]) ? expoRouter.dismissTo(args[0]) : expoRouter.push(...args),
+);
+const navigate = (...args: Parameters<typeof expoRouter.navigate>) =>
+  isTabHref(args[0]) ? expoRouter.dismissTo(args[0]) : expoRouter.navigate(...args);
 /**
  * The app's router: expo-router's, whose screens a quick double tap would push twice (its stack only folds a push of a
  * screen marked `singular`), pushing each screen once per tap (`pushOnce`). expo-router binds its methods after the
- * first render, so each is read when called. Every screen imports this one, never expo-router's.
+ * first render, so each is read when called. A place of the tab bar is gone to, closing what is open over it
+ * (`isTabHref`). Every screen imports this one, never expo-router's.
  */
 export const router: typeof expoRouter = new Proxy(expoRouter, {
-  get: (target, key, receiver) => (key === "push" ? push : Reflect.get(target, key, receiver)),
+  get: (target, key, receiver) =>
+    key === "push" ? push : key === "navigate" ? navigate : Reflect.get(target, key, receiver),
 });
 
 /** A piece of the native header that changes with the screen (actions, a custom title). */

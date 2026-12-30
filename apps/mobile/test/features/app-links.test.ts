@@ -108,7 +108,7 @@ describe("web addresses → the app's screens", () => {
     expect(to("/wiki")).toBe("/wiki");
     expect(to("/wiki/onboarding")).toBe("/wiki/onboarding");
     expect(to("/members")).toBe("/me/members");
-    expect(to("/settings")).toBe("/settings");
+    expect(to("/settings")).toBe("/tools");
     expect(to("/settings/general?delete=1")).toBe("/settings/delete");
     expect(to("/settings/connectors")).toBe("/connectors");
     expect(to("/settings/members?request=r1&do=approve")).toBe("/join-requests?request=r1");

@@ -26,7 +26,6 @@ import {
   useNavDrawer,
 } from "./nav-id";
 import { useOrg } from "./org-context";
-import { PhoneNotices } from "./PhoneNotices";
 import { MyFace, OrgMark } from "./ProfilePhotoView";
 import { openPalette } from "./shell-events"; // Doug: not CommandMenu.tsx, see shell-events.ts
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
@@ -46,7 +45,10 @@ const SWIPE = 48;
 export function NavDrawerProvider({ children }: { children: ReactNode }) {
   const compact = useMediaQuery(COMPACT_QUERY);
   const mobileWeb = compact && !inDesktopApp();
-  const [open, setOpen] = useState(false);
+  const [asked, setOpen] = useState(false);
+  // A phone browser has no drawer (its sidebar isn't drawn, `responsive.css`): asked for one, it opens nothing, never
+  // the dimmed page alone.
+  const open = asked && !mobileWeb;
   const opener = useRef<HTMLElement | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -149,7 +151,7 @@ export function NavDrawerProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * A conversation's way out on a phone: a back arrow to Conversas (`/home`), since the floating
+ * A conversation's way out on a phone: a back arrow to Conversas, since the floating
  * tab bar steps aside inside an open conversation. In a narrow desktop app window with a personal
  * workspace, keeps the drawer toggle.
  */
@@ -168,7 +170,12 @@ export function NavBack() {
       className="nav-toggle nav-back"
       aria-label={t("common.back")}
       title={t("places.conversations")}
-      onClick={() => void navigate({ to: "/org/$orgId/home", params: { orgId: org.id } })}
+      onClick={() =>
+        void navigate({
+          to: drawer.mobileWeb ? "/org/$orgId/conversations" : "/org/$orgId/home",
+          params: { orgId: org.id },
+        })
+      }
     />
   );
 }
@@ -191,9 +198,10 @@ export function NavScrim() {
 
 /**
  * The top bar on narrow screens. On a phone browser (`mobileWeb`), every workspace shares the same
- * iPhone-like top bar: workspace switcher on the left, `+` (palette/search), the bell with what waits
- * (`PhoneNotices`) and the person's avatar on the top right opening `AccountSheet` — no duplicate
- * hamburger drawer button, since navigation lives in the single floating bottom tab bar (`PlacesTabBar`).
+ * iPhone-like top bar: workspace switcher on the left and `+` (palette/search) on the right. What waits on
+ * the person, their account and every setting are places of the floating bottom tab bar (`PlacesTabBar`), so
+ * neither a bell, a face nor a drawer button repeats them. The desktop app's narrow window keeps its drawer
+ * and the person's avatar opening `AccountSheet`.
  */
 export function ShellBar() {
   const { t } = useTranslation();
@@ -208,7 +216,7 @@ export function ShellBar() {
       <header className="shell__bar shell__bar--brand">
         {/* The phone header: the workspace's name with its chevron opens the workspace list. */}
         <WorkspaceSwitcher brand={brand} phone />
-        {/* The phone's two right actions: "+" asks or finds anything (⌘K), the avatar opens the account sheet. */}
+        {/* "+" asks or finds anything (⌘K); the desktop's narrow window has its avatar too, opening the account sheet. */}
         <span className="shell__bar-acts">
           {!drawer.mobileWeb && <NavToggle className="shell__bar-round" />}
           <Button
@@ -219,22 +227,22 @@ export function ShellBar() {
             aria-label={t("palette.jump")}
             onClick={openPalette}
           />
-          {/* What waits on the person, out of the phone's tab bar as in the app (the owner, 4 December 2026). */}
-          {drawer.mobileWeb ? <PhoneNotices /> : null}
-          <button
-            type="button"
-            className="shell__bar-round shell__bar-me"
-            aria-label={t("places.accountSheet.title")}
-            title={me.user.name}
-            aria-haspopup="dialog"
-            aria-expanded={account}
-            onClick={() => {
-              setEverAccount(true);
-              setAccount(true);
-            }}
-          >
-            <MyFace size="sm" />
-          </button>
+          {!drawer.mobileWeb && (
+            <button
+              type="button"
+              className="shell__bar-round shell__bar-me"
+              aria-label={t("places.accountSheet.title")}
+              title={me.user.name}
+              aria-haspopup="dialog"
+              aria-expanded={account}
+              onClick={() => {
+                setEverAccount(true);
+                setAccount(true);
+              }}
+            >
+              <MyFace size="sm" />
+            </button>
+          )}
         </span>
         {everAccount && (
           <Suspense fallback={null}>

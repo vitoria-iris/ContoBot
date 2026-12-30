@@ -224,8 +224,8 @@ describe("the rows follow the same choice as the web", () => {
     expect(page).toContain("lookRows.bubblesRow");
   });
 
-  test("Você opens Conversa, which saves on the server", async () => {
-    expect(await read("me/MeScreen.tsx")).toContain('onPress={() => open("/me/chat-look")}');
+  test("Preferências opens Conversa, which saves on the server", async () => {
+    expect(await read("me/PreferencesScreen.tsx")).toContain('onPress={() => open("/me/chat-look")}');
     const page = await read("me/ChatLookPage.tsx");
     expect(page).toContain("useSetChatPrefs(orgId)");
     // No layout or tone to pick: single unified bubble look everywhere.

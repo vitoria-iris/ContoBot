@@ -68,14 +68,10 @@ describe("theme preference resolution and persistence", () => {
     ]);
   });
 
-  test("account sheet places Aparência segmented control right above Sair and theme syncs native layers", () => {
-    const sheet = src("features/shell/SettingsSheet.tsx");
-    const appearanceAt = sheet.indexOf('t("mobile.me.appearance")');
-    const segmentedAt = sheet.indexOf("<Segmented");
-    const signOutAt = sheet.indexOf('key="signOut"');
-    expect(appearanceAt).toBeGreaterThan(0);
-    expect(segmentedAt).toBeGreaterThan(appearanceAt);
-    expect(signOutAt).toBeGreaterThan(segmentedAt);
+  test("Preferências picks Aparência on its row and theme syncs native layers", () => {
+    const page = src("features/me/PreferencesScreen.tsx");
+    expect(page).toContain('title: t("mobile.me.appearance")');
+    expect(page).toContain("theme.setPreference(key as ThemePreference)");
 
     const theme = src("ui/theme.tsx");
     expect(theme).toContain("readThemePreference(readValueSync");

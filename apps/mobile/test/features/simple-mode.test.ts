@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spendWords } from "../../src/features/agents/logic";
 import { personalSections, simpleSections, visibleSections } from "../../src/features/settings/logic";
-import { screenSectionLabelKey, screenSections } from "../../src/features/shell/settings-sheet";
+import { moreGroups } from "../../src/features/shell/more-rows";
 import { translator } from "./fixtures";
 
 /* Simple mode on the phone (docs/adr/doug-0045-simple-mode.md): the web's rule, four entries and four blocks. */
@@ -28,9 +28,10 @@ describe("a team's settings in simple mode", () => {
     // The shared rule (`SIMPLE_SETTINGS_PARTS`, docs/adr/doug-0055-redesign-vidro.md): what agents send and bringing
     // agents in or out go with the team.
     expect(ids(team)).toEqual(["media", "invites", "roles", "import"]);
-    expect(ids(advanced)).toEqual(["general", "voice", "skills", "vault", "access", "apps", "storage", "audit"]);
+    expect(ids(advanced)).toEqual(["general", "voice", "access", "apps", "storage", "audit"]);
     // Each section this person opens is listed once, in one place or another.
-    expect(main.length + team.length + advanced.length).toBe(visibleSections(org).length);
+    // Skills and Senhas e acessos are rows of Mais itself.
+    expect(main.length + team.length + advanced.length + 2).toBe(visibleSections(org).length);
   });
 
   test("the shared list's Plan and billing is the web's alone: the phone lists no such row for who manages billing", () => {
@@ -61,9 +62,6 @@ describe("a team's settings in simple mode", () => {
     expect(visibleSections(as("member", ["post"])).map((s) => s.id)).not.toContain("computers");
     const t = await translator("pt-BR");
     expect(t("settings.section.devices")).toBe("Dispositivos");
-    const sheet = flat("src/features/shell/SettingsSheet.tsx");
-    expect(sheet).toContain('label={t("settings.section.devices")}');
-    expect(sheet).toContain("open(s.href)");
   });
 
   test("Governança for who configures, manages agents, reads the audit or approves, and never under Advanced", () => {
@@ -76,30 +74,23 @@ describe("a team's settings in simple mode", () => {
     }
   });
 
-  test("the settings screen lists Governança after the team, in the settings entry's words", async () => {
-    const { main } = simpleSections(as("owner", [...ALL, "manage_roles"]));
-    expect(ids(screenSections(main))).toEqual(["members", "governance", "connectors", "usage"]);
-    expect(ids(main)).toContain("computers");
-    const t = await translator("pt-BR");
-    expect(screenSectionLabelKey("members")).toBe("mobile.vidro.sheet.members");
-    expect(t(screenSectionLabelKey("governance"))).not.toBe(screenSectionLabelKey("governance"));
-  });
-
-  test("the five sections in both modes (rule 4), Desenvolvedor while Modo Dev is on, a personal workspace its own", () => {
-    const screen = flat("src/features/settings/WorkspaceScreen.tsx");
-    expect(screen).toContain("if (personal) return <PersonalSettingsList others={others} />;");
-    expect(screen).toContain("return <TeamSettingsList />;");
-    expect(screen).toContain('router.push("/me/account")');
-    expect(screen).toContain('router.push("/settings/general")');
-    expect(screen).toContain("screenSections(main).map(");
-    expect(screen).toContain("label={t(screenSectionLabelKey(s.id))}");
-    expect(screen).toContain('label={t("settings.section.devices")}');
-    expect(screen).toContain("{devSectionShown(org) ? (");
+  test("Mais lists each section once, in the settings' own order of access; Desenvolvedor while Modo Dev is on", () => {
+    const rows = (org: Parameters<typeof moreGroups>[0]["org"]) =>
+      moreGroups({ org, others: 3, outdated: false, support: false, about: true }).flatMap((g) => g.rows);
+    const owner = as("owner", [...ALL, "manage_roles"]);
+    const plain = rows(owner as never).map((r) => r.id);
+    expect(new Set(plain).size).toBe(plain.length);
+    for (const id of ["general", "members", "governance", "connectors", "usage", "computers", "skills", "vault"])
+      expect(plain).toContain(id as never);
+    expect(plain).not.toContain("developer");
+    expect(rows({ ...owner, chatPrefs: { advanced: true } } as never).map((r) => r.id)).toContain("developer");
+    // Who may only read sees no door that would refuse them.
+    const reader = rows(as("member", ["read"]) as never).map((r) => r.id);
+    for (const id of ["general", "governance", "developer"]) expect(reader).not.toContain(id as never);
     const advanced = flat("src/features/settings/AdvancedScreen.tsx");
     expect(advanced).toContain("if (!personal) return <TeamAdvanced />;");
     expect(advanced).toContain('simpleSections(org).advanced.filter((s) => s.id !== "general")');
-    expect(advanced).toContain('t("mobile.vidro.sheet.developer")');
-    // Convites and Cargos stay rows of Pessoas e agentes in both modes.
+    // Convites and Cargos stay rows of Pessoas e cargos in both modes, and Mais' search finds them there.
     expect(flat("src/features/members/MembersPage.tsx")).toContain(
       "const team = isPersonal(org) ? [] : simpleSections(org).team;",
     );
@@ -129,16 +120,15 @@ describe("an agent's page in simple mode", () => {
   test("the mock's parts by default, the rest only with Modo Dev, each action only for who may take it", () => {
     const screen = flat("src/features/agents/AgentProfileScreen.tsx");
     expect(screen).toContain("const simpleMode = !showsAdvanced(org);");
-    expect(screen).toContain("onEdit: () => openAgentInstructions(id)");
-    expect(screen).toContain("onConnect: () => openAgentAccess(id)");
-    expect(screen).toContain("onChange: () => (rightHand ? openRightHandSettings() : openChangeAi(id))");
-    expect(screen).toContain("exactAiLine(");
+    expect(screen).toContain("? () => openAgentAccess(id)");
+    expect(screen).toContain("onPress: () => (rightHand ? openRightHandSettings() : openChangeAi(id))");
+    expect(screen).toContain("exactAi(agent, {");
     // The mock's profile (face, name, what it does, Conversar and Ligar, Pode usar, Como trabalha) is all there is in
     // simple mode: no "Avançado" under it and no "···" over it; Modo Dev shows the rest of the page.
     const view = flat("src/features/agents/ProfileView.tsx");
     expect(view).toContain("{p.simple ? null : (");
     expect(view).not.toContain("SimpleBlocks");
-    expect(screen).toContain("{...(details && !rightHand && !simpleMode ? {");
+    expect(screen).toContain("{...(details && !rightHand && !simpleMode && menuActions.length > 0 ? {");
     // Each app's second line says what it reaches there: its account, and "só lê" when it only reads.
     const permissions = flat("src/features/agents/AgentPermissionsScreen.tsx");
     expect(permissions).toContain(

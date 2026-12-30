@@ -1,6 +1,7 @@
 import { labShape } from "@contobot/client/boot";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { Main } from "@/components/Main";
+import { useNavDrawer } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 
@@ -11,6 +12,9 @@ import { NotificationsPage } from "@/pages/NotificationsPage";
 export const Route = createFileRoute("/org/$orgId/waiting")({
   component: function Waiting() {
     const { org } = useOrg();
+    // On a phone browser what waits is Pendências, the inbox there.
+    if (useNavDrawer()?.mobileWeb && labShape(org))
+      return <Navigate to="/org/$orgId/notifications" params={{ orgId: org.id }} replace />;
     if (labShape(org))
       return <Navigate to="/org/$orgId/review" params={{ orgId: org.id }} search={{ part: "decisions" }} replace />;
     return (

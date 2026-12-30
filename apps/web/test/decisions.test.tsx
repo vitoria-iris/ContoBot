@@ -69,7 +69,9 @@ function inbox(): AppNotification[] {
 function state(notifications = inbox()) {
   const s = seedState({ notifications, authConfig: { approvalPortal: true } });
   for (const a of s.approvals) {
-    if (a.id === "ap-merge") a.params = { type: "carousel", artifact_ids: [PICTURE] };
+    // An internal one, so its row may approve it.
+    if (a.id === "ap-merge")
+      Object.assign(a, { params: { type: "carousel", artifact_ids: [PICTURE] }, leavesCompany: false });
     if (a.id === "ap-deploy") a.status = "approved";
   }
   return s;

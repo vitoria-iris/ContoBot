@@ -68,6 +68,8 @@ export const STORED = {
   cleanFoldersOpen: "clean-folders-open",
   /** Conversas' order: "latest" or "name". */
   chatSort: "chat-sort",
+  /** Conversas in sections by type ("1") or in one list (anything else). */
+  chatGrouped: "chat-grouped",
   /** The home's widgets in each workspace while the server can't keep them (JSON by workspace id; features/home). */
   homeWidgets: "home-widgets",
   /** Conversas' "Hoje" left open ("1") or closed (anything else) on this phone (features/chats/TodayStrip). */

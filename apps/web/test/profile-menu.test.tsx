@@ -40,6 +40,7 @@ function onPhone() {
 
 afterEach(() => {
   cleanup();
+  delete (window as { __agentesDesktop?: unknown }).__agentesDesktop;
   restore?.();
   restore = null;
 });
@@ -340,8 +341,10 @@ describe("the account menu", () => {
     localStorage.removeItem("agentes.signedOut");
   });
 
-  test("on a phone, the person's face opens the account sheet (phone.html's conta): me, Sua conta and Sair", async () => {
+  test("in a narrow window, the person's face opens the account sheet (phone.html's conta): me, Sua conta and Sair", async () => {
     onPhone();
+    // The desktop app's narrow window: a phone browser has the same in Mais (more-page.test.tsx).
+    (window as { __agentesDesktop?: unknown }).__agentesDesktop = { platform: "mac", renderer: "gpu" };
     await go();
     await click(screen().getByRole("button", { name: "Sua conta e o workspace" }));
     const sheet = screen().getByRole("dialog", { name: "Sua conta e o workspace" });

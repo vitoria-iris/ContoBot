@@ -1,0 +1,94 @@
+/* Mais at a phone's width: the person's card, the tools as icons, then the settings in the account sheet's rows. */
+.more-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.more-page__me {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  color: var(--vd-ink);
+  text-decoration: none;
+}
+.more-page__who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.more-page__me > .vd-acct__chev {
+  align-self: center;
+}
+.more-page__who b {
+  display: block;
+  line-height: 24px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.more-page__who small {
+  color: var(--vd-ink-3);
+  font-size: 13px;
+}
+.more-page__icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 14px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.more-page__icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vd-ink-2);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.more-page__glyph {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  color: var(--vd-ink);
+}
+.more-page__glyph > .vd-roster__count {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+}
+.more-page__label {
+  margin: 0 0 8px;
+}
+.more-page .vd-acct__row {
+  box-sizing: border-box;
+  padding: 10px 14px;
+  text-decoration: none;
+}
+.more-page .vd-acct__out {
+  width: 100%;
+}
+html:not([data-pointer]) :is(.more-page__me, .more-page__icon):focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+.more-page .ac-pagehead__actions {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}

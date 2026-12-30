@@ -4,9 +4,6 @@ import { join } from "node:path";
 import type { PlanAccountUsage, ServerUpdate, ServerUpdateNotice } from "@contobot/client";
 import { MAKER_WORDS } from "../../../../packages/i18n/test/maker-words";
 import { unreadTopicsLine } from "../../src/features/chat/title-room";
-import type { LabRow } from "../../src/features/chats/lab-list";
-import { splitUnreadLab, unreadSectionWords } from "../../src/features/chats/lab-list";
-import type { ConversationRow } from "../../src/features/chats/logic";
 import {
   dismissUpdateHero,
   heroOverscroll,
@@ -23,12 +20,7 @@ import {
   headerStatusWords,
   shouldShowReconnectPill,
 } from "../../src/features/shell/header-status";
-import {
-  ringStrokeDashoffset,
-  ringToneColor,
-  selectHeaderUsage,
-  usageRingWords,
-} from "../../src/features/shell/usage-ring";
+import { tightestPlanUsage } from "../../src/features/usage/plan-near";
 import { glassLook, specularGlassBox } from "../../src/ui/glass-look";
 
 const account = (over: Partial<PlanAccountUsage> = {}): PlanAccountUsage => ({
@@ -74,20 +66,6 @@ const serverUp = (over: Partial<ServerUpdate> = {}): ServerUpdate => ({
   ...over,
 });
 
-const dmRow = (id: string, unread: number): LabRow => {
-  const row: ConversationRow = {
-    kind: "dm",
-    key: `dm:${id}`,
-    channelId: `c-${id}`,
-    with: { type: "agent", id, name: id, handle: id },
-    last: null,
-    at: null,
-    unread,
-    working: false,
-  };
-  return { key: `a:${id}`, name: id, at: null, row };
-};
-
 describe("specularGlassBox & Addendum 2026-12-03 consistency", () => {
   test("applies directional top catchlight and bottom lip without boxShadow while preserving flat glassLook", () => {
     for (const scheme of ["dark", "light"] as const) {
@@ -109,7 +87,6 @@ describe("specularGlassBox & Addendum 2026-12-03 consistency", () => {
     for (const rel of [
       "../../src/features/chats/UpdateHero.tsx",
       "../../src/features/shell/HeaderStatusPill.tsx",
-      "../../src/features/shell/HeaderUsageRing.tsx",
       "../../src/features/chat/NoAiBanner.tsx",
       "../../src/features/launch/LaunchSplash.tsx",
     ]) {
@@ -238,7 +215,7 @@ describe("UpdateHero resolution, session dismissal & overscroll reaction", () =>
   });
 });
 
-describe("header reconnect pill & concentric AI usage ring", () => {
+describe("header reconnect pill & the plan nearest its limit", () => {
   test("reconnect pill visibility and elapsed formatter", () => {
     expect(shouldShowReconnectPill("idle", false)).toBe(false);
     expect(shouldShowReconnectPill("connecting", false)).toBe(false);
@@ -252,12 +229,12 @@ describe("header reconnect pill & concentric AI usage ring", () => {
     expect(formatReconnectElapsed(Number.NaN)).toBe("0:00");
   });
 
-  test("selectHeaderUsage picks tightest signed-in account and computes concentric ring arcs", () => {
+  test("tightestPlanUsage picks the signed-in account nearest its limit", () => {
     const future = new Date(Date.now() + 3600_000).toISOString();
-    expect(selectHeaderUsage([])).toBeNull();
-    expect(selectHeaderUsage([account({ signedOut: true }), account({ usage: null })])).toBeNull();
+    expect(tightestPlanUsage([])).toBeNull();
+    expect(tightestPlanUsage([account({ signedOut: true }), account({ usage: null })])).toBeNull();
 
-    const selected = selectHeaderUsage([
+    const selected = tightestPlanUsage([
       account({
         accountId: "low",
         usage: { windows: [{ kind: "five_hour", usedPercent: 18, resetsAt: future, parts: [] }], at: future },
@@ -281,23 +258,10 @@ describe("header reconnect pill & concentric AI usage ring", () => {
       innerPercent: 44,
       level: "almost",
     });
-
-    const arc = ringStrokeDashoffset(50, 14);
-    expect(arc.dashOffset).toBeCloseTo(arc.circumference * 0.5, 4);
-    expect(ringStrokeDashoffset(Number.NaN, 14).dashOffset).toBeCloseTo(arc.circumference, 4);
-    expect(ringToneColor("ok", "dark")).toBe("#33ACA2");
-    expect(ringToneColor("critical", "light")).not.toBe(ringToneColor("ok", "light"));
   });
 });
 
-describe("Não lidas section separation & unread topics header line", () => {
-  test("splitUnreadLab moves unread rows to the top without duplicating entries", () => {
-    const split = splitUnreadLab([dmRow("doug", 0), dmRow("rosa", 2)], [dmRow("sony", 3), dmRow("dev", 0)]);
-    expect(split.unread.map((r) => r.key)).toEqual(["a:rosa", "a:sony"]);
-    expect(split.pinned.map((r) => r.key)).toEqual(["a:doug"]);
-    expect(split.rest.map((r) => r.key)).toEqual(["a:dev"]);
-  });
-
+describe("unread topics header line", () => {
   test("unreadTopicsLine handles zero, singular, and plural in pt and en", () => {
     expect(unreadTopicsLine("pt-BR", 0)).toBeNull();
     expect(unreadTopicsLine("pt-BR", Number.NaN)).toBeNull();
@@ -315,8 +279,6 @@ describe("copy hygiene across all new helpers", () => {
       const lw = launchWords(lang);
       const uw = updateHeroWords(lang);
       const hw = headerStatusWords(lang);
-      const rw = usageRingWords(lang);
-      const sw = unreadSectionWords(lang);
       samples.push(
         lw.servers,
         lw.connecting,
@@ -332,9 +294,6 @@ describe("copy hygiene across all new helpers", () => {
         uw.whatsNew,
         uw.hideNotes,
         hw.reconnecting,
-        rw.a11y("Claude", 42),
-        sw.unread,
-        sw.all,
         unreadTopicsLine(lang, 1) ?? "",
         unreadTopicsLine(lang, 3) ?? "",
       );

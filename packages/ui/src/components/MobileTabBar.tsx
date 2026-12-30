@@ -4,11 +4,10 @@ import { prefersReducedMotion } from "../sky/engine";
 
 /**
  * Glyphs for the mobile bottom tab bar, matching the iPhone app's places
- * (`apps/mobile/src/ui/tabGlyphs.ts` and iOS SF Symbols: bubble.left.and.bubble.right,
- * house, checkmark.circle, bell, play.rectangle, square.grid.2x2). The bar holds four since
- * 4 December 2026: what waits on the person (`decisions`, `bell`) is the top bar's bell.
+ * (`apps/mobile/src/ui/tabGlyphs.ts` and iOS SF Symbols: bubble.left.and.bubble.right, person.2,
+ * checkmark.circle, square.grid.2x2). The bar holds four: `chat`, `agents`, `decisions` and `tools`.
  */
-export type MobilePlaceGlyph = "home" | "chat" | "portal" | "decisions" | "bell" | "review" | "tools";
+export type MobilePlaceGlyph = "home" | "chat" | "agents" | "portal" | "decisions" | "bell" | "review" | "tools";
 
 export interface MobileTabItem {
   id: string;
@@ -102,6 +101,16 @@ export function MobilePlaceIcon({
             <path d="M16.5 9.5h2a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-.5v2.2l-2.8-2.2h-4.7a2 2 0 0 1-1.9-1.4" />
           </>
         ))}
+      {glyph === "agents" && (
+        <>
+          <circle cx="9" cy="8.5" r="3.5" fill={active ? "currentColor" : "none"} />
+          <path
+            d={active ? "M3 19.5a6 6 0 0 1 12 0z" : "M3 19.5a6 6 0 0 1 12 0"}
+            fill={active ? "currentColor" : "none"}
+          />
+          <path d="M15.5 5.3a3.5 3.5 0 0 1 0 6.4M17.6 14.2a6 6 0 0 1 3.4 5.3" />
+        </>
+      )}
       {glyph === "portal" &&
         (active ? (
           <>

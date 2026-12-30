@@ -688,3 +688,10 @@ span.team-now[data-waiting] {
   color: var(--muted);
   font-size: 13px;
 }
+
+/* The Agentes tab's "···" on a phone browser: the head's other ways, one under the other. */
+.team-more {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

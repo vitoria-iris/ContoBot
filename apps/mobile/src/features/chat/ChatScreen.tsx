@@ -647,8 +647,8 @@ function Chat({
   const session = useChatSessions(orgId, channelId, readable && controls.sessions);
   const newSession = useNewSession(orgId, channelId);
   const reopenSessionMut = useReopenSession(orgId, channelId);
-  const [menu, setMenu] = useState<"agent" | "plus" | "options" | null>(null);
-  const openPopover = (next: "agent" | "plus" | "options") => {
+  const [menu, setMenu] = useState<"plus" | "options" | null>(null);
+  const openPopover = (next: "plus" | "options") => {
     Keyboard.dismiss();
     setMenu(next);
   };
@@ -2484,9 +2484,9 @@ function Chat({
         subtitle={dmAgentId ? undefined : (dmLine ?? dmDoing ?? subtitle)}
         subtitleDot={Boolean(!dmAgentId && !dmDoing && !sessionWords && unreadTopics)}
         working={Boolean(dmDoing)}
-        chevron={Boolean(dmAgentId)}
         buttons={barButtons}
-        onPress={dmAgentId ? () => openPopover("agent") : openOptions}
+        // The name opens the agent's page; its sessions are in the "···".
+        onPress={dmAgentId ? () => router.push(`/agent/${dmAgentId}`) : openOptions}
         {...hold}
         label={
           dmAgentId
@@ -3474,64 +3474,6 @@ function Chat({
   const pinsCount = pinsData?.length ?? 0;
   const menuTop = Math.max(headerHeight, insets.top + 44) + 6;
   const menuBottom = Math.max(composerHeight, bottomPad + 56) + 8;
-  const agentMenuGroups: FloatingMenuGroup[] = dmAgentId
-    ? [
-        ...(controls.sessions
-          ? [
-              {
-                key: "sessions",
-                items: [
-                  {
-                    key: "main-chat",
-                    icon: "chat" as const,
-                    label: t("mobile.vidro.chat.mainChat"),
-                    checked: !fresh && session.view !== undefined,
-                    disabled: reopenSessionMut.isPending || !session.view,
-                    onPress: () => {
-                      if (session.view) {
-                        reopenSessionMut.mutate({
-                          id: session.view.local ? ALL_ID : FIRST_ID,
-                          local: session.view.local,
-                        });
-                      }
-                    },
-                  },
-                  {
-                    key: "new-session",
-                    icon: "plus" as const,
-                    label: t("mobile.vidro.chat.newSession"),
-                    disabled: newSession.isPending,
-                    onPress: () => newSession.mutate(),
-                  },
-                  {
-                    key: "sessions",
-                    icon: "clock" as const,
-                    label: t("mobile.vidro.chat.earlierSessions"),
-                    onPress: () => sheet.open(<SessionsSheet orgId={orgId} channelId={channelId} />),
-                  },
-                ],
-              },
-            ]
-          : []),
-        {
-          key: "agent",
-          items: [
-            {
-              key: "agent-info",
-              icon: "info",
-              label: t("mobile.vidro.chat.agentInfo"),
-              onPress: () => openAgentInfo(dmAgentId),
-            },
-            {
-              key: "agent-profile",
-              icon: "agent",
-              label: t("mobile.chat.profile"),
-              onPress: () => router.push(`/agent/${dmAgentId}`),
-            },
-          ],
-        },
-      ]
-    : [];
   const optionsMenuGroups: FloatingMenuGroup[] = [
     {
       key: "actions",
@@ -3582,18 +3524,48 @@ function Chat({
                 },
               ]
             : []),
-        ...(controls.sessions
-          ? [
+      ],
+    },
+    ...(controls.sessions
+      ? [
+          {
+            key: "sessions",
+            items: [
+              {
+                key: "new-session",
+                icon: "plus" as const,
+                label: t("mobile.vidro.chat.newSession"),
+                disabled: newSession.isPending,
+                onPress: () => newSession.mutate(),
+              },
               {
                 key: "sessions",
                 icon: "clock" as const,
                 label: t("mobile.vidro.chat.earlierSessions"),
                 onPress: () => sheet.open(<SessionsSheet orgId={orgId} channelId={channelId} />),
               },
-            ]
-          : []),
-      ],
-    },
+              ...(dmAgentId
+                ? [
+                    {
+                      key: "main-chat",
+                      icon: "chat" as const,
+                      label: t("mobile.vidro.chat.mainChat"),
+                      checked: !fresh && session.view !== undefined,
+                      disabled: reopenSessionMut.isPending || !session.view,
+                      onPress: () => {
+                        if (session.view)
+                          reopenSessionMut.mutate({
+                            id: session.view.local ? ALL_ID : FIRST_ID,
+                            local: session.view.local,
+                          });
+                      },
+                    },
+                  ]
+                : []),
+            ],
+          },
+        ]
+      : []),
     ...(dmAgentId
       ? [
           {
@@ -3604,12 +3576,6 @@ function Chat({
                 icon: "info" as const,
                 label: t("mobile.vidro.chat.agentInfo"),
                 onPress: () => openAgentInfo(dmAgentId),
-              },
-              {
-                key: "profile",
-                icon: "agent" as const,
-                label: t("mobile.chat.profile"),
-                onPress: () => router.push(`/agent/${dmAgentId}`),
               },
             ],
           },
@@ -4026,13 +3992,6 @@ function Chat({
                   </KeyboardStickyView>
                 )}
               </KeyboardGestureArea>
-              <FloatingMenu
-                open={menu === "agent" && Boolean(dmAgentId)}
-                onClose={() => setMenu(null)}
-                anchor="top-center"
-                topOffset={menuTop}
-                groups={agentMenuGroups}
-              />
               <FloatingMenu
                 open={menu === "options"}
                 onClose={() => setMenu(null)}

@@ -6,10 +6,8 @@ import {
   folderOf,
   moveToFolder,
 } from "@contobot/client/lib/lab-list";
-import { can } from "@contobot/client/lib/permissions";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useOrg } from "@/providers/org";
 import { router } from "@/ui/navigation";
 import type { RowAction } from "../categories/menus";
 import { useDirectory, useOrgId } from "../shared/hooks";
@@ -38,13 +36,11 @@ export const categoryHref = ({ id, key }: { id?: string; key?: ConversationKey }
  * Editar (its name and conversations, `CategoryEditScreen`) and Excluir. The person's own pins and categories
  * (`SidebarView.pins`, `.folders`), the same on every device. The ContoBot stays pinned: his row offers no pin. A pinned
  * row shown on Todas also moves one place up or down among the pinned (`shownPins`: their keys as Todas shows them,
- * set by the list as it draws). A sector's chip or part (docs/adr/doug-0045-simple-mode.md, addendum 2026-12-09):
- * Recolher todos, Expandir todos, and for who manages agents Editar setores (`partsMenu`).
+ * set by the list as it draws). A sector's chip opens its own screen, for who manages agents (`sectorMenu`).
  */
 export function useLabMenus(dougId: string | undefined) {
   const { t } = useTranslation();
   const orgId = useOrgId();
-  const { org } = useOrg();
   const shownPins = useRef<readonly string[]>([]);
   const sheet = useSheet();
   const dir = useDirectory();
@@ -210,47 +206,22 @@ export function useLabMenus(dougId: string | undefined) {
       </>,
     );
   const newFolder = () => router.push(categoryHref({}));
-  /**
-   * A sector's chip or part held (or "Outras conversas"): close or open every part, and for who manages agents the
-   * sector's own screen (`sectorId`), or Equipe from "Outras conversas", where the sectors are.
-   */
-  const partsMenu = (title: string, all: (open: boolean) => void, sectorId?: string) =>
+  /** A sector's chip held: its own screen, for who manages agents. */
+  const sectorMenu = (title: string, sectorId: string) =>
     sheet.open(
       <>
         <SheetTitle title={title} />
         <ActionList
           items={[
             {
-              key: "close",
-              icon: "shrink",
-              label: t("sidebarAgents.collapseAll"),
+              key: "edit",
+              icon: "members" as const,
+              label: t("lab.sectors.edit"),
               onPress: () => {
                 sheet.close();
-                all(false);
+                router.push(`/sector/${sectorId}`);
               },
             },
-            {
-              key: "open",
-              icon: "expand",
-              label: t("sidebarAgents.expandAll"),
-              onPress: () => {
-                sheet.close();
-                all(true);
-              },
-            },
-            ...(can(org, "manage_agents")
-              ? [
-                  {
-                    key: "edit",
-                    icon: "members" as const,
-                    label: t("lab.sectors.edit"),
-                    onPress: () => {
-                      sheet.close();
-                      router.push(sectorId ? `/sector/${sectorId}` : "/team");
-                    },
-                  },
-                ]
-              : []),
           ]}
         />
       </>,
@@ -261,5 +232,5 @@ export function useLabMenus(dougId: string | undefined) {
   latest.current = { rowMenu, rowActions };
   const openRowMenu = useCallback((r: ConversationRow) => latest.current.rowMenu(r), []);
   const rowActionsOf = useCallback((r: ConversationRow) => latest.current.rowActions(r), []);
-  return { folders, openRowMenu, rowActionsOf, folderMenu, newFolder, nameOf, partsMenu, shownPins };
+  return { folders, openRowMenu, rowActionsOf, folderMenu, newFolder, nameOf, sectorMenu, shownPins };
 }

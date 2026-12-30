@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentAccess, AgentSkill, Routine } from "@contobot/client";
-import { agentRoutinesCount, enabledSkillsCount, permissionsSummary } from "../../src/features/agents/logic";
+import { enabledSkillsCount, permissionsSummary, routineSwitch, routinesOf } from "../../src/features/agents/logic";
 import { ICONS } from "../../src/ui/icons.data";
 import { translator } from "./fixtures";
 
@@ -66,11 +66,24 @@ describe("agent profile config menu helpers", () => {
     expect(enabledSkillsCount(undefined)).toBe(0);
   });
 
-  test("agentRoutinesCount counts routines belonging to the agent", () => {
-    const routines = [{ agentId: "a1" }, { agentId: "a2" }, { agentId: "a1" }] as readonly Pick<Routine, "agentId">[];
-    expect(agentRoutinesCount(routines, "a1")).toBe(2);
-    expect(agentRoutinesCount(routines, "a3")).toBe(0);
-    expect(agentRoutinesCount(undefined, "a1")).toBe(0);
+  test("routinesOf lists the agent's own, on first, without a one-off that already ran", () => {
+    const cron = { trigger: { type: "cron" } };
+    const routines = [
+      { id: "off", agentId: "a1", active: false, ...cron },
+      { id: "other", agentId: "a2", active: true, ...cron },
+      { id: "on", agentId: "a1", active: true, ...cron },
+    ] as unknown as readonly Pick<Routine, "agentId" | "active" | "trigger">[];
+    expect(routinesOf(routines, "a1").map((r) => (r as unknown as { id: string }).id)).toEqual(["on", "off"]);
+    expect(routinesOf(routines, "a3")).toEqual([]);
+    expect(routinesOf(undefined, "a1")).toEqual([]);
+  });
+
+  test("a routine's switch: for who manages it, and only while turning it on is all it takes", () => {
+    const r = { active: true, pausedReason: null, target: {}, canManage: true } as unknown as Parameters<
+      typeof routineSwitch
+    >[0];
+    expect(routineSwitch(r)).toEqual({ on: true, shown: true });
+    expect(routineSwitch({ ...r, canManage: false })).toEqual({ on: true, shown: false });
   });
 });
 
@@ -97,12 +110,12 @@ describe("agent profile grouped menu and sub-screens", () => {
     expect(layout).toContain('<Stack.Screen name="agent-archive/[id]" options={{ ...pushed, ...scrollUnder }} />');
   });
 
-  test("AgentProfileScreen and AgentInfoSheet wire the grouped menu and useRemoveAgent", () => {
+  test("AgentInfoSheet keeps its groups; the profile says each row in one sentence, each screen once", () => {
     const profile = raw("src/features/agents/AgentProfileScreen.tsx");
     const info = raw("src/features/agents/AgentInfoSheet.tsx");
     const elsewhere = raw("src/features/agents/elsewhere.ts");
 
-    for (const screen of [profile, info]) {
+    for (const screen of [info]) {
       expect(screen).toContain('t("mobile.vidro.places.brainSection")');
       expect(screen).toContain('t("mobile.vidro.places.knowsSection")');
       expect(screen).toContain('t("mobile.vidro.places.memories")');
@@ -118,8 +131,13 @@ describe("agent profile grouped menu and sub-screens", () => {
       expect(screen).toContain("useRemoveAgent(");
     }
 
-    expect(profile).not.toContain("apps={apps}");
-    expect(profile).not.toContain("how={how}");
+    for (const row of ["tasksSub", "aiSub", "memorySub", "skillsSub", "appsSub", "filesSub", "mailSub", "usageSub"])
+      expect(profile.split(`t("phoneNav.agent.${row}")`)).toHaveLength(2);
+    for (const row of ["permissionsSub", "sessionsSub", "settingsSub"])
+      expect(profile.split(`t("phoneNav.agent.${row}")`)).toHaveLength(2);
+    expect(profile).toContain("routines: <AgentRoutines agentId={id} />");
+    expect(profile).toContain("!rightHand && managesAgent(agent)");
+    expect(profile).toContain("useRemoveAgent(");
     expect(elsewhere).toContain('pathname: "/agent-archive/[id]"');
     expect(elsewhere).not.toMatch(/api\.agents\s*\.archive\(/);
     expect(elsewhere).toMatch(/api\.agents\s*\.purge\(orgId, agentId\)/);

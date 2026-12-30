@@ -1761,4 +1761,11 @@ export const enBoot = {
       notifications: "Notifications",
     },
   },
+  /** The phone's four places (docs/adr/doug-0045-simple-mode.md, addendum 2026-12-30), the app's and the site's at a phone's width. */
+  phoneNav: {
+    chats: "Conversations",
+    agents: "Agents",
+    pending: "Pending",
+    more: "More",
+  },
 };

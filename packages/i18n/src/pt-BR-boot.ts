@@ -1750,4 +1750,11 @@ export const ptBRBoot = {
       notifications: "Notificações",
     },
   },
+  /** The phone's four places (docs/adr/doug-0045-simple-mode.md, addendum 2026-12-30), the app's and the site's at a phone's width. */
+  phoneNav: {
+    chats: "Conversas",
+    agents: "Agentes",
+    pending: "Pendências",
+    more: "Mais",
+  },
 } satisfies LocaleStrings;

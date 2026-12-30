@@ -17,13 +17,20 @@ import { useNavDrawer } from "@/components/NavDrawer";
 import { NewChannelDialog } from "@/components/NewChannelDialog";
 import { useOrg } from "@/components/org-context";
 import { openPalette } from "@/components/shell-events";
+import { ConversationList } from "@/components/widgets/ConversationList";
 import { HomeRoster } from "@/components/widgets/HomeRoster";
+import { TodayFold } from "@/components/widgets/TodayFold";
 import { useDirectory } from "@/hooks/useDirectory";
+import { storage } from "@/lib/storage";
 import "./conversations-page.css";
 
+/** This browser keeps the list in blocks (agents, clients, groups, folders) instead of one. */
+const GROUPED = "phone-chats-grouped";
+
 /**
- * Conversas on a phone: agents in folders and out of them, and the groups, with the workspace folder tree kept as
- * the sidebar draws it. The summary (greeting, day, Personalizar, Widget) lives on Início (`/home`).
+ * Conversas on a phone (docs/adr/doug-0045-simple-mode.md, addendum 2026-12-30): "Hoje" in one line (what was Início),
+ * the favorites, then one list of every conversation under its chips. "Agrupar por tipo" brings the blocks back, with
+ * the workspace's folder tree as the sidebar draws it. The desktop app's narrow window keeps the blocks and its menu.
  */
 export function ConversationsPage() {
   const { t, i18n } = useTranslation();
@@ -41,6 +48,9 @@ export function ConversationsPage() {
   // Who can't talk to it (or a workspace with none) goes straight to the form.
   const asked = right && mayAsk(org, right) ? right : null;
   const [archivedOpen, setArchivedOpen] = useState(false);
+  const [grouped, setGrouped] = useState(() => storage.get(GROUPED) === "1");
+  const phone = drawer?.mobileWeb === true;
+  const blocks = !phone || grouped;
   const [sort, setSort] = useState<"latest" | "name">("latest");
   const archived = useArchivedChannels(org.id).data?.length ?? 0;
   const channels = useChannels(org.id).data ?? [];
@@ -76,16 +86,19 @@ export function ConversationsPage() {
     for (const d of dms) if ((d.unread ?? 0) > 0 && d.channelId) mark.mutate(d.channelId);
   };
   return (
-    <div className="page page--list vd-clean">
+    <div className={phone ? "page page--list vd-clean vd-clean--phone" : "page page--list vd-clean"}>
       <h1 className="ac-visually-hidden">{t("places.conversations")}</h1>
       <div className="vd-clean__bar">
-        <Button
-          variant="ghost"
-          iconOnly
-          icon="menu"
-          aria-label={t("places.clean.menu")}
-          onClick={() => setPlaces(true)}
-        />
+        {/* On a phone browser every place of this menu is in Mais. */}
+        {!phone && (
+          <Button
+            variant="ghost"
+            iconOnly
+            icon="menu"
+            aria-label={t("places.clean.menu")}
+            onClick={() => setPlaces(true)}
+          />
+        )}
         <span className="vd-clean__title">{t("places.conversations")}</span>
         {/* The palette: everyone to talk to, and a new group. */}
         <Button
@@ -103,12 +116,14 @@ export function ConversationsPage() {
           onClick={() => setMore(true)}
         />
       </div>
+      {phone && <TodayFold />}
       {words ? (
         <p className="vd-clean__find">
           {t("places.search")}: {words}
         </p>
       ) : null}
-      <HomeRoster listLooseAgents clean sort={sort} filter={words} />
+      <HomeRoster listLooseAgents clean favoritesOnly={!blocks} sort={sort} filter={words} />
+      {!blocks && <ConversationList sort={sort} filter={words} />}
       <form
         className="vd-clean__search"
         onSubmit={(e) => {
@@ -168,6 +183,19 @@ export function ConversationsPage() {
             <button type="button" onClick={() => setSort((s) => (s === "latest" ? "name" : "latest"))}>
               {sort === "latest" ? t("places.clean.sortName") : t("places.clean.sortLatest")}
             </button>
+            {phone && (
+              <button
+                type="button"
+                onClick={() => {
+                  setGrouped(!grouped);
+                  if (grouped) storage.remove(GROUPED);
+                  else storage.set(GROUPED, "1");
+                  setMore(false);
+                }}
+              >
+                {t(grouped ? "phoneNav.oneList" : "phoneNav.groupByType")}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -224,7 +252,7 @@ export function ConversationsPage() {
       {newFolder ? <QgNewFolder onClose={() => setNewFolder(false)} /> : null}
       <NewChannelDialog open={newChannel} onOpenChange={setNewChannel} />
       <ArchivedChannelsDialog open={archivedOpen} onClose={() => setArchivedOpen(false)} />
-      {places ? (
+      {places && !phone ? (
         <div className="vd-clean__drawer" role="dialog" aria-label={t("places.clean.drawer")}>
           <button
             type="button"

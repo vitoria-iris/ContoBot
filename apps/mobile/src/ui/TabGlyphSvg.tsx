@@ -29,6 +29,12 @@ export function TabGlyphSvg({
           strokeLinecap="round"
           strokeLinejoin="round"
         />
+      ) : glyph === "agents" ? (
+        <G fill="none" stroke={color} strokeWidth={TAB_GLYPH_STROKE} strokeLinecap="round" strokeLinejoin="round">
+          <Circle {...TAB_GLYPH_GEOMETRY.agents.head} fill={selected ? color : "none"} />
+          <Path d={`${TAB_GLYPH_GEOMETRY.agents.body}${selected ? "z" : ""}`} fill={selected ? color : "none"} />
+          <Path d={TAB_GLYPH_GEOMETRY.agents.behind} />
+        </G>
       ) : glyph === "portal" ? (
         <G
           scale={TAB_GLYPH_WEB_SCALE}

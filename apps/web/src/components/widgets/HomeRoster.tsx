@@ -41,11 +41,14 @@ const CLIENTS = 6;
 export function HomeRoster({
   listLooseAgents = false,
   clean = false,
+  favoritesOnly = false,
   sort = "latest",
   filter = "",
 }: {
   listLooseAgents?: boolean;
   clean?: boolean;
+  /** The favorites' strip alone: the one list under it has every conversation. */
+  favoritesOnly?: boolean;
   sort?: "latest" | "name";
   filter?: string;
 } = {}) {
@@ -155,46 +158,48 @@ export function HomeRoster({
         .map((k) => channels.find((c) => c.id === k.slice(2)))
         .filter((c): c is NonNullable<typeof c> => Boolean(c?.isMember))
     : [];
+  const favorites = clean && (favoriteAgents.length > 0 || favoriteChannels.length > 0) && (
+    <section aria-label={t("places.clean.favorites")} className="vd-favs">
+      <h2 className="vd-roster__title">{t("places.clean.favorites")}</h2>
+      <div className="vd-favs__row">
+        {favoriteAgents.map((a) => {
+          const unread = dmOf.get(a.id)?.unread ?? 0;
+          return (
+            <Link
+              key={a.id}
+              to="/org/$orgId/dm/agent/$agentId"
+              params={{ orgId: org.id, agentId: a.id }}
+              className="vd-favs__item"
+            >
+              <AgentAvatar agentId={a.id} name={shownName(a.name)} size="lg" />
+              <span>{shownName(a.name)}</span>
+              {unread > 0 ? <span className="vd-roster__count">{badgeCount(unread)}</span> : null}
+            </Link>
+          );
+        })}
+        {favoriteChannels.map((c) => (
+          <Link
+            key={c.id}
+            to="/org/$orgId/c/$channelId"
+            params={{ orgId: org.id, channelId: c.id }}
+            className="vd-favs__item"
+          >
+            {c.icon ? (
+              <ChannelPhoto icon={c.icon} size={56} />
+            ) : (
+              <Avatar name={channelTitle(c)} initials={GROUP_MARK} size="lg" />
+            )}
+            <span>{channelTitle(c)}</span>
+            {looksUnread(c) ? <span className="vd-roster__count">{badgeCount(c.unreadCount ?? 0)}</span> : null}
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+  if (favoritesOnly) return favorites ? <div className="vd-roster vd-roster--clean">{favorites}</div> : null;
   return (
     <div className={clean ? "vd-roster vd-roster--clean" : "vd-roster"}>
-      {clean && (favoriteAgents.length > 0 || favoriteChannels.length > 0) && (
-        <section aria-label={t("places.clean.favorites")} className="vd-favs">
-          <h2 className="vd-roster__title">{t("places.clean.favorites")}</h2>
-          <div className="vd-favs__row">
-            {favoriteAgents.map((a) => {
-              const unread = dmOf.get(a.id)?.unread ?? 0;
-              return (
-                <Link
-                  key={a.id}
-                  to="/org/$orgId/dm/agent/$agentId"
-                  params={{ orgId: org.id, agentId: a.id }}
-                  className="vd-favs__item"
-                >
-                  <AgentAvatar agentId={a.id} name={shownName(a.name)} size="lg" />
-                  <span>{shownName(a.name)}</span>
-                  {unread > 0 ? <span className="vd-roster__count">{badgeCount(unread)}</span> : null}
-                </Link>
-              );
-            })}
-            {favoriteChannels.map((c) => (
-              <Link
-                key={c.id}
-                to="/org/$orgId/c/$channelId"
-                params={{ orgId: org.id, channelId: c.id }}
-                className="vd-favs__item"
-              >
-                {c.icon ? (
-                  <ChannelPhoto icon={c.icon} size={56} />
-                ) : (
-                  <Avatar name={channelTitle(c)} initials={GROUP_MARK} size="lg" />
-                )}
-                <span>{channelTitle(c)}</span>
-                {looksUnread(c) ? <span className="vd-roster__count">{badgeCount(c.unreadCount ?? 0)}</span> : null}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      {favorites}
       {doug && !clean && (
         <section aria-label={t("places.fixed")}>
           <h2 className="vd-roster__title">{t("places.fixed")}</h2>

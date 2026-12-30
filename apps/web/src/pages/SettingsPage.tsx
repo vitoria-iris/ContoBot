@@ -116,6 +116,7 @@ import { BillingMeters } from "@/components/Limits";
 import { ErrorState, LoadingLine, LoadingList } from "@/components/Loading";
 import { MediaSettingsSection } from "@/components/MediaSettings";
 import { MemoryReviewCard } from "@/components/MemoryReviewCard";
+import { useNavDrawer } from "@/components/NavDrawer";
 import { NoticePrefsSection } from "@/components/NoticePrefs";
 import { useOrg } from "@/components/org-context";
 import { UsageTabs } from "@/components/PeopleUsage";
@@ -285,6 +286,7 @@ function Settings({
             ? t("access.kind.connectors")
             : sectionName(id);
   const navigate = useNavigate();
+  const phone = useNavDrawer()?.mobileWeb === true;
   const link = (s: (typeof visible)[number]) => (
     <li key={s.id}>
       <Link
@@ -398,7 +400,9 @@ function Settings({
             icon="chevronLeft"
             className="settings__back"
             onClick={() =>
-              void (back ? navigate({ href: back }) : navigate({ to: "/org/$orgId/home", params: { orgId: org.id } }))
+              void (back
+                ? navigate({ href: back })
+                : navigate({ to: phone ? "/org/$orgId/tools" : "/org/$orgId/home", params: { orgId: org.id } }))
             }
           >
             {t("common.back")}

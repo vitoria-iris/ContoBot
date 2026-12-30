@@ -37,8 +37,6 @@ export interface ToolDef {
   href: string;
   /** "whatsapp": the service's own mark (`WhatsAppMark`), anything else one of the kit's icons. */
   icon: IconName | "whatsapp";
-  /** A tab of the app (Revisão, Portal): gone to, not pushed over the screen. */
-  tab?: boolean;
   needs?: Need;
   /** Not one of the web's tools: an admin's `hiddenTools` never takes it out. */
   always?: boolean;
@@ -54,8 +52,8 @@ export const TOOLS: readonly ToolDef[] = [
   { key: "issues", href: "/issues", icon: "checkc" },
   // Quadros (docs/adr/doug-0050-boards.md): "kanban" is the web's sidebar key, so an admin's `hiddenTools` hides it.
   { key: "kanban", href: "/kanban", icon: "list" },
-  { key: "review", href: "/reviews", icon: "play", tab: true },
-  { key: "portal", href: "/portal", icon: "flag", tab: true, needs: "portal" },
+  { key: "review", href: "/reviews", icon: "play" },
+  { key: "portal", href: "/portal", icon: "flag", needs: "portal" },
   // "team" is the web's key for the agents' tool: Agentes here, as Início's "Mais" had it.
   { key: "team", href: "/agents", icon: "grid" },
   { key: "routines", href: "/routines", icon: "repeat" },
@@ -68,7 +66,7 @@ export const TOOLS: readonly ToolDef[] = [
   { key: "vault", href: "/settings/vault", icon: "lock", needs: "member", always: true },
   { key: "computer", href: "/settings/devices", icon: "laptop", needs: "member", always: true },
   { key: "people", href: "/me/members", icon: "members", needs: "member", always: true },
-  { key: "settings", href: "/settings", icon: "sliders", always: true },
+  { key: "settings", href: "/tools", icon: "sliders", always: true },
   // Buscar is the sheet's own field: a tile only on Início's row, where it has been from the start.
   { key: "search", href: "/search", icon: "search", always: true },
 ];

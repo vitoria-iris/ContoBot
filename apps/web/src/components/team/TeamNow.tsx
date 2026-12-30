@@ -9,10 +9,12 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AgentWorkLine } from "@/components/AgentWorkLine";
+import { useNavDrawer } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { useDecisionsCount } from "@/hooks/useDecisionsCount";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useNow } from "@/hooks/useNow";
+import { usePendingCount } from "@/hooks/usePendingCount";
 import "./team-now.css";
 
 /** The order rows read in: what waits on you, who works, who is free, who is off. */
@@ -27,6 +29,7 @@ const RANK = { you: 0, working: 1, other: 2, free: 3, off: 4 } as const;
 export function TeamNow({ team }: { team: Team }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
+  const phone = useNavDrawer()?.mobileWeb === true;
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   const statuses = useAgentStatuses(org.id).data ?? [];
@@ -71,13 +74,16 @@ export function TeamNow({ team }: { team: Team }) {
   const working = rows.filter((r) => r.rank === RANK.working).length;
   const waiting = rows.filter((r) => r.rank === RANK.you).length;
   // What waits on me, Decisões' own count (`useDecisionsCount`): the button and Decisões never disagree.
-  const waitsTotal = useDecisionsCount() ?? 0;
+  const decisions = useDecisionsCount() ?? 0;
+  // The Pendências tab's number at a phone's width, whose page the button opens there.
+  const pending = usePendingCount();
+  const waitsTotal = phone ? pending : decisions;
 
   return (
     <div className="team-now">
       <Card className="team-now__lead ac-actline">
         <span className="team-now__boss">
-          {rightHand && <AgentAvatar agentId={rightHand.id} size="md" name={rightHand.name} />}
+          {rightHand && !phone && <AgentAvatar agentId={rightHand.id} size="md" name={rightHand.name} />}
           <span className="team-now__boss-text">
             <b className="ac-captop">
               {rightHand
@@ -101,6 +107,24 @@ export function TeamNow({ team }: { team: Team }) {
       </Card>
       <Card className="team-now__list">
         <ul>
+          {/* On a phone browser this is the Agentes tab: the right hand is its first row, with a page as the others. */}
+          {phone && rightHand && (
+            <li>
+              <Link
+                to="/org/$orgId/agents/$agentId"
+                params={{ orgId: org.id, agentId: rightHand.id }}
+                className="team-now__row"
+              >
+                <AgentAvatar agentId={rightHand.id} size="md" name={rightHand.name} />
+                <span className="team-now__text">
+                  <span className="team-now__name ac-captop">
+                    <b>{shownName(rightHand.name)}</b>
+                  </span>
+                  <span className="team-now__now">{rightHand.role || t("rightHand.label")}</span>
+                </span>
+              </Link>
+            </li>
+          )}
           {rows.map(({ agent: a, line, now, presence }) => (
             <li key={a.id}>
               <Link

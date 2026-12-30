@@ -15,9 +15,12 @@ const FACE = 64;
 export function FavoritesStrip({
   rows,
   onStart,
+  onHold,
 }: {
   rows: readonly ConversationRow[];
   onStart?: (agentId: string) => void;
+  /** Held, the row's own menu: take it off the favorites, move it, file it. */
+  onHold?: (row: ConversationRow) => void;
 }) {
   const { t } = useTranslation();
   if (rows.length === 0) return null;
@@ -45,6 +48,7 @@ export function FavoritesStrip({
             <Pressable
               key={r.key}
               onPress={open}
+              {...(onHold ? { onLongPress: () => onHold(r) } : {})}
               accessibilityRole="button"
               accessibilityLabel={
                 r.unread > 0 ? `${name}, ${t("mobile.chats.unreadLabel", { count: r.unread })}` : name

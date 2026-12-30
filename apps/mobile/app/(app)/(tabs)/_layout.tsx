@@ -2,11 +2,8 @@ import { NativeTabs } from "expo-router/native-tabs";
 import { useTranslation } from "react-i18next";
 import { Platform, useWindowDimensions } from "react-native";
 import {
-  HIDDEN_TAB_ROUTES,
-  iosCompactTabLabel,
   iosTabLabelSize,
   nativeTabBarChrome,
-  PLACES,
   SEARCH_TAB_ROUTE,
   searchTabShown,
   TAB_INDICATOR,
@@ -26,15 +23,13 @@ import { tabGlyphKey } from "@/ui/tabGlyphs";
 import { tabGlyphFamily } from "@/ui/tabIcons";
 
 /**
- * The places of the tab bar: Início, Conversas, Gestão, Revisão and Ferramentas, in the system's own tab bar
+ * The places of the tab bar: Conversas, Agentes, Pendências and Mais, in the system's own tab bar
  * (docs/adr/doug-0070-native-chrome.md): UITabBarController on iOS, with Liquid Glass and minimize on scroll from
- * iOS 26, Material bottom navigation on Android. What waits on the person (Notificações, Decisões with Modo Dev)
- * stays the top bar's bell. Five places leave no room for iOS 26's round search beside the bar. iOS draws SF Symbols;
- * Android our own glyphs (`tabGlyphFamily`, drawn once with Skia), so nothing new is linked. A badge counts what waits:
- * unread conversations, what the portal's clients sent back or what is ready to schedule, videos to review. Settings
- * left the bar for the person's face at the top (a sheet); its old tab (`you`) stays reachable by address for links,
- * hidden from the bar. Gestão is in every workspace of a server with an approval portal: where it isn't this one's it opens "Em breve"
- * (`PortalSoon`), with no badge.
+ * iOS 26, Material bottom navigation on Android. Four places leave room for iOS 26's round search beside the bar.
+ * iOS draws SF Symbols; Android our own glyphs (`tabGlyphFamily`, drawn once with Skia), so nothing new is linked. A
+ * badge counts what waits: unread conversations, what waits on the person, and in Mais what waits in Gestão and
+ * Revisão. The places that left the bar keep their addresses as pushed pages (docs/adr/doug-0045-simple-mode.md,
+ * addendum 2026-12-30).
  * Web uses `_layout.web.tsx` (sharing `useTabPlaces`) so the native iOS/Android bar stays completely unchanged.
  */
 export default function TabsLayout() {
@@ -42,10 +37,9 @@ export default function TabsLayout() {
   const { scheme, colors } = useTheme();
   const tabs = useTabPlaces();
   const withSearch = searchTabShown(liquidHere, tabs.length);
-  const moreLabel = t("shell.more");
-  const barLabels = tabs.map((tab) => (withSearch ? iosCompactTabLabel(tab.place, tab.label, moreLabel) : tab.label));
+  const barLabels = tabs.map((tab) => tab.label);
   // Android's words grow with the phone's text size only as far as each fits its place (`tabLabelSize`).
-  // On iOS 26 beside Search, compacting overlong labels and sizing with `iosTabLabelSize` keeps the Liquid Glass
+  // On iOS 26 beside Search, sizing with `iosTabLabelSize` keeps the Liquid Glass
   // selection capsule inside each tab slot instead of overlapping adjacent red badges.
   const { width, fontScale } = useWindowDimensions();
   const androidSize = Platform.OS === "android" ? tabLabelSize(barLabels, width, fontScale) : undefined;
@@ -86,9 +80,8 @@ export default function TabsLayout() {
         },
       }}
     >
-      {tabs.map((tab, i) => {
-        const barLabel = barLabels[i] ?? tab.label;
-        const a11y = tabTriggerAccessibilityLabel(tab.label, barLabel, tab.a11y);
+      {tabs.map((tab) => {
+        const a11y = tabTriggerAccessibilityLabel(tab.label, tab.a11y);
         return (
           <NativeTabs.Trigger
             key={tab.route}
@@ -106,7 +99,7 @@ export default function TabsLayout() {
               }}
               renderingMode="template"
             />
-            <NativeTabs.Trigger.Label>{barLabel}</NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>
             {tab.badge ? <NativeTabs.Trigger.Badge>{tab.badge}</NativeTabs.Trigger.Badge> : null}
           </NativeTabs.Trigger>
         );
@@ -131,18 +124,6 @@ export default function TabsLayout() {
           disableAutomaticContentInsets
           contentStyle={{ backgroundColor: stage }}
         />
-      )}
-      {/* Gestão's route on a server with no approval portal: not in the bar, declared all the same. */}
-      {[...PLACES.map((p) => p.route).filter((r) => !tabs.some((tab) => tab.route === r)), ...HIDDEN_TAB_ROUTES].map(
-        (route) => (
-          <NativeTabs.Trigger
-            key={route}
-            name={route}
-            hidden
-            disableAutomaticContentInsets
-            contentStyle={{ backgroundColor: stage }}
-          />
-        ),
       )}
     </NativeTabs>
   );

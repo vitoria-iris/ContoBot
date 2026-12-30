@@ -7,17 +7,16 @@ import {
   weekBars,
   widgetChoices,
 } from "@contobot/client/lib/home-widgets";
+import { adjustmentsHref } from "../chats/glance";
 
 /**
- * The home's widgets (docs/adr/doug-0057-redesign-vidro-celular.md, rule 11): a row that swipes sideways, two to a page, each
- * person's own choice and order. Pure, so it is unit-tested. The ids, the defaults and what a workspace without the
+ * The home's widgets (docs/adr/doug-0057-redesign-vidro-celular.md, rule 11): a small row inside "Hoje", each person's own
+ * choice and order. Pure, so it is unit-tested. The ids, the defaults and what a workspace without the
  * approval portal can show are the web's (`@contobot/client/lib/home-widgets`: `homeWidgetsOf`, `widgetChoices`), so
  * both apps agree; until a server keeps the choice (`chatPrefs.homeWidgets`), the phone keeps it on itself per
  * workspace (`STORED.homeWidgets`).
  */
 export { DEFAULT_HOME_WIDGETS, DEFAULT_HOME_WIDGETS_NO_PORTAL, HOME_WIDGETS, type HomeWidget, weekBars, widgetChoices };
-
-export const WIDGETS_PER_PAGE = 2;
 
 /** What closes a default row that lost a widget it can't show here, so no page of the row is half empty. */
 const DEFAULT_FILL: readonly HomeWidget[] = [
@@ -70,13 +69,6 @@ export function widgetsShown(
   return [...kept, ...fill.slice(0, list.length - kept.length)];
 }
 
-/** The row cut into pages of two. */
-export function widgetPages<T>(list: readonly T[], per = WIDGETS_PER_PAGE): T[][] {
-  const pages: T[][] = [];
-  for (let i = 0; i < list.length; i += per) pages.push(list.slice(i, i + per));
-  return pages;
-}
-
 /** One widget put in or taken out (the "+ Widget" sheet's tap): a new one goes at the end. */
 export function toggleWidget(list: readonly HomeWidget[], id: HomeWidget): HomeWidget[] {
   return list.includes(id) ? list.filter((w) => w !== id) : [...list, id];
@@ -90,12 +82,49 @@ export function moveWidget(list: readonly HomeWidget[], id: HomeWidget, to: numb
 }
 
 /**
- * Where a widget dragged by `dx` lands: its index moved by whole slots (a slot is a widget's width and the gap). In a
- * row of two per page, a page further is two slots.
+ * One widget a place earlier (-1) or later (1) among the ones that show, those that can't show here keeping theirs.
+ * Null at either end.
  */
-export function dropIndex(from: number, dx: number, slot: number, count: number): number {
-  if (slot <= 0) return from;
-  return Math.max(0, Math.min(count - 1, from + Math.round(dx / slot)));
+export function stepWidget(
+  list: readonly HomeWidget[],
+  shown: readonly HomeWidget[],
+  id: HomeWidget,
+  by: -1 | 1,
+): HomeWidget[] | null {
+  const target = shown[shown.indexOf(id) + by];
+  if (!shown.includes(id) || !target) return null;
+  return moveWidget(list, id, list.filter((w) => w !== id).indexOf(target) + (by > 0 ? 1 : 0));
+}
+
+/** Where a widget's tap goes: the place that holds what it shows. */
+export function widgetHref(
+  id: HomeWidget,
+  portalClients: readonly { client: string; counts: { adjusting?: number } }[],
+): string {
+  switch (id) {
+    case "decisions":
+      return "/activity";
+    case "changes":
+      return adjustmentsHref(portalClients);
+    case "working":
+      return "/task-manager";
+    case "portal":
+      return "/portal";
+    case "review":
+      return "/reviews";
+    case "deliveries":
+      return "/drive";
+    case "aiUsage":
+      return "/usage";
+    case "whatsapp":
+      return "/whatsapp";
+    case "tasks":
+      return "/issues";
+    case "routines":
+      return "/routines";
+    case "agenda":
+      return "/calendar";
+  }
 }
 
 /** The phone's own copy of every workspace's choice: JSON by workspace id. */

@@ -5,19 +5,7 @@ import { sectorFolders, sectorTab } from "@contobot/client/lib/lab-list";
 import { movePin, pinnedOrder } from "@contobot/client/lib/sidebar-view";
 import { labHome, pinStep, withoutPinnedLab } from "../../src/features/chats/lab-list";
 import type { ConversationRow } from "../../src/features/chats/logic";
-import {
-  labParts,
-  openSectorOf,
-  PARTS_OPEN_UP_TO,
-  partOpen,
-  partSummary,
-  partsOpenByDefault,
-  REST_PART,
-  sectorPart,
-  sectorsShown,
-  setAllParts,
-  togglePart,
-} from "../../src/features/chats/sectors";
+import { labParts, openSectorOf, sectorPart, sectorsShown } from "../../src/features/chats/sectors";
 
 // The web's #497 (the team's sectors as Conversas' chips and parts), #472 (the pinned in the person's order) and #466
 // (a file taken off a task) on the phone.
@@ -86,7 +74,7 @@ describe("the team's sectors in Conversas", () => {
     expect(list.rest.map((r) => r.key)).toEqual(["a:luna"]);
   });
 
-  test("Todas stands in parts: each sector, then everything else; with no sector, one list", () => {
+  test("Todas grouped by type stands in parts: each sector, then everything else; with no sector, one list", () => {
     const todas = labHome(rows, NO_PINS, [], "doug", nameOf);
     const parts = labParts(todas.rest, sectorsShown(sectors, rows));
     expect(parts?.sectors.map((s) => [s.sector.id, s.rows.map((r) => r.key)])).toEqual([
@@ -97,49 +85,16 @@ describe("the team's sectors in Conversas", () => {
     expect(labParts(todas.rest, [])).toBeNull();
   });
 
-  test("a part is open by default on a small team, and remembers the person's tap either way", () => {
-    expect(partsOpenByDefault(PARTS_OPEN_UP_TO)).toBe(true);
-    expect(partsOpenByDefault(PARTS_OPEN_UP_TO + 1)).toBe(false);
-    const id = sectorPart("atd");
-    // Open by default: a tap closes it, another opens it, and nothing is left stored.
-    const closed = togglePart([], id, true);
-    expect(partOpen(closed, id, true)).toBe(false);
-    expect(togglePart(closed, id, true)).toEqual([]);
-    // Closed by default (a long team): a tap opens it and that is remembered.
-    const opened = togglePart([], id, false);
-    expect(opened).toEqual([`+${id}`]);
-    expect(partOpen(opened, id, false)).toBe(true);
-    expect(partOpen(togglePart(opened, id, false), id, false)).toBe(false);
-  });
-
-  test("Recolher todos and Expandir todos say every part, whatever its default", () => {
-    const ids = [sectorPart("atd"), sectorPart("vendas"), REST_PART];
-    const shut = setAllParts([`+${sectorPart("atd")}`, "group:other"], ids, false);
-    for (const id of ids) {
-      expect(partOpen(shut, id, true)).toBe(false);
-      expect(partOpen(shut, id, false)).toBe(false);
-    }
-    expect(shut).toContain("group:other");
-    const all = setAllParts(shut, ids, true);
-    for (const id of ids) expect(partOpen(all, id, false)).toBe(true);
-  });
-
-  test("a closed part says how many messages wait in it, a mention, and who of it works", () => {
-    const todas = labHome(rows, NO_PINS, [], "doug", nameOf);
-    const rest = todas.rest;
-    expect(partSummary(rest, new Set(["teo", "paula"]))).toEqual({ unread: 3, mention: true, working: ["teo"] });
-    expect(partSummary([], new Set())).toEqual({ unread: 0, mention: false, working: [] });
-  });
-
   test("the screen wires the chips, the parts, their menu and the ContoBot's rule", () => {
     const screen = readFileSync(join(import.meta.dir, "../../src/features/chats/ChatsScreen.tsx"), "utf8");
-    expect(screen).toContain("hasOpenFolder: Boolean(openFolder || openSector)");
-    expect(screen).toContain("labMenus.partsMenu(");
-    expect(screen).toContain("useCollapsedSections<string>(STORED.sectorParts, null)");
+    // A sector is a chip, its menu on a held one; "Agrupar por tipo" gives each its own part.
+    expect(screen).toContain("labMenus.sectorMenu(");
+    expect(screen).toContain("key: sectorPart(sector.id),");
+    expect(sectorPart("atd")).toBe("group:atd");
+    expect(screen).toContain("...(newCategory ? { add:");
     const menus = readFileSync(join(import.meta.dir, "../../src/features/chats/lab-menus.tsx"), "utf8");
-    expect(menus).toContain('t("sidebarAgents.collapseAll")');
-    expect(menus).toContain('t("sidebarAgents.expandAll")');
-    expect(menus).toContain('can(org, "manage_agents")');
+    expect(menus).toContain("sectorMenu");
+    expect(screen).toContain('can(org, "manage_agents")');
   });
 });
 

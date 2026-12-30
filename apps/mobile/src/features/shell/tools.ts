@@ -2,28 +2,32 @@ import type { TFunction } from "i18next";
 import type { ToolDef, ToolKey } from "../chats/all-tools";
 
 /**
- * Ferramentas' order (the mockup's eight first: Tarefas, Rotinas, Arquivos, Agenda, WhatsApp, Painéis, Mídia, Time),
- * then every other tool the person has here in the sheet's order. Revisão and Portal are places of the bar and Buscar
- * is the field beside each title, so they aren't tiles. Pure, so it is unit-tested.
+ * The tools' order: the two where someone waits for an answer, then the day's (Rotinas, Tarefas, Arquivos, Agenda,
+ * WhatsApp), then every other tool the person has here in the sheet's order. Pure, so it is unit-tested.
  */
 export const TOOLS_FIRST: readonly ToolKey[] = [
-  "issues",
+  "portal",
+  "review",
   "routines",
+  "issues",
   "drive",
   "calendar",
   "whatsapp",
   "dashboards",
   "media",
-  "team",
 ];
 
-const NOT_TILES: ReadonlySet<ToolKey> = new Set(["review", "portal", "search"]);
+/**
+ * What isn't a tool's tile: Buscar is the field beside each title, the agents have a place of their own in the bar,
+ * and what is set up (Senhas e acessos, Computadores, Pessoas, the settings) is a row of Mais.
+ */
+const NOT_TILES: ReadonlySet<ToolKey> = new Set(["search", "team", "vault", "computer", "people", "settings"]);
 
 /**
- * Out of the lab's shape (docs/adr/doug-0045-simple-mode.md, addendum 2026-11-26, §3): Propostas (a notification),
- * Quadros (the portal covers them) and Wiki (Memória's notes). Their addresses still open them.
+ * Out of the lab's shape (docs/adr/doug-0045-simple-mode.md, addendum 2026-11-26, §3): Quadros, which the portal
+ * covers. Its address still opens it.
  */
-export const LAB_OUT: ReadonlySet<ToolKey> = new Set(["proposals", "kanban", "wiki"]);
+export const LAB_OUT: ReadonlySet<ToolKey> = new Set(["kanban"]);
 
 export function toolTiles<T extends ToolDef>(available: readonly T[], lab = false): T[] {
   const tiles = available.filter((t) => !NOT_TILES.has(t.key) && !(lab && LAB_OUT.has(t.key)));
@@ -37,6 +41,9 @@ export function toolTiles<T extends ToolDef>(available: readonly T[], lab = fals
     .sort((a, b) => rank(a.t.key) - rank(b.t.key) || a.i - b.i)
     .map(({ t }) => t);
 }
+
+/** Mais shows this many tools as icons, "Ver todas" after them: two rows of four. */
+export const MORE_TILES = 7;
 
 /** What the tiles know now, from the pages' own reads (null: not loaded). */
 export interface ToolFacts {

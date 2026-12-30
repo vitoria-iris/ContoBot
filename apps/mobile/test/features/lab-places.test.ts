@@ -3,29 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { notificationHref } from "../../src/features/links/logic";
 import { memoryNotes } from "../../src/features/memory/notes";
-import { noticesButton, PLACES } from "../../src/features/shell/places";
 import { LAB_OUT, toolTiles } from "../../src/features/shell/tools";
-import { translator } from "./fixtures";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 const ID = "0f3c2a4e-1111-4222-8333-944455556666";
 const ID2 = "0f3c2a4e-1111-4222-8333-944455556667";
 
 describe("the lab's shape on the phone: decisions in the conversation, fewer pages", () => {
-  test("Notificações is the top bar's bell, its count on it; Decisões' check with Modo Dev", async () => {
-    const t = await translator("pt-BR");
-    expect(noticesButton(t, 2, true)).toEqual({
-      icon: "bell",
-      label: "Notificações, 2 esperando",
-      count: 2,
-      badge: "2",
-    });
-    expect(noticesButton(t, 0, true)).toEqual({ icon: "bell", label: "Notificações", count: 0 });
-    expect(noticesButton(t, 140, false)).toMatchObject({ icon: "checkc", badge: "99+" });
-    expect(noticesButton(t, 0, false).label).toBe("Decisões");
-    expect(PLACES.map((p) => p.place)).not.toContain("decisions");
-  });
-
   test("an approval's or a proposal's notice opens its conversation at the card", () => {
     const approval = { kind: "approval" as const, source: { approvalId: ID, dmId: ID2, messageId: ID } };
     expect(notificationHref(approval as never, undefined, { inConversation: true })).toBe(
@@ -37,19 +21,18 @@ describe("the lab's shape on the phone: decisions in the conversation, fewer pag
     expect(notificationHref(proposal as never)).toBe("/proposals");
   });
 
-  test("Ferramentas leaves out Propostas, Quadros and Wiki in the lab, and adds Memória", () => {
+  test("Mais leaves Quadros out in the lab, and adds the team's notes", () => {
     const tools = (["issues", "proposals", "kanban", "wiki", "drive"] as const).map((key) => ({
       key,
       href: `/${key}`,
       icon: "doc" as const,
     }));
-    expect(toolTiles(tools, true).map((t) => t.key)).toEqual(["issues", "drive"]);
+    expect(toolTiles(tools, true).map((t) => t.key)).toEqual(["issues", "drive", "proposals", "wiki"]);
     expect(toolTiles(tools).map((t) => t.key)).toEqual(["issues", "drive", "proposals", "kanban", "wiki"]);
-    expect([...LAB_OUT]).toEqual(["proposals", "kanban", "wiki"]);
-    expect(src("features/shell/ToolsScreen.tsx")).toContain('{ key: "memory", href: "/notes"');
-    // Notificações is the history: no decision cards, what waits listed first, each opening its conversation.
+    expect([...LAB_OUT]).toEqual(["kanban"]);
+    expect(src("features/shell/usePlaceTools.ts")).toContain('href: "/notes"');
+    // Each thing that waits opens its conversation.
     const activity = src("features/activity/ActivityScreen.tsx");
-    expect(activity).toContain('const deciding = view !== "done" && !lab;');
     expect(activity).toContain("notificationHref(n, ai, { inConversation: labShape(useOrg().org) })");
   });
 

@@ -12679,6 +12679,222 @@
   "settings.media.giphy.jevLink": {
     "value": "Set up Jev"
   },
+  "phoneNav.chats": {
+    "value": "Conversations"
+  },
+  "phoneNav.agents": {
+    "value": "Agents"
+  },
+  "phoneNav.pending": {
+    "value": "Pending"
+  },
+  "phoneNav.more": {
+    "value": "More"
+  },
+  "phoneNav.allTools": {
+    "value": "See all"
+  },
+  "phoneNav.fewerTools": {
+    "value": "Show less"
+  },
+  "phoneNav.allToolsTitle": {
+    "value": "Tools"
+  },
+  "phoneNav.group.you": {
+    "value": "You"
+  },
+  "phoneNav.group.agents": {
+    "value": "All agents"
+  },
+  "phoneNav.group.company": {
+    "value": "Company"
+  },
+  "phoneNav.row.status": {
+    "value": "Status"
+  },
+  "phoneNav.row.notices": {
+    "value": "Alerts"
+  },
+  "phoneNav.row.noticesOn": {
+    "value": "On"
+  },
+  "phoneNav.row.noticesOff": {
+    "value": "Off"
+  },
+  "phoneNav.row.lockOn": {
+    "value": "On"
+  },
+  "phoneNav.row.lockOff": {
+    "value": "Off"
+  },
+  "phoneNav.row.look": {
+    "value": "Appearance and preferences"
+  },
+  "phoneNav.row.skills": {
+    "value": "Skills"
+  },
+  "phoneNav.row.memory": {
+    "value": "Memory"
+  },
+  "phoneNav.row.vault": {
+    "value": "Passwords and access"
+  },
+  "phoneNav.row.company": {
+    "value": "Company details"
+  },
+  "phoneNav.row.people": {
+    "value": "People and roles"
+  },
+  "phoneNav.row.computers": {
+    "value": "Computers"
+  },
+  "phoneNav.groupUse": {
+    "value": "How you use it"
+  },
+  "phoneNav.notes": {
+    "value": "Team notes"
+  },
+  "phoneNav.nearLimit": {
+    "value": "{{brand}} is at {{percent}}% of the plan's limit"
+  },
+  "phoneNav.needsYou": {
+    "value": "Needs you"
+  },
+  "phoneNav.underWay": {
+    "value": "In progress"
+  },
+  "phoneNav.groupByType": {
+    "value": "Group by type"
+  },
+  "phoneNav.oneList": {
+    "value": "One list"
+  },
+  "phoneNav.team.waiting": {
+    "value": "Waiting for you"
+  },
+  "phoneNav.team.working": {
+    "value": "Working"
+  },
+  "phoneNav.team.stopped": {
+    "value": "Stopped"
+  },
+  "phoneNav.team.free": {
+    "value": "Available"
+  },
+  "phoneNav.team.structure": {
+    "value": "Team structure"
+  },
+  "phoneNav.team.none": {
+    "value": "No agents yet. Create the first one."
+  },
+  "phoneNav.agent.works": {
+    "value": "How it works"
+  },
+  "phoneNav.agent.routinesSub": {
+    "value": "What it does on its own, at a set time."
+  },
+  "phoneNav.agent.newRoutine": {
+    "value": "New routine"
+  },
+  "phoneNav.agent.seeRoutines": {
+    "value": "See routine details"
+  },
+  "phoneNav.agent.ai": {
+    "value": "AI"
+  },
+  "phoneNav.agent.aiSub": {
+    "value": "Which model answers."
+  },
+  "phoneNav.agent.memorySub": {
+    "value": "What it learned about you and the company."
+  },
+  "phoneNav.agent.skillsSub": {
+    "value": "The step-by-step tasks it knows."
+  },
+  "phoneNav.agent.apps": {
+    "value": "Connected apps"
+  },
+  "phoneNav.agent.appsSub": {
+    "value": "The services it can use."
+  },
+  "phoneNav.agent.filesSub": {
+    "value": "What it made and what it keeps."
+  },
+  "phoneNav.agent.mailSub": {
+    "value": "The address it sends from and receives at."
+  },
+  "phoneNav.agent.usageSub": {
+    "value": "How much of the plan or budget it used."
+  },
+  "phoneNav.agent.permissionsSub": {
+    "value": "What it can do and when it asks you first."
+  },
+  "phoneNav.agent.settingsSub": {
+    "value": "Name, face, instructions, who can talk to it and budget."
+  },
+  "phoneNav.agent.tasksSub": {
+    "value": "What it is doing and what it finished."
+  },
+  "phoneNav.agent.fallbackSub": {
+    "value": "Which model takes over when this one stops."
+  },
+  "phoneNav.agent.budgetSub": {
+    "value": "How much it can spend each month."
+  },
+  "phoneNav.agent.instructionsSub": {
+    "value": "What it does and how it should work."
+  },
+  "phoneNav.agent.mcpSub": {
+    "value": "How to use it from another app."
+  },
+  "phoneNav.agent.audienceSub": {
+    "value": "Who can talk to it."
+  },
+  "phoneNav.agent.ownerSub": {
+    "value": "Who looks after it and answers for it."
+  },
+  "phoneNav.agent.channelsSub": {
+    "value": "The channels it takes part in."
+  },
+  "phoneNav.agent.publishSub": {
+    "value": "Offer it to other companies."
+  },
+  "phoneNav.agent.shareSub": {
+    "value": "A link that opens its page."
+  },
+  "phoneNav.agent.editorsSub": {
+    "value": "Who can change its settings."
+  },
+  "phoneNav.agent.computerSub": {
+    "value": "The computer it works on."
+  },
+  "phoneNav.agent.rondaSub": {
+    "value": "Let it look around for work on its own."
+  },
+  "phoneNav.agent.brakesSub": {
+    "value": "What it can start with nobody asking."
+  },
+  "phoneNav.agent.twinsSub": {
+    "value": "The same agent in your other workspaces."
+  },
+  "phoneNav.agent.mediaSub": {
+    "value": "Which models make its pictures and videos."
+  },
+  "phoneNav.agent.marketSub": {
+    "value": "How it appears in the marketplace."
+  },
+  "phoneNav.agent.dangerSub": {
+    "value": "Archive it or delete it."
+  },
+  "phoneNav.agent.advancedSub": {
+    "value": "Settings that rarely change."
+  },
+  "phoneNav.agent.sessions": {
+    "value": "Earlier conversations"
+  },
+  "phoneNav.agent.sessionsSub": {
+    "value": "Go back to a session that ended."
+  },
   "accent.title": {
     "value": "Highlight color"
   },
@@ -25733,6 +25949,12 @@
   },
   "approval.warning.leavesPersonal": {
     "value": "Goes to someone else · can't be undone"
+  },
+  "approval.warning.outside": {
+    "value": "Leaves the company"
+  },
+  "approval.warning.outsidePersonal": {
+    "value": "Leaves your workspace"
   },
   "approval.warning.noUndo": {
     "value": "Can't be undone"

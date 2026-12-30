@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  drawerPlaceIds,
   favoriteRows,
   filedKeysOf,
   folderIsOpen,
@@ -74,14 +73,13 @@ describe("Conversas clean list", () => {
     expect(moreActionIds({ canAgent: false, canFolder: false, canChannel: true, archived: 0 })).toEqual([
       "channel",
       "sort",
+      "group",
       "read",
     ]);
     expect(moreActionIds({ canAgent: true, canFolder: true, canChannel: true, archived: 2 })).toContain("archived");
   });
 
-  test("drawer leaves hidden tools out; plan bars use remaining percent, never invented numbers", () => {
-    expect(drawerPlaceIds(["wiki"])).not.toContain("wiki");
-    expect(drawerPlaceIds()).toContain("usage");
+  test("plan bars use remaining percent, never invented numbers", () => {
     const bars = planLimitBars([
       {
         key: "m:claude",

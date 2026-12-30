@@ -13,7 +13,6 @@ import {
   MOBILE_TABS,
   mobilePlaceOfPath,
   mobileTabBadge,
-  phoneNotices,
 } from "@/components/Places";
 import { PRIMARY_TOOLS, toolsPageTiles } from "@/pages/ToolsPage";
 import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
@@ -101,35 +100,28 @@ describe("mobile web bottom tab bar — parity with iPhone app", () => {
       ]),
     ).toBe(1);
 
-    expect(mobilePlaceOfPath(`/org/${ORG_ID}/home`, true)).toBe("home");
-    expect(mobilePlaceOfPath(`/org/${ORG_ID}/conversations`, true)).toBe("conversations");
-    expect(mobilePlaceOfPath(`/org/${ORG_ID}/portal`, true)).toBe("portal");
-    // What waits on the person is the top bar's bell, as in the app: its page marks no tab.
-    expect(mobilePlaceOfPath(`/org/${ORG_ID}/notifications`, true)).toBeNull();
-    expect(mobilePlaceOfPath(`/org/${ORG_ID}/notifications`, false)).toBe("tools");
-    expect(mobilePlaceOfPath(`/org/${ORG_ID}/waiting`, false)).toBeNull();
-    const t = ((key: string, o?: { count?: number }) =>
-      key === "notifications.summaryWaiting" ? `${o?.count} esperando` : key) as never;
-    expect(phoneNotices(t, ORG_ID, `/org/${ORG_ID}/home`, 2, true)).toEqual({
-      href: `/org/${ORG_ID}/notifications`,
-      icon: "bell",
-      label: "notifications.title, 2 esperando",
-      badge: "2",
-      active: false,
-    });
-    expect(phoneNotices(t, ORG_ID, `/org/${ORG_ID}/waiting`, 0, false)).toEqual({
-      href: `/org/${ORG_ID}/waiting`,
-      icon: "decide",
-      label: "places.decisions",
-      active: true,
-    });
-    expect(mobilePlaceOfPath(`/org/${ORG_ID}/review`, true)).toBe("review");
-    expect(mobilePlaceOfPath(`/org/${ORG_ID}/tools`, true)).toBe("tools");
-    expect(mobilePlaceOfPath(`/org/${ORG_ID}/settings/vault`, true)).toBe("tools");
-    expect(mobilePlaceOfPath(`/org/${ORG_ID}/settings/devices`, true)).toBe("tools");
+    // Every address of before has a place: the old Início and a conversation are Conversas, what waits Pendências, the
+    // rest Mais.
+    for (const [path, place] of [
+      ["home", "conversations"],
+      ["conversations", "conversations"],
+      [`c/${GENERAL_ID}`, "conversations"],
+      [`dm/agent/${ADA_ID}`, "conversations"],
+      ["team", "agents"],
+      [`agents/${ADA_ID}`, "agents"],
+      ["notifications", "pending"],
+      ["waiting", "pending"],
+      ["portal", "more"],
+      ["review", "more"],
+      ["tools", "more"],
+      ["issues", "more"],
+      ["settings/vault", "more"],
+      ["settings/devices", "more"],
+    ] as const)
+      expect([path, mobilePlaceOfPath(`/org/${ORG_ID}/${path}`)]).toEqual([path, place]);
   });
 
-  test("navigates the four tabs and the top bar's bell, updates the active pill, and shows counts from @contobot/client", async () => {
+  test("navigates the four tabs, updates the active pill, and shows counts from @contobot/client", async () => {
     onPhone();
     const now = new Date().toISOString();
     const state = withChatPrefs(
@@ -197,87 +189,33 @@ describe("mobile web bottom tab bar — parity with iPhone app", () => {
     const bar = () => document.querySelector(".vd-tabbar.ac-tabbar") as HTMLElement;
     const labels = () => [...bar().querySelectorAll(".ac-tabbar__label")].map((el) => el.textContent?.trim() ?? "");
 
-    expect(labels()).toEqual(["Início", "Conversas", "Gestão", "Revisão", "Ferramentas"]);
-    expect(
-      within(bar())
-        .getByRole("link", { name: /^Início/ })
-        .getAttribute("aria-current"),
-    ).toBe("page");
-    expect(
-      within(bar())
-        .getByRole("link", { name: /^Conversas/ })
-        .querySelector(".ac-tabbar__badge")?.textContent,
-    ).toBe("1");
-    // What waits on the person: the bell at the top with its count, as the app's.
-    const top = () => document.querySelector(".shell__bar") as HTMLElement;
-    const bell = () => within(top()).getByRole("link", { name: /^Notificações/ });
-    expect(bell().querySelector(".shell__bar-count")?.textContent).toBe("2");
-    expect(
-      within(bar())
-        .getByRole("link", { name: /^Revisão/ })
-        .querySelector(".ac-tabbar__badge")?.textContent,
-    ).toBe("1");
-    // Início keeps the summary roster on a phone browser.
-    expect(document.querySelector(".vd-roster")).not.toBeNull();
-    expect(document.querySelector(".lab-home__title")).not.toBeNull();
+    const tab = (name: string) => within(bar()).getByRole("link", { name: new RegExp(`^${name}`) });
+    const badge = (name: string) => tab(name).querySelector(".ac-tabbar__badge")?.textContent;
+    expect(labels()).toEqual(["Conversas", "Agentes", "Pendências", "Mais"]);
+    // The old Início opens Conversas, with "Hoje" closed over the list.
+    expect(tab("Conversas").getAttribute("aria-current")).toBe("page");
+    expect(badge("Conversas")).toBe("1");
+    expect(badge("Pendências")).toBe("2");
+    expect(badge("Mais")).toBe("1");
+    expect(document.querySelector(".vd-today")).not.toBeNull();
+    expect(document.querySelector(".vd-list")).not.toBeNull();
+    // What waits is a tab: the bell, the face and the menu are gone from the top bar.
+    const top = document.querySelector(".shell__bar") as HTMLElement;
+    expect(within(top).queryByRole("link", { name: /^Notificações/ })).toBeNull();
+    expect(within(top).queryByRole("button", { name: "Sua conta e o workspace" })).toBeNull();
+    expect(document.querySelector(".nav-toggle")).toBeNull();
 
-    await click(within(bar()).getByRole("link", { name: /^Conversas/ }));
-    await settle(8);
-    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/conversations`);
-    expect(
-      within(bar())
-        .getByRole("link", { name: /^Conversas/ })
-        .getAttribute("aria-current"),
-    ).toBe("page");
-    expect(document.querySelector(".vd-roster")).not.toBeNull();
-    expect(document.querySelector(".lab-home__title")).toBeNull();
-
-    // Tap each remaining tab and verify route + active indicator index.
-    await click(within(bar()).getByRole("link", { name: /^Gestão/ }));
-    await settle(8);
-    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/portal`);
-    expect(
-      within(bar())
-        .getByRole("link", { name: /^Gestão/ })
-        .getAttribute("aria-current"),
-    ).toBe("page");
-
-    await click(bell());
-    await settle(8);
-    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/notifications`);
-    expect(bell().getAttribute("aria-current")).toBe("page");
-    expect(bar().querySelector('[aria-current="page"]')).toBeNull();
-
-    await click(within(bar()).getByRole("link", { name: /^Revisão/ }));
-    await settle(8);
-    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/review`);
-    expect(
-      within(bar())
-        .getByRole("link", { name: /^Revisão/ })
-        .getAttribute("aria-current"),
-    ).toBe("page");
-
-    await click(within(bar()).getByRole("link", { name: /^Ferramentas/ }));
-    await settle(8);
-    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/tools`);
-    expect(
-      within(bar())
-        .getByRole("link", { name: /^Ferramentas/ })
-        .getAttribute("aria-current"),
-    ).toBe("page");
-
-    // Ferramentas grid includes Senhas e acessos and Computador alongside the other primary tools.
-    const toolsPage = document.querySelector(".tools-page") as HTMLElement;
-    expect(
-      within(toolsPage)
-        .getByRole("link", { name: /^Senhas e acessos/ })
-        .getAttribute("href"),
-    ).toBe(`/org/${ORG_ID}/settings/vault`);
-    expect(
-      within(toolsPage)
-        .getByRole("link", { name: /^Computador/ })
-        .getAttribute("href"),
-    ).toBe(`/org/${ORG_ID}/settings/devices`);
+    for (const [name, path] of [
+      ["Conversas", "conversations"],
+      ["Agentes", "team"],
+      ["Pendências", "notifications"],
+      ["Mais", "tools"],
+    ] as const) {
+      await click(tab(name));
+      await settle(8);
+      expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/${path}`);
+      expect(tab(name).getAttribute("aria-current")).toBe("page");
+    }
   });
 
   test("ToolsPage primary grid matches the 10 iPhone app tools in order", () => {
@@ -297,7 +235,7 @@ describe("mobile web bottom tab bar — parity with iPhone app", () => {
     expect(all.first).toEqual([...PRIMARY_TOOLS]);
   });
 
-  test("top-right avatar opens AccountSheet and personal workspaces share the same tab bar", async () => {
+  test("a personal workspace has the same tab bar, and no menu in its top bar", async () => {
     onPhone();
     const state = withChatPrefs(seedState(), {});
     const org = state.me?.organizations[0];
@@ -308,9 +246,6 @@ describe("mobile web bottom tab bar — parity with iPhone app", () => {
     expect(document.querySelector(".vd-tabbar.ac-tabbar")).not.toBeNull();
     const bar = document.querySelector(".shell__bar") as HTMLElement;
     expect(within(bar).queryByRole("button", { name: "Abrir menu" })).toBeNull();
-    await click(within(bar).getByRole("button", { name: "Sua conta e o workspace" }));
-    await settle(4);
-    expect(document.querySelector(".vd-acct")).not.toBeNull();
   });
 
   test("rotation resets the keyboard height threshold while a keyboard still hides the tab bar", async () => {

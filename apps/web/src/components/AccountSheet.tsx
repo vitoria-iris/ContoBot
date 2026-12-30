@@ -1,12 +1,10 @@
-import { useAiAccounts, useCatalog, useConnections, useCustomServers } from "@contobot/client";
-import { connectedItems } from "@contobot/client/lib/connected";
 import { can } from "@contobot/client/lib/permissions";
 import { shownName } from "@contobot/client/lib/shown-name";
 import { showsAdvanced } from "@contobot/client/lib/simple-mode";
 import { Button, Dialog, Icon, type IconName } from "@contobot/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { useDirectory } from "@/hooks/useDirectory";
+import { useAccountCounts } from "@/hooks/useAccountCounts";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useBillingAccess } from "./Limits";
 import { useOrg } from "./org-context";
@@ -36,18 +34,8 @@ export function AccountSheet({
   const navigate = useNavigate();
   const { signOut } = useSignOut();
   const managesPlan = useBillingAccess();
-  // The mock's counts beside the workspace's rows: who is in it, the apps connected, how much of the AI's plan is used
-  // (its fullest window), each only once it is known. Read only while the sheet is open.
-  const dir = useDirectory(org.id);
-  // What Apps conectados lists: the catalog's connections and the servers connected by address (a preset like
-  // Instagram or Canva is one of those), the same `connectedItems` its page and an agent's "Pode usar" read.
-  const connections = useConnections(org.id, open).data;
-  const servers = useCustomServers(org.id, open).data;
-  const catalog = useCatalog().data?.connectors;
-  const apps = connections && servers ? connectedItems(connections, servers, catalog ?? []).length : null;
-  const accounts = useAiAccounts(org.id, open).data?.accounts;
-  const people = dir.members.length + dir.agents.length;
-  const fullest = Math.max(-1, ...(accounts ?? []).flatMap((a) => (a.usage?.windows ?? []).map((w) => w.usedPercent)));
+  // Read only while the sheet is open.
+  const { people, apps, fullest } = useAccountCounts(open);
   const go = (section: string) => {
     onOpenChange(false);
     void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section } as never });

@@ -67,7 +67,7 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
 /**
  * The signed-in app: the native tabs, and the screens pushed over them with the platform's push (the tab
  * bar hides there; the native back button and the edge swipe go back), Você and its screens among them, and "New"
- * (the "+" of the tabs). Requests and the forms "New" opens are native form sheets over whatever is on screen.
+ * (the button of Conversas). Requests and the forms "New" opens are native form sheets over whatever is on screen.
  * Header options are set here so the first frame of a push already has its bar; `PushedHeader` fills in
  * the title and actions.
  */
@@ -125,9 +125,6 @@ function AppStack() {
   // The workspaces as a sheet (ADR 0154, the mockup's `wssheet`): as tall as its rows (the mock's sheet hugs them), the
   // list scrolling inside past a cap for many.
   const workspacesSheet = useFormSheetOptions("fitToContents");
-  // Settings from the person's face (the redesign's rule 4, the mockup's `conta`): tall enough to show Aparência and
-  // Sair without scrolling, with full height for Desenvolvedor and small screens.
-  const settingsSheet = useFormSheetOptions([0.76, 1]);
   // The usage ring's glance (the owner's pass of 4 December 2026): half the screen, all of it pulled up.
   const usageSheet = useFormSheetOptions([0.6, 1]);
   // Asking ContoBot for a phone call (the owner's addition to the redesign): its fields, the keyboard over them.
@@ -215,14 +212,14 @@ function AppStack() {
       <Stack.Screen name="widget/[id]" options={{ ...pushed, ...scrollUnder }} />
       {/* Video review (docs/adr/doug-0007-video-review.md): the list from the home, a video from it or a chat's card. */}
       <Stack.Screen name="review/index" options={{ ...pushed, ...scrollUnder }} />
-      {/* Out of the tab bar since it became the web sidebar's five (Início's tools open them). */}
-      <Stack.Screen name="agents" options={{ ...pushed, ...scrollUnder }} />
+      {/* Revisão, Gestão and every tool, from Mais (docs/adr/doug-0045-simple-mode.md, addendum 2026-12-30). */}
+      <Stack.Screen name="reviews" options={{ ...pushed, ...scrollUnder }} />
+      <Stack.Screen name="portal/index" options={{ ...pushed, ...scrollUnder }} />
+      <Stack.Screen name="all-tools" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="threads" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="missions" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="calendar" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="search" options={{ ...pushed, ...scrollUnder }} />
-      {/* What waits on the person, from the top bar's bell (out of the tab bar since 4 December 2026). */}
-      <Stack.Screen name="activity" options={{ ...pushed, ...scrollUnder }} />
       {/* WhatsApp (docs/adr/doug-0001-whatsapp-numbers.md): the numbers from Início, a number's conversations, one. */}
       <Stack.Screen name="whatsapp/index" options={{ ...pushed, ...scrollUnder }} />
       {/* A number's list and a conversation draw WhatsApp's own bars, the app's round back in them. */}
@@ -301,8 +298,8 @@ function AppStack() {
         name="connect-ai"
         options={{ ...pushed, ...scrollUnder, contentStyle: { backgroundColor: colors.grouped } }}
       />
-      {/* Você: a pushed page with a clear bar over its sky; its screens pushed over it on the grouped gray. */}
-      <Stack.Screen name="me/index" options={{ ...pushed, ...coverBarOptions }} />
+      {/* Aparência e preferências, and the person's own screens, pushed from Mais on the grouped gray. */}
+      <Stack.Screen name="me/index" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="me/account" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="me/status" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="me/zone" options={{ ...pushed, ...scrollUnder }} />
@@ -311,7 +308,6 @@ function AppStack() {
       <Stack.Screen name="me/workspaces" options={{ ...pushed, ...scrollUnder }} />
       {/* The same list as a sheet, from a long press on the workspace's mark in the bar (ADR 0154). */}
       <Stack.Screen name="workspaces-sheet" options={workspacesSheet} />
-      <Stack.Screen name="settings-sheet" options={settingsSheet} />
       <Stack.Screen name="usage-sheet" options={usageSheet} />
       <Stack.Screen name="plan-limits" options={usageSheet} />
       <Stack.Screen name="phone-call" options={phoneCallSheet} />
@@ -341,8 +337,7 @@ function AppStack() {
       <Stack.Screen name="me/language" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="me/support" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="me/about" options={{ ...pushed, ...scrollUnder }} />
-      {/* The workspace's settings: its page under the sky (from Você), then each section on the grouped gray. */}
-      <Stack.Screen name="settings/index" options={{ ...pushed, ...scrollUnder }} />
+      {/* The workspace's settings, each section pushed from Mais on the grouped gray. */}
       <Stack.Screen name="settings/general" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="settings/advanced" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="settings/mode" options={{ ...pushed, ...scrollUnder }} />

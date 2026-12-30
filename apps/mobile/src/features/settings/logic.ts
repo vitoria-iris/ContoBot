@@ -141,6 +141,19 @@ export const SETTINGS_SECTIONS: readonly SettingsEntry[] = [
 
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = ["org", "people", "ai", "connectors", "advanced"];
 
+/** The rows whose group already says the rest get a shorter name (`mobile.settings.section.*`). */
+const SHORT: Partial<Record<SettingsSection, string>> = {
+  computers: "mobile.devices.title",
+  members: "mobile.settings.section.members",
+  invites: "settings.section.invites",
+  roles: "mobile.settings.section.roles",
+  access: "mobile.settings.section.access",
+  connectors: "mobile.settings.section.connectors",
+};
+
+/** A section's name in the phone's lists. */
+export const sectionLabelKey = (id: SettingsSection) => SHORT[id] ?? `settings.section.${id}`;
+
 /** The sections this membership opens, in order. */
 export const visibleSections = (org: OrgSummary | null | undefined) => SETTINGS_SECTIONS.filter((s) => s.allowed(org));
 
@@ -161,7 +174,14 @@ export interface PersonalSettings {
  * team's workspace.
  */
 export const personalSections = (org: OrgSummary | null | undefined, others: number | undefined): PersonalSettings =>
-  personalSettingsNav(visibleSections(org), others);
+  withoutMoreRows(personalSettingsNav(visibleSections(org), others));
+
+/** Habilidades and Senhas e acessos are rows of Mais for everyone who opens them, so the technical list leaves them. */
+const MORE_ROWS: ReadonlySet<SettingsSection> = new Set(["skills", "vault"]);
+const withoutMoreRows = <T extends { advanced: SettingsEntry[] }>(sections: T): T => ({
+  ...sections,
+  advanced: sections.advanced.filter((s) => !MORE_ROWS.has(s.id)),
+});
 
 /**
  * What the AI accounts screen lists at its foot in a personal workspace: the sections it holds (`personalSettingsHost`),
@@ -208,11 +228,11 @@ export function simpleSections(org: OrgSummary | null | undefined): SimpleSettin
   );
   // The phone's `computers` is the web's `devices`: a row of the team's settings list, not of Desenvolvedor.
   const devices = open.filter((s) => s.id === "computers");
-  return {
+  return withoutMoreRows({
     main: [...main, ...devices],
     team: open.filter((s) => s.id !== "members" && held.includes(s.id)),
     advanced: advanced.filter((s) => s.id !== "computers"),
-  };
+  });
 }
 
 /** The icon a section has in a personal workspace's short list, where it differs from its usual one. */

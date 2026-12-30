@@ -125,16 +125,10 @@ describe("reconnect drop-down banner motion worklets", () => {
 });
 
 describe("TabTop layout & HeaderStatusPill lifecycle guards", () => {
-  test("removes HeaderStatusPill from TabTop styles.right and mounts it in a non-blocking drop-down slot below the header", () => {
+  test("the top holds the workspace alone; HeaderStatusPill drops from a non-blocking drop-down slot below the header", () => {
     const tab = src("features/shell/TabScreen.tsx");
-    const rightStart = tab.indexOf("<View style={styles.right}>");
-    expect(rightStart).toBeGreaterThan(-1);
-    const rightBlock = tab.slice(rightStart, tab.indexOf("</View>\n        </View>", rightStart));
-    expect(rightBlock).not.toContain("HeaderStatusPill");
-    expect(rightBlock).toContain("<HeaderUsageRing />");
-    expect(rightBlock).toContain("<NoticesButton />");
-
-    const topFn = tab.slice(tab.indexOf("export function TabTop("), tab.indexOf("function NoticesButton("));
+    const topFn = tab.slice(tab.indexOf("export function TabTop("), tab.indexOf("export const TAB_LOGO"));
+    for (const gone of ["UsageRing", "NoticesButton", "roundFace"]) expect(topFn).not.toContain(gone);
     expect(topFn).toContain("styles.statusBannerSlot");
     expect(topFn).toContain("top: tabHeaderHeight(safe.top)");
     expect(topFn).toContain('<View pointerEvents="none" style={[styles.statusBannerSlot');

@@ -1,11 +1,11 @@
 /**
- * The tab bar's own glyphs on Android (the redesign's five places: Conversas, Portal, Decisões, Revisão, Ferramentas;
+ * The tab bar's own glyphs on Android (the four places, Conversas, Agentes, Pendências, Mais, and the ones the bar had before;
  * iOS draws SF Symbols, docs/adr/doug-0070-native-chrome.md) as SVG documents, in two states: outline (unselected)
  * and filled or bolder (selected). They are template images: one opaque color, and the native tab bar tints them by
  * state. 24×24 viewBox, stroke 1.7 with round caps. Pure: `tabIcons.ts` rasterizes them with Skia.
  */
 
-export const TAB_GLYPHS = ["home", "chat", "portal", "decisions", "review", "tools", "bell"] as const;
+export const TAB_GLYPHS = ["home", "chat", "agents", "portal", "decisions", "review", "tools", "bell"] as const;
 export type TabGlyph = (typeof TAB_GLYPHS)[number];
 
 /** A glyph and its state, as one name (the icon "family" of the tab bar takes a single name). */
@@ -30,6 +30,11 @@ const f = (n: number) => Number(n.toFixed(3));
 /** Shared vector geometry for each tab glyph so Android's Skia templates and web's SVG icons never drift. */
 export const TAB_GLYPH_GEOMETRY = {
   chat: { bubble: "M4 5h16v11H9l-5 4z" },
+  agents: {
+    head: { cx: 9, cy: 8.5, r: 3.5 },
+    body: "M3 19.5a6 6 0 0 1 12 0",
+    behind: "M15.5 5.3a3.5 3.5 0 0 1 0 6.4M17.6 14.2a6 6 0 0 1 3.4 5.3",
+  },
   portal: {
     roof: "M3.5 9 10 3.5 16.5 9",
     outlineBody: "M5 7.8v6.7A1.5 1.5 0 0 0 6.5 16h2v-4h3v4h2a1.5 1.5 0 0 0 1.5-1.5V7.8",
@@ -106,7 +111,17 @@ function chatGlyph(selected: boolean, color: string): string {
   return selected ? group(`<path d="${bubble}" fill="${color}"/>`, color) : group(`<path d="${bubble}"/>`, color);
 }
 
-/** Decisões: a check in a circle, bolder when selected. */
+/** Agentes: one in front, another behind; selected, the one in front fills. */
+function agentsGlyph(selected: boolean, color: string): string {
+  const { head, body, behind } = TAB_GLYPH_GEOMETRY.agents;
+  const fill = selected ? ` fill="${color}"` : "";
+  return group(
+    `<circle cx="${head.cx}" cy="${head.cy}" r="${head.r}"${fill}/><path d="${body}${selected ? "z" : ""}"${fill}/><path d="${behind}"/>`,
+    color,
+  );
+}
+
+/** Pendências: a check in a circle, bolder when selected. */
 function decisionsGlyph(selected: boolean, color: string): string {
   const { cx, cy, r } = TAB_GLYPH_GEOMETRY.decisions.circle;
   return group(
@@ -150,6 +165,9 @@ export function tabGlyphSvg(glyph: TabGlyph, selected: boolean, color = "#000000
       break;
     case "chat":
       body = chatGlyph(selected, color);
+      break;
+    case "agents":
+      body = agentsGlyph(selected, color);
       break;
     case "portal":
       body = portalGlyph(selected, color);

@@ -77,6 +77,7 @@ const ROUTINES = (
   trigger,
   target: { type: "dm" },
   active: true,
+  canManage: true,
   state: "active",
   nextRunAt: ago(-60 * (i + 2)),
   createdAt: ago(60 * 24 * 20),

@@ -11,7 +11,7 @@ import { join, relative, resolve } from "node:path";
 const src = resolve(import.meta.dir, "../src");
 
 /** Shown whenever they exist: the call's bar over every screen, the Home's widgets swaying only while a finger edits them. */
-const ALWAYS_SHOWN = new Set(["features/call/CallProvider.tsx", "features/home/HomeWidgets.tsx"]);
+const ALWAYS_SHOWN = new Set(["features/call/CallProvider.tsx"]);
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

@@ -114,14 +114,32 @@ export function TimeAgora() {
           title: t("mobile.teamNow.lead", { name: "ContoBot", count: 5 }),
           sub: [t("mobile.teamNow.working", { count: 3 }), t("mobile.teamNow.asking", { count: 1 })].join(" · "),
         }}
-        rows={[
-          row(ROSA, "design", "Lâmina 21 da Coleção Verão", "começou há 10 min", { progress: 0.6 }),
-          row(SONY, "vendas", "Proposta da Vento Sul", t("mobile.teamNow.waitsYou"), { waiting: true, mode: "think" }),
-          row(MARK, "anúncios", "Relatório da semana", "começou há 25 min", { progress: 0.85 }),
-          row(CHESS, "contratos", "Conferindo 2 contratos", "começou há 12 min", { progress: 0.3 }),
-          row(KIARA, "atendimento", t("mobile.teamNow.stoppedF"), "volta amanhã às 8h", { mode: "sleep" }),
+        groups={[
+          {
+            key: "waiting",
+            title: t("phoneNav.team.waiting"),
+            rows: [
+              row(SONY, "vendas", "Proposta da Vento Sul", t("mobile.teamNow.waitsYou"), {
+                waiting: true,
+                mode: "think",
+              }),
+            ],
+          },
+          {
+            key: "working",
+            title: t("phoneNav.team.working"),
+            rows: [
+              row(ROSA, "design", "Lâmina 21 da Coleção Verão", "começou há 10 min", { progress: 0.6 }),
+              row(MARK, "anúncios", "Relatório da semana", "começou há 25 min", { progress: 0.85 }),
+              row(CHESS, "contratos", "Conferindo 2 contratos", "começou há 12 min", { progress: 0.3 }),
+            ],
+          },
+          {
+            key: "stopped",
+            title: t("phoneNav.team.stopped"),
+            rows: [row(KIARA, "atendimento", t("mobile.teamNow.stoppedF"), "volta amanhã às 8h", { mode: "sleep" })],
+          },
         ]}
-        empty=""
       />
     </View>
   );

@@ -5,10 +5,10 @@ import { router } from "@/ui/navigation";
 import { usePersonalView } from "./hooks";
 import { personalSections, simpleSections } from "./logic";
 import { SettingsPage } from "./parts";
-import { DeleteWorkspaceRow, SectionGroups } from "./WorkspaceScreen";
+import { DeleteWorkspaceRow, SectionGroups } from "./SectionGroups";
 
 /**
- * Advanced, pushed from a personal workspace's settings (ADR 0159 §3) or from a team's in simple mode
+ * Advanced, pushed from Mais: a personal workspace's (ADR 0159 §3) or a team's "Desenvolvedor"
  * (docs/adr/doug-0045-simple-mode.md): every section this person opens that the short
  * list leaves out, in the phone's usual groups, with delegated approvals (in a team's workspace a row of You) under
  * People, and deleting the workspace at the end for its owners. The same screens and permissions as a team's: only

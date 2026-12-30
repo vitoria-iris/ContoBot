@@ -1,4 +1,4 @@
-import { usePortalOverview } from "@contobot/client";
+import { useMe, usePortalOverview } from "@contobot/client";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text as RNText, ScrollView, StyleSheet, View } from "react-native";
@@ -17,10 +17,12 @@ import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { useClientChanges, useDecisions } from "../activity/useDecisions";
 import { AddWidgetSheet } from "../home/AddWidgetSheet";
 import { useHomeWidgets } from "../home/useHomeWidgets";
-import { MiniWidgets, useAvailableWidgets, WidgetBody, widgetHref } from "../home/WidgetBodies";
-import { widgetsShown } from "../home/widgets";
+import { MiniWidgets, useAvailableWidgets, WidgetBody } from "../home/WidgetBodies";
+import { type HomeWidget, stepWidget, widgetHref, widgetsShown } from "../home/widgets";
 import { usePortalOn } from "../portal/hooks";
 import { useOrgId } from "../shared/hooks";
+import { firstName, greetingKey } from "../shared/logic";
+import { showActionSheet } from "../shared/PickerSheet";
 import { useWorkingNow } from "../shared/queries";
 import { useWhatsAppShown } from "../whatsapp/logic";
 import { StoppedRow, useStoppedParts } from "./StoppedLine";
@@ -36,11 +38,12 @@ const ADD = 40;
  * glass with what it holds in a few words ("● Rosa parou · 4 decisões · 1 alteração ⌄"; the dot amber while something
  * stopped or waits on the person) and a chevron. Opened: what stopped work as a row (its notices whole in a sheet),
  * then the person's own widgets small in a row (the web's home widgets, the same choice kept on the server,
- * `useHomeWidgets`), each opening its place, and the round "+" that chooses which show (`AddWidgetSheet`). Open or
+ * `useHomeWidgets`), each opening its place
+ * and, held, moved or taken out, and the round "+" that chooses which show (`AddWidgetSheet`). Open or
  * closed is remembered on the phone.
  */
 export function TodayStrip() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { scheme } = useTheme();
   const light = useLightMotion();
   const moves = useOpenMotion();
@@ -79,6 +82,33 @@ export function TodayStrip() {
       open && stopped.parts.length > 0
       ? t("mobile.time.today")
       : t("mobile.vidro.home.nothingWaits");
+  const name = firstName(useMe().data?.user.name ?? "");
+  const greeting = name
+    ? t(`mobile.home.greeting.${greetingKey()}`, { name })
+    : t(`mobile.home.hello.${greetingKey()}`);
+  const day = new Intl.DateTimeFormat(i18n.language, { weekday: "long", day: "numeric", month: "short" }).format(
+    new Date(),
+  );
+  // Holding a widget: moved one place either way, or taken from the row. The "+" puts it back.
+  const arrange = (id: HomeWidget) => {
+    haptics.medium();
+    const step = (by: -1 | 1) => {
+      const next = stepWidget(base, shown, id, by);
+      return next
+        ? [{ label: t(by < 0 ? "sidebarPins.moveLeft" : "sidebarPins.moveRight"), onPress: () => setWidgets(next) }]
+        : [];
+    };
+    const title = t(`mobile.vidro.home.w.${id}`);
+    showActionSheet(title, [
+      ...step(-1),
+      ...step(1),
+      {
+        label: t("mobile.vidro.home.remove", { name: title }),
+        destructive: true,
+        onPress: () => setWidgets(base.filter((w) => w !== id)),
+      },
+    ]);
+  };
   const toggle = () => {
     haptics.selection();
     setOpen((was) => {
@@ -118,6 +148,9 @@ export function TodayStrip() {
           </PressScale>
           {open ? (
             <Animated.View entering={moves.in} exiting={moves.out} style={styles.inside}>
+              <RNText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.hello, { color: ink.ink2 }]}>
+                {`${greeting} · ${day}`}
+              </RNText>
               {stopped.parts.length > 0 ? <StoppedRow parts={stopped.parts} /> : null}
               <ScrollView
                 horizontal
@@ -132,7 +165,11 @@ export function TodayStrip() {
                       to={0.96}
                       fill={false}
                       onPress={() => router.push(widgetHref(id, portalClients) as never)}
+                      onLongPress={() => arrange(id)}
                       accessibilityRole="button"
+                      accessibilityHint={t("mobile.vidro.home.hold")}
+                      accessibilityActions={[{ name: "edit", label: t("mobile.vidro.home.hold") }]}
+                      onAccessibilityAction={() => arrange(id)}
                     >
                       <WidgetBody id={id} lit={false} />
                     </PressScale>
@@ -191,6 +228,7 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0, fontFamily: DB_FONTES.texto500, fontSize: 15, lineHeight: 20 },
   // What it holds, 8 from the card's sides and bottom, 8 apart (rule 8).
   inside: { paddingHorizontal: 8, paddingBottom: 8, gap: 8 },
+  hello: { fontFamily: DB_FONTES.texto500, fontSize: 13, lineHeight: 18, paddingHorizontal: 8 },
   row: { gap: 8, alignItems: "center" },
   add: { width: ADD, height: ADD, alignItems: "center", justifyContent: "center" },
 });

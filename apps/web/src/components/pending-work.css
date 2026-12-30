@@ -1,0 +1,35 @@
+/* Pendências' own rows on a phone browser: posts ready to schedule, who is working. */
+.pend {
+  margin-bottom: 24px;
+}
+.pend__rows {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  list-style: none;
+}
+.pend__rows > li + li {
+  border-top: 1px solid var(--vd-rim);
+}
+.pend__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  color: var(--vd-ink);
+  text-decoration: none;
+}
+.pend__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pend__text small {
+  color: var(--vd-ink-3);
+  font-size: 13px;
+}

@@ -45,7 +45,7 @@ import { openAgentLook } from "./AgentLookScreen";
 import { openAgentPermissions, openAgentSettings, openAgentSkills, useRemoveAgent } from "./elsewhere";
 import { useHouseLine } from "./HouseTexts";
 import { openAgentInstructions } from "./InstructionsScreen";
-import { agentRoutinesCount, aiValue, enabledSkillsCount, permissionsSummary, rightHandAiLabel } from "./logic";
+import { aiValue, enabledSkillsCount, permissionsSummary, rightHandAiLabel, routinesOf } from "./logic";
 
 /** Opens an agent's "Informações" sheet (pulling its conversation past the end, `EndPull.tsx`). */
 export const openAgentInfo = (agentId: string) =>
@@ -102,7 +102,7 @@ export function AgentInfoSheet({ id }: { id: string }) {
   const known = memory.data?.length;
   const perms = permissionsSummary(access.data);
   const enabledSkills = enabledSkillsCount(skills.data);
-  const routinesCount = agentRoutinesCount(routines.data, id);
+  const routinesCount = routinesOf(routines.data, id).length;
   const fallbackAi = aiValue(
     t,
     exactAi(agent, {

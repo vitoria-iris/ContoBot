@@ -157,7 +157,9 @@ function chipDay(t: TFunction, locale: string, day: string, today: string) {
   return capitalize(new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric" }).format(dateOf(day)), locale);
 }
 
-export function LabHome() {
+/** `embedded`: opened inside Conversas' "Hoje" at a phone's width, over the list the roster would repeat. */
+export function LabHome({ embedded = false }: { embedded?: boolean } = {}) {
+  const Title = embedded ? "h2" : "h1";
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const orgId = org.id;
@@ -310,7 +312,7 @@ export function LabHome() {
       <div className="lab-home__wrap">
         <header className="lab-home__header">
           <div className="lab-home__greet">
-            <h1 className="lab-home__title">{greeting}</h1>
+            <Title className="lab-home__title">{greeting}</Title>
             <p className="lab-home__subtitle">{subtitle}</p>
           </div>
           <div className="lab-home__actions">
@@ -339,8 +341,8 @@ export function LabHome() {
           </div>
         </header>
 
-        {/* On a phone browser, Início keeps the summary roster: Fixado, folders, groups and the team. */}
-        <HomeRoster />
+        {/* The desktop app's narrow window keeps the summary roster: Fixado, folders, groups and the team. */}
+        {!embedded && <HomeRoster />}
 
         {loading && (
           <SkeletonGroup label={t("common.loadingList")} className="lab-mural__tile lab-mural__ghost">

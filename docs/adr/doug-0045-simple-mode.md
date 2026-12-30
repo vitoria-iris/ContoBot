@@ -644,8 +644,8 @@ what waits only opened it. On the phone that meant finding the card again in the
   where it opens), sends a post or has words the person changed, and several on one card, only open: a high-risk one is
   still held on its own screen, never approved by a tap on the list. Who may not decide reads who it waits for, and a
   decided or expired one says how it ended.
-- **What leaves the company is never approved from a list**, at a normal risk too (`approvalLeaves`: what the request's
-  own warning already says, "Sai da empresa", with its risk unchanged). Its row shows that warning and "Ver" alone, and
+- **What leaves the company is never approved from a list**, at a normal risk too (`approvalLeaves`, with its risk
+  unchanged; what counts is in the addendum below). Its row shows that warning and "Ver" alone, and
   it is approved on its open card with the gesture that card has. It holds on the phone, in Decisões at every width and
   for the several at once of Aprovações, where refusing them all stays. An access request is the same
   (`approvalSeenFirst`): its level is chosen on its open card (docs/adr/doug-0244-access-request-level.md).
@@ -664,3 +664,67 @@ what waits only opened it. On the phone that meant finding the card again in the
 The rest of that section stands: Decisões and Pedidos de autorização stay out of the navigation. Held by
 `packages/client/test/approval-in-list.test.ts`, `apps/mobile/test/features/waiting-rows.test.ts` and
 `apps/web/test/phone-waiting.test.tsx`.
+
+## Addendum 2026-12-30b: what leaves the company is told by where the tool comes from
+
+What a request does is known by where its tool comes from and the level it is classified at, not by what the tool is
+called. The server says it on every request (`leavesCompany`, `packages/engine/src/approval-leaves.ts`):
+
+- **Through a connection** (a connector of the catalog, a custom server, a mailbox, a database) it leaves the company,
+  unless its level is reading or it is SQL proved read-only when it asked. A tool with no level leaves, and so does one
+  that runs whatever its input says.
+- **The app's own tools stay**, except the ones that reach someone outside: a WhatsApp message, a phone call, a meeting's
+  invitation, a client's approval page, a publication in the Marketplace, a message to support.
+- **Null where it can't be told**: a command, a browser, a computer's screen, a request in the agent's own words
+  (`request_approval`), a tool the table doesn't know. It is seen first the same, and no warning claims it leaves.
+
+The request's warning says it leaves ("Sai da empresa", `outside`), without saying it can't be undone, which only a send
+or a post by name does.
+
+The words of a request still count on the apps (a send, a post or a share by name), so nothing that opened before is
+approved on its row now. The rule holds wherever several requests are listed: the phone's Decisões and Notificações,
+Decisões and Aprovações on the site at every width, approving several at once, holding on a row, and the right hand's
+summary (docs/adr/0177-lodi-acts-first.md), whose one button now takes only what a connection reads. Refusing on the
+list stays, and the open card keeps its gesture. A merge, a deletion and a draft keep their own warning, which says more.
+
+The field is optional for the apps. One from a server that doesn't send it takes a connector's call that isn't a read as
+leaving, and opens anything else that isn't a read. An app from before the field goes on as it did, but the right hand's
+one button is the server's word, so it holds there too. A request's risk (`approvalRisk`) doesn't change, nor does what
+high risk does on a wide window. Held by `packages/engine/test/approval-leaves.test.ts`,
+`packages/engine/test/approvals-digest.test.ts` and the tests of the addendum above.
+
+## Addendum 2026-12-30c: four places on the phone
+
+The app opened on five tabs, with a bell and a face at the top of each and a menu in Conversas. The same screen could be
+reached by three or four of them, and what each held was not said by its name. The owner chose, among drawn options, one
+bar of four places, the same in the app and on the site at a phone's width. A wide window doesn't change, nor does the
+desktop app's narrow one.
+
+1. **Conversas, Agentes, Pendências, Mais** (`apps/mobile/src/features/shell/places.ts`,
+   `apps/web/src/components/mobile-tab-items.ts`, held equal by `apps/web/test/mobile-tab-bar.test.tsx`). The bell, the
+   face and the menu leave the top, and each row they had is in one of the four. iOS 26's round search stays beside them.
+   This replaces the bar and the top buttons of section 1 of "Conversas from the owner's reference" above, and the five
+   places of docs/adr/doug-0057-redesign-vidro-celular.md.
+2. **Conversas** starts with "Hoje", closed: what was Início (the greeting, the day, the person's widgets and the way to
+   choose them) opens there and is remembered. Under it the favorites and one list, the latest first, whose chips only
+   narrow it: what is unread, the agents, the clients or groups, the people, the folders. Grouping by type brings the
+   blocks back.
+3. **Agentes** has the right hand first, then who waits for the person, who works, who stopped and who is free, and the
+   button that makes a new one.
+4. **Pendências** is what waits on the person, the posts ready to schedule (its number already counted them), who is
+   working and the day's notices. Its number and its list read one count (`usePendingCount`). What a row may do is the
+   two addenda above, unchanged. With Modo Dev it is Decisões, and the inbox stays a tool in Mais.
+5. **Mais** has the person, Gestão, Revisão and the tools as icons, the rest under "Ver todas", then every setting once
+   in three groups: the person's, what all agents share, the company's (`more-rows.ts` of each). Who may open a setting
+   is still its own rule. A section the settings gain with no place given stands under the company, so none is lost.
+6. **An agent's page** says what each row is for in one sentence, lists its routines with their switches and the way to
+   make one, and has the earlier conversations. A tap on the name in a conversation opens that page. New session and
+   earlier sessions stay in the conversation.
+7. **Addresses from before open the place that holds them now**: the app's by its redirects (`LEGACY_REDIRECTS`), the
+   site's by its routes (`/home`, a widget's link, `/waiting`, `/settings`). A notice or a widget goes to a place of the
+   bar, never over another one (`isTabHref`).
+8. **The side drawer never opens in a phone browser**: its sidebar isn't drawn there, and asking for it left the page
+   dimmed with nothing over it.
+
+Held by `apps/mobile/test/features/four-tabs.test.ts`, `apps/web/test/four-tabs.test.tsx`,
+`apps/web/test/more-page.test.tsx`, `apps/web/test/phone-agent-page.test.tsx` and `apps/web/test/nav-drawer.test.tsx`.

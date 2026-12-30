@@ -108,6 +108,38 @@ function today() {
  */
 export function ToolsPage() {
   const { t } = useTranslation();
+  const { first, more, tile } = useToolTiles();
+  return (
+    <div className="page tools-page">
+      <PageHeader
+        title={t("places.tools")}
+        meta={t("places.toolsLead")}
+        actions={
+          <button
+            type="button"
+            className="vd-home-search vd-pill"
+            aria-label={t("places.search")}
+            onClick={openPalette}
+          >
+            <Icon name="search" size={14} />
+            <span>{t("places.searchShort")}</span>
+          </button>
+        }
+      />
+      <ul className="tools-grid">{first.map(tile)}</ul>
+      {more.length > 0 && (
+        <>
+          <h2 className="vd-label tools-more">{t("shell.more")}</h2>
+          <ul className="tools-grid">{more.map(tile)}</ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The tiles this workspace has, with what each says now: Ferramentas', and the phone's Mais (`MorePage`). */
+export function useToolTiles() {
+  const { t } = useTranslation();
   const { org } = useOrg();
   const localApps = useLocalAppsWords();
   const marketplace = useMarketplaceWords();
@@ -189,6 +221,8 @@ export function ToolsPage() {
     if (id === "computer") return "computer";
     return SIDEBAR_TOOLS[id].icon;
   };
+  const face = (id: ToolsGridId, size: 18 | 20 = 18) =>
+    id === "whatsapp" ? <WhatsAppMark size={size} /> : <Icon name={icon(id)} size={size} />;
   const tile = (id: ToolsGridId) => {
     const count = counts[id] ?? 0;
     return (
@@ -199,9 +233,7 @@ export function ToolsPage() {
           className="tools-tile vd-card"
           data-tool={id}
         >
-          <span className="tools-tile__icon">
-            {id === "whatsapp" ? <WhatsAppMark size={18} /> : <Icon name={icon(id)} size={18} />}
-          </span>
+          <span className="tools-tile__icon">{face(id)}</span>
           {count > 0 && <span className="tools-tile__count">{badgeCount(count)}</span>}
           <span className="tools-tile__name">{label(id)}</span>
           <span className="tools-tile__hint">{hint(id)}</span>
@@ -209,30 +241,13 @@ export function ToolsPage() {
       </li>
     );
   };
-  return (
-    <div className="page tools-page">
-      <PageHeader
-        title={t("places.tools")}
-        meta={t("places.toolsLead")}
-        actions={
-          <button
-            type="button"
-            className="vd-home-search vd-pill"
-            aria-label={t("places.search")}
-            onClick={openPalette}
-          >
-            <Icon name="search" size={14} />
-            <span>{t("places.searchShort")}</span>
-          </button>
-        }
-      />
-      <ul className="tools-grid">{first.map(tile)}</ul>
-      {more.length > 0 && (
-        <>
-          <h2 className="vd-label tools-more">{t("shell.more")}</h2>
-          <ul className="tools-grid">{more.map(tile)}</ul>
-        </>
-      )}
-    </div>
-  );
+  return {
+    first,
+    more,
+    tile,
+    label,
+    face,
+    count: (id: ToolsGridId) => counts[id] ?? 0,
+    to: (id: ToolsGridId) => TILE_TO[id],
+  };
 }

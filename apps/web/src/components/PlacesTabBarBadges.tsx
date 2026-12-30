@@ -1,40 +1,29 @@
-import {
-  MISSIONS_WAITING_COUNT,
-  useMissionList,
-  usePortalToSchedule,
-  useUnreadThreads,
-  useVideoReviews,
-} from "@contobot/client";
+import { MISSIONS_WAITING_COUNT, useMissionList, useUnreadThreads } from "@contobot/client";
 import { useChannels, useDms, useSidebarView } from "@contobot/client/core-queries";
 import { hiddenAgentIds } from "@contobot/client/lib/audience";
-import { can } from "@contobot/client/lib/permissions";
 import { useEffect, useMemo } from "react";
 import { useDirectory } from "@/hooks/useDirectory";
+import { usePendingCount, useWorkCounts } from "@/hooks/usePendingCount";
 import { countUnreadConversations, type MobileTabId } from "./mobile-tab-items";
 import { useOrg } from "./org-context";
-import { countToSchedule } from "./phone-places";
-import { usePortalOn } from "./sidebar-setup-hooks";
 
 /** Lazy badge fetcher for `PlacesTabBar` so query definitions never enter initial mobile/desktop chunks. */
 export function PlacesTabBarBadges({
   orgId,
   onCounts,
-  onPortalOn,
 }: {
   orgId: string;
   onCounts: (counts: Record<MobileTabId, number>) => void;
-  onPortalOn: (on: boolean) => void;
 }) {
   const { org } = useOrg();
-  const portalOn = usePortalOn();
   const dir = useDirectory(orgId);
   const channels = useChannels(orgId).data ?? [];
   const dms = useDms(orgId).data ?? [];
   const sidebarView = useSidebarView(orgId);
   const threadMarks = useUnreadThreads(orgId, true).data;
   const missions = useMissionList(orgId, MISSIONS_WAITING_COUNT, true).data;
-  const toScheduleQuery = usePortalToSchedule(orgId, portalOn && can(org, "assign_work"));
-  const reviews = useVideoReviews(orgId, true).data ?? [];
+  const pending = usePendingCount();
+  const work = useWorkCounts();
 
   const hiddenAgents = useMemo(() => {
     const all = hiddenAgentIds(org, dir.agents);
@@ -45,16 +34,11 @@ export function PlacesTabBarBadges({
   const unreadConversations = dir.loading ? 0 : countUnreadConversations({ channels, dms, hiddenAgents });
   const waitingThreads = (threadMarks?.waiting ?? 0) + (missions?.counts.waitingYou ?? 0);
   const conversations = unreadConversations + waitingThreads;
-  const portal = portalOn ? countToSchedule(toScheduleQuery.data?.items ?? []) : 0;
-  const review = reviews.filter((r) => r.status === "in_review").length;
+  const more = work.portal + work.review;
 
   useEffect(() => {
-    onPortalOn(portalOn);
-  }, [onPortalOn, portalOn]);
-
-  useEffect(() => {
-    onCounts({ home: 0, conversations, portal, review, tools: 0 });
-  }, [onCounts, conversations, portal, review]);
+    onCounts({ conversations, agents: 0, pending, more });
+  }, [onCounts, conversations, pending, more]);
 
   return null;
 }

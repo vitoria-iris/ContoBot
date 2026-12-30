@@ -116,6 +116,7 @@ import { COMPACT_QUERY, useMediaQuery, useNavDrawer } from "@/components/NavDraw
 import { useNotificationHref, useNotificationOpener } from "@/components/NotificationOpen";
 import { type Dir, Face, Headline, joinerOf, nameOf, SystemFace, sayWords } from "@/components/NotificationParts";
 import { useOrg } from "@/components/org-context";
+import { PendingWork } from "@/components/PendingWork";
 import { UsageLimitActions } from "@/components/PeopleUsage";
 import { ClientChanges } from "@/components/portal/ClientChanges";
 import { AllowTalkButton } from "@/components/ReachLines";
@@ -126,6 +127,7 @@ import { WidgetNoticeActions, widgetNoticeLine } from "@/components/widgets/Widg
 import { useDecisionsCount } from "@/hooks/useDecisionsCount";
 import { useDirectory } from "@/hooks/useDirectory";
 import { matchesNow } from "@/hooks/useMatchMedia";
+import { usePendingCount, useReadyToSchedule } from "@/hooks/usePendingCount";
 import { lookOf } from "@/lib/look";
 import { useToast } from "@/lib/toast";
 import { useLiveStore } from "@/realtime/context";
@@ -1740,7 +1742,11 @@ export function NotificationsPage({
   const [filter, setFilter] = useState<NotificationFilter>(waitingOnly ? "waiting" : "all");
   const list = useNotifications(org.id, filter);
   // "Esperando você" is Decisões now, one of the five places (docs/adr/doug-0055-redesign-vidro.md).
-  const title = waitingOnly ? t("places.decisions") : t("notifications.title");
+  // On a phone browser both are the Pendências tab, with the posts ready to schedule and who is working on top.
+  const tab = useNavDrawer()?.mobileWeb === true && !embedded;
+  const pending = usePendingCount();
+  const toSchedule = useReadyToSchedule(tab);
+  const title = tab ? t("phoneNav.pending") : waitingOnly ? t("places.decisions") : t("notifications.title");
   const badge = useNotificationCount(org.id);
   const decisionsCount = useDecisionsCount();
   // The requests themselves: a spend goes under Gastos (`decisionKindOf`).
@@ -1775,8 +1781,9 @@ export function NotificationsPage({
   const rest = doneView ? items : items.filter((n) => !n.waiting);
   const days = groupByDay(rest, undefined, doneView ? (n) => n.doneAt ?? n.updatedAt : undefined);
   const unreadTotal = counts?.unread ?? badge.data?.unread ?? 0;
-  const waitingTotal = counts?.waiting ?? badge.data?.waiting ?? 0;
-  const nothing = list.isSuccess && (counts?.all ?? 0) === 0 && items.length === 0;
+  // At a phone's width the tab's own number, so the two never disagree.
+  const waitingTotal = tab ? pending : (counts?.waiting ?? badge.data?.waiting ?? 0);
+  const nothing = list.isSuccess && (counts?.all ?? 0) === 0 && items.length === 0 && toSchedule.length === 0;
 
   // The tab says how many are unread.
   useEffect(() => {
@@ -2178,13 +2185,16 @@ export function NotificationsPage({
             setCur(null);
           }}
           // One count everywhere (the sidebar's, the home's widget and the phone's tab bar read the same).
-          total={decisionsCount ?? decisions.length}
+          total={tab ? pending : (decisionsCount ?? decisions.length)}
           query={query}
           onQuery={setQuery}
         />
         {list.isPending && <LoadingCards count={3} />}
         {list.isError && !list.data && <ErrorState error={list.error} onRetry={() => void list.refetch()} />}
-        {list.isSuccess && shown.length === 0 && (
+        {tab && (kindFilter === "all" || kindFilter === "approve") && !query.trim() && (
+          <PendingWork posts={toSchedule} />
+        )}
+        {list.isSuccess && shown.length === 0 && !(toSchedule.length > 0 && !narrowed) && (
           <EmptyState
             size="panel"
             agent={narrowed ? undefined : calmLook}
@@ -2294,6 +2304,8 @@ export function NotificationsPage({
       {list.isPending && <LoadingCards count={3} />}
       {list.isError && !list.data && <ErrorState error={list.error} onRetry={() => void list.refetch()} />}
 
+      {tab && (filter === "all" || filter === "waiting") && <PendingWork posts={toSchedule} />}
+
       {nothing && filter === "all" && (
         // Nobody waiting on you: the Doug asleep (docs/adr/doug-0060-animations.md).
         <EmptyState size="page" art={<DougFace size={88} face="sleeping" />} title={t("notifications.calmTitle")}>
@@ -2301,39 +2313,45 @@ export function NotificationsPage({
         </EmptyState>
       )}
 
-      {list.isSuccess && items.length === 0 && !(nothing && filter === "all") && (
-        <EmptyState
-          size="panel"
-          // Nobody waiting and all read are wins: the others are only a filter with nothing in it.
-          agent={filter === "waiting" || filter === "unread" ? calmLook : undefined}
-          mood="deal"
-          actions={
-            filter !== "waiting" && filter !== "unread" && !doneView ? (
-              <Button
-                onClick={() => {
-                  setFilter("all");
-                  setCur(null);
-                }}
-              >
-                {t("notifications.filter.all")}
-              </Button>
-            ) : undefined
-          }
-        >
-          {filter === "waiting"
-            ? t("notifications.noneWaiting")
-            : filter === "unread"
-              ? t("notifications.noneUnread")
-              : doneView
-                ? t("notifications.noneDone")
-                : t("notifications.noneHere")}
-        </EmptyState>
-      )}
+      {list.isSuccess &&
+        items.length === 0 &&
+        !(nothing && filter === "all") &&
+        !(toSchedule.length > 0 && filter !== "done") && (
+          <EmptyState
+            size="panel"
+            // Nobody waiting and all read are wins: the others are only a filter with nothing in it.
+            agent={filter === "waiting" || filter === "unread" ? calmLook : undefined}
+            mood="deal"
+            actions={
+              filter !== "waiting" && filter !== "unread" && !doneView ? (
+                <Button
+                  onClick={() => {
+                    setFilter("all");
+                    setCur(null);
+                  }}
+                >
+                  {t("notifications.filter.all")}
+                </Button>
+              ) : undefined
+            }
+          >
+            {filter === "waiting"
+              ? t("notifications.noneWaiting")
+              : filter === "unread"
+                ? t("notifications.noneUnread")
+                : doneView
+                  ? t("notifications.noneDone")
+                  : t("notifications.noneHere")}
+          </EmptyState>
+        )}
 
       <div className="ac-groups">
         {waiting.length > 0 && (
           <section className="nt-wait" aria-label={t("notifications.wait.title")}>
-            <GroupHeading title={t("notifications.wait.title")} count={waiting.length} />
+            <GroupHeading
+              title={t("notifications.wait.title")}
+              count={tab ? Math.max(waiting.length, waitingTotal - toSchedule.length) : waiting.length}
+            />
             <div className="nt-wait__cards">
               {waiting.map((n) => (
                 <WaitCard
