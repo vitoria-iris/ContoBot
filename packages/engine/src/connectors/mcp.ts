@@ -1393,7 +1393,8 @@ export function createConnectorToolSource(
         ...ownToolName(exposed, prefix, tool.name),
         description: `${cutText(`[${named}] ${row.label}: ${said}`, 1024 - notes.length)}${notes}`,
         inputSchema: toolInputSchema(tool.inputSchema),
-        scope: customScope(connection.id, access),
+        // A tool that asks for what its server says it destroys is no read, whatever level it was stored with.
+        scope: customScope(connection.id, asks ? "approval" : access),
         connectionId: connection.id,
         // Through Composio, counted under the toolkit's alias as ADR 0103 §7 says.
         connector: composio

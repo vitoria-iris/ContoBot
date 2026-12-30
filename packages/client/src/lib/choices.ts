@@ -38,6 +38,12 @@ export const emptyDraft = (questions: readonly ChoiceQuestion[]): ChoiceDraft =>
 /** The pick that is "Outra resposta" on a question: the one past its last option. */
 export const otherChoice = (q: ChoiceQuestion) => q.options.length;
 
+/** The option the agent recommends on a question, only ever as a mark; null for none, or for more than one. */
+export function recommendedOption(q: ChoiceQuestion): number | null {
+  const marked = q.options.flatMap((o, i) => (o.recommended === true ? [i] : []));
+  return marked.length === 1 ? (marked[0] ?? null) : null;
+}
+
 /**
  * A pick on the current question (`written`: what was written for "Outra resposta"). It goes to the next question
  * still open, and `send` holds every pick once none is left: a one-question card answers on the first click.

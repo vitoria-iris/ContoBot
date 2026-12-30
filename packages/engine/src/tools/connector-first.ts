@@ -151,9 +151,16 @@ async function wayIn(
     const mine = usable.filter(ofService);
     const names = new Set(mine.map((t) => t.name));
     const lacking = all.filter((t) => ofService(t) && !names.has(t.name));
-    const more = lacking.length
-      ? ` If you need what you lack (${listed(lacking)}), say so: an admin gives it on your page, in Tools and access (in Portuguese, Ferramentas e acesso).`
-      : "";
+    // One it only reads: writing is asked for with a card, as for one it has nothing of.
+    const reads =
+      lacking.length > 0 && has(REQUEST_PERMISSION_TOOL)
+        ? (await missingPermissions(ctx)).find((m) => m.reads && service.connectionIds.includes(m.connectionId ?? ""))
+        : undefined;
+    const more = reads
+      ? ` You only read it: if the request needs more (${listed(lacking)}), ask with ${REQUEST_PERMISSION_TOOL} (permission "${reads.id}", access "write").`
+      : lacking.length
+        ? ` If you need what you lack (${listed(lacking)}), say so: an admin gives it on your page, in Tools and access (in Portuguese, Ferramentas e acesso).`
+        : "";
     return `${label} is connected and you have its tools (${listed(mine)}): use them, not ${instead}.${more}`;
   }
   if (state === "not_given" && has(REQUEST_PERMISSION_TOOL)) {
@@ -161,7 +168,7 @@ async function wayIn(
       service.connectionIds.includes(m.connectionId ?? ""),
     );
     if (permission) {
-      return `${label} is connected in this workspace but not given to you: ask for it with ${REQUEST_PERMISSION_TOOL} (permission "${permission.id}"), not for ${instead}.`;
+      return `${label} is connected in this workspace but not given to you: ask for it with ${REQUEST_PERMISSION_TOOL} (permission "${permission.id}", access "read" or "write", the least you need), not for ${instead}.`;
     }
   }
   // The task needs it: a Connect card the run waits on, and it goes on once connected (docs/adr/doug-0039).

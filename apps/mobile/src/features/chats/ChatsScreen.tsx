@@ -899,6 +899,14 @@ function Home({ pane }: { pane: "summary" | "chats" }) {
       {...(!summary
         ? {
             actions: [
+              // Leads to everyone to talk to, and to a new group: the one action here that starts something.
+              {
+                icon: "compose" as const,
+                sf: "square.and.pencil" as const,
+                label: t("places.clean.newChat"),
+                main: true,
+                onPress: () => router.push("/new"),
+              },
               {
                 icon: "list" as const,
                 sf: "line.3.horizontal" as const,

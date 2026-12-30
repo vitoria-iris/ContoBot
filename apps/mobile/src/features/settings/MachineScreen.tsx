@@ -199,7 +199,8 @@ export function MachineScreen({ machineId }: { machineId: string }) {
     );
   const pausedNow = isPaused(m);
   // Pause from here: whoever connected it and admins, while it's online; never the workspace's own computer.
-  const pausable = m.canManage && m.online && !managed;
+  // One to connect again isn't paused: there is nothing to resume.
+  const pausable = m.canManage && m.online && !managed && !m.paused?.asRoot;
 
   const chips: { icon: IconName; label: string }[] = [
     ...(m.kind === "host" && m.name ? [{ icon: "server" as const, label: t("machines.host.label") }] : []),
@@ -229,7 +230,9 @@ export function MachineScreen({ machineId }: { machineId: string }) {
           seen: seenText(t, i18n.language, m),
         }),
     managed && !m.online ? seenText(t, i18n.language, m) : null,
-    isPaused(m) ? (pausedByText(t, i18n.language, m.paused, meId ?? "") ?? t("machines.pausedHint")) : null,
+    isPaused(m) && !m.paused?.asRoot
+      ? (pausedByText(t, i18n.language, m.paused, meId ?? "") ?? t("machines.pausedHint"))
+      : null,
     // System mode: each agent works in its own home, never in the folder the computer was connected from.
     m.mode === "system" && !managed && m.kind !== "host" ? t("machines.agentUsers") : null,
     // A person's computer lends its internet (ADR 0237): which one.

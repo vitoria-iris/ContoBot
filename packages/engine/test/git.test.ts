@@ -6,6 +6,7 @@ import { and, eq, schema } from "@contobot/db";
 import {
   agentCommitEmail,
   type ConnectorDeps,
+  connectionReadScopes,
   connectorGrantValidator,
   createApiKeyConnection,
   createGitToolSource,
@@ -15,6 +16,7 @@ import {
   type GitHubAppConfig,
   type GitProxyDeps,
   getAgentAccess,
+  grantScopes,
   handleGitProxy,
   type InvokeResult,
   inflateZlib,
@@ -367,6 +369,25 @@ describe("git proxy", () => {
     expect(await audits("git.fetch")).toHaveLength(1);
     // Read-only: no push, not even the advertisement.
     expect((await w.call("acme/app.git/info/refs", { query: "?service=git-receive-pack" })).status).toBe(403);
+  });
+
+  test("the level 'read' of an access request clones and never pushes; 'write' given later does", async () => {
+    const w = await world(
+      connectionReadScopes({ id: "", connector: "github", oauthScopes: null, toolPrefix: "github" }),
+    );
+    const service = async (name: string) =>
+      (await w.call("acme/app.git/info/refs", { query: `?service=${name}` })).status;
+    expect(await service("git-upload-pack")).toBe(200);
+    expect(await service("git-receive-pack")).toBe(403);
+    const a = commitObject([], "base");
+    const pushed = await w.call("acme/app.git/git-receive-pack", {
+      method: "POST",
+      body: pushBody([{ old: ZERO_OID, new: a.oid, ref: "refs/heads/agentes/dev/x" }], packOf([a])),
+    });
+    expect(pushed.status).toBe(403);
+    expect(w.github.calls.some((c) => c.url.includes("receive-pack"))).toBe(false);
+    await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: w.connection.id, scope: "connector:*" }]);
+    expect(await service("git-receive-pack")).toBe(200);
   });
 
   test("a connection dropped mid-transfer answers git with a 503, and anything else still throws", async () => {

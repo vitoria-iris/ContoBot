@@ -69,6 +69,41 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A choice with what it leads to: a row of its own, that whole under its words, as on its card. Many of them scroll
+   here, so the dock never covers the conversation. */
+.ask-dock__options:has(> [data-noted]) {
+  /* Under the request's line, whose end keeps the ×. */
+  order: 1;
+  flex: 1 1 100%;
+  max-height: 40vh;
+  overflow: auto;
+  /* The buttons' shadows and focus ring, which a scrolling box would cut. */
+  margin: calc(-1 * var(--space-1));
+  /* The bar's end is 4 narrower than its start, for the ×. */
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  box-sizing: border-box;
+  max-width: none;
+}
+/* Over the kit's fixed height of a small button, whatever theme sets it. */
+.ask-dock .ask-dock__options > .ask-dock__option.ac-btn[data-noted] {
+  flex: 1 1 100%;
+  justify-content: space-between;
+  height: auto;
+  min-height: var(--control-h-sm);
+  padding-block: 6px;
+  text-align: start;
+}
+.ask-dock__option[data-noted] .ac-btn__label {
+  white-space: normal;
+}
+.ask-dock__choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .ask-dock__close {
   flex: none;
 }
