@@ -702,6 +702,7 @@ import {
   moveToBackground,
   pauseWorkTimer,
   resumeWorkTimer,
+  runToMove,
   takeLocalMove,
   WORK_AUTO_AFTER_CALLS,
   WORK_AUTO_AFTER_MS,
@@ -7508,7 +7509,7 @@ async function executeRunInner(
     const active = activeMs();
     if (active < autoAfterMs && (run.turns < autoAfterCalls || active < autoMinMs)) return;
     autoMoving = true;
-    const [current] = await db.select().from(agentRuns).where(eq(agentRuns.id, run.id));
+    const current = await runToMove(db, run.id);
     // Waiting on a person (a secret, an approval, a question) inside a long turn: look again when it runs, instead of
     // giving up for the rest of the attempt (ADR 0121 addendum 2026-11-15).
     if (current && (current.status === "waiting_input" || current.status === "waiting_approval")) {
