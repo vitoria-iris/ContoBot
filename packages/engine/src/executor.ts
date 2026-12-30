@@ -5297,7 +5297,7 @@ async function executeRunInner(
           let candUsage: PlanUsage | null = null;
           if (candidate.kind !== fromKind && deps.machines) {
             const [status, stored] = await Promise.all([
-              deps.machines.status(machineId).catch(() => null),
+              deps.machines.status(machineId, { runId: run.id }).catch(() => null),
               storedPlanUsage(db, run.orgId, machineId, candidate.kind, candidate.account.id).catch(() => null),
             ]);
             candUsage = stored;

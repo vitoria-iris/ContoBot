@@ -6556,6 +6556,7 @@ export const enRest = {
       plan_limit: "the {{plan}} plan hit its limit",
       machine_offline: "the computer went offline",
       machine_paused: "the computer is paused",
+      machine_as_root: "the computer has to be connected again",
       computer_busy: "the computer stayed busy with other work",
       runner_outdated: "the program on the computer needs an update",
       budget_exceeded: "the month's budget ran out",
@@ -17765,6 +17766,8 @@ export const enRest = {
       accountCliMissing: "{{program}} isn't installed on {{name}} yet. Install it there to sign in.",
       offline: "{{name}} is offline right now. Try again once it's back.",
       paused: "{{name}} is paused: nothing new starts on it until it's resumed.",
+      asRoot:
+        "{{name}} has to be connected again before agents can work on it. Its page in Settings › Devices says how.",
       thisComputer: "This computer",
       timeout: "The computer didn't answer in time. Try again.",
       mcpInvalid: "That server can't go in as it is. Check its fields.",
@@ -18150,6 +18153,10 @@ export const enRest = {
     asRoot: {
       title: "Agents run as administrator on {{computer}}",
       next: "They can read and delete anything on that server. Run a new line from Connect a device there, which sets up a protected user. Then move the agents to the new computer and remove this one.",
+      until: "It takes agents' work until {{date}}.",
+      endedTitle: "{{computer}} stopped taking agents' work",
+      endedNext:
+        "Agents worked there as the administrator. Run a new line from Connect a device there, which sets up a protected user. Then move the agents to the new computer and remove this one. Nothing on it was deleted.",
     },
     permission: {
       title: "Waiting for {{permission}} on {{computer}}",
@@ -18286,6 +18293,7 @@ export const enRest = {
       needs: "Needs you",
       preparing: "Preparing",
       paused: "Paused",
+      asRoot: "Connect it again",
       offline: "Offline",
       unsupported: "Not supported",
     },
@@ -27002,6 +27010,8 @@ export const enRest = {
       brain_unavailable: "{{brain}} can't answer right now. I'll answer when it's back.",
       /** Waits that don't pass by themselves (`meta.brainUnavailable.code`): the cause and who fixes it. */
       brain_unavailable_paused: "The computer {{brain}} runs on is paused. I'll answer once it's resumed.",
+      brain_unavailable_as_root:
+        "My computer has to be connected again before I can work on it. Whoever looks after it finds how on its page in Settings › Devices.",
       brain_unavailable_commands_off:
         "{{brain}} is turned off on my computer. I'll answer once whoever looks after it turns it on.",
       brain_unavailable_outdated:

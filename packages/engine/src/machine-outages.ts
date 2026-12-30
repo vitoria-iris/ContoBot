@@ -10,6 +10,7 @@ import { isComputerBrain } from "./brains/types";
 import { publishQueueChanged } from "./computer-queue";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
+import { asRootMessage } from "./machine-as-root";
 import { TASK_OFFLINE_GRACE_MS } from "./machine-tasks";
 import {
   getMachine,
@@ -283,7 +284,9 @@ export async function moveAgentsFromMachine(
   if (!machineOnline(to, now)) {
     throw new ConflictError(`${to.name} is offline`, "machine.target_offline", { name: to.name });
   }
-  if (machinePause(to, now)) {
+  const pause = machinePause(to, now);
+  if (pause?.asRoot) throw new ConflictError(asRootMessage(to.name), "machine.as_root", { name: to.name });
+  if (pause) {
     throw new ConflictError(`${to.name} is paused by its owner`, "machine.target_paused", { name: to.name });
   }
   const brains = computerBrains(to);

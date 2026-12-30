@@ -4966,6 +4966,7 @@
       "plan_limit": "plan {{plan}} osiągnął limit",
       "machine_offline": "komputer przeszedł w tryb offline",
       "machine_paused": "komputer jest wstrzymany",
+      "machine_as_root": "komputer trzeba połączyć ponownie",
       "computer_busy": "komputer był zajęty inną pracą",
       "runner_outdated": "program na komputerze wymaga aktualizacji",
       "budget_exceeded": "skończył się budżet na ten miesiąc",
@@ -21243,6 +21244,7 @@
       "accountCliMissing": "{{program}} nie jest jeszcze zainstalowany na {{name}}. Zainstaluj go tam, aby się zalogować.",
       "offline": "{{name}} jest teraz offline. Spróbuj ponownie, gdy wróci.",
       "paused": "{{name}} jest wstrzymany: nic nowego na nim nie ruszy, dopóki nie zostanie wznowiony.",
+      "asRoot": "{{name}} trzeba połączyć ponownie, zanim agenci będą mogli na nim pracować. Jego strona w Ustawienia › Urządzenia mówi jak.",
       "thisComputer": "Ten komputer",
       "timeout": "Komputer nie odpowiedział na czas. Spróbuj ponownie.",
       "mcpInvalid": "Tego serwera nie da się dodać w tej postaci. Sprawdź pola."
@@ -21613,7 +21615,10 @@
     },
     "asRoot": {
       "title": "Agenci działają jako administrator na {{computer}}",
-      "next": "Mogą odczytać i usunąć wszystko na tym serwerze. Uruchom na nim nową linię z opcji Podłącz urządzenie, która tworzy chronionego użytkownika. Potem przenieś agentów na nowy komputer i usuń ten."
+      "next": "Mogą odczytać i usunąć wszystko na tym serwerze. Uruchom na nim nową linię z opcji Podłącz urządzenie, która tworzy chronionego użytkownika. Potem przenieś agentów na nowy komputer i usuń ten.",
+      "until": "Przyjmuje pracę agentów do {{date}}.",
+      "endedTitle": "{{computer}} nie przyjmuje już pracy agentów",
+      "endedNext": "Agenci pracowali tam jako administrator. Uruchom na nim nową linię z opcji Podłącz urządzenie, która tworzy chronionego użytkownika. Potem przenieś agentów na nowy komputer i usuń ten. Nic na nim nie usunięto."
     },
     "permission": {
       "title": "Czeka na uprawnienie {{permission}} na {{computer}}",
@@ -21757,6 +21762,7 @@
       "needs": "Potrzebuje ciebie",
       "preparing": "Przygotowanie",
       "paused": "Wstrzymane",
+      "asRoot": "Połącz ponownie",
       "offline": "Offline",
       "unsupported": "Nieobsługiwane"
     },
@@ -29239,6 +29245,7 @@
       "machine_offline": "{{computer}} jest offline.",
       "brain_unavailable": "{{brain}} nie może teraz odpowiedzieć. Odpowiem, gdy wróci.",
       "brain_unavailable_paused": "Komputer, na którym działa {{brain}}, jest wstrzymany. Odpowiem, gdy zostanie wznowiony.",
+      "brain_unavailable_as_root": "Mój komputer trzeba połączyć ponownie, zanim będę na nim pracować. Osoba, która się nim zajmuje, znajdzie instrukcję na jego stronie w Ustawienia › Urządzenia.",
       "brain_unavailable_commands_off": "{{brain}} jest wyłączony na moim komputerze. Odpowiem, gdy osoba, która się nim opiekuje, go włączy.",
       "brain_unavailable_outdated": "Program na moim komputerze wymaga aktualizacji, zanim {{brain}} będzie mógł odpowiedzieć. Odpowiem, gdy tylko zostanie zaktualizowany.",
       "brain_update_app": "Nowa wersja aplikacji agentes.chat to naprawia. Aby ją zaktualizować, otwórz ustawienia aplikacji na {{computer}} i przejdź do sekcji Aktualizacje.",

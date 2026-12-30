@@ -6726,6 +6726,8 @@ export interface MachinePause {
   until?: string | null;
   /** Who paused it from the apps; null or absent: on the computer itself. */
   by?: { id: string; name: string } | null;
+  /** Not a pause: its runner is root, and it takes no agents' work until it is connected again. */
+  asRoot?: true;
 }
 
 /** A tool the person turns on or off on the machine. */
@@ -11047,7 +11049,8 @@ export type DeviceStatus =
   | { kind: "busy"; running: number; max: number }
   | { kind: "needs_you"; reason: string }
   | { kind: "preparing"; reason: string }
-  | { kind: "paused"; until: string | null }
+  /** `asRoot`: not a pause, it is to be connected again before it takes agents' work. */
+  | { kind: "paused"; until: string | null; asRoot?: true }
   /** `cause`: a computer's, as `Machine.offlineCause`; absent: unknown. */
   | { kind: "offline"; lastSeenAt: string | null; withHost?: boolean; cause?: MachineOfflineCause }
   | { kind: "unsupported"; reason: string };
@@ -11107,6 +11110,8 @@ export interface ComputerDevice {
   systemMode: boolean;
   /** Its runner is root: it is to be connected again (said to who manages it); absent from an older server. */
   asRoot?: boolean;
+  /** When it stops taking agents' work for that; null or absent: not known yet (it hasn't connected since). */
+  asRootUntil?: string | null;
   audience: DeviceAudience;
   status: DeviceStatus;
   maxTasks: number | null;

@@ -427,6 +427,7 @@ export * from "./local-apps";
 export * from "./mac-tools";
 export * from "./machine-access";
 export * from "./machine-accounts";
+export * from "./machine-as-root";
 export * from "./machine-calibration";
 export * from "./machine-channels";
 export * from "./machine-clis";

@@ -1406,7 +1406,9 @@ starts later without its box. To give the
 agents of a computer already connected with root a user of their own, connect it again: its page under
 **Settings › Devices** and its log say when that applies. Run a new line there, move the agents to the new computer that
 appears beside it, then turn the first one off with `/root/.dougbot-runner/bin/dougbot-runner service uninstall` (its
-files in `/root` stay).
+files in `/root` stay). A computer connected with root takes agents' work for 30 days from the first time it connects to a
+server with this version: its page says the date. After it, what is already running finishes, nothing new starts there, and
+nothing is deleted. It works again once connected as an ordinary user.
 On a computer connected before the ContoBot name, the `dougbot-runner` command is `agentes-runner`.
 `dougbot-runner tools disable commands` (or `claude`, `codex`, `cursor`, `opencode`, `grok`, `antigravity` or `devin`) turns a capability off on that
 computer, and `dougbot-runner folders allow <path>` shares a folder besides the agents' own.
