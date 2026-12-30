@@ -46,7 +46,7 @@ export interface RoutineBrief {
   toDrive?: boolean;
   access: RoutineAccess;
   /**
-   * The run only reads (docs/adr/doug-0242-read-only-runs.md), and so does every run its report or its work wakes:
+   * The run only reads (docs/adr/doug-0245-read-only-runs.md), and so does every run its report or its work wakes:
    * `readOnlyRun`. Snapshot as it fired; any trigger may set it.
    */
   readOnly?: true;
