@@ -145,7 +145,7 @@ test("the agent the key serves, and any agent of a server not listed, work as be
   const asked = await unlisted.gateway.invoke(await runContext(), {
     toolUseId: "p1",
     name: "request_permission",
-    input: { why: WHY, permission: `connector:${unlisted.connectionId}` },
+    input: { why: WHY, permission: `connector:${unlisted.connectionId}`, access: "read" },
   });
   expect(asked.type === "result" ? asked.output.content : asked.type).toBe("approval");
 });

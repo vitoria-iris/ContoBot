@@ -163,6 +163,11 @@ describe("what stops it, before anything is spent", () => {
   const cases: [string, Partial<MachineStatus>, object][] = [
     ["offline", { online: false }, { step: "computer", cause: "offline" }],
     ["paused", { paused: { until: null, timezone: null } }, { step: "computer", cause: "paused" }],
+    [
+      "to be connected again",
+      { paused: { until: null, timezone: null, asRoot: true } },
+      { step: "computer", cause: "as_root" },
+    ],
     ["an old runner", { protocol: 1 }, { step: "computer", cause: "runner_old" }],
     ["no program", { executors: { detectedAt: new Date().toISOString() } }, { step: "program", cause: "missing" }],
     ["the program off", { execAllowed: false }, { step: "program", cause: "off" }],

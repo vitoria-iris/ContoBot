@@ -1,4 +1,5 @@
 import { keys, useApi } from "@contobot/client";
+import { mayAsk } from "@contobot/client/lib/audience";
 import { lowerFirst } from "@contobot/client/lib/format";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { rightHandOf } from "@contobot/client/lib/right-hand";
@@ -7,6 +8,7 @@ import type { Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
+import { useOrg } from "@/providers/org";
 import { useToast } from "@/ui";
 import { goBack, router } from "@/ui/navigation";
 import { useOpenDm } from "../new/useOpenDm";
@@ -113,20 +115,35 @@ export function useRaiseBudget() {
 }
 
 /**
- * "Criar agente" on the phone: the right hand's conversation with the ask written ("Quero um agente novo para…",
- * `what` filled in when given), where it proposes one to approve; the native creation screen without a right hand.
+ * "Criar agente" on the phone, two ways: "Pedir ao …" first, the right hand's conversation with the ask written ("Quero
+ * um agente novo para…", `what` filled in when given), where it proposes one to approve; then "Preencher eu mesmo", the
+ * native form. With no right hand, or one this person can't talk to, the form opens at once.
  */
 export function useCreateAgent() {
   const { t, i18n } = useTranslation();
+  const dir = useDirectory();
+  const { org } = useOrg();
   const ask = useAskRightHand();
+  const doug = rightHandOf(dir.agents);
+  const name = doug && mayAsk(org, doug) ? doug.name : null;
   return useCallback(
-    (what?: string, site: { channel?: string } = {}) =>
-      ask(
-        what?.trim()
-          ? t("mobile.agentLite.createWhat", { what: lowerFirst(what.trim(), i18n.language) })
-          : t("mobile.agentLite.create"),
-        (site.channel ? { pathname: "/agent-new", params: { channel: site.channel } } : "/agent-new") as Href,
-      ),
-    [ask, t, i18n.language],
+    (what?: string, site: { channel?: string } = {}) => {
+      const fill = () =>
+        router.push(site.channel ? { pathname: "/agent-new", params: { channel: site.channel } } : "/agent-new");
+      if (!name) return fill();
+      const askFor = () =>
+        ask(
+          what?.trim()
+            ? t("mobile.agentLite.createWhat", { what: lowerFirst(what.trim(), i18n.language) })
+            : t("mobile.agentLite.create"),
+        );
+      const shown = showActionSheet(t("shell.createAgent"), [
+        { label: t("issues.askButton", agentGrammar(name)), icon: "chat", onPress: askFor },
+        { label: t("newAgent.fillMyself"), icon: "pen", onPress: fill },
+      ]);
+      // No sheet to choose in: the way that was the only one before.
+      if (!shown) askFor();
+    },
+    [ask, name, t, i18n.language],
   );
 }

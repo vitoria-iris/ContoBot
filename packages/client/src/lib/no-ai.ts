@@ -427,6 +427,52 @@ export const PLAN_CHOICES: readonly PlanChoice[] = [
 ];
 /** The plans whose marks stand on the scene over "Conectar uma IA": the three most used. */
 export const SCENE_PLANS = ["claude", "chatgpt", "gemini"] as const satisfies readonly PlanChoice[];
+/** The free models' data rules: which ones keep what is sent or learn from it, and that each is free for a while. */
+const FREE_MODELS_URL = "https://opencode.ai/docs/console/models/#privacy";
+const CLAUDE_PLANS_URL = "https://claude.com/pricing";
+const CHATGPT_PLANS_URL = "https://chatgpt.com/pricing/";
+
+/** One way to start for a person who subscribes to no AI: its words, its official page and the connection it leads to. */
+export interface FirstAi {
+  choice: PlanChoice;
+  title: string;
+  text: string;
+  /** Goes on to that plan's own steps. */
+  action: string;
+  link: string;
+  href: string;
+}
+
+/**
+ * "I don't subscribe to any AI" (ADR 0160, addendum 2026-12-30), the web's and the phone's: the free models first, then
+ * Claude for whoever wants to pay, then ChatGPT. No price and no promise: what each service says is on its own page.
+ */
+export const firstAis = (t: TFunction): readonly FirstAi[] => [
+  {
+    choice: "zen",
+    title: t("arrival.connect.firstFreeTitle"),
+    text: t("arrival.connect.firstFreeText"),
+    action: t("arrival.connect.firstFreeAction"),
+    link: t("arrival.connect.firstFreeLink"),
+    href: FREE_MODELS_URL,
+  },
+  {
+    choice: "claude",
+    title: t("arrival.connect.firstClaudeTitle"),
+    text: t("arrival.connect.firstClaudeText", { plans: t("connectAi.plan.claude.tiers") }),
+    action: t("arrival.connect.firstClaudeAction"),
+    link: t("arrival.connect.firstClaudeLink"),
+    href: CLAUDE_PLANS_URL,
+  },
+  {
+    choice: "chatgpt",
+    title: t("arrival.connect.firstChatgptTitle"),
+    text: t("arrival.connect.firstChatgptText", { plans: t("connectAi.plan.chatgpt.tiers") }),
+    action: t("arrival.connect.firstChatgptAction"),
+    link: t("arrival.connect.firstChatgptLink"),
+    href: CHATGPT_PLANS_URL,
+  },
+];
 /** The account a plan signs in as: ChatGPT's through Codex, Cursor's and OpenCode's through their CLIs; the rest through Claude Code. */
 export const kindOf = (choice: PlanChoice): MachineAccountKind =>
   choice === "chatgpt" ||
@@ -852,7 +898,7 @@ export function gateLine(
     edition: Edition | null;
     kind: MachineAccountKind;
     computer: string;
-    machine?: Partial<Pick<Machine, "lastSeenAt" | "kind">> | null;
+    machine?: Partial<Pick<Machine, "lastSeenAt" | "kind" | "paused">> | null;
     hold?: string | null;
     now?: number;
   },
@@ -864,7 +910,12 @@ export function gateLine(
     return { text: hold, rechecks: false };
   if (gate.state === "missing" && edition === "cloud")
     return { text: t("aiAccounts.connect.needsCloud.stuck", { computer, program }), rechecks };
-  if (gate.state === "paused") return { text: t("brain.paused", { computer }), rechecks: false };
+  if (gate.state === "paused") {
+    const words = machine?.paused?.asRoot
+      ? t("errors.machine.asRoot", { name: computer })
+      : t("brain.paused", { computer });
+    return { text: words, rechecks: false };
+  }
   if (gate.state === "offline") {
     const seen = machine?.lastSeenAt ? Date.parse(machine.lastSeenAt) : null;
     if (edition === "cloud" && seen !== null && now - seen >= CLOUD_AWAY_MS)
@@ -901,7 +952,7 @@ export function dimmedLine(
     edition: Edition | null;
     kind: MachineAccountKind;
     computer: string;
-    machine?: Partial<Pick<Machine, "lastSeenAt" | "kind">> | null;
+    machine?: Partial<Pick<Machine, "lastSeenAt" | "kind" | "paused">> | null;
   },
 ) {
   if (gate.state === "billing") return t(planHoldKey(where.edition));

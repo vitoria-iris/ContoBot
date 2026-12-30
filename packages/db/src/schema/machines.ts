@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   foreignKey,
   index,
   integer,
@@ -18,6 +19,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { refusedByJsonb } from "../storable";
 import { users } from "./auth";
 import { organizations } from "./tenancy";
 
@@ -279,6 +281,11 @@ export const machines = pgTable(
     pausedUntil: timestamp({ withTimezone: true }),
     /** Who paused it from the apps (`REMOTE_PAUSE_PROTOCOL`); null when paused on the computer itself. */
     pausedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /**
+     * When its people were first asked to connect it again because its runner is root: it takes agents' work for 30 days
+     * from then (`machine-as-root.ts`, docs/adr/doug-0108-contained-runner-everywhere.md). Kept from then on.
+     */
+    asRootNoticedAt: timestamp({ withTimezone: true }),
     /** Folders and tools the machine allows (protocol 10); null: its runner doesn't report them. */
     access: jsonb().$type<MachineAccess>(),
     /** Its size (protocol 22, kept from the last runner that said); null: unknown. */
@@ -610,6 +617,22 @@ export const machineDeviceCodes = pgTable(
 );
 
 /**
+ * A reply as the computer gave it. A command's output may hold what jsonb refuses (a NUL between the names `git -z`
+ * lists), and whoever asked reads it there: such a reply is kept as its JSON text.
+ */
+const wholeReply = customType<{ data: Record<string, unknown> }>({
+  dataType: () => "jsonb",
+  toDriver: (reply) => {
+    const json = JSON.stringify(reply);
+    return refusedByJsonb(json) ? JSON.stringify({ json }) : json;
+  },
+  fromDriver: (stored) => {
+    const reply = stored as Record<string, unknown>;
+    return typeof reply.json === "string" ? JSON.parse(reply.json) : reply;
+  },
+});
+
+/**
  * A request for a machine whose socket is on another replica: the caller
  * writes it here and signals the holder through pub/sub; the holder runs it
  * and writes the reply (NOTIFY payloads are too small for file bodies).
@@ -625,7 +648,7 @@ export const machineRpc = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     machineId: uuid().notNull(),
     request: jsonb().$type<Record<string, unknown>>().notNull(),
-    reply: jsonb().$type<Record<string, unknown>>(),
+    reply: wholeReply(),
     /** `pending`, `done` or `failed`. */
     status: text().notNull().default("pending"),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

@@ -976,6 +976,125 @@ test.if(posix)(
   },
 );
 
+test.if(posix)(
+  "system mode: on a computer several organizations share, an account is only its own organization's",
+  async () => {
+    const chowned: string[] = [];
+    const lending = { chown: async (file: string) => void chowned.push(file) };
+    const OTHER_ORG = "0193dddd-0000-7000-8000-000000000002";
+    const { m: mine, root } = setup({ lending, accountsOrg: () => ORG });
+    const { m: theirs } = setup({ root, orgId: () => OTHER_ORG, lending, accountsOrg: () => OTHER_ORG });
+    const id = LOGIN(90);
+    const dir = path.join(root, "claude_code", id);
+    const org = path.join(root, "claude_code", `${id}.org`);
+    expect((await signInClaude(mine, id)).state).toBe("done");
+    expect(readFileSync(org, "utf8")).toBe(ORG);
+    expect(statSync(org).mode & 0o777).toBe(0o600);
+
+    expect((await mine.list()).map((a) => a.id)).toEqual([id]);
+    expect(await theirs.list()).toEqual([]);
+    expect(theirs.has(id)).toBe(false);
+    expect(theirs.accountDir("claude_code", id)).toBeNull();
+    expect(await theirs.lendTo("claude_code", id, 21101)).toBe(false);
+    expect(await errorCode(() => theirs.begin("claude_code", id, true))).toBe("not_found");
+
+    // The other organization's agents frame doesn't name it: it stays with the agent it is lent to.
+    expect(await mine.lendTo("claude_code", id, 21001)).toBe(true);
+    chowned.length = 0;
+    await theirs.keepLent(new Map());
+    expect(chowned).toEqual([]);
+
+    // Nor does removing it there touch it; its own organization's removes it whole.
+    expect(await theirs.remove("claude_code", id)).toBe(false);
+    expect(existsSync(dir)).toBe(true);
+    expect(await mine.remove("claude_code", id)).toBe(true);
+    expect(existsSync(dir)).toBe(false);
+    expect(existsSync(org)).toBe(false);
+  },
+  20_000,
+);
+
+test.if(posix)(
+  "system mode: a sign-in for all agents gives another organization nothing, and leaves nothing when canceled",
+  async () => {
+    const lending = { chown: async () => {} };
+    const { m: mine, root } = setup({ lending, accountsOrg: () => ORG });
+    const { m: theirs } = setup({ root, lending, accountsOrg: () => "0193dddd-0000-7000-8000-000000000002" });
+    const id = LOGIN(91);
+    expect((await signInClaude(mine, id, false, true)).state).toBe("done");
+    expect(await mine.grant("claude_code", id)).toMatchObject({ kind: "token" });
+    expect(await theirs.grant("claude_code", id)).toBeNull();
+    const canceled = LOGIN(92);
+    await mine.begin("claude_code", canceled);
+    expect(await mine.cancel(canceled)).toBe(true);
+    await waitFor(() => !existsSync(path.join(root, "claude_code", `${canceled}.org`)));
+  },
+  20_000,
+);
+
+test.if(posix)(
+  "system mode: an account from before they said whose they are stays every organization's, signed in again too",
+  async () => {
+    const lending = { chown: async () => {} };
+    const { m: alone, root } = setup({ lending });
+    const id = LOGIN(93);
+    // A runner with the computer to itself marks nothing.
+    expect((await signInClaude(alone, id)).state).toBe("done");
+    const org = path.join(root, "claude_code", `${id}.org`);
+    expect(existsSync(org)).toBe(false);
+    const { m: mine } = setup({ root, lending, accountsOrg: () => ORG });
+    const { m: theirs } = setup({ root, lending, accountsOrg: () => "0193dddd-0000-7000-8000-000000000002" });
+    expect((await mine.list()).map((a) => a.id)).toEqual([id]);
+    expect((await theirs.list()).map((a) => a.id)).toEqual([id]);
+    expect((await signInClaude(mine, id, true)).state).toBe("done");
+    expect(existsSync(org)).toBe(false);
+    expect(theirs.has(id)).toBe(true);
+  },
+  20_000,
+);
+
+test.if(posix)("system mode: another organization's Claude login for all agents never takes a turn here", async () => {
+  const { m: mine, root } = sharedLoginSetup(true, { accountsOrg: () => ORG });
+  const { m: theirs } = sharedLoginSetup(true, { root, accountsOrg: () => "0193dddd-0000-7000-8000-000000000002" });
+  const id = LOGIN(94);
+  mkdirSync(path.join(root, "claude_code", id), { recursive: true });
+  writeFileSync(path.join(root, "claude_code", `${id}.method`), "cli_shared");
+  writeFileSync(path.join(root, "claude_code", `${id}.org`), ORG);
+  expect(mine.isCliShared("claude_code", id)).toBe(true);
+  expect(theirs.isCliShared("claude_code", id)).toBe(false);
+});
+
+test.if(posix)(
+  "system mode: Grok Build's models are kept by organization, from the computer's single list on",
+  async () => {
+    const OTHER_ORG = "0193dddd-0000-7000-8000-000000000002";
+    const { root } = setup();
+    const before = [{ id: "grok-before" }];
+    mkdirSync(root, { recursive: true });
+    writeFileSync(path.join(root, "grok-models.json"), JSON.stringify(before));
+    const says = (model: string) => [
+      process.execPath,
+      "-e",
+      `process.stdout.write("You are logged in with grok.com.\\n\\nAvailable models:\\n  * ${model}\\n")`,
+    ];
+    const runner = (org: string, model: string) =>
+      setup({ root, lending: { chown: async () => {} }, accountsOrg: () => org, commands: { grok: says(model) } }).m;
+    const running = [
+      { org: ORG, model: "grok-a", id: LOGIN(95) },
+      { org: OTHER_ORG, model: "grok-b", id: LOGIN(96) },
+    ].map((o) => ({ ...o, m: runner(o.org, o.model) }));
+    // What the computer had listed is there after the update, for an account already lent to an agent.
+    for (const { m } of running) expect(m.grokModels()).toEqual(before);
+    for (const { m, org, id } of running) {
+      mkdirSync(path.join(root, "grok", id), { recursive: true });
+      writeFileSync(path.join(root, "grok", id, "auth.json"), "{}");
+      writeFileSync(path.join(root, "grok", `${id}.org`), org);
+      expect((await m.list()).map((a) => a.id)).toEqual([id]);
+    }
+    for (const { org, model } of running) expect(runner(org, model).grokModels()).toEqual([{ id: model }]);
+  },
+);
+
 test.if(posix)("system mode: a sign-in in progress is lent to nobody; without lending nothing is", async () => {
   const chown = async () => {};
   const { m } = setup({ lending: { chown } });

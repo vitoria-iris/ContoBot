@@ -37,6 +37,8 @@ export interface HeaderAction {
   onPress: () => void;
   /** While what it starts is under way. */
   disabled?: boolean;
+  /** The page's main action, on the app's color (a tab's large title draws it; the native bar keeps its own look). */
+  main?: boolean;
   menu?: HeaderMenuItem[];
 }
 

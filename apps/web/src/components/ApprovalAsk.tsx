@@ -1,4 +1,5 @@
 import { type Agent, type Approval, type Member, useApprovalsDeciding } from "@contobot/client";
+import { useShownRequest } from "@contobot/client/lib/approval-access";
 import {
   approvalLine,
   approvalRuns,
@@ -37,11 +38,12 @@ import { changesWhenAsks } from "@contobot/client/lib/approvals-level";
 import { daysBetween, formatTime, nextLabel, whenAt } from "@contobot/client/lib/format";
 import { postDraftsOf } from "@contobot/client/lib/post-drafts";
 import { isPersonal } from "@contobot/client/lib/workspace-mode";
-import { Button, cx, DougApprove, type IconName } from "@contobot/ui";
+import { Button, cx, DougApprove, Icon, type IconName } from "@contobot/ui";
 import { importantApproval } from "@contobot/ui/motion/micro";
 import type { TFunction } from "i18next";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ApprovalAccess } from "@/components/ApprovalAccess";
 import { ApprovalDraftBlock, draftLine } from "@/components/ApprovalDraft";
 import { AheadLine, ApproveAlways, CancelAhead } from "@/components/ApprovalItem";
 import { ApprovalSourceQuote } from "@/components/ApprovalSourceQuote";
@@ -72,13 +74,35 @@ const WARNING_ICON: Record<ApprovalWarning, IconName> = {
   unsent: "mail",
 };
 
+/** The one warning worth saying of a request (`approvalWarning`, ADR 0273), in words: its card's and its row's. */
+function useWarningWords(approval: Approval) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const tt = t as unknown as (key: string) => string;
+  const found = approvalWarning(approval);
+  if (!found) return undefined;
+  const key = found.warning === "leaves" && isPersonal(org) ? "leavesPersonal" : found.warning;
+  return { text: tt(`approval.warning.${key}`), icon: WARNING_ICON[found.warning], tone: found.tone };
+}
+
+/** That warning on a list's row, whose request is only opened from there. */
+export function RowWarning({ approval }: { approval: Approval }) {
+  const warning = useWarningWords(approval);
+  if (!warning) return null;
+  return (
+    <span className="rq__warning rq__warning--row ac-iconline" data-tone={warning.tone}>
+      <Icon name={warning.icon} size={14} />
+      <span>{warning.text}</span>
+    </span>
+  );
+}
+
 /**
  * What a request will do, at a glance (ADR 0273): the action with its object, where it acts (the repository and the
  * service, or the mailbox an email goes from), the one warning worth saying, and the text it will write.
  */
 export function useApprovalGlance(approval: Approval) {
   const { t } = useTranslation();
-  const { org } = useOrg();
   const via = useApprovalVia(approval);
   const title = approvalTitle(t, approval);
   const where = approval.email
@@ -93,17 +117,7 @@ export function useApprovalGlance(approval: Approval) {
         name: via.name,
         logo: hasOwnMark(via.def, via.image),
       });
-  const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
-  const found = approvalWarning(approval);
-  const warning = found
-    ? {
-        text: tt(
-          `approval.warning.${found.warning === "leaves" && isPersonal(org) ? "leavesPersonal" : found.warning}`,
-        ),
-        icon: WARNING_ICON[found.warning],
-        tone: found.tone,
-      }
-    : undefined;
+  const warning = useWarningWords(approval);
   return { title, where, card, warning, change: approvalChange(approval) };
 }
 
@@ -171,7 +185,8 @@ function OneApprovalAsk({
   const deciding = useApprovalsDeciding(org.id, [row.id]);
   // Past its deadline it has expired, even before the server's event says so.
   const expired = useExpired(row.status === "pending" ? row.expiresAt : null);
-  const approval: Approval = expired && row.status === "pending" ? { ...row, status: "expired" } : row;
+  const asked = useShownRequest(row);
+  const approval: Approval = expired && row.status === "pending" ? { ...asked, status: "expired" } : asked;
   const pending = approval.status === "pending";
   // The Doug stands on a card that was waiting when it showed: he watches its buttons, smiles when it's approved
   // (docs/adr/doug-0060-animations.md, addendum 2026-11-30). A card already decided shows nobody.
@@ -246,6 +261,7 @@ function OneApprovalAsk({
         <>
           <ApprovalSourceQuote id={approval.id} />
           <AheadLine approval={approval} className="ap-ask__ahead" />
+          <ApprovalAccess approval={approval} className="ap-ask__access" />
         </>
       }
       actions={
@@ -602,7 +618,7 @@ function RunItem({
  * ended in that state's color, with when once the card is `dated`.
  */
 function GroupItem({
-  approval,
+  approval: row,
   lead,
   always,
   also,
@@ -624,6 +640,7 @@ function GroupItem({
 }) {
   const { t, i18n } = useTranslation();
   const { me } = useOrg();
+  const approval = useShownRequest(row);
   const [refusing, setRefusing] = useState(false);
   const [open, setOpen] = useState(false);
   const email = approval.email;
@@ -744,6 +761,7 @@ function GroupItem({
           <ApprovalDraftBlock approval={approval} read={<ApprovalPreview approval={approval} />} />
         </div>
       )}
+      {!refusing && <ApprovalAccess approval={approval} className="ap-item__access" />}
       {approval.canDecide && !refusing && (
         <div className="rq__item-acts">
           <ApproveButton approval={approval} />

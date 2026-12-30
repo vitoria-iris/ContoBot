@@ -470,6 +470,20 @@ export function updateFromAfter(
 /** A backup's name: `contobot-<date>.tar.gz`, and `agentes-<date>.tar.gz` for one made before. */
 export const BACKUP_NAME = /^(?:contobot|agentes)-(.+)\.tar\.gz$/;
 
+/** The name a backup is written under until it is whole, exactly as `backup` makes it (`localStamp`). */
+const UNFINISHED_BACKUP = /^contobot-\d{4}-\d{2}-\d{2}-\d{6}\.tar\.gz\.tmp$/;
+
+/** The backups in `dir` cut short before they were whole. Never a finished one, nor any other file. */
+export function unfinishedBackups(dir: string): string[] {
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && UNFINISHED_BACKUP.test(entry.name))
+      .map((entry) => join(dir, entry.name));
+  } catch {
+    return [];
+  }
+}
+
 /** The backups `backup` wrote in `dir`, newest first. Only those: the "Copy to" folder is the person's own. */
 export function backupFiles(dir: string): Array<{ at: number; path: string }> {
   let names: string[];
