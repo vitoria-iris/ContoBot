@@ -4374,6 +4374,8 @@ export const enRest = {
         no_computer: "This agent has no computer. Choose one on its page.",
         offline: "The computer is off or has no internet. Turn it on and check again.",
         paused: "The computer is paused. Resume it and check again.",
+        as_root:
+          "The computer has to be connected again before agents can work on it. Its page in Settings › Devices says how.",
         runner_old: "ContoBot is out of date on the computer. Update it there and check again.",
         busy: "The computer is busy with other work. Try again in a moment.",
         missing: "The AI's program isn't on the computer.",
@@ -17825,7 +17827,7 @@ export const enRest = {
       offline: "{{name}} is offline right now. Try again once it's back.",
       paused: "{{name}} is paused: nothing new starts on it until it's resumed.",
       asRoot:
-        "{{name}} has to be connected again before agents can work on it. Its page in Settings › Devices says how.",
+        "{{name}} has to be connected again before agents can work on it. Its page in Settings › Devices says how.",
       thisComputer: "This computer",
       timeout: "The computer didn't answer in time. Try again.",
       mcpInvalid: "That server can't go in as it is. Check its fields.",
@@ -27072,7 +27074,7 @@ export const enRest = {
       /** Waits that don't pass by themselves (`meta.brainUnavailable.code`): the cause and who fixes it. */
       brain_unavailable_paused: "The computer {{brain}} runs on is paused. I'll answer once it's resumed.",
       brain_unavailable_as_root:
-        "My computer has to be connected again before I can work on it. Whoever looks after it finds how on its page in Settings › Devices.",
+        "My computer has to be connected again before I can work on it. Whoever looks after it finds how on its page in Settings › Devices.",
       brain_unavailable_commands_off:
         "{{brain}} is turned off on my computer. I'll answer once whoever looks after it turns it on.",
       brain_unavailable_outdated:

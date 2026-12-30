@@ -4276,6 +4276,8 @@ export const ptBRRest = {
         no_computer: "Este agente não tem computador. Escolha um na página dele.",
         offline: "O computador está desligado ou sem internet. Ligue e verifique de novo.",
         paused: "O computador está em pausa. Retome e verifique de novo.",
+        as_root:
+          "O computador precisa ser conectado de novo antes que os agentes trabalhem nele. A página dele em Configurações › Dispositivos diz como.",
         runner_old: "O ContoBot está desatualizado no computador. Atualize por lá e verifique de novo.",
         busy: "O computador está ocupado com outro trabalho. Tente de novo em instantes.",
         missing: "O programa da IA não está no computador.",
@@ -17754,7 +17756,7 @@ export const ptBRRest = {
       offline: "{{name}} está fora do ar agora. Tente de novo quando ele voltar.",
       paused: "{{name}} está pausado: nada novo começa nele até ele ser retomado.",
       asRoot:
-        "{{name}} precisa ser conectado de novo antes que os agentes trabalhem nele. A página dele em Configurações › Dispositivos diz como.",
+        "{{name}} precisa ser conectado de novo antes que os agentes trabalhem nele. A página dele em Configurações › Dispositivos diz como.",
       thisComputer: "Este computador",
       timeout: "O computador não respondeu a tempo. Tente de novo.",
       mcpInvalid: "Esse servidor não entra assim. Confira os campos.",
@@ -26804,7 +26806,7 @@ export const ptBRRest = {
       /** Waits that don't pass by themselves (`meta.brainUnavailable.code`): the cause and who fixes it. */
       brain_unavailable_paused: "O computador em que o {{brain}} roda está pausado. Respondo quando ele for retomado.",
       brain_unavailable_as_root:
-        "Meu computador precisa ser conectado de novo para eu trabalhar nele. Quem cuida dele vê como na página dele, em Configurações › Dispositivos.",
+        "Meu computador precisa ser conectado de novo para eu trabalhar nele. Quem cuida dele vê como na página dele, em Configurações › Dispositivos.",
       brain_unavailable_commands_off:
         "O {{brain}} está desligado no meu computador. Respondo quando quem cuida dele ligar.",
       brain_unavailable_outdated:
