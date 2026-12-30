@@ -103,3 +103,16 @@ Several processes list the same server, and each took its time (the server, then
 - **A save changes only what was decided.** A tool that a request sends along undecided (`confirmed: false`) keeps the level it has: the screen may have been read before a listing or another person changed it. In the review, only what the person picked, or a tool that had no level yet, goes as decided (`reviewDecisions`).
 
 What remains: a tool that turns destructive while its server announces nothing goes on at its old level until a listing finds it. A listing is kept for 60 s and renewed behind the turn that finds it old, so that is about two minutes while agents use the connection, and after an idle spell the first turn still has the old one. A tool that stops saying it only reads goes on as a read while the database refuses to store that listing.
+
+## Addendum (2026-12-30): a key is tried before it is kept
+
+A key was stored as typed and its server asked for tools after, with a refusal swallowed, so connecting ended the same way whether the key worked or not. A key now has to work before anything is stored.
+
+- **Tried first** (`tryKey`, `connectors/connections.ts`): `connectCustomServer` and a catalog service with an MCP server (GitHub, Sentry, Linear) ask for the tools with the new key before they store it. The listing that works the tools' levels out (`syncCustomTools`) stays a request of its own after it, so a connect asks twice. Our own connectors already asked for the account.
+- **Refused** is `connector.key_refused`: an HTTP 401 or 403 (over streamable HTTP or the older SSE), any 400 of a service we know (the key is all the request has that others there don't), or elsewhere a 400 or a JSON-RPC error whose words are about a key or who asks. A key that can't go in a header (cut short with "…" by the page it was copied from, a curly quote, a line break) is refused without asking the server (`checkKey`). Nothing is stored, and an account keeps the key it had.
+- **Not checked** is another answer, after one more try on a fresh session when the failure may pass (`relists`): `connector.busy` for a service we know, `connector.mcp_unreachable` or `connector.mcp_status` at an address a person typed, which may be what is wrong. It isn't stored either, and an account keeps the key it had.
+- **The server's own words stay out** of the error and the log, since they may repeat the key. The log has the host and the status.
+- **Request headers with no key** (ADR 0186) are tried too: refused, the server asks for a key, as when its door refuses them.
+- **On the web and the phone** the form stays with the key in it and says which it was. On the web that is under the key's field, or under the address when it leads to no server and its field is there to type it again.
+
+What remains: some servers list their tools to anyone and check the key only when a tool is called. A wrong key still connects there, and the agent's first call says so.

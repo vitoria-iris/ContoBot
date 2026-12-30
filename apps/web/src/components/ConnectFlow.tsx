@@ -46,12 +46,14 @@ import { pastedOAuthReturn } from "@contobot/client/lib/oauth-paste";
 import { can } from "@contobot/client/lib/permissions";
 import {
   BLANK_HEADER,
+  connectProblemField,
   connectsWithoutKey,
   HEADER_NAME_EXAMPLE,
   type HeaderRefused,
   type HeaderRow,
   headerRefused,
   headersToSend,
+  keyUnchecked,
   MAX_HEADER_NAME,
   MAX_REQUEST_HEADERS,
   savedHeadersLine,
@@ -331,6 +333,10 @@ function ConnectStep({
   const [refused, setRefused] = useState<HeaderRefused | null>(null);
   // The saved headers couldn't be read: kept until the form closes, so nothing brings "they stay" back.
   const [unreadable, setUnreadable] = useState<HeaderRefused | null>(null);
+  /** Why what was typed didn't connect, under the field it is about, until anything is typed anew. */
+  const [problem, setProblem] = useState<{ at: "key" | "url"; typed: string; text: string } | null>(null);
+  const typed = [url, apiKey].join("\n");
+  const problemAt = (at: "key" | "url") => (problem?.at === at && problem.typed === typed ? problem.text : undefined);
 
   // An account of a server by address: its own address, whatever the catalog says.
   const fixed = item?.server?.serverUrl ?? null;
@@ -388,8 +394,8 @@ function ConnectStep({
     t("connectFlow.almost"),
   ]);
 
-  const urlError = touched && askUrl && !isHttpsUrl(url) ? t("connectors.serverUrlInvalid") : undefined;
-  const keyError = touched === "key" && apiKey.trim().length < 8 ? t("connectors.apiKeyInvalid") : undefined;
+  const urlError = touched && askUrl && !isHttpsUrl(url) ? t("connectors.serverUrlInvalid") : problemAt("url");
+  const keyError = touched === "key" && apiKey.trim().length < 8 ? t("connectors.apiKeyInvalid") : problemAt("key");
 
   const done = (next: ConnectedItem, outcome: ConnectOutcome) => {
     // A new account's confirmation says it connected; any other ending is a toast.
@@ -410,8 +416,17 @@ function ConnectStep({
     } else done(fromServer(result.server, catalog.data?.connectors ?? []), result.outcome ?? "connected");
   };
   const failed = (error: unknown) => {
+    setProblem(null);
     const refusal = headerRefused(headerRows, headers, error);
-    if (!refusal) return toast.show(errorText(t, error, i18n.language), "error");
+    if (!refusal) {
+      const about = connectProblemField(error);
+      // An account's own address has no field here to type it again: the key's says it couldn't be checked.
+      const at = about === "url" && !askUrl ? "key" : about;
+      if (!at || (at === "key" && !keyed)) return toast.show(errorText(t, error, i18n.language), "error");
+      const unchecked = at !== about || keyUnchecked(error);
+      const text = unchecked ? t("errors.connector.keyUnchecked") : errorText(t, error, i18n.language);
+      return setProblem({ at, typed, text });
+    }
     setHeadersOpen(true);
     // Its words stand where the saved names were said to stay. Nothing is removed for the person: connecting again
     // is refused again until they type the headers or choose Remover.
@@ -465,6 +480,7 @@ function ConnectStep({
         {
           onSuccess: (c) =>
             done(fromConnection(c, catalog.data?.connectors ?? []), again ? "reconnected" : "connected"),
+          onError: failed,
         },
       );
     }

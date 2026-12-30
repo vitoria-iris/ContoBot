@@ -20284,7 +20284,9 @@
       "headerAndKey": "La chiave API viene già inviata come Authorization. Cancella la chiave, oppure rimuovi questa intestazione.",
       "headersTooMany": "Un server accetta al massimo {{max}} intestazioni. Rimuovine una per aggiungerne un'altra.",
       "headersWithSignIn": "Questo server chiede un accesso, e un accesso non può ancora portare intestazioni. Rimuovi le intestazioni per accedere, oppure collegalo con una chiave API.",
-      "headersUnreadable": "Non è stato possibile leggere le intestazioni salvate. Scrivile di nuovo oppure rimuovile."
+      "headersUnreadable": "Non è stato possibile leggere le intestazioni salvate. Scrivile di nuovo oppure rimuovile.",
+      "keyRefused": "Questa chiave non è stata accettata. Copiala di nuovo o creane un'altra.",
+      "keyUnchecked": "Il servizio non ha risposto, quindi non è stato possibile verificare la chiave. Riprova tra un momento."
     },
     "wiki": {
       "githubNoNotes": "Nessuna nota Markdown in questo link.",

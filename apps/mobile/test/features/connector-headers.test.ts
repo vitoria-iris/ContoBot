@@ -9,6 +9,7 @@ import {
   connectsWithoutKey,
   headerRefused,
   headersToSend,
+  keyUnchecked,
   MAX_REQUEST_HEADERS,
   savedHeadersLine,
   savedHeadersUnreadable,
@@ -248,5 +249,21 @@ describe("a connection's screen", () => {
       /\{sent\.length > 0 \? \(\s*<GroupedFooter>\{headerNamesText\(t, "connectors\.sendsToo", sent\)\}<\/GroupedFooter>\s*\) : null\}/,
     );
     expect(screen.indexOf('"connectors.detail.reconnect"')).toBeLessThan(screen.indexOf('"connectors.sendsToo"'));
+  });
+});
+
+describe("a key that doesn't connect", () => {
+  test("refused and not checked are said apart, each in the person's words, and the key stays in its field", async () => {
+    const pt = await translator("pt-BR");
+    const refused = refusal("connector.key_refused");
+    const down = refusal("connector.busy");
+    expect([keyUnchecked(refused), keyUnchecked(down)]).toEqual([false, true]);
+    expect(errorText(pt, refused, "pt-BR")).toBe("Esta chave não foi aceita. Copie de novo ou crie outra.");
+    expect(pt("errors.connector.keyUnchecked")).toBe(
+      "O serviço não respondeu, então não deu para conferir a chave. Tente de novo daqui a pouco.",
+    );
+    const sheet = src("ConnectSheet.tsx");
+    expect(sheet).toContain('return keyUnchecked(error) ? oops(t("errors.connector.keyUnchecked")) : fail(error);');
+    expect(sheet).not.toContain('setKey("")');
   });
 });
