@@ -50,3 +50,7 @@ A delivery id (`Idempotency-Key`, `X-GitHub-Delivery`, `Webhook-ID`) travels in 
 - Unsigned routines are unchanged: their address is the credential, and two identical bodies are two events.
 - Testar's samples are never held as repeats.
 - `Linear-Signature` is not accepted: Linear makes the signing secret itself and shows it on the webhook's page, while a routine's secret is made by the server. Taking it needs a way to paste a sender's secret, which is its own decision.
+
+## Addendum: a webhook whose runs only read (2026-12-29)
+
+The trigger takes `readOnly` (`{ type: "webhook", readOnly }`), off by default: its runs get no tool that writes, sends, publishes or runs code. §8's "there is no read-only routine run" holds only for a routine without it. See doug-0242.

@@ -123,6 +123,36 @@ describe("Rotinas: started by a webhook", () => {
     expect(page.textContent).toMatch(/curl 'https:\/\/app\.agentes\.test\/api\/hooks\/\S{43}\?text=hello'/);
   });
 
+  test("its page: Só leitura is off until turned on, says what it does, and turns off again", async () => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    await open(webhookRoutine, api);
+    const page = await details("Pedidos pagos");
+    const only = () => within(page).getByRole("switch", { name: "Só leitura" });
+    expect(only().getAttribute("aria-checked")).toBe("false");
+    expect(page.textContent).toContain("Desligada: o agente pode usar todas as ferramentas dele.");
+    expect(page.textContent).not.toContain("Só lê.");
+    expect(page.textContent).toContain("Faz sozinha");
+    expect(hintOf("Só leitura", page).text).toContain("Uma chamada traz texto de fora.");
+    const updates = () => state.calls.filter((c) => c.method === "routines.update").map((c) => c.args[1]);
+    await click(only());
+    await settle(6);
+    expect(updates().at(-1)).toEqual({ trigger: { type: "webhook", readOnly: true } });
+    expect(only().getAttribute("aria-checked")).toBe("true");
+    expect(page.textContent).toContain("Ligada: o agente lê e conta o que viu, sem mudar nada.");
+    expect(page.textContent).toContain("Aceita POST. Só lê.");
+    // What it would do without asking doesn't apply to runs that change nothing.
+    expect(page.textContent).not.toContain("Faz sozinha");
+    // Another part of the trigger changed: it stays on.
+    await click(within(page).getByRole("checkbox", { name: "GET" }));
+    await settle(6);
+    expect(only().getAttribute("aria-checked")).toBe("true");
+    await click(only());
+    await settle(6);
+    expect(updates().at(-1)).toEqual({ trigger: { type: "webhook", readOnly: false } });
+    expect(only().getAttribute("aria-checked")).toBe("false");
+  });
+
   test("a new secret and turning the signature off say what stops working first", async () => {
     const state = seedState();
     const api = createFakeApi(state);

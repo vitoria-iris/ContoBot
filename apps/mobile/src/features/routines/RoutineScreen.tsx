@@ -26,6 +26,7 @@ import {
   healthWords,
   isRunAtWork,
   isStoppable,
+  onlyReads,
   pausedFix,
   routineChannelOf,
   runMessageLink,
@@ -400,6 +401,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
                     a: t("routines.webhook.every"),
                     b: t("routines.webhook.methodsLine", { methods: (r.trigger.methods ?? ["POST"]).join(", ") }),
                   })}
+                  {onlyReads(r) ? ` ${t("routines.webhook.readOnlyLine")}` : ""}
                 </Text>
               ) : r.trigger.type === "event" ? (
                 <Text variant="footnote" tone="muted">
@@ -465,7 +467,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
             </Section>
           ) : null}
 
-          {r.canSeeDetails ? (
+          {r.canSeeDetails && !onlyReads(r) ? (
             <Section title={t("routines.panel.ownActions")}>
               {own.apps.map((name) => (
                 <GroupedRow
@@ -499,7 +501,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
             </Section>
           ) : null}
 
-          {r.canSeeDetails && own.keys.length > 0 ? (
+          {r.canSeeDetails && !onlyReads(r) && own.keys.length > 0 ? (
             <Section title={t("routines.vaultKeys.title")}>
               {own.keys.map((key) => (
                 <GroupedRow

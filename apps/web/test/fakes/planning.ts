@@ -948,7 +948,13 @@ export function createMockPlanning(
             description: input.trigger.at,
           };
         else if (input.trigger.type === "webhook")
-          trigger = { type: "webhook", url: null, signed: false, methods: input.trigger.methods ?? ["POST"] };
+          trigger = {
+            type: "webhook",
+            url: null,
+            signed: false,
+            methods: input.trigger.methods ?? ["POST"],
+            readOnly: input.trigger.readOnly ?? false,
+          };
         else if (input.trigger.type === "connector") trigger = { ...input.trigger, status: "active", lastError: null };
         else trigger = input.trigger;
         const agents = await ctx.lookup.agents(orgId);
@@ -1009,7 +1015,9 @@ export function createMockPlanning(
         else if (patch.trigger?.type === "webhook") {
           const hook = hookOf(await store(orgId), id);
           if (patch.trigger.methods) hook.methods = patch.trigger.methods;
-          r.trigger = { type: "webhook", url: hook.url, signed: false, methods: hook.methods };
+          const was = r.trigger.type === "webhook" && r.trigger.readOnly;
+          const readOnly = patch.trigger.readOnly ?? was;
+          r.trigger = { type: "webhook", url: hook.url, signed: false, methods: hook.methods, readOnly };
         } else if (patch.trigger?.type === "connector")
           r.trigger = { ...patch.trigger, status: "active", lastError: null };
         else if (patch.trigger) r.trigger = patch.trigger;

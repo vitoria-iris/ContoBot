@@ -1,5 +1,6 @@
 import { and, eq, gt, schema, sql } from "@contobot/db";
 import { approverIds, deciderName, namesLabel, namesOf } from "./approvals";
+import { readOnlyRun, runAuthorityById } from "./authority";
 import { findMember, plainName } from "./chat-tools";
 import { cutText } from "./format";
 import { MISSION_TOOL_RATES } from "./missions";
@@ -187,11 +188,16 @@ export function createApprovalRequestToolSource(): ToolSource {
         .from(approvals)
         .where(and(eq(approvals.runId, ctx.runId), eq(approvals.toolUseId, ctx.toolUseId ?? "")));
       const name = row?.decidedBy ? await deciderName(ctx.db, row.decidedBy, row.decidedFor) : null;
+      const readOnly = readOnlyRun(await runAuthorityById(ctx.db, ctx.orgId, ctx.runId));
       const self = !!row?.decidedBy && row.decidedBy === row.approvers?.requestedBy;
       return {
         content: `Approved by ${name ?? "a person"}${self ? " (who asked for it, as an approver by role)" : ""}${
           row?.reason ? `, with the note: ${row.reason}` : ""
-        }. Do exactly what was approved now: ${cutText(str(input.details), 2000)}`,
+        }. ${
+          readOnly
+            ? "This run only reads, so it still can't do it: report that it was approved and what is left to do, so a person has it done from the conversation. What was approved"
+            : "Do exactly what was approved now"
+        }: ${cutText(str(input.details), 2000)}`,
       };
     },
   };
