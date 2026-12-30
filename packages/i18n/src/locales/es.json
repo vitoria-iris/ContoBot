@@ -10825,6 +10825,8 @@
       "production": "Va a producción",
       "leaves": "Sale de la empresa · no se puede deshacer",
       "leavesPersonal": "Va a otra persona · no se puede deshacer",
+      "outside": "Sale de la empresa",
+      "outsidePersonal": "Sale de tu espacio de trabajo",
       "noUndo": "No se puede deshacer",
       "revert": "Se puede deshacer con un revert",
       "unsent": "Queda en borradores: no se envía nada"

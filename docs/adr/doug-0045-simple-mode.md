@@ -678,6 +678,9 @@ called. The server says it on every request (`leavesCompany`, `packages/engine/s
 - **Null where it can't be told**: a command, a browser, a computer's screen, a request in the agent's own words
   (`request_approval`), a tool the table doesn't know. It is seen first the same, and no warning claims it leaves.
 
+The request's warning says it leaves ("Sai da empresa", `outside`), without saying it can't be undone, which only a send
+or a post by name does.
+
 The words of a request still count on the apps (a send, a post or a share by name), so nothing that opened before is
 approved on its row now. The rule holds wherever several requests are listed: the phone's Decisões and Notificações,
 Decisões and Aprovações on the site at every width, approving several at once, holding on a row, and the right hand's

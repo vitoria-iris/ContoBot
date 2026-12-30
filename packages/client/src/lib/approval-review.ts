@@ -185,13 +185,16 @@ export function approvalChange(
   return { kind, key: found.key, text: found.text };
 }
 
-/** The one warning a request carries, when it has one worth saying: production, leaving the company, no way back. */
-export type ApprovalWarning = "production" | "leaves" | "noUndo" | "revert" | "unsent";
+/**
+ * The one warning a request carries, when it has one worth saying: production, leaving the company, no way back.
+ * `outside`: it leaves by where its tool comes from, and nothing says whether it can be undone.
+ */
+export type ApprovalWarning = "production" | "leaves" | "noUndo" | "revert" | "unsent" | "outside";
 
 /**
  * Its warning line (ADR 0273): what approving does that can't be taken back or reaches outside, from what the request
  * says (`approvalTraits`), never guessed. A merge says it can be reverted. One with none of these that goes through a
- * connection says it leaves (`approvalLeaves`), and a request with nothing to warn of says nothing. `tone`: "danger" only for production (so ContoBot's lime `--warn` / `amberInk` stays separate from red),
+ * connection says only that it leaves (`outside`, `approvalLeaves`), and a request with nothing to warn of says nothing. `tone`: "danger" only for production (so ContoBot's lime `--warn` / `amberInk` stays separate from red),
  * "warn" for what can't be taken back or leaves, "quiet" for revertible or unsent drafts.
  */
 export function approvalWarning(
@@ -204,6 +207,6 @@ export function approvalWarning(
   if (traits.includes("irreversible")) return { warning: "noUndo", tone: "warn" };
   if (action === "merge") return { warning: "revert", tone: "quiet" };
   if (traits.includes("unsent")) return { warning: "unsent", tone: "quiet" };
-  if (approvalLeaves(a)) return { warning: "leaves", tone: "warn" };
+  if (approvalLeaves(a)) return { warning: "outside", tone: "warn" };
   return null;
 }

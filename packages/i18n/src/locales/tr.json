@@ -10415,6 +10415,8 @@
       "production": "Üretime gider",
       "leaves": "Şirketin dışına çıkar · geri alınamaz",
       "leavesPersonal": "Başka birine gider · geri alınamaz",
+      "outside": "Şirket dışına çıkar",
+      "outsidePersonal": "Çalışma alanınızın dışına çıkar",
       "noUndo": "Geri alınamaz",
       "revert": "Bir revert ile geri alınabilir",
       "unsent": "Taslaklarda kalır: hiçbir şey gönderilmez"

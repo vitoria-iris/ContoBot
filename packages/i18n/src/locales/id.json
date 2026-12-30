@@ -10096,6 +10096,8 @@
       "production": "Masuk ke produksi",
       "leaves": "Keluar dari perusahaan · tidak bisa dibatalkan",
       "leavesPersonal": "Ke orang lain · tidak bisa dibatalkan",
+      "outside": "Keluar dari perusahaan",
+      "outsidePersonal": "Keluar dari ruang kerjamu",
       "noUndo": "Tidak bisa dibatalkan",
       "revert": "Bisa dibatalkan dengan revert",
       "unsent": "Tetap di draf: tidak ada yang dikirim"

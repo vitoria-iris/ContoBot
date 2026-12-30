@@ -11244,6 +11244,8 @@
       "production": "Trafia na produkcję",
       "leaves": "Wychodzi poza firmę · nie da się cofnąć",
       "leavesPersonal": "Trafia do innej osoby · nie da się cofnąć",
+      "outside": "Wychodzi poza firmę",
+      "outsidePersonal": "Wychodzi poza twoją przestrzeń roboczą",
       "noUndo": "Nie da się cofnąć",
       "revert": "Można cofnąć przez revert",
       "unsent": "Zostaje w wersjach roboczych: nic nie zostanie wysłane"

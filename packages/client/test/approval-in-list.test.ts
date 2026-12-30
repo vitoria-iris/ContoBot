@@ -69,7 +69,7 @@ describe("what a list may do with a request", () => {
       expect(approvalInList(a, { now: NOW })).toBe("open");
     }
     expect(approvalWarning(request({ tool: "crm_add_note", leavesCompany: true }))).toEqual({
-      warning: "leaves",
+      warning: "outside",
       tone: "warn",
     });
     const read = { tool: "crm_list_notes", scope: "custom:c1:read", connector: "custom:c1", leavesCompany: false };

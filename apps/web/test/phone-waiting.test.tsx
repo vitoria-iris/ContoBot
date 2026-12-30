@@ -163,7 +163,8 @@ describe("what waits, at a phone's width", () => {
       };
       const state = await waiting(withPost(written));
       const acts = (id: string) => [...row(id).querySelectorAll<HTMLElement>(".dc-row__act button")];
-      expect(row("n-post").querySelector(".dc-row .rq__warning")?.textContent).toContain("Sai da empresa");
+      // Nothing says whether it can be undone, so its warning doesn't either.
+      expect(row("n-post").querySelector(".dc-row .rq__warning")?.textContent).toBe("Sai da empresa");
       expect(acts("n-post").map((b) => b.textContent)).toEqual(["Ver"]);
       cleanup();
 

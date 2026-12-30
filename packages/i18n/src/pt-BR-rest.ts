@@ -6163,6 +6163,8 @@ export const ptBRRest = {
       production: "Vai para produção",
       leaves: "Sai da empresa · não dá para desfazer",
       leavesPersonal: "Sai para outra pessoa · não dá para desfazer",
+      outside: "Sai da empresa",
+      outsidePersonal: "Sai do seu workspace",
       noUndo: "Não dá para desfazer",
       revert: "Dá para desfazer com um revert",
       unsent: "Fica nos rascunhos: nada é enviado",
