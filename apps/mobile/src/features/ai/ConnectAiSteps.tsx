@@ -742,7 +742,7 @@ function NoSubscription({
           {firstAis(t).map((way) => (
             <View key={way.choice} style={styles.firstWay}>
               <View style={styles.firstWords}>
-                <Text variant="headline" accessibilityRole="header">
+                <Text variant="title" accessibilityRole="header">
                   {way.title}
                 </Text>
                 <Text variant="small" tone="muted">
