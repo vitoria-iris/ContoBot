@@ -12,6 +12,7 @@ import {
   rememberSearch,
   type SearchDirectory,
   type SearchWords,
+  searchExcerpt,
   searchFilterInput,
   searchSortFor,
   searchTerms,
@@ -189,5 +190,25 @@ describe("a search held to one DM", () => {
     expect(chipFitsDm({ op: "in", place: here }, "c2")).toBe(true);
     expect(chipFitsDm({ op: "in", place: { id: "c1", name: "geral" } }, "c2")).toBe(false);
     expect(chipFitsDm({ op: "mentions", actor: lia }, "c2")).toBe(false);
+  });
+});
+
+describe("searchExcerpt", () => {
+  const said = (text: string, terms: string[]) =>
+    searchExcerpt(text, terms)
+      .map((s) => (s.mark ? `[${s.text}]` : s.text))
+      .join("");
+  test("a short lead stays whole, a long one starts at a word a little before the first match", () => {
+    expect(said("o deploy saiu", ["deploy"])).toBe("o [deploy] saiu");
+    const long = `${"palavra ".repeat(20)}antes do deploy de sexta`;
+    expect(said(long, ["deploy"])).toBe("…palavra antes do [deploy] de sexta");
+  });
+  test("one line, accents and case ignored, from the start when no word is found", () => {
+    expect(said("uma\n\nREUNIÃO  hoje", ["reuniao"])).toBe("uma [REUNIÃO] hoje");
+    expect(said("achado pelo sentido", ["deploy"])).toBe("achado pelo sentido");
+    expect(said("", ["deploy"])).toBe("");
+  });
+  test("a lead with no space is cut by whole characters", () => {
+    expect(said(`${"会".repeat(40)}部署`, ["部署"])).toBe(`…${"会".repeat(24)}[部署]`);
   });
 });

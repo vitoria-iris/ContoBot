@@ -293,6 +293,21 @@
   "auth.sendNewLink": {
     "value": "Send a new link"
   },
+  "auth.plan.line": {
+    "value": "<b>{{name}} plan</b>, {{price}} a month"
+  },
+  "auth.plan.name": {
+    "value": "<b>{{name}} plan</b>"
+  },
+  "auth.plan.later": {
+    "value": "You only pay at the end of the sign-up."
+  },
+  "auth.plan.change": {
+    "value": "Change the plan"
+  },
+  "auth.plan.option": {
+    "value": "{{name}}, {{price}} a month"
+  },
   "auth.newLinkSent": {
     "value": "We sent a new link to {{email}}."
   },
@@ -10807,6 +10822,9 @@
   "palette.results": {
     "value": "Results"
   },
+  "palette.recent": {
+    "value": "Recent"
+  },
   "palette.goTo": {
     "value": "Go to"
   },
@@ -14240,6 +14258,9 @@
   "teamPlan.start.templatesPersonal": {
     "value": "See ready agents"
   },
+  "teamPlan.business.accounting": {
+    "value": "Accounting firm"
+  },
   "teamPlan.business.agency": {
     "value": "Agency"
   },
@@ -17257,524 +17278,8 @@
   "companies.landing.github": {
     "value": "ContoBot on GitHub (opens in a new tab)"
   },
-  "companies.landing.appStore.small": {
-    "value": "Download on the"
-  },
-  "companies.landing.appStore.label": {
-    "value": "Download ContoBot for iPhone on the App Store (opens in a new tab)"
-  },
   "companies.landing.self.jump": {
     "value": "Run it on your own server"
-  },
-  "companies.landing.hero.eyebrow": {
-    "value": "Open source · Self-host free"
-  },
-  "companies.landing.hero.title": {
-    "value": "Your right hand, with a whole AI team."
-  },
-  "companies.landing.hero.lead": {
-    "value": "ContoBot is your CEO. He runs the operation and leads a team of specialists, from management to the agency. Install it free on your own server, or have our team implement it in your company."
-  },
-  "companies.landing.hero.join": {
-    "value": "Implement it in my company"
-  },
-  "companies.landing.hero.compare": {
-    "value": "See how it works"
-  },
-  "companies.landing.hero.install": {
-    "value": "Install free"
-  },
-  "companies.landing.hero.note": {
-    "value": "Implemented by our team, on a server that is yours alone."
-  },
-  "companies.landing.chat.label": {
-    "value": "Example conversation: Ana asks for the campaign, ContoBot splits the work, Rosa delivers the artwork and Mark asks for approval to publish."
-  },
-  "companies.landing.chat.channel": {
-    "value": "launch"
-  },
-  "companies.landing.chat.ask": {
-    "value": "@ContoBot I need Friday's campaign ready by tomorrow."
-  },
-  "companies.landing.chat.plan": {
-    "value": "Done. Rosa does the artwork, Sony cuts the video and Mark sets up the ads."
-  },
-  "companies.landing.chat.delivered": {
-    "value": "Three pieces ready, in the brand's tone."
-  },
-  "companies.landing.chat.askApproval": {
-    "value": "Ads are ready. Can I publish?"
-  },
-  "companies.landing.chat.approval": {
-    "value": "Publish 3 ads, $60 a day"
-  },
-  "companies.landing.chat.approve": {
-    "value": "Approve"
-  },
-  "companies.landing.chat.notNow": {
-    "value": "Not now"
-  },
-  "companies.landing.screens.eyebrow": {
-    "value": "Inside ContoBot"
-  },
-  "companies.landing.screens.title": {
-    "value": "The real app, not a mockup."
-  },
-  "companies.landing.screens.lead": {
-    "value": "Groups, tasks, reviews and approvals in one place, on the web, on the computer and on the phone."
-  },
-  "companies.landing.screens.label": {
-    "value": "Screens of the app"
-  },
-  "companies.landing.screens.items.channel.tab": {
-    "value": "Groups"
-  },
-  "companies.landing.screens.items.channel.caption": {
-    "value": "A group: you split the work, the agents report back and ask before publishing."
-  },
-  "companies.landing.screens.items.doug.tab": {
-    "value": "ContoBot"
-  },
-  "companies.landing.screens.items.doug.caption": {
-    "value": "ContoBot, your right hand: the day's summary and what needs you."
-  },
-  "companies.landing.screens.items.team.tab": {
-    "value": "Your team"
-  },
-  "companies.landing.screens.items.team.caption": {
-    "value": "Your team now: who is working, on what, and who is waiting for you."
-  },
-  "companies.landing.screens.items.video.tab": {
-    "value": "Video review"
-  },
-  "companies.landing.screens.items.video.caption": {
-    "value": "Video review: notes at the exact second, from people and agents."
-  },
-  "companies.landing.screens.items.portal.tab": {
-    "value": "Project management"
-  },
-  "companies.landing.screens.items.portal.caption": {
-    "value": "Project management: each client's pieces by stage, approved by the client through a link."
-  },
-  "companies.landing.screens.items.whatsapp.tab": {
-    "value": "WhatsApp"
-  },
-  "companies.landing.screens.items.whatsapp.caption": {
-    "value": "WhatsApp: your number in the workspace, answered by an agent or by you."
-  },
-  "companies.landing.connections.eyebrow": {
-    "value": "Connections"
-  },
-  "companies.landing.connections.title": {
-    "value": "Connected to the tools you already use."
-  },
-  "companies.landing.connections.lead": {
-    "value": "The workspace connects each app once, and each agent gets only what it needs. Any MCP server works too."
-  },
-  "companies.landing.connections.label": {
-    "value": "Apps ContoBot connects to"
-  },
-  "companies.landing.connections.more": {
-    "value": "Any MCP server"
-  },
-  "companies.landing.connections.models": {
-    "value": "With the AI you already pay for, on a plan or an API key:"
-  },
-  "companies.landing.start.eyebrow": {
-    "value": "Open source"
-  },
-  "companies.landing.start.title": {
-    "value": "Install it yourself, free."
-  },
-  "companies.landing.start.lead": {
-    "value": "ContoBot is open source (AGPL-3.0). Run it on your own server, with your data, and put the app on every computer."
-  },
-  "companies.landing.start.label": {
-    "value": "Where to install"
-  },
-  "companies.landing.start.server": {
-    "value": "Server"
-  },
-  "companies.landing.start.serverTitle": {
-    "value": "On your server or VPS"
-  },
-  "companies.landing.start.serverNote": {
-    "value": "You need Git, Docker with Compose and systemd. In .env, change PUBLIC_URL to the address people will open. The server updates itself when a new version comes out."
-  },
-  "companies.landing.start.desktopTitle": {
-    "value": "The app for {{system}}"
-  },
-  "companies.landing.start.docs": {
-    "value": "Documentation"
-  },
-  "companies.landing.compare.eyebrow": {
-    "value": "The difference"
-  },
-  "companies.landing.compare.title": {
-    "value": "A rented bot, or a team of your own?"
-  },
-  "companies.landing.compare.lead": {
-    "value": "Grok Bot and others rent catalog bots in their cloud. ContoBot is set up for your business."
-  },
-  "companies.landing.compare.them": {
-    "value": "Grok Bot"
-  },
-  "companies.landing.compare.themNote": {
-    "value": "and other cloud bots"
-  },
-  "companies.landing.compare.rows.where.label": {
-    "value": "Where it runs"
-  },
-  "companies.landing.compare.rows.where.them": {
-    "value": "In their cloud"
-  },
-  "companies.landing.compare.rows.where.us": {
-    "value": "On a server that is yours alone"
-  },
-  "companies.landing.compare.rows.talk.label": {
-    "value": "Where you talk"
-  },
-  "companies.landing.compare.rows.talk.them": {
-    "value": "Slack, Teams and their apps"
-  },
-  "companies.landing.compare.rows.talk.us": {
-    "value": "App, phone and WhatsApp"
-  },
-  "companies.landing.compare.rows.setup.label": {
-    "value": "Who sets it up"
-  },
-  "companies.landing.compare.rows.setup.them": {
-    "value": "You, from a catalog"
-  },
-  "companies.landing.compare.rows.setup.us": {
-    "value": "Our team, for your business"
-  },
-  "companies.landing.compare.rows.price.label": {
-    "value": "How you pay"
-  },
-  "companies.landing.compare.rows.price.them": {
-    "value": "A monthly plan"
-  },
-  "companies.landing.compare.rows.price.us": {
-    "value": "A setup with support"
-  },
-  "companies.landing.pillars.ops.title": {
-    "value": "ContoBot runs the operation"
-  },
-  "companies.landing.pillars.ops.text": {
-    "value": "Splits the tasks, chases deadlines and looks after several companies at once."
-  },
-  "companies.landing.pillars.agency.title": {
-    "value": "A built-in agency"
-  },
-  "companies.landing.pillars.agency.text": {
-    "value": "Design, video, ads and social media, reviewed by your team before they go out."
-  },
-  "companies.landing.pillars.whatsapp.title": {
-    "value": "Answers on WhatsApp"
-  },
-  "companies.landing.pillars.whatsapp.text": {
-    "value": "Replies to your customers on the company's number, your way."
-  },
-  "companies.landing.pillars.portal.title": {
-    "value": "Clients approve by link"
-  },
-  "companies.landing.pillars.portal.text": {
-    "value": "No account needed. They only see what your team approved."
-  },
-  "companies.landing.why.eyebrow": {
-    "value": "Why ContoBot"
-  },
-  "companies.landing.why.title": {
-    "value": "Everything a business needs, in one team."
-  },
-  "companies.landing.scenes.ops.a": {
-    "value": "Aurora Bakery"
-  },
-  "companies.landing.scenes.ops.b": {
-    "value": "Luz Studio"
-  },
-  "companies.landing.scenes.ops.c": {
-    "value": "Vida Clinic"
-  },
-  "companies.landing.scenes.ops.todo": {
-    "value": "To do"
-  },
-  "companies.landing.scenes.ops.doing": {
-    "value": "Doing"
-  },
-  "companies.landing.scenes.ops.done": {
-    "value": "Done"
-  },
-  "companies.landing.scenes.ops.t1": {
-    "value": "Bill 3 clients"
-  },
-  "companies.landing.scenes.ops.t2": {
-    "value": "Friday's post"
-  },
-  "companies.landing.scenes.ops.t3": {
-    "value": "Holiday campaign"
-  },
-  "companies.landing.scenes.ops.t4": {
-    "value": "New website"
-  },
-  "companies.landing.scenes.ops.t5": {
-    "value": "Monthly report"
-  },
-  "companies.landing.scenes.ops.t6": {
-    "value": "Answer reviews"
-  },
-  "companies.landing.scenes.ops.brief": {
-    "value": "12 tasks across 3 companies"
-  },
-  "companies.landing.scenes.video.file": {
-    "value": "launch-reel.mp4"
-  },
-  "companies.landing.scenes.video.review": {
-    "value": "Review"
-  },
-  "companies.landing.scenes.video.caption": {
-    "value": "Made to last"
-  },
-  "companies.landing.scenes.video.note1": {
-    "value": "Cut the breath before the line"
-  },
-  "companies.landing.scenes.video.note2": {
-    "value": "Make the caption a bit bigger here"
-  },
-  "companies.landing.scenes.video.by": {
-    "value": "Edited by Sony"
-  },
-  "companies.landing.scenes.video.askChanges": {
-    "value": "Ask for changes"
-  },
-  "companies.landing.scenes.whatsapp.contact": {
-    "value": "Client"
-  },
-  "companies.landing.scenes.whatsapp.online": {
-    "value": "online"
-  },
-  "companies.landing.scenes.whatsapp.ask": {
-    "value": "Hi, do you deliver tomorrow?"
-  },
-  "companies.landing.scenes.whatsapp.answer": {
-    "value": "We do, until 6 pm. Want me to book yours now?"
-  },
-  "companies.landing.scenes.whatsapp.via": {
-    "value": "answered by the agent"
-  },
-  "companies.landing.scenes.whatsapp.agent": {
-    "value": "Mark answers your number"
-  },
-  "companies.landing.scenes.portal.url": {
-    "value": "Client link"
-  },
-  "companies.landing.scenes.portal.title": {
-    "value": "This week's posts"
-  },
-  "companies.landing.scenes.portal.status": {
-    "value": "Waiting for you"
-  },
-  "companies.landing.scenes.portal.team": {
-    "value": "Approved by the team"
-  },
-  "companies.landing.scenes.portal.adjust": {
-    "value": "Ask for changes"
-  },
-  "companies.landing.scenes.portal.by": {
-    "value": "Made by Rosa"
-  },
-  "companies.landing.stage.team": {
-    "value": "Team"
-  },
-  "companies.landing.stage.channels.money": {
-    "value": "finance"
-  },
-  "companies.landing.stage.channels.support": {
-    "value": "support"
-  },
-  "companies.landing.stage.composer": {
-    "value": "Write to the team…"
-  },
-  "companies.landing.stage.done": {
-    "value": "done"
-  },
-  "companies.landing.stage.working": {
-    "value": "working"
-  },
-  "companies.landing.stage.waiting": {
-    "value": "needs approval"
-  },
-  "companies.landing.activity.label": {
-    "value": "What the team is doing"
-  },
-  "companies.landing.activity.items.a": {
-    "value": "Rosa delivered 3 pieces for Luz Studio"
-  },
-  "companies.landing.activity.items.b": {
-    "value": "Sony is editing Aurora Bakery's video"
-  },
-  "companies.landing.activity.items.c": {
-    "value": "Mark wants to publish 3 ads"
-  },
-  "companies.landing.activity.items.d": {
-    "value": "Kiara billed Vida Clinic's clients"
-  },
-  "companies.landing.activity.items.e": {
-    "value": "Junin connected the store to WhatsApp"
-  },
-  "companies.landing.activity.items.f": {
-    "value": "Chess wrapped up the competitor analysis"
-  },
-  "companies.landing.activity.items.g": {
-    "value": "ContoBot split 12 tasks across 3 companies"
-  },
-  "companies.landing.team.eyebrow": {
-    "value": "ContoBot's team"
-  },
-  "companies.landing.team.title": {
-    "value": "A right hand and six specialists."
-  },
-  "companies.landing.team.lead": {
-    "value": "You talk to ContoBot. He leads the rest."
-  },
-  "companies.landing.team.chief": {
-    "value": "Leads the team"
-  },
-  "companies.landing.team.members.doug.role": {
-    "value": "Your right hand"
-  },
-  "companies.landing.team.members.doug.text": {
-    "value": "Runs the operation, leads the team and calls you only to decide."
-  },
-  "companies.landing.team.members.rosa.role": {
-    "value": "Design"
-  },
-  "companies.landing.team.members.rosa.text": {
-    "value": "Posts, carousels and covers in the client's brand."
-  },
-  "companies.landing.team.members.sony.role": {
-    "value": "Video"
-  },
-  "companies.landing.team.members.sony.text": {
-    "value": "Edits Reels and ad videos."
-  },
-  "companies.landing.team.members.mark.role": {
-    "value": "Ads"
-  },
-  "companies.landing.team.members.mark.text": {
-    "value": "Paid ads, with a budget cap and your approval."
-  },
-  "companies.landing.team.members.chess.role": {
-    "value": "Strategy"
-  },
-  "companies.landing.team.members.chess.text": {
-    "value": "Researches the niche and writes the copy."
-  },
-  "companies.landing.team.members.kiara.role": {
-    "value": "Finance"
-  },
-  "companies.landing.team.members.kiara.text": {
-    "value": "Billing, bills and sales reports."
-  },
-  "companies.landing.team.members.junin.role": {
-    "value": "Sites and automations"
-  },
-  "companies.landing.team.members.junin.text": {
-    "value": "Sites, integrations and automations."
-  },
-  "companies.landing.team.demo.doug.title": {
-    "value": "Operations morning brief"
-  },
-  "companies.landing.team.demo.doug.one": {
-    "value": "3 deliveries today"
-  },
-  "companies.landing.team.demo.doug.two": {
-    "value": "2 waiting on the client"
-  },
-  "companies.landing.team.demo.doug.three": {
-    "value": "1 stuck: the logo is missing"
-  },
-  "companies.landing.team.demo.rosa.label": {
-    "value": "Carousel, 5 slides"
-  },
-  "companies.landing.team.demo.mark.cpa": {
-    "value": "Cost per sale"
-  },
-  "companies.landing.team.demo.mark.cpaValue": {
-    "value": "$18.40"
-  },
-  "companies.landing.team.demo.mark.roas": {
-    "value": "Return"
-  },
-  "companies.landing.team.demo.mark.roasValue": {
-    "value": "3.2x"
-  },
-  "companies.landing.team.demo.chess.hooks": {
-    "value": "Hooks"
-  },
-  "companies.landing.team.demo.chess.one": {
-    "value": "The mistake that costs the most"
-  },
-  "companies.landing.team.demo.chess.two": {
-    "value": "3 signs it's time"
-  },
-  "companies.landing.team.demo.chess.three": {
-    "value": "Before and after in 30s"
-  },
-  "companies.landing.team.demo.kiara.first": {
-    "value": "Invoice #1042"
-  },
-  "companies.landing.team.demo.kiara.second": {
-    "value": "Invoice #1043"
-  },
-  "companies.landing.team.demo.kiara.amount": {
-    "value": "$4,800"
-  },
-  "companies.landing.team.demo.kiara.due": {
-    "value": "due tomorrow"
-  },
-  "companies.landing.team.demo.kiara.approve": {
-    "value": "Approve sending"
-  },
-  "companies.landing.team.demo.junin.deploy": {
-    "value": "Site published"
-  },
-  "companies.landing.team.demo.junin.tests": {
-    "value": "12 tests passing"
-  },
-  "companies.landing.how.eyebrow": {
-    "value": "Implementation"
-  },
-  "companies.landing.how.title": {
-    "value": "From your email to a team at work."
-  },
-  "companies.landing.how.steps.join.title": {
-    "value": "Leave your email"
-  },
-  "companies.landing.how.steps.join.text": {
-    "value": "On the implementation list."
-  },
-  "companies.landing.how.steps.talk.title": {
-    "value": "We talk"
-  },
-  "companies.landing.how.steps.talk.text": {
-    "value": "About your operation and what the agents will do."
-  },
-  "companies.landing.how.steps.install.title": {
-    "value": "Your team goes live"
-  },
-  "companies.landing.how.steps.install.text": {
-    "value": "Installed by our team, on a server that is yours alone."
-  },
-  "companies.landing.join.points.one": {
-    "value": "On a server that is your company's alone"
-  },
-  "companies.landing.join.points.two": {
-    "value": "Agents set up for your business"
-  },
-  "companies.landing.join.points.three": {
-    "value": "Support from the ContoBot team"
   },
   "companies.landing.join.confirmedTitle": {
     "value": "Email confirmed."
@@ -18478,6 +17983,9 @@
   "onboarding.first.skip": {
     "value": "Skip"
   },
+  "onboarding.first.computerLead": {
+    "value": "Your agents work on it. Next, you connect your AI."
+  },
   "onboarding.first.aiTitle": {
     "value": "Connect your plan."
   },
@@ -19098,6 +18606,18 @@
   },
   "onboarding.flow.plan.ctaPersonal": {
     "value": "Subscribe and turn the agents on"
+  },
+  "onboarding.flow.plan.named": {
+    "value": "{{name}} plan"
+  },
+  "onboarding.flow.plan.monthly": {
+    "value": "<b>{{price}}</b> a month"
+  },
+  "onboarding.flow.plan.coupon": {
+    "value": "I have a coupon"
+  },
+  "onboarding.flow.plan.pay": {
+    "value": "You pay on the next page. Cancel anytime."
   },
   "onboarding.flow.ai.titlePersonal": {
     "value": "Connect an AI for your agents to think"
@@ -20352,6 +19872,48 @@
   },
   "onboarding.confirmation.first": {
     "value": "Already invited? Confirm your email first."
+  },
+  "onboarding.confirmation.title": {
+    "value": "Confirm your email"
+  },
+  "onboarding.confirmation.lead": {
+    "value": "We sent a confirmation link to <b>{{email}}</b>. It works for an hour, on any device."
+  },
+  "onboarding.confirmation.spam": {
+    "value": "Not there? Check your spam folder."
+  },
+  "onboarding.confirmation.other": {
+    "value": "Use another email"
+  },
+  "onboarding.confirmation.plan": {
+    "value": "The {{name}} plan is kept on your account. After the link, you go on from here."
+  },
+  "onboarding.confirmation.resume": {
+    "value": "After the link, you go on from here."
+  },
+  "onboarding.start.title": {
+    "value": "Which workspace is the {{name}} plan for?"
+  },
+  "onboarding.start.titleAny": {
+    "value": "Which workspace is the plan for?"
+  },
+  "onboarding.start.waiting": {
+    "value": "Waiting for a plan"
+  },
+  "onboarding.start.active": {
+    "value": "Already running"
+  },
+  "onboarding.start.subscribe": {
+    "value": "Subscribe"
+  },
+  "onboarding.start.see": {
+    "value": "See its plan"
+  },
+  "onboarding.start.another": {
+    "value": "Create another workspace"
+  },
+  "onboarding.start.notNow": {
+    "value": "Not now"
   },
   "install.frames": {
     "value": "How to install on {{system}}"
@@ -27165,6 +26727,15 @@
   },
   "aiCockpit.contextLimitValue": {
     "value": "{{k}}k token limit"
+  },
+  "aiCockpit.agentsTitle": {
+    "value": "Agents"
+  },
+  "aiCockpit.moreOptions": {
+    "value": "More options"
+  },
+  "aiCockpit.changeMany": {
+    "value": "Change several"
   },
   "agentPage.work.sentenceMember": {
     "value": "Thinks with <brain/><end>.</end>"
@@ -48641,6 +48212,9 @@
   "errors.org.createInviteOnly": {
     "value": "New workspaces need an invitation for now."
   },
+  "errors.org.createUnconfirmed": {
+    "value": "Confirm your email before creating a workspace."
+  },
   "errors.org.membersFull": {
     "value": "Every seat in this workspace is taken right now. Ask whoever invited you to open a seat."
   },
@@ -57169,6 +56743,15 @@
   },
   "teamTemplates.freelance.desc": {
     "value": "For freelancers who look after their own clients and money."
+  },
+  "teamTemplates.accounting.name": {
+    "value": "Accounting firm"
+  },
+  "teamTemplates.accounting.sub": {
+    "value": "Social media, artwork, strategy and finance"
+  },
+  "teamTemplates.accounting.desc": {
+    "value": "For a firm that keeps the books of many clients and wants to win new ones."
   },
   "teamTemplates.agency.name": {
     "value": "Marketing agency"
@@ -71219,101 +70802,5 @@
   },
   "crossMachine.sameWorkspace": {
     "value": "This computer is already in this workspace."
-  },
-  "aiCockpit.agentsTitle": {
-    "value": "Agents"
-  },
-  "aiCockpit.moreOptions": {
-    "value": "More options"
-  },
-  "aiCockpit.changeMany": {
-    "value": "Change several"
-  },
-  "auth.plan.line": {
-    "value": "<b>{{name}} plan</b>, {{price}} a month"
-  },
-  "auth.plan.name": {
-    "value": "<b>{{name}} plan</b>"
-  },
-  "auth.plan.later": {
-    "value": "You only pay at the end of the sign-up."
-  },
-  "auth.plan.change": {
-    "value": "Change the plan"
-  },
-  "auth.plan.option": {
-    "value": "{{name}}, {{price}} a month"
-  },
-  "onboarding.flow.plan.named": {
-    "value": "{{name}} plan"
-  },
-  "onboarding.flow.plan.monthly": {
-    "value": "<b>{{price}}</b> a month"
-  },
-  "onboarding.flow.plan.coupon": {
-    "value": "I have a coupon"
-  },
-  "onboarding.flow.plan.pay": {
-    "value": "You pay on the next page. Cancel anytime."
-  },
-  "onboarding.confirmation.title": {
-    "value": "Confirm your email"
-  },
-  "onboarding.confirmation.lead": {
-    "value": "We sent a confirmation link to <b>{{email}}</b>. It works for an hour, on any device."
-  },
-  "onboarding.confirmation.spam": {
-    "value": "Not there? Check your spam folder."
-  },
-  "onboarding.confirmation.other": {
-    "value": "Use another email"
-  },
-  "onboarding.confirmation.plan": {
-    "value": "The {{name}} plan is kept on your account. After the link, you go on from here."
-  },
-  "onboarding.confirmation.resume": {
-    "value": "After the link, you go on from here."
-  },
-  "onboarding.start.title": {
-    "value": "Which workspace is the {{name}} plan for?"
-  },
-  "onboarding.start.titleAny": {
-    "value": "Which workspace is the plan for?"
-  },
-  "onboarding.start.waiting": {
-    "value": "Waiting for a plan"
-  },
-  "onboarding.start.active": {
-    "value": "Already running"
-  },
-  "onboarding.start.subscribe": {
-    "value": "Subscribe"
-  },
-  "onboarding.start.see": {
-    "value": "See its plan"
-  },
-  "onboarding.start.another": {
-    "value": "Create another workspace"
-  },
-  "onboarding.start.notNow": {
-    "value": "Not now"
-  },
-  "errors.org.createUnconfirmed": {
-    "value": "Confirm your email before creating a workspace."
-  },
-  "teamTemplates.accounting.name": {
-    "value": "Accounting firm"
-  },
-  "teamTemplates.accounting.sub": {
-    "value": "Social media, artwork, strategy and finance"
-  },
-  "teamPlan.business.accounting": {
-    "value": "Accounting firm"
-  },
-  "teamTemplates.accounting.desc": {
-    "value": "For a firm that keeps the books of many clients and wants to win new ones."
-  },
-  "onboarding.first.computerLead": {
-    "value": "Your agents work on it. Next, you connect your AI."
   }
 }

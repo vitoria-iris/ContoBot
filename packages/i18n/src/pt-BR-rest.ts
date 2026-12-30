@@ -1390,6 +1390,7 @@ export const ptBRRest = {
     open: "Ir para, ou pedir a um agente",
     placeholder: "Ir para, ou pedir a um agente…",
     results: "Resultados",
+    recent: "Recentes",
     goTo: "Ir para",
     ask: "Pedir a um agente",
     channel: "grupo",
