@@ -14,6 +14,8 @@ import {
   sealSecret,
 } from "@contobot/adapters";
 import { eq, schema } from "@contobot/db";
+import { AI_TEST_CAUSES } from "@contobot/engine";
+import { en, ptBR } from "@contobot/i18n";
 import { browser, createTestServer, joinByInvitation, pairComputer, seedOrg, signUp, type TestServer } from "./harness";
 
 let t: TestServer;
@@ -382,6 +384,7 @@ test("the OpenAPI document lists the account routes", async () => {
     "/app/organizations/{orgId}/ai-accounts",
     "/app/organizations/{orgId}/ai-accounts/refresh",
     "/app/organizations/{orgId}/ai-accounts/{accountId}/recheck",
+    "/app/organizations/{orgId}/ai-accounts/test",
   ]) {
     expect(Object.keys(doc.paths)).toContain(path);
   }
@@ -425,6 +428,33 @@ test("Verificar de novo: 202 for the owner of an account at its limit, its refus
   await settle();
   expect((await accountRow(OLD_ACCOUNT))?.usage?.limited).toBeUndefined();
   expect(runner.accountRequests("list").at(-1)).toMatchObject({ fresh: [OLD_ACCOUNT] });
+});
+
+test("a connection's test: what stopped it for the account's owner, 403 for others, and every cause has its words", async () => {
+  const { api, asAdmin, orgId, ownerId } = await workspace();
+  const mac = await pairComputer(t, api, { ...RUNNER, exec: true }, { name: "mac" });
+  await t.db.insert(schema.machineAccounts).values({
+    id: OLD_ACCOUNT,
+    orgId,
+    machineId: mac.machineId,
+    kind: "claude_code",
+    label: "Claude",
+    createdBy: ownerId,
+  });
+  const json = { accountId: OLD_ACCOUNT };
+  // The computer is off: the test stops there and nothing is asked of the AI.
+  const res = await api("/ai-accounts/test", { json });
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ ok: false, step: "computer", cause: "offline" });
+  const refused = await asAdmin("/ai-accounts/test", { json });
+  expect(refused.status).toBe(403);
+  expect(await code(refused)).toBe("account.not_owner");
+  expect((await api("/ai-accounts/test", { json: { accountId: "nope" } })).status).toBe(400);
+  // The apps say each cause in the reader's words.
+  for (const cause of AI_TEST_CAUSES) {
+    expect(en.connectAi.test.why[cause]).toBeTruthy();
+    expect(ptBR.connectAi.test.why[cause]).toBeTruthy();
+  }
 });
 
 test("AI accounts see Codex become available after an executor update on the same connection", async () => {

@@ -4731,6 +4731,10 @@ export interface AgentQuestion {
   withdrawn?: true;
   /** A person (`answeredByUserId`) skipped it: the agent went on without an answer. */
   dismissed?: true;
+  /** A person (`answeredByUserId`) didn't understand it: the agent explains it and asks again, in a card of its own. */
+  unclear?: true;
+  /** The server takes "I don't understand"; absent on an older server, where the card shows no button for it. */
+  explainable?: true;
 }
 
 /**
@@ -8002,6 +8006,21 @@ export type BrainSpeed = "standard" | "fast";
 export type MachineAccountKind = "claude_code" | "codex" | "cursor" | "opencode" | "grok" | "antigravity" | "devin";
 
 /** ADR 0041 §3, ADR 0059: a Claude Code or Codex account signed in on a connected computer (metadata only). */
+/** A connection's four steps, in the order a person can fix them (ADR 0059, addendum 2026-12-29). */
+export type AiTestStep = "computer" | "program" | "login" | "test";
+
+/** One real, short answer asked of a plan just connected, or the first step that failed and why (`aiTestWhy`). */
+export type AiConnectionTest =
+  | { ok: true; ms: number }
+  | { ok: false; step: AiTestStep; cause: string; resetsAt?: string };
+
+/** What is tested: the agent with exactly what it thinks with, or an account alone. */
+export interface AiConnectionTestInput {
+  accountId?: string;
+  agentId?: string;
+  scope?: BrainScope;
+}
+
 export interface MachineAccount {
   id: string;
   kind: MachineAccountKind;

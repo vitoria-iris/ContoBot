@@ -151,6 +151,16 @@
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
+/* Why a question is asked, under it: a step quieter than its words, and calm chat's card the same. */
+.rq__reason,
+.q-card__why {
+  margin: var(--space-1) 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
 /*
  * An approval (ADR 0273) reads by what matters to decide: what it will do (the action with its object as the title,
  * then where it acts), the agent's why under it (three lines at most), the one warning when there is one, then what
@@ -1562,6 +1572,23 @@ html[data-shape="lab"][data-theme="light"] .q-card__letter {
 }
 .q-card__other .q-card__letter {
   color: var(--muted);
+}
+/* "I don't understand" is no answer: a ghost under the rows, its words under theirs (past the 26 letter), not one more row. */
+.q-card__explain {
+  display: flex;
+  margin: var(--space-1) 0 calc(-1 * var(--space-2));
+}
+.q-card__explain > .ac-btn {
+  position: relative;
+  /* The button's own 12 and its 1px edge taken back, so the words land on the rows' words. */
+  margin-inline-start: calc(26px + var(--space-3) - 1px);
+}
+@media (pointer: coarse) {
+  .q-card__explain > .ac-btn::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--control-h-sm) - var(--touch-target)) / 2) 0;
+  }
 }
 .q-card__write {
   margin: var(--space-3) 0 0;

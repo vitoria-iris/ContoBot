@@ -150,6 +150,8 @@ import type {
   AiCockpit,
   AiCockpitBatchInput,
   AiCockpitBatchResult,
+  AiConnectionTest,
+  AiConnectionTestInput,
   AiLimit,
   AiPrivacy,
   AiRoute,
@@ -2311,6 +2313,8 @@ export interface ApiClient {
      * finds arrives as `machine.updated`.
      */
     recheckAccount(orgId: string, accountId: string): Promise<void>;
+    /** Asks the viewer's plan for one short, real answer. `signal`: "Pular" stops it on the computer too. */
+    testAi(orgId: string, input: AiConnectionTestInput, signal?: AbortSignal): Promise<AiConnectionTest>;
     /** Who the viewer's plan thinks for (ADR 0059 §3): everyone in the workspace, or only them. */
     setAccountServes(
       orgId: string,
@@ -2520,6 +2524,8 @@ export interface ApiClient {
     answer(orgId: string, questionId: string, input: { choice?: string; text?: string }): Promise<AgentQuestion>;
     /** Skips it: the agent goes on without an answer. */
     dismiss(orgId: string, questionId: string): Promise<AgentQuestion>;
+    /** "I don't understand": closes it with no answer, and the agent explains it and asks again. */
+    explain(orgId: string, questionId: string): Promise<AgentQuestion>;
   };
   /** Secrets agents ask for (ADR 0027): only the person asked answers; the value goes sealed. */
   secrets: {

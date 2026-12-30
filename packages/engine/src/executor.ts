@@ -71,6 +71,7 @@ import { type AgentAi, agentAiState, noAiReasonOf, ownNotSignedIn } from "./ai-s
 import { answerMeta, runAnswerCards } from "./answer-cards";
 import { markNotRun, notRunAfter, notRunText } from "./approval-order";
 import { decidedByLine, deciderName, publishApproval } from "./approvals";
+import { waitsForSimplerWords } from "./ask-again";
 import { asRunWork } from "./audit-chain";
 import { accountablePerson, fedByRoutine, fromApp, ourToolsOnly, personOfMessage, runAuthority } from "./authority";
 import { AUTO_CONTINUE_MAX, lastToolsSucceeded, mayContinueAlone, triggerRequester } from "./auto-continue";
@@ -1052,6 +1053,8 @@ export interface Transcript {
    * resume until its next final answer: ending that answer without a word gets one more turn (`decisionNudge`).
    */
   decided?: string;
+  /** A person didn't understand its question: it owes them the explanation and the question again (`ask-again.ts`). */
+  explainOwed?: true;
   /**
    * The continuation controller's count of extra turns in this run (ADR 0097). A person's answer or message starts
    * it over (they are the bound); another agent's answer doesn't.
@@ -4111,6 +4114,14 @@ async function executeRunInner(
         });
       } else if (!result && call.questionId) {
         const [question] = await db.select().from(agentQuestions).where(eq(agentQuestions.id, call.questionId));
+        // Not a decision (`addDecider`): nothing was chosen, the run explains and asks again.
+        const unclear = question?.status === "unclear";
+        const asker =
+          unclear && question.answeredByUserId ? await deciderName(db, question.answeredByUserId, null) : undefined;
+        if (unclear) {
+          byPerson = true;
+          transcript.explainOwed = true;
+        }
         if (question?.status === "answered" || question?.status === "dismissed") {
           byPerson = true;
           if (question.answeredByUserId)
@@ -4119,7 +4130,7 @@ async function executeRunInner(
         result =
           question?.status === "canceled" && mootText
             ? { isError: false, content: mootText }
-            : { isError: false, ...questionResult(question) };
+            : { isError: false, ...questionResult(question, asker) };
         await addRunStep(db, run, "tool_result", {
           toolUseId: call.toolUseId,
           name: call.name,
@@ -10014,6 +10025,9 @@ async function executeRunInner(
             unseen,
           )
         : "";
+      const explainOwed =
+        Boolean(t.explainOwed) && Boolean(await waitsForSimplerWords(db, run).catch(() => null)) && !capped;
+      if (!explainOwed) delete t.explainOwed;
       const judging = evidenceFor(t);
       // Help it asked for in this run and stopped waiting on (a person wrote meanwhile): only then a lookup.
       const detachedIds = ((t as { detachedWaits?: { waitId: string }[] }).detachedWaits ?? []).map((d) => d.waitId);
@@ -10106,6 +10120,7 @@ async function executeRunInner(
         executed: work,
         bound: t.stuck?.endAt !== undefined ? "stuck" : t.wrapUpNoted ? "step_limit" : null,
         quiet: silent && !judged,
+        explainOwed,
         decided: decided && !silent && !said && !capped && !closingSummary(t, true) ? decided : null,
         unanswered:
           !silent &&
@@ -10319,6 +10334,7 @@ async function executeRunInner(
         unbacked: "unbacked",
         unposted: "unposted",
         owed: "owed",
+        explain: "explain",
         open_request: "open_request",
         tool_names: "tool_names",
         local_paths: "local_paths",
