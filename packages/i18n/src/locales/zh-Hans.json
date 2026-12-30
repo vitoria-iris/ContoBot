@@ -9879,6 +9879,18 @@
       "inTask": "{{author}} 在任务 #{{number}} 中",
       "inFile": "{{author}} 在文件“{{name}}”中"
     },
+    "access": {
+      "label": "访问级别",
+      "read": "只读",
+      "write": "读取和写入",
+      "readText": "仅查看和搜索，不会创建、更改或删除任何内容。",
+      "writeText": "可查看、创建、更改和删除。",
+      "less": "低于智能体请求的权限。",
+      "more": "高于智能体请求的权限。",
+      "only": "{{name}} 无法区分读取和写入。批准后两者都会允许。",
+      "adds": "智能体已能读取 {{name}}。批准后还可以创建、更改和删除。",
+      "gmail": "Gmail 仍保持私密。"
+    },
     "expiredChip": "已过期 · {{when}}",
     "canceledChip": "已取消 · {{when}}",
     "line": {
@@ -10100,6 +10112,8 @@
       "run_skill_script": "使用技能 {{skill}}",
       "post_message": "在 #{{channel}} 中发布",
       "request_permission": "开启：{{permission}}",
+      "request_permission_read": "开启：{{permission}}（只读）",
+      "request_permission_write": "开启：{{permission}}（读取和写入）",
       "delete_branches_other": "删除 {{repo}} 中的 {{count}} 个分支",
       "request_branch_push": "推送到 {{repo}} 的 {{branch}}（24 小时，不允许强制推送）",
       "action": {
@@ -19235,6 +19249,7 @@
     },
     "approval": {
       "alwaysUnavailable": "这个请求不能永久批准，只能批准这一次。",
+      "accessUnavailable": "此访问级别已不可用。请检查请求后重新批准。",
       "notEditable": "这个请求没有可以修改的文字。",
       "editsOnRefuse": "拒绝时不能修改消息。请在理由里说明要改什么。",
       "fieldNotEditable": "请求的这一部分不能修改。",

@@ -134,8 +134,12 @@ export function isServerApprovalBoilerplate(why: string | null | undefined): boo
  * What the action will do, in the agent's own words, as a title: the first sentence of its `why` (the gateway asks
  * for one that says it plainly, `WHY_PROPERTY`), and the rest as the reason. Null when the why doesn't open with a
  * short sentence (an older request, a long first line) or carries code: the screen keeps the tool's title then.
+ * An access request is always told by what it turns on and at which level: its why is the reason, never the title.
  */
-export function approvalLead(a: Pick<Approval, "why">): { title: string; rest: string | null } | null {
+export function approvalLead(
+  a: Pick<Approval, "why"> & Partial<Pick<Approval, "tool">>,
+): { title: string; rest: string | null } | null {
+  if (a.tool === "request_permission") return null;
   const words = approvalWords(a);
   if (!words || isServerApprovalBoilerplate(words)) return null;
   const first = /^(.+?[.!?])(?:\s+|$)/.exec(words)?.[1] ?? words;

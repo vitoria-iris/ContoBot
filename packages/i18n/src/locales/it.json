@@ -10645,6 +10645,18 @@
       "inTask": "{{author}} nell’attività #{{number}}",
       "inFile": "{{author}} nel file «{{name}}»"
     },
+    "access": {
+      "label": "Livello di accesso",
+      "read": "Solo lettura",
+      "write": "Lettura e scrittura",
+      "readText": "Consulta e cerca. Non crea, modifica né elimina nulla.",
+      "writeText": "Consulta, crea, modifica ed elimina.",
+      "less": "È meno di quanto ha chiesto l'agente.",
+      "more": "È più di quanto ha chiesto l'agente.",
+      "only": "{{name}} non separa la lettura dalla scrittura. Approvando le consenti entrambe.",
+      "adds": "L'agente legge già {{name}}. Approvando può anche creare, modificare ed eliminare.",
+      "gmail": "Gmail resta privato."
+    },
     "expiredChip": "Scaduta · {{when}}",
     "canceledChip": "Annullata · {{when}}",
     "line": {
@@ -10874,6 +10886,8 @@
       "run_skill_script": "Usare la skill {{skill}}",
       "post_message": "Pubblica in #{{channel}}",
       "request_permission": "Attiva: {{permission}}",
+      "request_permission_read": "Attiva: {{permission}} (solo lettura)",
+      "request_permission_write": "Attiva: {{permission}} (lettura e scrittura)",
       "delete_branches_one": "Elimina {{count}} branch in {{repo}}",
       "delete_branches_many": "Elimina {{count}} branch in {{repo}}",
       "delete_branches_other": "Elimina {{count}} branch in {{repo}}",
@@ -20457,6 +20471,7 @@
     },
     "approval": {
       "alwaysUnavailable": "Questa richiesta non può essere approvata per sempre. Approva solo questa.",
+      "accessUnavailable": "Questo livello di accesso non è più disponibile. Controlla la richiesta e approva di nuovo.",
       "notEditable": "Questa richiesta non ha un testo che puoi cambiare.",
       "editsOnRefuse": "Un rifiuto non può cambiare il messaggio. Scrivi nel motivo cosa cambiare.",
       "fieldNotEditable": "Quella parte della richiesta non si può cambiare.",

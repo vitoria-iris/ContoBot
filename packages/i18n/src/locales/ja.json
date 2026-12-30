@@ -9821,6 +9821,18 @@
       "inTask": "{{author}}（タスク #{{number}}）",
       "inFile": "{{author}}（ファイル「{{name}}」）"
     },
+    "access": {
+      "label": "アクセスレベル",
+      "read": "読み取りのみ",
+      "write": "読み取りと書き込み",
+      "readText": "閲覧と検索だけを行います。作成、変更、削除はしません。",
+      "writeText": "閲覧、作成、変更、削除を行います。",
+      "less": "エージェントの希望より少ない権限です。",
+      "more": "エージェントの希望より多い権限です。",
+      "only": "{{name}} は読み取りと書き込みを分けられません。承認すると両方を許可します。",
+      "adds": "エージェントはすでに {{name}} を読み取れます。承認すると、作成、変更、削除もできるようになります。",
+      "gmail": "Gmail は非公開のままです。"
+    },
     "expiredChip": "期限切れ · {{when}}",
     "canceledChip": "キャンセル済み · {{when}}",
     "line": {
@@ -10041,6 +10053,8 @@
       "run_skill_script": "スキル「{{skill}}」を使用",
       "post_message": "#{{channel}}に投稿",
       "request_permission": "オンにする: {{permission}}",
+      "request_permission_read": "オンにする: {{permission}}（読み取りのみ）",
+      "request_permission_write": "オンにする: {{permission}}（読み取りと書き込み）",
       "delete_branches_other": "{{repo}}のブランチ{{count}}個を削除",
       "request_branch_push": "{{repo}}の{{branch}}にプッシュ（24時間、強制プッシュなし）",
       "action": {
@@ -19123,6 +19137,7 @@
     },
     "approval": {
       "alwaysUnavailable": "このリクエストは常に承認することはできません。今回だけ承認してください。",
+      "accessUnavailable": "このアクセスレベルは利用できなくなりました。リクエストを確認して、もう一度承認してください。",
       "notEditable": "このリクエストには変更できるテキストがありません。",
       "editsOnRefuse": "却下ではメッセージを変更できません。変えてほしい点は理由に書いてください。",
       "fieldNotEditable": "リクエストのその部分は変更できません。",

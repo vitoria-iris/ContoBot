@@ -114,6 +114,7 @@ const KNOWN = {
   "proposal.not_requester": "errors.agentProposal.notRequester",
   "agent_proposal.decided": "errors.agentProposal.decided",
   "approval.always_unavailable": "errors.approval.alwaysUnavailable",
+  "approval.access_unavailable": "errors.approval.accessUnavailable",
   "approval.not_editable": "errors.approval.notEditable",
   "approval.edits_on_refuse": "errors.approval.editsOnRefuse",
   "approval.field_not_editable": "errors.approval.fieldNotEditable",

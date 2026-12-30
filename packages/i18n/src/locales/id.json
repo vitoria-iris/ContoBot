@@ -9896,6 +9896,18 @@
       "inTask": "{{author}} di tugas #{{number}}",
       "inFile": "{{author}} di file “{{name}}”"
     },
+    "access": {
+      "label": "Tingkat akses",
+      "read": "Hanya baca",
+      "write": "Baca dan tulis",
+      "readText": "Melihat dan mencari. Tidak membuat, mengubah, atau menghapus apa pun.",
+      "writeText": "Melihat, membuat, mengubah, dan menghapus.",
+      "less": "Ini lebih sedikit dari yang diminta agen.",
+      "more": "Ini lebih banyak dari yang diminta agen.",
+      "only": "{{name}} tidak memisahkan baca dan tulis. Menyetujui berarti mengizinkan keduanya.",
+      "adds": "Agen sudah bisa membaca {{name}}. Jika disetujui, agen juga bisa membuat, mengubah, dan menghapus.",
+      "gmail": "Gmail tetap privat."
+    },
     "expiredChip": "Kedaluwarsa · {{when}}",
     "canceledChip": "Dibatalkan · {{when}}",
     "line": {
@@ -10116,6 +10128,8 @@
       "run_skill_script": "Gunakan skill {{skill}}",
       "post_message": "Posting di #{{channel}}",
       "request_permission": "Nyalakan: {{permission}}",
+      "request_permission_read": "Nyalakan: {{permission}} (hanya baca)",
+      "request_permission_write": "Nyalakan: {{permission}} (baca dan tulis)",
       "delete_branches_other": "Hapus {{count}} branch di {{repo}}",
       "request_branch_push": "Push ke {{branch}} di {{repo}} (24 jam, tanpa force push)",
       "action": {
@@ -19222,6 +19236,7 @@
     },
     "approval": {
       "alwaysUnavailable": "Permintaan ini tidak bisa disetujui untuk seterusnya. Setujui yang ini saja.",
+      "accessUnavailable": "Tingkat akses ini tidak tersedia lagi. Periksa permintaannya lalu setujui lagi.",
       "notEditable": "Permintaan ini tidak punya teks yang bisa Anda ubah.",
       "editsOnRefuse": "Penolakan tidak bisa mengubah pesan. Tulis di alasan apa yang perlu diubah.",
       "fieldNotEditable": "Bagian permintaan itu tidak bisa diubah.",
