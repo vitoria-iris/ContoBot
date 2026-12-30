@@ -3,6 +3,7 @@ import { and, asc, type Database, desc, type Executor, eq, gt, inArray, isNull, 
 import { getAgent, requireAgentEditor } from "../agents";
 import { recordAudit } from "../audit";
 import { actingFor } from "../audit-chain";
+import { readOnlyRun, runAuthorityById } from "../authority";
 import { caches } from "../cache";
 import { requireChannelAccess } from "../channels";
 import { BudgetExceededError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
@@ -383,7 +384,7 @@ async function enqueueMemoryReview(
 /**
  * Trigger 1 (turn count) + held notice release: called at the end of a completed turn.
  * Counts ONLY 1:1 human↔agent DMs and side threads inside them; ignores channels, external chats,
- * agent-only DMs, routines (`background`), and failed/canceled runs.
+ * agent-only DMs, routines (`background`), runs that only read, and failed/canceled runs.
  */
 export async function recordReviewTurn(
   deps: { db: Database; pubsub?: PubSub },
@@ -394,6 +395,7 @@ export async function recordReviewTurn(
   input: { memoryCommitted: boolean; skillCommitted?: boolean },
 ): Promise<boolean> {
   if (run.background) return false;
+  if (readOnlyRun(await runAuthorityById(deps.db, run.orgId, run.id))) return false;
   if (run.status !== "done") return false;
   const settings = await memoryReviewSettingsOf(deps.db, run.orgId);
   if (settings.interval <= 0) return false;
