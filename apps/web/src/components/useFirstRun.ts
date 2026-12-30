@@ -61,7 +61,6 @@ export function useFirstRun(agent: Agent | undefined) {
     team,
     connections: live,
     members: members.data?.length ?? 1,
-    context: detail.data?.context ?? "",
     invited: waiting.map((i) => emailName(i.email)),
     unsent: waiting.filter((i) => emailNotOut(i.delivery)).map((i) => emailName(i.email)),
     state: steps.length === 0 ? ("none" as const) : left.length > 0 ? ("open" as const) : ("complete" as const),
