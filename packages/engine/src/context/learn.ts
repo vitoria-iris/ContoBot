@@ -2,7 +2,7 @@ import { type ErrorTags, ROUTE_LIMITS } from "@contobot/adapters";
 import { and, type Database, desc, type Executor, eq, inArray, isNull, lt, ne, or, schema, sql } from "@contobot/db";
 import { modelInfo } from "@contobot/providers";
 import { recordAgentActions } from "../agent-actions";
-import { runAuthorityById, steeredByOthers } from "../authority";
+import { readOnlyRun, runAuthorityById, steeredByOthers } from "../authority";
 import { isChannelIsolated } from "../channel-policies";
 import { callLine, type LearnSignal, type RunCall, runCalls } from "../continuation";
 import { MissingCredentialError } from "../errors";
@@ -226,6 +226,8 @@ export async function afterTurnDone(
 ) {
   try {
     const { db } = deps;
+    // A run that only reads leaves nothing in memory, by its own hand or ours (docs/adr/doug-0242-read-only-runs.md).
+    if (readOnlyRun(await runAuthorityById(db, run.orgId, run.id))) return false;
     // When the background memory reviewer is enabled (docs/adr/doug-0096-memory-reviewer.md), `executor.ts` calls
     // `recordReviewTurn` on run completion and legacy `context.learn` / `agents.learned` stay off.
     if ((await memoryReviewSettingsOf(db, run.orgId)).interval > 0) return false;
@@ -433,7 +435,16 @@ function parseLearnOutput(text: string): { items: LearnedItem[]; skillFixes: { s
 
 export interface LearnResult {
   /** `running`: the run took more messages after the turn that queued this; the job retries (`jobs.ts`). */
-  skipped?: "missing" | "cap_reached" | "busy" | "running" | "budget" | "no_model" | "model_failed" | "right_hand";
+  skipped?:
+    | "missing"
+    | "cap_reached"
+    | "busy"
+    | "running"
+    | "budget"
+    | "no_model"
+    | "model_failed"
+    | "right_hand"
+    | "read_only";
   saved: { id: string; action: string; trust: string; scopeType: string }[];
   rejected: { content: string; reason: "no_sources" | "secret" | "refused" | "held_by_skill" }[];
   skills: { slug: string; action: string }[];
@@ -468,6 +479,7 @@ export async function learnRun(
   if (!run) return { ...out, skipped: "missing" };
   // Before the daily count: the run's last turn end finds the whole run, not just its first turn.
   if (run.status === "queued" || run.status === "running") return { ...out, skipped: "running" };
+  if (readOnlyRun(await runAuthorityById(db, run.orgId, run.id))) return { ...out, skipped: "read_only" };
   const [busy] = await db
     .select({ id: agentRuns.id })
     .from(agentRuns)

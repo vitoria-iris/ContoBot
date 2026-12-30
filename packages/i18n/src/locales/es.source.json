@@ -35082,6 +35082,21 @@
   "routines.webhook.methodsLine": {
     "value": "Accepts {{methods}}."
   },
+  "routines.webhook.readOnly": {
+    "value": "Read only"
+  },
+  "routines.webhook.readOnlyHelp": {
+    "value": "A call brings text from outside. With this on, that text can't make the agent change memory, files or apps, message anyone else or run code. If something needs doing, the agent asks a person."
+  },
+  "routines.webhook.readOnlyOn": {
+    "value": "On: the agent reads and reports, and changes nothing."
+  },
+  "routines.webhook.readOnlyOff": {
+    "value": "Off: the agent can use all its tools."
+  },
+  "routines.webhook.readOnlyLine": {
+    "value": "It only reads."
+  },
   "routines.webhook.address": {
     "value": "Address"
   },

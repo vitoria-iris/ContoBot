@@ -15,7 +15,7 @@ import {
   sql,
 } from "@contobot/db";
 import { audienceSql } from "./audience";
-import { messageRoot, personOfMessage, routinePostRun, runAuthorityById } from "./authority";
+import { feedingBrief, messageRoot, personOfMessage, readOnlyRun, routinePostRun, runAuthorityById } from "./authority";
 import { effectiveBusyMessageModeInTx } from "./busy-mode";
 import { agentLineRank, frontOfLine } from "./computer-queue";
 import { dmAgents, isAgentOnlyDm } from "./dms";
@@ -661,7 +661,8 @@ const byPerson = async (tx: Executor, message: Pick<Message, "id" | "orgId">) =>
  * run works for one person, and background work, which only its asker's join (ADR 0121). Another agent's message for a person, and work coming back to a person's run (a
  * note's reply, a task that ended, a folder decision), joins only a run working for that same person. A
  * routine's report joins only a run such news woke: never one working for a person, nor the agent's own work
- * (a mission's); it starts a run of its own. What nobody is behind still goes to whatever run works there.
+ * (a mission's); it starts a run of its own. A run that only reads takes neither a person's words nor another
+ * routine's news that may act, and its own news joins only its like. What nobody is behind still goes to whatever run works there.
  */
 export async function mayJoin(
   tx: Executor,
@@ -696,7 +697,9 @@ export async function mayJoin(
       .from(agentRuns)
       .innerJoin(agentWorks, eq(agentWorks.id, agentRuns.workId))
       .where(eq(agentRuns.id, runId));
-    return !work || work.asker === author.userId;
+    if (work) return work.asker === author.userId;
+    // A run that only reads can do nothing they ask, and holds what came from outside: they get a run of their own.
+    return !readOnlyRun(await runAuthorityById(tx, message.orgId, runId));
   }
   const root = await messageRoot(tx, message.orgId, message.id);
   if (root.kind === "agent" && !agentsDm) return true;
@@ -705,7 +708,10 @@ export async function mayJoin(
   if (root.kind === "agent") return behind.personId === null;
   // An integration app's message joins only a run that answers that same app (ADR 0251).
   if (root.kind === "app") return behind.kind === "unattended" && behind.appId === root.appId;
-  return behind.kind === "unattended" && behind.reason !== "agent" && behind.reason !== "app";
+  if (behind.kind !== "unattended" || behind.reason === "agent" || behind.reason === "app") return false;
+  // What a run that only reads found never reaches one that may act, nor the other way round.
+  const brief = await feedingBrief(tx, message.orgId, root);
+  return (brief?.readOnly === true) === readOnlyRun(behind);
 }
 
 /** Whether the run acts for the person behind the message, or both for nobody. A DM keeps its own rule. */

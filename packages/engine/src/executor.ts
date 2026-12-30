@@ -72,7 +72,7 @@ import { answerMeta, runAnswerCards } from "./answer-cards";
 import { markNotRun, notRunAfter, notRunText } from "./approval-order";
 import { decidedByLine, deciderName, publishApproval } from "./approvals";
 import { asRunWork } from "./audit-chain";
-import { accountablePerson, fedByRoutine, fromApp, personOfMessage, runAuthority } from "./authority";
+import { accountablePerson, fedByRoutine, fromApp, ourToolsOnly, personOfMessage, runAuthority } from "./authority";
 import { AUTO_CONTINUE_MAX, lastToolsSucceeded, mayContinueAlone, triggerRequester } from "./auto-continue";
 import {
   type AutoChoice,
@@ -4819,9 +4819,9 @@ async function executeRunInner(
           ? await runAuthority(db, { ...run, transcript: t as unknown as Record<string, unknown> }).catch(() => null)
           : null;
       const own =
-        // The right hand's turn is locked (`RIGHT_HAND_TURN`), and so is a run an app's message started (ADR 0252):
-        // a nudge toward shell or files would get it killed.
-        plan.kind === "model" || isRightHand(agent) || fromApp(auth)
+        // The right hand's turn is locked (`RIGHT_HAND_TURN`), and so is a run an app's message started (ADR 0252)
+        // or one that only reads: a nudge toward shell or files would get it killed.
+        plan.kind === "model" || isRightHand(agent) || ourToolsOnly(auth)
           ? []
           : // The web is ours on every brain (`web_search`, `web_fetch`, in `turnMeans`).
             ["your computer's own tools: shell and files"];

@@ -477,3 +477,6 @@ export const eventWebhook = (event: RoutineEvent): WebhookProvider | null =>
       : event === "frameio.comment_created" || event === "frameio.file_uploaded"
         ? "frameio"
         : null;
+
+/** "Só leitura": its runs change nothing, so what it does without asking and the keys it uses don't apply. */
+export const onlyReads = (r: Pick<Routine, "trigger">) => r.trigger.type === "webhook" && r.trigger.readOnly === true;
