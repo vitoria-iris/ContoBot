@@ -73,6 +73,7 @@ export function ServerComputerScreen() {
             <Button
               label={t("machines.host.turnOn")}
               variant="primary"
+              wide
               loading={busy}
               disabled={!password || busy}
               onPress={submit}
