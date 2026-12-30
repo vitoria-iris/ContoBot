@@ -9045,6 +9045,60 @@
       "zen": "Connecter OpenCode",
       "api_key": "Ajouter une clé API"
     },
+    "test": {
+      "title": {
+        "running": "Test de la connexion",
+        "ok": "Tout est prêt",
+        "failed": "La connexion ne fonctionne pas encore",
+        "none": "Connectée, mais pas testée"
+      },
+      "step": {
+        "computer": "Ordinateur",
+        "program": "Programme",
+        "login": "Connexion",
+        "test": "Test"
+      },
+      "mark": {
+        "done": "Prêt",
+        "running": "Vérification",
+        "failed": "Échec",
+        "waiting": "En attente",
+        "untested": "Non testé"
+      },
+      "asking": "En attente d'une courte réponse",
+      "answered": "Réponse en {{seconds}} s",
+      "cost": "Le test est une courte réponse et compte dans l'utilisation de votre forfait.",
+      "skip": "Passer le test",
+      "again": "Tester à nouveau",
+      "check": "Vérifier à nouveau",
+      "now": "Tester maintenant",
+      "why": {
+        "no_computer": "Cet agent n'a pas d'ordinateur. Choisissez-en un sur sa page.",
+        "offline": "L'ordinateur est éteint ou sans internet. Allumez-le et vérifiez à nouveau.",
+        "paused": "L'ordinateur est en pause. Reprenez-le et vérifiez à nouveau.",
+        "runner_old": "ContoBot n'est pas à jour sur l'ordinateur. Mettez-le à jour là-bas et vérifiez à nouveau.",
+        "busy": "L'ordinateur est occupé par un autre travail. Réessayez dans un instant.",
+        "missing": "Le programme de l'IA n'est pas sur l'ordinateur.",
+        "off": "Le programme de l'IA est désactivé sur l'ordinateur. Activez-le là-bas et vérifiez à nouveau.",
+        "signed_out": "Le compte est déconnecté. Reconnectez-vous.",
+        "refused": "L'IA a refusé ce compte. Reconnectez-vous.",
+        "not_served": "Ce compte ne peut pas répondre pour cet agent. Choisissez-en un autre sur la page de l'agent.",
+        "limit": "Le forfait a atteint sa limite d'utilisation. Testez à nouveau quand il sera renouvelé.",
+        "limitUntil": "Le forfait a atteint sa limite d'utilisation. Il se renouvelle {{when}}.",
+        "cap": "L'espace de travail a atteint sa limite d'utilisation.",
+        "capUntil": "L'espace de travail a atteint sa limite d'utilisation. Elle se renouvelle {{when}}.",
+        "hold": "Les agents sont en pause dans cet espace de travail. Testez à nouveau à leur retour.",
+        "policy": "Les règles de ce compte dans ContoBot n'autorisent pas cette réponse. Vérifiez-les dans Comptes d'IA.",
+        "billing": "Le compte a un problème de paiement ou de crédit. Réglez-le avec le fournisseur et testez à nouveau.",
+        "model": "Ce compte ne peut pas utiliser le modèle choisi. Choisissez-en un autre sur la page de l'agent.",
+        "network": "L'ordinateur n'a pas pu joindre l'IA. Vérifiez sa connexion internet et testez à nouveau.",
+        "provider": "Le service d'IA est instable en ce moment. Réessayez dans un instant.",
+        "timeout": "L'IA a mis trop de temps à répondre. Testez à nouveau.",
+        "empty": "L'IA a répondu sans rien dire. Testez à nouveau.",
+        "unknown": "L'IA n'a pas répondu. Testez à nouveau.",
+        "no_reply": "ContoBot n'a pas répondu. Vérifiez votre connexion internet et testez à nouveau."
+      }
+    },
     "cli": {
       "missing": "{{program}} n'est pas encore sur {{computer}}.",
       "claudeApp": "L'app Claude ne suffit pas : les agents utilisent Claude Code, qui tourne sur l'ordinateur.",

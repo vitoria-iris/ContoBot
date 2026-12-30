@@ -28,12 +28,23 @@ export const GATES_POLL_MS = 5000;
  * What the step and the column beside it need from the workspace's shell, which this page is outside of: the
  * workspace and the person (`useOrg`), and the Connect dialog. Mounted only on this step.
  */
-export function AiHost({ org, me, children }: { org: OrgSummary; me: Me; children: ReactNode }) {
+export function AiHost({
+  org,
+  me,
+  onConnecting,
+  children,
+}: {
+  org: OrgSummary;
+  me: Me;
+  /** The Connect dialog is open: its test of the AI just connected ends there, so the step stays under it. */
+  onConnecting?: (open: boolean) => void;
+  children: ReactNode;
+}) {
   return (
     <OrgProvider org={org} me={me}>
       {/* No socket here: the dialog reads its status, computers and plans again as the step does. The workspace's
           pages open only after this step, so the dialog never leaves for one. */}
-      <ConnectAiProvider poll={GATES_POLL_MS} settingUp>
+      <ConnectAiProvider poll={GATES_POLL_MS} settingUp onShown={onConnecting}>
         {children}
       </ConnectAiProvider>
     </OrgProvider>
