@@ -21611,6 +21611,10 @@
       "next": "Polecenia, zadania i przeglądarka się tam nie uruchamiają. Uruchom komputer ponownie, a jeśli to się powtarza, zaktualizuj na nim ContoBot.",
       "said": "Komunikat komputera: {{error}}"
     },
+    "asRoot": {
+      "title": "Agenci działają jako administrator na {{computer}}",
+      "next": "Mogą odczytać i usunąć wszystko na tym serwerze. Uruchom na nim nową linię z opcji Podłącz urządzenie, która tworzy chronionego użytkownika. Potem przenieś agentów na nowy komputer i usuń ten."
+    },
     "permission": {
       "title": "Czeka na uprawnienie {{permission}} na {{computer}}",
       "next": "Zezwól na to w aplikacji ContoBot na tym komputerze.",

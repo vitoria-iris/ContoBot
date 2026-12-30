@@ -18147,6 +18147,10 @@ export const enRest = {
       next: "Their commands, tasks and browser don't start there. Restart the computer and, if it goes on, update ContoBot on it.",
       said: "What it said: {{error}}",
     },
+    asRoot: {
+      title: "Agents run as administrator on {{computer}}",
+      next: "They can read and delete anything on that server. Run a new line from Connect a device there, which sets up a protected user. Then move the agents to the new computer and remove this one.",
+    },
     permission: {
       title: "Waiting for {{permission}} on {{computer}}",
       next: "Allow it in the ContoBot app there.",

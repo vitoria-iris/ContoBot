@@ -20446,6 +20446,10 @@
       "next": "Opdrachten, taken en de browser starten daar niet. Start de computer opnieuw op en werk ContoBot erop bij als het blijft gebeuren.",
       "said": "Dit meldde de computer: {{error}}"
     },
+    "asRoot": {
+      "title": "Agents draaien als beheerder op {{computer}}",
+      "next": "Ze kunnen alles op die server lezen en verwijderen. Voer daar een nieuwe regel uit via Apparaat koppelen, die een beschermde gebruiker aanmaakt. Verplaats de agents dan naar de nieuwe computer en verwijder deze."
+    },
     "permission": {
       "title": "Wacht op {{permission}} op {{computer}}",
       "next": "Sta het toe in de ContoBot-app op die computer.",

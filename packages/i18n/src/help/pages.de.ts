@@ -206,6 +206,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Ein Server oder VPS**: Führe eine Zeile in seinem Terminal aus und lass ihn dann beitreten. Die Zeile funktioniert einmal, 10 Minuten lang.",
             ],
           },
+          "Führst du die Zeile unter Linux als Administrator (root) aus, arbeiten die Agenten trotzdem nie als root. Unter Debian 13 bekommt jeder einen eigenen Benutzer. Unter einem anderen Linux teilen sie sich den Benutzer `dougbot`, ohne `sudo` und abgeschirmt vom Rest des Servers. Geht das dort nicht, wird der Server nicht verbunden und das Terminal sagt, was fehlt.",
           "Mit einem Klick verbindet sich die App nur mit einer Adresse mit https, etwa einer von Tailscale, die auf `.ts.net` endet. Bei einer einfachen http-Adresse nimm die Zeile fürs Terminal.",
         ],
       },

@@ -20272,6 +20272,10 @@
       "next": "Komutlar, görevler ve tarayıcı orada başlamıyor. Bilgisayarı yeniden başlatın, devam ederse üzerindeki ContoBot uygulamasını güncelleyin.",
       "said": "Bilgisayarın bildirdiği: {{error}}"
     },
+    "asRoot": {
+      "title": "Ajanlar {{computer}} üzerinde yönetici olarak çalışıyor",
+      "next": "O sunucudaki her şeyi okuyup silebilirler. Orada Cihaz bağla bölümünden yeni bir satır çalıştırın, korumalı bir kullanıcı oluşturur. Sonra ajanları yeni bilgisayara taşıyın ve bunu kaldırın."
+    },
     "permission": {
       "title": "{{computer}} üzerinde {{permission}} izni bekleniyor",
       "next": "O bilgisayardaki ContoBot uygulamasında izin verin.",

@@ -164,6 +164,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Bir sunucu ya da VPS**: terminalinde tek bir satır çalıştırın, sonra katılmasına izin verin. Satır yalnızca bir kez ve 10 dakika boyunca çalışır.",
             ],
           },
+          "Satırı Linux'ta yönetici (root) olarak çalıştırsanız bile ajanlar hiçbir zaman root olarak çalışmaz. Debian 13'te her birinin kendi kullanıcısı olur. Başka bir Linux'ta `sudo` yetkisi olmayan ve sunucunun geri kalanından ayrılmış `dougbot` kullanıcısını paylaşırlar. Orada bu mümkün değilse sunucu bağlanmaz ve terminal neyin eksik olduğunu söyler.",
           "Uygulama tek tıkla yalnızca https kullanan bir adrese bağlanır, örneğin `.ts.net` ile biten bir Tailscale adresine. Düz bir http adresinde terminal satırını kullanın.",
         ],
       },

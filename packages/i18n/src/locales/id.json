@@ -19768,6 +19768,10 @@
       "next": "Perintah, tugas, dan browser tidak bisa dimulai di sana. Mulai ulang komputer itu dan, jika masih terjadi, perbarui ContoBot di sana.",
       "said": "Pesan darinya: {{error}}"
     },
+    "asRoot": {
+      "title": "Agen berjalan sebagai administrator di {{computer}}",
+      "next": "Mereka bisa membaca dan menghapus apa pun di server itu. Jalankan baris baru dari Hubungkan perangkat di sana, yang membuat pengguna terlindung. Lalu pindahkan agen ke komputer baru dan hapus yang ini."
+    },
     "permission": {
       "title": "Menunggu {{permission}} di {{computer}}",
       "next": "Izinkan di aplikasi ContoBot di komputer itu.",

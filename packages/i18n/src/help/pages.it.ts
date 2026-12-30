@@ -203,6 +203,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Un server o VPS**: esegui una riga nel suo terminale, poi fallo entrare. La riga funziona una volta, per 10 minuti.",
             ],
           },
+          "Se esegui la riga su Linux come amministratore (root), gli agenti non lavorano mai come root. Su Debian 13 ognuno ha un utente proprio. Su un altro Linux condividono l’utente `dougbot`, senza `sudo` e isolato dal resto del server. Se lì non si può, il server non viene collegato e il terminale dice cosa manca.",
           "L’app si collega con un clic solo a un indirizzo con https, come uno di Tailscale che finisce con `.ts.net`. Con un semplice indirizzo http, usa la riga per il terminale.",
         ],
       },

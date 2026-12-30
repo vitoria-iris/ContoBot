@@ -18070,6 +18070,10 @@ export const ptBRRest = {
       next: "Comandos, tarefas e o navegador não abrem lá. Reinicie o computador e, se continuar, atualize o ContoBot nele.",
       said: "O que ele disse: {{error}}",
     },
+    asRoot: {
+      title: "Os agentes rodam como administrador em {{computer}}",
+      next: "Eles podem ler e apagar qualquer coisa nesse servidor. Rode nele uma linha nova de Conectar um dispositivo, que cria um usuário protegido. Depois passe os agentes para o computador novo e remova este.",
+    },
     permission: {
       title: "Aguardando {{permission}} em {{computer}}",
       next: "Permita no app ContoBot nesse computador.",

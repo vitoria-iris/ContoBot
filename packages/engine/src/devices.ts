@@ -126,6 +126,11 @@ export interface ComputerDevice {
   shareInternet: { on: boolean; inUse: boolean } | null;
   /** Each agent works as its own OS user there (a server install). */
   systemMode: boolean;
+  /**
+   * The runner on this Linux computer is root: connecting it again gives agents a user of their own
+   * (docs/adr/doug-0108-contained-runner-everywhere.md, addendum 2026-12-29). Said only to who manages it.
+   */
+  asRoot: boolean;
   audience: DeviceAudience;
   status: DeviceStatus;
   /** Background tasks it runs at once. */
@@ -352,6 +357,13 @@ export const phoneTargetOf = (
 export const personalComputer = (m: Pick<MachineRow, "kind" | "pairedByUserId" | "executors" | "belongsToWorkspace">) =>
   m.kind === "connected" && m.pairedByUserId !== null && m.executors?.mode !== "system" && !m.belongsToWorkspace;
 
+/** Whether a connected Linux computer's runner is root, outside system mode: it says so of the desktops and the terminal (`not_as_root`). */
+export const runsAsRoot = (m: Pick<MachineRow, "kind" | "os" | "executors">): boolean =>
+  m.kind === "connected" &&
+  m.os === "linux" &&
+  m.executors?.mode !== "system" &&
+  [m.executors?.desktop?.code, m.executors?.terminal?.code].includes("not_as_root");
+
 function computerStatus(m: MachineRow, running: number, now: Date): DeviceStatus {
   if (!machineOnline(m, now)) {
     const cause = offlineCause(m, false);
@@ -520,6 +532,7 @@ export async function listDevices(
       shareInternet:
         lendsInternet && m.kind === "connected" ? { on: m.egressShare, inUse: m.egressShare && lentLately(m) } : null,
       systemMode: m.executors?.mode === "system",
+      asRoot: mayManage && runsAsRoot(m),
       audience: rule.audience,
       status: computerStatus(m, busy.get(m.id) ?? 0, now),
       maxTasks: null,
