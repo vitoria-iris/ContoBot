@@ -6,7 +6,8 @@ setupDom();
 import type { SearchHit } from "@contobot/client";
 import { SEARCH_WAIT_MS } from "@contobot/client/lib/use-settled";
 import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
-import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
+import { KEPT_AWAY, onScreen } from "@/chat/on-screen";
+import { ADA_ID, createFakeApi, ENG_ID, type FakeState, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
 /*
@@ -256,5 +257,45 @@ describe("the palette's messages", () => {
     await pick();
     expect(router.state.location.href).toBe(`/org/${ORG_ID}/c/${ENG_ID}?m=m-1`);
     await waitFor(() => expect(row().classList.contains("ac-msg--focus")).toBe(true));
+  });
+
+  test("a message opened here and a file let go on that conversation's row: each keeps the other's", async () => {
+    const { router, state } = await open(busy(), undefined, `/org/${ORG_ID}/c/${GENERAL_ID}`);
+    const eng = `/org/${ORG_ID}/c/${ENG_ID}`;
+    const pick = async () => {
+      await type("login");
+      await wait(SEARCH_WAIT_MS + 60);
+      await settle(3);
+      await act(async () => void fireEvent.click(list().querySelector("mark") as HTMLElement));
+      await settle(8);
+      expect(router.state.location.href).toBe(`${eng}?m=m-1`);
+      const row = onScreen('[data-message-id="m-1"]') as HTMLElement;
+      await waitFor(() => expect(row.classList.contains("ac-msg--focus")).toBe(true));
+      row.classList.remove("ac-msg--focus");
+    };
+    const drop = async (name: string) => {
+      const files = [new File(["x"], name, { type: "text/plain" })];
+      const row = document.querySelector(`nav.sidebar a[href="${eng}"]`) as HTMLElement;
+      await act(
+        async () => void fireEvent.drop(row, { dataTransfer: { types: ["Files"], files, dropEffect: "none" } }),
+      );
+      await settle(12);
+    };
+    const attached = () =>
+      [...document.querySelectorAll(".ac-composer__file-remove")]
+        .filter((b) => !b.closest(KEPT_AWAY))
+        .map((b) => b.getAttribute("aria-label"));
+    await pick();
+    await drop("plano.txt");
+    expect(router.state.location.pathname).toBe(eng);
+    expect(attached()).toEqual(["Remover plano.txt"]);
+    await press();
+    await settle(2);
+    await pick();
+    expect(attached()).toEqual(["Remover plano.txt"]);
+    await drop("notas.txt");
+    expect(attached()).toEqual(["Remover plano.txt", "Remover notas.txt"]);
+    expect(state.calls.filter((c) => c.method === "artifacts.upload")).toHaveLength(2);
+    expect(state.calls.filter((c) => c.method === "chat.post")).toEqual([]);
   });
 });
