@@ -24,7 +24,8 @@ env:
   APP_IMAGE: ghcr.io/vitoria-iris/contobot
 
 concurrency:
-  group: publish-image-${{ github.ref_name }}
+  # Each promotion has its own group: one that waits for the cloud's approval never holds the next one's image back.
+  group: publish-image-${{ github.ref_name == 'estavel' && github.sha || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -191,3 +192,43 @@ jobs:
           last="$(gh api "repos/$GH_REPO/git/matching-refs/tags/$day-" --jq '.[].ref' | sed 's/.*-//' | sort -n | tail -1)"
           version="$day-$(( ${last:-0} + 1 ))"
           gh release create "$version" --target "$GITHUB_SHA" --title "$version" --generate-notes
+
+  # ContoBot's own cloud runs the stable version (deploy/cloud/update-image.sh). The `nuvem` environment holds the key
+  # and waits for the owner's approval, which is when the database's backup is looked at. A promotion approved after a
+  # newer one changes nothing. Without the key (a fork, or before it is set up) the job says so and ends well.
+  cloud:
+    name: Update the cloud
+    needs: [already, publish]
+    if: ${{ !cancelled() && github.repository == 'vitoria-iris/ContoBot' && github.ref == 'refs/heads/estavel' && needs.already.result == 'success' && (needs.publish.result == 'success' || needs.already.outputs.skip == 'true') }}
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    environment:
+      name: nuvem
+      url: ${{ vars.CLOUD_URL }}
+    concurrency:
+      group: nuvem
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Point the cloud at this image
+        env:
+          GUARA_API_KEY: ${{ secrets.GUARA_API_KEY }}
+          GUARA_PROJECT_ID: ${{ vars.GUARA_PROJECT_ID }}
+          GUARA_SERVICE_ID: ${{ vars.GUARA_SERVICE_ID }}
+          CLOUD_URL: ${{ vars.CLOUD_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GUARA_API_KEY" ]; then
+            echo "::warning::GUARA_API_KEY is not set in the nuvem environment: the cloud was not updated."
+            exit 0
+          fi
+          tip="$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/estavel | cut -f1)"
+          if [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "::warning::A newer stable version was promoted after this one: nothing to do here."
+            exit 0
+          fi
+          deploy/cloud/update-image.sh "$GITHUB_SHA"
