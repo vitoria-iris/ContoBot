@@ -5010,6 +5010,10 @@
     "row": {
       "status": "Status",
       "notices": "Hinweise",
+      "noticesOn": "An",
+      "noticesOff": "Aus",
+      "lockOn": "An",
+      "lockOff": "Aus",
       "look": "Darstellung und Vorlieben",
       "skills": "Fähigkeiten",
       "memory": "Gedächtnis",

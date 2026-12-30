@@ -4766,6 +4766,10 @@
     "row": {
       "status": "ステータス",
       "notices": "お知らせ",
+      "noticesOn": "オン",
+      "noticesOff": "オフ",
+      "lockOn": "オン",
+      "lockOff": "オフ",
       "look": "外観と設定",
       "skills": "スキル",
       "memory": "メモリー",

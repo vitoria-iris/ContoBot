@@ -5023,6 +5023,10 @@
     "row": {
       "status": "Status",
       "notices": "Meldingen",
+      "noticesOn": "Aan",
+      "noticesOff": "Uit",
+      "lockOn": "Aan",
+      "lockOff": "Uit",
       "look": "Weergave en voorkeuren",
       "skills": "Vaardigheden",
       "memory": "Geheugen",

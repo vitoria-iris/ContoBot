@@ -4789,6 +4789,10 @@
     "row": {
       "status": "Status",
       "notices": "Pemberitahuan",
+      "noticesOn": "Nyala",
+      "noticesOff": "Mati",
+      "lockOn": "Nyala",
+      "lockOff": "Mati",
       "look": "Tampilan dan preferensi",
       "skills": "Keterampilan",
       "memory": "Memori",

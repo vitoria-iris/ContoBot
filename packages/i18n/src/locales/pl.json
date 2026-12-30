@@ -5442,6 +5442,10 @@
     "row": {
       "status": "Status",
       "notices": "Powiadomienia",
+      "noticesOn": "Wł.",
+      "noticesOff": "Wył.",
+      "lockOn": "Wł.",
+      "lockOff": "Wył.",
       "look": "Wygląd i preferencje",
       "skills": "Umiejętności",
       "memory": "Pamięć",

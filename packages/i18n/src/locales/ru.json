@@ -5433,6 +5433,10 @@
     "row": {
       "status": "Статус",
       "notices": "Оповещения",
+      "noticesOn": "Вкл.",
+      "noticesOff": "Выкл.",
+      "lockOn": "Вкл.",
+      "lockOff": "Выкл.",
       "look": "Вид и предпочтения",
       "skills": "Навыки",
       "memory": "Память",

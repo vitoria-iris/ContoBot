@@ -12715,6 +12715,18 @@
   "phoneNav.row.notices": {
     "value": "Alerts"
   },
+  "phoneNav.row.noticesOn": {
+    "value": "On"
+  },
+  "phoneNav.row.noticesOff": {
+    "value": "Off"
+  },
+  "phoneNav.row.lockOn": {
+    "value": "On"
+  },
+  "phoneNav.row.lockOff": {
+    "value": "Off"
+  },
   "phoneNav.row.look": {
     "value": "Appearance and preferences"
   },

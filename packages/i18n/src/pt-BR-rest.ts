@@ -28150,6 +28150,10 @@ export const ptBRRest = {
     row: {
       status: "Status",
       notices: "Avisos",
+      noticesOn: "Ligados",
+      noticesOff: "Desligados",
+      lockOn: "Ligado",
+      lockOff: "Desligado",
       look: "Aparência e preferências",
       skills: "Habilidades",
       memory: "Memória",

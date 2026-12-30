@@ -171,7 +171,6 @@ function useRowValues(): Partial<Record<MoreRowId, string | undefined>> {
   const lock = useAppLockSettings();
   const { elsewhere } = useWorkspacesAcross();
   const plan = useTightestPlan();
-  const onOff = (on: boolean) => (on ? t("mobile.me.on") : t("mobile.me.off"));
   return {
     status: person?.status
       ? personLine(t, i18n.language || "en", person.status)
@@ -179,8 +178,8 @@ function useRowValues(): Partial<Record<MoreRowId, string | undefined>> {
         ? t(`presence.${person.presence}`)
         : undefined,
     workspaces: elsewhere > 0 ? String(elsewhere) : undefined,
-    notices: push === null ? undefined : onOff(push),
-    appLock: onOff(lock.enabled),
+    notices: push === null ? undefined : t(push ? "phoneNav.row.noticesOn" : "phoneNav.row.noticesOff"),
+    appLock: t(lock.enabled ? "phoneNav.row.lockOn" : "phoneNav.row.lockOff"),
     // The plan closest to its limit; a workspace on the API alone says its budget.
     usage: plan
       ? t("mobile.clean.limitsLeft", { percent: Math.max(0, Math.round(100 - plan.outerPercent)) })

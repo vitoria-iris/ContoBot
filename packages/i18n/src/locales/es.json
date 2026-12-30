@@ -5183,6 +5183,10 @@
     "row": {
       "status": "Estado",
       "notices": "Avisos",
+      "noticesOn": "Activados",
+      "noticesOff": "Desactivados",
+      "lockOn": "Activado",
+      "lockOff": "Desactivado",
       "look": "Apariencia y preferencias",
       "skills": "Habilidades",
       "memory": "Memoria",

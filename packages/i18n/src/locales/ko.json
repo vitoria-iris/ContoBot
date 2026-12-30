@@ -4761,6 +4761,10 @@
     "row": {
       "status": "상태",
       "notices": "알림",
+      "noticesOn": "켜짐",
+      "noticesOff": "꺼짐",
+      "lockOn": "켜짐",
+      "lockOff": "꺼짐",
       "look": "화면과 환경설정",
       "skills": "스킬",
       "memory": "메모리",

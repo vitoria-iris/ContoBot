@@ -4780,6 +4780,10 @@
     "row": {
       "status": "状态",
       "notices": "提醒",
+      "noticesOn": "开",
+      "noticesOff": "关",
+      "lockOn": "开",
+      "lockOff": "关",
       "look": "外观和偏好",
       "skills": "技能",
       "memory": "记忆",

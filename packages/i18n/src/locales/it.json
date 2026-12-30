@@ -5215,6 +5215,10 @@
     "row": {
       "status": "Stato",
       "notices": "Avvisi",
+      "noticesOn": "Attivi",
+      "noticesOff": "Disattivati",
+      "lockOn": "Attivo",
+      "lockOff": "Disattivato",
       "look": "Aspetto e preferenze",
       "skills": "Competenze",
       "memory": "Memoria",

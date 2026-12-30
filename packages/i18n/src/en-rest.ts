@@ -28454,6 +28454,10 @@ export const enRest = {
     row: {
       status: "Status",
       notices: "Alerts",
+      noticesOn: "On",
+      noticesOff: "Off",
+      lockOn: "On",
+      lockOff: "Off",
       look: "Appearance and preferences",
       skills: "Skills",
       memory: "Memory",

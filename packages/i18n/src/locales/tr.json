@@ -4987,6 +4987,10 @@
     "row": {
       "status": "Durum",
       "notices": "Uyarılar",
+      "noticesOn": "Açık",
+      "noticesOff": "Kapalı",
+      "lockOn": "Açık",
+      "lockOff": "Kapalı",
       "look": "Görünüm ve tercihler",
       "skills": "Beceriler",
       "memory": "Hafıza",
