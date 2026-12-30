@@ -461,6 +461,8 @@ export function questionOf(meta: Message["meta"]): AgentQuestion | null {
     ...(str(q.requestedForUserId) ? { requestedForUserId: str(q.requestedForUserId) } : {}),
     ...(q.withdrawn === true ? { withdrawn: true as const } : {}),
     ...(q.dismissed === true ? { dismissed: true as const } : {}),
+    ...(q.unclear === true ? { unclear: true as const } : {}),
+    ...(q.explainable === true ? { explainable: true as const } : {}),
   };
 }
 

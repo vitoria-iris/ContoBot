@@ -10570,6 +10570,10 @@
     "skipFailed": "Impossibile saltare la domanda. Riprova.",
     "dismissed": "{{name}} ha saltato questa domanda.",
     "dismissedByYou": "Hai saltato questa domanda.",
+    "unclear": "Non ho capito",
+    "explaining": "{{name}} ha chiesto una spiegazione.",
+    "explainingByYou": "Hai chiesto una spiegazione.",
+    "explainFailed": "Impossibile chiedere la spiegazione. Riprova.",
     "answerHere": "Rispondi qui sulla scheda o cita questa domanda nella chat"
   },
   "approval": {

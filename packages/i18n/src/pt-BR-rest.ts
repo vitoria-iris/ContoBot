@@ -5857,6 +5857,10 @@ export const ptBRRest = {
     skipFailed: "Não foi possível pular a pergunta. Tente de novo.",
     dismissed: "{{name}} pulou esta pergunta.",
     dismissedByYou: "Você pulou esta pergunta.",
+    unclear: "Não entendi",
+    explaining: "{{name}} pediu uma explicação.",
+    explainingByYou: "Você pediu uma explicação.",
+    explainFailed: "Não foi possível pedir a explicação. Tente de novo.",
     /** Under a question's card in calm chat: the composer answers it too. */
     answerHere: "Responda aqui no cartão ou cite esta pergunta no chat",
   },

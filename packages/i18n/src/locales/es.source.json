@@ -25467,6 +25467,18 @@
   "question.dismissedByYou": {
     "value": "You skipped this question."
   },
+  "question.unclear": {
+    "value": "I don't understand"
+  },
+  "question.explaining": {
+    "value": "{{name}} asked for an explanation."
+  },
+  "question.explainingByYou": {
+    "value": "You asked for an explanation."
+  },
+  "question.explainFailed": {
+    "value": "Couldn't ask for an explanation. Try again."
+  },
   "question.answerHere": {
     "value": "Answer here on the card, or quote this question in the chat"
   },

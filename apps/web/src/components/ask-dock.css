@@ -115,7 +115,7 @@
   font-size: 14px;
   line-height: 20px;
 }
-.ask-peek__card :is(.rq__lead, .q-card__body) {
+.ask-peek__card :is(.rq__lead, .q-card__body, .rq__reason, .q-card__why) {
   margin-top: 2px;
   font-size: 13px;
   line-height: 18px;

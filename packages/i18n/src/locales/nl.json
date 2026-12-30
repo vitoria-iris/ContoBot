@@ -10225,6 +10225,10 @@
     "skipFailed": "De vraag kon niet worden overgeslagen. Probeer het opnieuw.",
     "dismissed": "{{name}} heeft deze vraag overgeslagen.",
     "dismissedByYou": "Je hebt deze vraag overgeslagen.",
+    "unclear": "Ik snap het niet",
+    "explaining": "{{name}} heeft om uitleg gevraagd.",
+    "explainingByYou": "Je hebt om uitleg gevraagd.",
+    "explainFailed": "De uitleg kon niet worden gevraagd. Probeer het opnieuw.",
     "answerHere": "Antwoord hier op de kaart of citeer deze vraag in de chat"
   },
   "approval": {

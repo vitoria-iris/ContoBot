@@ -9804,6 +9804,10 @@
     "skipFailed": "无法跳过此问题，请重试。",
     "dismissed": "{{name}}跳过了此问题。",
     "dismissedByYou": "你跳过了此问题。",
+    "unclear": "我没看懂",
+    "explaining": "{{name}}请求了解释。",
+    "explainingByYou": "你请求了解释。",
+    "explainFailed": "无法请求解释，请重试。",
     "answerHere": "在此卡片上回答，或在聊天中引用这个问题"
   },
   "approval": {

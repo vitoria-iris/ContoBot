@@ -193,7 +193,7 @@ const AskPage = z
           id: z.uuid(),
           status: z.string().openapi({
             description:
-              "As stored. An approval's `pending`, `approved`, `refused`, `expired` or `canceled`; a question's `open`, `answered`, `expired`, `canceled` or `dismissed`; a secret's `pending`, `delivered`, `declined`, `expired` or `canceled`; a hand-off's `pending` (nobody opened it), `active` (a person in control), `done`, `failed`, `expired`, `cancelled` or `withdrawn`; a consultation's `open`, `answered`, `expired` or `failed`.",
+              "As stored. An approval's `pending`, `approved`, `refused`, `expired` or `canceled`; a question's `open`, `answered`, `expired`, `canceled`, `dismissed` or `unclear`; a secret's `pending`, `delivered`, `declined`, `expired` or `canceled`; a hand-off's `pending` (nobody opened it), `active` (a person in control), `done`, `failed`, `expired`, `cancelled` or `withdrawn`; a consultation's `open`, `answered`, `expired` or `failed`.",
           }),
           agentId: z.uuid().openapi({ description: "The agent that asked; a hand-off's: whose screen it is." }),
           runId: z.uuid().nullable().openapi({ description: "The run that asked." }),

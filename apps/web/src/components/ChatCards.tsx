@@ -7,7 +7,13 @@ import {
   useModelLabel,
   useSaveSecretToVault,
 } from "@contobot/client";
-import { choiceKey, choiceLetter, questionParts, questionWaitsOn } from "@contobot/client/lib/agent-questions";
+import {
+  choiceKey,
+  choiceLetter,
+  questionParts,
+  questionWaitsOn,
+  questionWhy,
+} from "@contobot/client/lib/agent-questions";
 import { formatTime, whenAt } from "@contobot/client/lib/format";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { MAX_MESSAGE_LENGTH } from "@contobot/client/lib/message-length";
@@ -523,7 +529,14 @@ export function ProposalGroup({ proposalIds }: { proposalIds: string[] }) {
  * in the panel, a consultation, a channel whose composer posts elsewhere), so
  * it never depends on which composer is on screen.
  */
-export function QuestionCard({ question }: { question: AgentQuestion }) {
+export function QuestionCard({
+  question,
+  why: said,
+}: {
+  question: AgentQuestion;
+  /** The agent's reason for asking, as its message carries it (`meta.why`): one line, when it adds something. */
+  why?: unknown;
+}) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const api = useApi();
@@ -539,7 +552,7 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
   const reopen = useRef<HTMLButtonElement>(null);
   // Refused because it ended (someone answered, its run stopped): the card closes here, even if no event came.
   const [ended, setEnded] = useState(false);
-  const refused = (err: unknown, fallback: "question.failed" | "question.skipFailed") => {
+  const refused = (err: unknown, fallback: "question.failed" | "question.skipFailed" | "question.explainFailed") => {
     if ((err as { status?: number }).status !== 409) return setError(t(fallback));
     setText("");
     setEnded(true);
@@ -561,7 +574,20 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
     onSuccess: (res) => live.answered(res),
     onError: (err) => refused(err, "question.skipFailed"),
   });
-  const busy = answer.isPending || skip.isPending;
+  // "I don't understand": it closes with nothing chosen, and the agent explains it and asks again in a card of its own.
+  // A second click of a double click lands before the button is drawn off, and so may a choice: only this knows it was sent.
+  const explaining = useRef(false);
+  const explain = useMutation({
+    mutationFn: () => api.questions.explain(org.id, question.id),
+    meta: { silent: true },
+    onMutate: () => setError(null),
+    onSuccess: (res) => live.answered(res),
+    onError: (err) => refused(err, "question.explainFailed"),
+    onSettled: () => {
+      explaining.current = false;
+    },
+  });
+  const busy = answer.isPending || skip.isPending || explain.isPending;
   const agent = dir.anyAgent(question.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
   const done = current.status === "answered";
@@ -571,9 +597,15 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
   const answerText = current.answer ?? "";
   const how: RequestAnswer | undefined = done
     ? {
-        done: current.answer !== null && !current.withdrawn && !current.dismissed,
+        done: current.answer !== null && !current.withdrawn && !current.dismissed && !current.unclear,
         text: current.withdrawn ? (
           t("question.withdrawn", agentGrammar(name))
+        ) : current.unclear ? (
+          who ? (
+            t("question.explaining", { name: who })
+          ) : (
+            t("question.explainingByYou")
+          )
         ) : current.dismissed ? (
           who ? (
             t("question.dismissed", { name: who })
@@ -604,11 +636,27 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
   // last line, opening a field to write one. For someone else, it says who it waits for and nothing else.
   const mine = !done && questionWaitsOn(current, me.user.id);
   const choices = current.choices ?? [];
+  const why = done ? null : questionWhy(said, current.text);
+  const explainButton = mine && current.explainable && (
+    <Button
+      variant="ghost"
+      size="sm"
+      disabled={busy}
+      loading={explain.isPending}
+      onClick={() => {
+        if (busy || explaining.current) return;
+        explaining.current = true;
+        explain.mutate();
+      }}
+    >
+      {t("question.unclear")}
+    </Button>
+  );
   const send = () => {
-    if (text.trim() && !tooLong && !busy) answer.mutate({ text: text.trim() });
+    if (text.trim() && !tooLong && !busy && !explaining.current) answer.mutate({ text: text.trim() });
   };
   const pick = (choice: string | undefined) => {
-    if (choice !== undefined && !busy) answer.mutate({ choice });
+    if (choice !== undefined && !busy && !explaining.current) answer.mutate({ choice });
   };
   const picking = (choice: string) =>
     answer.isPending && "choice" in answer.variables && answer.variables.choice === choice;
@@ -648,6 +696,8 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
         runId={question.runId ?? null}
         label={t("question.group", { agent: name })}
         text={current.text}
+        why={why}
+        explain={explainButton}
         choices={choices}
         busy={busy}
         picking={picking}
@@ -685,6 +735,7 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
         name: dir.memberById.get(current.requestedForUserId ?? "")?.name ?? t("channel.unknownPerson"),
       })}
       lead={current.text}
+      reason={why}
       answer={how}
       onDismiss={() => skip.mutateAsync()}
       body={
@@ -745,9 +796,12 @@ export function QuestionCard({ question }: { question: AgentQuestion }) {
       }
       end={
         mine && (
-          <Button variant="ghost" size="sm" disabled={busy} loading={skip.isPending} onClick={() => skip.mutate()}>
-            {t("question.skip")}
-          </Button>
+          <>
+            {explainButton}
+            <Button variant="ghost" size="sm" disabled={busy} loading={skip.isPending} onClick={() => skip.mutate()}>
+              {t("question.skip")}
+            </Button>
+          </>
         )
       }
       what={current.text}
@@ -772,7 +826,7 @@ type CalmWrite = {
 /**
  * An open question in calm chat: the question in bold, what it found under it, a × that skips it, the choices as
  * lettered rows (1 to 9, or their letter, pick while the focus is in the card), a last row that opens a field to answer
- * in words on the card itself and, outside the card, that a quote of it in the chat answers it too (a message that
+ * in words on the card itself, "I don't understand" under them and, outside the card, that a quote of it in the chat answers it too (a message that
  * doesn't quote it starts a task of its own, docs/adr/doug-0152-task-scoped-cards.md). Registered as a request like
  * `RequestCard`, so the bar brings it back when it leaves the screen.
  */
@@ -782,6 +836,8 @@ function CalmQuestion({
   runId,
   label,
   text,
+  why,
+  explain,
   choices,
   busy,
   picking,
@@ -797,6 +853,10 @@ function CalmQuestion({
   runId: string | null;
   label: string;
   text: string;
+  /** Why the agent asks, when it adds something (`questionWhy`). */
+  why: string | null;
+  /** "I don't understand", under the ways to answer; none on an older server's question. */
+  explain: ReactNode;
   choices: readonly string[];
   busy: boolean;
   picking: (choice: string) => boolean;
@@ -858,6 +918,7 @@ function CalmQuestion({
           />
         </div>
         {body && <p className="q-card__body">{inlineWords(body, "qb")}</p>}
+        {why && <p className="q-card__why">{why}</p>}
         {choices.length > 0 && (
           <ul className="q-card__choices">
             {choices.map((choice, i) => (
@@ -913,6 +974,7 @@ function CalmQuestion({
             <span className="q-card__choice-text">{t(choices.length > 0 ? "ask.otherAnswer" : "question.answer")}</span>
           </button>
         )}
+        {!write.open && explain && <div className="q-card__explain">{explain}</div>}
         {error}
       </div>
       <p className="q-card__hint">{t("question.answerHere")}</p>

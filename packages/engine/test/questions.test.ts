@@ -12,6 +12,8 @@ import {
   dismissQuestion,
   drainOutbox,
   expireQuestions,
+  explainQuestion,
+  ForbiddenError,
   insertMessage,
   listMessages,
   openDm,
@@ -460,5 +462,188 @@ describe("ask_user", () => {
       .from(schema.agentQuestions)
       .where(eq(schema.agentQuestions.runId, run?.id ?? ""));
     expect(q?.status).toBe("expired");
+  });
+});
+
+describe("I don't understand (docs/adr/doug-0243-explain-a-question.md)", () => {
+  const WHY = "Os dois ambientes estão com versões diferentes e só um pode receber a mudança hoje.";
+  const EXPLAINED = "Staging é uma cópia para testar. Por exemplo: se algo quebrar lá, nenhum cliente percebe.";
+  type Turn = { say?: string; ask?: string | string[] };
+  /** The run's turns in order: what it writes and what it asks, then "Feito.". */
+  const script = (turns: Turn[]) => {
+    let n = 0;
+    return () => {
+      const turn = turns[n++] ?? { say: "Feito." };
+      const asks = turn.ask === undefined ? [] : [turn.ask].flat();
+      return {
+        chunks: turn.say ? [turn.say] : [],
+        toolUses: asks.map((question) => ({
+          name: "ask_user",
+          input: { why: WHY, question, choices: ["staging", "production"] },
+        })),
+      };
+    };
+  };
+  const start = async (turns: Turn[], options: Partial<Parameters<typeof setup>[0]> = {}) => {
+    f = await setup({ askUser: true, reply: script(turns), ...options });
+    await post("@dev deploy it");
+    await drainOutbox(f.db, f.handlers);
+  };
+  const byAge = async () => (await questions()).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const open = async () => (await questions()).find((q) => q.status === "open");
+  const explain = (id: string | undefined, actor = f.owner.id) =>
+    explainQuestion({ db: f.db, pubsub: f.pubsub }, actor, f.org.id, id ?? "");
+  const told = () => JSON.stringify(f.provider.calls.at(-1)?.request.messages);
+
+  test("one click: nothing is chosen, the agent explains and asks again, and the new card is answered as any", async () => {
+    await start([{ ask: "Qual ambiente?" }, { say: EXPLAINED, ask: "Qual ambiente?" }, { say: "Feito em staging." }]);
+    const [first] = await questions();
+    const closed = await explain(first?.id);
+    expect(closed).toMatchObject({ status: "answered", answer: null, unclear: true, answeredByUserId: f.owner.id });
+    expect(closed.dismissed).toBeUndefined();
+    expect(closed.explainable).toBeUndefined();
+    await drainOutbox(f.db, f.handlers);
+
+    // The run read what happened, as neither an answer nor a decision.
+    expect(told()).toContain("didn't understand this question");
+    expect(told()).toContain("no answer, no approval and no skip");
+    expect(told()).not.toContain("The person answered");
+    expect(told()).not.toContain("Decided by");
+    // The same words again are let through, once: the explanation, then a new card.
+    const all = await byAge();
+    expect(all.map((q) => q.status)).toEqual(["unclear", "open"]);
+    expect((await runs())[0]?.status).toBe("waiting_input");
+    const main = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+    expect(main.map((m) => m.body)).toEqual(["@dev deploy it", "Qual ambiente?", EXPLAINED, "Qual ambiente?"]);
+    expect(main[1]?.meta.question).toMatchObject({ unclear: true, answer: null });
+    expect(main[3]?.meta.question).toMatchObject({ status: "open", explainable: true });
+    // Its notification left the inbox; the new one's is there.
+    const inbox = await listNotifications({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { filter: "waiting" });
+    expect(inbox.items.filter((n) => n.kind === "agent_question")).toHaveLength(1);
+
+    await answerQuestion({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, all[1]?.id ?? "", { choice: "staging" });
+    await drainOutbox(f.db, f.handlers);
+    expect((await runs())[0]?.status).toBe("done");
+  });
+
+  test("a double click, and two people at once: closed once, one run, one new card", async () => {
+    await start([{ ask: "Qual ambiente?" }, { say: EXPLAINED, ask: "Onde eu publico primeiro?" }]);
+    const bia = await addMember(f.db, f.org.id, "member", "Bia Teste");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+    const [first] = await questions();
+    await f.db.update(schema.agentQuestions).set({ requestedForUserId: null });
+    const views = await Promise.all([explain(first?.id, bia.id), explain(first?.id), explain(first?.id)]);
+    expect(new Set(views.map((v) => v.answeredByUserId)).size).toBe(1);
+    expect(views.every((v) => v.unclear)).toBe(true);
+    await drainOutbox(f.db, f.handlers);
+    expect((await byAge()).map((q) => q.status)).toEqual(["unclear", "open"]);
+    expect(await runs()).toHaveLength(1);
+    // Later still, with the new card open: the old one stays as it was.
+    expect(await explain(first?.id)).toMatchObject({ unclear: true });
+    expect((await questions()).filter((q) => q.status === "open")).toHaveLength(1);
+  });
+
+  test("someone else asks: the run explains to them by name; one for one person takes it only from them", async () => {
+    await start([{ ask: "Qual ambiente?" }, { say: EXPLAINED, ask: "Onde eu publico primeiro?" }]);
+    const bia = await addMember(f.db, f.org.id, "member", "Bia Teste");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+    const [first] = await questions();
+    await f.db.update(schema.agentQuestions).set({ requestedForUserId: bia.id });
+    await expect(explain(first?.id)).rejects.toBeInstanceOf(ForbiddenError);
+    expect((await questions())[0]?.status).toBe("open");
+    await explain(first?.id, bia.id);
+    await drainOutbox(f.db, f.handlers);
+    expect(told()).toContain("Bia Teste didn't understand this question");
+    // Asked again, it is still hers.
+    expect((await open())?.requestedForUserId).toBe(bia.id);
+  });
+
+  test("answered, skipped or expired: a conflict, and nothing changes", async () => {
+    await start([{ ask: "Qual ambiente?" }]);
+    const [q] = await questions();
+    await answerQuestion({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, q?.id ?? "", { choice: "staging" });
+    await expect(explain(q?.id)).rejects.toBeInstanceOf(ConflictError);
+    expect((await questions())[0]).toMatchObject({ status: "answered", answer: "staging" });
+    await f.db.update(schema.agentQuestions).set({ status: "dismissed", answer: null });
+    await expect(explain(q?.id)).rejects.toBeInstanceOf(ConflictError);
+    // Past its deadline, before the worker's sweep closes it.
+    await f.db.update(schema.agentQuestions).set({ status: "open", expiresAt: new Date(Date.now() - 1000) });
+    await expect(explain(q?.id)).rejects.toBeInstanceOf(ConflictError);
+    expect((await questions())[0]?.status).toBe("open");
+  });
+
+  test("only that one question: asked a third time it is refused, with what came of the second", async () => {
+    await start([
+      { ask: "Qual ambiente?" },
+      { say: EXPLAINED, ask: "Onde eu publico primeiro, no teste ou no site?" },
+      // Answered: neither the first words nor the second pass again.
+      { ask: "Qual ambiente?" },
+      { ask: "Onde eu publico primeiro, no teste ou no site?" },
+    ]);
+    await explain((await open())?.id);
+    await drainOutbox(f.db, f.handlers);
+    await answerQuestion({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, (await open())?.id ?? "", {
+      choice: "staging",
+    });
+    await drainOutbox(f.db, f.handlers);
+    expect((await byAge()).map((q) => q.status)).toEqual(["unclear", "answered"]);
+    expect(told().split("you already asked this in this run. The person answered: staging").length - 1).toBe(2);
+    expect((await runs())[0]?.status).toBe("done");
+  });
+
+  test("not understood again: one more question for each click", async () => {
+    await start([
+      { ask: "Qual ambiente?" },
+      { say: EXPLAINED, ask: "Qual ambiente?" },
+      { say: "De novo.", ask: "Qual ambiente?" },
+    ]);
+    for (let i = 0; i < 2; i++) {
+      await explain((await open())?.id);
+      await drainOutbox(f.db, f.handlers);
+    }
+    expect((await byAge()).map((q) => q.status)).toEqual(["unclear", "unclear", "open"]);
+  });
+
+  test("two questions at once: each unclear one is asked again, and one answered beside them isn't", async () => {
+    const [a, b, c] = ["Qual ambiente vai primeiro?", "Quem revisa o texto do aviso?", "Mando o aviso hoje?"];
+    await start([{ ask: [a, b, c] }, { say: EXPLAINED, ask: [b, a] }, { ask: c }]);
+    const by = async (text: string) => (await questions()).find((q) => q.text === text && q.status === "open")?.id;
+    await explain(await by(a));
+    await explain(await by(b));
+    await answerQuestion({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, (await by(c)) ?? "", {
+      choice: "staging",
+    });
+    await drainOutbox(f.db, f.handlers);
+    expect(
+      (await questions())
+        .filter((q) => q.status === "open")
+        .map((q) => q.text)
+        .sort(),
+    ).toEqual([a, b].sort());
+    for (const text of [a, b])
+      await answerQuestion({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, (await by(text)) ?? "", {
+        choice: "staging",
+      });
+    await drainOutbox(f.db, f.handlers);
+    expect(await questions()).toHaveLength(5);
+    expect((await runs())[0]?.status).toBe("done");
+  });
+
+  test("an agent that only explains is told once to ask again", async () => {
+    await start([{ ask: "Qual ambiente?" }, { say: EXPLAINED }, { ask: "Onde eu publico primeiro?" }]);
+    await explain((await open())?.id);
+    await drainOutbox(f.db, f.handlers);
+    expect(told()).toContain("you haven't asked it again");
+    expect((await byAge()).map((q) => q.text)).toEqual(["Qual ambiente?", "Onde eu publico primeiro?"]);
+    const main = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+    expect(main.filter((m) => m.body === EXPLAINED)).toHaveLength(1);
+  });
+
+  test("told once and still not asking, the run ends: never a loop", async () => {
+    await start([{ ask: "Qual ambiente?" }, { say: EXPLAINED }, { say: "Pode ser no de teste." }]);
+    await explain((await open())?.id);
+    await drainOutbox(f.db, f.handlers);
+    expect((await runs())[0]?.status).toBe("done");
+    expect(f.provider.calls.length).toBeLessThanOrEqual(4);
   });
 });

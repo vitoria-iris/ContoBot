@@ -4731,6 +4731,10 @@ export interface AgentQuestion {
   withdrawn?: true;
   /** A person (`answeredByUserId`) skipped it: the agent went on without an answer. */
   dismissed?: true;
+  /** A person (`answeredByUserId`) didn't understand it: the agent explains it and asks again, in a card of its own. */
+  unclear?: true;
+  /** The server takes "I don't understand"; absent on an older server, where the card shows no button for it. */
+  explainable?: true;
 }
 
 /**
