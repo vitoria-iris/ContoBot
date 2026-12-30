@@ -464,8 +464,10 @@ function Row({
         </View>
       ) : null}
       {expanded !== undefined ? (
-        <View style={[onLine(13), expanded ? styles.flipped : null]}>
-          <Icon name="chev" size={13} color={c.faint} />
+        <View style={onLine(13)}>
+          <View style={expanded ? styles.flipped : null}>
+            <Icon name="chev" size={13} color={c.faint} />
+          </View>
         </View>
       ) : null}
       {more ? (

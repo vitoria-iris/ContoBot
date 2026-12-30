@@ -754,11 +754,12 @@ function NoSubscription({
                   leading={<ProviderLogo id={planMark(way.choice)} size="sm" off={dims(way.choice)} />}
                   label={way.action}
                   labelLines={0}
+                  media
                   faint={dims(way.choice)}
                   chevron
                   onPress={() => onView({ page: "plan", choice: way.choice, first: true })}
                 />
-                <GroupedRow icon="out" label={way.link} labelLines={0} onPress={() => openLink(way.href)} />
+                <GroupedRow icon="globe" label={way.link} labelLines={0} media onPress={() => openLink(way.href)} />
               </GroupedList>
             </View>
           ))}
