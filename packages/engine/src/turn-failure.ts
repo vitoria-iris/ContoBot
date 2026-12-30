@@ -31,6 +31,7 @@ export const CONTINUE_AFTER_WORK_CAUSES: ReadonlySet<TurnFailureCause> = new Set
   "provider_unavailable",
   "network",
   "timeout",
+  "billing",
 ]);
 
 /**
@@ -38,7 +39,6 @@ export const CONTINUE_AFTER_WORK_CAUSES: ReadonlySet<TurnFailureCause> = new Set
  */
 export const PRE_WORK_FAILOVER_CAUSES: ReadonlySet<TurnFailureCause> = new Set([
   ...CONTINUE_AFTER_WORK_CAUSES,
-  "billing",
   "empty_reply",
   "model_not_found",
   "invalid_request",

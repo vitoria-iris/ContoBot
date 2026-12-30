@@ -21,6 +21,7 @@ import {
   postPersonMessage,
   RIGHT_HAND,
   runUsageDetail,
+  setAgentBrain,
   setStandInOrder,
   type ToolDefinition,
   type ToolSource,
@@ -165,6 +166,18 @@ describe("computer brain failover", () => {
       },
     ],
     [
+      "billing",
+      {
+        type: "error",
+        code: "claude_failed",
+        message: "402 Your credit balance is too low",
+        retryable: false,
+        worked: true,
+        cause: "billing",
+        httpStatus: 402,
+      },
+    ],
+    [
       "cli_crash",
       { type: "error", code: "cli_crash", message: "CLI exited with code 137", retryable: false, worked: true },
     ],
@@ -216,6 +229,7 @@ describe("computer brain failover", () => {
       expect(seen[1]?.trigger).toContain("Bash (git status) [completed]");
       expect(seen[1]?.trigger).toContain("clean working tree");
       expect(seen[1]?.trigger).toContain("Do not repeat completed actions");
+      if (label === "billing") expect(seen[1]?.trigger).toContain("the previous provider ran out of credit");
 
       const [run] = await f.db.select().from(schema.agentRuns);
       expect(run?.status).toBe("done");
@@ -224,6 +238,116 @@ describe("computer brain failover", () => {
       expect(f.provider.calls).toHaveLength(0);
     });
   }
+
+  test("no credit after work on Codex (runner sends only its words) goes on with the next account", async () => {
+    f = await setup();
+    const { machineId, a, b } = await setupComputerWorld(f, { secondKind: "codex" });
+    await f.db.update(schema.agents).set({ brain: "codex", brainAccountId: b }).where(eq(schema.agents.id, f.agent.id));
+    const seen: Array<{ account?: string; trigger: string }> = [];
+    const codexBrain: Brain = {
+      kind: "codex",
+      async *run(turn) {
+        seen.push({ account: turn.account?.id, trigger: turn.trigger });
+        yield { type: "tool_call", id: "c1", name: "Bash", input: { command: "ls" }, executed: { content: "ok" } };
+        yield { type: "error", code: "codex_failed", message: "402 Payment Required", retryable: false, worked: true };
+      },
+    };
+    const claudeBrain: Brain = {
+      kind: "claude_code",
+      async *run(turn) {
+        seen.push({ account: turn.account?.id, trigger: turn.trigger });
+        yield { type: "done", text: "Finished on Claude." };
+      },
+    };
+    const handlers = createJobHandlers({
+      ...f.jobDeps,
+      brains: { claude_code: () => claudeBrain, codex: () => codexBrain },
+      machines: { status: async () => statusOf(machineId) },
+    });
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev roda ls",
+    });
+    await drainOutbox(f.db, handlers);
+
+    expect(seen.map((s) => s.account)).toEqual([b, a]);
+    expect(seen[1]?.trigger).toContain("Bash (ls) [completed]");
+    const msgs = await listMessages(f.db, f.owner.id, f.org.id, f.general.id, {});
+    expect(msgs.some((m) => m.body === "Finished on Claude.")).toBe(true);
+    expect(msgs.some((m) => Boolean(m.meta.brainInterrupted))).toBe(false);
+  });
+
+  test("no credit after work, and the next account says nothing: the work is not done again", async () => {
+    f = await setup();
+    const { machineId, a, b } = await setupComputerWorld(f, { secondKind: "codex" });
+    const seen: Array<string | undefined> = [];
+    const claudeBrain: Brain = {
+      kind: "claude_code",
+      async *run(turn) {
+        seen.push(turn.account?.id);
+        yield { type: "tool_call", id: "c1", name: "Bash", input: { command: "ls" }, executed: { content: "ok" } };
+        yield { type: "error", code: "claude_failed", message: "402 no credit", retryable: true, worked: true };
+      },
+    };
+    const codexBrain: Brain = {
+      kind: "codex",
+      async *run(turn) {
+        seen.push(turn.account?.id);
+        expect(turn.trigger).toContain("Bash (ls) [completed]");
+        yield { type: "done", text: "" };
+      },
+    };
+    const handlers = createJobHandlers({
+      ...f.jobDeps,
+      brains: { claude_code: () => claudeBrain, codex: () => codexBrain },
+      machines: { status: async () => statusOf(machineId) },
+    });
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev roda ls",
+    });
+    await drainOutbox(f.db, handlers);
+    const [run] = await f.db.select().from(schema.agentRuns);
+    expect([run?.status, run?.error]).toEqual(["failed", "brain_interrupted: empty_after_error"]);
+    expect(seen).toEqual([a, b]);
+  });
+
+  test("no credit after work with no other account stops once and says why", async () => {
+    f = await setup();
+    const { machineId, b } = await setupComputerWorld(f);
+    await f.db.delete(schema.machineAccounts).where(eq(schema.machineAccounts.id, b));
+    let turns = 0;
+    const claudeBrain: Brain = {
+      kind: "claude_code",
+      async *run() {
+        turns++;
+        yield { type: "tool_call", id: "c1", name: "Bash", input: { command: "ls" }, executed: { content: "ok" } };
+        yield {
+          type: "error",
+          code: "claude_failed",
+          message: "Your credit balance is too low",
+          retryable: false,
+          worked: true,
+          cause: "billing",
+        };
+      },
+    };
+    const handlers = createJobHandlers({
+      ...f.jobDeps,
+      brains: { claude_code: () => claudeBrain },
+      machines: { status: async () => statusOf(machineId) },
+    });
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev roda ls",
+    });
+    await drainOutbox(f.db, handlers);
+
+    expect(turns).toBe(1);
+    expect(f.provider.calls).toHaveLength(0);
+    const msgs = await listMessages(f.db, f.owner.id, f.org.id, f.general.id, {});
+    expect(msgs.find((m) => m.meta.brainInterrupted)?.meta.brainInterrupted).toMatchObject({
+      message: expect.stringContaining("credit balance is too low"),
+      tools: ["Bash"],
+    });
+  });
 
   test("pre-work failover on not_logged_in and 503 switches account in use_order before failing", async () => {
     f = await setup();
@@ -620,6 +744,90 @@ describe("model brain failover and ContoBot key/house chain", () => {
     expect(
       usage.some((u) => u.model === "claude-haiku-5-5" && u.orgId === f!.org.id && u.agentId === f!.agent.id),
     ).toBe(true);
+  });
+
+  /** The agent's key runs out of credit right after its tool ran; `reserve` is what may go on. */
+  const noCreditAfterTool = async (reserve: "model" | "plan" | null) => {
+    let toolRuns = 0;
+    const pingTool: ToolDefinition = {
+      name: "ping_service",
+      description: "Ping service",
+      scope: "github:pr.write",
+      inputSchema: { type: "object", properties: {} },
+      async execute() {
+        toolRuns++;
+        return { content: "pong-ok" };
+      },
+    };
+    const requests: Array<{ model: string; messages: string }> = [];
+    f = await setup({
+      reply: (req) => {
+        requests.push({ model: req.model, messages: JSON.stringify(req.messages) });
+        if (requests.length === 1) return { chunks: [], toolUses: [{ id: "tc_1", name: "ping_service", input: {} }] };
+        if (requests.length === 2) throw new ProviderError("Insufficient credits", false, 402);
+        return { chunks: ["Finished by the backup."] };
+      },
+    });
+    const { machineId, a } = await setupComputerWorld(f);
+    await f.db
+      .update(schema.agents)
+      .set({
+        brain: "model",
+        brainAccountId: null,
+        ...(reserve === "model" ? { backupModels: [{ model: "claude-haiku-5-5" }] } : {}),
+      })
+      .where(eq(schema.agents.id, f.agent.id));
+    if (reserve === "plan")
+      await setAgentBrain({ db: f.db }, f.owner.id, f.org.id, f.agent.id, {
+        fallbackMode: "custom",
+        fallbacks: [{ kind: "claude_code", machineId, machineAccountId: a, model: "sonnet" }],
+      });
+    await grantScopes(f.db, f.org.id, f.agent.id, [{ scope: "github:pr.write", connectionId: null }]);
+    const triggers: string[] = [];
+    const claudeBrain: Brain = {
+      kind: "claude_code",
+      async *run(turn) {
+        triggers.push(turn.trigger);
+        yield { type: "done", text: "Finished by the backup." };
+      },
+    };
+    const handlers = createJobHandlers({
+      ...f.jobDeps,
+      tools: createToolGateway({ sources: [{ name: "fake-ping", tools: async () => [pingTool] }] }),
+      brains: { claude_code: () => claudeBrain },
+      machines: { status: async () => statusOf(machineId) },
+    });
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev pinga o serviço",
+    });
+    await drainOutbox(f.db, handlers);
+    const runs = await f.db.select().from(schema.agentRuns);
+    const msgs = await listMessages(f.db, f.owner.id, f.org.id, f.general.id, {});
+    const finished = msgs.some((m) => m.body === "Finished by the backup.");
+    return { toolRuns, requests, triggers, runs, finished, primary: f.agent.model };
+  };
+
+  test("no credit after a tool ran: the backup model goes on in the same run with the tool's result", async () => {
+    const r = await noCreditAfterTool("model");
+    expect(r.requests.map((q) => q.model)).toEqual([r.primary, r.primary, "claude-haiku-5-5"]);
+    expect(r.requests[2]?.messages).toContain("pong-ok");
+    expect([r.toolRuns, r.runs.length, r.runs[0]?.status, r.finished]).toEqual([1, 1, "done", true]);
+  });
+
+  test("no credit after a tool ran: a plan in the agent's own order goes on, told what was done", async () => {
+    const r = await noCreditAfterTool("plan");
+    expect(r.requests).toHaveLength(2);
+    expect(r.triggers).toHaveLength(1);
+    expect(r.triggers[0]).toContain("ping_service");
+    expect([r.toolRuns, r.runs.length, r.runs[0]?.status, r.finished]).toEqual([1, 1, "done", true]);
+  });
+
+  test("no credit after a tool ran and no backup: the run fails on the reason, nothing done again", async () => {
+    const r = await noCreditAfterTool(null);
+    expect(r.requests).toHaveLength(2);
+    expect(r.triggers).toHaveLength(0);
+    expect([r.toolRuns, r.runs.length, r.runs[0]?.status]).toEqual([1, 1, "failed"]);
+    expect(r.runs[0]?.error).toContain("no_credit");
   });
 
   const refusedKey = async (pinned = false, serves: "everyone" | "owner" = "everyone") => {

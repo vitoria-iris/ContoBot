@@ -1533,7 +1533,9 @@ export function interruptedTurnPrompt(
                   ? "the connection to the previous provider dropped"
                   : t.cause === "timeout"
                     ? "the previous provider timed out"
-                    : "the computer disconnected";
+                    : t.cause === "billing"
+                      ? "the previous provider ran out of credit"
+                      : "the computer disconnected";
   const list = (lines: string[]) => lines.map((line) => `- ${line}`).join("\n");
   if (t.steps && t.steps.length > 0) {
     const lines = t.steps.map((s) => {
