@@ -1,4 +1,4 @@
-import type { AgentQuestion } from "../api/types";
+import type { AgentQuestion, ChoiceNote } from "../api/types";
 import { isServerApprovalBoilerplate } from "./approval-lead";
 
 /** Whether an agent's question waits on this person: it is for them, or for anyone in the conversation. */
@@ -16,6 +16,43 @@ export function questionParts(text: string): { title: string; body: string | nul
   if (cut < 0) return { title: trimmed, body: null };
   const body = trimmed.slice(cut).trim();
   return { title: trimmed.slice(0, cut).trim(), body: body || null };
+}
+
+/** A question's choice as the cards draw it: its words (what is sent), what it leads to, and the agent's mark. */
+export interface ChoiceRow {
+  label: string;
+  consequence?: string;
+  recommended?: true;
+}
+
+/**
+ * A question's choices with what the agent added to them. A question from before, or from an older server, has only its
+ * choices. A note on none of them is left out, and with more than one recommended none keeps the mark.
+ */
+export function choiceRows(choices: readonly string[] | null | undefined, notes?: readonly ChoiceNote[]): ChoiceRow[] {
+  const list = Array.isArray(notes) ? notes.filter((n) => typeof n?.choice === "string") : [];
+  const rows = (choices ?? []).map((label): ChoiceRow => {
+    const note = list.find((n) => n.choice === label);
+    const consequence = typeof note?.consequence === "string" ? note.consequence.trim() : "";
+    return {
+      label,
+      ...(consequence ? { consequence } : {}),
+      ...(note?.recommended === true ? { recommended: true as const } : {}),
+    };
+  });
+  if (rows.filter((r) => r.recommended).length <= 1) return rows;
+  return rows.map(({ recommended: _, ...row }) => row);
+}
+
+/**
+ * What a screen reader says for a choice, as its own sentences: the choice, that it is recommended (`mark`, the word
+ * the card shows), what it leads to. Undefined for a choice alone, whose own words already say it.
+ */
+export function choiceSpoken(row: ChoiceRow, mark: string): string | undefined {
+  if (!row.consequence && !row.recommended) return undefined;
+  return [row.label, ...(row.recommended ? [mark] : []), ...(row.consequence ? [row.consequence] : [])]
+    .map((part) => (/[.!?…。！？]$/.test(part) ? part : `${part}.`))
+    .join(" ");
 }
 
 /** The letter of the i-th choice on calm chat's card: A, B, C… */
