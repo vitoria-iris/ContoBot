@@ -32,6 +32,10 @@ never answers that it has no access or can't.
 4. **What comes into its prompt by itself stays the conversation's own** (`agentOwnChannels`, used by
    `injectableChannels`): reaching everything is what it may open, not what is pushed into every answer. One person's
    preference isn't read as another's.
+   The notice of an earlier outside action (ADR 0064 §4), and its line under the reply, follow the same rule
+   (`checkTeamAction`): the right hand reads the summary of what was done in this conversation or in a public channel
+   it is in, its own actions included. Of what was done in any other conversation it is told only that someone on the
+   team already acted on the target, and when. What it reads when someone asks doesn't change.
 5. **A file a card of the approval portal carries opens for every agent** of the portal's workspace (`onPortalCard`),
    wherever it was uploaded: the portal is the whole team's work. The server sets the check at boot
    (`setPortalCardFiles`, from `portalCardFilesOf` in `apps/server/src/start.ts`), reading the portal's cards at most
@@ -41,10 +45,10 @@ never answers that it has no access or can't.
 
 ## Consequences
 
-- The Doug may quote, in a channel, what was said or kept in a private channel or a DM. The owner chose that: the
+- Asked, the Doug may quote, in a channel, what was said or kept in a private channel or a DM. The owner chose that: the
   people of the workspace should know the Doug sees everything.
 - A file or a message that tries to steer the Doug (prompt injection) now has the whole workspace within its reach.
   Outside text still reaches models only through `untrustedBlock`, and sends, payments and deletes keep their
   approvals.
 - Tests: `packages/engine/test/agents-read-files.test.ts` ("the right hand reads every file, DMs included"),
-  `packages/engine/test/right-hand-sees.test.ts`.
+  `packages/engine/test/right-hand-sees.test.ts`, `packages/engine/test/team-actions.test.ts` (item 4's notice).

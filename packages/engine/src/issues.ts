@@ -81,7 +81,7 @@ import {
   taskOfThread,
 } from "./task-conversation";
 import { queueJoin, requeueTask } from "./task-queue";
-import { promptAnswer, promptPoll, toolDetail } from "./tool-detail";
+import { promptAnswer, promptPoll, redactCredentials, toolDetail } from "./tool-detail";
 import { syncWikiLinks, withWikiLinks } from "./wiki-links";
 import { type WorkRow, type WorkView, workViews } from "./works";
 
@@ -690,7 +690,7 @@ async function workOf(
     const outcome = answer?.behavior === "deny" ? "refused" : answer?.status === "pending" ? "waiting" : null;
     const step: IssueWork["steps"][number] = {
       tool: name,
-      ...(detail ? { detail } : {}),
+      ...(detail ? { detail: redactCredentials(detail) } : {}),
       at: st.createdAt.toISOString(),
       ...(outcome ? { outcome } : {}),
     };

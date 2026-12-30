@@ -20204,7 +20204,9 @@
       "headerAndKey": "La clave de API ya se envía como Authorization. Borra la clave o quita este encabezado.",
       "headersTooMany": "Un servidor admite como máximo {{max}} encabezados. Quita uno para agregar otro.",
       "headersWithSignIn": "Este servidor pide iniciar sesión, y un inicio de sesión todavía no puede llevar encabezados. Quita los encabezados para iniciar sesión, o conéctalo con una clave de API.",
-      "headersUnreadable": "No se pudieron leer los encabezados guardados. Escríbelos de nuevo o quítalos."
+      "headersUnreadable": "No se pudieron leer los encabezados guardados. Escríbelos de nuevo o quítalos.",
+      "keyRefused": "Esta clave no fue aceptada. Cópiala de nuevo o crea otra.",
+      "keyUnchecked": "El servicio no respondió, así que no se pudo comprobar la clave. Vuelve a intentarlo en un momento."
     },
     "wiki": {
       "githubNoNotes": "No hay notas en Markdown en este enlace.",
@@ -20542,6 +20544,9 @@
       "cancelForbidden": "Solo quien lo pidió, el dueño del agente o un admin puede detenerlo.",
       "answerForbidden": "Solo quien lo pidió, el dueño del agente o un admin puede hacer esto.",
       "stopReasonForbidden": "Solo quien lo detuvo puede decir por qué."
+    },
+    "localApp": {
+      "usesNotDeclared": "Solo el agente que hizo esta página puede agregarle herramientas conectadas. Pídele que las agregue y guarda de nuevo."
     },
     "artifact": {
       "fileTooLarge": "El archivo supera los {{max}} MB, el límite por archivo.",

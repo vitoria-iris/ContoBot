@@ -17313,6 +17313,8 @@ export const ptBRRest = {
       headersWithSignIn:
         "Este servidor pede login, e o login ainda não leva cabeçalhos. Remova os cabeçalhos para entrar, ou conecte com uma chave de API.",
       headersUnreadable: "Não deu para ler os cabeçalhos salvos. Digite de novo, ou remova.",
+      keyRefused: "Esta chave não foi aceita. Copie de novo ou crie outra.",
+      keyUnchecked: "O serviço não respondeu, então não deu para conferir a chave. Tente de novo daqui a pouco.",
     },
     /** Restricted wiki pages (ADR 0023). */
     wiki: {
@@ -17678,6 +17680,11 @@ export const ptBRRest = {
       cancelForbidden: "Só quem pediu, o dono do agente ou um admin pode parar.",
       answerForbidden: "Só quem pediu, o dono do agente ou um admin pode fazer isso.",
       stopReasonForbidden: "Só quem parou pode dizer o motivo.",
+    },
+    /** Saving as an app an agent's page that someone else changed (docs/adr/doug-0133-mini-apps.md). */
+    localApp: {
+      usesNotDeclared:
+        "Só o agente que fez esta página pode acrescentar ferramentas conectadas a ela. Peça para ele acrescentar e salve de novo.",
     },
     artifact: {
       fileTooLarge: "O arquivo passa de {{max}} MB, o limite por arquivo.",

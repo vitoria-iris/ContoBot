@@ -18951,7 +18951,9 @@
       "headerAndKey": "API 키는 이미 Authorization으로 보내져요. 키를 지우거나 이 헤더를 삭제하세요.",
       "headersTooMany": "서버 하나에 헤더는 {{max}}개까지예요. 추가하려면 하나를 삭제하세요.",
       "headersWithSignIn": "이 서버는 로그인을 요구하는데, 로그인으로는 아직 헤더를 보낼 수 없어요. 헤더를 삭제하고 로그인하거나 API 키로 연결하세요.",
-      "headersUnreadable": "저장된 헤더를 읽지 못했어요. 다시 입력하거나 삭제하세요."
+      "headersUnreadable": "저장된 헤더를 읽지 못했어요. 다시 입력하거나 삭제하세요.",
+      "keyRefused": "이 키는 승인되지 않았어요. 다시 복사하거나 새로 만드세요.",
+      "keyUnchecked": "서비스가 응답하지 않아 키를 확인하지 못했어요. 잠시 후 다시 시도하세요."
     },
     "wiki": {
       "githubNoNotes": "이 링크에는 Markdown 노트가 없어요.",
@@ -19289,6 +19291,9 @@
       "cancelForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 멈출 수 있어요.",
       "answerForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 할 수 있어요.",
       "stopReasonForbidden": "멈춘 사람만 이유를 말할 수 있어요."
+    },
+    "localApp": {
+      "usesNotDeclared": "이 페이지를 만든 에이전트만 연결된 도구를 추가할 수 있어요. 에이전트에게 추가를 요청한 다음 다시 저장하세요."
     },
     "artifact": {
       "fileTooLarge": "파일이 파일당 한도인 {{max}}MB를 넘어요.",

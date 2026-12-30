@@ -19732,7 +19732,9 @@
       "headerAndKey": "De API-sleutel wordt al als Authorization meegestuurd. Wis de sleutel, of verwijder deze header.",
       "headersTooMany": "Een server neemt hooguit {{max}} headers. Verwijder er één om een andere toe te voegen.",
       "headersWithSignIn": "Deze server vraagt om in te loggen, en een login kan nog geen headers meesturen. Verwijder de headers om in te loggen, of koppel met een API-sleutel.",
-      "headersUnreadable": "De opgeslagen headers konden niet worden gelezen. Vul ze opnieuw in of verwijder ze."
+      "headersUnreadable": "De opgeslagen headers konden niet worden gelezen. Vul ze opnieuw in of verwijder ze.",
+      "keyRefused": "Deze sleutel is niet geaccepteerd. Kopieer hem opnieuw of maak een nieuwe.",
+      "keyUnchecked": "De dienst reageerde niet, dus de sleutel kon niet worden gecontroleerd. Probeer het zo meteen opnieuw."
     },
     "wiki": {
       "githubNoNotes": "Geen Markdown-notities in deze link.",
@@ -20070,6 +20072,9 @@
       "cancelForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan het stoppen.",
       "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen.",
       "stopReasonForbidden": "Alleen wie het stopte, kan zeggen waarom."
+    },
+    "localApp": {
+      "usesNotDeclared": "Alleen de agent die deze pagina heeft gemaakt, kan er gekoppelde tools aan toevoegen. Vraag of die ze toevoegt en sla dan opnieuw op."
     },
     "artifact": {
       "fileTooLarge": "Het bestand is groter dan {{max}} MB, de limiet per bestand.",

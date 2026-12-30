@@ -17385,6 +17385,9 @@ export const enRest = {
         "This server asks for a sign-in, and a sign-in can't carry headers yet. Remove the headers to sign in, or connect with an API key.",
       /** Reconnecting an account whose saved headers, kept encrypted, could no longer be opened. */
       headersUnreadable: "The saved headers couldn't be read. Type them again, or remove them.",
+      /** A key typed to connect a service, tried before it is kept: refused, or its server didn't say. */
+      keyRefused: "This key wasn't accepted. Copy it again, or make a new one.",
+      keyUnchecked: "The service didn't answer, so this key couldn't be checked. Try again in a moment.",
     },
     wiki: {
       githubNoNotes: "No Markdown notes in this link.",
@@ -17752,6 +17755,11 @@ export const enRest = {
       cancelForbidden: "Only who asked, the agent's owner or an admin can stop it.",
       answerForbidden: "Only who asked, the agent's owner or an admin can do this.",
       stopReasonForbidden: "Only who stopped it can say why.",
+    },
+    /** Saving as an app an agent's page that someone else changed (docs/adr/doug-0133-mini-apps.md). */
+    localApp: {
+      usesNotDeclared:
+        "Only the agent that made this page can add connected tools to it. Ask it to add them, then save again.",
     },
     artifact: {
       fileTooLarge: "The file is over {{max}} MB, the limit per file.",

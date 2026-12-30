@@ -1,6 +1,7 @@
 import {
   messages,
   PGlite,
+  type PGliteOptions,
   parse,
   protocol,
   type QueryOptions,
@@ -8,6 +9,7 @@ import {
   type Transaction,
   types,
 } from "@electric-sql/pglite";
+import { storeAnyText } from "./storable";
 
 /**
  * PGlite keeping its statements (docs/adr/doug-0143-built-in-database-keeps-its-statements.md). PGlite sends every
@@ -20,6 +22,7 @@ import {
  * steps as its `query`, fewer of them, read the same way.
  *
  * Both the built-in database (`openPglite`) and the tests' (`createTestDatabase`) run on it.
+ * Text Postgres refuses is made storable on its way in (`storeAnyText`), as the server's client does.
  */
 export class StatementCachePGlite extends PGlite {
   /** The kept statements by their text, the least recently used first. */
@@ -27,6 +30,11 @@ export class StatementCachePGlite extends PGlite {
   #named = 0;
   /** A statement that may change a table's columns ran: the kept ones are closed before the next one runs. */
   #stale = false;
+
+  constructor(options: PGliteOptions = {}) {
+    super(options);
+    storeAnyText(this.serializers);
+  }
 
   override async query<T>(query: string, params?: unknown[], options?: QueryOptions): Promise<Results<T>> {
     if (!this.#keeps(query, options)) return super.query<T>(query, params, options);
