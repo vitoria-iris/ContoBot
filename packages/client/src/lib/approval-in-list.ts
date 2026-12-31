@@ -1,6 +1,6 @@
 import type { Approval } from "../api/types";
 import { pendingDraftEdits } from "./approval-draft";
-import { approvalRisk, approvalTraits } from "./approval-kind";
+import { type ApprovalReach, approvalLeaves, approvalReachUnknown, approvalRisk } from "./approval-kind";
 import { approvalWarning } from "./approval-review";
 
 /**
@@ -8,7 +8,7 @@ import { approvalWarning } from "./approval-review";
  * the same on the web and the phone:
  * - `here`: a common one, approved or refused on the row;
  * - `open`: it is seen on its own screen or card before it is decided, where a high-risk one is held. So is all that
- *   leaves the company, whatever its risk;
+ *   leaves the company, or that nobody can tell, whatever its risk;
  * - `waits`: someone else decides it, so the row only says who;
  * - `ended`: decided or past its deadline, so the row says how it ended.
  */
@@ -18,19 +18,18 @@ export type ApprovalInList = "here" | "open" | "waits" | "ended";
 export const approvalSpends = (a: { scope?: string | null; tool?: string | null } | null | undefined) =>
   /spend|pay|charge|budget|billing/i.test(`${a?.scope ?? ""} ${a?.tool ?? ""}`);
 
-/** What leaves the company (its warning, `approvalWarning`): never approved from a list, at a normal risk too. */
-export const approvalLeaves = (a: Pick<Approval, "tool" | "scope" | "params">) =>
-  approvalTraits(a).includes("external");
-
 /** The built-in tool that asks for an access: what it gives is read, and its level chosen, where it opens. */
 const ACCESS_TOOL = "request_permission";
 
-/** What no list approves, at any width nor several at once: what leaves the company, and an access (its level is chosen). */
-export const approvalSeenFirst = (a: Pick<Approval, "tool" | "scope" | "params">) =>
-  approvalLeaves(a) || a.tool === ACCESS_TOOL;
+/**
+ * What no list approves, at any width nor several at once: what leaves the company at any risk (`approvalLeaves`), what
+ * nobody can tell where it goes (`approvalReachUnknown`), and an access (its level is chosen).
+ */
+export const approvalSeenFirst = (a: ApprovalReach) =>
+  approvalLeaves(a) || approvalReachUnknown(a) || a.tool === ACCESS_TOOL;
 
 export function approvalInList(
-  a: Pick<Approval, "id" | "status" | "expiresAt" | "canDecide" | "tool" | "scope" | "params" | "post">,
+  a: Pick<Approval, "id" | "status" | "expiresAt" | "canDecide" | "post"> & ApprovalReach,
   { onCard = 1, now = Date.now() }: { onCard?: number; now?: number } = {},
 ): ApprovalInList {
   if (a.status !== "pending" || new Date(a.expiresAt).getTime() <= now) return "ended";

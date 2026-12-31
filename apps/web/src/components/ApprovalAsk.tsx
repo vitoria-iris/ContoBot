@@ -72,6 +72,7 @@ const WARNING_ICON: Record<ApprovalWarning, IconName> = {
   noUndo: "alert",
   revert: "undo",
   unsent: "mail",
+  outside: "external",
 };
 
 /** The one warning worth saying of a request (`approvalWarning`, ADR 0273), in words: its card's and its row's. */
@@ -81,7 +82,8 @@ function useWarningWords(approval: Approval) {
   const tt = t as unknown as (key: string) => string;
   const found = approvalWarning(approval);
   if (!found) return undefined;
-  const key = found.warning === "leaves" && isPersonal(org) ? "leavesPersonal" : found.warning;
+  const leaves = found.warning === "leaves" || found.warning === "outside";
+  const key = leaves && isPersonal(org) ? `${found.warning}Personal` : found.warning;
   return { text: tt(`approval.warning.${key}`), icon: WARNING_ICON[found.warning], tone: found.tone };
 }
 

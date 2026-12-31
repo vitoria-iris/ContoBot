@@ -1323,6 +1323,14 @@
     "reviewWaiting_other": "{{count}} filmu do sprawdzenia",
     "search": "Szukaj lub poproś",
     "searchShort": "Szukaj",
+    "inbox": {
+      "decisions_one": "{{count}} decyzja czeka na ciebie",
+      "decisions_few": "{{count}} decyzje czekają na ciebie",
+      "decisions_many": "{{count}} decyzji czeka na ciebie",
+      "decisions_other": "{{count}} decyzji czeka na ciebie",
+      "pick": "Wybierz rozmowę",
+      "summary": "Podsumowanie"
+    },
     "clean": {
       "favorites": "Ulubione",
       "newChat": "Nowa rozmowa",
@@ -11262,6 +11270,8 @@
       "production": "Trafia na produkcję",
       "leaves": "Wychodzi poza firmę · nie da się cofnąć",
       "leavesPersonal": "Trafia do innej osoby · nie da się cofnąć",
+      "outside": "Wychodzi poza firmę",
+      "outsidePersonal": "Wychodzi poza twoją przestrzeń roboczą",
       "noUndo": "Nie da się cofnąć",
       "revert": "Można cofnąć przez revert",
       "unsent": "Zostaje w wersjach roboczych: nic nie zostanie wysłane"

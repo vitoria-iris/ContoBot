@@ -378,6 +378,7 @@ const WARNING_ICON: Record<ApprovalWarning, IconName> = {
   noUndo: "flag",
   revert: "undo",
   unsent: "archive",
+  outside: "out",
 };
 
 /**
@@ -392,7 +393,8 @@ export function ApprovalWarningLine({ approval: a, large = false }: { approval: 
   const personal = isPersonal(useOrg().org);
   const found = approvalWarning(a);
   if (!found) return null;
-  const key = found.warning === "leaves" && personal ? "leavesPersonal" : found.warning;
+  const { warning } = found;
+  const key = personal && (warning === "leaves" || warning === "outside") ? (`${warning}Personal` as const) : warning;
   const color = found.tone === "danger" ? c.danger : found.tone === "warn" ? c.amberInk : c.muted;
   const variant = large ? "subhead" : "footnote";
   return (

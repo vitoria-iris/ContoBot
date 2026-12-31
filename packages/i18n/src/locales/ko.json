@@ -1215,6 +1215,11 @@
     "reviewWaiting_other": "검토할 동영상 {{count}}개",
     "search": "검색하거나 요청하기",
     "searchShort": "검색",
+    "inbox": {
+      "decisions_other": "결정을 기다리는 항목 {{count}}개",
+      "pick": "대화를 선택하세요",
+      "summary": "요약"
+    },
     "clean": {
       "favorites": "즐겨찾기",
       "newChat": "새 대화",
@@ -10034,6 +10039,8 @@
       "production": "프로덕션에 반영돼요",
       "leaves": "회사 밖으로 나가요 · 되돌릴 수 없어요",
       "leavesPersonal": "다른 사람에게 가요 · 되돌릴 수 없어요",
+      "outside": "회사 밖으로 나갑니다",
+      "outsidePersonal": "워크스페이스 밖으로 나가요",
       "noUndo": "되돌릴 수 없어요",
       "revert": "revert로 되돌릴 수 있어요",
       "unsent": "임시 보관함에 남아요: 아무것도 보내지 않아요"

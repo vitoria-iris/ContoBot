@@ -1286,6 +1286,13 @@
     "reviewWaiting_other": "{{count}} videos para revisar",
     "search": "Buscar o pedir",
     "searchShort": "Buscar",
+    "inbox": {
+      "decisions_one": "{{count}} decisión te espera",
+      "decisions_many": "{{count}} decisiones te esperan",
+      "decisions_other": "{{count}} decisiones te esperan",
+      "pick": "Elige una conversación",
+      "summary": "Resumen"
+    },
     "clean": {
       "favorites": "Favoritos",
       "newChat": "Nueva conversación",
@@ -10843,6 +10850,8 @@
       "production": "Va a producción",
       "leaves": "Sale de la empresa · no se puede deshacer",
       "leavesPersonal": "Va a otra persona · no se puede deshacer",
+      "outside": "Sale de la empresa",
+      "outsidePersonal": "Sale de tu espacio de trabajo",
       "noUndo": "No se puede deshacer",
       "revert": "Se puede deshacer con un revert",
       "unsent": "Queda en borradores: no se envía nada"

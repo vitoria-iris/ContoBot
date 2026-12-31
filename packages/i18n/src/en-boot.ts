@@ -1322,6 +1322,16 @@ export const enBoot = {
     search: "Search or ask",
     /** The phone's small search pill beside a place's title (phone.html: "Procurar"). */
     searchShort: "Search",
+    /** The conversations as one list, in a phone's and a tablet's browser (docs/adr/doug-0248-one-list-browser.md). */
+    inbox: {
+      /** The band over the list: how many things wait on the person's decision. */
+      decisions_one: "{{count}} decision waiting on you",
+      decisions_other: "{{count}} decisions waiting on you",
+      /** The right half of a tablet before a conversation is opened. */
+      pick: "Choose a conversation",
+      /** What used to be the home page, in the menu. */
+      summary: "Summary",
+    },
     clean: {
       favorites: "Favorites",
       newChat: "New conversation",
