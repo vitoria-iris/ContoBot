@@ -19,6 +19,7 @@ import { blockRowByRun, nextSlots, rowShows, SLOT_HOLD_MS, sameSlots, waitingLas
 import { createStreamsStore, reconcileChannelRuns } from "@/realtime/context";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => {
   setSystemTime();
@@ -106,7 +107,7 @@ describe("one block per answer (run-slots)", () => {
     expect(waitingLast(slots, () => false)).toEqual(slots);
   });
 
-  test("at work no row draws, writing or not: only for a browser card or a quiet notice (the bar says the rest)", () => {
+  test("a run at work draws its row; one paused on an approval only for something to show", () => {
     const fresh = {
       runId: "a",
       agentId: "ada",
@@ -117,8 +118,8 @@ describe("one block per answer (run-slots)", () => {
       startedAt: 10_000,
       lastEventAt: 10_000,
     } as unknown as LiveRun;
-    expect(rowShows(fresh, 10_500)).toBe(false);
-    expect(rowShows(fresh, 60_000)).toBe(false);
+    expect(rowShows(fresh, 10_500)).toBe(true);
+    expect(rowShows({ ...fresh, status: "waiting_approval" }, 10_500)).toBe(false);
     const call = {
       kind: "call" as const,
       id: "t1",
@@ -129,11 +130,10 @@ describe("one block per answer (run-slots)", () => {
       output: [],
       running: true,
     };
-    expect(rowShows({ ...fresh, work: [call] }, 60_000)).toBe(false);
-    // A message it read mid-run: its receipt is under that message, never a row of its own.
-    expect(rowShows({ ...fresh, work: [{ kind: "steer", messageId: "m9" }] }, 10_500)).toBe(false);
-    expect(rowShows({ ...fresh, work: [{ ...call, tool: "browser_navigate" }] }, 10_500)).toBe(true);
-    expect(rowShows(fresh, 10_000 + QUIET_AFTER_MS)).toBe(true);
+    const paused = { ...fresh, status: "waiting_approval" as const };
+    expect(rowShows({ ...paused, work: [call] }, 60_000)).toBe(false);
+    expect(rowShows({ ...paused, work: [{ ...call, tool: "browser_navigate" }] }, 10_500)).toBe(true);
+    expect(rowShows(paused, 10_000 + QUIET_AFTER_MS)).toBe(true);
     // Ended badly: its row says why.
     expect(rowShows({ ...fresh, status: "failed" }, 10_500)).toBe(true);
   });
@@ -229,22 +229,14 @@ describe("live row in the timeline", () => {
     });
 
   const bar = () => document.querySelector(".ac-typing") as HTMLElement;
-  /** The quiet lines under the last message while agents work (docs/adr/doug-0055-redesign-vidro.md). */
-  const lines = () => [...document.querySelectorAll(".vd-inl__text")].map((l) => l.textContent ?? "");
 
-  test("while it works only its quiet line speaks, writing too: no row, no words; its reply shows whole once, after what came meanwhile", async () => {
+  test("while it works its row says what it does and its steps, none of its words; its reply shows whole once, after what came meanwhile", async () => {
     const { ev } = await open();
     await ev({ type: "agent.run", ...ids, status: "running" });
     await settle(2);
-    expect(row()).toBeNull();
-    expect(lines()).toHaveLength(1);
-    await act(() => new Promise((r) => setTimeout(r, 2100)));
-    // Still no row, no pixels: the line under the last message, no clock and no stop (the pane stops it).
-    expect(row()).toBeNull();
-    expect(document.querySelector(".ac-msg--waiting, .ac-wait")).toBeNull();
-    expect(lines()).toEqual(["Ada · Pensando"]);
+    expect(runLines()).toEqual(["Ada · Pensando"]);
     expect(bar().dataset.active).toBe("false");
-    expect(document.querySelector(".stop-run")).toBeNull();
+    const first = row();
     // The step follows the run there.
     await ev({
       type: "agent.tool",
@@ -254,19 +246,18 @@ describe("live row in the timeline", () => {
       detail: "apps/api/auth/refresh.ts",
     });
     await settle(2);
-    expect(row()).toBeNull();
-    // Its step in words (the technical screens add what it touches).
-    expect(lines()).toHaveLength(1);
-    expect(lines()[0]).toStartWith("Ada · Mexendo nos arquivos do PC");
+    expect(row()).toBe(first);
+    expect(runLines()).toEqual(["Ada · Mexendo nos arquivos do PC"]);
+    expect(row().querySelectorAll(".run-steps__step")).toHaveLength(0);
     await ev({ type: "agent.tool", ...ids, tool: null, toolUseId: "t1" });
     await settle(2);
-    expect(lines()).toEqual(["Ada · Pensando"]);
+    expect(runLines()).toEqual(["Ada · Pensando"]);
+    expect(row().querySelectorAll(".run-steps__step")).toHaveLength(1);
     // It writes: the bar says so, and nothing of its words shows yet (an older server's delta carries some: never shown).
     await ev({ type: "agent.typing", ...ids });
     await ev({ type: "agent.delta", ...ids, seq: 0, text: "O login devolve 401 depois do refresh." });
     await settle(3);
-    expect(row()).toBeNull();
-    expect(lines()).toEqual(["Ada · Escrevendo"]);
+    expect(runLines()).toEqual(["Ada · Escrevendo"]);
     expect(document.body.textContent).not.toContain("O login devolve 401");
     await post(ev, "m-later", "Também confere o refresh");
     await settle(3);
@@ -291,9 +282,8 @@ describe("live row in the timeline", () => {
     const reply = document.querySelector('[data-message-id="m-reply"]') as HTMLElement;
     expect(reply.textContent).toContain("A chave do cache mudou");
     expect(later.compareDocumentPosition(reply) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(reply.classList.contains("ac-msg--enter")).toBe(true);
     expect(bar().dataset.active).toBe("false");
-    expect(lines()).toEqual([]);
+    expect(runLines()).toEqual([]);
   });
 
   test("a message placed above the last one (as replies once were) marks the conversation read, as one at the end does", async () => {
@@ -345,22 +335,15 @@ describe("live row in the timeline", () => {
     expect(row()).toBeNull();
   });
 
-  test("two agents: no rows while they think or write, one line for both under the messages", async () => {
+  test("two agents: a row for each, with what each one does", async () => {
     const { ev } = await open();
     const atlas = { threadId: null, runId: "r-atlas", agentId: ATLAS_ID };
     await ev({ type: "agent.run", ...ids, status: "running" });
     await ev({ type: "agent.run", ...atlas, status: "running" });
-    await act(() => new Promise((r) => setTimeout(r, 2100)));
-    const atlasRow = () => document.querySelector('[data-run-id="r-atlas"]') as HTMLElement;
-    expect(row()).toBeNull();
-    expect(atlasRow()).toBeNull();
-    // Several agents at work share one line, side by side (the owner, 27 November 2026).
-    expect(lines()).toEqual(["Ada e Atlas · Pensando"]);
+    expect(runLines()).toEqual(["Ada · Pensando", "Atlas · Pensando"]);
     await ev({ type: "agent.typing", ...atlas });
     await settle(3);
-    expect(atlasRow()).toBeNull();
-    expect(row()).toBeNull();
-    expect(lines()).toEqual(["Ada e Atlas · Trabalhando"]);
+    expect(runLines()).toEqual(["Ada · Pensando", "Atlas · Escrevendo"]);
   });
 
   test("steering: no mark while it waits for the pause, 'leu' under the message once read; the reply never repeats it", async () => {
@@ -378,8 +361,6 @@ describe("live row in the timeline", () => {
     await ev({ type: "agent.run.read", ...ids, messageIds: ["m-steer"] });
     await settle(4);
     expect(mine().textContent).toContain("Ada leu");
-    // No row of its own while it works, and no "Ver" back to one.
-    expect(row()).toBeNull();
     expect(within(bar()).queryByRole("button", { name: "Ver" })).toBeNull();
     await ev({
       type: "message.created",
@@ -452,12 +433,12 @@ describe("live row in the timeline", () => {
     await ev({ type: "agent.run", ...ids, status: "running" });
     await ev({ type: "agent.typing", ...ids });
     await settle(2);
-    expect(lines()).toHaveLength(1);
+    expect(runLines()).toHaveLength(1);
     await act(async () => sockets.last().drop());
     await act(() => new Promise((r) => setTimeout(r, 650)));
     await act(async () => sockets.last().open());
     await act(async () => sockets.last().push({ type: "subscribed", channelId: ENG_ID }));
     await settle(4);
-    expect(lines()).toEqual([]);
+    expect(runLines()).toEqual([]);
   });
 });

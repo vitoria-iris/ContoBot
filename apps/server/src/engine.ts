@@ -59,6 +59,7 @@ import {
   createBrowserLive,
   createBrowserToolSource,
   createCalendarToolSource,
+  createChangeFollowupToolSource,
   createChatToolSource,
   createClaudeCodeBrain,
   createCliPrewarm,
@@ -878,6 +879,8 @@ export function buildEngine(o: EngineOptions) {
     vault,
     artifacts,
     meetingBot: Boolean(meetings.bridge),
+    serverBrowser: o.serverBrowser ?? null,
+    serverBrowserForAgents: config.SERVER_BROWSER_AGENTS,
   });
   // ContoBot's `web_task` (docs/adr/doug-0062-doug-server-browser.md): a fast navigator plans, Jev finds and checks,
   // in ContoBot's seat when it has one for the run, else in the server's own browser.
@@ -971,6 +974,8 @@ export function buildEngine(o: EngineOptions) {
       createCoAuthorToolSource(),
       // Declaring a purchase before paying (docs/adr/doug-0080-instinct-mode.md).
       createPurchaseToolSource(),
+      // Ready message when a watched workspace change arrives (docs/adr/doug-0256-change-followups.md, off by default).
+      createChangeFollowupToolSource({ enabled: () => config.PROACTIVE_FOLLOWUPS }),
       // A person's feedback, sent by the agent they asked or offered by it when the app fails, where the server takes
       // feedback (ADR 0160 §11, §12).
       createFeedbackToolSource({
@@ -1876,6 +1881,8 @@ export function buildEngine(o: EngineOptions) {
     house,
     /** The fixed Brazilian IP, for its settings' routes (docs/adr/doug-0075-ip-fixo.md). */
     fixedIp,
+    /** Lent internet from people's computers (ADR 0237, docs/adr/doug-0073-internet-emprestada.md). */
+    egressRelay,
     /** ContoBot Wallet, for its routes and the wallet relay's (docs/adr/doug-0135-doug-wallet.md); null: no wallet. */
     wallet,
     /** The metered calls to charge, for the workers' tick; null where this server doesn't reach the wallet itself. */

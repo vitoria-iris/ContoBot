@@ -985,3 +985,40 @@ export async function taskSteps(
   });
   return { run: { createdAt: iso(run.created_at) as string, finishedAt: iso(run.finished_at) }, steps };
 }
+
+/** Apply the task reader's scope before returning another agent's words, even in a list preview. */
+export async function visibleConsultations(
+  db: Database,
+  userId: string,
+  orgId: string,
+  items: readonly import("./consultations").RunConsultation[],
+) {
+  const ids = [...new Set(items.flatMap((q) => (q.consultedRunId ? [q.consultedRunId] : [])))];
+  const readable = new Set(
+    ids.length
+      ? rowsOf<{ id: string }>(
+          await db.execute(sql`select r.id from ${agentRuns} r
+ join ${channels} c on c.id=r.channel_id and c.org_id=${orgId}::uuid and c.kind in ('channel','dm')
+ join ${agents} a on a.id=r.agent_id and a.org_id=${orgId}::uuid
+ where r.org_id=${orgId}::uuid and r.id in (${sql.join(
+   ids.map((id) => sql`${id}::uuid`),
+   sql`, `,
+ )}) and ${seesSql(userId, orgId)}`),
+        ).map((r) => r.id)
+      : [],
+  );
+  return items.map((q) => {
+    const allowed = Boolean(q.consultedRunId && readable.has(q.consultedRunId));
+    const { delivery, ...base } = q;
+    return {
+      allowed,
+      consultation: {
+        ...base,
+        question: redactCredentials(q.question),
+        answer: allowed && q.answer ? redactCredentials(q.answer) : null,
+        progress: allowed && q.progress ? { ...q.progress, latest: redactCredentials(q.progress.latest) } : null,
+        ...(allowed && delivery ? { delivery } : {}),
+      },
+    };
+  });
+}

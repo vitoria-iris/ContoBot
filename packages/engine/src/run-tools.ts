@@ -678,7 +678,8 @@ export async function invokeWithChip(
     if (!CORE_GROUPS.has(group)) noteJudgmentEvidence(deps.db, where.runId, "tool_groups", group);
   }
   // Its own words, else the line worded for it while it said nothing (`progress-line.ts`).
-  const words = takeStepWords(where.runId) ?? progressWords(where.runId);
+  const wrote = takeStepWords(where.runId);
+  const words = wrote ?? progressWords(where.runId);
   // What it wrote before staying quiet was never meant for people: shown, it would vanish with the pass. Before its line
   // on the way (`say_now`) it is that line again, which the chat already shows.
   const said = use.name === PASS_TOOL || isSayNow(use.name) ? undefined : words;
@@ -686,7 +687,7 @@ export async function invokeWithChip(
     type: "agent.tool",
     ...where,
     tool: shownName,
-    ...(said ? { said } : {}),
+    ...(said ? { said, ...(wrote ? { own: true as const } : {}) } : {}),
     ...(connector ? { connector } : {}),
     ...(def?.service ? { service: def.service } : {}),
     ...(def?.serviceIcon ? { serviceIcon: def.serviceIcon } : {}),

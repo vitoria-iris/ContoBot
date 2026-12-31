@@ -963,7 +963,6 @@ html[data-sidebar-resizing] .shell > .sidebar {
     .pu-table-card,
     .roles-ticks__list,
     .ru-scroll,
-    .run-peek,
     .save-run-skill__steps,
     .save-wiki__list,
     .search-box__menu,
@@ -16881,4 +16880,34 @@ html:not([data-pointer]) .agent-exchange__head:focus-visible {
 .approval-skip__head {
   color: var(--ink);
   font-weight: 600;
+}
+.consult-pair--work {
+  display: block;
+  padding: var(--space-1) 0;
+}
+.consult-pair--work::before,
+.consult-pair--work::after {
+  display: none;
+}
+.consult-pair--work .consult-pair__row {
+  width: min(100%, 480px);
+  min-height: var(--control-h-lg);
+  padding: var(--space-2) var(--space-6) var(--space-4) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--lab-raised, var(--raised));
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.exchange-rail {
+  display: flex;
+  gap: 3px;
+  margin-top: var(--space-2);
+}
+.exchange-rail > span {
+  height: 4px;
+  flex: 1;
+  border-radius: 2px;
+}
+.consult-pair__row > .exchange-rail {
+  position: absolute;
+  inset: auto var(--space-3) var(--space-2);
 }

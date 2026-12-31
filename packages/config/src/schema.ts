@@ -709,6 +709,18 @@ export const envVars = {
       "Most Chromes the server's browser keeps open at once (about 300 MB each): past it, the one used longest ago closes. Each also closes after 10 idle minutes.",
     section: "Agents",
   },
+  SERVER_BROWSER_DISPLAY: {
+    schema: z.enum(["headless", "xvfb"]).default("headless"),
+    description:
+      "How the server's browser starts Chrome (docs/adr/doug-0062-doug-server-browser.md): `headless` (default) or `xvfb` (a real Chrome window inside a virtual Xvfb display on Linux when `Xvfb` is installed; falls back to headless otherwise).",
+    section: "Agents",
+  },
+  SERVER_BROWSER_AGENTS: {
+    schema: z.stringbool().default(false),
+    description:
+      "Off by default. Lets agents with browser access fall back to the server's own browser when they have no connected computer (docs/adr/doug-0062-doug-server-browser.md). Keep off on a shared multi-tenant server without a separate browser container.",
+    section: "Agents",
+  },
   NAVIGATOR_OPENROUTER_KEY: {
     schema: z.string().optional(),
     description:
@@ -2428,6 +2440,12 @@ export const envVars = {
     schema: z.stringbool().default(false),
     description:
       "Off by default. Lets workspace members save HTML pages and HTML Live Blocks as installable Mini-Apps, run workspace starter apps, and call server-gated state/connector RPCs (docs/adr/doug-0133-mini-apps.md). Turn on only where you want installable Mini-Apps available.",
+    section: "Operator",
+  },
+  PROACTIVE_FOLLOWUPS: {
+    schema: z.stringbool().default(false),
+    description:
+      "Off by default. Lets agents register people waiting on a workspace change and prepare an approval-gated ready message when a matching event arrives (docs/adr/doug-0256-change-followups.md).",
     section: "Operator",
   },
   HOME_WIDGETS: {

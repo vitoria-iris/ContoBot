@@ -288,6 +288,30 @@ describe("server restarts", () => {
     expect(JSON.stringify(listed?.work)).not.toContain("abc123");
   });
 
+  test("a reload brings back the last sentence it wrote before a call: short, one line, no credential", async () => {
+    const { run } = await interruptedRun();
+    expect((await activeRunsIn(f.db, f.org.id, f.general.id))[0]?.said).toBe("Trabalhando nisso");
+    await addRunStep(f.db, run, "model_call", { turn: 1, narration: "Vou abrir a planilha." });
+    await addRunStep(f.db, run, "model_call", {
+      turn: 2,
+      narration: "Agora confiro https://ada:hunter2@example.com/x. Depois escrevo o resumo.\nOutra linha",
+    });
+    const [listed] = await activeRunsIn(f.db, f.org.id, f.general.id);
+    expect(listed?.said).toStartWith("Agora confiro");
+    expect(listed?.said).not.toContain("hunter2");
+    expect(listed?.said).not.toContain("Outra linha");
+  });
+
+  test("a computer brain's own calls come back as steps: what each was, never what it ran", async () => {
+    const { run } = await interruptedRun();
+    await addRunStep(f.db, run, "context", {
+      ownCall: { name: "Bash", input: "cat /srv/notes.txt", output: "private notes", isError: true },
+    });
+    const [listed] = await activeRunsIn(f.db, f.org.id, f.general.id);
+    expect(listed?.work?.at(-1)).toMatchObject({ tool: "Bash", running: false, failed: true, detail: null });
+    expect(JSON.stringify(listed?.work)).not.toContain("notes");
+  });
+
   test("an interrupted run's secret card that is up closes with it and says why, with no click", async () => {
     const { run } = await interruptedRun();
     await orphan(run.id);

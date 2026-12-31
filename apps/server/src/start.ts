@@ -140,6 +140,7 @@ import {
   setMessageLinkBase,
   setPlatformCapDefault,
   setPortalCardFiles,
+  setProactiveFollowupsEnabled,
   setRestrictionNotices,
   setServerLending,
   setWorkspaceComputers,
@@ -817,6 +818,7 @@ async function boot(
   // ADR 0237: people's computers lend their internet to this server's own computer and its reads of web pages, except
   // where a provisioner makes the workspaces' computers (the Cloud), which borrow alone.
   setServerLending(config.MACHINE_PROVISIONING !== "external");
+  setProactiveFollowupsEnabled(config.PROACTIVE_FOLLOWUPS);
   // Per-process caches for agent/org/channel config, scopes, connections, credential rows (30 s TTL).
   enableCaches();
   enableAccountStandIns(config.AI_ACCOUNT_STAND_IN);
@@ -861,9 +863,11 @@ async function boot(
     log.warn("emails' pictures not found: they won't show", { dir: join(webDir, "email"), missing });
   }
   // ContoBot's browser on this server (docs/adr/doug-0062-doug-server-browser.md): off without agent-browser or Chrome.
-  // Its pages may leave through the workspace's fixed IP (docs/adr/doug-0075-ip-fixo.md), read once the engine exists.
+  // Its pages may leave through a lending computer (doug-0073) or the workspace's fixed IP (doug-0075), once built.
   let fixedIpOf: ReturnType<typeof buildEngine>["fixedIp"] | null = null;
+  let egressRelayOf: ReturnType<typeof buildEngine>["egressRelay"] | null = null;
   const serverBrowser = await startServerBrowser(config, log, {
+    lent: () => (serverLending() ? egressRelayOf : null),
     upstream: async (orgId) => (fixedIpOf ? fixedIpOf.upstream(orgId) : null),
     failing: (orgId) => void fixedIpOf?.failing(orgId).catch(() => undefined),
   }).catch((error: unknown) => {
@@ -886,6 +890,7 @@ async function boot(
     errors,
   });
   fixedIpOf = engine.fixedIp;
+  egressRelayOf = engine.egressRelay;
   // The saved Jev key, before anything calls Jev (vision reads it synchronously); the saved GitHub App likewise.
   await engine.jevKey.ready();
   await engine.githubApp.ready();
@@ -1339,6 +1344,7 @@ async function boot(
     // The switch is the process's: a server started after this one sets its own.
     allowPrivateOutbound(false);
     setServerLending(false);
+    setProactiveFollowupsEnabled(false);
     setApprovalPortalOn(true);
     // `/api/health` answers 503 from now on: the proxy's health check takes this instance out before it stops
     // listening, and holds new requests for the next one instead of failing them.

@@ -8,6 +8,7 @@ import { applyChannelEvent, emptyStreams, runsInChannel, type StreamsState } fro
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => cleanup());
 
@@ -84,7 +85,7 @@ describe("live row and Parar", () => {
   };
   const ids = { threadId: null, runId: "r-live", agentId: ADA_ID };
 
-  test("its plan: the working line says where it is, 3 de 4 (the pane's steps: agent-sidebar.test.tsx)", async () => {
+  test("its plan: its row says where it is, 3 de 4 (the pane's steps: agent-sidebar.test.tsx)", async () => {
     const { ev } = await open();
     await ev({ type: "agent.run", ...ids, status: "running" });
     await ev({
@@ -105,15 +106,14 @@ describe("live row and Parar", () => {
       ],
     });
     await settle(3);
-    const line = document.querySelector(".vd-inl[role='status'] .vd-inl__text")?.textContent ?? "";
-    expect(line).toMatch(/rodando código · 3 de 4$/i);
+    expect(runLines()[0]).toMatch(/rodando código · 3 de 4$/i);
     // A plan of one step has nothing to count: the line is the step alone.
     await ev({ type: "agent.plan", ...ids, plan: [{ text: "Rodar", state: "now" }] });
     await settle(2);
-    expect(document.querySelector(".vd-inl[role='status'] .vd-inl__text")?.textContent).toMatch(/rodando código$/i);
+    expect(runLines()[0]).toMatch(/rodando código$/i);
   });
 
-  test("its tools: the bar says the one running; its reply, posted whole, keeps them folded in its steps", async () => {
+  test("its tools: its row says the one running and the one done; its reply, posted whole, keeps them folded in its steps", async () => {
     const { ev } = await open();
     await ev({ type: "agent.run", ...ids, status: "running" });
     await ev({ type: "agent.typing", ...ids });
@@ -134,10 +134,8 @@ describe("live row and Parar", () => {
     });
     await ev({ type: "agent.tool.output", ...ids, toolUseId: "t2", stream: "stdout", text: "2\n" });
     await settle(3);
-    // Nothing of it in the conversation while it works: one quiet line under the last message says the step
-    // (docs/adr/doug-0055-redesign-vidro.md: the redesign moved it out of the bar).
-    expect(document.querySelector(".ac-msg--streaming")).toBeNull();
-    expect(document.querySelector(".vd-inl[role='status'] .vd-inl__text")?.textContent).toMatch(/rodando código/i);
+    expect(runLines()[0]).toMatch(/rodando código/i);
+    expect(document.querySelectorAll(".run-steps__step--done")).toHaveLength(1);
     await ev({ type: "agent.tool", ...ids, tool: null, toolUseId: "t2" });
     await ev({
       type: "message.created",
@@ -157,6 +155,8 @@ describe("live row and Parar", () => {
     await settle(4);
     const reply = document.querySelector('[data-message-id="m-reply"]') as HTMLElement;
     expect(reply.querySelector(".ac-msg__text .md")?.textContent).toBe("Deu 2.");
+    // The card a finished work leaves, for good.
+    expect(reply.querySelector(".how-card")?.textContent).toContain("Como foi feito");
     const head = reply.querySelector(".ac-tools__head") as HTMLElement;
     expect(head.getAttribute("aria-expanded")).toBe("false");
     await act(async () => fireEvent.click(head));

@@ -40,6 +40,7 @@ import {
   showMessageVersion,
   updateScheduledMessage,
   ValidationError,
+  visibleConsultations,
   withPersonFacts,
 } from "@contobot/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -585,6 +586,10 @@ export function chatRoutes(deps: AppDeps) {
                     description:
                       "A running run's latest calls (the fields the task manager's steps show, never a tool's input or output), so its steps show again after a reload.",
                   }),
+                said: z.string().optional().openapi({
+                  description:
+                    "The last sentence a running run wrote before a call, short and with credentials masked, the same as `said` on an `agent.tool` marked `own`, so it shows again after a reload.",
+                }),
                 plan: z
                   .array(z.object({ text: z.string(), state: z.enum(["done", "now", "next"]) }))
                   .optional()
@@ -661,7 +666,14 @@ export function chatRoutes(deps: AppDeps) {
       const { orgId, channelId } = c.req.valid("param");
       await requireChannelAccess(db, c.get("user").id, orgId, channelId);
       const list = await consultationsIn(db, orgId, channelId);
-      return c.json({ consultations: list.map(consultationJson) }, 200);
+      return c.json(
+        {
+          consultations: (await visibleConsultations(db, c.get("user").id, orgId, list)).map((x) =>
+            consultationJson(x.consultation),
+          ),
+        },
+        200,
+      );
     },
   );
 
@@ -682,7 +694,14 @@ export function chatRoutes(deps: AppDeps) {
       const userId = c.get("user").id;
       await requireChannelAccess(db, userId, orgId, channelId);
       const list = await agentExchangesIn(db, orgId, channelId, userId);
-      return c.json({ exchanges: list.map(consultationJson) }, 200);
+      return c.json(
+        {
+          exchanges: (await visibleConsultations(db, c.get("user").id, orgId, list)).map((x) =>
+            consultationJson(x.consultation),
+          ),
+        },
+        200,
+      );
     },
   );
 
@@ -704,7 +723,15 @@ export function chatRoutes(deps: AppDeps) {
       await requireChannelAccess(db, userId, orgId, channelId);
       const found = await consultationConversation(db, orgId, channelId, consultationId, userId);
       if (!found) return apiError(c, 404, "not_found", "Question not found");
-      return c.json({ consultation: consultationJson(found.consultation), messages: found.messages }, 200);
+      const [visible] = await visibleConsultations(db, userId, orgId, [found.consultation]);
+      if (!visible) return apiError(c, 404, "not_found", "Question not found");
+      return c.json(
+        {
+          consultation: consultationJson(visible.consultation),
+          messages: found.messages.filter((m) => visible.allowed || m.channelId === channelId),
+        },
+        200,
+      );
     },
   );
 

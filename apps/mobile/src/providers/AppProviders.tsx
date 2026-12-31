@@ -10,6 +10,7 @@ import { ReducedMotionConfig, ReduceMotion } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { BotClockProvider } from "@/agent/bot-clock";
 import { frameClock } from "@/agent/clock";
+import { prefetchMascots } from "@/agent/mascot-assets";
 import { NeverAskReasonHost } from "@/features/approvals/NeverAskReason";
 import { ChooseComputerHost } from "@/features/computer/NewAgentComputer";
 import { PickerHost } from "@/features/shared/PickerSheet";
@@ -97,8 +98,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
     };
   }, [scope]);
   useEffect(() => {
+    void prefetchMascots();
     frameClock.setPaused(AppState.currentState !== "active");
-    const sub = AppState.addEventListener("change", (s) => frameClock.setPaused(s !== "active"));
+    const sub = AppState.addEventListener("change", (s) => {
+      frameClock.setPaused(s !== "active");
+      if (s === "active") void prefetchMascots(true);
+    });
     return () => sub.remove();
   }, []);
 

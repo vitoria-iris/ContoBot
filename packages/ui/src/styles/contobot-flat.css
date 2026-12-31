@@ -239,6 +239,9 @@ html[data-theme] :is(.ac-link--action, .ac-tab[data-state="active"], .ac-tab[ari
 .cb-mascote__textura {
   mix-blend-mode: multiply;
 }
+.cb-mascote__camada[data-loading="1"] {
+  opacity: 0;
+}
 /* A chosen color: the texture's light gray felt (about #dedede) darkens it by multiply; 1.15 brings it back. Only the
    tinted pieces, never the eyes on top. */
 .cb-mascote--tingido > .cb-mascote__peca {
