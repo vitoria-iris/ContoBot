@@ -10,6 +10,11 @@
     "loading": "Wird geladen",
     "or": "oder"
   },
+  "inbox": {
+    "decisions_one": "{{count}} Entscheidung wartet auf dich",
+    "decisions_other": "{{count}} Entscheidungen warten auf dich",
+    "pick": "Wähle ein Gespräch"
+  },
   "auth": {
     "skyLabel": "Himmel mit Agenten",
     "social": {

@@ -20,12 +20,9 @@ import {
   carbonHeaderUniforms,
   HEADER_OVERSCROLL,
   headerBackdropHeight,
-  IOS_TAB_PILL_SEARCH_RIGHT_INSET,
-  IOS_TAB_PILL_SIDE_INSET,
   TOP_BOTTOM,
   TOP_GAP,
   TOP_ROW,
-  tabBarUnderGlowLayout,
   tabHeaderHeight,
 } from "../../src/ui/motion/header-polish";
 
@@ -182,60 +179,6 @@ describe("bottom edge beam geometry & platform tab bar layout", () => {
       expect(z.trackWidth).toBe(0);
     }
   });
-
-  test("draws the subtle under-bar glow only behind floating native tabs (iOS 26+ and web), reserving room for iOS 26 detached Search", () => {
-    const withSearch = {
-      bottom: 12,
-      leftInset: IOS_TAB_PILL_SIDE_INSET,
-      rightInset: IOS_TAB_PILL_SEARCH_RIGHT_INSET,
-      insetFraction: 0.12,
-    };
-    const withoutSearch = {
-      bottom: 12,
-      leftInset: IOS_TAB_PILL_SIDE_INSET,
-      rightInset: IOS_TAB_PILL_SIDE_INSET,
-      insetFraction: 0.12,
-    };
-
-    expect(withSearch.rightInset).toBeGreaterThan(withSearch.leftInset);
-    expect(withoutSearch.rightInset).toBe(withoutSearch.leftInset);
-
-    expect(tabBarUnderGlowLayout("ios", "26.0")).toEqual(withSearch);
-    expect(tabBarUnderGlowLayout("ios", "26.0", true)).toEqual(withSearch);
-    expect(tabBarUnderGlowLayout("ios", "27.0", true)).toEqual(withSearch);
-    expect(tabBarUnderGlowLayout("ios", "26.0", false)).toEqual(withoutSearch);
-    expect(tabBarUnderGlowLayout("ios", "27.0", false)).toEqual(withoutSearch);
-
-    expect(tabBarUnderGlowLayout("ios", "18.4")).toBeNull();
-    expect(tabBarUnderGlowLayout("ios", "18.4", false)).toBeNull();
-    expect(tabBarUnderGlowLayout("android", 35)).toBeNull();
-    expect(tabBarUnderGlowLayout("android", 35, false)).toBeNull();
-
-    const web = { bottom: 14, leftInset: 12, rightInset: 12, insetFraction: 0.12 };
-    expect(tabBarUnderGlowLayout("web", "")).toEqual(web);
-    expect(tabBarUnderGlowLayout("web", "", true)).toEqual(web);
-    expect(tabBarUnderGlowLayout("web", "", false)).toEqual(web);
-  });
-
-  test("keeps finite beam travel strictly within the shortened iOS 26 pill width without bleeding under the Search circle", () => {
-    const layout = tabBarUnderGlowLayout("ios", "26.0", true);
-    expect(layout).not.toBeNull();
-    if (!layout) return;
-
-    for (const screenWidth of [320, 375, 390, 428]) {
-      const pillWidth = screenWidth - layout.leftInset - layout.rightInset;
-      const g = bottomEdgeBeamGeometry(pillWidth, layout.insetFraction);
-      expect(Object.values(g).every((n) => Number.isFinite(n))).toBe(true);
-      expect(g.trackWidth).toBeGreaterThan(0);
-      expect(g.beamWidth).toBeGreaterThan(0);
-      expect(g.travel).toBeGreaterThan(0);
-
-      const minScreenX = layout.leftInset + g.insetX + g.startX;
-      const maxScreenX = layout.leftInset + g.insetX + g.startX + g.travel + g.beamWidth;
-      expect(minScreenX).toBeGreaterThanOrEqual(layout.leftInset);
-      expect(maxScreenX).toBeLessThanOrEqual(screenWidth - layout.rightInset + 1e-6);
-    }
-  });
 });
 
 describe("performance, animation lifecycle, and safety guards", () => {
@@ -268,7 +211,7 @@ describe("performance, animation lifecycle, and safety guards", () => {
     }
   });
 
-  test("all tab screens, launch splash, daily card, and tab bar are wired consistently", () => {
+  test("all tab screens, launch splash, and daily card are wired consistently", () => {
     const tab = mobileFile("src/features/shell/TabScreen.tsx");
     expect(tab).toContain("tabHeaderHeight(safe.top)");
     expect(tab).toContain("safe.top + TOP_GAP");
@@ -280,11 +223,8 @@ describe("performance, animation lifecycle, and safety guards", () => {
     expect(tab).not.toContain("{ backgroundColor: barTint(scheme, false) }");
     // All tab screens sit directly on the clean Stage ambient surface without carbon-fiber weave texture.
     expect(tab).not.toContain("<HeaderCarbonBackdrop");
-    expect(tab).toContain("<BottomEdgeGlow");
-    expect(tab).toContain("tabBarUnderGlowLayout");
-    expect(tab).toContain("searchTabShown");
-    expect(tab).toContain("underBarGlow.leftInset");
-    expect(tab).toContain("underBarGlow.rightInset");
+    // No tab bar, so no light under one.
+    expect(tab).not.toContain("<BottomEdgeGlow");
     expect(tab).not.toContain("BlurView");
 
     const splash = mobileFile("src/features/launch/LaunchSplash.tsx");
@@ -294,11 +234,6 @@ describe("performance, animation lifecycle, and safety guards", () => {
     expect(daily).toContain("<BottomEdgeGlow");
     expect(daily).toContain("dailyCardFill");
     expect(daily).not.toContain("boxShadow");
-
-    // NativeTabs remains completely untouched (system native bar, no custom bar or overlay in _layout).
-    const tabsLayout = mobileFile("app/(app)/(tabs)/_layout.tsx");
-    expect(tabsLayout).toContain("<NativeTabs");
-    expect(tabsLayout).not.toContain("BottomEdgeGlow");
   });
 });
 

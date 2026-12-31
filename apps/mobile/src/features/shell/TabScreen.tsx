@@ -1,4 +1,3 @@
-import { BRAND_NAME } from "@contobot/i18n/brand";
 import { useRoute, useScrollToTop } from "expo-router";
 import { type ReactElement, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,63 +26,61 @@ import { DB_FONTES } from "@/brand/tokens";
 import { recordAction } from "@/lib/breadcrumbs";
 import { TAB_BADGE } from "@/lib/nav";
 import { uiThreadCaught } from "@/lib/ui-thread-errors";
-import { useOrg } from "@/providers/org";
 import { Count, type HeaderAction, Icon, PersonAvatar, TabFoot, useReducedMotion, useTheme } from "@/ui";
 import { accented } from "@/ui/accent";
-import { ContoLogo } from "@/ui/ContoLogo";
-import { Glass, liquidHere } from "@/ui/Glass";
+import { Glass } from "@/ui/Glass";
 import { androidGlassBarTint, barTint, focusRim, glassInk, glassLook } from "@/ui/glass-look";
 import { ICON_BUTTON_SIZE, IconButton } from "@/ui/IconButton";
-import { BottomEdgeGlow } from "@/ui/motion/BottomEdgeGlow";
-import { TOP_BOTTOM, TOP_GAP, TOP_ROW, tabBarUnderGlowLayout, tabHeaderHeight } from "@/ui/motion/header-polish";
+import { TOP_BOTTOM, TOP_GAP, TOP_ROW, tabHeaderHeight } from "@/ui/motion/header-polish";
 import { useEntranceStyle, useWakeStyle } from "@/ui/motion/light";
 import { PullConto, useContoRefresh } from "@/ui/motion/PullConto";
-import { router } from "@/ui/navigation";
+import { goBack, router } from "@/ui/navigation";
 import { PressScale } from "@/ui/PressScale";
-import { PAGE_X } from "@/ui/rhythm";
+import { PAGE_X, PLACE_X } from "@/ui/rhythm";
 import { Stage } from "@/ui/Stage";
 import { useSettledFocus } from "@/ui/settled-focus";
 import { useReducedTransparency } from "@/ui/transparency";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
-import { usePortalPlaced } from "../portal/hooks";
-import { OrgAvatar } from "../shared/OrgAvatar";
 import { SectionErrorBoundary } from "../shared/SectionErrorBoundary";
 import { useMyFace } from "../shared/tabHeader";
 import { HeaderStatusPill } from "./HeaderStatusPill";
-import { HeaderUsageRing } from "./HeaderUsageRing";
-import { NOTICES_ROUTE, placesHere, searchTabShown, tabRootEnd } from "./places";
-import { useNoticesButton } from "./useTabPlaces";
+import { NOTICES_ROUTE, tabRootEnd } from "./places";
+import { useNoticesButton } from "./useMenuPlaces";
 
 export { TOP_BOTTOM, TOP_GAP, TOP_ROW, tabHeaderHeight, tabRootEnd };
 
+/** What the conversations' own top offers beside the person's face. */
+export interface HomeTop {
+  /** The "+": what starts or arranges something here. */
+  onNew: () => void;
+}
+
 /**
- * The top of every tab root (rule 5; the owner, 4 December 2026): one line, the workspace's own logo (ContoBot's where
- * it has none) and its name in bold with the chevron to the others, then what waits on the person (`NoticesButton`: the
- * bell and its count, out of the tab bar), then their face, which opens the settings sheet (rule 4). The same on every
- * phone: the search is the tab bar's round button on iOS 26, else a field under Conversas' title (`SearchUnderTitle`),
- * so the name keeps its room, with `TOP_BOTTOM` breathing room below the row so circular controls stay clear of the
- * bottom hairline.
+ * The top of the app's own places (docs/adr/doug-0247-one-list-home.md): one line of round glass buttons over the page.
+ * On the conversations (`home`) the person's face, which opens the menu with everything else, then the search and "+".
+ * On every other place, pushed over them, the way back and what waits on the person (`NoticesButton`).
  * Fixed: clear at rest over the stage, a frosted `<Glass>` surface fading in once the list passes under it (UI thread,
  * `y`), keeping the backdrop translucent on iOS/web and clean over scroll-under content on Android.
  */
 export function TabTop({
   y,
   paused = false,
+  home,
+  onBack = goBack,
 }: {
   y?: SharedValue<number>;
-  /** The tab isn't on show: the reconnect pill's timer and spinner stop. */
+  /** The page isn't on show: the reconnect pill's timer and spinner stop. */
   paused?: boolean;
+  home?: HomeTop;
+  /** The way back; by default to what this place was opened from. */
+  onBack?: () => void;
 }) {
   const { t } = useTranslation();
   const { scheme } = useTheme();
   const safe = useSafeAreaInsets();
   const reducedTransparency = useReducedTransparency();
   const ink = glassInk(scheme);
-  const me = useMyFace();
-  const org = useOrg().org;
-  const orgName = org?.name ?? "";
   const glass = useAnimatedStyle(() => ({ opacity: y ? interpolate(y.value, [0, 14], [0, 1], "clamp") : 0 }));
-  const wake = useWakeStyle();
   return (
     <>
       <View
@@ -102,62 +99,25 @@ export function TabTop({
           />
           <View style={[styles.hair, { backgroundColor: ink.hair }]} />
         </Animated.View>
-        <View style={styles.row}>
-          {/* The workspace open now and the way to the others (the redesign's switcher, `.wsb`). */}
-          <PressScale
-            onPress={() => router.push("/workspaces-sheet")}
-            accessibilityRole="button"
-            accessibilityLabel={t("mobile.vidro.workspaces.switch", { name: orgName })}
-            hitSlop={6}
-            style={styles.switcherPress}
-          >
-            <View style={styles.switcher}>
-              {/* Coming back to the app, the workspace's mark wakes: a small scale up to its size, once. */}
-              <Animated.View style={wake}>
-                {org?.logo ? <OrgAvatar logo={org.logo} size={LOGO} /> : <ContoLogo size={LOGO} />}
-              </Animated.View>
-              {/* On a narrow phone (an SE with the larger display zoom, 320 wide) beside the round buttons, the name gives
-                  up a little size before it gives up words. */}
-              <RNText
-                accessibilityRole="header"
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.72}
-                maxFontSizeMultiplier={CHROME_MAX_SCALE}
-                style={[styles.brand, { color: ink.ink }]}
-              >
-                {orgName || BRAND_NAME}
-              </RNText>
-              <Icon name="chev" size={14} color={ink.ink2} />
-            </View>
-          </PressScale>
-          <View style={styles.right}>
-            <SectionErrorBoundary component="HeaderUsageRing" silent>
-              <HeaderUsageRing />
-            </SectionErrorBoundary>
-            <SectionErrorBoundary component="NoticesButton" silent>
-              <NoticesButton />
-            </SectionErrorBoundary>
-            {/* "New" left the top bar for the tab bar's "+" (its Create panel, docs/adr/doug-0060-animations.md). */}
-            <PressScale
-              onPress={() => router.push("/settings-sheet")}
-              accessibilityRole="button"
-              accessibilityLabel={t("mobile.vidro.settings")}
-              hitSlop={4}
-              style={styles.round}
-            >
-              {me.photo ? (
-                <PersonAvatar name={me.name} size={ROUND} radius={ROUND / 2} photo={me.photo} />
-              ) : (
-                // The person's initials on the same glass as the search beside it.
-                <Glass liquid intensity={40} style={styles.roundFace}>
-                  <RNText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.initials, { color: ink.ink }]}>
-                    {initialsOf(me.name)}
-                  </RNText>
-                </Glass>
-              )}
-            </PressScale>
-          </View>
+        <View style={[styles.row, home ? styles.homeRow : null]}>
+          {home ? (
+            <>
+              <FaceButton />
+              <View style={styles.right}>
+                <IconButton plate icon="search" label={t("mobile.find.title")} onPress={() => router.push("/search")} />
+                <IconButton plate icon="plus" label={t("places.clean.newChat")} onPress={home.onNew} />
+              </View>
+            </>
+          ) : (
+            <>
+              <IconButton plate icon="back" label={t("mobile.common.back")} onPress={() => onBack()} />
+              <View style={styles.right}>
+                <SectionErrorBoundary component="NoticesButton" silent>
+                  <NoticesButton />
+                </SectionErrorBoundary>
+              </View>
+            </>
+          )}
         </View>
       </View>
       <View pointerEvents="none" style={[styles.statusBannerSlot, { top: tabHeaderHeight(safe.top) }]}>
@@ -166,6 +126,38 @@ export function TabTop({
         </SectionErrorBoundary>
       </View>
     </>
+  );
+}
+
+/** The person's face, the door to the menu: Resumo, Gestão, Revisão, Ferramentas, the workspaces and the settings. */
+function FaceButton() {
+  const { t } = useTranslation();
+  const { scheme } = useTheme();
+  const ink = glassInk(scheme);
+  const me = useMyFace();
+  // Coming back to the app, the face wakes: a small scale up to its size, once.
+  const wake = useWakeStyle();
+  return (
+    <PressScale
+      onPress={() => router.push("/menu")}
+      accessibilityRole="button"
+      accessibilityLabel={t("mobile.clean.menu")}
+      hitSlop={4}
+      style={styles.round}
+    >
+      <Animated.View style={wake}>
+        {me.photo ? (
+          <PersonAvatar name={me.name} size={ROUND} radius={ROUND / 2} photo={me.photo} />
+        ) : (
+          // The person's initials on the same glass as the buttons across from it.
+          <Glass liquid intensity={40} style={styles.roundFace}>
+            <RNText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.initials, { color: ink.ink }]}>
+              {initialsOf(me.name)}
+            </RNText>
+          </Glass>
+        )}
+      </Animated.View>
+    </PressScale>
   );
 }
 
@@ -193,9 +185,8 @@ function NoticesButton() {
   );
 }
 
-/** The workspace's logo (the launch's walk lands on it, `LaunchSplash`), and the round glass buttons (the kit's 40, 8 apart, rule 8). */
+/** The mark at the top's start (the launch's walk lands on it, `LaunchSplash`), and the round glass buttons (the kit's 40, 8 apart, rule 8). */
 export const TAB_LOGO = 32;
-const LOGO = TAB_LOGO;
 const ROUND = ICON_BUTTON_SIZE;
 
 /** "Ana Ribeiro" → "AR": the first letters of the first and last names. */
@@ -600,6 +591,8 @@ export interface TabScreenProps {
   aboveWithScroll?: (y: SharedValue<number>) => ReactNode;
   /** Suppress `PullConto` when an above hero drives ContoBot's own overscroll reaction. */
   hidePullConto?: boolean;
+  /** The conversations: their own top (face, search, "+") and no title over the list. */
+  home?: HomeTop;
   /** Between the title and the content, scrolling with it (filters, chips). */
   below?: ReactNode;
   children?: ReactNode;
@@ -634,6 +627,7 @@ export function TabScreen({
   onScrollBeginDrag,
   scrollEnabled = true,
   large = false,
+  home,
 }: TabScreenProps) {
   const safe = useSafeAreaInsets();
   const focused = useSettledFocus();
@@ -652,8 +646,6 @@ export function TabScreen({
   // its title (`SearchUnderTitle`): never from the top bar, which keeps the bell, the face and the name's room.
   const underSearch = large && search && !noSearch ? search : null;
   const headerH = tabHeaderHeight(safe.top);
-  const hasSearchTab = searchTabShown(liquidHere, placesHere(usePortalPlaced()).length);
-  const underBarGlow = tabBarUnderGlowLayout(Platform.OS, Platform.Version, hasSearchTab);
   const headIn = useEntranceStyle(0, focused);
   const bodyIn = useEntranceStyle(1, focused);
   return (
@@ -675,7 +667,7 @@ export function TabScreen({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             paddingTop: headerH,
-            paddingBottom: tabRootEnd(Platform.OS, safe.bottom) + (foot?.height ?? 0),
+            paddingBottom: tabRootEnd(safe.bottom) + (foot?.height ?? 0),
           }}
         >
           {/* The app opening and a workspace switch bring the page in, its title first, then its content (light
@@ -683,13 +675,15 @@ export function TabScreen({
           <Animated.View style={headIn}>
             {above}
             {aboveWithScroll?.(y)}
-            <TitleRow
-              title={title}
-              large={large}
-              {...(actions ? { actions } : {})}
-              {...(search && !large ? { find: search.find } : {})}
-              search={!noSearch && !large}
-            />
+            {home ? null : (
+              <TitleRow
+                title={title}
+                large={large}
+                {...(actions ? { actions } : {})}
+                {...(search && !large ? { find: search.find } : {})}
+                search={!noSearch && !large}
+              />
+            )}
             {underSearch ? <SearchUnderTitle find={underSearch.find} /> : null}
             {below}
           </Animated.View>
@@ -702,25 +696,13 @@ export function TabScreen({
           </Animated.View>
         </Animated.ScrollView>
       </LivePause>
-      {/* Subtle travelling green line + halo on the screen background strictly behind the floating native bar (iOS 26+
-          Liquid Glass / web); omitted on Android and iOS < 26 where the native bar is docked/opaque. */}
-      {underBarGlow ? (
-        <BottomEdgeGlow
-          insetFraction={underBarGlow.insetFraction}
-          paused={!focused}
-          style={[
-            styles.underBarGlow,
-            { bottom: underBarGlow.bottom, left: underBarGlow.leftInset, right: underBarGlow.rightInset },
-          ]}
-        />
-      ) : null}
       {/* Silent when it breaks: an ornament failing must never cost the screen its scroll. */}
       {refreshControl && !hidePullConto ? (
         <SectionErrorBoundary component="PullConto" screen={route} silent>
           <PullConto y={y} top={headerH} refreshing={pull.refreshing} done={pull.done} />
         </SectionErrorBoundary>
       ) : null}
-      <TabTop y={y} paused={!focused} />
+      <TabTop y={y} paused={!focused} {...(home ? { home } : {})} />
       {foot?.node}
     </View>
   );
@@ -746,14 +728,11 @@ function observeSearch(find: TabSearch, route: string) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  underBarGlow: { position: "absolute" },
   top: { position: "absolute", left: 0, right: 0, top: 0 },
   statusBannerSlot: { position: "absolute", left: 0, right: 0, overflow: "hidden" },
   hair: { position: "absolute", left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth },
   row: { height: TOP_ROW, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: PAGE_X },
-  brand: { flexShrink: 1, fontFamily: DB_FONTES.titulo800, fontSize: 18, lineHeight: 22, letterSpacing: -0.36 },
-  switcherPress: { flexShrink: 1, minWidth: 0 },
-  switcher: { flexDirection: "row", alignItems: "center", gap: 10, minWidth: 0 },
+  homeRow: { paddingHorizontal: PLACE_X },
   initials: { fontFamily: DB_FONTES.titulo700, fontSize: 14 },
   right: { marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 8 },
   round: { width: ROUND, height: ROUND, borderRadius: ROUND / 2 },

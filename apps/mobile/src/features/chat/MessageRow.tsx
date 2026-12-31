@@ -138,7 +138,7 @@ import { VoiceMessage } from "../voice/VoiceMessage";
 import { FilesTextOnlyFix, ReceiptMark } from "./AgentReceipts";
 import { AnswerSources, type ReplyAnswers } from "./Answers";
 import { secretRequestOf } from "./ask-store";
-import { bubbleGlass } from "./bubble-glass";
+import { bubbleGlass, ownMessage } from "./bubble-glass";
 import { ChatMedia } from "./ChatMedia";
 import { ClippedMessage } from "./ClippedMessage";
 import { ConsultPairRow, RelayQuote, useRunConsults } from "./ConsultGroup";
@@ -635,8 +635,9 @@ function RowBody({
   // The redesign (rule 12): in bubbles the name is prominent and in ink (Manrope 800), its role and time small after
   // it; the other looks keep the role's color.
   const nameColor = bubbled || !roleColor ? undefined : nameInk(roleColor as AgentColorName, scheme === "dark");
-  // The words on my bubble: the green's own ink on Tom forte (`ownBubble`), the theme's otherwise.
-  const solidInk = look.ink ?? undefined;
+  // The words on my bubble: the green's own ink on Tom forte (`ownBubble`), white on the petrol of the light page
+  // (`ownMessage`), the theme's otherwise.
+  const solidInk = look.ink ?? (bubbled && onRight ? ownMessage(scheme).ink : null) ?? undefined;
   const quote = replyOf(meta);
   const myHandle = useMyHandle();
   const mentionsMe = !mine && mentionsReader({ body, meta }, myHandle);
@@ -712,7 +713,7 @@ function RowBody({
   if (onRight) {
     // Tom forte keeps the brand's green bubble; any other tone is the redesign's glass.
     const strongMine = look.tone === "strong";
-    const myGlass = bubbleGlass(scheme, true);
+    const myGlass = ownMessage(scheme);
     // In a group, "Você" over the first of a run of my rows, as anyone's name over theirs (rule 12); a DM's two
     // sides already say who spoke.
     const meLine = bubbled && look.names && (run === "start" || run === "solo") && !m.local;
@@ -748,7 +749,7 @@ function RowBody({
           // At most 280 wide (`.mine`): a long one wraps instead of running to the conversation's edge.
           styles.mineMax,
           BUBBLE_RUN[run],
-          // My bubble: the redesign's glass (`bubbleGlass`: neutral in dark, pale green in light), its rim a per-side
+          // My bubble: the redesign's glass (`ownMessage`: neutral glass in dark, petrol in light), its rim a per-side
           // border; with Tom forte the brand's green itself (`ownBubble`).
           strongMine
             ? { backgroundColor: look.fill ?? c.bubble, borderColor: look.edge ?? c.bubbleEdge }
