@@ -21,8 +21,7 @@ own cryptographic signature before touching `/Applications/ContoBot.app`.
    archives it as `ContoBot_<version>_arm64.tar.gz`, writes `contobot-mac-arm64.json` (version, monotonic build number,
    revision, exact byte size, SHA-512, fixed `certificate leaf` requirement, and release notes), and signs the exact
    manifest bytes with an Ed25519 private key kept outside the repository (`contobot-mac-arm64.json.sig`).
-   `.github/workflows/publish-mac-app.yml` runs on `push` to `estavel` (never on pull requests) on the standard
-   GitHub-hosted `macos-15` runner (free on public repositories) and skips cleanly when signing secrets are not yet set.
+   `apps/desktop/scripts/publish-mac-app.yml.example` is an inactive example. Automated publication is disabled by repository policy. Verify costs and obtain approval before enabling it.
 2. **Cryptographic verification before swapping.**
    A SHA-512 next to the archive is not enough on its own. `apps/desktop/electron/shared/mac-prebuilt.ts` verifies:
    - the Ed25519 signature over the exact manifest bytes against the pinned public key (`PINNED_PUBLIC_KEY_PEM`);
