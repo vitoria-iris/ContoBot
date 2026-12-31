@@ -32,12 +32,16 @@ async function start(state: ReturnType<typeof seedState>) {
   await act(async () => new Promise((r) => setTimeout(r, NEWS_OPENS_AFTER_MS + 100)));
   await settle(4);
 }
+/** The window comes in its own chunk: on a busy machine it takes longer than any fixed wait. */
+async function shown() {
+  for (let n = 0; n < 80 && !dialog(); n++) await act(async () => new Promise((r) => setTimeout(r, 50)));
+  return dialog();
+}
 async function open() {
   await renderApp(`/org/${ORG_ID}/home`, { api: createFakeApi(person(undefined)) });
   await settle(8);
   await act(async () => openNews());
-  await settle(4);
-  const d = dialog();
+  const d = await shown();
   if (!d) throw new Error("not open");
   return d;
 }
@@ -48,7 +52,7 @@ describe("by itself", () => {
   test("once for who was here before the update, kept for every device", async () => {
     const state = person("2026-01-05T10:00:00.000Z");
     await start(state);
-    expect(dialog()).toBeTruthy();
+    expect(await shown()).toBeTruthy();
     expect(state.me?.organizations.find((o) => o.id === ORG_ID)?.chatPrefs?.updatesSeen).toBe(newest);
     expect(localStorage.getItem(SEEN)).toBe(newest);
   });
@@ -83,7 +87,7 @@ describe("by itself", () => {
 describe("the window", () => {
   test("the version and its day, a few changes each with its kind, and the way through the versions", async () => {
     const d = await open();
-    expect(d.textContent).toContain("Versão 2026.12.30 · 30 de dezembro de 2026");
+    expect(d.textContent).toContain("Versão 2026.12.30 · 30 de dez. de 2026");
     expect(within(d).getAllByRole("listitem")).toHaveLength(5);
     expect(within(d).getAllByText("Novo").length).toBeGreaterThan(0);
     expect(within(d).getAllByText("Melhorado").length).toBeGreaterThan(0);

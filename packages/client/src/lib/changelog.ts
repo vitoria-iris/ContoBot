@@ -110,6 +110,6 @@ export function newsFor(
 
 /** A version's day in the reader's language ("30 de dezembro de 2026"). */
 export const releaseDay = (date: string, language: string): string =>
-  new Intl.DateTimeFormat(language, { day: "numeric", month: "long", year: "numeric" }).format(
+  new Intl.DateTimeFormat(language, { day: "numeric", month: "short", year: "numeric" }).format(
     new Date(`${date}T12:00:00`),
   );

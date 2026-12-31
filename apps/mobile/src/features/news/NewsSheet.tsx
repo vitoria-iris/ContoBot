@@ -24,15 +24,16 @@ export function NewsSheet() {
   const named = (r: NewsRelease) =>
     `${t("news.version", { version: r.version })} · ${releaseDay(r.date, i18n.language)}`;
   return (
-    <SheetScreen>
-      <View style={styles.head}>
+    // Each version, and the full notes, start at their top.
+    <SheetScreen key={all ? "all" : release.version}>
+      <View style={[styles.head, all && styles.headAlone]}>
         <Mascote forma="arco-iris" size={40} />
         <View style={styles.titles}>
-          <Text variant="title" accessibilityRole="header">
+          <Text variant="title2" accessibilityRole="header">
             {all ? t("news.allTitle") : t("news.title")}
           </Text>
           {all ? null : (
-            <Text variant="small" tone="muted" accessibilityLiveRegion="polite">
+            <Text variant="footnote" tone="muted" accessibilityLiveRegion="polite">
               {named(release)}
             </Text>
           )}
@@ -56,21 +57,25 @@ export function NewsSheet() {
           <Changes changes={highlightsOf(release)} />
           {last > 0 ? (
             <View style={styles.pages}>
-              <IconButton
-                icon="left"
-                label={t("news.newer")}
-                disabled={at === 0}
-                onPress={() => setAt((n) => Math.max(n - 1, 0))}
-              />
+              <View style={at === 0 && styles.off}>
+                <IconButton
+                  icon="left"
+                  label={t("news.newer")}
+                  disabled={at === 0}
+                  onPress={() => setAt((n) => Math.max(n - 1, 0))}
+                />
+              </View>
               <Text variant="small" tone="muted">
                 {t("news.page", { page: at + 1, total: releases.length })}
               </Text>
-              <IconButton
-                icon="right"
-                label={t("news.older")}
-                disabled={at === last}
-                onPress={() => setAt((n) => Math.min(n + 1, last))}
-              />
+              <View style={at === last && styles.off}>
+                <IconButton
+                  icon="right"
+                  label={t("news.older")}
+                  disabled={at === last}
+                  onPress={() => setAt((n) => Math.min(n + 1, last))}
+                />
+              </View>
             </View>
           ) : null}
           <Button
@@ -95,8 +100,10 @@ function Changes({ changes }: { changes: readonly NewsChange[] }) {
         <View key={id} accessible style={styles.change}>
           <View style={styles.kind}>
             <Chip label={t(`news.kinds.${kind}`)} tone={kind === "new" ? "wait" : "neutral"} />
+            <Text variant="title" style={styles.title}>
+              {t(`news.changes.${id}.title`)}
+            </Text>
           </View>
-          <Text variant="headline">{t(`news.changes.${id}.title`)}</Text>
           <Text variant="subhead" tone="muted">
             {t(`news.changes.${id}.body`)}
           </Text>
@@ -108,10 +115,13 @@ function Changes({ changes }: { changes: readonly NewsChange[] }) {
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  headAlone: { alignItems: "center" },
   titles: { flex: 1, minWidth: 0, gap: 2 },
-  list: { gap: 20, paddingVertical: 8 },
+  list: { gap: 16, paddingVertical: 8 },
   change: { gap: 4 },
-  kind: { flexDirection: "row", paddingBottom: 2 },
+  kind: { flexDirection: "row", alignItems: "center", gap: 8 },
+  title: { flex: 1, minWidth: 0 },
   release: { gap: 8, paddingBottom: 12 },
   pages: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
+  off: { opacity: 0.4 },
 });

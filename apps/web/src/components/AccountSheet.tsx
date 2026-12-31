@@ -20,7 +20,8 @@ type Row = { section: string; icon: IconName; label: string; count?: string | nu
  * The phone's account sheet (docs/adr/doug-0055-redesign-vidro.md, phone.html's `conta`): the person's face from the
  * narrow top bar opens it over the page. Their name, their role and the workspace, "Trocar" for another workspace;
  * then their own settings (Sua conta, Notificações), the workspace's (Empresa, Pessoas e agentes, Apps conectados, IA e
- * plano, Plano e cobrança where a billing service runs), and Sair. Each row opens its page in Ajustes.
+ * plano, Plano e cobrança where a billing service runs), Novidades, and Sair. Each row opens its page in Ajustes, but
+ * Novidades, which opens its window.
  */
 export function AccountSheet({
   open,

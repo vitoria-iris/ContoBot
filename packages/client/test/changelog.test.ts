@@ -102,6 +102,6 @@ describe("what a person hasn't seen", () => {
 });
 
 test("a version's day in the reader's language", () => {
-  expect(releaseDay("2026-12-30", "pt-BR")).toBe("30 de dezembro de 2026");
-  expect(releaseDay("2026-12-30", "en")).toBe("December 30, 2026");
+  expect(releaseDay("2026-12-30", "pt-BR")).toBe("30 de dez. de 2026");
+  expect(releaseDay("2026-12-30", "en")).toBe("Dec 30, 2026");
 });

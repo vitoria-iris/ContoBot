@@ -39,6 +39,10 @@
   margin-inline-end: var(--space-1);
   vertical-align: middle;
 }
+/* The kit's quiet chip is drawn in `--surface-sunken`, see-through on the dialog's glass: its plate comes from the ink. */
+.news__kind.ac-chip:not(.ac-chip--info) {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
 .news__text {
   margin-top: var(--space-1);
   color: var(--ink-muted);
@@ -61,5 +65,23 @@
 }
 .news__pages .ac-btn[aria-disabled="true"] {
   opacity: 0.4;
+  background: none;
   cursor: default;
+}
+/* A phone's width: the window takes what the list needs, and the notes' link shares its row with the pages. */
+@media (max-width: 640px) {
+  .ac-dialog.news {
+    height: min(680px, calc(100dvh - 96px));
+  }
+  .news .ac-dialog__foot {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .news :is(.ac-dialog__foot-note, .ac-dialog__foot-acts) {
+    display: contents;
+  }
+  .news :is(.ac-dialog__foot, .ac-dialog__foot-acts) > .ac-btn {
+    grid-column: 1 / -1;
+  }
 }
