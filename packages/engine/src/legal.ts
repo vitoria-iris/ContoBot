@@ -7,7 +7,9 @@ import { isAgentesCloud } from "./telemetry";
  * field with no setting is null, and the page shows `[a preencher]` / `[to be filled]` in its place, which is how it
  * reads as the draft a legal review starts from.
  *
- * Nothing here is a secret: a service is a boolean, never its key or address. The retention numbers the documents quote
+ * Nothing here is a secret: a service is a boolean, never its key or address. One host is named, the connector relay's
+ * (`composioRelayHost`): what people's connectors read and send passes through it, and the setting may point anywhere,
+ * so the Policy says where instead of assuming the default. The retention numbers the documents quote
  * come from the same places that enforce them: voice recordings' `VOICE_RETENTION_DAYS` (ADR 0100) and the backup
  * service's `BACKUP_RETENTION_DAYS`, mirrored by `LEGAL_BACKUP_RETENTION_DAYS` (the compose service reads no app
  * config).
@@ -23,6 +25,7 @@ export const LEGAL_SERVICES = [
   "pushDirect",
   "pushRelay",
   "composio",
+  "composioRelay",
   "embeddings",
   "whatsapp",
   "errors",
@@ -59,6 +62,8 @@ export interface LegalFacts {
    * and a retention of 0 keeps every request forever, which is no retention to promise either.
    */
   companyRequestsRetentionDays: number | null;
+  /** The connector relay's host (`COMPOSIO_RELAY_URL`) while the apps go through it; null with a key of its own or none. */
+  composioRelayHost: string | null;
   /** Each optional outside service: on when the setting that turns it on is there. */
   services: Record<LegalService, boolean>;
 }
@@ -138,6 +143,7 @@ export function legalFacts(config: LegalSettings): LegalFacts {
   const sender = config.PUSH_SENDER;
   const direct = { android: set(config.FIREBASE_SERVICE_ACCOUNT), ios: set(config.APNS_KEY) };
   const walletRelay = reachesWalletRelay(config);
+  const composioRelayHost = composioRelayHostOf(config);
   return {
     ...facts,
     logRetention: trimmed(config.LEGAL_LOG_RETENTION),
@@ -151,6 +157,7 @@ export function legalFacts(config: LegalSettings): LegalFacts {
     // a §12, since neither has one to state. The schema refuses 0 at boot, so this is the older-row fallback alone.
     companyRequestsRetentionDays:
       cloud || !config.COMPANY_REQUESTS_RETENTION_DAYS ? null : config.COMPANY_REQUESTS_RETENTION_DAYS,
+    composioRelayHost,
     services: {
       platformKey: set(config.PLATFORM_ANTHROPIC_API_KEY),
       jev: set(config.TYPESAFE_API_KEY),
@@ -172,9 +179,8 @@ export function legalFacts(config: LegalSettings): LegalFacts {
       // The relay carries a phone's push wherever the server has no credentials of its own for that platform.
       pushRelay: sender === "relay" || (sender === "auto" && !(direct.android && direct.ios)),
       // Its own key, or ContoBot's connector relay, which reaches the same Composio for it.
-      composio:
-        set(config.COMPOSIO_API_KEY) ||
-        (config.COMPOSIO_RELAY_URL !== undefined && config.COMPOSIO_RELAY_URL !== "off"),
+      composio: Boolean(config.COMPOSIO_API_KEY) || composioRelayHost !== null,
+      composioRelay: composioRelayHost !== null,
       // As the server itself decides (start.ts): without its key or address, no vectors and nothing leaves.
       embeddings:
         (config.EMBEDDINGS_PROVIDER === "voyage" && set(config.VOYAGE_API_KEY)) ||
@@ -209,6 +215,21 @@ function reachesWalletRelay(config: LegalSettings): boolean {
     return new URL(config.WALLET_RELAY_URL).host !== new URL(config.PUBLIC_URL).host;
   } catch {
     return false;
+  }
+}
+
+/**
+ * The host of the connector relay this server's apps go through (docs/adr/doug-0072-connectors-via-dougbot.md): no
+ * Composio key of its own, and a relay that is neither turned off nor this server itself. Null: they don't. The same
+ * rule as the server's `composioRelayOn` (`apps/server/src/start.ts`), which the engine cannot import.
+ */
+function composioRelayHostOf(config: LegalSettings): string | null {
+  if (config.COMPOSIO_API_KEY || !config.COMPOSIO_RELAY_URL || config.COMPOSIO_RELAY_URL === "off") return null;
+  try {
+    const { host } = new URL(config.COMPOSIO_RELAY_URL);
+    return host === new URL(config.PUBLIC_URL).host ? null : host;
+  } catch {
+    return null;
   }
 }
 

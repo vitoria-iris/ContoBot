@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { composioRelayOn } from "../src/start";
 import { browser, createTestServer } from "./harness";
 
 const NO_SERVICES = {
@@ -12,6 +13,7 @@ const NO_SERVICES = {
   pushDirect: false,
   pushRelay: false,
   composio: false,
+  composioRelay: false,
   embeddings: false,
   whatsapp: false,
   errors: false,
@@ -46,6 +48,7 @@ describe("GET /api/app/legal", () => {
       storage: "database",
       telemetryForced: false,
       companyRequestsRetentionDays: 365,
+      composioRelayHost: "dougbot.app",
       // Composio too: with no key of its own, apps go through ContoBot's connector relay (doug-0072). And ContoBot Wallet
       // through ContoBot's wallet relay (doug-0135), which brings images and videos with it.
       services: {
@@ -54,6 +57,7 @@ describe("GET /api/app/legal", () => {
         pushRelay: true,
         telemetry: false,
         composio: true,
+        composioRelay: true,
         walletRelay: true,
         media: true,
       },
@@ -91,12 +95,14 @@ describe("GET /api/app/legal", () => {
       storage: "database",
       telemetryForced: false,
       companyRequestsRetentionDays: 365,
+      composioRelayHost: "dougbot.app",
       services: {
         ...NO_SERVICES,
         push: true,
         pushRelay: true,
         telemetry: false,
         composio: true,
+        composioRelay: true,
         walletRelay: true,
         media: true,
       },
@@ -159,6 +165,7 @@ describe("GET /api/app/legal", () => {
       embeddings: true,
       media: false,
       composio: false,
+      composioRelay: false,
       push: false,
       pushRelay: false,
       telemetry: false,
@@ -211,6 +218,44 @@ describe("GET /api/app/legal", () => {
         WALLET_RELAY_URL: "https://dougbot.example.com/api/wallet-relay/v1",
       }),
     ).toEqual([false, false]);
+  });
+
+  test("connectors: a Composio key of its own and the relay read apart, as the server itself decides", async () => {
+    const factsOf = async (env: Record<string, string> = {}) => {
+      const t = await createTestServer({ env });
+      const text = await (await browser(t)("/api/app/legal")).text();
+      const facts = JSON.parse(text) as {
+        composioRelayHost: string | null;
+        services: { composio: boolean; composioRelay: boolean };
+      };
+      // The Policy never says other than what the server does (`composioRelayOn`).
+      expect(facts.services.composioRelay).toBe(composioRelayOn(t.config));
+      expect(text).not.toContain("ck_secret");
+      await t.close();
+      return [facts.services.composio, facts.services.composioRelay, facts.composioRelayHost];
+    };
+    // Nothing set: through the relay, at its default address.
+    expect(await factsOf()).toEqual([true, true, "dougbot.app"]);
+    // A relay somewhere else is named as it is, host only.
+    expect(await factsOf({ COMPOSIO_RELAY_URL: "https://apps.example.com/api/composio-relay/v1" })).toEqual([
+      true,
+      true,
+      "apps.example.com",
+    ]);
+    expect(await factsOf({ COMPOSIO_API_KEY: "ck_secret_own" })).toEqual([true, false, null]);
+    expect(await factsOf({ COMPOSIO_RELAY_URL: "off" })).toEqual([false, false, null]);
+    expect(await factsOf({ COMPOSIO_API_KEY: "ck_secret_own", COMPOSIO_RELAY_URL: "off" })).toEqual([
+      true,
+      false,
+      null,
+    ]);
+    // A relay at this server's own address is no relay.
+    expect(
+      await factsOf({
+        PUBLIC_URL: "https://chat.example.com",
+        COMPOSIO_RELAY_URL: "https://chat.example.com/api/composio-relay/v1",
+      }),
+    ).toEqual([false, false, null]);
   });
 
   test("the usage report defaults off except on agentes.chat hosts", async () => {
