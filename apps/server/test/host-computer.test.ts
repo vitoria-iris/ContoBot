@@ -71,7 +71,11 @@ test("one computer per organization of the first account, its own token each; no
   // The row is there with the organization (onboarding offers it); its token comes with the sync.
   const before = (await (await api("/machines")).json()) as { machines: { id: string; kind: string }[] };
   expect(before.machines).toEqual([expect.objectContaining({ kind: "host", online: false, agents: [] })]);
-  expect(await (await api("/machines/host")).json()).toEqual({ machineId: before.machines[0]?.id, on: true });
+  expect(await (await api("/machines/host")).json()).toEqual({
+    machineId: before.machines[0]?.id,
+    on: true,
+    canTurnOn: true,
+  });
 
   // Someone invited makes an organization of their own: it isn't served.
   const bia = await joinByInvitation(t, owner, orgId, "bia@example.com");
@@ -121,28 +125,87 @@ test("one computer per organization of the first account, its own token each; no
   expect(await authenticateMachine(t.db, lost?.token ?? "")).toBeNull();
 });
 
-test("an admin stops it in an organization (skipped from then on) and turns it back on", async () => {
+const PASSWORD = "correct horse battery";
+
+test("an admin stops it; only who installed the server turns it on, giving their password again", async () => {
   const { owner, api, orgId, agentId } = await start();
   const [first] = await synced();
   const machineId = first?.machineId ?? "";
-  expect((await api(`/machines/${machineId}`, { method: "DELETE" })).status).toBe(204);
-  expect(await (await api("/machines/host")).json()).toEqual({ machineId, on: false });
+  const sam = await joinByInvitation(t, owner, orgId, "sam@example.com", { role: "admin" });
+  const path = `/api/app/organizations/${orgId}/machines`;
+  expect((await sam(`${path}/${machineId}`, { method: "DELETE" })).status).toBe(204);
+  expect(await (await api("/machines/host")).json()).toEqual({ machineId, on: false, canTurnOn: true });
+  // The program still running gets nothing: no token, and the one it holds stopped working.
   expect(await synced({ have: [orgId] })).toEqual([]);
+  expect(await synced({ rotate: [orgId] })).toEqual([]);
   expect(await authenticateMachine(t.db, first?.token ?? "")).toBeNull();
   const [agent] = await t.db.select().from(schema.agents).where(eq(schema.agents.id, agentId));
   expect(agent?.machineId).toBeNull();
 
-  // Members can't turn it back on.
+  // Neither a member nor an admin, whatever they type.
   const bia = await joinByInvitation(t, owner, orgId, "bia@example.com");
-  expect((await bia(`/api/app/organizations/${orgId}/machines/host`, { json: {} })).status).toBe(403);
+  for (const who of [bia, sam]) {
+    expect(await (await who(`${path}/host`)).json()).toMatchObject({ on: false, canTurnOn: false });
+    const res = await who(`${path}/host`, { json: { password: PASSWORD } });
+    expect([res.status, ((await res.json()) as { error: { code: string } }).error.code]).toEqual([
+      403,
+      "machine.host_owner",
+    ]);
+  }
+  // The owner without their password, or with a wrong one: still off.
+  for (const json of [{}, { password: "not it" }]) {
+    const res = await api("/machines/host", { json });
+    expect([res.status, ((await res.json()) as { error: { code: string } }).error.code]).toEqual([
+      403,
+      "reauth.password",
+    ]);
+  }
+  expect(await synced({ have: [orgId] })).toEqual([]);
 
-  expect(await (await api("/machines/host", { json: {} })).json()).toEqual({ machineId, on: true });
+  const on = await api("/machines/host", { json: { password: PASSWORD } });
+  expect(await on.json()).toEqual({ machineId, on: true, canTurnOn: true });
   // The same row, a new token at the next sync, and the agent back on it.
   const [back] = await synced({ have: [orgId] });
   expect(back).toMatchObject({ orgId, machineId });
   expect(back?.token).toStartWith("agm_");
   const [again] = await t.db.select().from(schema.agents).where(eq(schema.agents.id, agentId));
   expect(again?.machineId).toBe(machineId);
+});
+
+test("password tries are limited", async () => {
+  const { api } = await start();
+  await synced();
+  const status = async (password: string) => (await api("/machines/host", { json: { password } })).status;
+  for (let i = 0; i < 5; i++) expect(await status("not it")).toBe(403);
+  expect(await status(PASSWORD)).toBe(429);
+});
+
+test("a new one is only its owner's; one from before keeps its rule, and only the agents of who may use it join", async () => {
+  const { owner, orgId, agentId } = await start();
+  const biaId = (await joinByInvitation(t, owner, orgId, "bia@example.com")) && (await userId("bia@example.com"));
+  const [hers] = await t.db
+    .insert(schema.agents)
+    .values({
+      orgId,
+      name: "Dela",
+      handle: "dela",
+      ownerUserId: biaId,
+      model: "fake",
+    } as typeof schema.agents.$inferInsert)
+    .returning();
+  await synced();
+  const homeOf = async (id: string) =>
+    (await t.db.select().from(schema.agents).where(eq(schema.agents.id, id)))[0]?.machineId;
+  const [host] = await t.db.select().from(schema.machines).where(eq(schema.machines.kind, "host"));
+  expect(host).toMatchObject({ audienceMode: "people", audienceUserIds: [], audienceRoleIds: [] });
+  expect(await homeOf(agentId)).toBe(host?.id ?? "");
+  expect(await homeOf(hers?.id ?? "")).toBeNull();
+
+  await t.db.update(schema.machines).set({ audienceMode: "everyone", tokenHash: null });
+  await synced();
+  const [kept] = await t.db.select().from(schema.machines).where(eq(schema.machines.kind, "host"));
+  expect(kept?.audienceMode).toBe("everyone");
+  expect(await homeOf(hers?.id ?? "")).toBe(host?.id ?? "");
 });
 
 test("a server started with another HOST_COMPUTER_TOKEN (or none) retires every organization's token", async () => {

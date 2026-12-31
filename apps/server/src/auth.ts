@@ -1091,7 +1091,20 @@ export async function deletionProof(
     if (await signedInLately(auth, headers, userId)) return;
     throw new ForbiddenError("Sign in again to confirm it's you", "reauth.sign_in");
   }
-  const { password } = proof;
+  return passwordProof(auth, deps, headers, userId, proof.password);
+}
+
+/**
+ * The password of the person at this session, typed again: 5 tries per 15 minutes per account, shared by all that asks
+ * for it (429 after). `reauth.password` without one, with a wrong one, or for an account that has none yet.
+ */
+export async function passwordProof(
+  auth: Auth,
+  deps: { rateLimiter: RateLimiter },
+  headers: Headers,
+  userId: string,
+  password: string | undefined,
+) {
   if (!password) throw new ForbiddenError("Give your password to confirm it's you", "reauth.password");
   // Counted before the check: a guess past the limit learns nothing.
   if (!(await deps.rateLimiter.consume(`deletion-proof:${userId}`, PROOF_TRIES)).allowed) {

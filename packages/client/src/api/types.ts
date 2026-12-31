@@ -6623,6 +6623,8 @@ export type MachineOfflineCause = "unresponsive" | "stopped" | "dropped";
 
 export interface Machine {
   id: string;
+  /** false: this server's own computer, and its owner didn't choose me. Absent on older servers. */
+  mayUse?: boolean;
   /** The runner's machine protocol; 1 until a runner said it. */
   protocol?: number;
   /** The public address measured through an agent process, absent on older runners. */
@@ -6720,6 +6722,8 @@ export interface HostComputer {
   machineId: string;
   /** false: an admin stopped it in this organization. */
   on: boolean;
+  /** I installed this server: only I turn it on, with my password. */
+  canTurnOn: boolean;
 }
 
 /** The provisioner's steps while the workspace's own computer is being prepared (ADR 0056 §10), in order. */

@@ -34,7 +34,7 @@ async function computers(path: string, o: Options = {}) {
   if (o.personal) machines.pair({ name: "Notebook da Ana", kind: "connected" });
   if (o.host) {
     machines.pair({ id: HOST, name: "", kind: "host", os: "linux", mode: "system", pairedBy: null });
-    machines.setHost({ machineId: HOST, on: true });
+    machines.setHost({ machineId: HOST, on: true, canTurnOn: true });
     await api.sandbox.setTarget(ORG_ID, ADA_ID, HOST);
   }
   const r = await renderApp(path, { api });
@@ -135,8 +135,9 @@ describe("Configurações → Computadores on self-host", () => {
     expect(body()).toContain("Onde seus agentes trabalham: os computadores e celulares que as pessoas conectam.");
     const list = screen().getByRole("list", { name: "Dispositivos" });
     expect(list.querySelector(".dv-row__name")?.textContent).toBe("Computador deste servidor");
-    // Its own card is only for a stopped one, or how to make one.
-    expect(region("Computador deste servidor")).toBeNull();
+    // Its own card has its switch, for whoever may turn it.
+    const card = region("Computador deste servidor") as HTMLElement;
+    expect(card.querySelector("[role=switch]")?.getAttribute("aria-checked")).toBe("true");
     expect((region("Qual computador cada agente usa") as HTMLElement).textContent).not.toContain("Um por agente");
     expect(body()).not.toMatch(/na nuvem|computador na nuvem|in the cloud/i);
     // What it all means is one help page, linked once at the end.

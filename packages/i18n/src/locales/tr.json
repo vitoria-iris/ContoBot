@@ -19995,6 +19995,7 @@
     },
     "machine": {
       "forbidden": "Bunu yalnızca bir yönetici veya bilgisayarı bağlayan kişi yapabilir.",
+      "hostNotYours": "Bu sunucunun bilgisayarı yalnızca sahibinin seçtiği kişiler içindir. Sahibinden kullanmanıza izin vermesini isteyin.",
       "notFound": "Bu bilgisayar artık bağlı değil.",
       "nameRequired": "Bilgisayara bir ad verin.",
       "pairingInvalid": "Kod geçersiz, kullanılmış veya süresi dolmuş. Başka bir tane oluşturun.",
@@ -20266,6 +20267,13 @@
       "stopText": "Bu çalışma alanının ajanları bu bilgisayarı artık kullanmaz. İstediğiniz zaman tekrar kullanabilirsiniz.",
       "stopped": "Bu çalışma alanı artık bu sunucunun bilgisayarını kullanmıyor.",
       "offText": "Bu çalışma alanı bu sunucunun bilgisayarını kullanmıyor.",
+      "onText": "Ajanlar, ContoBot'un kurulu olduğu makinede çalışır.",
+      "who": "Kimlerin kullanabileceğini seç",
+      "onlyOwner": "Yalnızca bu sunucuyu kuran kişi açabilir.",
+      "useTitle": "Bu sunucunun bilgisayarı açılsın mı?",
+      "turnOn": "Aç",
+      "useText": "Ajanlar, ContoBot verilerinin bulunduğu makinede komut çalıştıracak. Onaylamak için şifrenizi yazın.",
+      "addPassword": "Hesabınızın henüz bir şifresi yok. Siz olduğunuzu onaylamak için bir şifre ekleyin.",
       "use": "Bu sunucunun bilgisayarını kullan",
       "used": "Tamam. Bir dakika içinde bağlanır."
     },
