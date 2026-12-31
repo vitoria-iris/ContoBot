@@ -1338,9 +1338,8 @@ install_from_root() {
 
 main() {
   # A systemd service of root's has no HOME (doug-update.service, which updates the program of this server's computer).
-  if [ -z "\${HOME:-}" ]; then
-    HOME=$(getent passwd "$(id -u)" 2>/dev/null | cut -d : -f 6) || HOME=
-    HOME=\${HOME:-/root}
+  if [ -z "\${HOME:-}" ] && [ "$(id -u)" -eq 0 ]; then
+    HOME=~root
     export HOME
   fi
   T_START=$(date +%s)
