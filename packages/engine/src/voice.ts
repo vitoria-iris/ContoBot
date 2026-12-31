@@ -1,5 +1,5 @@
 import type { BlobStoreResolver, PubSub, SpeechEngine } from "@contobot/adapters";
-import { firstWords, speechEnginesFor, typingTopic } from "@contobot/adapters";
+import { cleanTerms, firstWords, speechEnginesFor, typingTopic } from "@contobot/adapters";
 import { and, asc, count, type Database, desc, eq, gt, gte, isNull, lt, ne, schema, sql } from "@contobot/db";
 import { requireChannelAccess } from "./channels";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
@@ -251,7 +251,7 @@ export async function dictateVoice(
       audio: input.audio,
       contentType,
       language: input.language?.slice(0, 8) ?? null,
-      terms: await namesFor(deps.db, orgId),
+      terms: await voiceTermsFor(deps.db, orgId),
       orgId,
       durationMs,
     },
@@ -277,8 +277,46 @@ export async function dictateVoice(
   return { text: words.text.trim() };
 }
 
-/** Names the recording most likely says: the workspace's agents, its people and channels. */
-async function namesFor(db: Database, orgId: string): Promise<string[]> {
+const DOMAIN_TERMS = [
+  "ContoBot",
+  "e-CAC",
+  "DAS",
+  "DAS-MEI",
+  "Simples Nacional",
+  "Lucro Presumido",
+  "Receita Federal",
+  "CNPJ",
+  "CPF",
+  "PIX",
+  "CNAE",
+  "DRE",
+  "ISS",
+  "ICMS",
+  "PIS",
+  "COFINS",
+  "IRPJ",
+  "CSLL",
+  "FGTS",
+  "INSS",
+  "DEFIS",
+  "DCTF",
+  "eSocial",
+  "SPED",
+  "ECD",
+  "ECF",
+  "Arco-íris",
+  "Nuvem",
+  "Gota",
+  "Triângulo",
+  "Hexágono",
+  "Quadrado",
+  "Pentágono",
+  "Torre",
+  "Cadeado",
+];
+
+/** Keep workspace names first so each provider can apply its own word and term limits. */
+async function voiceTermsFor(db: Database, orgId: string): Promise<string[]> {
   const [agentRows, people, rooms] = await Promise.all([
     db
       .select({ name: agents.name })
@@ -298,7 +336,10 @@ async function namesFor(db: Database, orgId: string): Promise<string[]> {
       .where(and(eq(channels.orgId, orgId), eq(channels.kind, "channel")))
       .limit(20),
   ]);
-  return [...agentRows, ...people, ...rooms].flatMap((r) => (r.name ? [r.name.replace(/[-_]+/g, " ")] : []));
+  const names = [...agentRows, ...people, ...rooms].flatMap((r) => (r.name ? [r.name.replace(/[-_]+/g, " ")] : []));
+  const workspace = cleanTerms(names, Number.POSITIVE_INFINITY, 6);
+  const seen = new Set(workspace.map((name) => name.toLowerCase()));
+  return [...workspace, ...DOMAIN_TERMS.filter((term) => !seen.has(term.replaceAll("-", " ").toLowerCase()))];
 }
 
 type Clip = typeof voiceClips.$inferSelect;
@@ -334,7 +375,7 @@ async function wordsOf(
   clip: Clip,
   audio: Uint8Array,
 ): Promise<{ engine: SpeechEngine; text: string } | null> {
-  const terms = await namesFor(deps.db, clip.orgId);
+  const terms = await voiceTermsFor(deps.db, clip.orgId);
   const input = {
     audio,
     contentType: clip.contentType,
