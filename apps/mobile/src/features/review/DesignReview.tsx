@@ -9,7 +9,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -18,6 +17,7 @@ import { appHeaders, lastCookie } from "@/lib/auth";
 import { openLink } from "@/lib/open-link";
 import { Button, GroupedHeader, GroupedList, GroupedRow, Icon, Segmented, Sheet, Text, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
+import { usePaneDimensions } from "@/ui/pane";
 import { useOrgId } from "../shared/hooks";
 import { PushedHeader, tapHaptic, useSurface } from "../shared/parts";
 import { Decided, Decision } from "./Decision";
@@ -79,7 +79,7 @@ export function DesignReview({ review }: { review: VideoReview }) {
   const orgId = useOrgId();
   const insets = useSafeAreaInsets();
   const surface = useSurface();
-  const { width: screen } = useWindowDimensions();
+  const { width: screen } = usePaneDimensions();
   const width = screen - 2 * GAP;
   const [version, setVersion] = useState(review.version);
   const [slide, setSlide] = useState(1);

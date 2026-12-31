@@ -29,7 +29,7 @@ import {
   vec,
 } from "@shopify/react-native-skia";
 import { cloneElement, type ReactElement, useEffect, useMemo, useRef, useState } from "react";
-import { PixelRatio, Platform, type RefreshControlProps, StyleSheet, useWindowDimensions } from "react-native";
+import { PixelRatio, Platform, type RefreshControlProps, StyleSheet } from "react-native";
 import {
   Easing,
   type SharedValue,
@@ -40,6 +40,7 @@ import {
   withTiming,
 } from "react-native-reanimated";
 import { accented } from "@/ui/accent";
+import { usePaneDimensions } from "../pane";
 import { useReducedMotion, useTheme } from "../theme";
 import { ContoEyes, useContoEyes } from "./ContoFace";
 import { eyeInk, headArt } from "./conto-art";
@@ -186,7 +187,7 @@ function PullContoCanvas({
   dark,
 }: PullContoProps & { image: SkImage; dark: boolean }) {
   const reduced = useReducedMotion();
-  const { width } = useWindowDimensions();
+  const { width } = usePaneDimensions();
   const on = useSharedValue(refreshing);
   const finished = useSharedValue(done);
   const clock = useSharedValue(0);

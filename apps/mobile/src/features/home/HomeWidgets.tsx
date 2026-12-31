@@ -2,7 +2,7 @@ import { usePortalOverview } from "@contobot/client";
 import { LinearGradient } from "expo-linear-gradient";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, Text as RNText, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, Text as RNText, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   cancelAnimation,
@@ -28,6 +28,7 @@ import { GlassCard } from "@/ui/GlassCard";
 import { glassInk } from "@/ui/glass-look";
 import { router } from "@/ui/navigation";
 import { PressScale } from "@/ui/PressScale";
+import { usePaneDimensions } from "@/ui/pane";
 import { SCREEN_X } from "@/ui/rhythm";
 import { usePortalOn } from "../portal/hooks";
 import { useOrgId } from "../shared/hooks";
@@ -51,7 +52,7 @@ const EDIT_ROOM = 12;
  */
 export function HomeWidgets() {
   const { t } = useTranslation();
-  const { width } = useWindowDimensions();
+  const { width } = usePaneDimensions();
   const { reducedMotion, scheme } = useTheme();
   const ink = glassInk(scheme);
   const { widgets, defaults, setWidgets } = useHomeWidgets();

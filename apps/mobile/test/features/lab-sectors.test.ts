@@ -131,11 +131,10 @@ describe("the team's sectors in Conversas", () => {
     expect(partSummary([], new Set())).toEqual({ unread: 0, mention: false, working: [] });
   });
 
-  test("the screen wires the chips, the parts, their menu and the ContoBot's rule", () => {
+  test("the screen gives each sector a chip, held to open the sector", () => {
     const screen = readFileSync(join(import.meta.dir, "../../src/features/chats/ChatsScreen.tsx"), "utf8");
-    expect(screen).toContain("hasOpenFolder: Boolean(openFolder || openSector)");
-    expect(screen).toContain("labMenus.partsMenu(");
-    expect(screen).toContain("useCollapsedSections<string>(STORED.sectorParts, null)");
+    expect(screen).toContain("key: sectorTab(g.id)");
+    expect(screen).toContain("router.push(`/sector/${sector.id}`)");
     const menus = readFileSync(join(import.meta.dir, "../../src/features/chats/lab-menus.tsx"), "utf8");
     expect(menus).toContain('t("sidebarAgents.collapseAll")');
     expect(menus).toContain('t("sidebarAgents.expandAll")');

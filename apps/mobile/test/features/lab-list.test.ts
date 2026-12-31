@@ -93,16 +93,13 @@ describe("Conversas as one list (the web's lab shape)", () => {
     expect([...empty.pinned, ...empty.rest]).toEqual([]);
   });
 
-  test("Conversas follows the web's rule for who gets it, drops the widgets, and pins ContoBot #1 above the list", () => {
+  test("the widgets and the ContoBot's card are Resumo's alone; the person's categories follow their view", () => {
     const screen = readFileSync(join(import.meta.dir, "../../src/features/chats/ChatsScreen.tsx"), "utf8");
     expect(screen).toContain("const lab = labShape(org);");
     expect(screen).toMatch(
       /\{summary \?\s*\(\s*<SectionErrorBoundary component="HomeWidgets" screen="\/">\s*<HomeWidgets \/>\s*<\/SectionErrorBoundary>\s*\) : null\}/,
     );
-    expect(screen).toContain("shouldShowPinnedConto(");
-    expect(screen).toContain("withoutPinnedLab(");
-    expect(screen).toContain("<PinnedContoCard");
-    expect(screen.indexOf("<PinnedContoCard")).toBeLessThan(screen.indexOf("{labView ?? cleanView}"));
+    expect(screen).toMatch(/\{summary && pinnedRow \? \(\s*<PinnedContoCard/);
     const menus = readFileSync(join(import.meta.dir, "../../src/features/chats/lab-menus.tsx"), "utf8");
     // The person's own categories, saved with their sidebar view, the same on every device.
     expect(menus).toContain("setView((now) => ({ ...now, folders: change(now.folders ?? []) }));");
