@@ -41,13 +41,13 @@ export const dragAt = (words, dx, dy, ox = 0) =>
 
 export const SCREENS = [
   // The mocked screens (the mockups' phone.html, both themes).
-  { name: "lista", path: "/", mock: "lista" },
-  { name: "wslista", path: "/", mock: "wslista" },
+  { name: "lista", path: "/today", mock: "lista" },
+  { name: "wslista", path: "/today", mock: "wslista" },
   // The widget row's three mocked states: its second page, held to edit, and "+ Widget"'s sheet (`mockQuery`: the
   // mockup's own address after `?s=`).
-  { name: "listapg", path: "/", mock: "listapg", mockQuery: "lista&pg=1", step: "widgetPage2" },
-  { name: "listaedit", path: "/", mock: "listaedit", mockQuery: "lista&edit=1", step: "holdWidget" },
-  { name: "addedit", path: "/", mock: "addedit", mockQuery: "add&edit=1", step: "addWidget" },
+  { name: "listapg", path: "/today", mock: "listapg", mockQuery: "lista&pg=1", step: "widgetPage2" },
+  { name: "listaedit", path: "/today", mock: "listaedit", mockQuery: "lista&edit=1", step: "holdWidget" },
+  { name: "addedit", path: "/today", mock: "addedit", mockQuery: "add&edit=1", step: "addWidget" },
   { name: "chat", path: `/chat/${id(101)}`, mock: "chat" },
   { name: "grupo", path: `/chat/${id(201)}`, mock: "grupo" },
   { name: "passos", path: `/chat/${id(101)}`, mock: "passos", step: "ver" },
