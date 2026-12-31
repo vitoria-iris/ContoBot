@@ -8332,6 +8332,9 @@ async function executeRunInner(
           },
           {
             // Plan usage of a computer brain: tokens on the run, cost zero (the person's plan).
+            onThinking: (text: string) => {
+              deltas.pushThought(text);
+            },
             onUsage: (u) => {
               if (turnPlan.kind === "model") return;
               later(() =>
@@ -9440,6 +9443,8 @@ async function executeRunInner(
         const secretAsks: string[] = [];
         /** Mission tools' own waits (a blocking decision, a review): their ids. */
         const waits: string[] = [];
+        // Clear live draft and thinking as soon as tools start (narration moves to the step's `said` line).
+        deltas.clearLive();
         // What it wrote before these calls is the first one's step line (`takeStepWords`), never posted.
         if (!run.background) holdStepWords(run.id, isRightHand(agent) ? scrubSignIns(turnText, "••••").text : turnText);
         // Its line on the way (`say_now`, ADR 0207) goes out before the work it announces, whatever order it wrote them in.
@@ -10904,6 +10909,8 @@ async function thinkOnce(
     onTaken?(): void | Promise<void>;
     /** Fast failed and the turn answered at standard speed. */
     onSpeedFallback?(message: string): void;
+    /** Reasoning/thinking fragments as the model generates them (ephemeral, never stored). */
+    onThinking?(text: string): void;
     /** The computer stopped the brain's CLI for its silence (`stalled`): resumed there, or the turn ends. */
     onStalled?(stall: Extract<BrainEvent, { type: "stalled" }>): void;
     /** A computer brain's plan changed (`plan`): its steps, whole. */
@@ -10951,6 +10958,7 @@ async function thinkOnce(
         await hooks.onTaken?.();
       }
       if (event.type === "text_delta") onDelta(event.text);
+      else if (event.type === "thinking_delta") hooks.onThinking?.(event.text);
       else if (event.type === "tool_started") hooks.onStarted?.(event);
       else if (event.type === "stalled") hooks.onStalled?.(event);
       else if (event.type === "plan") hooks.onPlan?.(event.items);
@@ -11475,12 +11483,21 @@ export function isParallelReadCall(
 const WORKING_TEXT_MAX = 280;
 
 /** How often the reply being written goes out to the apps, at most (`agent.draft`). */
-const DRAFT_EVERY_MS = 120;
+const DRAFT_EVERY_MS = 40;
+/** How much buffered thinking triggers an immediate flush (Tucano's `THOUGHT_FLUSH`). */
+const THOUGHT_FLUSH = 240;
+/** The most thinking text one `agent.thought` event carries (stays well under pub/sub's 8 KB limit). */
+const THOUGHT_CHUNK = 1500;
 /** The most text one draft event carries: the channel's events stay well under the pub/sub's 8 KB. */
 const DRAFT_CHUNK = 2500;
 /** Up to this long, a draft now and then carries the whole stretch, so an app that opened the conversation mid-way catches up. */
 const DRAFT_WHOLE_MAX = 3000;
 const DRAFT_WHOLE_EVERY = 12;
+/** Whether trimmed start text could still complete to the silence sentinel `NO_REPLY`. */
+const isNoReplyPrefix = (text: string) => {
+  const trimmed = text.trimStart();
+  return trimmed.length > 0 && trimmed.length < "NO_REPLY".length && "NO_REPLY".startsWith(trimmed);
+};
 
 /**
  * A model call's text as it comes. The apps hear that it writes (`agent.typing`, at the call's first text) and the
@@ -11546,6 +11563,60 @@ function createTurnText(
   let sends = 0;
   let draftTimer: ReturnType<typeof setTimeout> | null = null;
   let lastDraftAt = 0;
+  // Live thinking/reasoning buffer (`agent.thought`, ephemeral, masked, never stored).
+  let thoughtNo = 0;
+  let thoughtPending = "";
+  let thoughtSent = false;
+  let thoughtTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastThoughtAt = 0;
+  const thoughtKey = () => `${run.turns + 1}.${thoughtNo}`;
+  const sendThought = (text: string, reset = false) => {
+    pending = pending.then(() =>
+      publishChannelEvent(pubsub, {
+        type: "agent.thought",
+        ...where,
+        key: thoughtKey(),
+        text,
+        ...(reset ? { reset: true as const } : {}),
+      }),
+    );
+  };
+  const thoughtNow = () => {
+    if (thoughtTimer) {
+      clearTimeout(thoughtTimer);
+      thoughtTimer = null;
+    }
+    if (!thoughtPending) return;
+    lastThoughtAt = Date.now();
+    const cleaned = maskCredentials(scrubbed(thoughtPending));
+    thoughtPending = "";
+    if (!cleaned || /NO_REPLY/.test(cleaned)) return;
+    thoughtSent = true;
+    for (let from = 0; from < cleaned.length; from += THOUGHT_CHUNK) {
+      sendThought(cleaned.slice(from, from + THOUGHT_CHUNK));
+    }
+  };
+  const scheduleThought = () => {
+    if (first.quiet) return;
+    if (!thoughtSent || thoughtPending.length >= THOUGHT_FLUSH) {
+      thoughtNow();
+      return;
+    }
+    if (thoughtTimer) return;
+    thoughtTimer = setTimeout(thoughtNow, Math.max(0, DRAFT_EVERY_MS - (Date.now() - lastThoughtAt)));
+  };
+  const endThought = () => {
+    if (thoughtTimer) {
+      clearTimeout(thoughtTimer);
+      thoughtTimer = null;
+    }
+    if (thoughtPending) thoughtNow();
+    if (thoughtSent) {
+      sendThought("", true);
+      thoughtSent = false;
+    }
+    thoughtNo++;
+  };
   const cardsSent = new Set<string>();
   /** Reads only what came since the last draft: read whole each time, a reply cost the square of its length. */
   let copiesHouse = createHouseMaterialCheck();
@@ -11566,14 +11637,15 @@ function createTurnText(
     draftTimer = null;
     lastDraftAt = Date.now();
     const open = all.slice(openAt);
-    if (/NO_REPLY/.test(open)) return;
+    if (/NO_REPLY/.test(open) || isNoReplyPrefix(open)) return;
     // A reply that copies the house's material stops going out as it is written; its post says so instead
     // (`publishable`, docs/adr/doug-0063-protected-house-material.md).
     if (withheld || copiesHouse(open) || (first.holds?.() && claimsAnything(open))) {
       withheld = true;
       return;
     }
-    if (!drafting && open.trim().length < WORKING_TEXT_MAX && !answerRefs(open).length) return;
+    if (!open.trim() && !answerRefs(open).length) return;
+    if (!drafting) endThought();
     drafting = true;
     const shown = shownWhileWriting(scrubbed(open).trimStart());
     // The ids its lines name that the app hasn't got: their cards go first, so a line never waits on its card.
@@ -11638,9 +11710,23 @@ function createTurnText(
       if (!first.quiet && all.length - text.length - openAt < STEP_HELD_MAX)
         holdStepWords(run.id, scrubbed(all.slice(openAt, openAt + STEP_HELD_MAX)));
     },
+    pushThought(text: string) {
+      if (!text || first.quiet) return;
+      thoughtPending += text;
+      scheduleThought();
+    },
     /** The turn ended (on its text, a tool call or a failure): what it held for a step line goes. */
     async flush() {
       takeStepWords(run.id);
+      if (thoughtTimer) {
+        clearTimeout(thoughtTimer);
+        thoughtTimer = null;
+      }
+      thoughtPending = "";
+      if (thoughtSent) {
+        sendThought("", true);
+        thoughtSent = false;
+      }
       // Its last words go out before the message that posts them.
       if (draftTimer) {
         clearTimeout(draftTimer);
@@ -11648,9 +11734,15 @@ function createTurnText(
       }
       await pending;
     },
+    /** Clears live draft and reasoning when a model turn transitions into tool calls (keeping step words). */
+    clearLive() {
+      endThought();
+      endDraft();
+    },
     /** A call the brain ran inside its turn ended (through the bridge or on its own): later text is a new stretch. */
     toolEnded() {
       takeStepWords(run.id);
+      endThought();
       endDraft();
       breaks.push([Date.now(), all.length]);
       kept = showable(false);

@@ -17,6 +17,8 @@ import {
 
 export interface FakeReply {
   chunks: string[];
+  /** Reasoning/thinking chunks streamed before `chunks` (`onThinking`). */
+  thinkingChunks?: string[];
   /** Tool calls appended after the text (stop reason becomes `tool_use` unless set). */
   toolUses?: { id?: string; name: string; input: Record<string, unknown> }[];
   /** Extra provider blocks to return (e.g. a fake thinking block), placed first. */
@@ -76,7 +78,10 @@ export function createFakeProvider(reply?: (request: ModelRequest, call: number)
     id: "anthropic",
     calls,
     countCalls,
-    async stream(request, { apiKey, workspaceId, endpoint, session, region, onDelta, onOutput }): Promise<ModelResult> {
+    async stream(
+      request,
+      { apiKey, workspaceId, endpoint, session, region, onDelta, onThinking, onOutput },
+    ): Promise<ModelResult> {
       calls.push({
         request: structuredClone({ ...request, signal: undefined }),
         apiKey,
@@ -97,6 +102,14 @@ export function createFakeProvider(reply?: (request: ModelRequest, call: number)
           request.signal?.addEventListener("abort", () => resolve(), { once: true });
         });
         await Promise.race([r.before, aborted]);
+      }
+      if (r.thinkingChunks?.length) {
+        for (const chunk of r.thinkingChunks) {
+          await Promise.resolve();
+          if (request.signal?.aborted) break;
+          onOutput?.();
+          onThinking?.(chunk);
+        }
       }
       for (const [i, chunk] of r.chunks.entries()) {
         await Promise.resolve();

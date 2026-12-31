@@ -858,6 +858,34 @@ describe("live agent runs: their words show whole, once posted", () => {
     expect(botStateOfRun({ ...row, status: "thinking", draft: undefined })).toBe("pensando");
   });
 
+  test("agent.thought accumulates per key, resets on reset:true and non-empty draft, and ignores finished runs", () => {
+    const base = { channelId: "c1", threadId: "t1", agentId: "atlas", runId: "r1" };
+    let s = play([{ type: "agent.thinking", ...base } as Ev]);
+    s = play(
+      [
+        { type: "agent.thought", ...base, key: "1.0", text: "Parte 1. " } as Ev,
+        { type: "agent.thought", ...base, key: "1.0", text: "Parte 2." } as Ev,
+      ],
+      s,
+    );
+    expect(runsInChannel(s, "c1")[0]?.thought).toBe("Parte 1. Parte 2.");
+
+    s = play([{ type: "agent.thought", ...base, key: "1.1", text: "Novo raciocínio" } as Ev], s);
+    expect(runsInChannel(s, "c1")[0]?.thought).toBe("Novo raciocínio");
+
+    s = play([{ type: "agent.draft", ...base, key: "1.0", at: 0, text: "Resposta" } as Ev], s);
+    expect(runsInChannel(s, "c1")[0]?.thought).toBeUndefined();
+
+    s = play([{ type: "agent.thought", ...base, key: "1.2", text: "Depois" } as Ev], s);
+    expect(runsInChannel(s, "c1")[0]?.thought).toBe("Depois");
+    s = play([{ type: "agent.thought", ...base, key: "1.2", text: "", reset: true } as Ev], s);
+    expect(runsInChannel(s, "c1")[0]?.thought).toBeUndefined();
+
+    s = play([{ type: "run.finished", ...base, status: "done" } as Ev], s);
+    s = play([{ type: "agent.thought", ...base, key: "1.3", text: "Tarde" } as Ev], s);
+    expect(runsInChannel(s, "c1")).toEqual([]);
+  });
+
   test("an older server's deltas only say it writes: their text is never kept, so nothing can show then change", () => {
     let s = applyChannelEvent(emptyStreams, { type: "agent.run", ...base, status: "running" });
     expect(runningAgents(s)).toEqual(new Set(["atlas"]));

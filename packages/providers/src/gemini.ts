@@ -113,7 +113,7 @@ export function createGeminiProvider(
   return {
     id: "gemini",
     supportsPromptCache: true,
-    async stream(input, { apiKey, session, onDelta, onOutput, onStart }): Promise<ModelResult> {
+    async stream(input, { apiKey, session, onDelta, onThinking, onOutput, onStart }): Promise<ModelResult> {
       const request = laidOut(input);
       const partial: PartialUsage = {
         inputTokens: null,
@@ -194,6 +194,11 @@ export function createGeminiProvider(
               out(d.signature);
             } else if (d.type === "thought_summary" && d.content) {
               built.step.summary = [...((built.step.summary as unknown[] | undefined) ?? []), d.content];
+              const summaryText =
+                typeof d.content === "object" && d.content !== null && !Array.isArray(d.content) && "text" in d.content
+                  ? String((d.content as { text?: unknown }).text ?? "")
+                  : stepText(d.content);
+              if (summaryText) onThinking?.(summaryText);
               out(JSON.stringify(d.content));
             }
           } else if (event.event_type === "step.stop" && event.usage) {

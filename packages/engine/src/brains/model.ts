@@ -167,6 +167,7 @@ export class ModelBrain implements Brain {
           ...(n === 0 ? {} : { messages: continuationMessages(request.messages, before) }),
           maxTokens: continuationRoom(maxOutputTokens, n),
           onDelta: (text) => (seam ? seam.push(text) : deltas.push({ type: "text_delta", text })),
+          onThinking: (text) => deltas.push({ type: "thinking_delta", text }),
           signal: io.signal,
           ...(io.firstOutputMs ? { firstOutputMs: io.firstOutputMs } : {}),
         });

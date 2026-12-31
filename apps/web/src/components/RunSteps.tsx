@@ -13,7 +13,7 @@ import {
 } from "@contobot/client/lib/run-steps";
 import { formatDuration } from "@contobot/client/lib/work";
 import { type AgentColor, agentGradient, Button, Icon, useNow } from "@contobot/ui";
-import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { runStepWords } from "@/chat/run-step";
 import { AgentAvatar, AgentSpinner } from "./AgentAvatar";
@@ -81,9 +81,42 @@ export function RunSteps({
           </span>
         )}
       </div>
+      {!writing && run.thought && <ThoughtBlock text={run.thought} />}
       {!writing && run.words && <p className="run-steps__said">{run.words}</p>}
       <StepList lines={lines} shown={writing ? 0 : STEPS_SHOWN} details={details} />
     </section>
+  );
+}
+
+/** Ephemeral live reasoning block (Tucano-style): open and scrolling while the agent thinks, collapsible. */
+function ThoughtBlock({ text }: { text: string }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(true);
+  const id = useId();
+  const bodyRef = useRef<HTMLPreElement | null>(null);
+  const textLength = text.length;
+  useEffect(() => {
+    if (open && textLength > 0 && bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+  }, [open, textLength]);
+  return (
+    <div className={`run-steps__thought${open ? " is-open" : ""}`} aria-live="off">
+      <button
+        type="button"
+        className="run-steps__thought-head"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span>{t("places.run.thinking")}</span>
+        <Icon name={open ? "chevronUp" : "chevronDown"} size={14} />
+      </button>
+      {open && (
+        <pre className="run-steps__thought-text" id={id} ref={bodyRef}>
+          {text}
+          <span className="run-steps__thought-caret" aria-hidden="true" />
+        </pre>
+      )}
+    </div>
   );
 }
 

@@ -607,6 +607,9 @@ export class ClaudeStreamParser {
           this.sawDelta = true;
           return { events: [{ type: "text_delta", text: str(delta.text) }] };
         }
+        if (main && e.type === "content_block_delta" && delta.type === "thinking_delta" && str(delta.thinking)) {
+          return { events: [{ type: "thinking_delta", text: str(delta.thinking) }] };
+        }
         return { events: [] };
       }
       case "assistant": {
