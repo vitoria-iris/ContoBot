@@ -124,3 +124,12 @@ describe("New conversation and creating an agent", () => {
     expect(failed).not.toMatch(/router|goBack|setName|setRole|setInstructions/);
   });
 });
+
+test("the list of conversations, on a phone or as an iPad's left pane, opens what waits and never decides it", () => {
+  const src = (f: string) => readFileSync(new URL(`../../src/features/${f}`, import.meta.url), "utf8");
+  // The band over the list opens the page of decisions, and a row's button ("Publicar ↗") opens its request.
+  expect(src("chats/DecisionsBand.tsx")).toContain("onPress={() => router.push(NOTICES_ROUTE)}");
+  expect(src("chats/ConversationRowView.tsx")).toContain("status.href ? router.push(status.href) : open()");
+  for (const f of ["ChatsScreen", "DecisionsBand", "ConversationRowView", "TodayStrip"])
+    expect(src(`chats/${f}.tsx`)).not.toMatch(/useDecideApprovals?|useApproveNow/);
+});
