@@ -1,11 +1,11 @@
 import type { PubSub } from "@contobot/adapters";
-import type { ChangeFollowupStatus, FollowupRecipientKind } from "@contobot/db";
 import { and, type Database, desc, eq, gt, gte, inArray, lte, schema, sql } from "@contobot/db";
 import { runPerson } from "./authority";
 import { deliverNotice, publishDelivery } from "./delivery";
 import { ValidationError } from "./errors";
 import { cutText } from "./format";
 import { ROUTINE_EVENTS, type RoutineEvent } from "./routines";
+import { replyThreadOf } from "./runs";
 import type { ToolContext, ToolDefinition, ToolSource } from "./tools/types";
 import { untrustedBlock } from "./untrusted";
 
@@ -97,7 +97,7 @@ export interface CreateChangeFollowupInput {
   channelId: string;
   threadId?: string | null;
   createdByUserId?: string | null;
-  recipientKind: FollowupRecipientKind;
+  recipientKind: schema.FollowupRecipientKind;
   recipientRef: string;
   recipientName: string;
   waitingFor: string;
@@ -171,7 +171,7 @@ export async function createChangeFollowup(db: Database, input: CreateChangeFoll
 export async function listChangeFollowups(
   db: Database,
   orgId: string,
-  options: { agentId?: string; statuses?: ChangeFollowupStatus[]; limit?: number } = {},
+  options: { agentId?: string; statuses?: schema.ChangeFollowupStatus[]; limit?: number } = {},
 ) {
   const statuses =
     options.statuses && options.statuses.length > 0 ? options.statuses : (["waiting", "triggered"] as const);
@@ -425,9 +425,9 @@ export function createChangeFollowupToolSource(options: { enabled?: () => boolea
               orgId: ctx.orgId,
               agentId: ctx.agentId,
               channelId: ctx.channelId,
-              threadId: ctx.threadId ?? null,
+              threadId: replyThreadOf(ctx),
               createdByUserId: personId,
-              recipientKind: str(input.recipient_kind) as FollowupRecipientKind,
+              recipientKind: str(input.recipient_kind) as schema.FollowupRecipientKind,
               recipientRef: str(input.recipient_ref),
               recipientName: str(input.recipient_name),
               waitingFor: str(input.waiting_for),
@@ -466,7 +466,7 @@ export function createChangeFollowupToolSource(options: { enabled?: () => boolea
         async execute(input, ctx: ToolContext) {
           if (!isOn()) return { content: "Proactive follow-ups are disabled on this server.", isError: true };
           const st = str(input.status);
-          const statuses: ChangeFollowupStatus[] =
+          const statuses: schema.ChangeFollowupStatus[] =
             st === "waiting"
               ? ["waiting"]
               : st === "triggered"
