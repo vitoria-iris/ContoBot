@@ -3146,6 +3146,18 @@
   "places.searchShort": {
     "value": "Search"
   },
+  "places.inbox.decisions": {
+    "value": {
+      "one": "{{count}} decision waiting on you",
+      "other": "{{count}} decisions waiting on you"
+    }
+  },
+  "places.inbox.pick": {
+    "value": "Choose a conversation"
+  },
+  "places.inbox.summary": {
+    "value": "Summary"
+  },
   "places.clean.favorites": {
     "value": "Favorites"
   },

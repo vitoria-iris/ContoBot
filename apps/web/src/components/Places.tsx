@@ -148,18 +148,3 @@ export function PlacesNav({ waiting }: { waiting: number }) {
     </nav>
   );
 }
-
-// ── Phone browser bottom tab bar (1:1 parity with the iPhone app's tab bar) ──
-
-export {
-  countToSchedule,
-  countUnreadConversations,
-  countUnreadThreads,
-  MOBILE_TABS,
-  type MobileTabId,
-  mobilePlaceOfPath,
-  mobileTabBadge,
-  mobileTabItems,
-  phoneNotices,
-} from "./mobile-tab-items";
-export { PlacesTabBar } from "./PlacesTabBar";

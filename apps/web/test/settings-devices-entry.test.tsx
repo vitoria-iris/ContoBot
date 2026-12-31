@@ -49,8 +49,8 @@ describe("Dispositivos in Configurações", () => {
   test("on a phone width the account sheet lists Dispositivos and opens the same screen", async () => {
     const media = spyOnMatch();
     try {
-      const { router } = await go("home");
-      await click(screen().getByRole("button", { name: "Sua conta e o workspace" }));
+      const { router } = await go("menu");
+      await click(screen().getByRole("button", { name: "Configurações" }));
       const sheet = screen().getByRole("dialog", { name: "Sua conta e o workspace" });
       await click(within(sheet).getByRole("button", { name: "Dispositivos" }));
       expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/devices`);

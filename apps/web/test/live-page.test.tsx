@@ -98,7 +98,7 @@ const editor = () => screen().getByTestId("editor");
 const header = () => within(document.querySelector(".lf-head") as HTMLElement);
 
 describe("the live file's page", () => {
-  test("on a phone's browser, the versions and their Salvar versão open with the tab bar under the page", async () => {
+  test("on a phone's browser, the versions and their Salvar versão open over the page", async () => {
     const real = window.matchMedia.bind(window);
     window.matchMedia = ((query: string) =>
       query === COMPACT_QUERY || query === "(max-width: 640px)"
@@ -121,8 +121,6 @@ describe("the live file's page", () => {
       await settle(4);
       const column = within(screen().getByRole("complementary", { name: "Versões" }));
       expect(column.getByRole("button", { name: "Salvar versão" })).toBeTruthy();
-      // The bar the geometry check measures that button against (`undertabs`).
-      expect(document.querySelector(".vd-tabbar")).toBeTruthy();
       expect(document.querySelector("main.shell__main.lf-main")).toBeTruthy();
     } finally {
       window.matchMedia = real;

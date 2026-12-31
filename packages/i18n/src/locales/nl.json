@@ -1247,6 +1247,12 @@
     "reviewWaiting_other": "{{count}} video's om te beoordelen",
     "search": "Zoeken of vragen",
     "searchShort": "Zoeken",
+    "inbox": {
+      "decisions_one": "{{count}} beslissing wacht op je",
+      "decisions_other": "{{count}} beslissingen wachten op je",
+      "pick": "Kies een gesprek",
+      "summary": "Samenvatting"
+    },
     "clean": {
       "favorites": "Favorieten",
       "newChat": "Nieuw gesprek",

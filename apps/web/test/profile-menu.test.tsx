@@ -340,10 +340,15 @@ describe("the account menu", () => {
     localStorage.removeItem("agentes.signedOut");
   });
 
-  test("on a phone, the person's face opens the account sheet (phone.html's conta): me, Sua conta and Sair", async () => {
+  test("on a phone, the menu's Configurações opens the account sheet (phone.html's conta): me, Sua conta and Sair", async () => {
     onPhone();
     await go();
-    await click(screen().getByRole("button", { name: "Sua conta e o workspace" }));
+    // Out of the conversation, to the list the face stands on.
+    await click(document.querySelector(".nav-back") as HTMLElement);
+    await settle(8);
+    await click(screen().getByRole("link", { name: "Abrir menu" }));
+    await settle(6);
+    await click(screen().getByRole("button", { name: "Configurações" }));
     const sheet = screen().getByRole("dialog", { name: "Sua conta e o workspace" });
     expect(sheet.textContent).toContain("Walter");
     expect(within(sheet).getByRole("button", { name: /Sua conta/ })).toBeTruthy();

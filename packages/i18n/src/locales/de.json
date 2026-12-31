@@ -1242,6 +1242,12 @@
     "reviewWaiting_other": "{{count}} Videos zu prüfen",
     "search": "Suchen oder fragen",
     "searchShort": "Suchen",
+    "inbox": {
+      "decisions_one": "{{count}} Entscheidung wartet auf dich",
+      "decisions_other": "{{count}} Entscheidungen warten auf dich",
+      "pick": "Wähle ein Gespräch",
+      "summary": "Zusammenfassung"
+    },
     "clean": {
       "favorites": "Favoriten",
       "newChat": "Neue Unterhaltung",

@@ -1207,6 +1207,11 @@
     "reviewWaiting_other": "검토할 동영상 {{count}}개",
     "search": "검색하거나 요청하기",
     "searchShort": "검색",
+    "inbox": {
+      "decisions_other": "결정을 기다리는 항목 {{count}}개",
+      "pick": "대화를 선택하세요",
+      "summary": "요약"
+    },
     "clean": {
       "favorites": "즐겨찾기",
       "newChat": "새 대화",

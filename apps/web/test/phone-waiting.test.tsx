@@ -183,9 +183,20 @@ describe("Conversas, at a phone's width", () => {
     return router;
   };
 
+  /** "+", then one of its lines. */
+  const openMenu = async (line: string) => {
+    const plus = screen().getByRole("button", { name: "Mais" });
+    await act(async () => {
+      fireEvent.pointerDown(plus, { button: 0, ctrlKey: false, pointerType: "mouse" });
+      fireEvent.click(plus);
+    });
+    await click(screen().getByRole("menuitem", { name: line }));
+    await settle(6);
+  };
+
   test("New conversation opens the palette", async () => {
     await open();
-    await click(screen().getByRole("button", { name: "Nova conversa" }));
+    await openMenu("Nova conversa");
     expect(screen().getByRole("combobox")).toBeTruthy();
   });
 
@@ -193,10 +204,9 @@ describe("Conversas, at a phone's width", () => {
     const state = seedState();
     withRightHand(state);
     const router = await open(state);
-    await click(screen().getByRole("button", { name: "Mais" }));
-    await click(screen().getByRole("button", { name: "Adicionar um agente" }));
+    await openMenu("Adicionar um agente");
     const dialog = screen().getByRole("dialog", { name: "Adicionar um agente" });
-    const ways = [...dialog.querySelectorAll<HTMLElement>(".vd-clean__menu > *")];
+    const ways = [...dialog.querySelectorAll<HTMLElement>(".inbox__ways > *")];
     expect(ways.map((w) => w.textContent?.replace(/ao .+/, "ao X"))).toEqual(["Pedir ao X", "Preencher eu mesmo"]);
     expect(ways[1]?.getAttribute("href")).toBe(`/org/${ORG_ID}/agents/new`);
     await click(ways[0] as Element);
@@ -204,10 +214,8 @@ describe("Conversas, at a phone's width", () => {
   });
 
   test("with no right hand it goes straight to the form", async () => {
-    await open();
-    await click(screen().getByRole("button", { name: "Mais" }));
-    expect(screen().getByRole("link", { name: "Adicionar um agente" }).getAttribute("href")).toBe(
-      `/org/${ORG_ID}/agents/new`,
-    );
+    const router = await open();
+    await openMenu("Adicionar um agente");
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/agents/new`);
   });
 });

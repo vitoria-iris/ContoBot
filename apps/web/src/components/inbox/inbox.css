@@ -1,0 +1,443 @@
+/*
+ * The conversations as one list and the menu behind the person's face, in a phone's and a tablet's browser
+ * (docs/adr/doug-0248-one-list-browser.md). 24 at the sides, and rows that stand apart by air, not by lines.
+ */
+.inbox {
+  --inbox-x: 24px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 0 calc(env(safe-area-inset-bottom, 0px) + 24px);
+  color: var(--vd-ink);
+}
+.inbox__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--inbox-x);
+}
+.inbox__acts {
+  display: inline-flex;
+  gap: 10px;
+}
+.inbox__round {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--vd-pill);
+  box-shadow: var(--vd-pill-shadow);
+  color: var(--vd-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.inbox__me .ac-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.inbox :is(a, button):focus-visible,
+.inbox-menu :is(a, button):focus-visible {
+  outline: 2px solid var(--vd-accent);
+  outline-offset: 2px;
+}
+/* The one solid block of the page: the brand's petrol, in each theme's own. */
+.inbox__band {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px var(--inbox-x) 0;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: #0b3b3c;
+  color: #ffffff;
+  text-decoration: none;
+}
+[data-theme="dark"] .inbox__band {
+  background: #143634;
+}
+.inbox__band-words {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.inbox__band b {
+  font-family: var(--db-f-titulo);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 23px;
+}
+.inbox__band small {
+  overflow: hidden;
+  color: #bfe0dc;
+  font-size: 14px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox__band .ac-icon {
+  flex: none;
+}
+.inbox__chips {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px var(--inbox-x) 8px;
+  border: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.inbox__chips::-webkit-scrollbar {
+  display: none;
+}
+.inbox__chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-pill);
+  box-shadow: var(--vd-pill-shadow);
+  color: var(--vd-ink-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.inbox__chip[aria-pressed="true"] {
+  background: var(--cb-primaria-suave);
+  color: var(--cb-primaria-forte);
+}
+.inbox__chip-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.inbox__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inbox__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 80px;
+  box-sizing: border-box;
+  padding: 12px var(--inbox-x);
+  color: inherit;
+  text-decoration: none;
+}
+.inbox__face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+}
+.inbox__face > * {
+  width: 52px;
+  height: 52px;
+}
+.inbox__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.inbox__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.inbox__name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 23px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox__role {
+  flex: 0 2 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--vd-hair);
+  color: var(--vd-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox__time {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--vd-ink-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.inbox .inbox__said {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--vd-ink-2);
+  font-size: 15px;
+  line-height: 21px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox .inbox__said--doing {
+  color: var(--cb-primaria-forte);
+}
+.inbox__count {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--cb-primaria);
+  color: var(--cb-primaria-tinta);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.inbox__count[data-quiet] {
+  background: var(--cb-primaria-suave);
+  color: var(--cb-primaria-forte);
+}
+.inbox__empty {
+  margin: 40px var(--inbox-x);
+  color: var(--vd-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+  text-align: center;
+}
+.inbox__ghost {
+  display: grid;
+  gap: 28px;
+  padding: 24px var(--inbox-x);
+}
+.inbox__ghost > span {
+  position: relative;
+  height: 52px;
+}
+.inbox__ghost > span::before,
+.inbox__ghost > span::after {
+  content: "";
+  position: absolute;
+  background: var(--vd-hair);
+}
+.inbox__ghost > span::before {
+  inset: 0 auto 0 0;
+  width: 52px;
+  border-radius: 50%;
+}
+.inbox__ghost > span::after {
+  top: 18px;
+  left: 66px;
+  width: calc(var(--w) - 40px);
+  height: 16px;
+  border-radius: 8px;
+}
+.inbox__ways {
+  display: grid;
+  gap: 4px;
+}
+.inbox__ways > * {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.inbox-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 560px;
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: 12px 24px calc(env(safe-area-inset-bottom, 0px) + 32px);
+  color: var(--vd-ink);
+}
+.inbox-menu__who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.inbox-menu__who > .ac-avatar {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+.inbox-menu__names {
+  min-width: 0;
+}
+.inbox-menu__names h1 {
+  margin: 0;
+  font-family: var(--db-f-titulo);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 30px;
+}
+/* The workspace's name alone, with its chevron, under the person's. */
+[data-theme] .inbox-menu__names .vd-wspill.vd-wspill--phone {
+  min-height: 32px;
+  align-items: center;
+  padding: 0;
+}
+.inbox-menu__names .vd-wspill--phone :is(.sidebar__brand-logo, small) {
+  display: none;
+}
+[data-theme] .inbox-menu__names .vd-wspill--phone b {
+  color: var(--vd-ink-2);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.inbox-menu__groups {
+  display: grid;
+  gap: 20px;
+}
+.inbox-menu__group {
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 24px;
+  background: var(--vd-pill);
+  box-shadow: var(--vd-pill-shadow);
+  list-style: none;
+}
+.inbox-menu__group > li + li {
+  border-top: 1px solid var(--vd-hair);
+}
+.inbox-menu__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.inbox-menu__row > .ac-icon:first-child {
+  flex: none;
+  color: var(--cb-primaria-forte);
+}
+.inbox-menu__label {
+  flex: 1;
+  min-width: 0;
+}
+.inbox-menu__value {
+  color: var(--vd-ink-2);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.inbox-menu__chev {
+  flex: none;
+  color: var(--vd-ink-2);
+}
+.inbox-menu__limit {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.inbox-menu__limit .ac-meter {
+  grid-column: 1 / -1;
+}
+
+.inbox-pick {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+  min-height: 100%;
+  color: var(--vd-ink-2);
+  font-size: 17px;
+  font-weight: 500;
+}
+.inbox-pick p {
+  margin: 0;
+}
+
+/* A tablet: the list beside the page, in the sidebar's and the rail's place. */
+.inbox-side {
+  flex: 0 0 344px;
+  width: 344px;
+  height: 100%;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.inbox-side::-webkit-scrollbar {
+  display: none;
+}
+.inbox-side .inbox {
+  --inbox-x: 20px;
+}
+.inbox-side .inbox__row {
+  margin: 0 8px;
+  padding-inline: 12px;
+  border-radius: 20px;
+}
+.inbox-side .inbox__row[aria-current="page"] {
+  background: var(--cb-primaria-suave);
+}
+.inbox-side .inbox__row[aria-current="page"] .inbox__count {
+  background: var(--cb-primaria);
+  color: var(--cb-primaria-tinta);
+}
+.inbox__face .sidebar__pair {
+  width: 48px;
+  height: 48px;
+}
+.inbox__face .sidebar__pair > :first-child {
+  width: 42px;
+  height: 42px;
+}
+.inbox__face .lab-side__group-face {
+  border-radius: 50%;
+}
+/* On a tablet the card's own top is over it, with no way back to clear. */
+@media (min-width: 761px) {
+  .inbox-menu {
+    padding-top: 28px;
+  }
+}
