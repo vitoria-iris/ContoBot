@@ -129,7 +129,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
@@ -191,6 +190,7 @@ import {
 import { ComposerFloat, createComposerFloat, PILLS_ROOM } from "@/ui/Composer";
 import { useLightMotion } from "@/ui/motion/light";
 import { router } from "@/ui/navigation";
+import { usePaneDimensions } from "@/ui/pane";
 import { SETTLE_MS } from "@/ui/settled-focus";
 import { headerMenuOf } from "@/ui/system-menu";
 import { openAgentInfo } from "../agents/AgentInfoSheet";
@@ -3146,7 +3146,7 @@ function Chat({
   const headerHeight = peeking ? 0 : Platform.OS === "ios" ? iosBarHeight : barHeight;
   // The list draws a screen's height of rows past each edge of what shows (half again more ahead of the scroll): a row
   // mounts and measures itself out of sight, never under the person's eyes as they fling.
-  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
+  const { height: windowHeight, width: windowWidth } = usePaneDimensions();
   // The list's size before its first layout (docs/mobile-lab-vs-prod.md, item 4): it places the first screen of rows
   // at once instead of laying out empty first.
   const listSize = useMemo(() => ({ width: windowWidth, height: windowHeight }), [windowWidth, windowHeight]);

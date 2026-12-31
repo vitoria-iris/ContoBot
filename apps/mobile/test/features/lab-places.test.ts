@@ -16,11 +16,17 @@ describe("the lab's shape on the phone: decisions in the conversation, fewer pag
     const t = await translator("pt-BR");
     expect(noticesButton(t, 2, true)).toEqual({
       icon: "bell",
+      word: "Notificações",
       label: "Notificações, 2 esperando",
       count: 2,
       badge: "2",
     });
-    expect(noticesButton(t, 0, true)).toEqual({ icon: "bell", label: "Notificações", count: 0 });
+    expect(noticesButton(t, 0, true)).toEqual({
+      icon: "bell",
+      word: "Notificações",
+      label: "Notificações",
+      count: 0,
+    });
     expect(noticesButton(t, 140, false)).toMatchObject({ icon: "checkc", badge: "99+" });
     expect(noticesButton(t, 0, false).label).toBe("Decisões");
     expect(PLACES.map((p) => p.place)).not.toContain("decisions");

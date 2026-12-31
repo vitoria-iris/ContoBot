@@ -233,7 +233,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
     ...(process.env.IOS_BUILD_NUMBER ? { buildNumber: process.env.IOS_BUILD_NUMBER } : {}),
-    supportsTablet: false,
+    // Two panes on an iPad (docs/adr/doug-0247-one-list-home.md). It turns with the hand, and shares the screen with
+    // other apps: Slide Over is narrow enough for the phone's one column.
+    supportsTablet: true,
+    requireFullScreen: false,
     usesAppleSignIn: true,
     associatedDomains: [`applinks:${linkHost}`],
     // App Store Connect asks about encryption on every build: only the system's HTTPS, so exempt (no export papers).
