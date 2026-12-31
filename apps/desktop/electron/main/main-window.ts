@@ -1555,9 +1555,10 @@ const realActions: BridgeActions = {
     const staged = loadStagedPrebuilt();
     if (staged) {
       const result = await applyPrebuiltUpdate({ reopen: true, force });
-      return result.blockedByAgents
-        ? { installing: false, agentsWorking: result.blockedByAgents }
-        : { installing: result.applied };
+      if (!result.applied && result.blockedByAgents) {
+        return { installing: false, agentsWorking: result.blockedByAgents };
+      }
+      return { installing: result.applied };
     }
     return updater.installUpdate();
   },

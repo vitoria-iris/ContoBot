@@ -293,7 +293,7 @@ describe("background staging, working-agents guard, and install on quit", () => 
       const notified: Array<{ version: string; notes: string }> = [];
       const spawned: Array<{ script: string; installed: string; next: string }> = [];
       const timings: UpdateTimingEntry[] = [];
-      let exited: number | null = null;
+      const exited: number[] = [];
       let stopped = 0;
       let backedUp = 0;
 
@@ -326,7 +326,7 @@ describe("background staging, working-agents guard, and install on quit", () => 
           spawned.push({ script: args.script, installed: args.installed, next: args.next });
         },
         exitApp: (code) => {
-          exited = code;
+          exited.push(code);
         },
         notifyReady: async (u) => {
           notified.push(u);
@@ -349,14 +349,14 @@ describe("background staging, working-agents guard, and install on quit", () => 
       });
       expect(await installPrebuiltOnQuit(deps)).toBe(false);
       expect(spawned).toHaveLength(0);
-      expect(exited).toBeNull();
+      expect(exited).toEqual([]);
 
       // Forced restart proceeds, runs backup, spawns switchScript (with reopen), records local timing, stops & exits.
       const applied = await applyPrebuiltUpdate({ reopen: true, force: true }, deps);
       expect(applied).toEqual({ applied: true, version: "1.0.0.14102" });
       expect(backedUp).toBe(1);
       expect(stopped).toBe(1);
-      expect(exited).toBe(0);
+      expect(exited).toEqual([0]);
       expect(spawned).toHaveLength(1);
       expect(spawned[0]?.script).toContain('open "$2"');
       expect(timings).toHaveLength(1);
@@ -434,11 +434,11 @@ describe("background staging, working-agents guard, and install on quit", () => 
 
       // Verify lifecycle.leave calls onQuitUpdate on quit (again=false) and skips it on reopen (again=true).
       let quitHookCalls = 0;
-      let exitCode: number | null = null;
+      const exitCodes: number[] = [];
       await leave(
         {
           exit: (code) => {
-            exitCode = code;
+            exitCodes.push(code);
           },
           relaunch: () => {},
         },
@@ -449,7 +449,7 @@ describe("background staging, working-agents guard, and install on quit", () => 
         },
       );
       expect(quitHookCalls).toBe(1);
-      expect(exitCode).toBe(0);
+      expect(exitCodes).toEqual([0]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
