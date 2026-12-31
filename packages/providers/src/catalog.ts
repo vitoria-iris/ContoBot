@@ -1198,6 +1198,23 @@ export const isOpenRouterModel = (model: string) =>
   model.includes("/") && !isCustomModel(model) && !model.startsWith("commandcode:");
 
 /**
+ * Whether a workspace endpoint's 400 says its model takes no reasoning effort: worth the same call without one. Ollama's
+ * words are `"qwen2.5:1.5b" does not support thinking` and, before 0.18, of a model that thinks but has no levels,
+ * `think value "medium" is not supported for this model`. One that names the values it does take is about that value
+ * alone, and one about thinking sent back wrong is neither.
+ */
+export function refusesReasoning(error: unknown): boolean {
+  const { status, message } = (error ?? {}) as { status?: unknown; message?: unknown };
+  return (
+    status === 400 &&
+    typeof message === "string" &&
+    /\b(?:think(?:ing)?|reasoning(?:_effort)?|effort)\b/i.test(message) &&
+    /\b(?:not support(?:ed)?|unsupported|unrecognized|unknown|not permitted|not allowed)\b/i.test(message) &&
+    !/\bsupported values?\b/i.test(message)
+  );
+}
+
+/**
  * A model's provider: a workspace endpoint's by its id, the catalog's or the list's, else OpenRouter's by the id's
  * shape (its list not read yet).
  */
