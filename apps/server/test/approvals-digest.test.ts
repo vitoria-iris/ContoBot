@@ -11,7 +11,7 @@ afterEach(async () => {
   await t.close();
 });
 
-/** A connected app whose `create_page` an admin left as a plain write. */
+/** A connected app with a reading tool, one that writes and one an admin set to ask every time. */
 const APP = "00000000-0000-4000-8000-00000000c001";
 
 test("approvals API: each says whether it is routine, and `only` decides the routine ones alone", async () => {
@@ -51,38 +51,50 @@ test("approvals API: each says whether it is routine, and `only` decides the rou
     authType: "none",
   });
   await t.db.insert(schema.customTools).values([
+    { orgId, connectionId: APP, name: "get_page", access: "read", suggestedAccess: "read" },
     { orgId, connectionId: APP, name: "create_page", access: "write", suggestedAccess: "write" },
     { orgId, connectionId: APP, name: "rename_page", access: "approval", suggestedAccess: "write" },
   ]);
-  const page = await ask("notes_create_page", `custom:${APP}:write`, APP);
+  const page = await ask("notes_get_page", `custom:${APP}:read`, APP);
+  // A write through a connection leaves the company: only its own card approves it.
+  const write = await ask("notes_create_page", `custom:${APP}:write`, APP);
   // A harmless name an admin set to ask every time: the connection's word, not the name's.
   const asks = await ask("notes_rename_page", `custom:${APP}:write`, APP);
   const merge = await ask("merge_pull_request", "github:pr.merge", APP);
   const command = await ask("run_code", "sandbox:run", null);
 
   const list = (await (await owner(`/api/app/organizations/${orgId}/approvals?status=pending`)).json()) as {
-    approvals: { id: string; routine: boolean }[];
+    approvals: { id: string; routine: boolean; leavesCompany: boolean | null }[];
   };
   expect(Object.fromEntries(list.approvals.map((a) => [a.id, a.routine]))).toEqual({
     [page]: true,
+    [write]: false,
     [asks]: false,
     [merge]: false,
     [command]: false,
   });
+  expect(Object.fromEntries(list.approvals.map((a) => [a.id, a.leavesCompany]))).toEqual({
+    [page]: false,
+    [write]: true,
+    [asks]: true,
+    [merge]: true,
+    [command]: null,
+  });
 
   const decide = (only: string) =>
     owner(`/api/app/organizations/${orgId}/approvals/decide`, {
-      json: { ids: [page, asks, merge, command], decision: "approve", only },
+      json: { ids: [page, write, asks, merge, command], decision: "approve", only },
     });
   expect((await decide("everything")).status).toBe(400);
   const res = await decide("routine");
   expect(res.status).toBe(200);
   const body = (await res.json()) as { approvals: { id: string; status: string }[]; skipped: string[] };
   expect(body.approvals.map((a) => [a.id, a.status])).toEqual([[page, "approved"]]);
-  expect([...body.skipped].sort()).toEqual([asks, merge, command].sort());
+  expect([...body.skipped].sort()).toEqual([write, asks, merge, command].sort());
   const rows = await t.db.select().from(schema.approvals);
   expect(Object.fromEntries(rows.map((r) => [r.id, r.status]))).toEqual({
     [page]: "approved",
+    [write]: "pending",
     [asks]: "pending",
     [merge]: "pending",
     [command]: "pending",

@@ -10032,6 +10032,8 @@
       "production": "本番環境に反映されます",
       "leaves": "社外に送られます · 取り消せません",
       "leavesPersonal": "ほかの人に送られます · 取り消せません",
+      "outside": "社外に出ます",
+      "outsidePersonal": "ワークスペースの外に出ます",
       "noUndo": "取り消せません",
       "revert": "revertで取り消せます",
       "unsent": "下書きに残ります: 何も送信されません"

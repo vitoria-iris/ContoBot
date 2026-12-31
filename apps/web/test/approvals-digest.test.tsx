@@ -26,11 +26,12 @@ const ask = (state: FakeState, id: string, detail: string, routine: boolean): Ap
     id,
     agentId: ADA_ID,
     messageId: null,
-    tool: "notes_create_page",
-    scope: "custom:notes:write",
-    title: "Notes: create page",
+    tool: "notes_check_page",
+    scope: routine ? "custom:notes:read" : "custom:notes:write",
+    title: "Notes: check page",
     detail,
     routine,
+    leavesCompany: !routine,
   };
   state.approvals.push(a);
   return a;
