@@ -59,7 +59,7 @@ async function home(system = true) {
   };
   await f.db
     .update(schema.machines)
-    .set({ kind: "host", executors, access: ACCESS as never })
+    .set({ kind: "host", audienceMode: "everyone", executors, access: ACCESS as never })
     .where(eq(schema.machines.id, paired.machineId));
   const ran: { command: string; agent: string | undefined }[] = [];
   const runner = fakeRunner(hub, {

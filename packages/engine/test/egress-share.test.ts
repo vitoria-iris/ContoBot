@@ -330,7 +330,10 @@ describe("on a self-hosted server (ADR 0237): people's computers lend to this se
     const ana = await addMember(f.db, f.org.id, "member", "ana");
     const laptop = await pair(ana.id, "Ana's laptop");
     const host = await pair(f.owner.id, "VPS");
-    await f.db.update(schema.machines).set({ kind: "host" }).where(eq(schema.machines.id, host));
+    await f.db
+      .update(schema.machines)
+      .set({ kind: "host", audienceMode: "everyone" })
+      .where(eq(schema.machines.id, host));
     const { relay } = lendingRelay(laptop);
 
     // Where a provisioner makes the computers (the Cloud), only its managed computer borrows.
@@ -356,7 +359,7 @@ describe("on a self-hosted server (ADR 0237): people's computers lend to this se
     const vps = await pairMachine(deps(), f.owner.id, f.org.id, { name: "VPS", ...RUNNER });
     await f.db
       .update(schema.machines)
-      .set({ kind: "host", egressShare: false })
+      .set({ kind: "host", audienceMode: "everyone", egressShare: false })
       .where(eq(schema.machines.id, vps.machineId));
     const publicUrl = "https://chat.tailnet.example/";
     const { relay, held } = lendingRelay(laptop, undefined, publicUrl);
@@ -399,7 +402,10 @@ describe("on a self-hosted server (ADR 0237): people's computers lend to this se
     setServerLending(true);
     const laptop = await pair(f.owner.id, "Laptop");
     const host = await pair(f.owner.id, "VPS");
-    await f.db.update(schema.machines).set({ kind: "host" }).where(eq(schema.machines.id, host));
+    await f.db
+      .update(schema.machines)
+      .set({ kind: "host", audienceMode: "everyone" })
+      .where(eq(schema.machines.id, host));
     let clock = 1_000_000;
     const { relay } = lendingRelay(laptop, () => clock);
     await ask(relay, host);
