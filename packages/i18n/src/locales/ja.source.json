@@ -47870,6 +47870,12 @@
   "errors.connector.headersUnreadable": {
     "value": "The saved headers couldn't be read. Type them again, or remove them."
   },
+  "errors.connector.keyRefused": {
+    "value": "This key wasn't accepted. Copy it again, or make a new one."
+  },
+  "errors.connector.keyUnchecked": {
+    "value": "The service didn't answer, so this key couldn't be checked. Try again in a moment."
+  },
   "errors.wiki.githubNoNotes": {
     "value": "No Markdown notes in this link."
   },

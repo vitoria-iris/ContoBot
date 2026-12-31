@@ -17306,6 +17306,8 @@ export const ptBRRest = {
       headersWithSignIn:
         "Este servidor pede login, e o login ainda não leva cabeçalhos. Remova os cabeçalhos para entrar, ou conecte com uma chave de API.",
       headersUnreadable: "Não deu para ler os cabeçalhos salvos. Digite de novo, ou remova.",
+      keyRefused: "Esta chave não foi aceita. Copie de novo ou crie outra.",
+      keyUnchecked: "O serviço não respondeu, então não deu para conferir a chave. Tente de novo daqui a pouco.",
     },
     /** Restricted wiki pages (ADR 0023). */
     wiki: {
