@@ -90,8 +90,6 @@ describe("GET /api/app/legal", () => {
       composioRelayHost: null,
       services: {
         ...NO_SERVICES,
-        push: true,
-        pushRelay: true,
         telemetry: false,
       },
     });
