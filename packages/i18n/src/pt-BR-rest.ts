@@ -17570,6 +17570,7 @@ export const ptBRRest = {
     whatsapp: {
       aiFailed: "A IA do número não respondeu. Tente de novo.",
       metaUnsupported: "Um número na API oficial da Meta não faz isso.",
+      metaKeys: "A Meta não aceitou essas chaves. Confira o Phone Number ID, o token e a chave secreta do app.",
       noPix: "Cadastre antes uma chave Pix nas configurações do número.",
       shortcutTaken: "Outra resposta rápida já usa este atalho.",
       voiceUnavailable: "A voz não está disponível agora. Tente de novo daqui a pouco.",

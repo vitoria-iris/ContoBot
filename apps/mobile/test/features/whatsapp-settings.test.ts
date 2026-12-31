@@ -37,6 +37,12 @@ describe("what Save sends", () => {
     expect(patchOf(a, draftOf(a))).toEqual({});
   });
 
+  test("what the number is for is saved only when it changed, and not on an older server", () => {
+    const a = saved({ about: "Atendimento" });
+    expect(patchOf(a, { ...draftOf(a), about: "Suporte" })).toEqual({ about: "Suporte" });
+    expect(patchOf(saved(), { ...draftOf(saved()), about: "Suporte" })).toEqual({});
+  });
+
   test("only what changed, a style by its own fields", () => {
     const a = saved();
     const draft = { ...draftOf(a), instructions: "# Novo", style: { ...style, pace: "fast" as const } };

@@ -458,6 +458,9 @@ export const EXTRA_COLUMNS = [
   // Replies by rule, Pix, boards, what people keep about a conversation and quick replies (`schema/whatsapp.ts`;
   // outside the numbered migrations like every WhatsApp table, docs/adr/doug-0001-whatsapp-numbers.md).
   `ALTER TABLE "whatsapp_accounts" ADD COLUMN IF NOT EXISTS "provider" text NOT NULL DEFAULT 'evolution'`,
+  // What the number is for, which its agent reads, and a Meta number's webhook (docs/adr/doug-0001-whatsapp-numbers.md).
+  `ALTER TABLE "whatsapp_accounts" ADD COLUMN IF NOT EXISTS "about" text NOT NULL DEFAULT ''`,
+  `ALTER TABLE "whatsapp_accounts" ADD COLUMN IF NOT EXISTS "meta_hook" jsonb`,
   `ALTER TABLE "whatsapp_accounts" ADD COLUMN IF NOT EXISTS "auto_reply" jsonb`,
   `ALTER TABLE "whatsapp_accounts" ADD COLUMN IF NOT EXISTS "pix_config" jsonb`,
   `ALTER TABLE "whatsapp_accounts" ADD COLUMN IF NOT EXISTS "kanban_board_id" uuid`,

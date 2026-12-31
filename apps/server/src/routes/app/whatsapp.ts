@@ -22,9 +22,11 @@ import {
   listWhatsAppStickers,
   pauseWhatsAppChatAgent,
   reactToWhatsAppMessage,
+  readMetaWhatsAppAccount,
   readWhatsAppChat,
   reconnectWhatsAppAccount,
   removeWhatsAppAccount,
+  replaceMetaWhatsAppKeys,
   requestWhatsAppHistory,
   requireActiveMembership,
   requirePermission,
@@ -40,12 +42,14 @@ import {
   setWhatsAppContact,
   setWhatsAppGroupConfig,
   simulateWhatsAppReply,
+  subscribeMetaWhatsAppAccount,
   suggestWhatsAppReply,
   transcribeWhatsAppMessage,
   typingInWhatsAppChat,
   updateWhatsAppAccount,
   updateWhatsAppChatMeta,
   updateWhatsAppQuickReply,
+  WHATSAPP_ABOUT_MAX,
   WHATSAPP_AGENT_MODES,
   WHATSAPP_AGENT_STYLE_BOUNDS,
   WHATSAPP_BRAIN_KINDS,
@@ -248,6 +252,7 @@ const Account = z
   .object({
     id: z.string(),
     label: z.string(),
+    about: z.string().openapi({ description: "What the number is for. The agent that answers it reads this." }),
     status: z.enum(["pending", "qr", "connected", "disconnected", "logged_out"]).openapi({
       description:
         "`pending`: made, its QR code is on its way. `qr`: a code is waiting to be read. `disconnected`: the session dropped and comes back by itself. `logged_out`: the phone removed it; reconnect for a new code.",
@@ -284,6 +289,16 @@ const Account = z
     provider: z.enum(["evolution", "meta"]).openapi({
       description: "What carries it: the server's gateway (`evolution`) or Meta's own Cloud API.",
     }),
+    metaHook: z
+      .object({
+        state: z.enum(["ok", "manual", "elsewhere"]),
+        error: z.string().optional(),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "A Meta number's webhook, for whoever manages it. `ok`: Meta delivers here. `manual`: paste the address in Meta's console. `elsewhere`: Meta delivers to another address.",
+      }),
     autoReply: AutoReply.nullable(),
     pixConfig: PixConfig.nullable(),
     kanbanBoardId: z.string().nullable().openapi({ description: "The board its conversations become cards on." }),
@@ -470,7 +485,12 @@ export function whatsappRoutes(deps: AppDeps) {
       description: `Makes the number and starts its session; its QR code arrives a moment later (\`whatsapp.changed\`, then \`qr\` on the number). The asker starts on its list. ${off}`,
       request: {
         params: OrgParams,
-        body: body(z.object({ label: z.string().trim().min(1).max(WHATSAPP_LABEL_MAX) })),
+        body: body(
+          z.object({
+            label: z.string().trim().min(1).max(WHATSAPP_LABEL_MAX),
+            about: z.string().max(WHATSAPP_ABOUT_MAX).optional(),
+          }),
+        ),
       },
       responses: { 201: json(Account, "Created"), ...tooMany, ...gatewayDown, ...errors },
     }),
@@ -498,6 +518,7 @@ export function whatsappRoutes(deps: AppDeps) {
         body: body(
           z.object({
             label: z.string().trim().min(1).max(WHATSAPP_LABEL_MAX).optional(),
+            about: z.string().max(WHATSAPP_ABOUT_MAX).optional(),
             people: z.array(z.string().min(1).max(64)).max(50).optional(),
             agentId: z.uuid().nullable().optional(),
             instructions: z.string().max(WHATSAPP_INSTRUCTIONS_MAX).optional(),
@@ -1445,21 +1466,31 @@ export function whatsappRoutes(deps: AppDeps) {
       security,
       summary: "Connect a number of Meta's WhatsApp Cloud API (manage_connectors)",
       description:
-        "No QR code: what Meta's console gives. Paste `webhookPath` (after this server's address) and `verifyToken` there; both are told only in this answer. With `appSecret`, events must carry Meta's signature.",
+        "No QR code: what Meta's console gives. The keys are checked with Meta first. When this server has an https address, the webhook is pointed here (`webhookSubscribed`). Otherwise paste `webhookPath` and `verifyToken` in Meta's console.",
       request: {
         params: OrgParams,
         body: body(
           z.object({
             label: z.string().trim().min(1).max(WHATSAPP_LABEL_MAX),
+            about: z.string().max(WHATSAPP_ABOUT_MAX).optional(),
             phoneNumberId: z.string().trim().min(1).max(32),
+            wabaId: z.string().trim().min(1).max(32),
             accessToken: z.string().trim().min(1).max(2000),
+            appSecret: z.string().trim().min(1).max(2000),
             verifyToken: z.string().max(2000).optional(),
-            appSecret: z.string().max(2000).optional(),
           }),
         ),
       },
       responses: {
-        201: json(z.object({ account: Account, webhookPath: z.string(), verifyToken: z.string() }), "Created"),
+        201: json(
+          z.object({
+            account: Account,
+            webhookPath: z.string(),
+            verifyToken: z.string(),
+            webhookSubscribed: z.boolean(),
+          }),
+          "Created",
+        ),
         ...tooMany,
         ...errors,
       },
@@ -1471,6 +1502,75 @@ export function whatsappRoutes(deps: AppDeps) {
         return apiError(c, 429, "rate_limited", "Slow down");
       }
       return c.json(await createMetaWhatsAppAccount(wa, user.id, orgId, c.req.valid("json")), 201);
+    },
+  );
+
+  const MetaAccount = z.object({
+    phoneNumberId: z.string(),
+    wabaId: z.string().nullable(),
+    webhookPath: z.string().nullable(),
+    verifyToken: z.string().nullable(),
+    hook: z.object({ state: z.enum(["ok", "manual", "elsewhere"]), error: z.string().optional() }),
+    templates: z.array(z.object({ name: z.string(), language: z.string(), body: z.string() })),
+  });
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/whatsapp/accounts/{accountId}/meta",
+      tags,
+      security,
+      summary: "A Meta number's webhook and approved templates (manage_connectors)",
+      request: { params: AccountParams },
+      responses: { 200: json(MetaAccount), ...errors },
+    }),
+    async (c) => {
+      const { orgId, accountId } = c.req.valid("param");
+      return c.json(await readMetaWhatsAppAccount(wa, c.get("user").id, orgId, accountId), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/whatsapp/accounts/{accountId}/meta/keys",
+      tags,
+      security,
+      summary: "Replace a Meta number's access token or app secret (manage_connectors)",
+      description: "The new keys are checked with Meta before they replace the saved ones. Conversations stay.",
+      request: {
+        params: AccountParams,
+        body: body(
+          z.object({
+            accessToken: z.string().max(2000).optional(),
+            appSecret: z.string().max(2000).optional(),
+          }),
+        ),
+      },
+      responses: { 200: json(Account), ...errors },
+    }),
+    async (c) => {
+      const { orgId, accountId } = c.req.valid("param");
+      return c.json(await replaceMetaWhatsAppKeys(wa, c.get("user").id, orgId, accountId, c.req.valid("json")), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/whatsapp/accounts/{accountId}/meta/webhook",
+      tags,
+      security,
+      summary: "Tell Meta again where this number's webhooks go (manage_connectors)",
+      request: { params: AccountParams },
+      responses: {
+        200: json(z.object({ account: Account, webhookPath: z.string(), verifyToken: z.string() })),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, accountId } = c.req.valid("param");
+      return c.json(await subscribeMetaWhatsAppAccount(wa, c.get("user").id, orgId, accountId), 200);
     },
   );
 

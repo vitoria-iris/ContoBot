@@ -106,6 +106,8 @@ export interface WhatsAppQuickReply {
 export interface WhatsAppAccount {
   id: string;
   label: string;
+  /** What the number is for. The agent that answers it reads this. Absent on older servers. */
+  about?: string;
   status: WhatsAppStatus;
   /** The number's digits once connected. */
   phone: string | null;
@@ -134,6 +136,10 @@ export interface WhatsAppAccount {
   teamDoug?: boolean;
   /** What carries the number: the gateway (`evolution`) or Meta's Cloud API (`meta`). Absent on older servers. */
   provider?: WhatsAppProvider;
+  /**
+   * A Meta number's webhook, for whoever manages it. Absent on older servers; null on a QR number.
+   */
+  metaHook?: { state: "ok" | "manual" | "elsewhere"; error?: string } | null;
   /** Rule-based replies for this number; null when off. Absent on older servers. */
   autoReply?: WhatsAppAutoReplyConfig | null;
   /** Where this number's Pix charges are paid to; null when unset. Absent on older servers. */
@@ -372,6 +378,7 @@ export interface WhatsAppMessagePage {
 
 export interface WhatsAppAccountPatch {
   label?: string;
+  about?: string;
   people?: string[];
   agentId?: string | null;
   instructions?: string;

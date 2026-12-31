@@ -19884,6 +19884,7 @@
     "whatsapp": {
       "aiFailed": "Die KI der Nummer hat nicht geantwortet. Versuche es noch einmal.",
       "metaUnsupported": "Eine Nummer mit der offiziellen API von Meta kann das nicht.",
+      "metaKeys": "Meta hat diese Schlüssel nicht akzeptiert. Prüfen Sie die Phone Number ID, das Token und das App-Geheimnis.",
       "noPix": "Füge zuerst einen Pix-Schlüssel in den Einstellungen der Nummer hinzu.",
       "shortcutTaken": "Eine andere Schnellantwort verwendet dieses Kürzel bereits.",
       "voiceUnavailable": "Die Sprachfunktion ist gerade nicht verfügbar. Versuche es gleich noch einmal.",

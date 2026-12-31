@@ -89,8 +89,10 @@ export const whatsappDeps = (deps: AppDeps): WhatsAppHearDeps & { artifacts?: Ar
   keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
   pubsub: deps.adapters.pubsub,
   hookBase: (deps.config.WHATSAPP_HOOK_URL ?? deps.config.PUBLIC_URL).replace(/\/+$/, ""),
+  publicUrl: deps.config.PUBLIC_URL.replace(/\/+$/, ""),
   voiceOut: whatsappVoiceOut(deps.config.ELEVENLABS_API_KEY, deps.extras?.wallet?.wallet),
   metaGateway: whatsappMeta(deps.extras?.http),
+  metaFetch: deps.extras?.http ?? fetch,
   ...(deps.extras?.speech ? { speech: deps.extras.speech.chain } : {}),
   ...(deps.extras?.artifacts ? { artifacts: deps.extras.artifacts } : {}),
 });

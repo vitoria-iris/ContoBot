@@ -1554,7 +1554,8 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
     },
     whatsapp: {
       overview: (orgId) => request<WhatsAppOverview>(`${org(orgId)}/whatsapp`),
-      connect: (orgId, label) => request<WhatsAppAccount>(`${org(orgId)}/whatsapp/accounts`, { json: { label } }),
+      connect: (orgId, label, about) =>
+        request<WhatsAppAccount>(`${org(orgId)}/whatsapp/accounts`, { json: { label, ...(about ? { about } : {}) } }),
       reconnect: (orgId, accountId) =>
         request<WhatsAppAccount>(`${org(orgId)}/whatsapp/accounts/${enc(accountId)}/reconnect`, { json: {} }),
       update: (orgId, accountId, patch) =>
@@ -1671,9 +1672,30 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
         );
       },
       connectMeta: (orgId, input) =>
+        request<{
+          account: WhatsAppAccount;
+          webhookPath: string;
+          verifyToken: string;
+          webhookSubscribed?: boolean;
+        }>(`${org(orgId)}/whatsapp/accounts/meta`, { json: input }),
+      metaAccount: (orgId, accountId) =>
+        request<{
+          phoneNumberId: string;
+          wabaId: string | null;
+          webhookPath: string | null;
+          verifyToken: string | null;
+          hook: { state: "ok" | "manual" | "elsewhere"; error?: string };
+          templates: { name: string; language: string; body: string }[];
+        }>(`${org(orgId)}/whatsapp/accounts/${enc(accountId)}/meta`),
+      replaceMetaKeys: (orgId, accountId, input) =>
+        request<WhatsAppAccount>(`${org(orgId)}/whatsapp/accounts/${enc(accountId)}/meta/keys`, {
+          method: "POST",
+          json: input,
+        }),
+      subscribeMetaWebhook: (orgId, accountId) =>
         request<{ account: WhatsAppAccount; webhookPath: string; verifyToken: string }>(
-          `${org(orgId)}/whatsapp/accounts/meta`,
-          { json: input },
+          `${org(orgId)}/whatsapp/accounts/${enc(accountId)}/meta/webhook`,
+          { method: "POST", json: {} },
         ),
       chatDetails: (orgId, accountId, chatId) =>
         request<WhatsAppChatDetails>(`${org(orgId)}/whatsapp/accounts/${enc(accountId)}/chats/${enc(chatId)}/details`),

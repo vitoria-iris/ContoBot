@@ -157,6 +157,25 @@ function NumberForm({ account }: { account: WhatsAppAccount }) {
   return (
     <PushedLargeTitle title={account.label} grouped keyboard>
       <View style={styles.in}>
+        {account.about !== undefined ? (
+          <View>
+            <GroupedHeader hint={{ name: t("common.about", { label: s.about }), text: s.aboutHint }}>
+              {s.about}
+            </GroupedHeader>
+            <GroupedList>
+              <TextInput
+                value={draft.about}
+                onChangeText={(about) => set({ about })}
+                multiline
+                maxLength={280}
+                placeholder={s.aboutPlaceholder}
+                placeholderTextColor={c.faint}
+                accessibilityLabel={s.about}
+                style={[styles.about, words, { color: c.ink }]}
+              />
+            </GroupedList>
+          </View>
+        ) : null}
         {draft.teamDoug !== null ? (
           <GroupedList>
             <GroupedRow
@@ -464,6 +483,7 @@ function Direction({
 
 const styles = StyleSheet.create({
   in: { paddingHorizontal: 16, gap: 24 },
+  about: { minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, textAlignVertical: "top" },
   instructions: { minHeight: 180, paddingHorizontal: 16, paddingVertical: 12, textAlignVertical: "top" },
   direction: { paddingHorizontal: 16, paddingVertical: 8 },
   recording: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },

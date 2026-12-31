@@ -28,6 +28,8 @@ export const withOwn = (list: readonly number[], own: number) =>
 /** What the settings hold while they're changed, before Save. */
 export interface NumberDraft {
   label: string;
+  /** What the number is for; empty on a server that doesn't keep it. */
+  about: string;
   /** null: only people answer. */
   agentId: string | null;
   agentOn: boolean;
@@ -44,6 +46,7 @@ export interface NumberDraft {
 
 export const draftOf = (a: WhatsAppAccount): NumberDraft => ({
   label: a.label,
+  about: a.about ?? "",
   agentId: a.agentId,
   agentOn: a.agentOn,
   agentMode: a.agentMode ?? null,
@@ -64,6 +67,7 @@ export function patchOf(saved: WhatsAppAccount, draft: NumberDraft): WhatsAppAcc
   const patch: WhatsAppAccountPatch = {};
   const label = draft.label.trim();
   if (label && label !== was.label) patch.label = label;
+  if (saved.about !== undefined && draft.about.trim() !== was.about) patch.about = draft.about.trim();
   if (draft.agentId !== was.agentId) patch.agentId = draft.agentId;
   const on = draft.agentId !== null && draft.agentOn;
   if (on !== was.agentOn) patch.agentOn = on;

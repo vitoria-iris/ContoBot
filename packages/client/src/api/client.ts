@@ -3709,7 +3709,7 @@ export interface ApiClient {
   };
   whatsapp?: {
     overview(orgId: string): Promise<WhatsAppOverview>;
-    connect(orgId: string, label: string): Promise<WhatsAppAccount>;
+    connect(orgId: string, label: string, about?: string): Promise<WhatsAppAccount>;
     reconnect(orgId: string, accountId: string): Promise<WhatsAppAccount>;
     update(orgId: string, accountId: string, patch: WhatsAppAccountPatch): Promise<WhatsAppAccount>;
     remove(orgId: string, accountId: string): Promise<{ removed: boolean; leftover: string | null }>;
@@ -3811,11 +3811,39 @@ export interface ApiClient {
       orgId: string,
       input: {
         label: string;
+        about?: string;
         phoneNumberId: string;
+        wabaId: string;
         accessToken: string;
+        appSecret: string;
         verifyToken?: string;
-        appSecret?: string;
       },
+    ): Promise<{
+      account: WhatsAppAccount;
+      webhookPath: string;
+      verifyToken: string;
+      webhookSubscribed?: boolean;
+    }>;
+    /** A Meta number's webhook and approved templates. */
+    metaAccount?(
+      orgId: string,
+      accountId: string,
+    ): Promise<{
+      phoneNumberId: string;
+      wabaId: string | null;
+      webhookPath: string | null;
+      verifyToken: string | null;
+      hook: { state: "ok" | "manual" | "elsewhere"; error?: string };
+      templates: { name: string; language: string; body: string }[];
+    }>;
+    replaceMetaKeys?(
+      orgId: string,
+      accountId: string,
+      input: { accessToken?: string; appSecret?: string },
+    ): Promise<WhatsAppAccount>;
+    subscribeMetaWebhook?(
+      orgId: string,
+      accountId: string,
     ): Promise<{ account: WhatsAppAccount; webhookPath: string; verifyToken: string }>;
     /** A conversation's side panel: internal details, its portal client's work, its Kanban card and media counts. */
     chatDetails?(orgId: string, accountId: string, chatId: string): Promise<WhatsAppChatDetails>;

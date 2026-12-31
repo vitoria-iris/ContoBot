@@ -251,6 +251,9 @@ const en = {
     title: "Connect a number",
     name: "Name",
     nameExample: "e.g. Sales",
+    about: "What it is for",
+    aboutHint: "The agent that answers this number reads this.",
+    aboutExample: "e.g. Support for customers and families",
     start: "Show QR code",
     cancel: "Cancel",
     close: "Close",
@@ -262,7 +265,8 @@ const en = {
     qrLabel: "QR code to link this number",
     done: "Connected",
     doneText: "New messages show up here from now on.",
-    banNote: "WhatsApp can ban a number used outside its own apps.",
+    banNote:
+      "WhatsApp can suspend a number linked this way if it sends always, in bursts, or to people who never wrote. Use a number you can afford to lose.",
     newCode: "New code",
   },
   stickers: {
@@ -297,6 +301,9 @@ const en = {
   settings: {
     title: "Number settings",
     name: "Name",
+    about: "What it is for",
+    aboutHint: "The agent that answers this number reads this.",
+    aboutExample: "e.g. Support for customers and families",
     people: "Who can read and answer",
     peopleEdit: "Change",
     peopleNone: "Nobody yet",
@@ -639,6 +646,9 @@ const ptBR: typeof en = {
     title: "Conectar número",
     name: "Nome",
     nameExample: "ex.: Comercial",
+    about: "Para que serve",
+    aboutHint: "O agente que responde este número lê isto.",
+    aboutExample: "ex.: Atendimento a clientes e às famílias",
     start: "Mostrar QR code",
     cancel: "Cancelar",
     close: "Fechar",
@@ -650,7 +660,8 @@ const ptBR: typeof en = {
     qrLabel: "QR code para conectar este número",
     done: "Conectado",
     doneText: "As mensagens novas aparecem aqui a partir de agora.",
-    banNote: "O WhatsApp pode banir um número usado fora dos apps dele.",
+    banNote:
+      "O WhatsApp pode suspender um número ligado assim se ele enviar sempre, em rajada ou para quem nunca escreveu. Use um número que você aceita perder.",
     newCode: "Novo código",
   },
   stickers: {
@@ -686,6 +697,9 @@ const ptBR: typeof en = {
   settings: {
     title: "Configurar número",
     name: "Nome",
+    about: "Para que serve",
+    aboutHint: "O agente que responde este número lê isto.",
+    aboutExample: "ex.: Atendimento a clientes e às famílias",
     people: "Quem pode ler e responder",
     peopleEdit: "Mudar",
     peopleNone: "Ninguém ainda",

@@ -19219,6 +19219,7 @@
     "whatsapp": {
       "aiFailed": "この番号の AI が応答しませんでした。もう一度お試しください。",
       "metaUnsupported": "Meta の公式 API を使う番号では、これはできません。",
+      "metaKeys": "Meta がそのキーを受け付けませんでした。Phone Number ID、トークン、アプリシークレットを確認してください。",
       "noPix": "まず番号の設定で Pix キーを追加してください。",
       "shortcutTaken": "別のクイック返信がこのショートカットをすでに使っています。",
       "voiceUnavailable": "現在、音声は利用できません。少ししてからもう一度お試しください。",

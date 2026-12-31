@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import {
+  checkMetaCloudKeys,
   createMetaCloudGateway,
   type MetaCloudCredentials,
+  metaAppSecretProof,
   parseMetaCloudToken,
   parseMetaWebhookEvents,
   serializeMetaCloudToken,
@@ -84,6 +86,9 @@ describe("Meta Cloud token serialization", () => {
 
     const full = serializeMetaCloudToken(CREDS);
     expect(parseMetaCloudToken(full)).toEqual(CREDS);
+
+    const kept = serializeMetaCloudToken({ ...CREDS, wabaId: "998877", hookSecret: "hook" });
+    expect(parseMetaCloudToken(kept)).toEqual({ ...CREDS, wabaId: "998877", hookSecret: "hook" });
   });
 
   test("rejects malformed JSON, non-object payloads, and missing required fields with 400", () => {
@@ -751,5 +756,44 @@ describe("parseMetaWebhookEvents", () => {
     expect(failed([{ code: "131026", title: "Message undeliverable" }])).toBe("Message undeliverable (131026)");
     expect(failed([{ error_data: { details: "x".repeat(900) } }])).toHaveLength(500);
     expect(failed("nonsense")).toBe("");
+  });
+
+  test("a coexistence echo is the number writing to the contact", () => {
+    const [event] = parseMetaWebhookEvents(
+      webhookPayload(
+        {
+          message_echoes: [
+            {
+              id: "wamid.ECHO1",
+              to: "5511999990000",
+              timestamp: "1700000000",
+              type: "text",
+              text: { body: "já falei" },
+            },
+          ],
+        },
+        "smb_message_echoes",
+      ),
+      "inst-meta-1",
+    );
+    expect(event).toMatchObject({
+      kind: "message",
+      message: { id: "wamid.ECHO1", fromMe: true, chat: "5511999990000@s.whatsapp.net", text: "já falei" },
+    });
+  });
+});
+
+describe("Meta Cloud keys", () => {
+  test("asks for the number with the app secret proof and keeps its digits", async () => {
+    const seen: string[] = [];
+    const keys = await checkMetaCloudKeys(CREDS, {
+      fetch: (async (url: string | URL | Request) => {
+        seen.push(String(url));
+        return Response.json({ display_phone_number: "+55 11 99999-0000", verified_name: "Loja" });
+      }) as typeof fetch,
+    });
+    expect(keys).toEqual({ phone: "5511999990000", name: "Loja" });
+    expect(seen[0]).toContain(`/${CREDS.phoneNumberId}?fields=display_phone_number,verified_name`);
+    expect(seen[0]).toContain(`appsecret_proof=${metaAppSecretProof(CREDS.accessToken, CREDS.appSecret ?? "")}`);
   });
 });

@@ -20468,6 +20468,7 @@
     "whatsapp": {
       "aiFailed": "La IA del número no respondió. Inténtalo de nuevo.",
       "metaUnsupported": "Un número con la API oficial de Meta no puede hacer esto.",
+      "metaKeys": "Meta no aceptó esas claves. Revisa el Phone Number ID, el token y la clave secreta de la app.",
       "noPix": "Agrega primero una clave Pix en la configuración del número.",
       "shortcutTaken": "Otra respuesta rápida ya usa este atajo.",
       "voiceUnavailable": "La voz no está disponible ahora. Inténtalo de nuevo en un momento.",

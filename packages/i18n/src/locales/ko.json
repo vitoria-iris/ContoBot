@@ -19213,6 +19213,7 @@
     "whatsapp": {
       "aiFailed": "이 번호의 AI가 응답하지 않았어요. 다시 시도해 보세요.",
       "metaUnsupported": "Meta 공식 API 번호에서는 이 기능을 사용할 수 없어요.",
+      "metaKeys": "Meta가 해당 키를 받아들이지 않았습니다. Phone Number ID, 토큰, 앱 시크릿을 확인하세요.",
       "noPix": "먼저 번호 설정에서 Pix 키를 추가해 주세요.",
       "shortcutTaken": "다른 빠른 답장에서 이미 이 단축키를 사용하고 있어요.",
       "voiceUnavailable": "지금은 음성을 사용할 수 없어요. 잠시 후 다시 시도해 보세요.",

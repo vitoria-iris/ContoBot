@@ -19821,6 +19821,7 @@
     "whatsapp": {
       "aiFailed": "Numaranın yapay zekası yanıt vermedi. Tekrar deneyin.",
       "metaUnsupported": "Meta resmi API kullanan bir numara bunu yapamaz.",
+      "metaKeys": "Meta bu anahtarları kabul etmedi. Phone Number ID, jeton ve uygulama sırrını kontrol edin.",
       "noPix": "Önce numara ayarlarından bir Pix anahtarı ekleyin.",
       "shortcutTaken": "Başka bir hızlı yanıt bu kısayolu zaten kullanıyor.",
       "voiceUnavailable": "Ses şu anda kullanılamıyor. Birazdan tekrar deneyin.",

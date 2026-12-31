@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { createHmac } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -444,7 +445,7 @@ describe.skipIf(!ffmpeg)("Meta Cloud API real ffmpeg media, voice notes, and Dri
         }
         downloads++;
         return new Response("unexpected", { status: 500 });
-      }) as typeof fetch,
+      }) as unknown as typeof fetch,
     });
 
     const mp3 = await made("tts.mp3", sound, ["-c:a", "libmp3lame"]);
@@ -463,6 +464,8 @@ describe.skipIf(!ffmpeg)("Meta Cloud API real ffmpeg media, voice notes, and Dri
       db: f.db,
       gateway: null,
       metaGateway,
+      metaFetch: (async () =>
+        Response.json({ display_phone_number: "+55 11 91111-2222", verified_name: "Loja" })) as unknown as typeof fetch,
       keyWrappers: [f.keyWrapper],
       pubsub: f.pubsub,
       hookBase: "http://agentes:3000",
@@ -475,40 +478,39 @@ describe.skipIf(!ffmpeg)("Meta Cloud API real ffmpeg media, voice notes, and Dri
     const created = await createMetaWhatsAppAccount(deps, f.owner.id, f.org.id, {
       label: "Oficial",
       phoneNumberId: "109876543210",
+      wabaId: "109876543211",
       accessToken: "EAAG-test",
+      appSecret: "app-secret",
     });
     const secret = created.webhookPath.split("/").at(-1) as string;
-    await handleMetaWhatsAppWebhook(
-      deps,
-      secret,
-      JSON.stringify({
-        object: "whatsapp_business_account",
-        entry: [
-          {
-            id: "waba-1",
-            changes: [
-              {
-                field: "messages",
-                value: {
-                  metadata: { phone_number_id: "109876543210", display_phone_number: "+55 11 91111-2222" },
-                  contacts: [{ profile: { name: "Ana" }, wa_id: "5511999990000" }],
-                  messages: [
-                    {
-                      id: "wamid.IN1",
-                      from: "5511999990000",
-                      timestamp: "1763035200",
-                      type: "text",
-                      text: { body: "oi" },
-                    },
-                  ],
-                },
+    const sign = (raw: string) => `sha256=${createHmac("sha256", "app-secret").update(raw).digest("hex")}`;
+    const first = JSON.stringify({
+      object: "whatsapp_business_account",
+      entry: [
+        {
+          id: "waba-1",
+          changes: [
+            {
+              field: "messages",
+              value: {
+                metadata: { phone_number_id: "109876543210", display_phone_number: "+55 11 91111-2222" },
+                contacts: [{ profile: { name: "Ana" }, wa_id: "5511999990000" }],
+                messages: [
+                  {
+                    id: "wamid.IN1",
+                    from: "5511999990000",
+                    timestamp: "1763035200",
+                    type: "text",
+                    text: { body: "oi" },
+                  },
+                ],
               },
-            ],
-          },
-        ],
-      }),
-      undefined,
-    );
+            },
+          ],
+        },
+      ],
+    });
+    await handleMetaWhatsAppWebhook(deps, secret, first, sign(first));
     const chatId = (await listWhatsAppChats(deps, f.owner.id, f.org.id, created.account.id)).chats[0]?.id as string;
 
     // 1. WebM microphone recording -> converted to mono Ogg Opus (`OggS`), `voice: true`, cached on disk, M4A for iOS.
@@ -604,37 +606,33 @@ describe.skipIf(!ffmpeg)("Meta Cloud API real ffmpeg media, voice notes, and Dri
     expect([uploads[3]?.head[0], uploads[3]?.head[1]]).toEqual([0xff, 0xd8]);
 
     // 5. Inbound Meta audio webhook -> enriched with 64-bar waveform, duration, and warmed disk cache.
-    await handleMetaWhatsAppWebhook(
-      deps,
-      secret,
-      JSON.stringify({
-        object: "whatsapp_business_account",
-        entry: [
-          {
-            id: "waba-1",
-            changes: [
-              {
-                field: "messages",
-                value: {
-                  metadata: { phone_number_id: "109876543210", display_phone_number: "+55 11 91111-2222" },
-                  contacts: [{ profile: { name: "Ana" }, wa_id: "5511999990000" }],
-                  messages: [
-                    {
-                      id: "wamid.IN_VOICE1",
-                      from: "5511999990000",
-                      timestamp: "1763035260",
-                      type: "audio",
-                      audio: { id: "in-voice-1", mime_type: "audio/ogg; codecs=opus", voice: true },
-                    },
-                  ],
-                },
+    const voice = JSON.stringify({
+      object: "whatsapp_business_account",
+      entry: [
+        {
+          id: "waba-1",
+          changes: [
+            {
+              field: "messages",
+              value: {
+                metadata: { phone_number_id: "109876543210", display_phone_number: "+55 11 91111-2222" },
+                contacts: [{ profile: { name: "Ana" }, wa_id: "5511999990000" }],
+                messages: [
+                  {
+                    id: "wamid.IN_VOICE1",
+                    from: "5511999990000",
+                    timestamp: "1763035260",
+                    type: "audio",
+                    audio: { id: "in-voice-1", mime_type: "audio/ogg; codecs=opus", voice: true },
+                  },
+                ],
               },
-            ],
-          },
-        ],
-      }),
-      undefined,
-    );
+            },
+          ],
+        },
+      ],
+    });
+    await handleMetaWhatsAppWebhook(deps, secret, voice, sign(voice));
     const [accountRow] = await f.db
       .select()
       .from(schema.whatsappAccounts)

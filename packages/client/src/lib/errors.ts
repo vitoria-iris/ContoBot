@@ -572,6 +572,7 @@ const KNOWN = {
   "whatsapp.not_found": "errors.crm.whatsappNotFound",
   "whatsapp.ai_failed": "errors.whatsapp.aiFailed",
   "whatsapp.meta_unsupported": "errors.whatsapp.metaUnsupported",
+  "whatsapp.meta_keys": "errors.whatsapp.metaKeys",
   "whatsapp.no_pix": "errors.whatsapp.noPix",
   "whatsapp.shortcut_taken": "errors.whatsapp.shortcutTaken",
   "whatsapp.voice_unavailable": "errors.whatsapp.voiceUnavailable",
