@@ -580,6 +580,34 @@ describe("hybrid router integration with channel lead (doug-0097 §1)", () => {
     expect(r5Decision?.strategy).toBe(LEAD_STRATEGY);
     expect(r5Decision?.reason).toStartWith("lead; default");
 
+    // 6b. After a pause (ADR 0013, addendum 2026-12-30) the lead takes what needs an agent, and is not woken by news
+    // that only sounds like work beside what an agent did before it.
+    const pausedCh = await createChannel(f.db, f.owner.id, f.org.id, { name: "licencas", visibility: "public" });
+    await addChannelMember(f.db, f.owner.id, f.org.id, pausedCh.id, { agentId: clara.id });
+    await addChannelMember(f.db, f.owner.id, f.org.id, pausedCh.id, { agentId: diego.id });
+    await addChannelMember(f.db, f.owner.id, f.org.id, pausedCh.id, { userId: walter.id });
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3600_000);
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: pausedCh.id,
+      author: { type: "agent", agentId: clara.id, runId: null, hop: 1, stretchId: null },
+      body: "Licença renovada por mais um ano.",
+      createdAt: hoursAgo(5),
+    });
+    const afterPause = async (body: string, hours: number, needsAgent: number) => {
+      const said = await insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: pausedCh.id,
+        author: { type: "person", userId: walter.id },
+        body,
+        createdAt: hoursAgo(hours),
+      });
+      const strategy = strat({ agents: [{ agentId: clara.id, score: 0.2 }], needsAgent });
+      return (await routeMessage({ db: f.db, strategy, policy }, { orgId: f.org.id, messageId: said.id })).selected;
+    };
+    expect(await afterPause("o financeiro já viu a renovação", 3, 0.4)).toEqual([]);
+    expect(await afterPause("falta renovar a do banco de imagens", 1, 0.6)).toEqual([dougId]);
+
     // 7. rule:alone (person alone with 2+ agents) picks lead with reason "lead; alone".
     const aloneMsg = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, soloCh.id, {
       body: "bom dia pessoal",
