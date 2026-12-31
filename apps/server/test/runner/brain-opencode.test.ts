@@ -74,7 +74,9 @@ function offered(permission: Record<string, string>, tools: string[], v2 = false
     match: new RegExp(`^${(rename[name] ?? name).replaceAll("*", ".*").replaceAll("?", ".")}$`),
     effect,
   }));
-  return tools.filter((t) => rules.findLast((r) => r.match.test(t === "write" ? "edit" : t))?.effect === "allow");
+  return tools.filter(
+    (t) => [...rules].reverse().find((r) => r.match.test(t === "write" ? "edit" : t))?.effect === "allow",
+  );
 }
 const READS = [`${BRIDGE}post`, "read", "glob", "grep", "skill", "webfetch", "websearch"];
 /** Each version's own tools (1.19.3 and 2.6.7, on a model of OpenCode's). */
