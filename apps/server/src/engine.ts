@@ -869,6 +869,8 @@ export function buildEngine(o: EngineOptions) {
     vault,
     artifacts,
     meetingBot: Boolean(meetings.bridge),
+    serverBrowser: o.serverBrowser ?? null,
+    serverBrowserForAgents: config.SERVER_BROWSER_AGENTS,
   });
   // ContoBot's `web_task` (docs/adr/doug-0062-doug-server-browser.md): a fast navigator plans, Jev finds and checks,
   // in ContoBot's seat when it has one for the run, else in the server's own browser.

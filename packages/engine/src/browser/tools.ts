@@ -43,6 +43,8 @@ import {
 } from "../device-resolve";
 import { machineRule, mayUseDevice } from "../devices";
 import { ToolOffError } from "../errors";
+import { getGuardrailsConfig } from "../guardrails";
+import { checkDomainPolicy } from "../guardrails-dlp";
 import { createLookScreen, hiddenData, screenPageText } from "../hidden-instructions";
 import type { Judge } from "../judge";
 import { callWhenBack, type MachineCaller, MachineRequestError } from "../machine-hub";
@@ -113,6 +115,7 @@ import {
   vaultItemName,
   vaultPlaceName,
 } from "../vault";
+import type { ServerBrowser } from "../web-task";
 import type { BrowserPageReader } from "../web-tools";
 import {
   ASK_PERSON_TOOL,
@@ -354,6 +357,10 @@ export interface BrowserToolDeps {
   onUseBrowser?: (ctx: ToolContext) => void | Promise<void>;
   /** Whether the external meeting bot is configured on this server (tunes the meeting-browser refusal wording). */
   meetingBot?: boolean;
+  /** The server's own browser (docs/adr/doug-0062-doug-server-browser.md). */
+  serverBrowser?: ServerBrowser | null;
+  /** Off by default (`SERVER_BROWSER_AGENTS`): lets agents without a connected computer use `serverBrowser`. */
+  serverBrowserForAgents?: boolean;
 }
 
 /** One report per computer and kind of Chrome failure this often, at most: an agent may try again and again. */
@@ -749,11 +756,28 @@ const VERBS: readonly ScreenVerb[] = [
   "type_secret",
   "scroll",
   "hover",
+  "drag",
   "wait",
   "back",
   "read",
   "fill_contact",
 ];
+
+/** Browser tools that work on the server's own browser (no connected computer needed). */
+const SERVER_BROWSER_TOOLS = new Set([
+  "browser_do",
+  "browser_open",
+  "browser_back",
+  "browser_read",
+  "browser_click",
+  "browser_fill",
+  "browser_select",
+  "browser_check",
+  "browser_press",
+  "browser_scroll",
+  "browser_wait",
+  "browser_close",
+]);
 
 /** `fill_contact`'s own fields in a step's schema (ADR 0144 §12), as `browser_do` and `person_browser_do` take them. */
 export const CONTACT_STEP_PROPS: Record<string, JsonSchema> = {
@@ -794,6 +818,7 @@ const STEP_SCHEMA: JsonSchema = {
   properties: {
     do: { type: "string", enum: [...VERBS] },
     target: targetProp,
+    to: { ...targetProp, description: "`drag`: where to drop it, as a number (`e9`) or plain words." },
     url: { type: "string", description: "`open`: the full address (https://…).", maxLength: 2048 },
     text: { type: "string", description: "`fill`: what to write. `wait`: until this text shows.", maxLength: 10_000 },
     value: { type: "string", description: "`select`: the option's value or text.", maxLength: 1000 },
@@ -1004,6 +1029,8 @@ export function createBrowserToolSource(
         profile: { id: string; name: string } | null;
         /** Non-null when targeting another computer via `computer` (isolates `seen` and skips `rememberBrowserMachine`). */
         remoteMachineId: string | null;
+        /** True when falling back to the server's own browser (`SERVER_BROWSER_AGENTS=true`). */
+        serverBrowser?: true;
         /** The page size its browser emulated at its last answer (protocol 52); undefined at its own. */
         emulated: () => NonNullable<BrowserViewport> | undefined;
         /** Its browser ran with no window at its last answer, although it belongs on the agent's desktop. */
@@ -1015,9 +1042,71 @@ export function createBrowserToolSource(
   > {
     const policy = await channelBrowserVerdict(ctx.db, ctx.orgId, ctx.channelId, ctx.agentId);
     if (!policy.allowed) return { ok: false, text: policy.text };
-    if (!hub) return { ok: false, text: "Connected computers are not available on this server.", noComputer: true };
-    const caller = hub;
     const askedComputer = opts.own ? "" : (opts.computer?.trim() ?? "");
+    const serverFallback = async () => {
+      if (opts.own || askedComputer || !deps.serverBrowser || !deps.serverBrowserForAgents) return null;
+      const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
+      if (isRightHand(agent)) return null;
+      const domains = agent?.browserAllowedDomains ?? null;
+      const guardrails = await getGuardrailsConfig(ctx.db, ctx.orgId);
+      const checkOpen = (c: BrowserBatchCommand): BrowserReply | null => {
+        if (c.command !== "open") return null;
+        const url = c.args[0] ?? "";
+        if (domains) {
+          const v = checkDomainPolicy([url], { mode: "allowlist", list: domains });
+          if (!v.allowed) return { ok: false, text: `Site not allowed for this agent: ${v.reason}` };
+        }
+        const gv = checkDomainPolicy([url], guardrails.domains);
+        if (!gv.allowed) return { ok: false, text: `Site blocked by workspace rules: ${gv.reason}` };
+        return null;
+      };
+      const raw = deps.serverBrowser.link(`${ctx.orgId}:agent:${ctx.agentId}`, ctx.orgId);
+      const link: BrowserLink = {
+        act: async (c) => checkOpen(c) ?? raw.act(c),
+        batch: async (commands) => {
+          const out: BrowserReply[] = [];
+          for (const c of commands) {
+            const refused = checkOpen(c);
+            if (refused) {
+              out.push(refused);
+              if (!c.tolerate) break;
+              continue;
+            }
+            const r = await raw.act(c);
+            out.push(r);
+            if (!r.ok && !c.tolerate) break;
+          }
+          return out;
+        },
+        capture: (captureOpts) =>
+          captureOpts?.forAgent || deps.vision?.(ctx.orgId) ? raw.capture(captureOpts) : Promise.resolve(null),
+      };
+      return {
+        ok: true as const,
+        link,
+        status: {
+          available: true as const,
+          machineId: "server-browser",
+          machineName: "server browser",
+          online: true,
+          protocol: BROWSER_FAST_PROTOCOL,
+          kind: "managed" as const,
+        },
+        setup: {} as BrowserSetup,
+        profile: null,
+        remoteMachineId: null,
+        serverBrowser: true as const,
+        emulated: () => undefined,
+        offDesktop: () => false,
+        tabs: () => undefined,
+      };
+    };
+    if (!hub) {
+      const fb = await serverFallback();
+      if (fb) return fb;
+      return { ok: false, text: "Connected computers are not available on this server.", noComputer: true };
+    }
+    const caller = hub;
     // `own`: a web search's page never goes to a shared, signed-in profile, nor takes its turn.
     // An explicit `computer` targets that device's browser directly without needing a shared browser profile.
     const profileId = opts.own || askedComputer ? null : await runBrowserProfile(ctx.db, ctx);
@@ -1077,6 +1166,10 @@ export function createBrowserToolSource(
     } else {
       const own = await machineOf(ctx);
       if (!own.available) {
+        if (!("text" in own) && own.code === "no_machine") {
+          const fb = await serverFallback();
+          if (fb) return fb;
+        }
         return { ok: false, text: "text" in own ? own.text : browserUnavailableText(own), noComputer: true };
       }
       status = own;
@@ -1415,6 +1508,9 @@ export function createBrowserToolSource(
         if (typeof contact === "string") return { content: contact, isError: true };
       }
       if (s.do !== "type_secret") continue;
+      if (linked.serverBrowser) {
+        return { content: "Typing secrets or Vault logins needs a connected computer.", isError: true };
+      }
       // A code in one box per character: only a runner of protocol 45 types one character into each (ADR 0144).
       const boxes = (s.targets ?? []).filter((t) => t.trim()).length;
       if (boxes > 1 && linked.status.protocol < VAULT_PROTOCOL) {
@@ -1849,6 +1945,9 @@ export function createBrowserToolSource(
         if (!args) return { content: VIEWPORT_HELP, isError: true };
         const linked = await linkFor(ctx, { computer });
         if (!linked.ok) return { content: linked.text, isError: true };
+        if (linked.serverBrowser) {
+          return { content: "Changing the browser viewport needs a connected computer.", isError: true };
+        }
         if (linked.status.protocol < BROWSER_VIEWPORT_PROTOCOL) {
           return {
             content: vaultUpdateText(
@@ -2125,6 +2224,9 @@ export function createBrowserToolSource(
         }
         const linked = await linkFor(ctx, { computer });
         if (!linked.ok) return { content: linked.text, isError: true };
+        if (linked.serverBrowser) {
+          return { content: "Uploading a file in the browser needs a connected computer.", isError: true };
+        }
         const field = await selectorFor(ctx, str(input.target), linked.link, "upload", linked.remoteMachineId);
         if (typeof field !== "string") return { content: field.error, isError: true };
         const r = await linked.link.act({ command: "upload", args: [field, path], timeoutSeconds: OPEN_SECONDS });
@@ -2386,6 +2488,9 @@ export function createBrowserToolSource(
         }
         const linked = await linkFor(ctx, { computer });
         if (!linked.ok) return { content: linked.text, isError: true };
+        if (linked.serverBrowser) {
+          return { content: "Saving a screenshot to your folder needs a connected computer.", isError: true };
+        }
         const r = await linked.link.act({
           command: "screenshot",
           args: [path, ...(input.full_page === true ? ["--full"] : [])],
@@ -2541,7 +2646,8 @@ export function createBrowserToolSource(
       return { ok: true, link: linked.link, where: linked.status.machineName, scope: await seenKey(ctx) };
     },
     async tools(ctx, run) {
-      if (!hub) return [];
+      const serverAllowed = Boolean(deps.serverBrowser && deps.serverBrowserForAgents);
+      if (!hub && !serverAllowed) return [];
       // Most agents have no browser: the cached grants decide before any machine lookup. Without them the
       // gateway keeps these from the agent, and `find_tools` names them as not allowed yet.
       const granted = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
@@ -2554,7 +2660,7 @@ export function createBrowserToolSource(
       const ownMachineId = status.available ? status.machineId : "machineId" in status ? status.machineId : null;
       const { others: devices } = rosterFacts(roster, ownMachineId);
       let hasBrowserDevice = false;
-      if (!status.available && profiles.length === 0 && devices) {
+      if (!status.available && profiles.length === 0 && devices && hub) {
         const requester = await deviceRequester(ctx);
         if (requester) {
           const { computers } = await workspaceDevices(ctx.db, ctx.orgId);
@@ -2569,7 +2675,13 @@ export function createBrowserToolSource(
           }
         }
       }
-      if (!status.available && profiles.length === 0 && !hasBrowserDevice) return [];
+      if (!status.available && profiles.length === 0 && !hasBrowserDevice) {
+        if (serverAllowed && !("text" in status) && status.code === "no_machine") {
+          const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
+          if (!isRightHand(agent)) return baseDefinitions.filter((t) => SERVER_BROWSER_TOOLS.has(t.name));
+        }
+        return [];
+      }
       const defs = devices ? buildDefinitions(true) : baseDefinitions;
       const offered = profiles.length > 0 ? [...defs, profileTool(profiles)] : defs;
       // A browser password needs `request_secret`: the computer's tools offer it when the agent may run code

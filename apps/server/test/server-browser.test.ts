@@ -4,6 +4,7 @@ import { connect } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { createFakeUpstreamProxy } from "@contobot/adapters";
+import { startXvfbDisplay } from "../src/server-browser";
 import {
   agentBrowserEnv,
   createServerBrowser,
@@ -472,4 +473,70 @@ test("the Chrome found at boot is the one agent-browser starts", async () => {
   await browser.link("person").act({ command: "snapshot", args: [], timeoutSeconds: 5 });
   expect(envs[0]?.AGENT_BROWSER_EXECUTABLE_PATH).toBe("/opt/chrome/chrome");
   expect(envs[0]?.HOME).toBe(path.join(dir, "home"));
+});
+
+test("the driver runs drag and close, and uses DISPLAY + --headed when Xvfb display is given (doug-0062)", async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "dbb-drag-xvfb-"));
+  const calls: { args: string[]; env: Record<string, string> }[] = [];
+  let displayClosed = false;
+  const browser = createServerBrowser({
+    bin: "agent-browser",
+    dir,
+    displayName: ":99",
+    closeDisplay: () => {
+      displayClosed = true;
+    },
+    proxy: { url: "http://u:p@127.0.0.1:1", urlFor: () => "http://u:p@127.0.0.1:1", close: async () => {} },
+    maxSessions: 2,
+    spawn: async (args, env) => {
+      calls.push({ args, env });
+      return { success: true, data: {} };
+    },
+  });
+  cleanup.push(async () => {
+    await browser.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const link = browser.link("person");
+  expect(await link.act({ command: "drag", args: ["@e1"], timeoutSeconds: 5 })).toMatchObject({ ok: false });
+  expect(await link.act({ command: "drag", args: ["@e1", "@e2"], timeoutSeconds: 5 })).toEqual({ ok: true, data: {} });
+  expect(calls[0]?.args).toContain("--headed");
+  expect(calls[0]?.args.slice(-3)).toEqual(["drag", "@e1", "@e2"]);
+  expect(calls[0]?.env.DISPLAY).toBe(":99");
+  expect(calls[0]?.env.AGENT_BROWSER_HEADLESS).toBeUndefined();
+  expect(await link.act({ command: "close", args: [], timeoutSeconds: 5 })).toEqual({ ok: true, data: {} });
+  expect(calls.at(-1)?.args.slice(-2)).toEqual(["--json", "close"]);
+  await browser.close();
+  expect(displayClosed).toBe(true);
+});
+
+test("startXvfbDisplay falls back to headless when not Linux or Xvfb is missing, and reads displayfd when present", async () => {
+  const logs: string[] = [];
+  const log = {
+    info: (m: string) => logs.push(`info:${m}`),
+    warn: (m: string) => logs.push(`warn:${m}`),
+  };
+  expect(await startXvfbDisplay(log, { platform: "darwin" })).toBeNull();
+  expect(await startXvfbDisplay(log, { platform: "linux", which: () => null })).toBeNull();
+
+  let killed = false;
+  const display = await startXvfbDisplay(log, {
+    platform: "linux",
+    which: () => "/usr/bin/Xvfb",
+    spawn: () => ({
+      stdout: new ReadableStream({
+        start(c) {
+          c.enqueue(new TextEncoder().encode("42\n"));
+          c.close();
+        },
+      }),
+      kill: () => {
+        killed = true;
+      },
+      exited: Promise.resolve(0),
+    }),
+  });
+  expect(display?.displayName).toBe(":42");
+  await display?.close();
+  expect(killed).toBe(true);
 });

@@ -284,6 +284,17 @@ export function actionCommands(
     case "select":
       if (isPoint(action.at)) throw new Error("a list is picked by its element, not a point on the page");
       return [c("select", ref(action.at), action.value)];
+    case "drag":
+      if (!isPoint(action.from) && !isPoint(action.to)) return [c("drag", ref(action.from), ref(action.to))];
+      if (isPoint(action.from) && isPoint(action.to)) {
+        return [
+          c("mouse", "move", px(action.from.x), px(action.from.y)),
+          c("mouse", "down", "left"),
+          c("mouse", "move", px(action.to.x), px(action.to.y)),
+          c("mouse", "up", "left"),
+        ];
+      }
+      throw new Error("drag needs both ends as elements or both as points on the page");
     case "type_secret": {
       if ("login" in action) throw new Error("a Vault login is typed through the Vault, not as a named secret");
       const site = secretSite(action.secret);
