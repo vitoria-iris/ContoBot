@@ -822,9 +822,9 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "computers",
         heading: "Komputer agen-agenmu",
         blocks: [
-          "Server ini juga bisa menjadi komputer para agen, tempat mereka menjalankan perintah, memakai browser, dan menyimpan file. Di Debian 13, tempat tiap agen punya pengguna sendiri dengan layar, biarkan pendaftaran tertutup dan jalankan sebagai administrator, di folder instalasi, perintah berikut. Di Linux lain, hubungkan seperti komputer lain, seperti di bawah.",
+          "Server ini juga bisa menjadi komputer agen Anda, tempat mereka menjalankan perintah, memakai browser, dan menyimpan file, di mesin yang sama dengan data ContoBot. Penginstal menanyakannya di akhir. Pada instalasi yang sudah ada, biarkan pendaftaran tertutup dan jalankan perintah di bawah di foldernya. Di Debian 13, setiap agen mendapat pengguna sendiri dengan layar. Di Ubuntu, mereka berbagi satu pengguna tanpa kuasa administrator, terpisah dari bagian lain server: masing-masing melihat file agen lain. Jika agen tidak dapat dipisahkan, server tidak disiapkan dan terminal mengatakan apa yang kurang.",
           {
-            code: "(umask 077 && openssl rand -base64 48 | tr -d '\\n' | sudo tee /root/host-computer-token >/dev/null)\necho \"HOST_COMPUTER_TOKEN=$(sudo cat /root/host-computer-token)\" | sudo tee -a .env >/dev/null\nsudo docker compose up -d\ncurl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sudo sh -s -- --system --desktop --server http://127.0.0.1:3000 --host-token-file /root/host-computer-token",
+            code: "git pull && sudo sh deploy/update/doug-update.sh computer",
           },
           "Komputer lain, seperti Mac dengan aplikasi agentes.chat atau server lain, terhubung dari **Pengaturan\u00a0›\u00a0Perangkat**, seperti di [Komputer dan ponselmu](/help/computers). Di Tailscale, komputer itu masuk ke tailnet-mu lebih dulu.",
         ],

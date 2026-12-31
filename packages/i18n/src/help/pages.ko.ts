@@ -819,9 +819,9 @@ export const helpKo: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "computers",
         heading: "에이전트의 컴퓨터",
         blocks: [
-          "이 서버를 에이전트의 컴퓨터로도 쓸 수 있어요. 에이전트가 여기서 명령을 실행하고, 브라우저를 쓰고, 파일을 보관해요. 에이전트마다 화면이 있는 전용 사용자가 생기는 Debian 13에서는 가입을 닫아 둔 채 설치 폴더에서 관리자로 다음 명령을 실행하세요. 다른 Linux에서는 아래처럼 일반 컴퓨터로 연결하세요.",
+          "이 서버를 에이전트의 컴퓨터로 쓸 수도 있습니다. 에이전트는 ContoBot 데이터와 같은 컴퓨터에서 명령을 실행하고, 브라우저를 쓰고, 파일을 보관합니다. 설치 프로그램이 마지막에 물어봅니다. 이미 설치한 서버라면 가입을 닫아 둔 채 그 폴더에서 아래 명령을 실행하세요. Debian 13에서는 에이전트마다 화면이 있는 자기 사용자를 받습니다. Ubuntu에서는 관리자 권한이 없는 사용자 하나를 함께 쓰고 서버의 나머지 부분과 격리되며, 서로의 파일은 볼 수 있습니다. 에이전트를 격리할 수 없는 곳에서는 설정하지 않고 터미널에 부족한 것을 알려 줍니다.",
           {
-            code: "(umask 077 && openssl rand -base64 48 | tr -d '\\n' | sudo tee /root/host-computer-token >/dev/null)\necho \"HOST_COMPUTER_TOKEN=$(sudo cat /root/host-computer-token)\" | sudo tee -a .env >/dev/null\nsudo docker compose up -d\ncurl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sudo sh -s -- --system --desktop --server http://127.0.0.1:3000 --host-token-file /root/host-computer-token",
+            code: "git pull && sudo sh deploy/update/doug-update.sh computer",
           },
           "agentes.chat 앱이 있는 Mac이나 다른 서버 같은 컴퓨터는 **설정\u00a0›\u00a0기기**에서 연결합니다([내 컴퓨터와 휴대폰](/help/computers) 참고). Tailscale을 쓴다면 먼저 내 tailnet에 들어가야 합니다.",
         ],

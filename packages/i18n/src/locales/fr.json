@@ -20631,7 +20631,9 @@
       "stopReasonForbidden": "Seule la personne qui l'a arrêté peut dire pourquoi."
     },
     "localApp": {
-      "usesNotDeclared": "Seul l'agent qui a créé cette page peut y ajouter des outils connectés. Demandez-lui de les ajouter, puis enregistrez à nouveau."
+      "usesNotDeclared": "Seul l'agent qui a créé cette page peut y ajouter des outils connectés. Demandez-lui de les ajouter, puis enregistrez à nouveau.",
+      "readOnly": "Les mini-apps lisent seulement les services connectés. Pour y modifier quelque chose, demandez à un agent dans le chat.",
+      "readsOnly": "Les identifiants restent sur le serveur. Cette app lit seulement, elle ne modifie jamais rien dans ces services."
     },
     "artifact": {
       "fileTooLarge": "Le fichier dépasse {{max}} Mo, la limite par fichier.",
@@ -20713,6 +20715,7 @@
     },
     "machine": {
       "forbidden": "Seul un admin, ou la personne qui a connecté l'ordinateur, peut faire cela.",
+      "hostNotYours": "L'ordinateur de ce serveur est réservé aux personnes choisies par son propriétaire. Demandez-lui de vous autoriser.",
       "notFound": "Cet ordinateur n'est plus connecté.",
       "nameRequired": "Donnez un nom à l'ordinateur.",
       "pairingInvalid": "Code invalide, déjà utilisé ou expiré. Générez-en un autre.",
@@ -20985,6 +20988,13 @@
       "stopText": "Les agents de cet espace de travail cessent d'utiliser cet ordinateur dès maintenant. Vous pourrez le réutiliser quand vous voudrez.",
       "stopped": "Cet espace de travail n'utilise plus l'ordinateur de ce serveur.",
       "offText": "Cet espace de travail n'utilise pas l'ordinateur de ce serveur.",
+      "onText": "Les agents travaillent sur la machine où ContoBot est installé.",
+      "who": "Choisir qui peut l'utiliser",
+      "onlyOwner": "Seule la personne qui a installé ce serveur peut l'activer.",
+      "useTitle": "Activer l'ordinateur de ce serveur ?",
+      "turnOn": "Activer",
+      "useText": "Les agents exécuteront des commandes sur la machine qui contient les données de ContoBot. Saisissez votre mot de passe pour confirmer.",
+      "addPassword": "Votre compte n'a pas encore de mot de passe. Ajoutez-en un pour confirmer que c'est bien vous.",
       "use": "Utiliser l'ordinateur de ce serveur",
       "used": "C'est fait. Il se connecte d'ici une minute."
     },

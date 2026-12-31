@@ -11,7 +11,7 @@ The owner decided: the source is downloaded from the server itself; the reposito
 
 ## Decision
 
-1. The image carries `dougbot-source-<commit>.tar.gz`, the source of the commit it was built from, with its SHA-256.
+1. The image carries `contobot-source-<commit>.tar.gz`, the source of the commit it was built from, with its SHA-256.
 2. `SOURCE_ARCHIVE` is `on` by default (`off` turns it off). The server then serves `/source/<name>` and
    `/source/<name>.sha256`, without an account, and `sourceUrl` in `GET /api/instance` points at it. `SOURCE_URL` keeps
    its other uses (update notes). Off, or without an archive of exactly `DOUG_COMMIT`, everything is as before and

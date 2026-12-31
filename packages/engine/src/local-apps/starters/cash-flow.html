@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fluxo de caixa</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;color:var(--ink);background:transparent;font:400 15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{display:grid;gap:16px;max-width:1080px;margin:0 auto}
+h1{margin:0;font-size:20px;line-height:1.3}
+p{margin:0;color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+label{display:grid;gap:4px;flex:1 1 160px;min-width:0;font-size:13px;color:var(--muted)}
+input,select,button{height:40px;min-width:0;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--raised);color:var(--ink);font:inherit;font-size:15px}
+input[type=range]{margin:0;padding:0;border:0;background:none;accent-color:var(--ink)}
+button{width:auto;cursor:pointer;font-weight:600}
+:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.stat{padding:12px 16px;border-radius:12px;background:var(--raised);border:1px solid var(--line)}
+.stat span{display:block;font-size:13px;color:var(--muted)}
+.stat b{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600}
+th button{height:32px;padding:0;border:0;background:none;color:inherit;font-size:14px}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th.n button{width:100%;text-align:right}
+.bad{color:#b42a20}
+.good{color:#1f7a45}
+[data-theme=dark] .bad{color:#f08a80}
+[data-theme=dark] .good{color:#5fc48a}
+@media (max-width:600px){
+.bar label{flex-basis:100%}
+.stat{padding:12px}
+.stat b{font-size:17px}
+thead{display:none}
+tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}
+td{display:flex;justify-content:space-between;gap:16px;padding:2px 0;border:0;text-align:right}
+td::before{content:attr(data-l);color:var(--muted);text-align:left}
+td:first-child{font-weight:600}
+td:first-child::before{content:none}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Fluxo de caixa</h1>
+<p>Dados fictícios. Os lançamentos novos somem ao fechar.</p>
+</header>
+<div class="bar">
+<label>Mês<select id="mes"></select></label>
+<label>Tipo<select id="tipo"></select></label>
+</div>
+<section class="stats" id="stats" aria-live="polite"></section>
+<form class="bar" id="novo">
+<label>Data<input id="data" type="date" required></label>
+<label>Descrição<input id="desc" maxlength="60" required></label>
+<label>Valor (saída com sinal de menos)<input id="valor" type="number" step="0.01" required></label>
+<button>Lançar</button>
+</form>
+<table>
+<thead><tr><th>Descrição</th><th>Data</th><th class="n">Valor</th><th class="n">Saldo</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c])
+const stat=(l,v,c="")=>`<div class="stat"><span>${l}</span><b class="${c}">${v}</b></div>`
+const opts=(id,all,list)=>{$(id).innerHTML=`<option value="">${all}</option>`+list.map(v=>`<option>${v}</option>`).join("")}
+const ABERTURA=12000
+const itens=[
+["2027-01-05","Honorários de janeiro",18400],["2027-01-08","Aluguel da sala",-3200],["2027-01-15","Folha da equipe",-9800],["2027-01-22","Licença de sistema",-640],
+["2027-02-05","Honorários de fevereiro",18900],["2027-02-09","Aluguel da sala",-3200],["2027-02-15","Folha da equipe",-9800],["2027-02-19","Abertura de empresa",1500],
+["2027-03-05","Honorários de março",19250],["2027-03-09","Aluguel da sala",-3200],["2027-03-15","Folha da equipe",-10150],["2027-03-26","Curso da equipe",-890]
+].map(([data,desc,valor])=>({data,desc,valor}))
+const mesDe=d=>d.slice(5,7)+"/"+d.slice(0,4)
+const dia=d=>d.split("-").reverse().join("/")
+opts("tipo","Entradas e saídas",["Entradas","Saídas"])
+function meses(){const atual=$("mes").value;opts("mes","Todos os meses",[...new Set(itens.map(i=>mesDe(i.data)))]);$("mes").value=atual}
+function draw(){
+  itens.sort((a,b)=>a.data.localeCompare(b.data))
+  let saldo=ABERTURA
+  const todos=itens.map(i=>({...i,saldo:saldo=Math.round((saldo+i.valor)*100)/100}))
+  const vistos=todos.filter(i=>(!$("mes").value||mesDe(i.data)===$("mes").value)&&(!$("tipo").value||($("tipo").value==="Entradas")===(i.valor>0)))
+  const soma=f=>vistos.filter(f).reduce((t,i)=>t+i.valor,0)
+  const entra=soma(i=>i.valor>0),sai=soma(i=>i.valor<0)
+  $("stats").innerHTML=stat("Entradas",brl(entra),"good")+stat("Saídas",brl(sai),"bad")+stat("Resultado",brl(entra+sai))+stat("Saldo final",brl(saldo))
+  $("rows").innerHTML=vistos.map(i=>`<tr><td>${esc(i.desc)}</td><td data-l="Data">${dia(i.data)}</td><td class="n ${i.valor<0?"bad":"good"}" data-l="Valor">${brl(i.valor)}</td><td class="n" data-l="Saldo">${brl(i.saldo)}</td></tr>`).join("")||`<tr><td colspan="4">Nada neste filtro.</td></tr>`
+}
+$("mes").onchange=$("tipo").onchange=draw
+$("novo").onsubmit=e=>{e.preventDefault();itens.push({data:$("data").value,desc:$("desc").value.trim(),valor:Number($("valor").value)});$("desc").value=$("valor").value="";meses();draw()}
+meses();draw()
+</script>
+</body>
+</html>

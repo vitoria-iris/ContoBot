@@ -20560,7 +20560,9 @@
       "stopReasonForbidden": "Solo quien lo detuvo puede decir por qué."
     },
     "localApp": {
-      "usesNotDeclared": "Solo el agente que hizo esta página puede agregarle herramientas conectadas. Pídele que las agregue y guarda de nuevo."
+      "usesNotDeclared": "Solo el agente que hizo esta página puede agregarle herramientas conectadas. Pídele que las agregue y guarda de nuevo.",
+      "readOnly": "Los mini-apps solo leen los servicios conectados. Para cambiar algo allí, pídeselo a un agente en el chat.",
+      "readsOnly": "Las credenciales se quedan en el servidor. Este app solo lee, nunca cambia nada en estos servicios."
     },
     "artifact": {
       "fileTooLarge": "El archivo supera los {{max}} MB, el límite por archivo.",
@@ -20642,6 +20644,7 @@
     },
     "machine": {
       "forbidden": "Solo un admin, o quien conectó la computadora, puede hacer eso.",
+      "hostNotYours": "La computadora de este servidor es solo para quienes eligió su dueño. Pídele que te deje usarla.",
       "notFound": "Esta computadora ya no está conectada.",
       "nameRequired": "Dale un nombre a la computadora.",
       "pairingInvalid": "Código no válido, usado o vencido. Genera otro.",
@@ -20914,6 +20917,13 @@
       "stopText": "Los agentes de este espacio de trabajo dejan de usar esta computadora ahora. Puedes volver a usarla cuando quieras.",
       "stopped": "Este espacio de trabajo ya no usa la computadora de este servidor.",
       "offText": "Este espacio de trabajo no usa la computadora de este servidor.",
+      "onText": "Los agentes trabajan en la misma máquina donde está instalado ContoBot.",
+      "who": "Elegir quién puede usarla",
+      "onlyOwner": "Solo quien instaló este servidor puede activarla.",
+      "useTitle": "¿Activar la computadora de este servidor?",
+      "turnOn": "Activar",
+      "useText": "Los agentes ejecutarán comandos en la misma máquina donde están los datos de ContoBot. Escribe tu contraseña para confirmar.",
+      "addPassword": "Tu cuenta todavía no tiene contraseña. Agrega una para confirmar que eres tú.",
       "use": "Usar la computadora de este servidor",
       "used": "Listo. Se conecta en menos de un minuto."
     },
