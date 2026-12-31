@@ -19402,6 +19402,9 @@
       "answerForbidden": "只有提问者、智能体负责人或管理员可以执行此操作。",
       "stopReasonForbidden": "只有停止它的人可以说明原因。"
     },
+    "localApp": {
+      "usesNotDeclared": "只有创建此页面的智能体才能为它添加已连接的工具。请让它添加，然后重新保存。"
+    },
     "artifact": {
       "fileTooLarge": "文件超过 {{max}} MB，这是单个文件的上限。",
       "notVersioned": "图片、视频或录音没有版本。请作为新文件发送。",

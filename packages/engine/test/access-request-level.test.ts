@@ -12,7 +12,6 @@ import {
   type BrainTurn,
   bridgeToolsFor,
   type CustomDeps,
-  classifyToolForRpc,
   clearPlanLimits,
   clearProviderFailures,
   connectCustomServer,
@@ -588,14 +587,12 @@ describe("every way a run executes", () => {
         params: { connector: "notes", tool, args: {} },
         engaged: true,
       });
-    const [connection] = await f.db
-      .select()
-      .from(schema.connectorConnections)
-      .where(eq(schema.connectorConnections.id, id));
-    if (!connection) throw new Error("no connection");
-    expect(await classifyToolForRpc(f.db, connection, "get_everything")).toEqual({ level: "read", guessed: true });
-    for (const tool of ["create_note", "get_everything"])
-      expect([tool, await rpc(tool)]).toMatchObject([tool, { ok: false, error: { code: "agent_denied" } }]);
+    // Nobody classified `get_everything`: what its name says doesn't make it a tool.
+    for (const [tool, code] of [
+      ["create_note", "agent_denied"],
+      ["get_everything", "tool_unavailable"],
+    ] as const)
+      expect([tool, await rpc(tool)]).toMatchObject([tool, { ok: false, error: { code } }]);
     expect((await rpc("list_notes")).ok).toBe(true);
     expect(reached).toEqual(["list_notes"]);
   });

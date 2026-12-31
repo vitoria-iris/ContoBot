@@ -19389,6 +19389,9 @@
       "answerForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa melakukan ini.",
       "stopReasonForbidden": "Hanya orang yang menghentikannya yang bisa menyebut alasannya."
     },
+    "localApp": {
+      "usesNotDeclared": "Hanya agen yang membuat halaman ini yang bisa menambahkan alat terhubung. Minta agen itu menambahkannya, lalu simpan lagi."
+    },
     "artifact": {
       "fileTooLarge": "File melebihi {{max}} MB, batas per file.",
       "notVersioned": "Gambar, video, atau rekaman tidak punya versi. Kirim sebagai file baru.",

@@ -20065,6 +20065,9 @@
       "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen.",
       "stopReasonForbidden": "Alleen wie het stopte, kan zeggen waarom."
     },
+    "localApp": {
+      "usesNotDeclared": "Alleen de agent die deze pagina heeft gemaakt, kan er gekoppelde tools aan toevoegen. Vraag of die ze toevoegt en sla dan opnieuw op."
+    },
     "artifact": {
       "fileTooLarge": "Het bestand is groter dan {{max}} MB, de limiet per bestand.",
       "notVersioned": "Een afbeelding, video of opname heeft geen versies. Stuur het als een nieuw bestand.",

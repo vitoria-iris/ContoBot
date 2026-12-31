@@ -20624,6 +20624,9 @@
       "answerForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può farlo.",
       "stopReasonForbidden": "Solo chi l'ha fermato può dire perché."
     },
+    "localApp": {
+      "usesNotDeclared": "Solo l'agente che ha creato questa pagina può aggiungervi strumenti collegati. Chiedigli di aggiungerli, poi salva di nuovo."
+    },
     "artifact": {
       "fileTooLarge": "Il file supera {{max}} MB, il limite per file.",
       "notVersioned": "Un’immagine, un video o una registrazione non ha versioni. Invialo come un nuovo file.",
