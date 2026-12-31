@@ -811,6 +811,7 @@
       "liveVoice.settings.gptLive"
     ],
     "fr": [
+      "news.version",
       "accent.laranja",
       "accent.grafite",
       "agentPage.archive.deps.agents",
@@ -1476,6 +1477,7 @@
       "marks.versionAlt"
     ],
     "de": [
+      "news.version",
       "accent.rosa",
       "accent.laranja",
       "photo.studio.styles.animated",

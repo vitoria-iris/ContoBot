@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useBillingAccess } from "./Limits";
+import { openNews, useWebNews } from "./news/open-news";
 import { useOrg } from "./org-context";
 import { MyFace } from "./ProfilePhoto";
 import "./account-sheet.css";
@@ -48,6 +49,7 @@ export function AccountSheet({
   const accounts = useAiAccounts(org.id, open).data?.accounts;
   const people = dir.members.length + dir.agents.length;
   const fullest = Math.max(-1, ...(accounts ?? []).flatMap((a) => (a.usage?.windows ?? []).map((w) => w.usedPercent)));
+  const news = useWebNews(org.id);
   const go = (section: string) => {
     onOpenChange(false);
     void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section } as never });
@@ -131,6 +133,25 @@ export function AccountSheet({
       </div>
       {group(mine)}
       {group(workspace)}
+      <ul className="vd-acct__group vd-card">
+        <li>
+          <button
+            type="button"
+            className="vd-acct__row"
+            onClick={() => {
+              onOpenChange(false);
+              openNews();
+            }}
+          >
+            <span className="vd-acct__icon">
+              <Icon name="news" size={18} />
+            </span>
+            <span className="vd-acct__label">{t("shell.news")}</span>
+            {news.unseen > 0 && <span className="vd-acct__count">{news.unseen}</span>}
+            <Icon name="chevronRight" size={16} className="vd-acct__chev" />
+          </button>
+        </li>
+      </ul>
       <button type="button" className="vd-acct__out vd-card" onClick={() => void signOut()}>
         {t("auth.signOut")}
       </button>

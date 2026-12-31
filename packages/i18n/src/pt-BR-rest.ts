@@ -4,6 +4,97 @@ import type { LocaleStrings } from "./plurals";
 
 export const ptBRRest = {
   /** The system's highlight color, each person's choice (packages/client/src/lib/accent.ts). */
+  news: {
+    title: "Novidades do ContoBot",
+    version: "Versão {{version}}",
+    kinds: {
+      new: "Novo",
+      better: "Melhorado",
+      fixed: "Corrigido",
+    },
+    page: "{{page}} de {{total}}",
+    newer: "Versão mais nova",
+    older: "Versão mais antiga",
+    next: "Próxima",
+    done: "Entendi",
+    all: "Ver as notas completas",
+    allTitle: "Notas completas",
+    open: "Abrir",
+    changes: {
+      dontUnderstand: {
+        title: 'Botão "Não entendi" nas perguntas',
+        body: "O agente explica em palavras simples e pergunta de novo.",
+      },
+      accessLevel: {
+        title: "Só leitura ou ler e escrever",
+        body: "Ao liberar um app para um agente, você escolhe até onde ele vai.",
+      },
+      quickSearch: {
+        title: "Busca rápida encontra mensagens",
+        body: "Ela abre nas conversas recentes e leva você até a mensagem.",
+      },
+      oneList: {
+        title: "Conversas em uma lista só",
+        body: "As fixadas ficam no topo e as mais recentes vêm logo depois.",
+      },
+      choiceNotes: {
+        title: "Perguntas explicam cada opção",
+        body: "Você vê o que acontece em cada escolha e qual é a recomendada.",
+      },
+      monthlyPace: {
+        title: "Limite mensal com previsão",
+        body: "Ele diz se, no ritmo atual, dá até o fim do mês.",
+      },
+      noAi: {
+        title: "Ajuda para quem não assina nenhuma IA",
+        body: "Mostra por onde começar, com opções grátis e pagas.",
+      },
+      slowForms: {
+        title: "Formulários com internet lenta",
+        body: "Eles esperam os dados salvos antes de deixar você mudar algo.",
+      },
+      callMic: {
+        title: "Microfone nas ligações",
+        body: "Se você silenciar enquanto conecta, já entra mudo.",
+      },
+      macSidebar: {
+        title: "Barra lateral no Mac com zoom",
+        body: "O botão de abrir e fechar não fica mais sob os botões da janela.",
+      },
+      accent: {
+        title: "Escolha a cor de destaque",
+        body: "Seis cores para botões, links e seleção, só para você.",
+      },
+      workPlace: {
+        title: "Escolha onde cada agente trabalha",
+        body: "No seu computador, no servidor ou onde ele achar melhor.",
+      },
+      muteAgent: {
+        title: "Silencie um agente por vez",
+        body: "As mensagens e as autorizações dele são silenciadas separadamente.",
+      },
+      imagePins: {
+        title: "Aponte direto na imagem",
+        body: "Marque pontos numerados e escreva uma nota em cada um.",
+      },
+      longWork: {
+        title: "Acompanhe trabalhos longos",
+        body: "Um cartão mostra a etapa atual, o tempo e o que falta.",
+      },
+      quote: {
+        title: "Cite um trecho da mensagem",
+        body: 'Selecione o texto e escolha "Citar trecho" para responder a ele.',
+      },
+      dropFile: {
+        title: "Solte arquivos em qualquer conversa",
+        body: "O arquivo vai para o rascunho dela, e nada é enviado sozinho.",
+      },
+      exportChoice: {
+        title: "Escolha o que exportar",
+        body: "Você marca cada parte, e os arquivos do Drive podem ir junto.",
+      },
+    },
+  },
   accent: {
     title: "Cor de destaque",
     verde: "Verde ContoBot",

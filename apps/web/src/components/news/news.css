@@ -1,0 +1,65 @@
+/*
+ * Novidades (docs/adr/doug-0166-novidades.md): the window of each version's news. The list keeps one height from version
+ * to version, so "Próxima" stays under the pointer; a small screen gives it less and it scrolls.
+ */
+.ac-dialog.news {
+  height: min(560px, calc(100dvh - 48px));
+}
+.news__body {
+  flex: 1 1 auto;
+  gap: var(--space-6);
+}
+.news__body:focus {
+  outline: none;
+}
+.news__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.news__version {
+  margin: 0 0 var(--space-3);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+.news__title,
+.news__text {
+  margin: 0;
+  text-wrap: pretty;
+}
+.news__title > b {
+  font-weight: 600;
+}
+.news__kind.ac-chip {
+  margin-inline-end: var(--space-1);
+  vertical-align: middle;
+}
+.news__text {
+  margin-top: var(--space-1);
+  color: var(--ink-muted);
+}
+.news__open.ac-link {
+  gap: 2px;
+  margin-top: var(--space-1);
+}
+.news__pages {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.news__page {
+  min-width: 6ch;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.news__pages .ac-btn[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}

@@ -17,6 +17,7 @@ import { RefetchBar } from "@/components/LoadingPrimitives";
 import { MemberAccessProvider } from "@/components/MemberAccess";
 import { NavDrawerProvider, NavScrim, ShellBar, useNavDrawer } from "@/components/NavDrawer";
 import { NewAgentProvider } from "@/components/new-agent/NewAgentDialog";
+import { useNewsWindow } from "@/components/news/open-news";
 import { OrgProvider } from "@/components/org-context";
 import { PlacesTabBar } from "@/components/PlacesTabBar";
 import { RemoveMemberProvider } from "@/components/RemoveMember";
@@ -48,6 +49,7 @@ const LazySidebar = lazy(() => import("@/components/Sidebar").then((m) => ({ def
 const LazyLabSidebar = readyLazy(() => import("@/components/lab/LabShell").then((m) => ({ default: m.LabSidebar })));
 const LazyPageRail = readyLazy(() => import("@/components/lab/LabShell").then((m) => ({ default: m.PageRail })));
 const LazyCommandMenu = lazy(() => import("@/components/CommandMenu").then((m) => ({ default: m.CommandMenu })));
+const LazyNewsDialog = lazy(() => import("@/components/news/NewsDialog").then((m) => ({ default: m.NewsDialog })));
 const LazyTabLinkBridge = lazy(() => import("@/components/PageBits").then((m) => ({ default: m.TabLinkBridge })));
 const LazyLeaveChannelDialog = lazy(() =>
   import("@/components/LeaveChannelDialog").then((m) => ({ default: m.LeaveChannelDialog })),
@@ -104,6 +106,17 @@ function LeaveChannelHost() {
   return (
     <Suspense fallback={null}>
       <LazyLeaveChannelDialog initialChannel={initial} />
+    </Suspense>
+  );
+}
+
+/** Mounts Novidades only once it is asked for or opens by itself (docs/adr/doug-0166-novidades.md). */
+function NewsHost({ orgId }: { orgId: string }) {
+  const [open, setOpen] = useNewsWindow(orgId);
+  if (!open) return null;
+  return (
+    <Suspense fallback={null}>
+      <LazyNewsDialog orgId={orgId} onClose={() => setOpen(false)} />
     </Suspense>
   );
 }
@@ -313,6 +326,7 @@ function OrgLayout() {
                           <RefetchBar />
                           <PaletteHost />
                           <LeaveChannelHost />
+                          {deferredReady && !focused && !membership.deletion && <NewsHost orgId={membership.id} />}
                           {!focused && (
                             <>
                               <NavScrim />
