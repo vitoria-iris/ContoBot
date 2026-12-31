@@ -12,6 +12,7 @@ import {
 } from "@contobot/client";
 import { categoryName } from "@contobot/client/lib/marketplace-words";
 import { missingDougAgents } from "@contobot/client/lib/team-plan";
+import { marketplaceLabels } from "@contobot/i18n/marketplace";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, StyleSheet, View } from "react-native";
@@ -37,6 +38,7 @@ import { useOpenDm } from "../new/useOpenDm";
 import { ContoUnavailable } from "../onboarding/ContoUnavailable";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId, usePullRefresh } from "../shared/hooks";
+import { SheetTitle } from "../shared/PromptForm";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { dougFound, MARKETPLACE_TABS, type MarketplaceTab, marketplaceShown, operationFaces } from "./logic";
@@ -272,8 +274,90 @@ function OperationCard({ operation, canInstall }: { operation: MarketplaceOperat
   );
 }
 
+function BotSheet({
+  bot,
+  confirm,
+  go,
+  canImport,
+}: {
+  bot: MarketplaceBotView;
+  confirm: boolean;
+  go: () => void;
+  canImport: boolean;
+}) {
+  const sheet = useSheet();
+  const { i18n } = useTranslation();
+  const w = useMarketplaceWords();
+  const l = marketplaceLabels(i18n.language);
+  const [review, setReview] = useState(confirm);
+  const [all, setAll] = useState(false);
+  return (
+    <View style={styles.page}>
+      <SheetTitle
+        title={review ? l.add(bot.name) : bot.name}
+        subtitle={review ? l.check : bot.role}
+        leading={
+          <AgentAvatar
+            agent={{ ...fullLook(bot.appearance), id: bot.id, name: bot.name, handle: bot.handle, role: bot.role }}
+            size={FACE}
+            live={false}
+          />
+        }
+      />
+      {review ? (
+        <Text variant="subhead" style={styles.name}>
+          {l.who}
+        </Text>
+      ) : null}
+      <Text variant="body">
+        @{bot.handle} · {bot.description || bot.summary}
+      </Text>
+      {bot.skills.length + bot.knowledge.length > 0 ? (
+        <>
+          <Text variant="subhead" style={styles.name}>
+            {l.included}
+          </Text>
+          <Text variant="body">
+            {[...bot.skills.map((s) => s.name), ...bot.knowledge.map((k) => k.title || w.bot.kind[k.kind])].join(" · ")}
+          </Text>
+        </>
+      ) : null}
+      {bot.instructions.trim() ? (
+        review ? (
+          <>
+            <Text variant="footnote" tone="muted">
+              {l.note}
+            </Text>
+            <Button label={w.details} variant="secondary" onPress={() => setReview(false)} />
+          </>
+        ) : (
+          <>
+            <Text variant="subhead" style={styles.name}>
+              {w.bot.instructions}
+            </Text>
+            <Text variant="body" numberOfLines={all ? undefined : 5}>
+              {bot.instructions}
+            </Text>
+            {!all ? <Button label={l.all} variant="secondary" onPress={() => setAll(true)} /> : null}
+          </>
+        )
+      ) : null}
+      {canImport ? (
+        <Button
+          variant="primary"
+          wide
+          label={l.add(bot.name)}
+          onPress={() => (review ? sheet.close(go) : setReview(true))}
+        />
+      ) : null}
+      <Button variant="secondary" label={review ? w.cancel : w.close} onPress={() => sheet.close()} />
+    </View>
+  );
+}
+
 function BotCard({ bot, canImport }: { bot: MarketplaceBotView; canImport: boolean }) {
   const { i18n } = useTranslation();
+  const sheet = useSheet();
   const orgId = useOrgId();
   const w = useMarketplaceWords();
   const say = useMarketplaceSay();
@@ -288,6 +372,8 @@ function BotCard({ bot, canImport }: { bot: MarketplaceBotView; canImport: boole
       { onSuccess: imported, onError: (e) => toast({ title: say(e), icon: "x" }) },
     );
   };
+  const show = (confirm: boolean) =>
+    sheet.open(<BotSheet bot={bot} confirm={confirm} canImport={canImport} go={() => void go()} />);
   const installedId = bot.installed ? bot.installedAgentId : null;
   return (
     <Item>
@@ -333,13 +419,14 @@ function BotCard({ bot, canImport }: { bot: MarketplaceBotView; canImport: boole
           label={w.importBot}
           hint={w.importNamed(bot.name)}
           loading={importBot.isPending}
-          onPress={go}
+          onPress={() => show(true)}
         />
       ) : (
         <Text variant="footnote" tone="muted">
           {w.noImport}
         </Text>
       )}
+      <Button label={w.details} variant="secondary" onPress={() => show(false)} />
     </Item>
   );
 }

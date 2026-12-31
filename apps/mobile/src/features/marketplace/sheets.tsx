@@ -5,6 +5,7 @@ import {
   useImportMarketplaceSkill,
   useInstallMarketplaceOperation,
 } from "@contobot/client";
+import { marketplaceLabels } from "@contobot/i18n/marketplace";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -33,6 +34,8 @@ export function InstallOperationSheet({ operation }: { operation: MarketplaceOpe
   const install = useInstallMarketplaceOperation(useOrgId());
   const [startNow, setStartNow] = useState(false);
   const { org } = useOrg();
+  const l = marketplaceLabels(i18n.language);
+  const routines = operation.members.flatMap((m) => m.routines);
   const computer = useNewAgentComputer(org);
   return (
     <PromptForm
@@ -61,10 +64,22 @@ export function InstallOperationSheet({ operation }: { operation: MarketplaceOpe
           .catch((e: unknown) => toast({ title: say(e), icon: "x" }))
       }
     >
+      <GroupedHeader>{l.who}</GroupedHeader>
+      {operation.members.map((m) => (
+        <Text variant="body" key={m.key}>
+          {m.title} · {m.summary}
+        </Text>
+      ))}
+      {routines.length > 0 ? (
+        <>
+          <GroupedHeader>{l.included}</GroupedHeader>
+          <Text variant="body">{routines.map((r) => r.name).join(", ")}</Text>
+        </>
+      ) : null}
       <GroupedList>
         <GroupedRow
           label={w.operation.startNow}
-          sub={w.operation.startLater}
+          sub={startNow ? undefined : w.operation.startLater}
           subLines={0}
           toggle={startNow}
           onPress={() => setStartNow(!startNow)}

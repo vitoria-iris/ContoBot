@@ -237,9 +237,17 @@ describe("the page", () => {
 });
 
 describe("importing a bot", () => {
-  test("one click imports it, says what came and turns the card into the bot's link", async () => {
+  test("review shows the bundle and cancel makes no agent", async () => {
+    const { state } = await open();
+    await press(inCard("Maia"), "Importar bot Maia");
+    expect(inDialog().getByText("2 skills · 2 conhecimentos")).toBeTruthy();
+    await press(inDialog(), "Cancelar");
+    expect(calls(state, "marketplace.importBot")).toHaveLength(0);
+  });
+  test("confirming imports it, says what came and turns the card into the bot's link", async () => {
     const { state, router } = await open();
     await press(inCard("Maia"), "Importar bot Maia");
+    await press(inDialog(), "Adicionar Maia");
     expect(calls(state, "marketplace.importBot")).toEqual([
       [ORG_ID, "builtin-bot-maia", { locale: "pt-BR", machineId: NEW_AGENT_COMPUTER }],
     ]);
@@ -260,11 +268,12 @@ describe("importing a bot", () => {
     fake.hold = new Promise<void>((r) => {
       go = r;
     });
-    fireEvent.click(inCard("Maia").getByRole("button", { name: "Importar bot Maia" }));
+    await press(inCard("Maia"), "Importar bot Maia");
+    const confirm = inDialog().getByRole("button", { name: "Adicionar Maia" });
+    fireEvent.click(confirm);
     await settle(2);
-    expect(inCard("Maia").getByRole("button", { name: "Importar bot Maia" }).getAttribute("aria-busy")).toBe("true");
-    fireEvent.click(inCard("Maia").getByRole("button", { name: "Importar bot Maia" }));
-    fireEvent.click(inCard("Vitor").getByRole("button", { name: "Importar bot Vitor" }));
+    expect(confirm.getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(confirm);
     go();
     await settle(10);
     expect(calls(state, "marketplace.importBot")).toHaveLength(1);
@@ -275,6 +284,7 @@ describe("importing a bot", () => {
     state.agents.push({ ...(state.agents[0] as Agent), id: crypto.randomUUID(), name: "Outra", handle: "maia" });
     await open({ state });
     await press(inCard("Maia"), "Importar bot Maia");
+    await press(inDialog(), "Adicionar Maia");
     expect(document.querySelector(".ac-toast--success")?.textContent).toContain("@maia-2");
   });
 
@@ -282,6 +292,7 @@ describe("importing a bot", () => {
     const { fake } = await open();
     fake.failNext = new ApiError(400, "marketplace.contains_secret", "secret");
     await press(inCard("Maia"), "Importar bot Maia");
+    await press(inDialog(), "Adicionar Maia");
     const errors = document.querySelectorAll(".ac-toast--error");
     expect(errors).toHaveLength(1);
     expect(errors[0]?.textContent).toContain("senha ou chave");

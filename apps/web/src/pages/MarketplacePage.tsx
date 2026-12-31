@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useChooseComputer } from "@/components/ChooseComputer";
 import { ErrorState, LoadingCards } from "@/components/Loading";
+import { AddBotDialog } from "@/components/marketplace/AddBotDialog";
 import { BotCard } from "@/components/marketplace/BotCard";
 import { BotDetailDialog } from "@/components/marketplace/BotDetailDialog";
 import { DougHighlight } from "@/components/marketplace/DougHighlight";
@@ -36,7 +37,7 @@ export { isMarketplaceTab, MARKETPLACE_TABS, type MarketplaceTab };
 
 /**
  * The Marketplace (docs/adr/doug-0114-marketplace-bots-skills.md): the ready-made bots and skills, and what this
- * workspace and the server's others published. A bot comes with one click, a skill goes to the bots picked. The whole
+ * workspace and the server's others published. A bot comes after review, a skill goes to the bots picked. The whole
  * catalog comes once and is narrowed here, so typing and switching never wait on the server.
  */
 export function MarketplacePage({
@@ -62,6 +63,7 @@ export function MarketplacePage({
   const [query, setQuery] = useState("");
   const [published, setPublished] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [review, setReview] = useState<MarketplaceBotView | null>(null);
   const [bot, setBot] = useState<MarketplaceBotView | null>(null);
   const [operation, setOperation] = useState<MarketplaceOperationView | null>(null);
   const [skill, setSkill] = useState<MarketplaceSkillView | null>(null);
@@ -103,8 +105,14 @@ export function MarketplacePage({
     importBot.mutate(
       { itemId: item.id, input: { locale: i18n.language, ...on } },
       {
-        onSuccess: imported,
-        onError: (e) => toast.show(say(e), "error"),
+        onSuccess: (result) => {
+          setReview(null);
+          imported(result);
+        },
+        onError: (e) => {
+          setReview(null);
+          toast.show(say(e), "error");
+        },
         onSettled: () => setImporting(null),
       },
     );
@@ -217,7 +225,7 @@ export function MarketplacePage({
                       canImport={data.permissions.canImportBots}
                       importing={importing === b.id}
                       busy={importBot.isPending}
-                      onImport={() => importNow(b)}
+                      onImport={() => setReview(b)}
                       onDetails={() => setBot(b)}
                     />
                   </li>
@@ -245,6 +253,18 @@ export function MarketplacePage({
           operation={operation}
           canInstall={data.permissions.canImportBots}
           onClose={() => setOperation(null)}
+        />
+      )}
+      {review && data?.permissions.canImportBots && (
+        <AddBotDialog
+          bot={review}
+          busy={importBot.isPending}
+          onCancel={() => setReview(null)}
+          onDetails={() => {
+            setBot(review);
+            setReview(null);
+          }}
+          onAdd={() => importNow(review)}
         />
       )}
       {data && bot && (
