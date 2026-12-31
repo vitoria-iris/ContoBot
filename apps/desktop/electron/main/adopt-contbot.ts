@@ -8,9 +8,11 @@
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  closeSync,
   copyFileSync,
   existsSync,
   lstatSync,
+  openSync,
   readdirSync,
   readFileSync,
   readlinkSync,
@@ -34,6 +36,8 @@ export interface AdoptDeps {
   platform: NodeJS.Platform;
   /** A live process's command line, or null when no process has this pid. */
   commandOf: (pid: number) => string | null;
+  /** Whether another program holds this file open for itself (Windows). */
+  inUse: (file: string) => boolean;
   /** Unloads one of the old app's background runners; it would hold its folder open for as long as it stayed loaded. */
   unloadAgent: (label: string) => void;
   /** Waits a little between looks at a lock that is being let go. */
@@ -68,6 +72,14 @@ const realDeps = (): AdoptDeps => ({
       return execFileSync("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8" });
     } catch {
       return null;
+    }
+  },
+  inUse: (file) => {
+    try {
+      closeSync(openSync(file, "r+"));
+      return false;
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code !== "ENOENT";
     }
   },
   unloadAgent: (label) => {
@@ -126,8 +138,12 @@ function held(file: string, mark: RegExp, deps: AdoptDeps): boolean {
   return line !== null && mark.test(line);
 }
 
-/** Electron's single-instance lock on a Mac and Linux: a link named `<host>-<pid>`. */
+/**
+ * Electron's single-instance lock. On a Mac and Linux, a link named `<host>-<pid>`. On Windows, a file (`lockfile`) the
+ * open app keeps to itself and the system removes when it goes, however it goes: one that can't be opened is in use.
+ */
 function appOpen(userData: string, deps: AdoptDeps): boolean {
+  if (deps.platform === "win32") return deps.inUse(join(userData, "lockfile"));
   let target: string;
   try {
     target = readlinkSync(join(userData, "SingletonLock"));

@@ -92,6 +92,10 @@ Depois, ligue:
 sudo sh deploy/update/doug-update.sh install
 ```
 
+No fim, ele pergunta se este servidor também será o computador dos agentes, onde eles rodam comandos e guardam arquivos,
+na mesma máquina dos dados do ContoBot. Responder não deixa tudo como está. Para escolher depois, rode na pasta do
+ContoBot `git pull && sudo sh deploy/update/doug-update.sh computer`.
+
 Por padrão, ele atende só na própria máquina, na porta 3000. Para abrir à equipe, ponha um domínio com HTTPS ou o
 Tailscale na frente, como explica o [SELF_HOSTING.md](../SELF_HOSTING.md).
 

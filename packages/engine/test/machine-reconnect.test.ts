@@ -208,7 +208,10 @@ describe("reconnecting a computer", () => {
   test("the server's own computer never comes back as someone's computer", async () => {
     f = await setup();
     const paired = await pairMachine(deps(), f.owner.id, f.org.id, { hostname: "srv" });
-    await f.db.update(schema.machines).set({ kind: "host" }).where(eq(schema.machines.id, paired.machineId));
+    await f.db
+      .update(schema.machines)
+      .set({ kind: "host", audienceMode: "everyone" })
+      .where(eq(schema.machines.id, paired.machineId));
     const s = await start(paired.machineId, paired.token);
     expect((await getDeviceCode(deps(), s.userCode, f.owner.id)).reconnect).toBeUndefined();
     expect((await confirmDeviceCode(deps(), f.owner.id, f.org.id, s.userCode, {})).id).not.toBe(paired.machineId);

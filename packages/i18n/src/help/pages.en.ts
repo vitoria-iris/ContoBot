@@ -815,9 +815,9 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         id: "computers",
         heading: "Your agents' computers",
         blocks: [
-          "This server can be your agents' computer too, where they run commands, use a browser and keep their files. On Debian 13, where each agent gets a user of its own with a screen, keep sign-up closed and run these as the administrator, in the install folder. On another Linux, connect it like any other computer, as below.",
+          "This server can be your agents' computer too, where they run commands, use a browser and keep their files, on the same machine as ContoBot's data. The installer asks at its end. On an install that exists, keep sign-up closed and run the command below in its folder. On Debian 13, each agent gets a user of its own with a screen. On Ubuntu, they share one user with no administrator power, kept apart from the rest of the server: each sees the others' files. Where agents can't be kept apart, the server isn't set up and the terminal says what is missing.",
           {
-            code: "(umask 077 && openssl rand -base64 48 | tr -d '\\n' | sudo tee /root/host-computer-token >/dev/null)\necho \"HOST_COMPUTER_TOKEN=$(sudo cat /root/host-computer-token)\" | sudo tee -a .env >/dev/null\nsudo docker compose up -d\ncurl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sudo sh -s -- --system --desktop --server http://127.0.0.1:3000 --host-token-file /root/host-computer-token",
+            code: "git pull && sudo sh deploy/update/doug-update.sh computer",
           },
           "More computers, such as a Mac with the agentes.chat app or another server, connect from **Settings\u00a0›\u00a0Devices**, as in [Your computers and phones](/help/computers). On Tailscale, they join your tailnet first.",
         ],

@@ -78,7 +78,7 @@ async function home(system = true) {
   };
   await f.db
     .update(schema.machines)
-    .set({ kind: "host", executors, access: ACCESS as never })
+    .set({ kind: "host", audienceMode: "everyone", executors, access: ACCESS as never })
     .where(eq(schema.machines.id, paired.machineId));
   const runner = fakeRunner(hub, { exec: () => ({ exitCode: 0, stdout: "ok\n", stderr: "" }) });
   await runner.hello(paired.token, { ...executors, access: ACCESS });

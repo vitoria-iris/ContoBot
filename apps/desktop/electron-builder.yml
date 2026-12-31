@@ -158,6 +158,10 @@ win:
 # (Install) → Installing → Done. No folder to choose: it installs in the person's own app folder, and an upgrade
 # installs over the older version without asking.
 nsis:
+  # The name Windows knows the installed app by: the one electron-builder made from v1.0.0's appId
+  # (`app.contbot.desktop`), kept through the change of name so a new installer updates that app instead of adding a
+  # second one beside it (docs/adr/doug-0222-contobot-name.md). It never changes again.
+  guid: de68a6e1-74a7-5e90-a65e-a73e431ece1d
   # One installer per processor (the two the feed and the download page name), never a third with both inside.
   buildUniversalInstaller: false
   # Apps › Installed apps says the name alone, as the Tauri app did.

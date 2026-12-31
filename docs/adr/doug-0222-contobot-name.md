@@ -46,3 +46,22 @@ The Linux and Windows installers of v1.0.0 were built on 20 and 21 December, bef
   build's number: `1.0.0-contobot.<commits>`, read as "1.0.0.<commits>". It was 0.8.26, brought from DougBot. apt takes
   1.0.0 as newer than any 0.8.26; the Mac's update compares commits, not this number. Going back to 0.8.x would be a
   downgrade on Linux, so a version line that comes with the original project's work is not taken.
+
+## Addendum, 30 December 2026: the Windows installer
+
+Windows knows an installed app by a GUID, which electron-builder makes from the `appId`. The new `appId` made a new one, so
+the next installer would have added a second app beside the ContBot of v1.0.0, with a second entry in Installed apps.
+
+- `nsis.guid` (`apps/desktop/electron-builder.yml`) is the GUID of v1.0.0, `de68a6e1-74a7-5e90-a65e-a73e431ece1d`. The
+  `appId` and the name stay the new ones. electron-builder advises against setting it, for the reason that applies here:
+  the identity of an app in use must not change. A test holds it, and it never changes again.
+- The new app installs in the old one's folder, `%LOCALAPPDATA%\Programs\ContBot`. Nothing a person sees names it.
+- `build/installer/installer.nsh` closes ContBot.exe, opens `contbot://` links with the new exe, and moves the login item
+  to the new identifier together with what the person chose in Task Manager: turned off stays off. The app also reads that
+  choice now (`autostart.ts`); before, each start wrote the item again and turned it back on.
+- The installer touches no data. The app takes the old folders over at its first start, as above, and on Windows it now
+  sees an old app that is still open (Electron's `lockfile`) and moves nothing until it is closed.
+- An installer someone built by hand between 23 December and this change has the other GUID: that copy has to be
+  uninstalled by the person. None was published.
+- Not taken: detecting and removing the old app from an installer with the new GUID (more code of our own, and two apps
+  if it fails), and going back to the old `appId` (the Mac's update requires the new one).
