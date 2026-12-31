@@ -36,10 +36,12 @@ from the one the server runs. `GET /api/instance` is public and never says. The 
 against the running commit, so updating takes the notice away at once. A server that doesn't know its commit is never
 told (addendum 2026-12-06).
 
-**Always shown.** The web app (and so the desktop app's window) puts a line on top of the work area, with the newest
-version, "Como atualizar" (the command, what's new, the guide) and a ×. The × hides it only until the page loads
-again: kept in memory, never in storage, so it can't be hidden for good. The phone shows a row in Você under the
-workspace. Members who can't act see nothing.
+**Always shown.** The web app (and so the desktop app's window) puts a note at the foot of the open sidebar, and of
+the conversations list everyone sees, with the newest version, "Como atualizar" or "Atualizar", and "Esconder por
+agora". The top line of the work area stays for a closed drawer and the icon rail, where the sidebar note has no room.
+Hiding it lasts only until the page loads again:
+kept in memory, never in storage, so it can't be hidden for good. The phone shows a row in Você under the workspace.
+Members who can't act see nothing.
 
 ## Consequences
 

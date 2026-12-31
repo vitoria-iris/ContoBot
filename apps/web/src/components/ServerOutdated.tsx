@@ -2,10 +2,11 @@ import { instanceQuery, type ServerUpdate, type ServerUpdateNotice } from "@cont
 import { hiddenKey, latestLabel, versionLabel } from "@contobot/client/lib/server-outdated";
 import { Button, codeAndBold, Dialog, DialogBody, DialogFooter, GroupHeading, Icon, Spinner } from "@contobot/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { useOrg } from "@/components/org-context";
+import { useSidebarUpdateNote } from "@/lib/sidebar-update-note";
 import { CommandBlock } from "./machine-bits";
 import { ServerUpdateDialog, updaterCommand, useServerUpdateFlow } from "./ServerUpdate";
 import { UpdateNotes } from "./UpdateNotes";
@@ -20,21 +21,61 @@ import { UpdateNotes } from "./UpdateNotes";
 export function ServerOutdatedBanner({ reload }: { reload?: () => void } = {}) {
   const notice = useOrg().me.updateAvailable ?? null;
   const flow = useServerUpdateFlow(reload ? { reload } : {});
+  const inSidebar = useSidebarUpdateNote();
   const hasOneClick =
     flow.canOneClick ||
     flow.busy ||
     flow.phase === "done" ||
     (flow.phase === "failed" && Boolean(flow.update?.updater));
+  // The open sidebar already says it (ContobotUpdate.tsx): one notice at a time.
+  if (inSidebar) return null;
   if (!notice && !hasOneClick) return null;
   return <Outdated notice={notice} reload={flow.reload} />;
 }
 
 /** The newer versions hidden since the page loaded: the next load shows them again. */
 const hiddenNow = new Set<string>();
+let hiddenGen = 0;
+const hiddenListeners = new Set<() => void>();
+const tellHidden = () => {
+  hiddenGen += 1;
+  for (const listener of hiddenListeners) listener();
+};
 
 /** Test hook: clear in-memory hidden notices between tests. */
 export function resetOutdatedHidden() {
   hiddenNow.clear();
+  tellHidden();
+}
+
+/** Re-renders when a newer server's notice is hidden or shown again. */
+export function useOutdatedHidden(): number {
+  return useSyncExternalStore(
+    (listener) => {
+      hiddenListeners.add(listener);
+      return () => {
+        hiddenListeners.delete(listener);
+      };
+    },
+    () => hiddenGen,
+    () => hiddenGen,
+  );
+}
+
+/** The key that hides this newer server until the page loads again. */
+export function serverNoticeKey(notice: ServerUpdateNotice | null, latest: string | null): string {
+  if (notice) return hiddenKey(notice);
+  return latest ? `doug.serverOutdated.hidden.${latest}` : "";
+}
+
+export function isServerNoticeHidden(key: string): boolean {
+  return Boolean(key && hiddenNow.has(key));
+}
+
+export function hideServerNotice(key: string): void {
+  if (!key || hiddenNow.has(key)) return;
+  hiddenNow.add(key);
+  tellHidden();
 }
 
 export function Outdated({
@@ -67,7 +108,7 @@ export function Outdated({
       flow.dismissCompleted();
     }
     if (key) {
-      hiddenNow.add(key);
+      hideServerNotice(key);
       setHiddenFor(key);
     }
   };
@@ -203,7 +244,7 @@ export function Outdated({
   );
 }
 
-function HowToUpdate({
+export function HowToUpdate({
   notice,
   serverUpdate,
   onClose,

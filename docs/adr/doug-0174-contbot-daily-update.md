@@ -78,10 +78,13 @@ can pull without a token, or set `GHCR_TOKEN` in `.env`.
 The Mac app's update showed only as a small button at the sidebar's foot, and closing the app for it stopped whatever
 an agent was doing here.
 
-1. **One notice.** The card at the window's corner (`AppUpdateCard`) and the sidebar's button read the same answer from
-   the app (`contobotUpdate`, whose `card` holds the notes, whether it waits and why it stopped). The button shows only
-   while the card is put away, and brings it back. An app from before the card answers without `card`, and a page from
-   before it ignores that field: either pair behaves as it did, with the app's own dialog.
+1. **One notice.** The note at the foot of the open sidebar (`AppUpdateCard`) and the sidebar's button read the same
+   answer from the app (`contobotUpdate`, whose `card` holds the notes, whether it waits and why it stopped). The same
+   note sits at the foot of the conversations list everyone sees (`LabSidebar`). The button shows only while the note
+   is put away, and brings it back. Where the note has no room (the icon rail, a closed drawer, the conversations as
+   faces, a tablet's list) it stays a toast at the corner. An app from before the card answers without `card`, and a
+   page from before it ignores that field: either pair behaves as it did, with the app's own dialog. GitHub is looked
+   at every four hours, not once a day.
 2. **Words that hold.** The app is still built on the person's Mac, so the card says minutes, never seconds.
 3. **"Depois" is a day**, for that version, on the card and for the daily update alike
    (`contobot-update-later.json`). A newer version shows at once.

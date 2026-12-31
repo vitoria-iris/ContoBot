@@ -8,6 +8,7 @@ import type { AuthClient } from "@/auth/client";
 import { AuthProvider } from "@/auth/context";
 import { useAppUpdate } from "@/lib/app-update";
 import { useUpdateCard } from "@/lib/release-notes";
+import { useSidebarUpdateNote } from "@/lib/sidebar-update-note";
 import { ThemeProvider } from "@/lib/theme";
 import { ToastProvider, type ToastStore } from "@/lib/toast";
 import { SocketFactoryContext } from "@/realtime/socket-factory";
@@ -24,12 +25,22 @@ function UpdateCardHost() {
   );
 }
 
-const LazyAppUpdateCard = lazy(() => import("@/components/AppUpdateCard").then((m) => ({ default: m.AppUpdateCard })));
+const LazyAppUpdateCard = lazy(() =>
+  import("@/components/AppUpdateCard").then((m) => ({
+    default: function ToastAppUpdateCard() {
+      return <m.AppUpdateCard place="toast" />;
+    },
+  })),
+);
 
-/** The desktop app's own new version (`lib/app-update.ts`): nothing loads until there is a card to show. */
+/**
+ * The desktop app's new version (`lib/app-update.ts`): a toast while the open sidebar cannot hold the note (icon rail,
+ * closed drawer, the conversations as faces). Nothing loads until there is a card to show.
+ */
 function AppUpdateCardHost() {
   const { card } = useAppUpdate();
-  if (!card?.shown) return null;
+  const inSidebar = useSidebarUpdateNote();
+  if (!card?.shown || inSidebar) return null;
   return (
     <Suspense fallback={null}>
       <LazyAppUpdateCard />

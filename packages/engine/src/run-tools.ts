@@ -27,7 +27,7 @@ import {
 } from "./cli-session/tool-catalog";
 import { announceConsultationChange, consultationCardThread, consultationOrigin } from "./consultations";
 import { NotFoundError } from "./errors";
-import { type MemoryUpdate, publishChannelEvent, publishMessageCreated, takeStepWords } from "./events";
+import { type MemoryUpdate, publishChannelEvent, publishMessageCreated, stepWordsOf, takeStepWords } from "./events";
 import { type PendingFeedbackOffer, pendingFeedbackOfferOf } from "./feedback-offers";
 import { pgSafeStringify } from "./format";
 import { hiddenHostsOf, mergeHiddenHosts } from "./hidden-instructions";
@@ -677,9 +677,10 @@ export async function invokeWithChip(
     const group = toolGroupKey(def);
     if (!CORE_GROUPS.has(group)) noteJudgmentEvidence(deps.db, where.runId, "tool_groups", group);
   }
-  // Its own words, else the line worded for it while it said nothing (`progress-line.ts`).
+  // Its own stage (`_stage`, Tucano-style) or words before the call, else the line worded while it stayed quiet (`progress-line.ts`).
+  const stage = typeof input?._stage === "string" ? stepWordsOf(input._stage) : undefined;
   const wrote = takeStepWords(where.runId);
-  const words = wrote ?? progressWords(where.runId);
+  const words = stage ?? wrote ?? progressWords(where.runId);
   // What it wrote before staying quiet was never meant for people: shown, it would vanish with the pass. Before its line
   // on the way (`say_now`) it is that line again, which the chat already shows.
   const said = use.name === PASS_TOOL || isSayNow(use.name) ? undefined : words;
@@ -687,7 +688,7 @@ export async function invokeWithChip(
     type: "agent.tool",
     ...where,
     tool: shownName,
-    ...(said ? { said, ...(wrote ? { own: true as const } : {}) } : {}),
+    ...(said ? { said, ...(stage || wrote ? { own: true as const } : {}) } : {}),
     ...(connector ? { connector } : {}),
     ...(def?.service ? { service: def.service } : {}),
     ...(def?.serviceIcon ? { serviceIcon: def.serviceIcon } : {}),

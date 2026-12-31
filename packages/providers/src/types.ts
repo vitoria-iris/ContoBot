@@ -222,6 +222,8 @@ export interface StreamOptions {
   region?: "eu" | "us";
   /** Called with each text fragment as it is generated. */
   onDelta(text: string): void;
+  /** Called with each reasoning/thinking summary fragment as it is generated. */
+  onThinking?(text: string): void;
   /**
    * Called as the model produces anything at all: text, a tool call's input, its thinking. A reply that is only a tool
    * call or long thinking says so here that it started. The stream's own bookkeeping and keep-alives don't count.

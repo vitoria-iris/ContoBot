@@ -12,12 +12,19 @@ const PROBLEM = {
 } as const satisfies Record<AppUpdateProblem, string>;
 
 /**
- * The desktop app's new version, at the corner where toasts land (`lib/app-update.ts`): the Doug rises over the card's
- * edge and looks at its button, the version, what it brings, and "Atualizar agora", which the app does behind it while
- * the card says how far it is. "Depois" puts it away for a day. With an agent at work on this computer it asks first,
- * "Depois" being the main button, and a finished update waits for the agents before the app restarts.
+ * The desktop app's new version, at the foot of the open sidebar (`lib/app-update.ts`): the version, a line, what it
+ * brings, and "Atualizar agora", which the app does behind it while the note says how far it is. "Depois" puts it away
+ * for a day. With an agent at work on this computer it asks first, "Depois" being the main button, and a finished
+ * update waits for the agents before the app restarts. On the icon rail there is no room for the note, so it stays a
+ * toast at the corner, as before.
  */
-export function AppUpdateCard({ store = appUpdateChoices }: { store?: AppUpdateChoicesStore }) {
+export function AppUpdateCard({
+  store = appUpdateChoices,
+  place = "side",
+}: {
+  store?: AppUpdateChoicesStore;
+  place?: "side" | "toast";
+}) {
   const { t } = useTranslation();
   const { card, install, later, restart, hide } = useAppUpdate(store);
   if (!card?.shown) return null;
@@ -40,18 +47,20 @@ export function AppUpdateCard({ store = appUpdateChoices }: { store?: AppUpdateC
   const progress = percent === null ? t("common.appUpdatePreparing") : t("common.appUpdateProgress", { percent });
   return (
     <section
-      className="ac-toast ac-appup"
+      className={place === "toast" ? "ac-toast ac-appup" : "ac-appup ac-appup--side"}
       data-stage={stage.kind}
       role="status"
       aria-labelledby="ac-appup-title"
       aria-busy={stage.kind === "updating" || undefined}
     >
-      <span className="ac-appup__doug" aria-hidden="true">
-        <DougSide />
-      </span>
+      {place === "toast" && (
+        <span className="ac-appup__doug" aria-hidden="true">
+          <DougSide />
+        </span>
+      )}
       <div className="ac-appup__body">
         <div className="ac-appup__head">
-          <b className="ac-toast__title ac-appup__title" id="ac-appup-title">
+          <b className="ac-appup__title" id="ac-appup-title">
             {title}
           </b>
           <span className="ac-appup__line">{line}</span>
