@@ -139,9 +139,10 @@ Bun.serve({
       return new Response(svg, { headers: { "content-type": "image/svg+xml", ...cors(req) } });
     }
     // The same felt, miniatures and tint layers the phone gets from its server.
-    if (/^\/mascotes\/[a-z-]+\/[a-z0-9-]+\.png$/.test(path)) {
+    if (/^\/mascotes\/[a-z-]+\/[a-z0-9-]+\.(?:png|webp)$/.test(path)) {
       const file = Bun.file(join(repoRoot, "apps/web/public", path));
-      return new Response(file, { headers: { "content-type": "image/png", ...cors(req) } });
+      const contentType = path.endsWith(".webp") ? "image/webp" : "image/png";
+      return new Response(file, { headers: { "content-type": contentType, ...cors(req) } });
     }
     // The apps' marks the web serves (`/connectors/instagram.svg`, `/brands/canva.svg`), from the web's own files.
     const mark = path.match(/^\/(connectors|brands)\/([a-z0-9-]+)\.svg$/);

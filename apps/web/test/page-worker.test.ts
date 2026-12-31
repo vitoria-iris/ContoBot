@@ -164,6 +164,33 @@ describe("the page kept on this computer", () => {
     expect(await sw.request("/api/app/me")).toBeNull();
     expect(await sw.request("/org/o1/home", { method: "POST", mode: "navigate", destination: "document" })).toBeNull();
   });
+
+  test("mascot pictures are cached persistently and served immediately with background revalidation", async () => {
+    const sw = worker();
+    sw.server.answer = (path) =>
+      path.startsWith("/mascotes/") ? reply(`bytes:${path}`, { headers: { "content-type": "image/webp" } }) : reply("");
+    const first = await sw.request("/mascotes/nuvem/nuvem-192.webp");
+    expect(first?.before).toEqual(["/mascotes/nuvem/nuvem-192.webp"]);
+    expect(first?.text).toBe("bytes:/mascotes/nuvem/nuvem-192.webp");
+    expect(sw.caches.all.get("contobot-mascotes-v1")?.has("/mascotes/nuvem/nuvem-192.webp")).toBe(true);
+
+    // Revisit returns immediately from cache without blocking on the network.
+    let resolveUpdated: ((r: Reply) => void) | undefined;
+    sw.server.answer = (_path) =>
+      new Promise<Reply>((resolve) => {
+        resolveUpdated = resolve;
+      }) as unknown as Reply;
+    const secondPromise = sw.request("/mascotes/nuvem/nuvem-192.webp");
+    // Give the cache read a microtask to settle while the network fetch is still hanging.
+    await new Promise((r) => setTimeout(r, 10));
+    resolveUpdated?.(reply("updated:/mascotes/nuvem/nuvem-192.webp", { headers: { "content-type": "image/webp" } }));
+    const second = await secondPromise;
+    expect(second?.text).toBe("bytes:/mascotes/nuvem/nuvem-192.webp");
+    // Background refresh updates the cache for the next open.
+    sw.server.answer = (path) => reply(`third:${path}`, { headers: { "content-type": "image/webp" } });
+    const third = await sw.request("/mascotes/nuvem/nuvem-192.webp");
+    expect(third?.text).toBe("updated:/mascotes/nuvem/nuvem-192.webp");
+  });
 });
 
 describe("registering it", () => {

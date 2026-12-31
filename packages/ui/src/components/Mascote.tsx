@@ -73,6 +73,29 @@ function pictureEnd(px: number | undefined): string {
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
+/** Tracks mascot image URLs already loaded in this browser tab so remounts show immediately with no white flash. */
+const loadedMascotUrls = new Set<string>();
+
+function isBrowserLoaded(url: string): boolean {
+  return typeof window === "undefined" || loadedMascotUrls.has(url);
+}
+
+function markMascotImgLoaded(url: string) {
+  return (e: { currentTarget: HTMLImageElement }) => {
+    loadedMascotUrls.add(url);
+    e.currentTarget.removeAttribute("data-loading");
+  };
+}
+
+function syncMascotImgRef(url: string) {
+  return (el: HTMLImageElement | null) => {
+    if (el?.complete && el.naturalWidth > 0) {
+      loadedMascotUrls.add(url);
+      el.removeAttribute("data-loading");
+    }
+  };
+}
+
 export interface MascoteProps extends Omit<HTMLAttributes<HTMLSpanElement>, "children"> {
   /** Its form (design/mascotes). */
   forma: MascotShape;
@@ -131,37 +154,48 @@ export function Mascote({ forma, cor, tamanho = 40, medida, rotulo, className, s
           src={`${dir}${mini ? "-mini" : ""}${end}`}
           alt=""
           draggable={false}
-          decoding="async"
+          decoding="sync"
+          ref={syncMascotImgRef(`${dir}${mini ? "-mini" : ""}${end}`)}
+          onLoad={markMascotImgLoaded(`${dir}${mini ? "-mini" : ""}${end}`)}
         />
       ) : (
         <>
-          {pieces.map((p) => (
-            <span key={p.texture} className="cb-mascote__peca">
-              <span
-                className="cb-mascote__cor"
-                style={
-                  {
-                    backgroundColor: p.color,
-                    maskImage: `url("${p.texture}")`,
-                    WebkitMaskImage: `url("${p.texture}")`,
-                  } as CSSProperties
-                }
-              />
-              <img
-                className="cb-mascote__camada cb-mascote__textura"
-                src={p.texture}
-                alt=""
-                draggable={false}
-                decoding="async"
-              />
-            </span>
-          ))}
+          {pieces.map((p) => {
+            const loading = !isBrowserLoaded(p.texture);
+            return (
+              <span key={p.texture} className="cb-mascote__peca">
+                <span
+                  className="cb-mascote__cor"
+                  style={
+                    {
+                      backgroundColor: p.color,
+                      maskImage: `url("${p.texture}")`,
+                      WebkitMaskImage: `url("${p.texture}")`,
+                    } as CSSProperties
+                  }
+                />
+                <img
+                  className="cb-mascote__camada cb-mascote__textura"
+                  src={p.texture}
+                  alt=""
+                  draggable={false}
+                  decoding="sync"
+                  data-loading={loading ? "1" : undefined}
+                  ref={syncMascotImgRef(p.texture)}
+                  onLoad={markMascotImgLoaded(p.texture)}
+                />
+              </span>
+            );
+          })}
           <img
             className="cb-mascote__camada"
             src={`${dir}-olhos-${mascotEyes(color)}${end}`}
             alt=""
             draggable={false}
-            decoding="async"
+            decoding="sync"
+            data-loading={!isBrowserLoaded(`${dir}-olhos-${mascotEyes(color)}${end}`) ? "1" : undefined}
+            ref={syncMascotImgRef(`${dir}-olhos-${mascotEyes(color)}${end}`)}
+            onLoad={markMascotImgLoaded(`${dir}-olhos-${mascotEyes(color)}${end}`)}
           />
         </>
       )}
