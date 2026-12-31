@@ -1090,6 +1090,7 @@ test.skipIf(!posix)(
         turn: () => {
           throw new Error("a chat turn went to the app-server");
         },
+        letGo: async () => {},
       },
     };
     const req = {

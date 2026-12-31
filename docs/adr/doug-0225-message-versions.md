@@ -32,3 +32,7 @@ kept reading both.
 - Files, tasks, routines and pages the old version made stay where they are. Only memories and summaries leave.
 - Skills learned from the old version stay.
 - An app that was offline when the change happened shows the old rows until it reads the conversation again.
+
+## Addendum, 2026-12-31
+
+On the phone app the pencil is only in the message's menu (a long press); the arrows stay under the message (doug-0248, addendum of the same day).

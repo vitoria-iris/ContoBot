@@ -146,15 +146,20 @@ export function ScheduledMessagesButton({
   threadId,
   draft,
   disabled = false,
+  opened,
 }: {
   orgId: string;
   channelId: string;
   threadId?: string;
   draft: string;
   disabled?: boolean;
+  /** Opened from elsewhere (the "+" of a phone's composer): no button of its own, only the dialog. */
+  opened?: { open: boolean; onOpenChange: (open: boolean) => void };
 }) {
   const { t, i18n } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = opened ? opened.open : ownOpen;
+  const setOpen = opened ? opened.onOpenChange : setOwnOpen;
   const [body, setBody] = useState("");
   const [when, setWhen] = useState(defaultLocal);
   const [timezone, setTimezone] = useState(deviceTimezone);
@@ -248,17 +253,19 @@ export function ScheduledMessagesButton({
 
   return (
     <>
-      <Button
-        type="button"
-        variant="ghost"
-        iconOnly
-        size="sm"
-        icon="calendar"
-        disabled={disabled}
-        aria-label={t("channel.schedule.open")}
-        title={t("channel.schedule.open")}
-        onClick={() => setOpen(true)}
-      />
+      {!opened && (
+        <Button
+          type="button"
+          variant="ghost"
+          iconOnly
+          size="sm"
+          icon="calendar"
+          disabled={disabled}
+          aria-label={t("channel.schedule.open")}
+          title={t("channel.schedule.open")}
+          onClick={() => setOpen(true)}
+        />
+      )}
       <Dialog
         open={open}
         onOpenChange={setOpen}

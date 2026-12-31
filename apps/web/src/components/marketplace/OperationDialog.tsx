@@ -1,6 +1,9 @@
 import type { MarketplaceOperationView } from "@contobot/client";
-import { useCatalog, useInstallMarketplaceOperation } from "@contobot/client";
+import { useInstallMarketplaceOperation, useMarketplaceServices } from "@contobot/client";
+import { settingsFrozen } from "@contobot/client/lib/deletion";
 import { handleExample } from "@contobot/client/lib/marketplace-view";
+import { can } from "@contobot/client/lib/permissions";
+import { marketplaceLabels } from "@contobot/i18n/marketplace";
 import {
   Alert,
   Button,
@@ -20,6 +23,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useChooseComputer } from "@/components/ChooseComputer";
+import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/connector-icon";
 import { useOrg } from "@/components/org-context";
 import { proposedRoutineWhen } from "@/lib/recurrence";
@@ -48,9 +52,10 @@ export function OperationDialog({
   const navigate = useNavigate();
   const install = useInstallMarketplaceOperation(org.id);
   const chooseComputer = useChooseComputer();
-  const catalog = useCatalog();
-  // Only what this server knows, by name and logo: an id never reaches a person.
-  const apps = operation.connectors.flatMap((cid) => catalog.data?.connectors.find((c) => c.id === cid) ?? []);
+  const apps = useMarketplaceServices(org.id, operation.connectors);
+  const l = marketplaceLabels(i18n.language);
+  const [flow, setFlow] = useState<FlowState | null>(null);
+  const routines = operation.members.flatMap((m) => m.routines);
   const id = useId();
   const [project, setProject] = useState("");
   const [startNow, setStartNow] = useState(false);
@@ -94,7 +99,8 @@ export function OperationDialog({
       open
       onOpenChange={(open) => !open && close()}
       title={w.operation.title(operation.name)}
-      subtitle={operation.summary}
+      subtitle={l.check}
+      leading={faces[0] && <AgentAvatar agent={faces[0]} size="md" name={faces[0].name} />}
       closeLabel={w.close}
       width={680}
       unsaved={Boolean(project.trim())}
@@ -102,7 +108,7 @@ export function OperationDialog({
       <DialogBody className="mp-detail">
         <p className="mp-card__about">{operation.description}</p>
         <section aria-labelledby={`${id}-who`}>
-          <GroupHeading id={`${id}-who`} title={w.operation.who} level={3} count={operation.members.length} />
+          <GroupHeading id={`${id}-who`} title={l.who} level={3} count={operation.members.length} />
           <List aria-label={w.operation.who}>
             {operation.members.map((m, i) => (
               <FoldRow
@@ -138,14 +144,37 @@ export function OperationDialog({
           </List>
           {lead && <p className="mp-card__meta">{w.operation.reportsTo}</p>}
         </section>
+        {routines.length > 0 && (
+          <section className="mp-facts">
+            <GroupHeading title={l.included} count={routines.length} level={3} />
+            <p>{routines.map((r) => r.name).join(", ")}</p>
+            {!startNow && <p className="mp-card__meta">{w.operation.startLater}</p>}
+          </section>
+        )}
         {apps.length > 0 && (
           <section aria-labelledby={`${id}-apps`}>
-            <GroupHeading id={`${id}-apps`} title={w.operation.connectors} level={3} />
+            <GroupHeading id={`${id}-apps`} title={l.needs} level={3} />
             <ul className="mp-op__apps">
-              {apps.map((app) => (
-                <li key={app.id} className="ac-iconline">
+              {apps.map(({ app, connected, canAdd }) => (
+                <li key={app.id}>
                   <ConnectorIcon def={app} label={app.label} />
                   <span>{app.label}</span>
+                  {connected ? (
+                    <Chip tone="done">{t("actionCard.connected")}</Chip>
+                  ) : (
+                    canInstall &&
+                    canAdd &&
+                    can(org, "manage_connectors") &&
+                    !settingsFrozen(org, "connectors") && (
+                      <Button
+                        size="sm"
+                        aria-label={`${t("actionCard.connect")} ${app.label}`}
+                        onClick={() => setFlow({ step: 0, def: app })}
+                      >
+                        {t("actionCard.connect")}
+                      </Button>
+                    )
+                  )}
                 </li>
               ))}
             </ul>
@@ -173,7 +202,6 @@ export function OperationDialog({
               <Checkbox id={`${id}-start`} checked={startNow} onCheckedChange={setStartNow} />
               <label htmlFor={`${id}-start`}>{w.operation.startNow}</label>
             </span>
-            {!startNow && <p className="mp-card__meta">{w.operation.startLater}</p>}
           </div>
         ) : (
           <Alert tone="neutral" icon="info">
@@ -181,6 +209,7 @@ export function OperationDialog({
           </Alert>
         )}
         {install.isError && <Alert>{say(install.error)}</Alert>}
+        {flow && <ConnectFlow flow={flow} onChange={setFlow} onClose={() => setFlow(null)} />}
       </DialogBody>
       <DialogFooter bar>
         <Button disabled={install.isPending} onClick={close}>

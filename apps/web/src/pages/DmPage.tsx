@@ -144,13 +144,35 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
               <h1 className="channel__title lab-head__name">{name}</h1>
             </div>
           </DmWho>
-          {talkableAgent && agent && <SessionTabs channelId={dm.data.channelId} name={name} />}
+          {/* A phone's header is who it is with and one "···": the sessions, the search and the details are in it
+              (docs/adr/doug-0248-one-list-browser.md, addendum 2026-12-31). */}
+          {talkableAgent && agent && !compact && <SessionTabs channelId={dm.data.channelId} name={name} />}
           <div className="lab-head__end">
             {/* The model picker stays in calm chat too (docs/adr/doug-0046, addendum 2026-12-09): which AI answers is
                 a choice the person makes, not a trace of the work. */}
-            {talkableAgent && agent && <LabModelPickerButton agent={agent} className="lab-head__brain" />}
+            {talkableAgent && agent && !compact && <LabModelPickerButton agent={agent} className="lab-head__brain" />}
             {talkableAgent && agent && <ApprovalSkipShield channelId={dm.data.channelId} agentName={name} />}
-            {side && (
+            {compact && (
+              <ConversationPill
+                single
+                channelId={dm.data.channelId}
+                sessions={talkableAgent}
+                phoneCalls={talkableAgent && hasRightHand}
+                more={
+                  <>
+                    <MenuItem icon="search" onSelect={onSearch}>
+                      {t("places.header.search")}
+                    </MenuItem>
+                    {side && (
+                      <MenuItem icon="sidebar" onSelect={side.toggle}>
+                        {t("agentSide.label")}
+                      </MenuItem>
+                    )}
+                  </>
+                }
+              />
+            )}
+            {side && !compact && (
               <Button
                 size="sm"
                 variant="ghost"

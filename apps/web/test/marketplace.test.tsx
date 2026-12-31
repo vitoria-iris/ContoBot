@@ -142,6 +142,7 @@ describe("operations", () => {
         f.operations = [PILOT];
       },
     });
+    await screen().findByRole("article", { name: "Piloto Automático" });
     noCard("Maia");
     await press(inCard("Piloto Automático"), "Instalar Piloto Automático");
     const install = inDialog().getByRole("button", { name: "Instalar" }) as HTMLButtonElement;
@@ -155,9 +156,51 @@ describe("operations", () => {
     });
     expect(screen().queryByRole("dialog")).toBeNull();
   });
+
+  test("an operation shows its required services and lets an admin start connecting one", async () => {
+    const { state } = await open({
+      path: "?tab=operations",
+      set: (f) => {
+        f.operations = [{ ...PILOT, connectors: ["github", "sentry"] }];
+      },
+    });
+    await screen().findByRole("article", { name: "Piloto Automático" });
+    await press(inCard("Piloto Automático"), "Instalar Piloto Automático");
+    expect(inDialog().getByText("Pra funcionar")).toBeTruthy();
+    expect(inDialog().getByText("GitHub")).toBeTruthy();
+    expect(inDialog().getByText("Conectado")).toBeTruthy();
+    expect(inDialog().getByText("Sentry")).toBeTruthy();
+    expect(inDialog().getByRole("button", { name: "Conectar Sentry" })).toBeTruthy();
+    expect(calls(state, "marketplace.installOperation")).toHaveLength(0);
+  });
 });
 
 describe("the page", () => {
+  test("the feature opens a preview and the review keeps custom choices when cancelled", async () => {
+    const { state } = await open({
+      set: (fake) => {
+        const first = fake.bots[0];
+        if (first) first.instructions = `${"Prepare a campanha. ".repeat(32)}Última linha.`;
+      },
+    });
+    await press(screen(), "Ver Maia");
+    expect(inDialog().queryByText(/Última linha/)).toBeNull();
+    await press(inDialog(), "Ver tudo");
+    expect(inDialog().getByText(/Última linha/)).toBeTruthy();
+    await type(inDialog(), "Nome", "Maia Azul");
+    await press(inDialog(), "Importar conhecimento", "checkbox");
+    await press(inDialog(), "Adicionar Maia");
+    expect(inDialog().getByText("2 skills")).toBeTruthy();
+    await press(inDialog(), "Cancelar");
+    expect((inDialog().getByLabelText("Nome") as HTMLInputElement).value).toBe("Maia Azul");
+    expect(calls(state, "marketplace.importBot")).toHaveLength(0);
+  });
+  test("publishing rules explain the existing scope without publishing", async () => {
+    const { state } = await open();
+    await press(screen(), "Regras de publicação");
+    expect(inDialog().getByText(/Arquivos anexos/)).toBeTruthy();
+    expect(calls(state, "marketplace.publishBot")).toHaveLength(0);
+  });
   test("shows bots and skills, and the tabs show one of the two, in the address", async () => {
     const { router } = await open();
     expect(screen().getByRole("heading", { name: "Marketplace" })).toBeTruthy();
@@ -237,9 +280,17 @@ describe("the page", () => {
 });
 
 describe("importing a bot", () => {
-  test("one click imports it, says what came and turns the card into the bot's link", async () => {
+  test("review shows the bundle and cancel makes no agent", async () => {
+    const { state } = await open();
+    await press(inCard("Maia"), "Importar bot Maia");
+    expect(inDialog().getByText("2 skills · 2 conhecimentos")).toBeTruthy();
+    await press(inDialog(), "Cancelar");
+    expect(calls(state, "marketplace.importBot")).toHaveLength(0);
+  });
+  test("confirming imports it, says what came and turns the card into the bot's link", async () => {
     const { state, router } = await open();
     await press(inCard("Maia"), "Importar bot Maia");
+    await press(inDialog(), "Adicionar Maia");
     expect(calls(state, "marketplace.importBot")).toEqual([
       [ORG_ID, "builtin-bot-maia", { locale: "pt-BR", machineId: NEW_AGENT_COMPUTER }],
     ]);
@@ -260,11 +311,12 @@ describe("importing a bot", () => {
     fake.hold = new Promise<void>((r) => {
       go = r;
     });
-    fireEvent.click(inCard("Maia").getByRole("button", { name: "Importar bot Maia" }));
+    await press(inCard("Maia"), "Importar bot Maia");
+    const confirm = inDialog().getByRole("button", { name: "Adicionar Maia" });
+    fireEvent.click(confirm);
     await settle(2);
-    expect(inCard("Maia").getByRole("button", { name: "Importar bot Maia" }).getAttribute("aria-busy")).toBe("true");
-    fireEvent.click(inCard("Maia").getByRole("button", { name: "Importar bot Maia" }));
-    fireEvent.click(inCard("Vitor").getByRole("button", { name: "Importar bot Vitor" }));
+    expect(confirm.getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(confirm);
     go();
     await settle(10);
     expect(calls(state, "marketplace.importBot")).toHaveLength(1);
@@ -275,6 +327,7 @@ describe("importing a bot", () => {
     state.agents.push({ ...(state.agents[0] as Agent), id: crypto.randomUUID(), name: "Outra", handle: "maia" });
     await open({ state });
     await press(inCard("Maia"), "Importar bot Maia");
+    await press(inDialog(), "Adicionar Maia");
     expect(document.querySelector(".ac-toast--success")?.textContent).toContain("@maia-2");
   });
 
@@ -282,6 +335,7 @@ describe("importing a bot", () => {
     const { fake } = await open();
     fake.failNext = new ApiError(400, "marketplace.contains_secret", "secret");
     await press(inCard("Maia"), "Importar bot Maia");
+    await press(inDialog(), "Adicionar Maia");
     const errors = document.querySelectorAll(".ac-toast--error");
     expect(errors).toHaveLength(1);
     expect(errors[0]?.textContent).toContain("senha ou chave");
@@ -303,6 +357,7 @@ describe("importing a bot", () => {
     await type(inDialog(), "Identificador", "@maia-dois");
     await press(inDialog(), "Importar conhecimento", "checkbox");
     await press(inDialog(), "Importar bot completo");
+    await press(inDialog(), /Adicionar Maia/);
     expect(calls(state, "marketplace.importBot")).toEqual([
       [
         ORG_ID,
@@ -326,6 +381,7 @@ describe("importing a bot", () => {
     await press(inCard("Maia"), "Ver detalhes de Maia");
     fake.failNext = new ApiError(400, "marketplace.contains_secret", "secret");
     await press(inDialog(), "Importar bot completo");
+    await press(inDialog(), /Adicionar Maia/);
     expect(inDialog().getByRole("alert").textContent).toContain("senha ou chave");
   });
 });

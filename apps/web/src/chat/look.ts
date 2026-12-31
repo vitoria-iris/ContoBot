@@ -2,6 +2,7 @@ import { chatLookOf, facesShown } from "@contobot/client/lib/chat-look";
 import { isPersonal } from "@contobot/client/lib/workspace-mode";
 import { type AgentColor, agentGradient, MessageLookContext } from "@contobot/ui/boot";
 import { useContext, useMemo } from "react";
+import { COMPACT_QUERY, useMediaQuery } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 
 export { usePageTextSize } from "./page-text-size";
@@ -21,8 +22,10 @@ export function useConversationLook(dm: boolean, agentColor?: AgentColor) {
   const { style, tone } = chatLookOf(org.chatPrefs, inDm, isPersonal(org));
   const mine = agentColor ? deepOf(agentColor) : inDm && around ? around.mine : deepOf("sky");
   // A DM with an agent shows its small face beside its first message, and no name over it (the redesign's mock,
-  // docs/adr/doug-0055-redesign-vidro.md): the face says who, the header names it.
-  const agentDm = dm && Boolean(agentColor);
+  // docs/adr/doug-0055-redesign-vidro.md): the face says who, the header names it. On a phone the header already has
+  // the face, and the words take its place (docs/adr/doug-0248-one-list-browser.md, addendum 2026-12-31).
+  const phone = useMediaQuery(COMPACT_QUERY);
+  const agentDm = dm && Boolean(agentColor) && !phone;
   return useMemo(
     () => ({ style, tone, mine, names: !inDm, faces: agentDm || facesShown(style, inDm) }),
     [style, tone, mine, inDm, agentDm],
