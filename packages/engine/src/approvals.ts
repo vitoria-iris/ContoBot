@@ -34,6 +34,7 @@ import {
   type DraftField,
   editableDrafts,
 } from "./approval-drafts";
+import { leavesCompany } from "./approval-leaves";
 import {
   addApprovalRules,
   addRoutineOwnActions,
@@ -199,6 +200,11 @@ export interface ApprovalView {
    * so: `decideApprovals` with `only: "routine"` decides nothing else.
    */
   routine: boolean;
+  /**
+   * What it does leaves the company, by where its tool comes from and its level (`leavesCompany`): the apps approve it
+   * only on its open card. Null: it can't be told, and it is seen first the same.
+   */
+  leavesCompany: boolean | null;
   /**
    * What its approver may edit before approving (`approval-drafts.ts`), with the whole current values: only on a
    * waiting outbound message, and only in a view of someone who may decide it. Null: nothing.
@@ -511,10 +517,11 @@ export async function openApprovalCard(
  * a tool its own connection still lists as a plain write. A row does not say why its call asked, so the connection
  * has the last word: a tool an admin set to ask every time or turned off, one our rules or the judge would have ask,
  * one marked sensitive (our words, the catalog) or that its server says destroys, and one the connection no longer
- * lists, each stay on their own card whatever their name. SQL proven read-only needs no such word.
+ * lists, each stay on their own card whatever their name. SQL proven read-only needs no such word. What leaves the
+ * company (`leavesCompany`) is approved on its own open card, never several at once.
  */
 export async function routineIds(db: Executor, rows: Approval[]): Promise<Set<string>> {
-  const plain = rows.filter((r) => r.status === "pending" && routineCall(r));
+  const plain = rows.filter((r) => r.status === "pending" && leavesCompany(r) === false && routineCall(r));
   const out = new Set(plain.filter(readsSqlOnly).map((r) => r.id));
   const asked = plain.filter((r) => !out.has(r.id));
   const ids = [...new Set(asked.flatMap((r) => r.connectionId ?? []))];
@@ -672,6 +679,7 @@ export const approvalView = (a: Approval, canDecide = false, routine = false): A
       }
     : null,
   routine,
+  leavesCompany: leavesCompany(a),
   editableDraft: null,
   post: null,
 });

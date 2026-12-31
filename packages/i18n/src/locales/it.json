@@ -10865,6 +10865,8 @@
       "production": "Va in produzione",
       "leaves": "Esce dall'azienda · non si può annullare",
       "leavesPersonal": "Va a un'altra persona · non si può annullare",
+      "outside": "Esce dall'azienda",
+      "outsidePersonal": "Esce dal tuo spazio di lavoro",
       "noUndo": "Non si può annullare",
       "revert": "Si può annullare con un revert",
       "unsent": "Resta nelle bozze: non viene inviato nulla"

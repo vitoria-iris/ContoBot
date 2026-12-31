@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { approvalInList, approvalLeaves } from "@contobot/client/lib/approval-in-list";
-import { approvalRisk } from "@contobot/client/lib/approval-kind";
+import { approvalInList } from "@contobot/client/lib/approval-in-list";
+import { approvalLeaves, approvalRisk } from "@contobot/client/lib/approval-kind";
 import { decideOnce } from "../../src/features/approvals/decide-once";
 import { APPROVAL_LOOKS } from "./waiting-rows.fixtures";
 
@@ -31,8 +31,9 @@ describe("what waits, settled on its list (docs/adr/doug-0045-simple-mode.md, ad
   });
 
   test("what leaves the company says so on its row, with See alone, in both lists", () => {
-    const { publish } = APPROVAL_LOOKS.opens;
-    expect([approvalRisk(publish), approvalLeaves(publish), approvalInList(publish)]).toEqual(["normal", true, "open"]);
+    const { publish, connector } = APPROVAL_LOOKS.opens;
+    for (const a of [publish, connector])
+      expect([approvalRisk(a), approvalLeaves(a), approvalInList(a)]).toEqual(["normal", true, "open"]);
     expect(rows).toContain("{ended ? null : <ApprovalWarningLine approval={a} />}");
     const open = branch('} else if (place === "open") {', "} else {");
     expect(open.match(/<Button/g)?.length).toBe(1);
@@ -122,4 +123,13 @@ describe("New conversation and creating an agent", () => {
     expect(failed).toContain("failed(error)");
     expect(failed).not.toMatch(/router|goBack|setName|setRole|setInstructions/);
   });
+});
+
+test("the list of conversations, on a phone or as an iPad's left pane, opens what waits and never decides it", () => {
+  const src = (f: string) => readFileSync(new URL(`../../src/features/${f}`, import.meta.url), "utf8");
+  // The band over the list opens the page of decisions, and a row's button ("Publicar ↗") opens its request.
+  expect(src("chats/DecisionsBand.tsx")).toContain("onPress={() => router.push(NOTICES_ROUTE)}");
+  expect(src("chats/ConversationRowView.tsx")).toContain("status.href ? router.push(status.href) : open()");
+  for (const f of ["ChatsScreen", "DecisionsBand", "ConversationRowView", "TodayStrip"])
+    expect(src(`chats/${f}.tsx`)).not.toMatch(/useDecideApprovals?|useApproveNow/);
 });

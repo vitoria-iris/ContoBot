@@ -262,7 +262,9 @@ why its call asked: the tool must still be listed there as a plain write, so one
 turned off, one our rules or the judge would have ask, one marked sensitive and one its server says destroys keep
 their own card whatever their name. At the default level a person's run asks a connected app's call only when its
 tool is marked to ask, so nothing there is routine but proven SQL reads: the group is for work nobody watched and for
-agents that always ask. Composio's executor is never routine, since no record vouches for the actions its input
+agents that always ask. Since 2026-12-30 what leaves the company is never routine (`leavesCompany`,
+docs/adr/doug-0045-simple-mode.md): a connection's write, plain or not, is approved on its own card, so the group holds
+only what a connection reads. Composio's executor is never routine, since no record vouches for the actions its input
 names. On the web and on the phone the group's tap is recorded as made from the card (`CardVia`). Every tool of ours stays on its own card, whatever it does: a command on the agent's computer, the browser,
 tasks, the workspace's people, keys and settings. Fewer than two routine ones make no group. The older card is not
 marked when a new one is posted: it keeps showing what it listed, each approval in its present state. A card lists 50
