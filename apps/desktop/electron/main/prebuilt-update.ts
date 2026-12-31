@@ -42,16 +42,14 @@ import {
   verifyPrebuiltOffer,
 } from "../shared/mac-prebuilt";
 import { keychainOutlook, readSignature, type Signature, signingAdvice } from "../shared/mac-signing";
+import { agentsWorking } from "./agents-working";
 import { api } from "./api";
 import * as appUpdate from "./app-update";
 import { logLine } from "./cover";
 import { leaveUpdateNote, noticeLanguage } from "./github-update-notice";
-import { backupFromWindow, folder, isHere, phase } from "./local-server";
+import { backupFromWindow, folder } from "./local-server";
 import { allServerWindows } from "./main-ref";
 import { appDataDir } from "./paths";
-import { runners } from "./runners";
-import * as servers from "./servers";
-import { sessionFor } from "./sessions";
 import { updateChannel } from "./update-channel";
 import { stopChildrenBeforeUpdate } from "./updater";
 
@@ -393,45 +391,7 @@ export function taskManagerWorking(payload: unknown): WorkingState {
 
 /** Checks whether any agent is currently working on this Mac's runners or embedded local server. */
 export async function checkWorkingAgents(): Promise<WorkingState> {
-  // 1. Agents using this computer's browser or desktop via paired runners.
-  try {
-    const activeComputerUse = await runners.computerUse();
-    if (activeComputerUse.length > 0) return "yes";
-  } catch {
-    return "unknown";
-  }
-
-  // 2. Embedded local server runs, when the local server is active.
-  const currentPhase = phase();
-  if (currentPhase === "off" || currentPhase === "stopped" || currentPhase === "failing") return "no";
-  if (currentPhase !== "running") return "unknown";
-
-  const localOrigins = servers.get().servers.filter(isHere);
-  for (const origin of localOrigins) {
-    try {
-      const cookies = await sessionFor(origin).cookies.get({ url: origin });
-      const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join("; ");
-      if (!cookieHeader) continue;
-      const meRes = await fetch(`${origin}/api/app/me`, { headers: { cookie: cookieHeader } });
-      if (!meRes.ok) continue;
-      const me = (await meRes.json()) as { organizations?: Array<{ id?: unknown }> };
-      const orgIds = (me.organizations ?? [])
-        .map((o) => (typeof o.id === "string" ? o.id : null))
-        .filter((id): id is string => id !== null);
-      for (const orgId of orgIds) {
-        const tmRes = await fetch(`${origin}/api/app/organizations/${orgId}/task-manager`, {
-          headers: { cookie: cookieHeader },
-        });
-        if (!tmRes.ok) return "unknown";
-        const state = taskManagerWorking(await tmRes.json());
-        if (state !== "no") return state;
-      }
-      return "no";
-    } catch {
-      return "unknown";
-    }
-  }
-  return "unknown";
+  return agentsWorking();
 }
 
 let inFlightStage: Promise<StagePrebuiltResult> | null = null;
@@ -596,7 +556,7 @@ async function notifyWindowsReady(staged: StagedPrebuilt, deps: PrebuiltDeps): P
     await deps.notifyReady({ version: staged.version, notes: staged.notes });
     return;
   }
-  await appUpdate.foundReady(staged.version, staged.notes, appUpdate.callServerPages(allServerWindows));
+  await appUpdate.callServerPages(allServerWindows)("window.__contobotUpdateChanged?.() === true");
 }
 
 /**

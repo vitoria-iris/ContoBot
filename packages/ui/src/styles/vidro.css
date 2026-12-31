@@ -6457,9 +6457,9 @@ html[data-theme] .ac-menu .ac-mo__item,
    box, and its lime glow sits under the glass's own shadow. */
 [data-theme] .ac-toast.ac-appup {
   --appup-lime: var(--vd-accent);
-  /* Concentric: its pill buttons' corner plus the card's room around them. */
+  /* Concentric: its buttons' corner plus the card's room around them. */
   padding: var(--space-4);
-  border-radius: calc(var(--toast-button) / 2 + var(--space-4));
+  border-radius: calc(var(--control-r-sm) + var(--space-4));
   overflow: visible;
   box-shadow:
     var(--vd-shadow),

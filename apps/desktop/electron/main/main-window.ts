@@ -59,7 +59,7 @@ import {
 import * as menus from "./menus";
 import { takeNoticeClick } from "./notify";
 import { appRoot, homeDir, inspectorBuild, isLinux, isMac } from "./paths";
-import { applyPrebuiltUpdate, loadStagedPrebuilt, type WorkingState } from "./prebuilt-update";
+import { loadStagedPrebuilt } from "./prebuilt-update";
 import * as servers from "./servers";
 import * as sessions from "./sessions";
 import * as ui from "./ui-windows";
@@ -396,7 +396,13 @@ export function checked(raw: unknown): Request {
     // A finished download in its folder: the page names the token the app gave it (`downloads.ts`), never a path.
     // ContoBot's update from GitHub's main: whether one is there (the sidebar's notice), or start it (its own dialog asks).
     case "contobotUpdate": {
+      // From the page's card: it asked already. `anyway`: the person was told an agent works here and went on.
+      if (raw.install === true && raw.card === true)
+        return { kind: "contobotUpdate", install: true, card: true, anyway: raw.anyway === true };
       if (raw.install === true) return { kind: "contobotUpdate", install: true };
+      // The card's "Depois", and its "Reiniciar agora" while the update waits for the agents.
+      if (raw.later === true) return { kind: "contobotUpdate", later: true };
+      if (raw.restart === true) return { kind: "contobotUpdate", restart: true };
       // The server's daily update schedule (docs/adr/doug-0174-contobot-daily-update.md), checked again where it lands.
       const schedule = raw.schedule;
       return schedule && typeof schedule === "object"
@@ -408,11 +414,10 @@ export function checked(raw: unknown): Request {
       if (!DOWNLOAD_TOKEN.test(id)) throw "bad download";
       return { kind: "revealDownload", id };
     }
-    // The app's new version (`app-update.ts`): what it is, and "Update now" / "Ready, restart".
+    // The app's new version (`app-update.ts`): what it is, and "Update now". The page names nothing else.
     case "appUpdate":
-      return { kind: "appUpdate" };
     case "installAppUpdate":
-      return raw.force === true ? { kind: "installAppUpdate", force: true } : { kind: "installAppUpdate" };
+      return { kind: text("kind") as string };
     // A workspace switch's words for the cover over the next load: two short lines of text, never markup.
     case "coverNote": {
       const title = displayName(raw.title);
@@ -1457,10 +1462,10 @@ export interface BridgeActions {
   openServer(server: string, newWindow: boolean): Promise<void>;
   newWindow(origin: string): Promise<void>;
   revealDownload(token: string): Promise<void>;
-  /** The newer version the popover or background prebuilt check found, if any. */
+  /** The newer version the popover found, if any. */
   appUpdate(): appUpdate.AppUpdate | null;
-  /** Installs the update, then reopens: may report `agentsWorking` when a ready Mac update waits for confirmation. */
-  installAppUpdate(force?: boolean): Promise<boolean | { installing: boolean; agentsWorking?: WorkingState }>;
+  /** Downloads and installs it, then reopens: false when there is nothing newer after all. */
+  installAppUpdate(): Promise<boolean>;
   localApp?(request: Request, origin: string): Promise<unknown>;
   homeWidget?(request: Request, origin: string): Promise<unknown>;
 }
@@ -1545,23 +1550,8 @@ const realActions: BridgeActions = {
   },
   newWindow: (origin) => openNewWindow(origin),
   revealDownload: (token) => revealDownload(token),
-  appUpdate: () => {
-    const found = appUpdate.pending();
-    if (found) return found;
-    const staged = loadStagedPrebuilt();
-    return staged ? { version: staged.version, notes: staged.notes, ready: true } : null;
-  },
-  installAppUpdate: async (force = false) => {
-    const staged = loadStagedPrebuilt();
-    if (staged) {
-      const result = await applyPrebuiltUpdate({ reopen: true, force });
-      if (!result.applied && result.blockedByAgents) {
-        return { installing: false, agentsWorking: result.blockedByAgents };
-      }
-      return { installing: result.applied };
-    }
-    return updater.installUpdate();
-  },
+  appUpdate: () => appUpdate.pending(),
+  installAppUpdate: () => updater.installUpdate(),
   localApp: async (request, origin) => {
     const orgId = String(request.orgId ?? "");
     const appId = String(request.appId ?? "");
@@ -1745,17 +1735,38 @@ export async function thisMac(caller: Caller, raw: unknown, env: BridgeEnv = rea
       return {};
     case "contobotUpdate": {
       const updater = await import("./github-update");
+      if (request.install === true && request.card === true) {
+        const anyway = request.anyway === true;
+        const working = anyway ? "no" : await (await import("./agents-working")).agentsWorking();
+        if (working !== "no") return { started: false, working };
+        void updater.githubUpdate({ card: true, anyway });
+        return { started: true };
+      }
       if (request.install === true) {
         void updater.githubUpdate();
+        return {};
+      }
+      if (request.later === true) {
+        updater.putUpdateAway();
+        return {};
+      }
+      if (request.restart === true) {
+        updater.restartForUpdate();
         return {};
       }
       const daily = await import("./daily-update");
       const schedule = daily.scheduleOf(request.schedule);
       if (schedule) daily.setSchedule(schedule);
+      const found = await updater.availableMainUpdate();
+      const staged = loadStagedPrebuilt();
+      const update = staged ? { version: staged.version } : found && { version: found.version };
+      const notes = staged ? staged.notes : (found?.notes ?? "");
       return {
-        update: await updater.availableMainUpdate(),
+        update,
         busy: updater.githubUpdateBusy(),
         progress: updater.githubUpdateProgress(),
+        // What the page's card needs besides (AppUpdateCard): a page older than it reads only the above.
+        card: { notes, ...updater.updateCardState(), ...(staged ? { ready: true } : {}) },
       };
     }
     case "revealDownload":
@@ -1763,10 +1774,8 @@ export async function thisMac(caller: Caller, raw: unknown, env: BridgeEnv = rea
       return {};
     case "appUpdate":
       return { update: env.actions.appUpdate() };
-    case "installAppUpdate": {
-      const result = await env.actions.installAppUpdate(request.force === true);
-      return typeof result === "boolean" ? { installing: result } : result;
-    }
+    case "installAppUpdate":
+      return { installing: await env.actions.installAppUpdate() };
     case "localAppOpenWindow":
     case "localAppInstall":
     case "localAppUninstall":
