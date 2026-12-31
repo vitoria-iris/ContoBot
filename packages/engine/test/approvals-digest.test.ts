@@ -72,6 +72,8 @@ async function connect() {
     ...over,
   });
   await f.db.insert(schema.customTools).values([
+    tool("list_pages", { access: "read", suggestedAccess: "read" }),
+    tool("get_page", { access: "read", suggestedAccess: "read" }),
     tool("create_page"),
     tool("update_page"),
     // An admin set it to ask every time, or turned it off.
@@ -441,12 +443,9 @@ test("the one tap decides only what the server calls routine, as the person who 
   const mine = { userIds: [f.owner.id], label: "owner", requestedBy: null, requesterDecides: false };
   const tracker = { scope: "linear:issues.write", connectionId: TRACKER };
   const plain = [
-    // An agent that always asks: a plain write its connection lists.
-    await ask(),
-    // Work nobody watched, where every write to a connected app asks.
-    await ask({ tool: "notes_update_page", ...UNATTENDED }),
-    // A catalog connector's plain write.
-    await ask({ tool: "linear_create_issue", ...tracker }),
+    // A connection's reading, asked by an agent that always asks and by work nobody watched.
+    await ask({ tool: "notes_list_pages", scope: `custom:${APP}:read` }),
+    await ask({ tool: "notes_get_page", scope: `custom:${APP}:read`, ...UNATTENDED }),
     // SQL the Postgres guard proved read-only when it asked.
     await ask({
       tool: "supabase_execute_sql",
@@ -454,6 +453,10 @@ test("the one tap decides only what the server calls routine, as the person who 
     }),
   ];
   const risky = [
+    // A connection's plain write leaves the company: it is approved on its own card, a custom server's or a catalog's.
+    await ask(),
+    await ask({ tool: "notes_update_page", ...UNATTENDED }),
+    await ask({ tool: "linear_create_issue", ...tracker }),
     // A shell command on the agent's computer, whatever it is called.
     await ask({
       tool: "run_code",
@@ -519,7 +522,7 @@ test("the one tap decides only what the server calls routine, as the person who 
   await f.db
     .update(schema.customTools)
     .set({ access: "approval" })
-    .where(and(eq(schema.customTools.connectionId, APP), eq(schema.customTools.name, "update_page")));
+    .where(and(eq(schema.customTools.connectionId, APP), eq(schema.customTools.name, "get_page")));
   const turned = plain.splice(1, 1);
   risky.push(...turned);
 

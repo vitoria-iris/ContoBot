@@ -10550,6 +10550,8 @@
       "production": "Geht in Produktion",
       "leaves": "Verlässt die Firma · kann nicht rückgängig gemacht werden",
       "leavesPersonal": "Geht an jemand anderen · kann nicht rückgängig gemacht werden",
+      "outside": "Verlässt das Unternehmen",
+      "outsidePersonal": "Verlässt deinen Workspace",
       "noUndo": "Kann nicht rückgängig gemacht werden",
       "revert": "Mit einem Revert rückgängig zu machen",
       "unsent": "Bleibt in den Entwürfen: Es wird nichts gesendet"

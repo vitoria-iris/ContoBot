@@ -10941,6 +10941,8 @@
       "production": "Part en production",
       "leaves": "Sort de l'entreprise · irréversible",
       "leavesPersonal": "Part chez quelqu'un d'autre · irréversible",
+      "outside": "Sort de l'entreprise",
+      "outsidePersonal": "Sort de votre espace de travail",
       "noUndo": "Irréversible",
       "revert": "Annulable avec un revert",
       "unsent": "Reste dans les brouillons : rien n'est envoyé"

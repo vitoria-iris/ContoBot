@@ -6413,6 +6413,8 @@ export const enRest = {
       production: "Goes to production",
       leaves: "Leaves the company · can't be undone",
       leavesPersonal: "Goes to someone else · can't be undone",
+      outside: "Leaves the company",
+      outsidePersonal: "Leaves your workspace",
       noUndo: "Can't be undone",
       revert: "Can be undone with a revert",
       unsent: "Stays in drafts: nothing is sent",
