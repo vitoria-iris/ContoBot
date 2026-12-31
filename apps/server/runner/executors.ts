@@ -900,7 +900,10 @@ export async function detectExecutors(
     const entry = p.unsure ? (prev[name] ?? p.entry) : p.entry;
     if (entry) found[name] = entry;
     if (p.unsure) unsure = true;
-    if (p.gone && prev[name]) gone[name] = p.gone;
+    if (p.gone && prev[name]) {
+      const bin = {claude:"claude",codex:"codex",cursor:CURSOR_BIN,opencode:OPENCODE_BIN,grok:GROK_BIN,antigravity:AGY_BIN,devin:DEVIN_BIN}[name];
+      gone[name] = `the computer's look: ${p.gone}, at ${resolveCommand(bin)}`;
+    }
   });
   if (Object.keys(broken).length) found.broken = broken;
   return { found, unsure, ...(Object.keys(gone).length ? { gone } : {}) };
