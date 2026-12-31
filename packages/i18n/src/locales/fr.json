@@ -20609,7 +20609,9 @@
       "stopReasonForbidden": "Seule la personne qui l'a arrêté peut dire pourquoi."
     },
     "localApp": {
-      "usesNotDeclared": "Seul l'agent qui a créé cette page peut y ajouter des outils connectés. Demandez-lui de les ajouter, puis enregistrez à nouveau."
+      "usesNotDeclared": "Seul l'agent qui a créé cette page peut y ajouter des outils connectés. Demandez-lui de les ajouter, puis enregistrez à nouveau.",
+      "readOnly": "Les mini-apps lisent seulement les services connectés. Pour y modifier quelque chose, demandez à un agent dans le chat.",
+      "readsOnly": "Les identifiants restent sur le serveur. Cette app lit seulement, elle ne modifie jamais rien dans ces services."
     },
     "artifact": {
       "fileTooLarge": "Le fichier dépasse {{max}} Mo, la limite par fichier.",

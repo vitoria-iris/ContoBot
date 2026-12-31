@@ -19390,7 +19390,9 @@
       "stopReasonForbidden": "Hanya orang yang menghentikannya yang bisa menyebut alasannya."
     },
     "localApp": {
-      "usesNotDeclared": "Hanya agen yang membuat halaman ini yang bisa menambahkan alat terhubung. Minta agen itu menambahkannya, lalu simpan lagi."
+      "usesNotDeclared": "Hanya agen yang membuat halaman ini yang bisa menambahkan alat terhubung. Minta agen itu menambahkannya, lalu simpan lagi.",
+      "readOnly": "Mini-app hanya membaca layanan yang terhubung. Untuk mengubah sesuatu di sana, minta agen di chat.",
+      "readsOnly": "Kredensial tetap di server. Aplikasi ini hanya membaca dan tidak pernah mengubah apa pun di layanan ini."
     },
     "artifact": {
       "fileTooLarge": "File melebihi {{max}} MB, batas per file.",

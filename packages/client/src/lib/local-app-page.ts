@@ -22,13 +22,11 @@ export interface LocalAppHostConfig {
 
 export type LocalAppFrameMessage =
   | { type: "ready" }
-  | { type: "engaged" }
   | {
       type: "rpc";
       id: string;
       method: string;
       params: Record<string, unknown>;
-      engaged: boolean;
     };
 
 const THEME_CSS = `:root{--ink:#151514;--muted:#5c5c58;--raised:#fff;--line:rgba(23,23,22,.1);color-scheme:light}
@@ -38,17 +36,9 @@ const BRIDGE_JS = `(() => {
   const b = window.__contobotBoot || window.__dougbotBoot || {};
   const token = String(b.token || "");
   document.documentElement.dataset.theme = b.theme === "dark" ? "dark" : "light";
-  let lastEngaged = 0;
   let seq = 0;
   const pending = new Map();
   const themeListeners = new Set();
-
-  const noteEngaged = () => {
-    lastEngaged = Date.now();
-    try { parent.postMessage({ contobotApp: 1, token, type: "engaged" }, "*"); } catch {}
-  };
-  window.addEventListener("pointerdown", noteEngaged, true);
-  window.addEventListener("keydown", noteEngaged, true);
 
   window.addEventListener("message", (ev) => {
     const m = ev.data;
@@ -71,10 +61,9 @@ const BRIDGE_JS = `(() => {
 
   const rpc = (method, params) => new Promise((resolve, reject) => {
     const id = "rpc_" + (++seq);
-    const engaged = Date.now() - lastEngaged < 10000;
     pending.set(id, { resolve, reject });
     try {
-      parent.postMessage({ contobotApp: 1, token, type: "rpc", id, method, params: params || {}, engaged }, "*");
+      parent.postMessage({ contobotApp: 1, token, type: "rpc", id, method, params: params || {} }, "*");
     } catch (e) {
       pending.delete(id);
       reject(e);
@@ -141,19 +130,12 @@ export function parseLocalAppMessage(raw: unknown, token: string): LocalAppFrame
   const m = raw as Record<string, unknown>;
   if ((m.contobotApp !== 1 && m.dougbotApp !== 1) || m.token !== token) return null;
   if (m.type === "ready") return { type: "ready" };
-  if (m.type === "engaged") return { type: "engaged" };
   if (m.type === "rpc") {
     if (typeof m.id !== "string" || !m.id || m.id.length > 64) return null;
     if (typeof m.method !== "string" || !m.method || m.method.length > 120) return null;
     const params =
       m.params && typeof m.params === "object" && !Array.isArray(m.params) ? (m.params as Record<string, unknown>) : {};
-    return {
-      type: "rpc",
-      id: m.id,
-      method: m.method,
-      params,
-      engaged: m.engaged === true,
-    };
+    return { type: "rpc", id: m.id, method: m.method, params };
   }
   return null;
 }

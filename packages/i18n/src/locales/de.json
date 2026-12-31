@@ -19955,7 +19955,9 @@
       "stopReasonForbidden": "Nur wer gestoppt hat, kann den Grund angeben."
     },
     "localApp": {
-      "usesNotDeclared": "Nur der Agent, der diese Seite erstellt hat, kann verbundene Tools hinzufügen. Bitte ihn, sie hinzuzufügen, und speichere dann noch einmal."
+      "usesNotDeclared": "Nur der Agent, der diese Seite erstellt hat, kann verbundene Tools hinzufügen. Bitte ihn, sie hinzuzufügen, und speichere dann noch einmal.",
+      "readOnly": "Mini-Apps lesen verbundene Dienste nur. Um dort etwas zu ändern, frage einen Agenten im Chat.",
+      "readsOnly": "Die Zugangsdaten bleiben auf dem Server. Diese App liest nur und ändert nie etwas in diesen Diensten."
     },
     "artifact": {
       "fileTooLarge": "Die Datei ist größer als {{max}} MB, das Limit pro Datei.",

@@ -401,6 +401,28 @@ describe("LocalAppView runtime & Electron desktop bridge", () => {
       result: { key: "filter", saved: true },
     });
 
+    // What the page says of the person's clicks goes nowhere: the request carries only the method and its params.
+    const sent = state.calls.filter((c) => c.method === "localApps.rpc");
+    expect(sent).toHaveLength(1);
+    expect(JSON.stringify(sent[0])).not.toContain("engaged");
+
+    // A refusal reaches the page in the person's words.
+    fake.onRpc = () => ({ ok: false, error: { code: "local_app.read_only", message: "Read only" } });
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          source: mockFrameWin as unknown as Window,
+          data: { contobotApp: 1, token, type: "rpc", id: "rpc_2", method: "contobot/connectors/call", params: {} },
+        }),
+      );
+    });
+    await settle(6);
+    expect(postedToFrame.at(-1)).toMatchObject({
+      id: "rpc_2",
+      ok: false,
+      error: { message: "Mini-apps só leem os serviços conectados. Para mudar algo lá, peça a um agente no chat." },
+    });
+
     // Pin version.
     await click(screen().getByRole("button", { name: "Fixar nesta versão" }));
     expect(screen().getByRole("button", { name: "Seguir mais recente" })).toBeTruthy();

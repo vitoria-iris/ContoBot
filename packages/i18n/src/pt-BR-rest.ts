@@ -17676,6 +17676,8 @@ export const ptBRRest = {
     localApp: {
       usesNotDeclared:
         "Só o agente que fez esta página pode acrescentar ferramentas conectadas a ela. Peça para ele acrescentar e salve de novo.",
+      readOnly: "Mini-apps só leem os serviços conectados. Para mudar algo lá, peça a um agente no chat.",
+      readsOnly: "As credenciais ficam no servidor. Este app só lê, nunca muda nada nesses serviços.",
     },
     artifact: {
       fileTooLarge: "O arquivo passa de {{max}} MB, o limite por arquivo.",

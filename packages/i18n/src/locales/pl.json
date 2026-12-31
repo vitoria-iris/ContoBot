@@ -21227,7 +21227,9 @@
       "stopReasonForbidden": "Tylko osoba, która zatrzymała, może podać powód."
     },
     "localApp": {
-      "usesNotDeclared": "Tylko agent, który utworzył tę stronę, może dodać do niej połączone narzędzia. Poproś go o ich dodanie, a potem zapisz ponownie."
+      "usesNotDeclared": "Tylko agent, który utworzył tę stronę, może dodać do niej połączone narzędzia. Poproś go o ich dodanie, a potem zapisz ponownie.",
+      "readOnly": "Miniaplikacje tylko odczytują połączone usługi. Aby coś w nich zmienić, poproś agenta na czacie.",
+      "readsOnly": "Dane logowania pozostają na serwerze. Ta aplikacja tylko odczytuje i nigdy niczego nie zmienia w tych usługach."
     },
     "artifact": {
       "fileTooLarge": "Plik przekracza {{max}} MB, czyli limit na plik.",
