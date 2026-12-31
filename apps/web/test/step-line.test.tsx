@@ -13,7 +13,7 @@ afterEach(() => {
   setSystemTime();
 });
 
-/** What an agent at work is doing, in its own row (docs/adr/doug-0252-steps-in-the-conversation.md). */
+/** What an agent at work is doing, in its own row (docs/adr/doug-0255-steps-in-the-conversation.md). */
 const block = () => document.querySelector(".run-steps") as HTMLElement;
 const said = () => block()?.querySelector(".run-steps__said")?.textContent ?? null;
 const steps = () => [...document.querySelectorAll(".run-steps__step")].map((s) => s.textContent);

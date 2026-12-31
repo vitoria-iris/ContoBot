@@ -106,7 +106,7 @@ describe("the toggle", () => {
     widthIs(DM_SIDE_WIDE_QUERY);
     localStorage.removeItem(KEY);
     await openDm();
-    // What the agent does shows in the conversation (docs/adr/doug-0252-steps-in-the-conversation.md).
+    // What the agent does shows in the conversation (docs/adr/doug-0255-steps-in-the-conversation.md).
     expect(side()).toBeNull();
     await act(async () => fireEvent.click(toggle() as HTMLElement));
     expect(side()).toBeTruthy();

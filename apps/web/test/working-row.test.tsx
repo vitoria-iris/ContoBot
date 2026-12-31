@@ -51,7 +51,7 @@ const did = async (ev: (event: Record<string, unknown>) => Promise<void>, tool: 
   await ev({ type: "agent.tool", ...ids, tool: null, toolUseId: id });
 };
 
-describe("while it works its row in the conversation says it (docs/adr/doug-0252-steps-in-the-conversation.md)", () => {
+describe("while it works its row in the conversation says it (docs/adr/doug-0255-steps-in-the-conversation.md)", () => {
   test("on a step: under its name, what it does and for how long, with Direcionar and Parar", async () => {
     const { state, ev } = await open();
     await thinking(ev);

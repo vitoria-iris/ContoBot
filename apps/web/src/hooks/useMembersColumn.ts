@@ -44,7 +44,7 @@ export const useMembersColumn = () => useSideColumn(STORAGE_KEYS.membersColumn, 
 
 /**
  * The sidebar of a DM with an agent: a column on a wide window, else floating over the chat. Closed until the person
- * opens it, since what the agent does shows in the conversation (docs/adr/doug-0252-steps-in-the-conversation.md); a
+ * opens it, since what the agent does shows in the conversation (docs/adr/doug-0255-steps-in-the-conversation.md); a
  * choice already saved still wins.
  */
 export const useDmSidebar = () =>

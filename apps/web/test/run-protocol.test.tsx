@@ -284,7 +284,7 @@ describe("in the channel", () => {
       }),
     );
     await settle(3);
-    // At work: its own row says it (docs/adr/doug-0252-steps-in-the-conversation.md).
+    // At work: its own row says it (docs/adr/doug-0255-steps-in-the-conversation.md).
     expect(runLines()).toEqual(["Ada · Pensando"]);
     expect(line().textContent).toContain("Você parou a Ada");
     expect(within(line()).queryByRole("button", { name: "Continuar" })).toBeNull();

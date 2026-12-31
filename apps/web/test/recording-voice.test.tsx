@@ -153,7 +153,7 @@ describe("“gravando áudio…” beside “está digitando…”", () => {
     await push(socket, { type: "agent.run", threadId: null, runId: "r-b", agentId: ATLAS_ID, status: "running" });
     await push(socket, frame("u-joao", "voice"));
     await settle();
-    // Each agent in its own row (docs/adr/doug-0252-steps-in-the-conversation.md).
+    // Each agent in its own row (docs/adr/doug-0255-steps-in-the-conversation.md).
     expect(runLines()).toHaveLength(2);
     expect(words()).toBe("João está gravando áudio…");
     expect(pill().querySelector(".ac-typing__agents")).toBeNull();

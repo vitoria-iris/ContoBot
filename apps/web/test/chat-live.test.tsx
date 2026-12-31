@@ -165,7 +165,7 @@ describe("typing bar above the composer", () => {
   test("mention → its own row says 'Atlas · Pensando', then 'Escrevendo'; none of its words until its reply", async () => {
     const { socket } = await open();
     await sendText("@atlas olha o deploy");
-    // Its row says it (docs/adr/doug-0252-steps-in-the-conversation.md); the bar stays empty.
+    // Its row says it (docs/adr/doug-0255-steps-in-the-conversation.md); the bar stays empty.
     expect(runLines()).toEqual(["Atlas · Pensando"]);
     expect(typingBar().dataset.active).toBe("false");
     expect(rowsWith("Atlas está")).toHaveLength(0);

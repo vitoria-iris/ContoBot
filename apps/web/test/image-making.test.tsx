@@ -60,7 +60,7 @@ describe("a picture an agent makes", () => {
     // The Doug in pixels over what it makes, said to a screen reader too (ADR doug-0011 addendum 2026-12-08).
     expect(making()?.textContent).toBe("Gerando sua imagem");
     expect(making()?.querySelector("canvas")).not.toBeNull();
-    // Its row says it in words too (docs/adr/doug-0252-steps-in-the-conversation.md).
+    // Its row says it in words too (docs/adr/doug-0255-steps-in-the-conversation.md).
     expect(runLines()[0]).toContain("riando uma imagem");
 
     // The reply lands with the picture and its size: the box is gone, the picture has its shape from the start.

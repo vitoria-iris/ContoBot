@@ -28,6 +28,7 @@ import { useOrg } from "@/providers/org";
 import { Button, LineIcon, PixelOrbit, Segmented, SheetSurface, Text } from "@/ui";
 import { chatHref } from "../links/logic";
 import { useColors, useDirectory, useMeId, useOrgId, useWhen } from "../shared/hooks";
+import { agentLook } from "../shared/logic";
 import { SheetTitle } from "../shared/PromptForm";
 import { FocusLive, goBack } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";

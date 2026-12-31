@@ -228,7 +228,7 @@ describe.each(["panel", "page"] as const)("%s", (surface) => {
     await act(async () => fireEvent.change(box, { target: { value: "@ada olha aqui" } }));
     await act(async () => fireEvent.keyDown(box, { key: "Enter" }));
     await settle(3);
-    // Her own row in the thread (docs/adr/doug-0252-steps-in-the-conversation.md), there and only there.
+    // Her own row in the thread (docs/adr/doug-0255-steps-in-the-conversation.md), there and only there.
     expect(view.querySelector(".run-steps")).toBeTruthy();
     expect(runLines()).toEqual(["Ada · Pensando"]);
     await event(socket, { type: "agent.thinking", runId: "run-a", agentId: ADA_ID, threadId: "m-1" });

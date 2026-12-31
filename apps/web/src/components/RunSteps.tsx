@@ -24,7 +24,7 @@ import { SavedTools } from "./ToolCalls";
 import "./run-steps.css";
 
 /**
- * What an agent is doing, inside the conversation under its name (docs/adr/doug-0252-steps-in-the-conversation.md):
+ * What an agent is doing, inside the conversation under its name (docs/adr/doug-0255-steps-in-the-conversation.md):
  * what it does now and for how long, with "Direcionar" and "Parar"; the last sentence it wrote itself; its latest
  * finished steps in everyday words, and the rest one click away. Nothing here is announced as it changes: a screen
  * reader reads it when it goes there. `writing`: its reply is being written over it, so only the first line stays.

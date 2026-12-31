@@ -1,5 +1,5 @@
 /* What an agent does, inside the conversation, and the card its finished work leaves under the reply
-   (docs/adr/doug-0252-steps-in-the-conversation.md). */
+   (docs/adr/doug-0255-steps-in-the-conversation.md). */
 .run-steps {
   display: flex;
   flex-direction: column;

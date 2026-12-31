@@ -167,7 +167,7 @@ test("work comes first: an agent at work here hides the return (its row says it)
     );
   await push({ type: "agent.thinking", runId: "r-ada", agentId: ADA_ID });
   await settle(2);
-  // The agent's own row says what it does (docs/adr/doug-0252-steps-in-the-conversation.md); the return waits.
+  // The agent's own row says what it does (docs/adr/doug-0255-steps-in-the-conversation.md); the return waits.
   expect(runLines()).toEqual(["Ada · Pensando"]);
   expect(bar().dataset.rest).toBeUndefined();
   expect(bar().querySelector(".ac-typing__menu")).toBeNull();

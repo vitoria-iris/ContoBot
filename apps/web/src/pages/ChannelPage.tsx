@@ -5633,7 +5633,7 @@ function useAsksOutOfView(scroller: { current: HTMLElement | null }, registry: A
  * The bar right above the composer, one for everyone at work here and always one width: a glass pill (in
  * the first agent's color while agents work), their small faces (the typing dots first when only people type)
  * and one line that says it all. Agents simply at work aren't the bar's (docs/adr/doug-0055-redesign-vidro.md): their
- * own rows say what they do (`RunSteps`, docs/adr/doug-0252-steps-in-the-conversation.md). The bar keeps a request
+ * own rows say what they do (`RunSteps`, docs/adr/doug-0255-steps-in-the-conversation.md). The bar keeps a request
  * waiting for you, what waits here, a question one agent asked another, an agent in its browser, and people typing.
  */
 function ActivityBar({
@@ -6596,7 +6596,7 @@ const TimelineRow = memo(function TimelineRow({
     ) : (
       name
     );
-  // What it does now and its steps, under its name (docs/adr/doug-0252-steps-in-the-conversation.md).
+  // What it does now and its steps, under its name (docs/adr/doug-0255-steps-in-the-conversation.md).
   const steerHandle = agent?.handle;
   const runSteps = live && waiting && (
     <RunSteps
@@ -7149,7 +7149,7 @@ const TimelineRow = memo(function TimelineRow({
                   </button>
                 </div>
               ) : null}
-              {/* A finished work leaves its card for good (docs/adr/doug-0252-steps-in-the-conversation.md). */}
+              {/* A finished work leaves its card for good (docs/adr/doug-0255-steps-in-the-conversation.md). */}
               {m.author.type === "agent" &&
                 m.author.id &&
                 lastOfRun &&

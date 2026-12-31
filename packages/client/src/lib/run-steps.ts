@@ -15,7 +15,7 @@ import {
 } from "./work";
 
 /*
- * What an agent does, inside the conversation (docs/adr/doug-0252-steps-in-the-conversation.md): each finished call as
+ * What an agent does, inside the conversation (docs/adr/doug-0255-steps-in-the-conversation.md): each finished call as
  * one short line in everyday words ("Leu um arquivo no GitHub"), repeats in a row as one line that counts them. The
  * tool's own name stays in the step's detail. Pure: the web and the phone draw the same lines.
  */

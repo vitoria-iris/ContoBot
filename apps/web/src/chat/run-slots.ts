@@ -134,7 +134,7 @@ export function waitingLast<S extends Pick<RunSlot, "runId">>(
 
 /**
  * Its block is in the conversation: at work it says there what it does and its steps (`RunSteps`,
- * docs/adr/doug-0252-steps-in-the-conversation.md), and one that ended badly says why. A run paused on an approval
+ * docs/adr/doug-0255-steps-in-the-conversation.md), and one that ended badly says why. A run paused on an approval
  * draws only for something to show (its browser card, a reply half written): the approval's own card says the rest.
  */
 export const rowShows = (r: LiveRun, now: number) =>

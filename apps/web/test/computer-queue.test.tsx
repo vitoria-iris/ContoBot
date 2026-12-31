@@ -24,7 +24,7 @@ const turns = () => [...document.querySelectorAll<HTMLElement>(".cq-turn")];
 /** A run with no words yet shows here, not as a block of its own. */
 /**
  * What says an agent thinks: the bar above the composer, or its own row
- * (docs/adr/doug-0252-steps-in-the-conversation.md), in lower case.
+ * (docs/adr/doug-0255-steps-in-the-conversation.md), in lower case.
  */
 const thinking = () =>
   [".ac-typing", ".run-steps"]

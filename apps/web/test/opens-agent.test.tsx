@@ -6,6 +6,7 @@ setupDom();
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { COMPACT_QUERY } from "@/components/NavDrawer";
 import { DM_SIDE_NARROW_QUERY, DM_SIDE_WIDE_QUERY } from "@/hooks/useMembersColumn";
+import { STORAGE_KEYS } from "@/lib/storage";
 import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { fromHeader } from "./header-menu";
 import { renderApp, screen, settle } from "./render";
@@ -168,7 +169,7 @@ describe("the picture in a DM's sidebar", () => {
   const side = () => screen().queryByRole("complementary", { name: "Detalhes" });
   const openDm = async (state: FakeState) => {
     widthIs(DM_SIDE_WIDE_QUERY);
-    localStorage.setItem(`${STORAGE_KEYS.dmSidebar}.${ME}.${ORG_ID}`, "1");
+    localStorage.setItem(`${STORAGE_KEYS.dmSidebar}.${state.me?.user.id}.${ORG_ID}`, "1");
     await go(state, `dm/agent/${ADA_ID}`);
     localStorage.clear();
     return side() as HTMLElement;

@@ -650,7 +650,7 @@ describe("the working line while the row shows the questions", () => {
     expect(bar()).toBe("");
     expect(typingBar().getAttribute("data-active")).toBe("false");
     // Ada at work again (another turn): her own row says it, not the question
-    // (docs/adr/doug-0252-steps-in-the-conversation.md).
+    // (docs/adr/doug-0255-steps-in-the-conversation.md).
     await push(socket, { type: "agent.thinking", runId: "r-next", agentId: ADA_ID });
     await settle(2);
     expect(runLines()).toEqual(["Ada · Pensando"]);

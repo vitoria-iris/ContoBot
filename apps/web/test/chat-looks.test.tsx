@@ -295,7 +295,7 @@ describe("a reply being written in Bolhas", () => {
     await push({ type: "agent.typing" });
     await push({ type: "agent.delta", seq: 1, text: "Escrevendo" });
     await settle(4);
-    // Her row says what she does (docs/adr/doug-0252-steps-in-the-conversation.md); her words come whole, as her reply.
+    // Her row says what she does (docs/adr/doug-0255-steps-in-the-conversation.md); her words come whole, as her reply.
     const row = document.querySelector('article[data-run-id="r-live"]') as HTMLElement;
     expect(row.querySelector(".ac-msg__text")).toBeNull();
     expect(row.textContent).toContain("Escrevendo");
