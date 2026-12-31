@@ -170,8 +170,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Short of room, the role gives way before the name does. */
 .inbox__role {
-  flex: 0 2 auto;
+  flex: 0 1000 auto;
   min-width: 0;
   overflow: hidden;
   padding: 2px 8px;
