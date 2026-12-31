@@ -1,4 +1,3 @@
-import { needsHeaderBlur } from "@/lib/nav";
 import { headerCarbonLook } from "../glass-look";
 import type { Scheme } from "../palette";
 
@@ -149,54 +148,6 @@ export function bottomEdgeBeamGeometry(width: number, insetFraction = 0.1): Beam
   const travel = Math.max(0, trackWidth - beamWidth);
   const restX = startX + travel * 0.5;
   return { insetX, trackWidth, beamWidth, startX, travel, restX };
-}
-
-/** Horizontal inset of iOS 26's floating Liquid Glass tab bar pill from the screen edge (pt). */
-export const IOS_TAB_PILL_SIDE_INSET = 16;
-/** Right-side inset reserved for iOS 26's detached circular Search tab + gap (~62 pt circle + ~10 pt gap + margin). */
-export const IOS_TAB_PILL_SEARCH_RIGHT_INSET = 96;
-
-export interface TabBarUnderGlowLayout {
-  /** Distance from the bottom of the screen to place the subtle under-bar glow (pt). */
-  bottom: number;
-  /** Left margin from the screen edge matching the floating native pill bar (pt). */
-  leftInset: number;
-  /** Right margin from the screen edge matching the floating pill bar (widened when the detached Search tab is shown) (pt). */
-  rightInset: number;
-  /** Fraction of width kept clear on each end of the travelling gradient line. */
-  insetFraction: number;
-}
-
-/**
- * Placement for the subtle green gradient line + halo drawn on the screen background (`TabScreen`) strictly
- * BEHIND/beneath the native tab bar, without touching `NativeTabs`:
- * - iOS 26+: the native Liquid Glass pill floats over `TabScreen`'s bottom, so an under-bar glow at `bottom: 12`
- *   sits cleanly beneath the floating glass bar. When the detached circular Search tab sits on the right
- *   (`hasSearchTab`), `rightInset` reserves space for that circle and its gap so the beam stays strictly under the
- *   main pill.
- * - Android and iOS < 26: the native bar is docked/opaque (Android lays it outside `TabScreen`), so skip the bottom
- *   accent (`null`) rather than placing a line above the bar or altering the native component.
- * - Web (harness): matches the floating pill frame above the home indicator (no detached search circle).
- */
-export function tabBarUnderGlowLayout(
-  os: string,
-  version: string | number,
-  hasSearchTab = true,
-): TabBarUnderGlowLayout | null {
-  if (os === "ios") {
-    const liquidGlass = !needsHeaderBlur(os, version);
-    if (!liquidGlass) return null;
-    return {
-      bottom: 12,
-      leftInset: IOS_TAB_PILL_SIDE_INSET,
-      rightInset: hasSearchTab ? IOS_TAB_PILL_SEARCH_RIGHT_INSET : IOS_TAB_PILL_SIDE_INSET,
-      insetFraction: 0.12,
-    };
-  }
-  if (os === "web") {
-    return { bottom: 14, leftInset: 12, rightInset: 12, insetFraction: 0.12 };
-  }
-  return null;
 }
 
 /**
