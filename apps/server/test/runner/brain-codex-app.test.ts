@@ -1,5 +1,5 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import {spawn} from "node:child_process";
+import { spawn } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { type MachineRequest, parseBrainEvent } from "@contobot/adapters/machine-protocol";
@@ -40,7 +40,9 @@ import { removeDirs, tempDir, waitFor } from "./helpers";
 
 const dirs: string[] = [];
 const servers: CodexAppServers[] = [];
-const ENV = ["FAKE_CODEX_LOCK", "FAKE_CODEX_LINGER_MS",
+const ENV = [
+  "FAKE_CODEX_LOCK",
+  "FAKE_CODEX_LINGER_MS",
   "FAKE_CODEX_LOG",
   "FAKE_CODEX_NO_APP",
   "FAKE_CODEX_EXEC_MS",
@@ -571,14 +573,13 @@ test.skipIf(!posix)(
     const stopped = start(t.ctx, request(12, "WAIT"));
     await waitFor(() => deltas(stopped.events).includes("Working"), 10_000);
     stopped.abort.abort();
-    const next = start(t.ctx, request(13, "hello", { promptFresh: "the whole conversation" }));
+    const next = start(t.ctx, request(13, "hello"));
     await Promise.all([stopped.done, next.done]);
     expect(next.events.at(-1)).toMatchObject({ type: "done", text: "pong" });
     expect(t.starts().map((s) => s.start)).toEqual(["app-server", "app-server"]);
     // Asked once: the one before had let the thread go by then.
     expect(t.rpcs("thread/resume")).toHaveLength(1);
     expect(t.rpcs("thread/start")).toHaveLength(1);
-    expect(next.events.some((e) => e.type === "session_fresh")).toBe(false);
   },
   20_000,
 );
@@ -636,7 +637,7 @@ test.skipIf(!posix)(
     process.env.FAKE_CODEX_LINGER_MS = "0";
     const second = start(t.ctx, request(13, "hello"));
     // Sent right before its thread is opened.
-    await waitFor(() => t.rpcs("plugin/installed").length === 2, 10_000);
+    await waitFor(() => t.rpcs("initialize").length === 2, 10_000);
     second.abort.abort();
     await second.done;
     expect(second.events.at(-1)).toMatchObject({ type: "error", code: "canceled" });

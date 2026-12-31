@@ -943,4 +943,3 @@ export function exitWithin(
     off = proc.onExit(end);
   });
 }
-

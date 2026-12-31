@@ -136,7 +136,10 @@ for (const [shape, lower] of Object.entries({ 'a "*" first': { "*": "ask", ...LO
 test("the turn's rules are its own agent's too, under a name of ours: rules for OpenCode's agents aren't for it", () => {
   for (const turn of [{}, { chat: true }, { mute: true }]) {
     const config = JSON.parse(opencodeConfig({ profile: "plan", ...turn }));
-    expect(config.agent).toEqual({ title: {disable:true}, [OPENCODE_AGENT]: { mode: "primary", permission: config.permission } });
+    expect(config.agent).toEqual({
+      title: { disable: true },
+      [OPENCODE_AGENT]: { mode: "primary", permission: config.permission },
+    });
   }
 });
 

@@ -19,8 +19,8 @@ import {
   AgentUsers,
   adbServerPort,
   agentGid,
-  containersUnit,
   agentSubids,
+  containersUnit,
   readAgentUsers,
   systemLauncher,
 } from "../../runner/agent-users";
@@ -1314,5 +1314,4 @@ again(lambda: subprocess.Popen([sys.executable, __file__, "helper"]))
       runSync("pkill", ["-KILL", "-u", String(agent.uid)]);
     }
   });
-
 });

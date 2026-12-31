@@ -13,12 +13,13 @@ import {
   brainIdleTierOf,
   isBrainEffort,
 } from "@contobot/adapters/machine-protocol";
-import { exitWithin } from "./brain-route";
 import { accountEnv, withoutContainers, yieldRoute } from "./accounts";
 import {
-  CODEX_THREAD_HELD, CODEX_THREAD_HELD_EVERY_MS, CODEX_THREAD_HELD_MS,
   CODEX_DIRECT_MCP_CONFIG,
   CODEX_NO_NETWORK,
+  CODEX_THREAD_HELD,
+  CODEX_THREAD_HELD_EVERY_MS,
+  CODEX_THREAD_HELD_MS,
   type CodexAppRunner,
   type CodexBrainEvent,
   type CodexTurnInput,
@@ -36,6 +37,7 @@ import {
   codexThreadKey,
   shellScript,
 } from "./brain-codex";
+import { exitWithin } from "./brain-route";
 import { codexDisabledOverrides } from "./cli-mcp";
 import { CODEX_WINDOWS_CONFIG, codexLaunch } from "./codex-windows";
 import { runnerContained } from "./contained";

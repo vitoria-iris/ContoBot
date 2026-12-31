@@ -4,9 +4,9 @@ import { homedir } from "node:os";
 import { delimiter, isAbsolute, join, win32 } from "node:path";
 import {
   CLI_ERROR_MAX,
+  CLI_GIT_MISSING,
   CLI_NAMES,
   type CliName,
-  CLI_GIT_MISSING,
   type CursorModelInfo,
   OWN_SIGN_IN_SALT,
   parseExecutors,
@@ -901,7 +901,15 @@ export async function detectExecutors(
     if (entry) found[name] = entry;
     if (p.unsure) unsure = true;
     if (p.gone && prev[name]) {
-      const bin = {claude:"claude",codex:"codex",cursor:CURSOR_BIN,opencode:OPENCODE_BIN,grok:GROK_BIN,antigravity:AGY_BIN,devin:DEVIN_BIN}[name];
+      const bin = {
+        claude: "claude",
+        codex: "codex",
+        cursor: CURSOR_BIN,
+        opencode: OPENCODE_BIN,
+        grok: GROK_BIN,
+        antigravity: AGY_BIN,
+        devin: DEVIN_BIN,
+      }[name];
       gone[name] = `the computer's look: ${p.gone}, at ${resolveCommand(bin)}`;
     }
   });
@@ -986,7 +994,10 @@ export function cachedExecutors(
   let started = 0;
   const look = (): Promise<Executors> =>
     (running ??= Promise.resolve()
-      .then(() => { started = now(); return opts.before?.(); })
+      .then(() => {
+        started = now();
+        return opts.before?.();
+      })
       .catch(() => undefined)
       .then(() => detectExecutors(opts.run, value, strikes, opts.gitMissing))
       .then((result) => settle(result, now() - started))

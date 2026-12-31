@@ -1237,7 +1237,12 @@ export function codexRefusal(stderr: string): string | null {
 }
 
 /** One turn as `codex exec --json` (`version`: what that Codex said it is). */
-async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, version: string, heldUntil?: number): Promise<void> {
+async function runCodexExec(
+  input: CodexTurnInput,
+  opts: CodexTurnOptions,
+  version: string,
+  heldUntil?: number,
+): Promise<void> {
   if (input.compactFirst) {
     opts.emit({ type: "compaction", status: "unsupported", trigger: "requested" });
   }

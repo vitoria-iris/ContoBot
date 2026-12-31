@@ -17,7 +17,7 @@
 // `account/rateLimits/read` answers the 5 hours at 12% and the week at 55%. `sandbox … echo MXC_OK` (Codex's MXC
 // check) prints MXC_OK when $FAKE_CODEX_MXC is 1, else fails as Codex does without MXC.
 import { spawn } from "node:child_process";
-import { appendFileSync, writeFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 async function spawnTestChildren() {
@@ -235,7 +235,8 @@ function appServer() {
         ok({ thread: { id: THREAD }, model: params.model ?? "gpt-5.5", cwd: params.cwd });
         return note("thread/started", { thread: { id: THREAD } });
       case "thread/resume": {
-        const held = takeThread(); if(held) return fail(held);
+        const held = takeThread();
+        if (held) return fail(held);
         if (params.threadId !== THREAD) return fail(`no rollout found for thread id ${params.threadId}`);
         return ok({ thread: { id: THREAD }, model: params.model ?? "gpt-5.5", cwd: params.cwd });
       }

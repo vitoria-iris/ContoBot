@@ -528,11 +528,7 @@ console.log("◇  Installed by the newer one.");
 `);
   expect(r.exit).toBe(0);
   expect(r.unit).toBe(`service install ${r.home} 1`);
-  expect(r.lines.slice(0, 3)).toEqual([
-    "ContoBot update",
-    `◇  Updated ${r.script}.`,
-    "◇  Installed by the newer one.",
-  ]);
+  expect(r.lines.slice(0, 3)).toEqual(["ContoBot update", `◇  Updated ${r.script}.`, "◇  Installed by the newer one."]);
   expect(r.lines.at(-1)).toBe("Done");
 }, 30_000);
 

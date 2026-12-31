@@ -268,9 +268,13 @@ export function opencodeConfig(input: {
   v1Keys?: boolean;
   mute?: boolean;
 }): string {
-  const permission = input.mute ? OPENCODE_NOTHING : input.chat ? OPENCODE_CHAT_PERMISSION : opencodePermissions(input.profile);
+  const permission = input.mute
+    ? OPENCODE_NOTHING
+    : input.chat
+      ? OPENCODE_CHAT_PERMISSION
+      : opencodePermissions(input.profile);
   return JSON.stringify({
-    agent: { title: { disable: true }, [OPENCODE_AGENT]: {mode: "primary", permission} },
+    agent: { title: { disable: true }, [OPENCODE_AGENT]: { mode: "primary", permission } },
     permission,
     ...(input.v1Keys ? {} : OPENCODE2_CONFIG),
     ...(input.model ? { model: input.model, small_model: input.model } : {}),
@@ -883,7 +887,8 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
   const s = {
     sessionId: null as string | null,
     admitted: false,
-    opencode2:false, ranBy: "" as "" | "1" | "2",
+    opencode2: false,
+    ranBy: "" as "" | "1" | "2",
     refusedAsk: null as string | null,
     stopping: null as "canceled" | "silence" | "retry_error" | "breach" | null,
     killTimer: undefined as ReturnType<typeof setTimeout> | undefined,
@@ -1157,7 +1162,13 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
       if (!s.sessionId) throw new Error("OpenCode didn't start a session");
     }
     if (s.sessionId && !s.stopping) {
-      opened = await setup(conn.request<Record<string, unknown> | null>("session/set_config_option", {sessionId:s.sessionId, configId:"mode", value:OPENCODE_AGENT}));
+      opened = await setup(
+        conn.request<Record<string, unknown> | null>("session/set_config_option", {
+          sessionId: s.sessionId,
+          configId: "mode",
+          value: OPENCODE_AGENT,
+        }),
+      );
       let options = Array.isArray(opened?.configOptions) ? opened.configOptions.filter(isRecord) : [];
       if (model && str(options.find((o) => o.id === "model")?.currentValue) !== model) {
         const updated = await setup(
@@ -1229,7 +1240,12 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
     const answer = await conn
       .request<Record<string, unknown> | null>("session/prompt", {
         sessionId,
-        prompt: [{ type: "text", text: opencodePrompt(input.system, fresh ? input.promptFresh ?? input.prompt : input.prompt, fresh) }],
+        prompt: [
+          {
+            type: "text",
+            text: opencodePrompt(input.system, fresh ? (input.promptFresh ?? input.prompt) : input.prompt, fresh),
+          },
+        ],
       })
       .then(
         (result) => ({ ok: true as const, result }),
@@ -1380,7 +1396,7 @@ export async function handleOpencodeBrainTurn(
       ...(typeof req.model === "string" && req.model ? { model: req.model } : {}),
       ...(typeof req.effort === "string" && req.effort ? { effort: req.effort } : {}),
       system: typeof req.system === "string" ? req.system : "",
-      ...(req.promptFresh ? {promptFresh:req.promptFresh} : {}),
+      ...(req.promptFresh ? { promptFresh: req.promptFresh } : {}),
       prompt: typeof req.prompt === "string" ? req.prompt : "",
       mcp: { token: req.mcp.token, ...(typeof req.mcp.url === "string" && req.mcp.url ? { url: req.mcp.url } : {}) },
       ...(account ? { account } : {}),

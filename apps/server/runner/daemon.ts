@@ -1721,10 +1721,11 @@ export class RunnerDaemon implements RequestObserver {
           const user = userOf(agent);
           const effective = resolveNetwork(user);
           prepare(user, effective);
-          if (!this.opts.workers) prepareSystemStartPage(user, agent, {
-            locale: this.agents.find((a) => a.id === agent.id)?.locale,
-            egress: this.egress.current,
-          });
+          if (!this.opts.workers)
+            prepareSystemStartPage(user, agent, {
+              locale: this.agents.find((a) => a.id === agent.id)?.locale,
+              egress: this.egress.current,
+            });
           return { id: user.id, user: user.user, uid: user.uid, ...effective };
         } catch (err) {
           supervisor?.refused(agent.id, err);
