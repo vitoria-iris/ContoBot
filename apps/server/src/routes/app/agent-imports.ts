@@ -18,6 +18,7 @@ import {
 } from "@contobot/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { bodyLimit } from "hono/body-limit";
+import { DownloadZone, downloadDay } from "../../http/download-day";
 import { apiError, errorResponse } from "../../http/errors";
 import { githubAppOf } from "../github-app";
 import {
@@ -428,14 +429,15 @@ export function agentImportRoutes(deps: AppDeps) {
       summary: "Download this workspace as an import bundle (admins)",
       description:
         "Agents, skills (SKILL.md), public channels with their agents, scheduled routines and the memory everyone can see. Never keys, connections, computers, runs, usage, audit or messages.",
-      request: { params: OrgParams },
+      request: { params: OrgParams, query: DownloadZone },
       responses: { 200: json(Bundle), ...errors },
     }),
     async (c) => {
-      const bundle = await exportBundle(deps.db, c.get("user").id, c.req.valid("param").orgId);
-      const day = new Date().toISOString().slice(0, 10);
+      const { orgId } = c.req.valid("param");
+      const bundle = await exportBundle(deps.db, c.get("user").id, orgId);
+      const day = await downloadDay(deps.db, c.get("user").id, orgId, c.req.valid("query").tz);
       return c.json({ ...bundle, format: "dougbot.bundle" as const }, 200, {
-        "content-disposition": attachmentDisposition(`dougbot-${day}.json`),
+        "content-disposition": attachmentDisposition(`contobot-${day}.json`),
       });
     },
   );
@@ -464,12 +466,13 @@ export function agentImportRoutes(deps: AppDeps) {
 
   // The Drive's files the person sees, as one zip streamed as it is read (ADR 0055 addendum).
   app.get("/organizations/:orgId/export/drive", async (c) => {
-    const body = await driveExport(driveDeps(), c.get("user").id, c.req.param("orgId"));
-    const day = new Date().toISOString().slice(0, 10);
+    const orgId = c.req.param("orgId");
+    const body = await driveExport(driveDeps(), c.get("user").id, orgId);
+    const day = await downloadDay(deps.db, c.get("user").id, orgId, c.req.query("tz"));
     return new Response(body, {
       headers: {
         "content-type": "application/zip",
-        "content-disposition": attachmentDisposition(`dougbot-drive-${day}.zip`),
+        "content-disposition": attachmentDisposition(`contobot-drive-${day}.zip`),
         "x-content-type-options": "nosniff",
         "cache-control": "private, no-store, no-transform",
       },

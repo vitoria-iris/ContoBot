@@ -36,11 +36,19 @@ test("the Drive's files come as one zip, in their folders, without the trash", a
   const summary = await owner(`${base}/export/drive/summary`);
   expect(await summary.json()).toEqual({ files: 2, bytes: 6, tooLarge: false });
 
+  // Half a day either side of UTC the calendar never says the same day: the name has the asker's.
+  for (const tz of ["Pacific/Kiritimati", "Pacific/Pago_Pago"]) {
+    const named = await owner(`${base}/export/drive?tz=${encodeURIComponent(tz)}`);
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
+    expect(named.headers.get("content-disposition")).toStartWith(`attachment; filename="contobot-drive-${day}.zip"`);
+    await named.arrayBuffer();
+  }
+
   const res = await owner(`${base}/export/drive`);
   expect(res.status).toBe(200);
   expect(res.headers.get("content-type")).toBe("application/zip");
   expect(res.headers.get("content-disposition")).toMatch(
-    /^attachment; filename="dougbot-drive-\d{4}-\d{2}-\d{2}\.zip"/,
+    /^attachment; filename="contobot-drive-\d{4}-\d{2}-\d{2}\.zip"/,
   );
   const entries = readZip(new Uint8Array(await res.arrayBuffer()), { maxFiles: 10, maxBytes: 1000 });
   const text = new TextDecoder();

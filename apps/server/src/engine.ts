@@ -859,8 +859,17 @@ export function buildEngine(o: EngineOptions) {
   // The agent's own browser on its connected computer (ADR 0040): `browser:use`, when the machine serves it.
   // Targets in words, checks and finds go to the judge (ADR 0054); screenshots only to Jev's vision model.
   // A saved login from the Vault is sealed for the agent's computer at the step that types it (ADR 0144).
+  // The agent browser asks a person for help (ADR 0040 §6), and `browser_captcha` through it.
+  const browserHandoff = createBrowserHandoffToolSource({
+    pubsub: adapters.pubsub,
+    machines: { hub: machineHub },
+    vault,
+    whatsappPage: Boolean(adapters.whatsapp),
+    meetingBot: Boolean(meetings.bridge),
+  });
   const browserTools = createBrowserToolSource({
     machines: { hub: machineHub },
+    askPerson: browserHandoff.askPerson,
     pubsub: adapters.pubsub,
     judge: context.judge,
     vision,
@@ -936,14 +945,7 @@ export function buildEngine(o: EngineOptions) {
         pubsub: adapters.pubsub,
         catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio },
       }),
-      // The agent browser asks a person for help (ADR 0040 §6).
-      createBrowserHandoffToolSource({
-        pubsub: adapters.pubsub,
-        machines: { hub: machineHub },
-        vault,
-        whatsappPage: Boolean(adapters.whatsapp),
-        meetingBot: Boolean(meetings.bridge),
-      }),
+      browserHandoff,
       // The agent takes back a request for a person it no longer needs (listed while it has one open).
       createWithdrawRequestToolSource({ pubsub: adapters.pubsub }),
       // An agent that handled what another waits to answer (its plan, budget or computer) lets it go.

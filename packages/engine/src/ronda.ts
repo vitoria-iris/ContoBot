@@ -21,6 +21,7 @@ import {
   rondaChanges,
   rondaEvent,
 } from "./ronda-changes";
+import { dropKeptSlot } from "./routine-state";
 
 const { agents, routines, routineRuns } = schema;
 
@@ -344,6 +345,7 @@ export async function setRonda(
           updatedAt: now,
         })
         .where(eq(routines.id, existing.id));
+      await dropKeptSlot(db, existing.id, "paused");
       await recordAudit(db, {
         orgId,
         ...actingFor(actorId),
@@ -384,6 +386,9 @@ export async function setRonda(
   let routineId: string;
   if (existing) {
     await db.update(routines).set(fields).where(eq(routines.id, existing.id));
+    if (existing.cron !== cron || existing.timezone !== timezone) {
+      await dropKeptSlot(db, existing.id, "previous_running");
+    }
     routineId = existing.id;
   } else {
     const [made] = await db

@@ -113,6 +113,34 @@ export async function personCanPost(db: Executor, orgId: string, userId: string,
 }
 
 /**
+ * A schedule's slot kept until the run before it ends (`keepSlotForLater`): gathered, with nothing else in it. One a
+ * widget's change request joined is a person's ask too, and no longer only a slot.
+ */
+const KEPT_SLOT = and(
+  eq(routineRuns.trigger, "schedule"),
+  eq(routineRuns.status, "queued"),
+  sql`${routineRuns.event} = '{"gathered": true}'::jsonb`,
+);
+
+/** Whether a slot of the routine is kept until the run at work ends. */
+export async function hasKeptSlot(db: Executor, routineId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: routineRuns.id })
+    .from(routineRuns)
+    .where(and(eq(routineRuns.routineId, routineId), KEPT_SLOT))
+    .limit(1);
+  return Boolean(row);
+}
+
+/** The routine's kept slot won't run: a newer one took its place, or the routine paused or changed its times. */
+export async function dropKeptSlot(db: Executor, routineId: string, code: "previous_running" | "paused") {
+  await db
+    .update(routineRuns)
+    .set({ status: "skipped", code, finishedAt: new Date() })
+    .where(and(eq(routineRuns.routineId, routineId), KEPT_SLOT));
+}
+
+/**
  * The routine pauses itself (ADR 0053 §6.2, §6.6): no next slot, with its coded reason, and its
  * creator and the agent's owner hear it once. Nothing happens when it already paused for that
  * reason. Returns whether it paused now.
@@ -136,6 +164,8 @@ export async function pauseRoutine(
     )
     .returning();
   if (!row) return false;
+  // Resumed before the run at work ends, it goes on from its next time, not from one that passed before the pause.
+  await dropKeptSlot(deps.db, row.id, "paused");
   await recordAudit(deps.db, {
     orgId: row.orgId,
     actor: { type: "system", id: null },

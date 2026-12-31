@@ -43,6 +43,7 @@ import {
   usagePeriod,
 } from "@contobot/client/lib/person-usage";
 import { rolePicksInSight, settingsSectionNameKey } from "@contobot/client/lib/personal-view";
+import { localDay } from "@contobot/client/lib/team-agenda";
 import { amountText, parseAmount } from "@contobot/client/lib/text";
 import {
   AvatarStack,
@@ -309,10 +310,7 @@ function PeopleView({ switcher, person, onLimits }: { switcher: ReactNode; perso
             size="sm"
             icon="download"
             onClick={() =>
-              fileSaver.save(
-                api.orgs.peopleUsageCsvUrl(org.id, range),
-                `usage-per-person-${new Date().toISOString().slice(0, 10)}.csv`,
-              )
+              fileSaver.save(api.orgs.peopleUsageCsvUrl(org.id, range), `usage-per-person-${localDay(new Date())}.csv`)
             }
           >
             {t("peopleUsage.export")}

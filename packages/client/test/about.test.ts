@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { AuthConfig } from "../src/api/types";
 import { aboutSource, PUBLIC_SOURCE_URL, selfHosted, showsAbout } from "../src/lib/about";
 
-const ARCHIVE = "https://contobot.example.com/source/dougbot-source-abc.tar.gz";
+const ARCHIVE = "https://contobot.example.com/source/contobot-source-abc.tar.gz";
 const server = (extra: Partial<AuthConfig>): AuthConfig => ({
   socialProviders: { google: false, github: false },
   signupOpen: false,

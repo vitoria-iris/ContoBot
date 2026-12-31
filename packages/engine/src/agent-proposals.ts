@@ -31,6 +31,7 @@ import type { ScheduleRule } from "./rrule";
 import { agentGoalOf, type RunGoal } from "./run-goal";
 import { deliverNoticeToRun } from "./run-resume";
 import { parseSchedule } from "./schedule";
+import { isPrivateConnectorScope } from "./tools/scopes";
 import { releaseHeldLine } from "./unmade-claims";
 import { isPersonalWorkspace } from "./workspace-mode";
 
@@ -1085,11 +1086,18 @@ async function makeRoutine(
   });
 }
 
-/** A connection's read level: its read scopes no sensitive tool needs (as `connectorResource` in the apps' access levels). */
+/**
+ * A connection's read level: its read scopes no sensitive tool needs, private ones aside (as `connectorResource` in the
+ * apps' access levels). A person gives those by themselves, on the agent's page.
+ */
 const readScopesOf = (c: Awaited<ReturnType<typeof orgToolCatalog>>[number]) =>
   c.custom
     ? [customScope(c.connectionId, "read")]
-    : c.scopes.filter((s) => /[.:]read$/.test(s.scope) && !s.tools.some((t) => t.sensitive)).map((s) => s.scope);
+    : c.scopes
+        .filter(
+          (s) => /[.:]read$/.test(s.scope) && !isPrivateConnectorScope(s.scope) && !s.tools.some((t) => t.sensitive),
+        )
+        .map((s) => s.scope);
 
 /**
  * The new agent's apps at their levels, in one save through the access API's own rule (giving access: an admin). An

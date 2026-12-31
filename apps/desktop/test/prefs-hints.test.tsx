@@ -702,7 +702,7 @@ describe("Preferences: a setting's explanation behind its ⓘ", () => {
       check: async () => null,
       version: "0.6.0",
     };
-    const offered = "https://srv.example.com/source/dougbot-source-abcdef1.tar.gz";
+    const offered = "https://srv.example.com/source/contobot-source-abcdef1.tar.gz";
     await pane(
       "selfhost",
       <Updates update={update} />,

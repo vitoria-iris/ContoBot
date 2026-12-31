@@ -585,7 +585,6 @@ describe("every way a run executes", () => {
       runLocalAppRpc({ ...deps(), artifacts: f.artifactDeps }, f.owner.id, f.org.id, app.id, {
         method: "dougbot/connectors/call",
         params: { connector: "notes", tool, args: {} },
-        engaged: true,
       });
     // Nobody classified `get_everything`: what its name says doesn't make it a tool.
     for (const [tool, code] of [

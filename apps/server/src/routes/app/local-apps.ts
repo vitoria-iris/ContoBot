@@ -90,7 +90,7 @@ function rpcStatusForCode(code: string): 400 | 403 | 404 | 409 | 429 {
     case "tool_not_declared":
     case "tool_unavailable":
     case "agent_denied":
-    case "engagement_required":
+    case "local_app.read_only":
     case "sensitive_tool_refused":
       return 403;
     default:
@@ -293,7 +293,6 @@ export function localAppRoutes(deps: AppDeps) {
           z.object({
             method: z.string().min(1).max(120),
             params: z.record(z.string(), z.unknown()).optional(),
-            engaged: z.boolean().optional(),
           }),
         ),
       },

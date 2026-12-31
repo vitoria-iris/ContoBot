@@ -166,7 +166,7 @@ describe("local apps RPC gate", () => {
     ).toMatchObject({ ok: false, error: { code: "secret_refused" } });
   });
 
-  test("gates connector list and call: declarations, personal isolation, engagement, agent grant, sensitive tool, masking, truncation, rate limit, audit", async () => {
+  test("gates connector list and call: declarations, personal isolation, agent grant, sensitive tool, masking, truncation, rate limit, audit", async () => {
     f = await setup();
     const bob = await addMember(f.db, f.org.id, "member", "Bob");
 
@@ -286,22 +286,14 @@ describe("local apps RPC gate", () => {
       }),
     ).toMatchObject({ ok: false, error: { code: "sensitive_tool_refused" } });
 
-    // Write tool requires frame engagement.
+    // A tool that changes something never runs from a mini-app.
     expect(
       await runLocalAppRpc(deps, f.owner.id, f.org.id, app.id, {
         method: "dougbot/connectors/call",
         params: { connector: "github", tool: "issue_write", args: { owner: "acme", repo: "app", title: "Bug" } },
-        engaged: false,
       }),
-    ).toMatchObject({ ok: false, error: { code: "engagement_required" } });
-
-    // Write tool succeeds when engaged is true.
-    const writeRes = await runLocalAppRpc(deps, f.owner.id, f.org.id, app.id, {
-      method: "dougbot/connectors/call",
-      params: { connector: "github", tool: "issue_write", args: { owner: "acme", repo: "app", title: "Bug" } },
-      engaged: true,
-    });
-    expect(writeRes).toEqual({ ok: true, result: "Created issue #1" });
+    ).toMatchObject({ ok: false, error: { code: "local_app.read_only" } });
+    expect(fakeMcp.calls.some((c) => c.tool === "issue_write")).toBe(false);
 
     // Owner cannot invoke Bob's personal connection.
     expect(

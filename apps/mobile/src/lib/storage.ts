@@ -49,6 +49,8 @@ export const STORED = {
   accent: "accent",
   /** The last server that said it has no approval portal (`usePortalPlaced`): its tab bar starts without Gestão. */
   noPortalServer: "no-portal-server",
+  /** The newest version whose Novidades were seen here (`chatPrefs.updatesSeen` is the person's own). */
+  newsSeen: "news-seen",
   org: "org",
   pushToken: "push-token",
   pushAsked: "push-asked",

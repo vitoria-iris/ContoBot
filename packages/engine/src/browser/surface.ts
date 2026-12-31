@@ -11,6 +11,8 @@ import {
   type ScreenSurface,
 } from "../screen";
 
+import { CAPTCHA_NOT_HERE, captchaUnder, isCaptchaPart, showsCaptcha } from "./captcha-page";
+
 /**
  * The agent's browser as a screen (ADR 0054): how a plan's actions become
  * `agent-browser` commands, how the page settles after each one, and how it
@@ -358,18 +360,51 @@ export interface BrowserSurfaceOptions {
    * (where it was found); or why it can't be typed. Without it a login step fails.
    */
   vaultLogin?: (login: string, ref: string, url: string | null) => Promise<VaultTyping | string>;
+  /** The page as last seen before this surface: an element's number is read on it until the next look. */
+  last?: ScreenObservation | null;
   /** Every look, as it happens (the caller keeps the last one). */
   onLook?: (o: ScreenObservation) => void;
   /** The runner ends a batch when a person takes control, so several keys go as one (`ScreenSurface.bursts`). */
   bursts?: boolean;
 }
 
+/** The bare point an action presses, if it presses one. */
+const pointOf = (action: ScreenAction) =>
+  "at" in action && action.at && isPoint(action.at) && action.kind !== "hover" ? action.at : null;
+
+/** Whether an action goes to an element that is part of a captcha, on the page as last seen. */
+export function captchaAction(page: ScreenObservation | null, action: ScreenAction): boolean {
+  if (action.kind === "hover" || action.kind === "scroll" || !("at" in action) || !action.at || !("ref" in action.at))
+    return false;
+  const at = action.at.ref.replace(/^@/, "");
+  const e = page?.elements.find((x) => x.ref === at);
+  return Boolean(e && isCaptchaPart(e));
+}
+
 /** The browser as a `ScreenSurface`. */
 export function browserSurface(options: BrowserSurfaceOptions): ScreenSurface {
   const { link } = options;
+  let page = options.last ?? null;
   const seen = (o: ScreenObservation | null) => {
-    if (o) options.onLook?.(o);
+    if (o) {
+      page = o;
+      options.onLook?.(o);
+    }
     return o;
+  };
+  /**
+   * A captcha is never clicked, ticked or written in as any other element (docs/adr/doug-0252-agents-answer-captchas.md):
+   * only `browser_captcha` may, for the agents and sites a person chose. A bare point, and a key while a captcha is on
+   * the page, are looked up on the page itself.
+   */
+  const onCaptcha = async (action: ScreenAction): Promise<boolean> => {
+    if (captchaAction(page, action)) return true;
+    const at = pointOf(action);
+    const asks = at ?? (action.kind === "press" && showsCaptcha(page) ? "focus" : null);
+    if (!asks) return false;
+    const r = await link.act({ command: "eval", args: ["-b", b64(captchaUnder(asks))], timeoutSeconds: 5 });
+    const said = r.ok ? ((r.data as { result?: unknown } | null)?.result ?? r.data) : null;
+    return said === "captcha";
   };
   return {
     ...(options.bursts ? { bursts: true } : {}),
@@ -381,6 +416,7 @@ export function browserSurface(options: BrowserSurfaceOptions): ScreenSurface {
       return o;
     },
     async perform(action, { settle: wait }): Promise<ScreenActOutcome> {
+      if (await onCaptcha(action)) return { ok: false, error: CAPTCHA_NOT_HERE };
       let commands: BrowserBatchCommand[];
       let vault: VaultTyping | null = null;
       if (action.kind === "type_secret" && "login" in action) {

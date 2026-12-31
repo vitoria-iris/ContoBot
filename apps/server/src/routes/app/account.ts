@@ -198,6 +198,10 @@ const Me = z
         description:
           "The plan they picked before having an account (`PUT /me/plan`), as the billing service names it; null with none, and once a workspace of theirs has a plan.",
       }),
+      createdAt: z.string().optional().openapi({
+        description:
+          "When the account was made: a version from before it is no news to them (docs/adr/doug-0166-novidades.md).",
+      }),
       confirmEmailFirst: z.boolean().openapi({
         description:
           "A new workspace waits for them to confirm their address: this server bills new workspaces and sends email, and they haven't opened the link yet (`org.create_unconfirmed`).",
@@ -346,6 +350,7 @@ export function accountRoutes(deps: AppDeps) {
         localeAuto: account.localeAuto,
         workArea: isWorkAreaAnswer(account.workArea) ? account.workArea : null,
         pickedPlan: account.pickedPlan,
+        ...(account.createdAt ? { createdAt: account.createdAt.toISOString() } : {}),
         confirmEmailFirst: needsConfirmedEmail && !verified,
         canCreateWorkspace: creates && !account.deletionDueAt,
         ...(account.deletionDueAt

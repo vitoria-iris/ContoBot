@@ -56,6 +56,18 @@ const WALLET = {
   ],
 };
 
+const CAPTCHA = {
+  enabled: true,
+  agents: [
+    { id: "a-rosa", name: "Rosa", allowed: true },
+    { id: "a-kiara", name: "Kiara", allowed: false },
+  ],
+  history: [
+    { id: "cap-1", agentId: "a-rosa", agentName: "Rosa", site: "luminarias.example", result: "passed", at: ago(40) },
+    { id: "cap-2", agentId: "a-rosa", agentName: "Rosa", site: "acervo.example", result: "person", at: ago(60 * 26) },
+  ],
+};
+
 export const SETTINGS_FIXTURES: Fixture[] = [
   fixed("GET", "/api/app/organizations/[^/]+/wallet", WALLET),
   fixed("GET", "/api/app/organizations/[^/]+/wallet/history", {
@@ -106,6 +118,8 @@ export const SETTINGS_FIXTURES: Fixture[] = [
   }),
   // Geral: instinct mode on, as every workspace starts, with the owner's purchase limit set (docs/adr/doug-0080-instinct-mode.md).
   fixed("GET", "/api/app/organizations/[^/]+/instinct", { on: true, purchaseLimitCents: 20_000, canEdit: true }),
+  // Geral: two agents chosen to answer captchas, and what happened (docs/adr/doug-0252-agents-answer-captchas.md).
+  fixed("GET", "/api/app/organizations/[^/]+/captcha", CAPTCHA),
   // What waits in each workspace, for the switcher's counts.
   fixed("GET", "/api/app/me/unread", {
     organizations: [

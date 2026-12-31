@@ -51,6 +51,7 @@ import { browserRoutes } from "./routes/app/browser";
 import { browserProfileRoutes } from "./routes/app/browser-profiles";
 import { bugReportRoutes } from "./routes/app/bug-reports";
 import { calendarRoutes } from "./routes/app/calendar";
+import { captchaRoutes } from "./routes/app/captcha";
 import { carryRoutes } from "./routes/app/carry";
 import { channelLeadRoutes } from "./routes/app/channel-lead";
 import { channelRoutes } from "./routes/app/channels";
@@ -391,6 +392,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", walletRoutes(deps));
     api.route("/app", fixedIpRoutes(deps));
     api.route("/app", instinctRoutes(deps));
+    api.route("/app", captchaRoutes(deps));
     api.route("/app", aiPrivacyRoutes(deps));
     api.route("/app", xRepliesRoutes(deps));
     api.route("/app", agentMailRoutes(deps));

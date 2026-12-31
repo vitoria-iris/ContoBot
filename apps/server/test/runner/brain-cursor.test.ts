@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { spawn } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { MachineRequest } from "@contobot/adapters";
 import { accountCodeAad, CURSOR_KEY_PROVIDER } from "@contobot/adapters/machine-protocol";
@@ -31,6 +31,7 @@ const managers: AccountManager[] = [];
 afterEach(async () => {
   for (const m of managers.splice(0)) await m.close();
   delete process.env.FAKE_CURSOR_LOG;
+  delete process.env.FAKE_CURSOR_VERSION;
   removeDirs(dirs);
 });
 
@@ -450,6 +451,40 @@ test.skipIf(!posix)(
       type: "error",
       code: "plan_limit",
     });
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "an `agent` that isn't Cursor's CLI gets no turn of any kind, and Cursor's back at once when it is again",
+  async () => {
+    const root = tempDir("brain-cursor-");
+    dirs.push(root);
+    const { ctx } = turnContext(root);
+    mkdirSync(path.join(root, ".cursor"));
+    writeFileSync(path.join(root, ".cursor", "auth.json"), "{}");
+    const log = path.join(root, "cursor.log");
+    process.env.FAKE_CURSOR_LOG = log;
+    const scope = { signal: new AbortController().signal, output: () => {}, emit: () => {} };
+    let n = 0;
+    const run = async (over: Record<string, unknown> = {}) =>
+      (
+        (await handleRequest(ctx, turn({ runId: RUN.replace(/1$/, String(++n)), ...over }), scope as never)) as {
+          final: CodexBrainEvent;
+        }
+      ).final;
+
+    for (const version of ["grok 2.0.31 (6601fc1d2a9d) [unified]", "agent 1.0.0", ""]) {
+      process.env.FAKE_CURSOR_VERSION = version;
+      for (const mode of ["work", "plan", "chat"]) {
+        expect(await run({ permissions: { mode } })).toMatchObject({ type: "error", code: "cursor_missing" });
+      }
+    }
+    expect(existsSync(log)).toBe(false);
+
+    delete process.env.FAKE_CURSOR_VERSION;
+    expect(await run()).toMatchObject({ type: "done" });
+    expect(logOf(log)).toHaveLength(1);
   },
   20_000,
 );

@@ -284,6 +284,7 @@
     },
     "unshown": "Kon niet worden getoond",
     "more": "Meer",
+    "news": "Nieuw",
     "moreWhat": {
       "waiting": "Alles wat op jouw antwoord wacht",
       "portal": "Wat je klanten goedkeuren en wat ze hebben teruggestuurd",
@@ -4482,6 +4483,7 @@
       "planServes": "Je {{plan}} bedient nu de hele workspace",
       "planModelDropped": "{{model}} is uit {{plan}} gehaald. <b>{{name}}</b> gebruikt {{runs}} tot je een ander model kiest.",
       "audienceNarrowed": "Alleen jij kunt nu met <b>{{name}}</b> praten: het abonnement van iemand anders is weg, en dat van jou antwoordt alleen jou.",
+      "appAccessEnded": "<b>{{name}}</b> leest de Gmail van {{account}} niet meer. Niemand had die toegang gekozen. Heb je die nodig, zet die dan aan op de pagina van de agent.",
       "routineWaitingPlan": "<b>{{name}}</b> wacht tot zijn abonnement wordt gereset om een routine uit te voeren",
       "routineWaitingPlanAt_one": "{{count}} routine wacht tot {{plan}} {{when}} terug is",
       "routineWaitingPlanAt_other": "{{count}} routines wachten tot {{plan}} {{when}} terug is",
@@ -5011,6 +5013,97 @@
         },
         "jev": "Agents sturen alleen zelf stickers met Jev.",
         "jevLink": "Jev instellen"
+      }
+    }
+  },
+  "news": {
+    "title": "Nieuw in ContoBot",
+    "version": "Versie {{version}}",
+    "kinds": {
+      "new": "Nieuw",
+      "better": "Verbeterd",
+      "fixed": "Opgelost"
+    },
+    "page": "{{page}} van {{total}}",
+    "newer": "Nieuwere versie",
+    "older": "Oudere versie",
+    "next": "Volgende",
+    "done": "Begrepen",
+    "all": "Volledige notities bekijken",
+    "allTitle": "Volledige notities",
+    "open": "Openen",
+    "changes": {
+      "dontUnderstand": {
+        "title": "\"Ik snap het niet\" bij vragen",
+        "body": "De agent legt het in gewone woorden uit en vraagt het opnieuw."
+      },
+      "accessLevel": {
+        "title": "Alleen lezen, of lezen en schrijven",
+        "body": "Geef je een agent een app, dan kies je hoe ver hij gaat."
+      },
+      "quickSearch": {
+        "title": "Snel zoeken vindt berichten",
+        "body": "Het opent bij je recente gesprekken en brengt je naar het bericht."
+      },
+      "oneList": {
+        "title": "Gesprekken in één lijst",
+        "body": "Vastgezette bovenaan, daarna de nieuwste."
+      },
+      "choiceNotes": {
+        "title": "Vragen leggen elke optie uit",
+        "body": "Je ziet wat elke keuze doet en welke wordt aangeraden."
+      },
+      "monthlyPace": {
+        "title": "Maandlimiet met voorspelling",
+        "body": "Je ziet of het in dit tempo tot het eind van de maand genoeg is."
+      },
+      "noAi": {
+        "title": "Hulp als je geen AI-abonnement hebt",
+        "body": "Je ziet waar je begint, met gratis en betaalde opties."
+      },
+      "slowForms": {
+        "title": "Formulieren bij traag internet",
+        "body": "Ze wachten op je opgeslagen gegevens voordat je iets wijzigt."
+      },
+      "callMic": {
+        "title": "Microfoon in gesprekken",
+        "body": "Zet je hem uit tijdens het verbinden, dan begin je gedempt."
+      },
+      "macSidebar": {
+        "title": "Zijbalk op de Mac met zoom",
+        "body": "De knop zit niet meer onder de knoppen van het venster."
+      },
+      "accent": {
+        "title": "Kies je accentkleur",
+        "body": "Zes kleuren voor knoppen, links en selectie, alleen voor jou."
+      },
+      "workPlace": {
+        "title": "Kies waar elke agent werkt",
+        "body": "Op je computer, op de server of waar hij het beste vindt."
+      },
+      "muteAgent": {
+        "title": "Demp één agent tegelijk",
+        "body": "Zijn berichten en goedkeuringen demp je apart."
+      },
+      "imagePins": {
+        "title": "Wijs direct aan in de afbeelding",
+        "body": "Zet genummerde punten en schrijf bij elk een notitie."
+      },
+      "longWork": {
+        "title": "Volg lang werk",
+        "body": "Een kaart toont de huidige stap, de tijd en wat er nog komt."
+      },
+      "quote": {
+        "title": "Citeer een deel van een bericht",
+        "body": "Selecteer de tekst en citeer die in je antwoord."
+      },
+      "dropFile": {
+        "title": "Sleep bestanden naar elk gesprek",
+        "body": "Het bestand komt in het concept en er wordt niets vanzelf verstuurd."
+      },
+      "exportChoice": {
+        "title": "Kies wat je exporteert",
+        "body": "Je kiest elk onderdeel, en de bestanden van Drive kunnen mee."
       }
     }
   },
@@ -9170,6 +9263,27 @@
     "adminsOnly": "Alleen eigenaren en beheerders kunnen dit wijzigen.",
     "failed": "Kon de privacy niet opslaan. Probeer het opnieuw."
   },
+  "captcha": {
+    "title": "Captcha’s",
+    "help": "Een agent die je kiest mag een captcha beantwoorden in zijn eigen browser, met zijn eigen AI. De eerste keer op elke site vraagt hij om goedkeuring. Na drie foute antwoorden of als de site weigert, roept hij een persoon. Sites van overheden en banken en inlog- of betaalpagina’s zijn altijd voor een persoon.",
+    "switch": "Agents captcha’s laten beantwoorden",
+    "risk": "Sommige sites verbieden dit en kunnen het account blokkeren.",
+    "none": "Nog geen agent gekozen. Tot dan blijven ze een persoon roepen.",
+    "choose": "Agent kiezen",
+    "removeAgent": "{{name}} verwijderen",
+    "history": "Geschiedenis",
+    "result": {
+      "open": "Bezig",
+      "passed": "Gelukt",
+      "person": "Heeft een persoon geroepen",
+      "refused": "De site weigerde",
+      "stopped": "Halverwege uitgezet"
+    },
+    "on": "Aan",
+    "off": "Uit",
+    "sub": "Welke agents ze mogen beantwoorden",
+    "failed": "Opslaan is niet gelukt. Probeer het opnieuw."
+  },
   "instinct": {
     "title": "Instinctmodus",
     "help": "De agenten lossen op in plaats van toestemming te vragen: wat terug te draaien is beslissen ze zelf, ze doen het met wat ze hebben en komen één keer per dag terug op een open vraag. Geld uitgeven, namens jou versturen, verwijderen en publiceren vragen nog steeds.",
@@ -10571,6 +10685,7 @@
         "send": "Een bericht naar buiten sturen",
         "draft": "Een concept opslaan"
       },
+      "browser_captcha": "Captcha’s beantwoorden op {{site}}",
       "vault_make_password": "Een wachtwoord maken",
       "pg_query": "{{target}} bevragen",
       "request_approval": {
@@ -10619,7 +10734,9 @@
       "client": "Klant",
       "caption": "Bijschrift",
       "date": "Datum",
-      "channel": "Groep"
+      "channel": "Groep",
+      "site": "Site",
+      "handover": "Als er een persoon nodig is"
     },
     "summary_one": "{{count}} verzoek wacht op jou",
     "summary_other": "{{count}} verzoeken wachten op jou",
@@ -18757,6 +18874,7 @@
       "browser_network_requests": "Netwerkverzoeken lezen",
       "browser_evaluate": "Script op de pagina uitvoeren",
       "browser_do": "Browser gebruiken",
+      "browser_captcha": "Captcha beantwoorden",
       "browser_ask_person": "Vragen of iemand de browser overneemt",
       "browser_make_password": "Wachtwoord maken",
       "desktop_do": "Computer gebruiken",
@@ -20087,7 +20205,9 @@
       "stopReasonForbidden": "Alleen wie het stopte, kan zeggen waarom."
     },
     "localApp": {
-      "usesNotDeclared": "Alleen de agent die deze pagina heeft gemaakt, kan er gekoppelde tools aan toevoegen. Vraag of die ze toevoegt en sla dan opnieuw op."
+      "usesNotDeclared": "Alleen de agent die deze pagina heeft gemaakt, kan er gekoppelde tools aan toevoegen. Vraag of die ze toevoegt en sla dan opnieuw op.",
+      "readOnly": "Mini-apps lezen verbonden diensten alleen. Vraag een agent in de chat om daar iets te wijzigen.",
+      "readsOnly": "Inloggegevens blijven op de server. Deze app leest alleen en wijzigt nooit iets in deze diensten."
     },
     "artifact": {
       "fileTooLarge": "Het bestand is groter dan {{max}} MB, de limiet per bestand.",
@@ -22674,6 +22794,10 @@
       "label": "Screenshot maken",
       "description": "Bewaart een afbeelding van de pagina in de map van de agent."
     },
+    "browser_captcha": {
+      "label": "Captcha beantwoorden",
+      "description": "Beantwoordt een captcha in de eigen browser van de agent. Alleen een agent die je koos, op een site die iemand goedkeurde."
+    },
     "browser_ask_person": {
       "label": "Om hulp vragen in de browser",
       "description": "Vraagt een mens iets te doen op de pagina (zoals inloggen) en wacht tot die klaar is."
@@ -23087,6 +23211,7 @@
         "browser_make_password": "Een wachtwoord gemaakt",
         "browser_wait": "Op de pagina gewacht",
         "browser_screenshot": "Een screenshot gemaakt",
+        "browser_captcha": "Heeft een captcha beantwoord",
         "browser_ask_person": "Om hulp gevraagd",
         "browser_close": "De browser gesloten",
         "browser_profile": "Overgeschakeld naar het profiel {{detail}}",
