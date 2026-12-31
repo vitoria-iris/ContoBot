@@ -34,6 +34,7 @@ import {
   queueOnRun,
   quietForPeople,
   runAtWork,
+  runToMove,
   SAY_NOW_MAX,
   SAY_NOW_TOOL,
   sayNowApplies,
@@ -830,5 +831,58 @@ describe("the prompt", () => {
     expect(toolNames(routine)).not.toContain(SAY_NOW_TOOL);
     const system = systemText(routine?.system ?? "");
     expect(system).toContain(AGENT_CONDUCT_POLICY);
+  });
+});
+
+describe("a long run's transcript stays in the database", () => {
+  /** The statements `work` runs that bring a run's whole transcript over, not a key or two of it. */
+  async function wholeTranscripts(work: () => Promise<unknown>) {
+    const statements: string[] = [];
+    const logger = (f.db as unknown as { session: { logger: { logQuery: (query: string) => void } } }).session.logger;
+    const log = logger.logQuery;
+    logger.logQuery = (query) => {
+      statements.push(query);
+      log.call(logger, query);
+    };
+    try {
+      await work();
+    } finally {
+      logger.logQuery = log;
+    }
+    expect(statements.length).toBeGreaterThan(0);
+    return statements.filter((q) => {
+      const read = /^select (.*?) from "agent_runs"/s.exec(q)?.[1] ?? "";
+      return /"transcript"(?!\s*->)/.test(read);
+    });
+  }
+
+  test("say_now reads who wrote into the run and what it read outside, never the conversation", async () => {
+    f = await setup({ sayNow: true });
+    const { dm } = await places();
+    await f.db
+      .update(schema.agentRuns)
+      .set({ transcript: { messages: [{ role: "user", content: "x".repeat(50_000) }], harnessTried: [] } })
+      .where(eq(schema.agentRuns.id, dm.id));
+    let said: unknown;
+    expect(await wholeTranscripts(async () => (said = await sayNow(dm, LINE)))).toEqual([]);
+    expect(said).toMatchObject({ content: expect.stringContaining("Posted.") });
+    // What was in the transcript is still there, with what the line adds to it.
+    expect((await runById(dm.id)).transcript).toMatchObject({ messages: [{ role: "user" }], answerOwed: true });
+  });
+
+  test("the automatic move reads who wrote into a working run, and nothing of one that waits on a person", async () => {
+    f = await setup({ sayNow: true });
+    const { dm } = await places();
+    const transcript = { messages: [{ role: "user", content: "oi" }], steeredBy: f.owner.id };
+    const as = async (status: AgentRun["status"]) => {
+      await f.db.update(schema.agentRuns).set({ status, transcript }).where(eq(schema.agentRuns.id, dm.id));
+      return runToMove(f.db, dm.id);
+    };
+    expect(await wholeTranscripts(() => as("running"))).toEqual([]);
+    const working = await as("running");
+    expect(working).toMatchObject({ id: dm.id, channelId: dm.channelId, status: "running" });
+    expect(working?.transcript).toEqual({ steeredBy: f.owner.id, steeredRelayed: null });
+    expect((await as("waiting_input"))?.transcript).toEqual({});
+    expect(await runToMove(f.db, crypto.randomUUID())).toBeNull();
   });
 });
