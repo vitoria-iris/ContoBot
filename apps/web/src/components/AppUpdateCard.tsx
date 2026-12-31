@@ -1,36 +1,44 @@
 import { Button, DougSide } from "@contobot/ui";
 import { useTranslation } from "react-i18next";
-import { type AppUpdateStore, appDownloadUrl, appUpdate, progressOf, useAppUpdate } from "@/lib/app-update";
+import { type AppUpdateChoicesStore, type AppUpdateProblem, appUpdateChoices, useAppUpdate } from "@/lib/app-update";
 import { UpdateNotes } from "./UpdateNotes";
+
+const PROBLEM = {
+  download: "common.appUpdateFailed",
+  build: "common.appUpdateFailedBuild",
+  backup: "common.appUpdateFailedBackup",
+  applications: "common.appUpdateFailedApplications",
+  other: "common.appUpdateFailedOther",
+} as const satisfies Record<AppUpdateProblem, string>;
 
 /**
  * The desktop app's new version, at the corner where toasts land (`lib/app-update.ts`): the Doug rises over the card's
- * edge and looks at its button, the version, what it brings, and "Atualizar agora", which downloads it here with its
- * progress and reopens the app on it. "Depois" puts it away for a day.
+ * edge and looks at its button, the version, what it brings, and "Atualizar agora", which the app does behind it while
+ * the card says how far it is. "Depois" puts it away for a day. With an agent at work on this computer it asks first,
+ * "Depois" being the main button, and a finished update waits for the agents before the app restarts.
  */
-export function AppUpdateCard({ store = appUpdate }: { store?: AppUpdateStore }) {
+export function AppUpdateCard({ store = appUpdateChoices }: { store?: AppUpdateChoicesStore }) {
   const { t } = useTranslation();
-  const card = useAppUpdate(store);
-  if (!card) return null;
+  const { card, install, later, restart, hide } = useAppUpdate(store);
+  if (!card?.shown) return null;
   const { stage } = card;
-  const busy = stage.kind === "downloading" || stage.kind === "reopening";
-  const installFailed = stage.kind === "failed" && !stage.offline;
-  const progress = stage.kind === "downloading" ? progressOf(stage.got, stage.total) : null;
-  /** How full the meter is, when that is known: the percent, or all of it while the app reopens. */
-  const known = stage.kind === "reopening" ? 100 : (progress?.percent ?? null);
-  const progressText =
-    stage.kind === "reopening"
-      ? t("common.appUpdateReopening")
-      : progress?.percent !== null && progress?.percent !== undefined
-        ? t("common.appUpdateProgress", { percent: progress.percent })
-        : t("common.appUpdateProgressSize", { size: progress?.size ?? 0 });
+  const percent = stage.kind === "updating" ? stage.percent : null;
+  const line =
+    stage.kind === "failed"
+      ? t(PROBLEM[stage.problem])
+      : stage.kind === "agents"
+        ? t(stage.working === "yes" ? "common.appUpdateAgents" : "common.appUpdateAgentsMaybe")
+        : stage.kind === "waiting"
+          ? t("common.appUpdateWaiting")
+          : t("common.appUpdateBody");
+  const progress = percent === null ? t("common.appUpdatePreparing") : t("common.appUpdateProgress", { percent });
   return (
     <section
       className="ac-toast ac-appup"
       data-stage={stage.kind}
       role="status"
       aria-labelledby="ac-appup-title"
-      aria-busy={busy || undefined}
+      aria-busy={stage.kind === "updating" || undefined}
     >
       <span className="ac-appup__doug" aria-hidden="true">
         <DougSide />
@@ -40,48 +48,57 @@ export function AppUpdateCard({ store = appUpdate }: { store?: AppUpdateStore })
           <b className="ac-toast__title ac-appup__title" id="ac-appup-title">
             {t("common.appUpdateTitle", { version: card.version })}
           </b>
-          <span className="ac-appup__line">
-            {stage.kind === "failed"
-              ? t(stage.offline ? "common.appUpdateFailed" : "common.appUpdateInstallFailed")
-              : t("common.appUpdateBody")}
-          </span>
+          <span className="ac-appup__line">{line}</span>
         </div>
-        {card.notes.length > 0 && stage.kind !== "failed" && <UpdateNotes key={card.version} notes={card.notes} />}
-        {busy ? (
+        {stage.kind === "offer" && card.notes.length > 0 && <UpdateNotes key={card.version} notes={card.notes} />}
+        {stage.kind === "updating" && (
           <div className="ac-appup__progress">
             <div
               className="ac-appup__meter"
               role="progressbar"
-              aria-label={progressText}
+              aria-label={progress}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={known ?? undefined}
-              data-known={known ?? undefined}
+              aria-valuenow={percent ?? undefined}
+              data-known={percent ?? undefined}
             >
-              <span className="ac-appup__fill" style={known === null ? undefined : { inlineSize: `${known}%` }} />
+              <span className="ac-appup__fill" style={percent === null ? undefined : { inlineSize: `${percent}%` }} />
             </div>
-            <small className="ac-appup__step">{progressText}</small>
-          </div>
-        ) : (
-          <div className="ac-acts">
-            {/* The install failed with the internet fine: trying again in the app fails the same way where its updater is
-                broken, so the site's installer, which works whatever the app does, takes the button's place. */}
-            {installFailed ? (
-              <Button asChild size="sm" variant="primary">
-                <a href={appDownloadUrl()} target="_blank" rel="noopener noreferrer">
-                  {t("common.appUpdateDownload")}
-                </a>
-              </Button>
-            ) : (
-              <Button size="sm" variant="primary" onClick={() => void store.install()}>
-                {stage.kind === "failed" ? t("common.retry") : t("common.appUpdateNow")}
-              </Button>
-            )}
-            <Button size="sm" onClick={() => store.later()}>
-              {t("common.updateLater")}
-            </Button>
+            <small className="ac-appup__step">{progress}</small>
           </div>
         )}
+        <div className="ac-acts">
+          {(stage.kind === "offer" || stage.kind === "failed") && (
+            <>
+              <Button size="sm" variant="primary" onClick={() => void install()}>
+                {stage.kind === "failed" ? t("common.retry") : t("common.appUpdateNow")}
+              </Button>
+              <Button size="sm" onClick={() => void later()}>
+                {t("common.updateLater")}
+              </Button>
+            </>
+          )}
+          {stage.kind === "agents" && (
+            <>
+              <Button size="sm" variant="primary" onClick={() => void later()}>
+                {t("common.updateLater")}
+              </Button>
+              <Button size="sm" onClick={() => void install(true)}>
+                {t("common.appUpdateAnyway")}
+              </Button>
+            </>
+          )}
+          {stage.kind === "waiting" && (
+            <Button size="sm" onClick={() => void restart()}>
+              {t("common.appUpdateRestart")}
+            </Button>
+          )}
+          {(stage.kind === "updating" || stage.kind === "waiting") && (
+            <Button size="sm" onClick={hide}>
+              {t("common.appUpdateHide")}
+            </Button>
+          )}
+        </div>
       </div>
     </section>
   );

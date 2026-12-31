@@ -27,7 +27,7 @@ afterEach(() => {
 // 10:05 in Brasília.
 const AT_TEN = new Date("2026-12-14T13:05:00Z");
 
-const deps = (now: Date, available = true, busy = false) => {
+const deps = (now: Date, available = true, busy = false, working = false, later = false) => {
   const installs: number[] = [];
   return {
     installs,
@@ -35,6 +35,8 @@ const deps = (now: Date, available = true, busy = false) => {
       now: () => now,
       available: async () => available,
       busy: () => busy,
+      working: async () => working,
+      later: () => later,
       install: async () => installs.push(1),
     },
   };
@@ -74,4 +76,15 @@ test("nothing new, an update already running, or off: nothing started", async ()
   const off = deps(new Date("2026-12-16T13:05:00Z"));
   expect(await dailyLook(off.deps)).toBe("not_due");
   expect(off.installs).toHaveLength(0);
+});
+
+test("an agent at work, or a person's Later, holds the hour without spending the day", async () => {
+  const working = deps(AT_TEN, true, false, true);
+  expect(await dailyLook(working.deps)).toBe("agents_working");
+  expect(working.installs).toHaveLength(0);
+  expect(await dailyLook(deps(AT_TEN, true, false, false, true).deps)).toBe("later");
+  expect(loadSchedule().day).toBeNull();
+  // Done a while later, still inside the day's window: it runs then. Past it, the next day.
+  expect(await dailyLook(deps(new Date("2026-12-14T14:30:00Z"), true, false, true).deps)).toBe("agents_working");
+  expect(await dailyLook(deps(new Date("2026-12-14T14:31:00Z")).deps)).toBe("started");
 });

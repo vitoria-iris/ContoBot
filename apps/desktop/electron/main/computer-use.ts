@@ -51,6 +51,13 @@ export function rowsOf(homeId: string, data: unknown): ComputerUseRow[] {
   return rows;
 }
 
+/** A runner's `jobs` answer: whether something runs for an agent that would stop with the runner. */
+export function jobsSay(data: unknown): "yes" | "no" | "unknown" {
+  const jobs = (data as { jobs?: unknown } | null | undefined)?.jobs;
+  if (!Array.isArray(jobs)) return "unknown";
+  return jobs.some((job) => (job as { background?: unknown } | null)?.background !== true) ? "yes" : "no";
+}
+
 /** The menu choice of a row's Stop (`menu-actions.ts` reads it back with `stopChoiceOf`). */
 export const stopChoice = (row: ComputerUseRow): string => `cu:${row.homeId}:${row.agentId}`;
 

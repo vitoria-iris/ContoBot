@@ -12,7 +12,7 @@ import { autostartEnabled, setAutostart } from "./autostart";
 import * as deepLink from "./deep-link";
 import { discover } from "./discover";
 import { openPath, openUrl } from "./external";
-import { githubUpdate } from "./github-update";
+import { githubUpdate, setUpdatePages } from "./github-update";
 import { rememberMacVersion } from "./graphics";
 import { hooks } from "./hooks";
 import * as hostSync from "./host-sync";
@@ -184,11 +184,12 @@ export function registerCommands(): void {
   register("autostart_set", (args) => setAutostart(flag(args, "on")));
   register("background_service_get", () => backgroundServiceEnabled());
   register("background_service_set", (args) => setBackgroundService(flag(args, "on")));
-  register("update_install", githubUpdate, ["prefs"]);
+  register("update_install", () => githubUpdate(), ["prefs"]);
   register("update_cancel", () => updater.cancelUpdate());
   // The popover's check found a newer version: every server window shows its card (`app-update.ts`).
   const pages = appUpdate.callServerPages(allServerWindows);
   appUpdate.followInstalls(updater.watchUpdate, pages);
+  setUpdatePages(pages);
   register("app_update_found", (args) => appUpdate.found(args.version, args.notes ?? "", pages), ["popover"]);
 
   // The servers this app opens.

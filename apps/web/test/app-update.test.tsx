@@ -1,231 +1,269 @@
-import { afterEach, describe, expect, jest, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
 
-import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { AppUpdateCard } from "@/components/AppUpdateCard";
 import { createI18n } from "@/i18n";
 import {
-  appDownloadUrl,
-  createAppUpdateStore,
-  isOfflineError,
+  type AppUpdateChoices,
+  appUpdateChoices,
+  cardOf,
+  createAppUpdateChoices,
   LATER_MS,
   listenForAppUpdates,
   noteLines,
-  progressOf,
-  REOPENING_MS,
 } from "@/lib/app-update";
+import type { ContobotUpdateAnswer } from "@/lib/desktop-env";
+import { createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
+import { renderApp, settle } from "./render";
 
 /**
- * The desktop app's new version, said in the window (apps/desktop `app-update.ts`). Before, only the tray's menu and
- * Preferences knew, and people stayed on an old app for days without knowing a new one was out.
+ * The desktop app's new version, said in the window (apps/desktop `github-update.ts`): the card, and the button at the
+ * sidebar's foot that stands in for it while it is put away. Never both.
  */
 
-type Desk = {
-  __agentesDesktop?: unknown;
-  __TAURI_INTERNALS__?: unknown;
-  __agentesAppUpdate?: unknown;
-  __agentesAppUpdateProgress?: unknown;
-};
+type Desk = { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown; __contobotUpdateChanged?: () => boolean };
+const desk = () => window as Desk;
+const VERSION = "1.0.0.14010";
+
+/** The app: what it answers now, and what the page asked of it. */
+let answer: ContobotUpdateAnswer;
+let asked: Record<string, unknown>[];
+let working: "yes" | "no" | "unknown";
+
+const offered = (over: Partial<ContobotUpdateAnswer> = {}): ContobotUpdateAnswer => ({
+  update: { version: VERSION },
+  busy: false,
+  progress: null,
+  card: { notes: "feat: Mensagens agendadas\nfix: Busca no chat", waiting: false, problem: null },
+  ...over,
+});
+const card = (over: Partial<NonNullable<ContobotUpdateAnswer["card"]>>) => ({
+  notes: "feat: Mensagens agendadas",
+  waiting: false,
+  problem: null,
+  ...over,
+});
+
+beforeEach(() => {
+  answer = offered();
+  asked = [];
+  working = "no";
+  desk().__agentesDesktop = { platform: "macos", version: "1.0.0" };
+  desk().__TAURI_INTERNALS__ = {
+    invoke: async (cmd: string, args: { request?: Record<string, unknown> }) => {
+      const request = args?.request;
+      if (cmd !== "this_mac" || request?.kind !== "contobotUpdate") return { orgs: [] };
+      asked.push(request);
+      if (request.install && request.card) {
+        if (working !== "no" && !request.anyway) return { started: false, working };
+        answer = offered({ busy: true });
+        return { started: true };
+      }
+      if (request.install || request.later || request.restart) return {};
+      return answer;
+    },
+  };
+});
 
 afterEach(() => {
   cleanup();
-  const page = window as Desk;
-  delete page.__agentesDesktop;
-  delete page.__TAURI_INTERNALS__;
-  delete page.__agentesAppUpdate;
-  delete page.__agentesAppUpdateProgress;
+  delete desk().__agentesDesktop;
+  delete desk().__TAURI_INTERNALS__;
+  delete desk().__contobotUpdateChanged;
+  act(() => {
+    appUpdateChoices.show();
+    appUpdateChoices.ask(null);
+  });
   localStorage.clear();
 });
 
-const show = (store: ReturnType<typeof createAppUpdateStore>) =>
-  render(
+const wait = () => act(() => new Promise((done) => setTimeout(done, 40)));
+
+async function show(store = createAppUpdateChoices()) {
+  const client = new QueryClient();
+  const { container } = render(
     <I18nextProvider i18n={createI18n("pt-BR")}>
-      <AppUpdateCard store={store} />
+      <QueryClientProvider client={client}>
+        <AppUpdateCard store={store} />
+      </QueryClientProvider>
     </I18nextProvider>,
   );
-
-describe("the notes and the progress", () => {
-  test("all lines without bullets or headings are available to the summary", () => {
-    expect(
-      noteLines("## 0.8.34\n- Aviso de versão nova\n* Downloads com pasta\n\n• Windows mais leve\n- Mais um"),
-    ).toEqual(["Aviso de versão nova", "Downloads com pasta", "Windows mais leve", "Mais um"]);
-  });
-
-  test("a percent when the size is known, else the megabytes so far", () => {
-    expect(progressOf(50, 200)).toEqual({ percent: 25, size: 0 });
-    expect(progressOf(300, 200).percent).toBe(100);
-    expect(progressOf(5 * 1_048_576 + 10, null)).toEqual({ percent: null, size: 5 });
-  });
-});
+  await wait();
+  const again = async () => {
+    await act(() => client.invalidateQueries());
+    await wait();
+  };
+  const press = async (name: string) => {
+    fireEvent.click(within(container).getByRole("button", { name }));
+    await wait();
+  };
+  return { ui: within(container), root: () => container.querySelector<HTMLElement>(".ac-appup"), again, press };
+}
 
 describe("the card", () => {
-  test("the version and its line, Update now and Later; nothing before the app finds one", () => {
-    const store = createAppUpdateStore();
-    const { container, rerender } = show(store);
-    expect(container.querySelector(".ac-appup")).toBeNull();
-    act(() => store.found("0.8.34", "- Aviso de versão nova"));
-    rerender(
-      <I18nextProvider i18n={createI18n("pt-BR")}>
-        <AppUpdateCard store={store} />
-      </I18nextProvider>,
-    );
-    const card = within(container.querySelector(".ac-appup") as HTMLElement);
-    expect(card.getByText("ContoBot 0.8.34 chegou")).toBeTruthy();
-    expect(card.getByText("Atualiza em segundos e reabre onde você estava.")).toBeTruthy();
-    expect(card.getByText("Aviso de versão nova")).toBeTruthy();
-    expect(card.getByRole("button", { name: "Atualizar agora" })).toBeTruthy();
-    expect(card.getByRole("button", { name: "Depois" })).toBeTruthy();
-    // The Doug rises over its edge, out of a screen reader's way.
-    expect(container.querySelector(".ac-appup__doug")?.getAttribute("aria-hidden")).toBe("true");
+  test("a real new version: what it is, what it brings, and no promise of seconds", async () => {
+    const { ui, root } = await show();
+    expect(ui.getByText(`ContoBot ${VERSION} chegou`)).toBeTruthy();
+    expect(
+      ui.getByText("Leva alguns minutos e reinicia no final. Dá para continuar usando enquanto isso."),
+    ).toBeTruthy();
+    expect(root()?.textContent).not.toContain("segundos");
+    expect([...(root()?.querySelectorAll("li") ?? [])].map((li) => li.textContent)).toEqual([
+      "Mensagens agendadas",
+      "Busca no chat",
+    ]);
+    expect(ui.getByRole("button", { name: "Atualizar agora" })).toBeTruthy();
+    expect(ui.getByRole("button", { name: "Depois" })).toBeTruthy();
   });
 
-  test("a feature after three internal notes still makes the offer, with the original list on demand", () => {
-    const store = createAppUpdateStore();
-    const { container } = show(store);
-    act(() => store.found("0.8.34", "test: tests\nci: run\nstyle: format\nfeat: Mensagens agendadas"));
-    const list = () => [...container.querySelectorAll("li")].map((li) => li.textContent);
-    expect(list()).toEqual(["Mensagens agendadas"]);
-    fireEvent.click(within(container).getByRole("button", { name: "Mostrar todas as 4" }));
-    expect(list()).toEqual(["test: tests", "ci: run", "style: format", "feat: Mensagens agendadas"]);
+  test("nothing without a version, from an app older than the card, or outside the app", async () => {
+    const none: AppUpdateChoices = { later: null, hidden: null, asked: null };
+    expect(cardOf(undefined, none, 0)).toBeNull();
+    expect(cardOf(offered({ update: null }), none, 0)).toBeNull();
+    expect(cardOf({ update: { version: VERSION }, busy: false }, none, 0)).toBeNull();
+    delete desk().__agentesDesktop;
+    delete desk().__TAURI_INTERNALS__;
+    expect((await show()).root()).toBeNull();
   });
 
-  test("Update now: the download's percent, then Reopening, with no buttons to press twice", async () => {
-    const store = createAppUpdateStore();
-    act(() => store.found("0.8.34", ""));
-    let finish: (answer: { installing: boolean }) => void = () => {};
-    const { container } = show(store);
-    const card = within(container);
-    await act(async () => {
-      void store.install(() => new Promise((resolve) => (finish = resolve)));
-    });
-    expect(card.queryByRole("button", { name: "Atualizar agora" })).toBeNull();
-    act(() => store.progress(30, 120));
-    expect(card.getByText("Baixando · 25%")).toBeTruthy();
-    expect(card.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("25");
-    act(() => store.progress(7 * 1_048_576, null));
-    expect(card.getByText("Baixando · 7 MB")).toBeTruthy();
-    expect(card.getByRole("progressbar").hasAttribute("data-known")).toBe(false);
-    await act(async () => finish({ installing: true }));
-    expect(card.getByText("Reabrindo o ContoBot…")).toBeTruthy();
+  test("Update now starts it, and the card says the percent the app gives", async () => {
+    const { ui, again, press } = await show();
+    await press("Atualizar agora");
+    expect(asked).toContainEqual({ kind: "contobotUpdate", install: true, card: true, anyway: false });
+    expect(ui.getByText("Preparando a atualização…")).toBeTruthy();
+    expect(ui.getByRole("progressbar").hasAttribute("data-known")).toBe(false);
+    answer = offered({ busy: true, progress: 42 });
+    await again();
+    expect(ui.getByText("Atualizando… 42%")).toBeTruthy();
+    expect(ui.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("42");
+    expect(ui.queryByRole("button", { name: "Atualizar agora" })).toBeNull();
   });
 
-  test("Reopening that never reopens becomes a failure with the site's installer, once its time is over", async () => {
-    // The apps up to 0.8.62 said nothing when the Mac refused the new version: the card stayed on "Reabrindo…" for ever.
-    const store = createAppUpdateStore();
-    jest.useFakeTimers();
-    try {
-      store.found("0.8.62", "");
-      store.progress("reopening", null);
-      jest.advanceTimersByTime(REOPENING_MS - 1000);
-      // The app's answer says it again: the time counts from the first.
-      store.progress("reopening", null);
-      expect(store.get()?.stage).toEqual({ kind: "reopening" });
-      jest.advanceTimersByTime(1000);
-      expect(store.get()?.stage).toEqual({ kind: "failed", offline: false });
-    } finally {
-      jest.useRealTimers();
-    }
-    const { container } = show(store);
-    expect(within(container).getByRole("link", { name: "Baixar do site" })).toBeTruthy();
-  });
-
-  test("a failed download says so and offers it again; Cancel in Preferences puts the offer back", async () => {
-    const store = createAppUpdateStore();
-    act(() => store.found("0.8.34", ""));
-    const { container } = show(store);
-    const card = within(container);
-    await act(() => store.install(() => Promise.reject("net::ERR_INTERNET_DISCONNECTED")));
-    expect(card.getByText("A atualização não baixou. Confira a internet e tente de novo.")).toBeTruthy();
-    expect(card.getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
-    await act(() => store.install(() => Promise.reject("cancelled")));
-    expect(card.getByRole("button", { name: "Atualizar agora" })).toBeTruthy();
-  });
-
-  test("a failure that isn't the internet never blames it: the install failed, take it from the site", async () => {
-    const store = createAppUpdateStore();
-    act(() => store.found("0.8.35", ""));
-    const { container } = show(store);
-    const card = within(container);
-    // The feed refused a file (the multi-range 404 of 0.8.34): the person's internet was fine.
-    await act(() => store.install(() => Promise.reject("HttpError: 404 Not Found")));
-    expect(card.getByText("Não deu para instalar a atualização por aqui. Baixe a versão nova pelo site.")).toBeTruthy();
-    expect(card.queryByText(/Confira a internet/)).toBeNull();
-    // An app whose own updater is broken fails the same way again: the site's installer takes the button's place.
-    expect(card.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
-    const site = card.getByRole("link", { name: "Baixar do site" });
-    expect(site.getAttribute("href")).toBe(appDownloadUrl());
-    expect(site.getAttribute("target")).toBe("_blank");
-    expect(isOfflineError("net::ERR_NAME_NOT_RESOLVED")).toBe(true);
-    expect(isOfflineError(new Error("connect ECONNREFUSED 1.2.3.4:443"))).toBe(true);
-    expect(isOfflineError("sha512 checksum mismatch")).toBe(false);
-  });
-
-  test("nothing newer after all: the card goes", async () => {
-    const store = createAppUpdateStore();
-    act(() => store.found("0.8.34", ""));
-    await act(() => store.install(async () => ({ installing: false })));
-    expect(store.get()).toBeNull();
-  });
-
-  test("Later puts it away for a day, kept across a reload; a newer version shows at once", () => {
-    let now = 1_000;
-    const store = createAppUpdateStore(() => now);
-    act(() => store.found("0.8.34", ""));
-    const { container } = show(store);
-    fireEvent.click(within(container).getByRole("button", { name: "Depois" }));
-    expect(container.querySelector(".ac-appup")).toBeNull();
-    const reloaded = createAppUpdateStore(() => now);
-    reloaded.found("0.8.34", "");
-    expect(reloaded.get()).toBeNull();
-    now += LATER_MS + 1;
-    expect(reloaded.get()?.version).toBe("0.8.34");
-    now = 1_000;
-    reloaded.found("0.8.35", "");
-    expect(reloaded.get()?.version).toBe("0.8.35");
-  });
-});
-
-describe("in the desktop app", () => {
-  test("the app's calls reach the card, and the page asks for a version found before it loaded", async () => {
-    const asked: unknown[] = [];
-    (window as Desk).__agentesDesktop = { platform: "macos" };
-    (window as Desk).__TAURI_INTERNALS__ = {
-      invoke: async (_cmd: string, args: { request: { kind: string } }) => {
-        asked.push(args.request.kind);
-        return { update: { version: "0.8.34", notes: "- Novo" } };
-      },
+  test("each reason it stopped has its words and a way to try again", async () => {
+    const words = {
+      download: "A atualização não baixou. Confira a internet e tente de novo.",
+      build: "Não deu para montar a atualização. Confira a internet, o espaço livre e se este Mac tem Git, Bun e Node.",
+      backup: "O backup não terminou, então nada foi trocado. Tente de novo.",
+      applications: "Mova o ContoBot para a pasta Aplicativos e abra por lá para atualizar.",
+      other: "A atualização não terminou. O ContoBot continua na versão que você já usa.",
+      "one of a newer app": "A atualização não terminou. O ContoBot continua na versão que você já usa.",
     };
-    const store = createAppUpdateStore();
-    listenForAppUpdates(store);
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(asked).toEqual(["appUpdate"]);
-    expect(store.get()?.version).toBe("0.8.34");
-    const call = (window as Desk).__agentesAppUpdate as (...args: unknown[]) => boolean;
-    expect(call("0.8.35", "- Outro")).toBe(true);
-    expect(call(42, "x")).toBe(false);
-    expect(store.get()).toMatchObject({ version: "0.8.35", notes: ["Outro"] });
-    void store.install(() => new Promise(() => {}));
-    const progress = (window as Desk).__agentesAppUpdateProgress as (step: unknown, total: unknown) => void;
-    progress("reopening", null);
-    expect(store.get()?.stage).toEqual({ kind: "reopening" });
+    const { ui, again, press } = await show();
+    for (const [problem, text] of Object.entries(words)) {
+      answer = offered({ card: card({ problem }) });
+      await again();
+      expect(ui.getByText(text)).toBeTruthy();
+    }
+    await press("Tentar de novo");
+    expect(ui.getByRole("progressbar")).toBeTruthy();
   });
 
-  test("outside the app nothing is installed", () => {
-    listenForAppUpdates(createAppUpdateStore());
-    expect((window as Desk).__agentesAppUpdate).toBeUndefined();
+  test("an agent at work: it asks first, Later being the main button, and only a clear yes goes on", async () => {
+    working = "yes";
+    const { ui, root, press } = await show();
+    await press("Atualizar agora");
+    expect(answer.busy).toBe(false);
+    expect(ui.getByText("Há agente trabalhando neste computador. Atualizar agora interrompe o trabalho.")).toBeTruthy();
+    const buttons = [...(root()?.querySelectorAll(".ac-acts button") ?? [])];
+    expect(buttons.map((b) => b.textContent)).toEqual(["Depois", "Atualizar mesmo assim"]);
+    expect(buttons[0]?.className).toContain("primary");
+    expect(buttons[1]?.className).not.toContain("primary");
+    await press("Atualizar mesmo assim");
+    expect(asked).toContainEqual({ kind: "contobotUpdate", install: true, card: true, anyway: true });
+    expect(ui.getByRole("progressbar")).toBeTruthy();
+  });
+
+  test("when the app can't tell whether an agent works, it asks too, and Later puts it all away", async () => {
+    working = "unknown";
+    const { ui, root, press } = await show();
+    await press("Atualizar agora");
+    expect(ui.getByText(/Não deu para saber se há agente trabalhando/)).toBeTruthy();
+    await press("Depois");
+    expect(root()).toBeNull();
+    expect(answer.busy).toBe(false);
+  });
+
+  test("ready with agents at work: it says it waits, and restarting now is the person's to ask", async () => {
+    answer = offered({ busy: true, progress: 94, card: card({ waiting: true }) });
+    const { ui, press } = await show();
+    expect(ui.getByText(/O app reinicia quando os agentes terminarem/)).toBeTruthy();
+    expect(ui.queryByRole("progressbar")).toBeNull();
+    await press("Reiniciar agora");
+    expect(asked).toContainEqual({ kind: "contobotUpdate", restart: true });
+  });
+
+  test("Hide puts away only the step under way: the next one shows", async () => {
+    answer = offered({ busy: true, progress: 10 });
+    const { root, again, press } = await show();
+    await press("Esconder");
+    answer = offered({ busy: true, progress: 60 });
+    await again();
+    expect(root()).toBeNull();
+    answer = offered({ card: card({ problem: "build" }) });
+    await again();
+    expect(root()?.dataset.stage).toBe("failed");
   });
 });
 
-describe("where Baixar do site leads", () => {
-  test("a Mac gets the newest installer from DougBot's site; anything else the download page", () => {
-    const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 DougBot/0.8.36 Electron/45.3.0";
-    expect(appDownloadUrl(mac)).toBe("https://app.contobot.com.br/api/desktop/download/latest?target=darwin");
-    expect(appDownloadUrl("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Electron/45.3.0")).toBe(
-      "https://app.contobot.com.br/download",
-    );
+describe("Later", () => {
+  test("a day away, kept across a reload and told to the app; a newer version shows at once", async () => {
+    let now = Date.now();
+    const store = createAppUpdateChoices(() => now);
+    const { root, press } = await show(store);
+    await press("Depois");
+    expect(root()).toBeNull();
+    expect(asked).toContainEqual({ kind: "contobotUpdate", later: true });
+    const reloaded = createAppUpdateChoices(() => now).get();
+    expect(cardOf(answer, reloaded, now)?.shown).toBe(false);
+    expect(cardOf(offered({ update: { version: "1.0.0.14011" } }), reloaded, now)?.shown).toBe(true);
+    now += LATER_MS + 1;
+    expect(cardOf(answer, reloaded, now)?.shown).toBe(true);
+  });
+});
+
+describe("one notice at a time", () => {
+  const button = () => document.querySelector("#app-nav .sidebar__footbar-update");
+  const shown = () => document.querySelector(".ac-appup");
+
+  test("the card, then the sidebar's button once it is put away, which brings the card back", async () => {
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
+    await settle(8);
+    await waitFor(() => expect(shown()).toBeTruthy());
+    expect(button()).toBeNull();
+    fireEvent.click(within(shown() as HTMLElement).getByRole("button", { name: "Depois" }));
+    await waitFor(() => expect(button()?.textContent).toBe("Atualizar ContoBot"));
+    expect(shown()).toBeNull();
+    fireEvent.click(button() as Element);
+    await waitFor(() => expect(shown()).toBeTruthy());
+    expect(button()).toBeNull();
+    // The button never starts the update by itself.
+    expect(asked.some((request) => request.install)).toBe(false);
+  });
+});
+
+describe("the app's word that something changed", () => {
+  test("the page asks again and says it shows it; outside the app there is no such name", () => {
+    let asks = 0;
+    listenForAppUpdates(() => asks++);
+    expect(desk().__contobotUpdateChanged?.()).toBe(true);
+    expect(asks).toBe(1);
+    delete desk().__contobotUpdateChanged;
+    delete desk().__agentesDesktop;
+    delete desk().__TAURI_INTERNALS__;
+    listenForAppUpdates(() => asks++);
+    expect(desk().__contobotUpdateChanged).toBeUndefined();
+  });
+
+  test("all lines without bullets or headings are available to the summary", () => {
+    expect(noteLines("## 0.8.34\n- Aviso\n* Downloads com pasta\n\n• Mais leve")).toEqual([
+      "Aviso",
+      "Downloads com pasta",
+      "Mais leve",
+    ]);
   });
 });

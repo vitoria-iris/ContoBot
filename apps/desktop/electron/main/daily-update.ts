@@ -86,17 +86,28 @@ export type DailyDeps = {
   now?: () => Date;
   /** Whether GitHub's main has a version for this app (github-update.ts `availableMainUpdate`). */
   available: () => Promise<boolean>;
+  /** Whether an agent works on this computer now, or it can't be told: the hour waits for it. */
+  working: () => Promise<boolean>;
+  /** Whether a person put this update away with "Depois", and its day isn't over. */
+  later: () => boolean;
   /** Whether an update is being built now. */
   busy: () => boolean;
   /** The update, with nobody to ask. */
   install: () => Promise<unknown>;
 };
 
-/** One look: when the day's hour has come, the day is spent first, then the update runs if there is one. */
-export async function dailyLook(deps: DailyDeps): Promise<"not_due" | "nothing_new" | "busy" | "started"> {
+/**
+ * One look: when the day's hour has come, the day is spent first, then the update runs if there is one. A person's
+ * "Depois" and an agent at work spend nothing: the next minute looks again, until the day's window ends.
+ */
+export async function dailyLook(
+  deps: DailyDeps,
+): Promise<"not_due" | "later" | "agents_working" | "nothing_new" | "busy" | "started"> {
   const now = deps.now?.() ?? new Date();
   const saved = loadSchedule();
   if (!dailyDue(saved, saved.day, now)) return "not_due";
+  if (deps.later()) return "later";
+  if (await deps.working()) return "agents_working";
   save({ ...saved, day: brasiliaClock(now).day });
   if (deps.busy()) return "busy";
   if (!(await deps.available())) return "nothing_new";

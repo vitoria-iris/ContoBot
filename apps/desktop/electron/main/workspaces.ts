@@ -558,6 +558,28 @@ export async function windowUser(server: string): Promise<string | null> {
   return typeof me.value.user.id === "string" ? me.value.user.id : null;
 }
 
+/** A workspace's task manager (`GET …/task-manager`): whether some agent runs there now, those not shown included. */
+export function tasksSay(view: unknown): "yes" | "no" | "unknown" {
+  if (!isRecord(view) || !Array.isArray(view.tasks)) return "unknown";
+  if (view.tasks.some((task) => isRecord(task) && task.status === "running")) return "yes";
+  return isRecord(view.hidden) && Number(view.hidden.working) > 0 ? "yes" : "no";
+}
+
+/** Whether an agent runs in some workspace of `server`, as the window's session there sees it; unknown when it can't. */
+export async function workingOn(server: string): Promise<"yes" | "no" | "unknown"> {
+  const cookie = await cookiesHeaderFor(new URL(server));
+  if (!cookie) return "unknown";
+  const me = await getJson(`${server}/api/app/me`, cookie);
+  if (me.kind !== "ok" || !isRecord(me.value) || !Array.isArray(me.value.organizations)) return "unknown";
+  const answers = await Promise.all(
+    parseMe(me.value).map(async (org) => {
+      const view = await getJson(`${server}/api/app/organizations/${org.id}/task-manager`, cookie);
+      return view.kind === "ok" ? tasksSay(view.value) : "unknown";
+    }),
+  );
+  return answers.includes("yes") ? "yes" : answers.includes("unknown") ? "unknown" : "no";
+}
+
 /**
  * One request to `server` (a server of the app's list) with the main window's session for it, the way the phone app
  * asks. Rejects with `signed_out` when the window has no session there, `not allowed` for anything off the list.

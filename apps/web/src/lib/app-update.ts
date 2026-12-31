@@ -1,40 +1,42 @@
-import { BRAND_SITE, DOWNLOAD_URL } from "@contobot/i18n/docs";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { inDesktopApp, thisMac } from "./desktop-env";
+import { type ContobotUpdateAnswer, inDesktopApp, thisMac } from "./desktop-env";
 
 /**
- * The desktop app's own new version, said in the window (apps/desktop `electron/main/app-update.ts`): the app calls
- * `__agentesAppUpdate(version, notes)` when its check finds one, and the page asks for it once it loads, in case the
- * check came first. "Atualizar agora" downloads it (its progress comes back as `__agentesAppUpdateProgress`) and the
- * app reopens on the new version. "Depois" puts the card away for a day. Outside the app nothing is installed.
+ * The desktop app's own new version, said in the window (apps/desktop `electron/main/github-update.ts`). The app is
+ * asked what it found and how the update goes, and the card (`AppUpdateCard`) and the button at the sidebar's foot
+ * (`ContobotUpdate.tsx`) both read that answer here, so only one of them shows: the button stands in for the card
+ * while the person has put it away. Outside the app nothing is asked.
  */
+
+/** Why an update stopped, as the app names it; one this page doesn't know reads as "other". */
+const PROBLEMS = ["download", "build", "backup", "applications", "other"] as const;
+export type AppUpdateProblem = (typeof PROBLEMS)[number];
 
 /** What the card shows now. */
 export type AppUpdateStage =
   | { kind: "offer" }
-  | { kind: "downloading"; got: number; total: number | null }
-  | { kind: "reopening" }
-  /** `offline`: the download didn't reach the internet, and the card says so; anything else is said as such. */
-  | { kind: "failed"; offline: boolean };
+  /** Asked to update while an agent works on this computer (`unknown`: the app couldn't tell). */
+  | { kind: "agents"; working: "yes" | "unknown" }
+  /** `percent` null: still checking. */
+  | { kind: "updating"; percent: number | null }
+  /** Built, and waiting for the agents to finish before the app restarts. */
+  | { kind: "waiting" }
+  | { kind: "failed"; problem: AppUpdateProblem };
 
 export interface AppUpdateCard {
   version: string;
-  /** The release's lines, kept in full for the card's details. */
+  /** The newest changes, kept in full for the card's details. */
   notes: string[];
   stage: AppUpdateStage;
+  /** False while the person has it put away: the sidebar's button shows instead. */
+  shown: boolean;
 }
 
-/** "Depois" puts the card away this long; the next check after it shows it again. */
+/** "Depois" puts the card away this long; a newer version shows at once. */
 export const LATER_MS = 24 * 60 * 60 * 1000;
-/**
- * "Reopening" lasts seconds: the page goes with the app. Still here after this, the install failed without a word (the
- * apps up to 0.8.62 said nothing when the Mac refused the new version), and the card says so, with the site's installer.
- */
-export const REOPENING_MS = 90_000;
 const LATER_KEY = "contobot.appUpdate.later";
 const LEGACY_LATER_KEY = "dougbot.appUpdate.later";
-const CALL = "__agentesAppUpdate";
-const PROGRESS = "__agentesAppUpdateProgress";
 
 /** The notes as lines: one per non-empty line, without a leading "-", "*" or "•", headings left out. */
 export function noteLines(notes: string): string[] {
@@ -42,37 +44,6 @@ export function noteLines(notes: string): string[] {
     .split(/\r?\n/)
     .map((line) => line.replace(/^\s*[-*•]\s*/, "").trim())
     .filter((line) => line.length > 0 && !line.startsWith("#"));
-}
-
-const OFFLINE = /ERR_INTERNET_DISCONNECTED|ERR_NETWORK|ERR_NAME_NOT_RESOLVED|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|offline/i;
-
-/**
- * Whether a failed install failed for want of the internet: only then does the card ask to check it. Any other cause
- * (the feed refused a file, the installer failed) is said without blaming the person's connection.
- */
-export function isOfflineError(error: unknown): boolean {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
-  const text = typeof error === "string" ? error : error instanceof Error ? error.message : String(error ?? "");
-  return OFFLINE.test(text);
-}
-
-/**
- * Where a failed install's "Baixar do site" leads: on a Mac the newest installer itself, from DougBot's site (whatever
- * server this page is), elsewhere the download page. An app whose own updater is broken (the Electron builds before
- * `updater.ts` loaded `electron-updater` with `require`: every install failed at once) gets out this way, one click.
- */
-export function appDownloadUrl(
-  userAgent: string = typeof navigator === "undefined" ? "" : navigator.userAgent,
-): string {
-  return /Macintosh|Mac OS X/.test(userAgent)
-    ? `${BRAND_SITE}/api/desktop/download/latest?target=darwin`
-    : DOWNLOAD_URL;
-}
-
-/** The progress line's numbers: a percent when the size is known, else the megabytes so far. */
-export function progressOf(got: number, total: number | null): { percent: number | null; size: number } {
-  if (total && total > 0) return { percent: Math.min(100, Math.floor((got * 100) / total)), size: 0 };
-  return { percent: null, size: Math.floor(got / 1_048_576) };
 }
 
 interface Later {
@@ -94,108 +65,143 @@ function readLater(): Later | null {
 
 function writeLater(later: Later | null): void {
   try {
-    if (later) {
-      localStorage.setItem(LATER_KEY, JSON.stringify(later));
-      localStorage.removeItem(LEGACY_LATER_KEY);
-    } else {
-      localStorage.removeItem(LATER_KEY);
-      localStorage.removeItem(LEGACY_LATER_KEY);
-    }
+    localStorage.removeItem(LEGACY_LATER_KEY);
+    if (later) localStorage.setItem(LATER_KEY, JSON.stringify(later));
+    else localStorage.removeItem(LATER_KEY);
   } catch {
     // Storage blocked: "Depois" lasts until the page reloads.
   }
 }
 
-export function createAppUpdateStore(now: () => number = Date.now) {
-  let card: AppUpdateCard | null = null;
-  let later: Later | null = readLater();
+/** What the person did with the card in this window; what the app does comes in its answer. */
+export interface AppUpdateChoices {
+  later: Later | null;
+  /** The step put away with "Esconder": the next one shows again. */
+  hidden: string | null;
+  /** The version they asked for while an agent works here, waiting for their yes. */
+  asked: { version: string; working: "yes" | "unknown" } | null;
+}
+
+const stepOf = (version: string, stage: AppUpdateStage) => `${version} ${stage.kind}`;
+
+/** The card for the app's answer and the person's choices; null when there is none, or the app is older than it. */
+export function cardOf(
+  answer: ContobotUpdateAnswer | undefined,
+  choices: AppUpdateChoices,
+  now: number,
+): AppUpdateCard | null {
+  if (!answer?.update || !answer.card) return null;
+  const { version } = answer.update;
+  const { notes, waiting, problem } = answer.card;
+  const { later, hidden, asked } = choices;
+  const stage: AppUpdateStage = waiting
+    ? { kind: "waiting" }
+    : answer.busy
+      ? { kind: "updating", percent: typeof answer.progress === "number" ? answer.progress : null }
+      : asked?.version === version
+        ? { kind: "agents", working: asked.working }
+        : problem
+          ? { kind: "failed", problem: PROBLEMS.find((known) => known === problem) ?? "other" }
+          : { kind: "offer" };
+  const away =
+    stage.kind === "offer" ? later?.version === version && later.until > now : hidden === stepOf(version, stage);
+  return { version, notes: noteLines(notes), stage, shown: !away };
+}
+
+export function createAppUpdateChoices(now: () => number = Date.now) {
+  let choices: AppUpdateChoices = { later: readLater(), hidden: null, asked: null };
   const listeners = new Set<() => void>();
-  const emit = () => {
+  const put = (next: Partial<AppUpdateChoices>) => {
+    choices = { ...choices, ...next };
     for (const listener of listeners) listener();
-  };
-  const put = (next: AppUpdateCard | null) => {
-    card = next;
-    emit();
-  };
-  let stuck: ReturnType<typeof setTimeout> | undefined;
-  const setStage = (stage: AppUpdateStage) => {
-    if (!card) return;
-    // Said twice (by the app's progress, then by its answer), "reopening" counts from the first.
-    if (stage.kind === "reopening" && card.stage.kind === "reopening") return;
-    clearTimeout(stuck);
-    if (stage.kind === "reopening")
-      stuck = setTimeout(() => setStage({ kind: "failed", offline: false }), REOPENING_MS);
-    put({ ...card, stage });
-  };
-  /** The card when it shows: put away by "Depois" until its day is over (a download under way always shows). */
-  const shown = (): AppUpdateCard | null => {
-    if (!card) return null;
-    const away = later && later.version === card.version && later.until > now() && card.stage.kind === "offer";
-    return away ? null : card;
   };
   return {
     subscribe(listener: () => void) {
       listeners.add(listener);
-      return () => listeners.delete(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
-    /** Stable between changes, for `useSyncExternalStore`. */
-    get: shown,
-    /** The app found `version`: the card offers it (a download of it under way keeps its stage). */
-    found(version: string, notes: string): void {
-      if (card?.version === version) return;
-      put({ version, notes: noteLines(notes), stage: { kind: "offer" } });
-    },
-    progress(step: unknown, total: unknown): void {
-      if (step === "reopening") setStage({ kind: "reopening" });
-      else if (typeof step === "number" && Number.isFinite(step))
-        setStage({ kind: "downloading", got: step, total: typeof total === "number" && total > 0 ? total : null });
-    },
-    /** "Atualizar agora": the app downloads, installs and reopens; a failure offers it again. */
-    async install(run: () => Promise<{ installing: boolean }> = () => thisMac.installAppUpdate()): Promise<void> {
-      if (!card || card.stage.kind === "downloading" || card.stage.kind === "reopening") return;
-      setStage({ kind: "downloading", got: 0, total: null });
-      try {
-        const { installing } = await run();
-        // Nothing newer after all (the feed was a step behind the check): the card goes.
-        if (installing) setStage({ kind: "reopening" });
-        else put(null);
-      } catch (error) {
-        setStage(error === "cancelled" ? { kind: "offer" } : { kind: "failed", offline: isOfflineError(error) });
-      }
-    },
+    get: () => choices,
+    ask: (asked: AppUpdateChoices["asked"]) => put({ asked }),
+    /** "Esconder": this step goes to the sidebar's button. */
+    hide: (card: AppUpdateCard) => put({ hidden: stepOf(card.version, card.stage) }),
     /** "Depois": away for a day, then back. */
-    later(): void {
-      if (!card) return;
-      later = { version: card.version, until: now() + LATER_MS };
+    later(version: string): void {
+      const later = { version, until: now() + LATER_MS };
       writeLater(later);
-      emit();
-      setTimeout(emit, LATER_MS);
+      put({ later, asked: null });
+      setTimeout(() => put({}), LATER_MS);
+    },
+    /** The sidebar's button brings the card back. */
+    show(): void {
+      writeLater(null);
+      put({ later: null, hidden: null });
     },
   };
 }
 
-export type AppUpdateStore = ReturnType<typeof createAppUpdateStore>;
+export type AppUpdateChoicesStore = ReturnType<typeof createAppUpdateChoices>;
+export const appUpdateChoices = createAppUpdateChoices();
 
-export const appUpdate = createAppUpdateStore();
+/**
+ * How often the page asks the app. The app looks at GitHub at most once a day and answers from that look between
+ * (github-update.ts), so asking is cheap; while it updates, it is asked often so the percent moves and ends with it.
+ */
+const ASK_EVERY_MS = 30 * 60_000;
+const ASK_WHILE_UPDATING_MS = 5_000;
+export const APP_UPDATE_KEY = ["desktop", "contobotUpdate"] as const;
 
-export const useAppUpdate = (store: AppUpdateStore = appUpdate) =>
-  useSyncExternalStore(store.subscribe, store.get, store.get);
+/** The app's answer about its update, asked once for whoever reads it. */
+export const useContobotUpdate = () =>
+  useQuery({
+    queryKey: APP_UPDATE_KEY,
+    queryFn: () => thisMac.contobotUpdate(),
+    enabled: inDesktopApp(),
+    refetchInterval: (q) => (q.state.data?.busy ? ASK_WHILE_UPDATING_MS : ASK_EVERY_MS),
+    retry: false,
+  }).data;
 
-/** In the desktop app: the names the app calls, and the version it may have found before this page loaded. */
-export function listenForAppUpdates(store: AppUpdateStore = appUpdate): void {
+/** The card as it is now, and what its buttons do. */
+export function useAppUpdate(store: AppUpdateChoicesStore = appUpdateChoices) {
+  const queries = useQueryClient();
+  const answer = useContobotUpdate();
+  const choices = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const card = cardOf(answer, choices, Date.now());
+  const again = () => queries.invalidateQueries({ queryKey: APP_UPDATE_KEY });
+  return {
+    card,
+    /** "Atualizar agora"; `anyway`: the person was told an agent works here and goes on. */
+    async install(anyway = false): Promise<void> {
+      if (!card) return;
+      try {
+        const { started, working } = await thisMac.updateFromCard(anyway);
+        store.ask(started || !working ? null : { version: card.version, working });
+      } catch {
+        store.ask(null);
+      }
+      await again();
+    },
+    async later(): Promise<void> {
+      if (!card) return;
+      store.later(card.version);
+      await thisMac.putUpdateAway().catch(() => {});
+      await again();
+    },
+    async restart(): Promise<void> {
+      await thisMac.restartForUpdate().catch(() => {});
+      await again();
+    },
+    hide: () => card && store.hide(card),
+    show: () => store.show(),
+  };
+}
+
+/** The name the app calls when the update takes a step, so the page asks again at once: true, this page shows it. */
+export function listenForAppUpdates(ask: () => void): void {
   if (!inDesktopApp()) return;
-  const page = window as unknown as Record<string, unknown>;
-  page[CALL] = (version: unknown, notes: unknown) => {
-    if (typeof version !== "string" || version === "") return false;
-    store.found(version, typeof notes === "string" ? notes : "");
+  (window as unknown as Record<string, unknown>).__contobotUpdateChanged = () => {
+    ask();
     return true;
   };
-  page[PROGRESS] = (step: unknown, total: unknown) => store.progress(step, total);
-  // An app older than the card refuses the question: nothing shows, as before.
-  void thisMac
-    .appUpdate()
-    .then((answer) => {
-      if (answer.update) store.found(answer.update.version, answer.update.notes);
-    })
-    .catch(() => {});
 }

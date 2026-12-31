@@ -5,7 +5,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { AnyRouter } from "@tanstack/react-router";
 import type { i18n as I18n } from "i18next";
 import { startAppIcon } from "@/lib/app-icon";
-import { listenForAppUpdates } from "@/lib/app-update";
+import { APP_UPDATE_KEY, listenForAppUpdates } from "@/lib/app-update";
 import {
   checkAppVersion,
   createVersionWatch,
@@ -40,7 +40,7 @@ export function startPostBoot({
   installSounds();
   startAppIcon();
   downloadToasts(i18n.t, toasts.show);
-  listenForAppUpdates();
+  listenForAppUpdates(() => void queryClient.invalidateQueries({ queryKey: APP_UPDATE_KEY }));
 
   const versionWatch = startVersionWatch(
     createVersionWatch({

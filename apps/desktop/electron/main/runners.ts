@@ -13,7 +13,7 @@ import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { RunnerInfo } from "../shared/types";
-import { type ComputerUseRow, RunnerAsks, rowsOf, speaksComputerUse } from "./computer-use";
+import { type ComputerUseRow, jobsSay, RunnerAsks, rowsOf, speaksComputerUse } from "./computer-use";
 import { validHomeId } from "./ids";
 import { appDataDir, homeDir, isMac, orgsRoot, runnerBinary, sharedOrgsRoot } from "./paths";
 import { sleep } from "./process";
@@ -482,6 +482,17 @@ export class Runners {
       .filter(([, r]) => r.child && r.asks && speaksComputerUse(r.hello))
       .map(async ([homeId, r]) => rowsOf(homeId, await r.asks?.ask({ type: "computerUse.list" })));
     return (await Promise.all(asked)).flat();
+  }
+
+  /**
+   * Whether an agent's work runs through a runner of this computer now (`jobs`, runner-control.ts). Tasks in the
+   * background go on without the runner, so they don't count. One that doesn't answer in time leaves it unknown.
+   */
+  async working(): Promise<"yes" | "no" | "unknown"> {
+    const answers = await Promise.all(
+      [...this.map.values()].filter((r) => r.child).map(async (r) => jobsSay(await r.asks?.ask({ type: "jobs" }))),
+    );
+    return answers.includes("yes") ? "yes" : answers.includes("unknown") ? "unknown" : "no";
   }
 
   /** The tray's Stop on one agent's Computer Use; false when that runner can't be asked or didn't stop it. */

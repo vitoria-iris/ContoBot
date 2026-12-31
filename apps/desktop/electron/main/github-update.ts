@@ -1,5 +1,14 @@
 import { execFile, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +24,9 @@ import {
   signingAdvice,
   signingIdentityState,
 } from "../shared/mac-signing";
+import { agentsWorking, type Working } from "./agents-working";
 import { api } from "./api";
+import type { PageCaller } from "./app-update";
 import {
   cachedUpdate,
   leaveUpdateNote,
@@ -30,6 +41,7 @@ import { backupFromWindow, folder } from "./local-server";
 import { systemNotify } from "./notify";
 import { appDataDir } from "./paths";
 import { CHANNEL_BRANCH, type UpdateChannel, updateChannel } from "./update-channel";
+import { timeUpdate } from "./update-timings";
 import { stopChildrenBeforeUpdate } from "./updater";
 
 const run = promisify(execFile);
@@ -50,10 +62,17 @@ export function compatibleMain(config: string, paths: string): boolean {
   );
 }
 
-/** A newer version on this app's branch on GitHub (update-channel.ts) that it could update to, as people read it: "0.8.26.13570". */
+/**
+ * A newer version on this app's branch on GitHub (update-channel.ts) that it could update to, as people read it:
+ * "0.8.26.13570", and its newest changes, one per line.
+ */
 export interface MainUpdate {
   version: string;
+  notes?: string;
 }
+
+/** Why an update stopped, as the page's card says it in the reader's language (`appUpdateFailed*`). */
+export type UpdateProblem = "download" | "build" | "backup" | "applications" | "other";
 
 let looking: Promise<MainUpdate | null> | null = null;
 const revision = /^[a-f0-9]{40}$/;
@@ -68,7 +87,14 @@ async function runningRevision(): Promise<string> {
   return current;
 }
 
-class MainCheckError extends Error {}
+class MainCheckError extends Error {
+  constructor(
+    message: string,
+    readonly problem: UpdateProblem,
+  ) {
+    super(message);
+  }
+}
 
 /**
  * A Mac with only the app installed has no development checkout. Keep the history needed to check ancestry and
@@ -80,6 +106,7 @@ class MainCheckError extends Error {}
  */
 export async function checkMain(current: string, cache: string, url = remote, channel: UpdateChannel = "estavel") {
   const branch = CHANNEL_BRANCH[channel];
+  let why: UpdateProblem = "download";
   let failure = "Não foi possível consultar as atualizações no GitHub. Confira a conexão e tente de novo.";
   try {
     const ref = await command(
@@ -92,10 +119,12 @@ export async function checkMain(current: string, cache: string, url = remote, ch
     if (!revision.test(sha)) throw new Error();
     if (sha === current) return null;
 
+    why = "build";
     failure = "Não foi possível preparar a pasta da atualização. Confira o espaço livre e as permissões no Mac.";
     mkdirSync(cache, { recursive: true, mode: 0o700 });
     const git = (...args: string[]) => command("/usr/bin/git", ["--git-dir=.", ...args], cache, 120_000);
     if (!existsSync(join(cache, "HEAD"))) await git("init", "--bare");
+    why = "download";
     failure = "Não foi possível baixar a atualização do GitHub. Tente de novo.";
     const fetchTo = (from: string, to: string) =>
       git(
@@ -121,6 +150,7 @@ export async function checkMain(current: string, cache: string, url = remote, ch
     const paths = await read("electron/main/paths.ts");
     await read("scripts/package-mac-local.ts");
     const pkg = JSON.parse(await read("package.json")) as { version?: unknown };
+    why = "other";
     failure = "O GitHub ainda não tem uma versão compatível do ContoBot. Seu app foi mantido.";
     if (!compatibleMain(config, paths) || typeof pkg.version !== "string") throw new Error();
     failure =
@@ -135,11 +165,13 @@ export async function checkMain(current: string, cache: string, url = remote, ch
   } catch (error) {
     const { code, stderr } = error as { code?: string; stderr?: string };
     if (code === "ENOENT" || /xcode-select|xcrun/i.test(stderr ?? "")) {
+      why = "build";
       failure = "O Git está indisponível. Instale as ferramentas de linha de comando da Apple neste Mac.";
     } else if (/authentication failed|could not read username|repository not found/i.test(stderr ?? "")) {
+      why = "other";
       failure = "O Git não conseguiu acessar o repositório do ContoBot. Confira seu acesso ao GitHub.";
     }
-    throw new MainCheckError(failure);
+    throw new MainCheckError(failure, why);
   }
 }
 
@@ -173,7 +205,7 @@ export async function availableMainUpdate(now: number = Date.now(), fresh = fals
     let update: MainUpdate | null = null;
     try {
       const next = await latestMain(current);
-      if (next) update = { version: next.version };
+      if (next) update = { version: next.version, notes: next.changes };
     } catch {
       // No answer is no notice.
     }
@@ -188,6 +220,100 @@ export async function availableMainUpdate(now: number = Date.now(), fresh = fals
 let busy = false;
 /** Whether an update is being checked or built now. */
 export const githubUpdateBusy = (): boolean => busy;
+
+// ───────────────────────────── what the page's card shows ─────────────────────────────
+
+let problem: UpdateProblem | null = null;
+/** Set while a built update waits for the agents to finish: called, it stops waiting. */
+let stopWaiting: (() => void) | null = null;
+/** The server windows' pages (`callServerPages`), told that something changed so they ask again now. */
+let pages: PageCaller = async () => false;
+export function setUpdatePages(call: PageCaller): void {
+  pages = call;
+}
+/** Whether some page showed it: a page older than the card has no such name and answers nothing. */
+const tellPages = () => pages("window.__contobotUpdateChanged?.() === true");
+
+export const updateCardState = (): { waiting: boolean; problem: UpdateProblem | null } => ({
+  waiting: stopWaiting !== null,
+  problem,
+});
+
+/** "Reiniciar agora": the update that waits for the agents goes on without them. */
+export const restartForUpdate = (): void => stopWaiting?.();
+
+/** "Depois" puts the update away this long, on the card and for the daily update alike. */
+export const LATER_MS = 24 * 60 * 60_000;
+const laterPath = () => join(api().app.getPath("userData"), "contobot-update-later.json");
+
+/** The card's "Depois" on the version last found, kept across restarts. */
+export function putUpdateAway(now: number = Date.now()): void {
+  problem = null;
+  const version = loadLook()?.update?.version;
+  if (!version) return;
+  try {
+    writeFileSync(laterPath(), JSON.stringify({ version, until: now + LATER_MS }), { mode: 0o600 });
+  } catch {
+    // The card is away all the same; only the daily update may not know.
+  }
+}
+
+/** Whether the version last found was put away, and its day isn't over. */
+export function updatePutAway(now: number = Date.now()): boolean {
+  try {
+    const later = JSON.parse(readFileSync(laterPath(), "utf8")) as { version?: unknown; until?: unknown } | null;
+    if (typeof later?.until !== "number" || later.until <= now || later.until > now + LATER_MS) return false;
+    return later.version === loadLook()?.update?.version;
+  } catch {
+    return false;
+  }
+}
+
+/** How often a built update looks whether the agents are done. */
+const IDLE_EVERY_MS = 10_000;
+
+/**
+ * Waits until no agent works here, or the person says to restart now (true then). `held` is told once, when there is
+ * something to wait for.
+ */
+export async function untilIdle(
+  held: () => void,
+  working: () => Promise<Working> = agentsWorking,
+  everyMs: number = IDLE_EVERY_MS,
+): Promise<boolean> {
+  let now = await working();
+  if (now === "no") return false;
+  let forced = false;
+  let said = false;
+  let looks = 0;
+  let wake = () => {};
+  stopWaiting = () => {
+    forced = true;
+    wake();
+  };
+  try {
+    while (!forced) {
+      // The server here can't tell while it starts again after the backup: that alone is worth a look more, not a word.
+      if (!said && (now === "yes" || looks++ > 0)) {
+        said = true;
+        held();
+      }
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, everyMs);
+        wake = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+      });
+      if (forced) break;
+      now = await working();
+      if (now === "no") break;
+    }
+    return forced;
+  } finally {
+    stopWaiting = null;
+  }
+}
 
 /**
  * The build's steps after the person says yes, each with its share of the whole and how long it usually takes on an
@@ -222,10 +348,6 @@ const MENU_PERCENT_EVERY_MS = 2_000;
 /** The build's percent while it runs (after the person said yes), else null: checking and the question show none. */
 export const githubUpdateProgress = (now: number = Date.now()): number | null =>
   building ? buildPercent(building.step, now - building.since) : null;
-const enter = (step: BuildStep) => {
-  building = { step, since: Date.now() };
-  setGithubUpdatePercent(githubUpdateProgress());
-};
 
 /**
  * The shell that swaps the bundles once this app exits, so the switch happens on one filesystem with nothing of this
@@ -278,12 +400,21 @@ export async function sweepStaleStages(now: number = Date.now(), dir: string = "
 
 /**
  * The update from this app's branch on GitHub. `unattended`: the daily update at the owner's hour (daily-update.ts,
- * docs/adr/doug-0174-contobot-daily-update.md): nothing is asked, and what would be a dialog is a notification.
+ * docs/adr/doug-0174-contobot-daily-update.md): nothing is asked, and what would be a dialog is a notification. `card`:
+ * from the page's card, which asked already and says how it goes. `anyway`: the person knows an agent works here.
+ *
+ * The app closes only while no agent works here, or once a person said to go on all the same: the build itself stops
+ * nobody, so an agent found working at its end is waited for (`untilIdle`).
  */
-export async function githubUpdate(options: { unattended?: boolean } = {}): Promise<boolean> {
+export async function githubUpdate(
+  options: { unattended?: boolean; card?: boolean; anyway?: boolean } = {},
+): Promise<boolean> {
   if (busy) return false;
   busy = true;
+  problem = null;
   const unattended = options.unattended === true;
+  const card = options.card === true;
+  let consented = options.anyway === true;
   const { app, dialog } = api();
   const inform = async (message: string, detail?: string) => {
     if (unattended) await systemNotify(message, detail ?? "");
@@ -293,19 +424,49 @@ export async function githubUpdate(options: { unattended?: boolean } = {}): Prom
   let stage: string | undefined;
   let ticker: ReturnType<typeof setInterval> | undefined;
   let failure = "Não foi possível identificar a versão instalada do ContoBot.";
+  let failed: UpdateProblem = "other";
+  let timing: ReturnType<typeof timeUpdate> | undefined;
+  let target: string | null = null;
+  const enter = (step: BuildStep) => {
+    building = { step, since: Date.now() };
+    timing?.step(step);
+    setGithubUpdatePercent(githubUpdateProgress());
+  };
+  /** Said on the page's card; with no page to show it, by the system's notification. */
+  const stopped = async (why: UpdateProblem, message: string, detail?: string) => {
+    if (!card && !unattended) return inform(message, detail);
+    problem = why;
+    if (!(await tellPages())) await systemNotify(message, detail ?? "");
+  };
+  const waitForAgents = async () => {
+    if (consented) return;
+    timing?.step("wait");
+    consented = await untilIdle(() => {
+      const words = updateWords(noticeLanguage());
+      void tellPages().then((shown) => shown || systemNotify(words.ready, words.waiting));
+    });
+    void tellPages();
+  };
   try {
     const current = await runningRevision();
     const from = readableVersion(app.getVersion());
+    timing = timeUpdate(from, unattended ? "daily" : "person");
+    timing.step("check");
     const source = await latestMain(current);
     const language = noticeLanguage();
     if (!source) {
       saveLook({ at: Date.now(), running: current, update: null });
-      if (!unattended) await inform(updateWords(language).current(from));
+      timing.end("canceled", null);
+      if (!unattended && !card) await inform(updateWords(language).current(from));
       return true;
     }
     const { sha, changes, version: to, build } = source;
+    target = to;
+    // The menu can find it before the sidebar's daily look does: the card shows what is being installed.
+    saveLook({ at: Date.now(), running: current, update: { version: to, notes: changes } });
     if (process.execPath !== `${installed}/Contents/MacOS/ContoBot`) {
-      await inform("Mova o ContoBot para Aplicativos e abra-o de lá para atualizar.");
+      await stopped("applications", "Mova o ContoBot para Aplicativos e abra-o de lá para atualizar.");
+      timing.end("failed", to);
       return false;
     }
     // The Keychain trusts the app by its signature (mac-signing.ts): say now whether this restart will ask for the Mac's
@@ -318,22 +479,33 @@ export async function githubUpdate(options: { unattended?: boolean } = {}): Prom
     const identity = await signingIdentityState(wantedIdentity);
     const expected = expectedOutlook(installedSignature, identity, wantedIdentity);
     const warned = expected === "every-update";
-    if (!unattended) {
-      const advice = signingAdvice(expected, identity, wantedIdentity);
+    const expectedAdvice = signingAdvice(expected, identity, wantedIdentity);
+    // The card asked already: this only adds what it can't know, that the Mac's password will be asked.
+    if (!unattended && (!card || expectedAdvice)) {
+      const working = consented || card ? "no" : await agentsWorking();
       const answer = await dialog.showMessageBox({
-        ...updateOffer({ from, to, changes, language, warned, advice }),
+        ...updateOffer({ from, to, changes, language, warned, advice: expectedAdvice, working }),
         cancelId: 0,
         defaultId: 0,
       });
-      if (answer.response !== 1) return false;
+      if (answer.response !== 1) {
+        timing.end("canceled", to);
+        return false;
+      }
+      consented ||= working !== "no";
     }
     // Minutes with no window of its own: the menu item and a notification say it is under way.
     setGithubUpdateBuilding(true);
     ticker = setInterval(() => setGithubUpdatePercent(githubUpdateProgress()), MENU_PERCENT_EVERY_MS);
-    void systemNotify(
-      "Montando a atualização do ContoBot",
-      `Versão ${to}. Leva alguns minutos: deixe o ContoBot aberto, ele fecha e reabre sozinho quando terminar.`,
+    void tellPages().then(
+      (shown) =>
+        shown ||
+        systemNotify(
+          "Montando a atualização do ContoBot",
+          `Versão ${to}. Leva alguns minutos: deixe o ContoBot aberto, ele fecha e reabre sozinho quando terminar.`,
+        ),
     );
+    failed = "build";
     failure = "Não foi possível preparar os arquivos da atualização. Confira a conexão e o espaço livre no Mac.";
     enter("snapshot");
     scratch = mkdtempSync(join(tmpdir(), "contobot-update-"));
@@ -350,6 +522,7 @@ export async function githubUpdate(options: { unattended?: boolean } = {}): Prom
     );
     const built = join(scratch, "apps/desktop/release/mac-arm64/ContoBot.app");
     failure = "Não foi possível verificar ou instalar o ContoBot em Aplicativos.";
+    failed = "other";
     enter("verify");
     stage = mkdtempSync("/Applications/.contobot-update-");
     const next = join(stage, "ContoBot.app");
@@ -368,7 +541,10 @@ export async function githubUpdate(options: { unattended?: boolean } = {}): Prom
         cancelId: 0,
         defaultId: 0,
       });
-      if (answer.response !== 1) return false;
+      if (answer.response !== 1) {
+        timing.end("canceled", to);
+        return false;
+      }
     }
     const plist = join(next, "Contents/Info.plist");
     if (
@@ -376,11 +552,17 @@ export async function githubUpdate(options: { unattended?: boolean } = {}): Prom
       (await command("/usr/bin/plutil", ["-extract", "CFBundleIdentifier", "raw", plist])) !== "app.contobot.desktop"
     )
       throw new Error();
+    // The backup stops the server here, so the agents are waited for before it, and again before the app closes.
+    await waitForAgents();
     failure = "O backup não foi concluído. A versão instalada foi mantida.";
+    failed = "backup";
     enter("backup");
     if (existsSync(folder().db())) await backupFromWindow();
     rmSync(scratch, { recursive: true, force: true });
     scratch = undefined;
+    failed = "other";
+    await waitForAgents();
+    timing.step("stop");
     const previous = join(stage, "Anterior.app");
     // Wait for this exact process to exit before switching bundles on the same filesystem.
     const script = switchScript();
@@ -407,10 +589,13 @@ export async function githubUpdate(options: { unattended?: boolean } = {}): Prom
       ...(advice ? { signing: `${advice.message}.\n${advice.detail}` } : {}),
     });
     await stopChildrenBeforeUpdate();
+    timing.end("switching", to);
     app.exit(0);
     return true;
   } catch (error) {
-    await inform("Atualização interrompida", error instanceof MainCheckError ? error.message : failure);
+    timing?.end("failed", target);
+    const known = error instanceof MainCheckError ? error : null;
+    await stopped(known?.problem ?? failed, "Atualização interrompida", known?.message ?? failure);
     return false;
   } finally {
     busy = false;
@@ -418,5 +603,6 @@ export async function githubUpdate(options: { unattended?: boolean } = {}): Prom
     if (ticker) clearInterval(ticker);
     setGithubUpdateBuilding(false);
     for (const dir of [scratch, stage]) if (dir) rmSync(dir, { recursive: true, force: true });
+    void tellPages();
   }
 }

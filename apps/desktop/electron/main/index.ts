@@ -97,10 +97,12 @@ export async function bootLate(): Promise<void> {
   // bundle: swept at start, keeping the fresh ones a helper may still be switching.
   void import("./github-update").then((m) => m.sweepStaleStages()).catch(() => {});
   // The daily update at the owner's hour, on Brasília's clock (docs/adr/doug-0174-contobot-daily-update.md).
-  void Promise.all([import("./daily-update"), import("./github-update")])
-    .then(([daily, updater]) =>
+  void Promise.all([import("./daily-update"), import("./github-update"), import("./agents-working")])
+    .then(([daily, updater, agents]) =>
       daily.startDailyUpdate({
         available: async () => (await updater.availableMainUpdate(Date.now(), true)) !== null,
+        working: async () => (await agents.agentsWorking()) !== "no",
+        later: updater.updatePutAway,
         busy: updater.githubUpdateBusy,
         install: () => updater.githubUpdate({ unattended: true }),
       }),

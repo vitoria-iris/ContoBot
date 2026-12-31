@@ -26,10 +26,10 @@ function UpdateCardHost() {
 
 const LazyAppUpdateCard = lazy(() => import("@/components/AppUpdateCard").then((m) => ({ default: m.AppUpdateCard })));
 
-/** The desktop app's own new version (`lib/app-update.ts`): nothing loads until the app says one is out. */
+/** The desktop app's own new version (`lib/app-update.ts`): nothing loads until there is a card to show. */
 function AppUpdateCardHost() {
-  const update = useAppUpdate();
-  if (!update) return null;
+  const { card } = useAppUpdate();
+  if (!card?.shown) return null;
   return (
     <Suspense fallback={null}>
       <LazyAppUpdateCard />

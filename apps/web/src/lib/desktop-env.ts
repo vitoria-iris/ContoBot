@@ -287,6 +287,16 @@ export function readWithin<T>(read: Promise<T>, ms = THIS_MAC_READ_MS): Promise<
   return Promise.race([read, late]).finally(() => clearTimeout(timer));
 }
 
+/** What the app says of its own update (apps/desktop `github-update.ts`). */
+export interface ContobotUpdateAnswer {
+  update: { version: string } | null;
+  busy: boolean;
+  /** How far it is, 0 to 99; null while it only checks. */
+  progress?: number | null;
+  /** What the card needs besides; absent on an app older than the card. */
+  card?: { notes: string; waiting: boolean; problem: string | null };
+}
+
 export const thisMac = {
   status: () => readWithin(invoke<ThisMacStatus>({ kind: "status" })),
   /**
@@ -351,15 +361,24 @@ export const thisMac = {
    * server's daily update (docs/adr/doug-0174-contobot-daily-update.md), which it follows from then on.
    */
   contobotUpdate: (schedule?: { on: boolean; at: string }) =>
-    invoke<{ update: { version: string } | null; busy: boolean; progress?: number | null }>(
-      schedule ? { kind: "contobotUpdate", schedule } : { kind: "contobotUpdate" },
-    ),
+    invoke<ContobotUpdateAnswer>(schedule ? { kind: "contobotUpdate", schedule } : { kind: "contobotUpdate" }),
   /** Starts ContoBot's update from GitHub's main: the app's own dialog asks first. */
   installContobotUpdate: () => invoke<unknown>({ kind: "contobotUpdate", install: true }),
-  /** The app's own newer version, if its check found one (apps/desktop `app-update.ts`). */
-  appUpdate: () => invoke<{ update: { version: string; notes: string } | null }>({ kind: "appUpdate" }),
-  /** Downloads the app's newer version and reopens on it; `installing` false when there was nothing newer. */
-  installAppUpdate: () => invoke<{ installing: boolean }>({ kind: "installAppUpdate" }),
+  /**
+   * Starts it from the page's card, which asked already. Not `started` while an agent works on this computer (or the
+   * app can't tell), unless `anyway`: the person was told and goes on.
+   */
+  updateFromCard: (anyway: boolean) =>
+    invoke<{ started: boolean; working?: "yes" | "unknown" }>({
+      kind: "contobotUpdate",
+      install: true,
+      card: true,
+      anyway,
+    }),
+  /** The card's "Depois": the app's daily update leaves this version for a day too. */
+  putUpdateAway: () => invoke<unknown>({ kind: "contobotUpdate", later: true }),
+  /** An update that is ready and waits for the agents restarts the app now. */
+  restartForUpdate: () => invoke<unknown>({ kind: "contobotUpdate", restart: true }),
   /** The other servers' workspaces, as the app read them with each one's session (ADR 0154). */
   workspaces: () =>
     readWithin(invoke<{ servers: DesktopServerWorkspaces[] }>({ kind: "workspaces" })).then((r) => r.servers),
