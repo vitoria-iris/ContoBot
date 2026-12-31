@@ -243,9 +243,10 @@ function ContoSection({ query, canAdd }: { query: string; canAdd: boolean }) {
 function OperationCard({ operation, canInstall }: { operation: MarketplaceOperationView; canInstall: boolean }) {
   const w = useMarketplaceWords();
   const sheet = useSheet();
+  const orgId = useOrgId();
   const { org } = useOrg();
   const { t, i18n } = useTranslation();
-  const apps = useMarketplaceServices(org.id, operation.connectors);
+  const apps = useMarketplaceServices(orgId, operation.connectors);
   const routines = operation.members.reduce((n, m) => n + m.routines.length, 0);
   return (
     <Item>
