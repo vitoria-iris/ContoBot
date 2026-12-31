@@ -425,7 +425,8 @@
       "liveVoice.settings.elevenLabs",
       "liveVoice.settings.elevenFast",
       "liveVoice.settings.elevenQuality",
-      "liveVoice.settings.gptLive"
+      "liveVoice.settings.gptLive",
+      "captcha.title"
     ],
     "es": [
       "photo.studio.styles.animated",
@@ -808,7 +809,8 @@
       "liveVoice.settings.elevenLabs",
       "liveVoice.settings.elevenFast",
       "liveVoice.settings.elevenQuality",
-      "liveVoice.settings.gptLive"
+      "liveVoice.settings.gptLive",
+      "captcha.title"
     ],
     "fr": [
       "news.version",
@@ -1474,7 +1476,8 @@
       "liveVoice.settings.elevenQuality",
       "liveVoice.settings.gptLive",
       "marks.version",
-      "marks.versionAlt"
+      "marks.versionAlt",
+      "captcha.title"
     ],
     "de": [
       "news.version",
@@ -2099,7 +2102,8 @@
       "liveVoice.settings.gptLive",
       "approval.askedIn.inChannel",
       "newAgent.computer.label",
-      "marks.version"
+      "marks.version",
+      "captcha.title"
     ],
     "it": [
       "photo.studio.styles.animated",

@@ -3347,6 +3347,18 @@ export interface InstinctMode {
   canEdit: boolean;
 }
 
+/** How a captcha an agent met ended: `open` is still going, `person` was handed to one, `refused` by the site. */
+export type CaptchaResult = "open" | "passed" | "person" | "refused" | "stopped";
+
+/** Agents that may answer captchas (docs/adr/doug-0252-agents-answer-captchas.md): owners and administrators only. */
+export interface CaptchaSettings {
+  enabled: boolean;
+  /** The agents the person may choose, and whether each is chosen. */
+  agents: { id: string; name: string; allowed: boolean }[];
+  /** The latest first. */
+  history: { id: string; agentId: string; agentName: string; site: string; result: CaptchaResult; at: string }[];
+}
+
 /** Replies on X that call ContoBot (docs/adr/doug-0148-x-replies.md): the workspace's X agent. */
 export interface XReplies {
   /** The agent that answers a reply on X mentioning ContoBot; null when it isn't set up. */

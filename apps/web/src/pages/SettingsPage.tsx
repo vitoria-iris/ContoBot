@@ -99,6 +99,7 @@ import { NoQuota } from "@/components/ai/NoQuota";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { BringOver } from "@/components/BringOver";
+import { CaptchaCard } from "@/components/CaptchaCard";
 import { ChannelLeadCard } from "@/components/ChannelLeadCard";
 import { CommonInstructionsCard } from "@/components/CommonInstructionsCard";
 import { CompanyRequestsSection } from "@/components/CompanyRequests";
@@ -516,6 +517,7 @@ function GeneralSection() {
         <>
           <CommonInstructionsCard />
           <InstinctModeCard />
+          <CaptchaCard />
           <MemoryReviewCard />
           {!isPersonal(org) && <ChannelLeadCard />}
           <WorkspaceToolsCard />

@@ -264,6 +264,7 @@ export function createPersonBrowserToolSource(deps: PersonBrowserDeps): ToolSour
     let landedMeetingUrl: string | null = null;
     const rawSurface = personTabSurface({
       link: linked.link,
+      last: knownPage,
       onLook: (o) => {
         seen.remember(linked.key, o);
         screened.look(o);

@@ -8884,6 +8884,27 @@
     "adminsOnly": "Hanya pemilik dan administrator yang bisa mengubahnya.",
     "failed": "Gagal menyimpan pengaturan privasi. Coba lagi."
   },
+  "captcha": {
+    "title": "Captcha",
+    "help": "Agen yang Anda pilih boleh menjawab captcha di browsernya sendiri, dengan AI-nya sendiri. Pertama kali di setiap situs, ia meminta persetujuan. Ia memanggil seseorang setelah tiga jawaban salah atau jika situs menolak. Situs pemerintah dan bank serta halaman masuk atau pembayaran selalu ditangani orang.",
+    "switch": "Izinkan agen menjawab captcha",
+    "risk": "Beberapa situs melarang ini dan dapat memblokir akun.",
+    "none": "Belum ada agen yang dipilih. Sampai saat itu, mereka tetap memanggil seseorang.",
+    "choose": "Pilih agen",
+    "removeAgent": "Hapus {{name}}",
+    "history": "Riwayat",
+    "result": {
+      "open": "Sedang berlangsung",
+      "passed": "Berhasil",
+      "person": "Memanggil seseorang",
+      "refused": "Situs menolak",
+      "stopped": "Dimatikan di tengah jalan"
+    },
+    "on": "Aktif",
+    "off": "Nonaktif",
+    "sub": "Agen mana yang boleh menjawab",
+    "failed": "Tidak dapat disimpan. Coba lagi."
+  },
   "instinct": {
     "title": "Mode Insting",
     "help": "Agen menyelesaikan alih-alih meminta izin: hal yang bisa dibatalkan mereka putuskan sendiri, dikerjakan dengan apa yang ada, dan pertanyaan yang kamu biarkan terbuka ditindaklanjuti sekali dalam sehari. Mengeluarkan uang, mengirim atas namamu, menghapus, dan menerbitkan tetap meminta izin.",
@@ -10252,6 +10273,7 @@
         "send": "Mengirim pesan ke luar",
         "draft": "Menyimpan draf"
       },
+      "browser_captcha": "Menjawab captcha di {{site}}",
       "vault_make_password": "Buat kata sandi",
       "pg_query": "Kueri {{target}}",
       "request_approval": {
@@ -10299,7 +10321,9 @@
       "client": "Klien",
       "caption": "Keterangan",
       "date": "Tanggal",
-      "channel": "Grup"
+      "channel": "Grup",
+      "site": "Situs web",
+      "handover": "Jika perlu seseorang"
     },
     "summary_other": "{{count}} permintaan menunggumu",
     "nothing": "Tidak ada yang menunggumu saat ini.",
@@ -18203,6 +18227,7 @@
       "browser_network_requests": "Baca permintaan jaringan",
       "browser_evaluate": "Jalankan skrip di halaman",
       "browser_do": "Gunakan browser",
+      "browser_captcha": "Jawab captcha",
       "browser_ask_person": "Minta seseorang mengambil alih browser",
       "browser_make_password": "Buat kata sandi",
       "desktop_do": "Gunakan komputer",
@@ -22079,6 +22104,10 @@
       "label": "Ambil tangkapan layar",
       "description": "Menyimpan gambar halaman di folder agen."
     },
+    "browser_captcha": {
+      "label": "Jawab captcha",
+      "description": "Menjawab captcha di browser milik agen sendiri. Hanya agen yang Anda pilih, di situs yang telah disetujui."
+    },
     "browser_ask_person": {
       "label": "Minta bantuan di browser",
       "description": "Meminta seseorang melakukan sesuatu di halaman (misalnya masuk) dan menunggu sampai selesai."
@@ -22441,6 +22470,7 @@
         "browser_make_password": "Membuat kata sandi",
         "browser_wait": "Menunggu halaman",
         "browser_screenshot": "Mengambil tangkapan layar",
+        "browser_captcha": "Menjawab captcha",
         "browser_ask_person": "Meminta bantuan",
         "browser_close": "Menutup browser",
         "browser_profile": "Beralih ke profil {{detail}}",

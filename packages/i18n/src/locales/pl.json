@@ -9936,6 +9936,27 @@
     "adminsOnly": "Tylko właściciele i administratorzy mogą to zmienić.",
     "failed": "Nie udało się zapisać prywatności. Spróbuj ponownie."
   },
+  "captcha": {
+    "title": "Captcha",
+    "help": "Wybrany przez Ciebie agent może odpowiedzieć na captchę we własnej przeglądarce, używając własnej AI. Za pierwszym razem w każdej witrynie prosi o zgodę. Wzywa człowieka po trzech błędnych odpowiedziach lub gdy witryna odmówi. Witryny urzędów i banków oraz strony logowania i płatności zawsze obsługuje człowiek.",
+    "switch": "Pozwól agentom odpowiadać na captchę",
+    "risk": "Niektóre witryny tego zabraniają i mogą zablokować konto.",
+    "none": "Nie wybrano jeszcze agenta. Do tego czasu agenci nadal wzywają człowieka.",
+    "choose": "Wybierz agenta",
+    "removeAgent": "Usuń: {{name}}",
+    "history": "Historia",
+    "result": {
+      "open": "W toku",
+      "passed": "Zaliczono",
+      "person": "Wezwano człowieka",
+      "refused": "Witryna odmówiła",
+      "stopped": "Wyłączono w trakcie"
+    },
+    "on": "Włączone",
+    "off": "Wyłączone",
+    "sub": "Którzy agenci mogą odpowiadać",
+    "failed": "Nie udało się zapisać. Spróbuj ponownie."
+  },
   "instinct": {
     "title": "Tryb instynktu",
     "help": "Agenci rozwiązują zamiast pytać o zgodę: sami decydują o tym, co da się cofnąć, robią to tym, co mają, i raz dziennie wracają do pytania, które zostało otwarte. Wydawanie pieniędzy, wysyłanie w Twoim imieniu, usuwanie i publikowanie nadal wymagają pytania.",
@@ -11406,6 +11427,7 @@
         "send": "Wysłać wiadomość na zewnątrz",
         "draft": "Zapisać wersję roboczą"
       },
+      "browser_captcha": "Odpowiadanie na captchę w {{site}}",
       "vault_make_password": "Utwórz hasło",
       "pg_query": "Odpytaj {{target}}",
       "request_approval": {
@@ -11456,7 +11478,9 @@
       "client": "Klient",
       "caption": "Podpis",
       "date": "Data",
-      "channel": "Grupa"
+      "channel": "Grupa",
+      "site": "Witryna",
+      "handover": "Jeśli potrzebny jest człowiek"
     },
     "summary_one": "{{count}} prośba czeka na ciebie",
     "summary_few": "{{count}} prośby czekają na ciebie",
@@ -19950,6 +19974,7 @@
       "browser_network_requests": "Przeczytaj żądania sieciowe",
       "browser_evaluate": "Uruchom skrypt na stronie",
       "browser_do": "Użyj przeglądarki",
+      "browser_captcha": "Odpowiedz na captchę",
       "browser_ask_person": "Poproś o przejęcie przeglądarki",
       "browser_make_password": "Utwórz hasło",
       "desktop_do": "Użyj komputera",
@@ -23968,6 +23993,10 @@
       "label": "Zrób zrzut ekranu",
       "description": "Zapisuje obraz strony w folderze agenta."
     },
+    "browser_captcha": {
+      "label": "Odpowiedz na captchę",
+      "description": "Odpowiada na captchę we własnej przeglądarce agenta. Tylko wybrany przez Ciebie agent, w zatwierdzonej witrynie."
+    },
     "browser_ask_person": {
       "label": "Poproś o pomoc w przeglądarce",
       "description": "Prosi człowieka o zrobienie czegoś na stronie (np. zalogowanie się) i czeka, aż skończy."
@@ -24388,6 +24417,7 @@
         "browser_make_password": "Utworzono hasło",
         "browser_wait": "Czekano na stronę",
         "browser_screenshot": "Zrobiono zrzut ekranu",
+        "browser_captcha": "Odpowiedź na captchę",
         "browser_ask_person": "Poproszono o pomoc",
         "browser_close": "Zamknięto przeglądarkę",
         "browser_profile": "Przełączono na profil {{detail}}",

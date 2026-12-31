@@ -9598,6 +9598,27 @@
     "adminsOnly": "Solo i proprietari e gli amministratori possono cambiarlo.",
     "failed": "Impossibile salvare la privacy. Riprova."
   },
+  "captcha": {
+    "title": "Captcha",
+    "help": "Un agente scelto da te può rispondere a un captcha nel proprio browser, con la propria IA. La prima volta su ogni sito chiede l’approvazione. Chiama una persona dopo tre risposte sbagliate o se il sito rifiuta. I siti pubblici, le banche e le pagine di accesso o pagamento spettano sempre a una persona.",
+    "switch": "Lascia che gli agenti rispondano ai captcha",
+    "risk": "Alcuni siti lo vietano e possono bloccare l’account.",
+    "none": "Nessun agente scelto. Fino ad allora continuano a chiamare una persona.",
+    "choose": "Scegli agente",
+    "removeAgent": "Rimuovi {{name}}",
+    "history": "Cronologia",
+    "result": {
+      "open": "In corso",
+      "passed": "Superato",
+      "person": "Ha chiamato una persona",
+      "refused": "Il sito ha rifiutato",
+      "stopped": "Disattivato a metà"
+    },
+    "on": "Attivo",
+    "off": "Disattivato",
+    "sub": "Quali agenti possono rispondere",
+    "failed": "Impossibile salvare. Riprova."
+  },
   "instinct": {
     "title": "Modalità Istinto",
     "help": "Gli agenti risolvono invece di chiedere il permesso: decidono da soli ciò che si può annullare, fanno con ciò che hanno e tornano una volta al giorno su una domanda rimasta aperta. Spendere denaro, inviare a tuo nome, eliminare e pubblicare chiedono ancora.",
@@ -11014,6 +11035,7 @@
         "send": "Inviare un messaggio all'esterno",
         "draft": "Salvare una bozza"
       },
+      "browser_captcha": "Rispondere ai captcha su {{site}}",
       "vault_make_password": "Crea una password",
       "pg_query": "Interroga {{target}}",
       "request_approval": {
@@ -11063,7 +11085,9 @@
       "client": "Cliente",
       "caption": "Didascalia",
       "date": "Data",
-      "channel": "Gruppo"
+      "channel": "Gruppo",
+      "site": "Sito web",
+      "handover": "Se serve una persona"
     },
     "summary_one": "{{count}} richiesta ti aspetta",
     "summary_many": "{{count}} richieste ti aspettano",
@@ -19380,6 +19404,7 @@
       "browser_network_requests": "Leggi le richieste di rete",
       "browser_evaluate": "Esegui script sulla pagina",
       "browser_do": "Usa il browser",
+      "browser_captcha": "Rispondi a un captcha",
       "browser_ask_person": "Chiedi a qualcuno di prendere il controllo del browser",
       "browser_make_password": "Crea password",
       "desktop_do": "Usa il computer",
@@ -23346,6 +23371,10 @@
       "label": "Fai uno screenshot",
       "description": "Salva un'immagine della pagina nella cartella dell'agente."
     },
+    "browser_captcha": {
+      "label": "Rispondi a un captcha",
+      "description": "Risponde a un captcha nel browser dell’agente. Solo un agente scelto da te, su un sito approvato da qualcuno."
+    },
     "browser_ask_person": {
       "label": "Chiedi aiuto nel browser",
       "description": "Chiede a una persona di fare qualcosa nella pagina (come accedere) e aspetta che abbia finito."
@@ -23763,6 +23792,7 @@
         "browser_make_password": "Ha creato una password",
         "browser_wait": "Ha aspettato la pagina",
         "browser_screenshot": "Ha fatto uno screenshot",
+        "browser_captcha": "Ha risposto a un captcha",
         "browser_ask_person": "Ha chiesto aiuto",
         "browser_close": "Ha chiuso il browser",
         "browser_profile": "È passato al profilo {{detail}}",
