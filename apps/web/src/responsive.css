@@ -53,6 +53,24 @@
     padding-top: env(safe-area-inset-top, 0px);
   }
 
+  /* The conversations and the menu scroll the page itself, not a box in it, so they go on under Safari's bar at the
+     bottom, which shrinks as on any site. The pages kept aside keep a screen's height. */
+  .shell:has(:is(.shell__main .inbox, .inbox-menu)) {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .shell:has(:is(.shell__main .inbox, .inbox-menu)) :is(.shell__work, .shell__pages, .shell__main) {
+    overflow: visible;
+  }
+  .shell:has(:is(.shell__main .inbox, .inbox-menu)) .shell__pages > [data-kept-away] {
+    height: 100dvh;
+  }
+  /* A notice over the page says what happened in two lines and its ways out: the rest is one tap away. */
+  .outage.ai-limit > .outage__text > span {
+    display: none;
+  }
+
   /* Menu, the workspace, search. Chat pages put the menu in their own header instead. */
   .shell__bar {
     display: flex;

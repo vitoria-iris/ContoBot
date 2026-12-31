@@ -52,6 +52,7 @@ export function ConversationPill({
   more,
   sessions = true,
   phoneCalls = true,
+  single = false,
 }: {
   channelId: string;
   more?: ReactNode;
@@ -65,6 +66,8 @@ export function ConversationPill({
    * (docs/adr/doug-0035-phone-calls.md).
    */
   phoneCalls?: boolean;
+  /** One button: the new session is the menu's first line, not a pencil beside it (a phone's header). */
+  single?: boolean;
 }) {
   const { t } = useTranslation();
   const api = useApi();
@@ -83,24 +86,24 @@ export function ConversationPill({
   // sessions list is read once and kept a while), so the pencil comes back without a reload.
   const loaded = useMessages(org.id, channelId).data;
   const fresh = sessionFresh(current, loaded);
+  const startNew = () =>
+    start.mutate(undefined, {
+      onSuccess: () => {
+        toast.show(t("places.session.started"), "info");
+        onScreen(".ac-composer textarea")?.focus();
+      },
+      onError: (e) => toast.show(errorText(t, e), "error"),
+    });
   return (
-    <div className="vd-convpill">
-      {sessions && (
+    <div className="vd-convpill" data-single={single || undefined}>
+      {sessions && !single && (
         <button
           type="button"
           className="vd-convpill__btn vd-convpill__btn--new"
           aria-label={t("places.session.new")}
           title={t("places.session.new")}
           disabled={start.isPending || fresh}
-          onClick={() =>
-            start.mutate(undefined, {
-              onSuccess: () => {
-                toast.show(t("places.session.started"), "info");
-                onScreen(".ac-composer textarea")?.focus();
-              },
-              onError: (e) => toast.show(errorText(t, e), "error"),
-            })
-          }
+          onClick={startNew}
         >
           <Icon name="edit" size={18} />
         </button>
@@ -119,6 +122,11 @@ export function ConversationPill({
           </button>
         }
       >
+        {sessions && single && (
+          <MenuItem icon="edit" disabled={start.isPending || fresh} onSelect={startNew}>
+            {t("places.session.new")}
+          </MenuItem>
+        )}
         {sessions && (
           <MenuItem icon="clock" onSelect={() => setOpen("sessions")}>
             {t("places.session.earlier")}

@@ -275,6 +275,30 @@ describe("a phone's browser", () => {
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/home`);
   });
 
+  test("a conversation with an agent is its name, one menu and the words: no tabs, no faces, scheduling in the +", async () => {
+    onPhone();
+    await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api: createFakeApi(withChatPrefs(seedState(), {})) });
+    await settle(12);
+    const head = document.querySelector(".lab-head") as HTMLElement;
+    expect(head.textContent).toBe("Ada");
+    expect(head.querySelector(".lab-sessions")).toBeNull();
+    expect(head.querySelectorAll(".lab-head__end button").length).toBe(1);
+    expect(document.querySelector(".channel__messages")?.getAttribute("data-faces")).toBe("false");
+    const open = (el: Element) => act(async () => fireEvent.pointerDown(el, { button: 0, ctrlKey: false }));
+    await open(head.querySelector(".vd-convpill__btn") as HTMLElement);
+    const items = () =>
+      screen()
+        .getAllByRole("menuitem")
+        .map((el) => el.textContent);
+    expect(items()).toEqual(expect.arrayContaining(["Nova sessão", "Sessões anteriores", "Detalhes"]));
+    await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+    expect(document.querySelector(".ac-composer__tool")).toBeNull();
+    await open(document.querySelector(".ac-composer__plus") as HTMLElement);
+    await click(screen().getByRole("menuitem", { name: "Agendar mensagem" }));
+    await settle(4);
+    expect(screen().getByRole("dialog")).toBeTruthy();
+  });
+
   test("a personal workspace has the same list and menu", async () => {
     onPhone();
     const state = withChatPrefs(seedState(), {});

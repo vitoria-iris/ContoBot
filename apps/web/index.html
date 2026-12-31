@@ -31,8 +31,8 @@
     <meta name="twitter:title" content="Your team and your agents, in the same conversation." />
     <meta name="twitter:description" content="AI agents join the chat as teammates, work in the open in the channel and ask for your approval before anything sensitive." />
     <meta name="twitter:image" content="/icon-512.png" />
-    <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a1f24" media="(prefers-color-scheme: dark)" />
     <script>
       // Apply the saved or system theme before the first paint (no flash).
       try {
@@ -42,6 +42,8 @@
         else if (t !== "dark") t = "light";
         document.documentElement.dataset.theme = t;
       } catch (e) {}
+      // Opened from an iPhone's or iPad's home screen (iOS answers `display-mode` wrong at times): see .edge-top.
+      if (navigator.standalone) document.documentElement.setAttribute("data-installed", "");
       // In the desktop app its cover plays the opening over this page: here only the workspace's shapes, still (no
       // Doug hopping in a loop and no frost under the cover, nothing to draw that nobody sees).
       if (window.__agentesDesktop) document.documentElement.setAttribute("data-desktop-boot", "");
@@ -241,6 +243,13 @@
       /* Before the app's CSS: the theme's own colour, never white (packages/ui tokens.css --side). */
       html { background: #f6f9fd; }
       html[data-theme="dark"] { background: #0a0a0a; }
+      /* The app opened from an iPhone's home screen: since iOS 26 the system blurs the first 40 points under the clock
+         unless something fixed, solid and wide stands at the very top, whose colour it takes instead. This strip is
+         that: the clock's room, never less than the 12 iOS asks for (docs/adr/doug-0248-one-list-browser.md). */
+      .edge-top { display: none; }
+      html[data-installed] .edge-top { display: block; position: fixed; z-index: 30; top: 0; right: 0; left: 0;
+        height: max(12px, env(safe-area-inset-top, 0px)); background-color: var(--edge, #ffffff); pointer-events: none; }
+      html[data-installed][data-theme="dark"] .edge-top { background-color: var(--edge, #1a1f24); }
       /* Only when the app takes long (first open, slow network): the app's own frame, empty, where it is about to be:
          the sidebar, the conversation with its header, messages and composer, and the rail, in the shell's numbers
          (lab.css), the Doug on the workspace's row. It shows after 150 ms, like every skeleton (packages/ui Skeleton),
@@ -328,6 +337,7 @@
     </style>
   </head>
   <body>
+    <div class="edge-top" aria-hidden="true"></div>
     <div id="root"></div>
     <div class="boot" aria-hidden="true"><div class="boot__ghost"><div class="boot__side"><i class="boot__space"></i><div class="boot__find"><i class="boot__field"></i><i class="boot__plus"></i></div><i class="boot__tabs"></i><i class="boot__face"></i><i class="boot__label"></i><i class="boot__row"></i><i class="boot__row"></i></div><div class="boot__main"><div class="boot__head"><i class="boot__hash"></i><i class="boot__title"></i></div><div class="boot__msgs"><i class="boot__msg"></i><i class="boot__msg boot__msg--short boot__msg--own"></i><i class="boot__msg"></i><i class="boot__msg boot__msg--own"></i><i class="boot__msg boot__msg--short"></i><i class="boot__msg boot__msg--own"></i></div><i class="boot__composer"></i></div><div class="boot__rail"><i></i><i></i><i></i><i></i><i></i></div></div><span class="boot__doug"><!-- dougbot:boot --><img class="boot__logo" src="/contobot.svg" alt="" width="100" height="84"><b class="boot__name">ContoBot</b><!-- /dougbot:boot --></span></div>
     <script type="module" src="/src/main.tsx"></script>

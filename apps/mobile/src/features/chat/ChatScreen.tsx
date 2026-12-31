@@ -2409,18 +2409,6 @@ function Chat({
                 },
               ]
             : []),
-          // "+": a new session in one tap (`sessions.ts`); only where a reachable agent is in the conversation.
-          ...(controls.sessions
-            ? [
-                {
-                  icon: "plus" as const,
-                  sf: "plus" as const,
-                  label: t("mobile.vidro.chat.newSession"),
-                  disabled: newSession.isPending,
-                  onPress: () => newSession.mutate(),
-                },
-              ]
-            : []),
           // Human-only conversations keep regular person-to-person audio calls (handset) in the header;
           // agent live voice (`waveform`) sits at the end of the composer bar beside the microphone.
           ...(!controls.liveVoice && controls.callable
@@ -2678,28 +2666,13 @@ function Chat({
         relay={item.relay}
         {...(onLongPress || holdsDecision(item.message) ? { onLongPress: onLongPress ?? sheetMenu } : {})}
         onActions={sheetMenu}
-        editable={item.message.id === editableId}
         onRetry={onRetry}
         onQuote={onQuote}
         receipt={item.message.id === markAt ? receipt : undefined}
         seenBy={item.message.id === seenId ? seenBy : undefined}
       />
     ),
-    [
-      isThread,
-      linkThreads,
-      replying,
-      meId,
-      onLongPress,
-      sheetMenu,
-      onRetry,
-      onQuote,
-      markAt,
-      receipt,
-      seenId,
-      seenBy,
-      editableId,
-    ],
+    [isThread, linkThreads, replying, meId, onLongPress, sheetMenu, onRetry, onQuote, markAt, receipt, seenId, seenBy],
   );
 
   // What a row does when pressed, and whether it is new enough to rise in (read once, as it mounts), through functions
@@ -2898,7 +2871,6 @@ function Chat({
     rhythm,
     quiet,
     meId,
-    editableId,
     channelId,
     openBrowsers,
     receiptId,
@@ -3585,6 +3557,13 @@ function Chat({
         ...(controls.sessions
           ? [
               {
+                key: "new-session",
+                icon: "plus" as const,
+                label: t("mobile.vidro.chat.newSession"),
+                disabled: newSession.isPending,
+                onPress: () => newSession.mutate(),
+              },
+              {
                 key: "sessions",
                 icon: "clock" as const,
                 label: t("mobile.vidro.chat.earlierSessions"),
@@ -3616,7 +3595,7 @@ function Chat({
         ]
       : []),
   ];
-  // Where "···" lists these, the bar's own button opens them in the system's menu (iOS), as the "+" does; a person's
+  // Where "···" lists these, the bar's own button opens them in the system's menu (iOS); a person's
   // DM and a thread keep their sheet, which shows more than a list.
   const barActionsShown =
     personDm || (isThread && info)
