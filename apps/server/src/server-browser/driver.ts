@@ -35,11 +35,13 @@ const COMMANDS: ReadonlySet<string> = new Set([
   "uncheck",
   "fill",
   "select",
+  "drag",
   "mouse",
   "keyboard",
   "eval",
   "snapshot",
   "get",
+  "close",
 ]);
 
 /** The flags those commands come with (a wait's load and timeout, a script in base64): no global one. */
@@ -60,6 +62,10 @@ export interface ServerBrowserOptions {
   log?: { warn(message: string, data?: Record<string, unknown>): void };
   /** The Chrome it starts (`findChromeExecutable`); else `AGENT_BROWSER_EXECUTABLE_PATH`, else its own search. */
   chrome?: string | null;
+  /** Optional Xvfb display (e.g. `:99`) to run a real headed Chrome window on Linux (`SERVER_BROWSER_DISPLAY=xvfb`). */
+  displayName?: string | null;
+  /** Called on `close()` to stop an owned Xvfb process, if any. */
+  closeDisplay?: () => Promise<void> | void;
   /** Tests: runs one `agent-browser` call. */
   spawn?: (args: string[], env: Record<string, string>, timeoutMs: number) => Promise<Answer>;
 }
@@ -94,6 +100,7 @@ export function agentBrowserEnv(options: {
   dir: string;
   sockets: string;
   chrome?: string | null;
+  displayName?: string | null;
   platform?: NodeJS.Platform;
   env?: NodeJS.ProcessEnv;
 }): Record<string, string> {
@@ -102,11 +109,12 @@ export function agentBrowserEnv(options: {
   const p = platform === "win32" ? path.win32 : path.posix;
   const home = p.join(options.dir, "home");
   const chrome = options.chrome || source.AGENT_BROWSER_EXECUTABLE_PATH;
+  const displayName = options.displayName?.trim() || null;
   const env: Record<string, string> = {
     PATH: source.PATH ?? source.Path ?? (platform === "win32" ? "" : "/usr/local/bin:/usr/bin:/bin"),
     HOME: home,
     AGENT_BROWSER_SOCKET_DIR: options.sockets,
-    AGENT_BROWSER_HEADLESS: "1",
+    ...(displayName ? { DISPLAY: displayName } : { AGENT_BROWSER_HEADLESS: "1" }),
     AGENT_BROWSER_NO_WEBMCP: "1",
     ...(chrome ? { AGENT_BROWSER_EXECUTABLE_PATH: chrome } : {}),
   };
@@ -214,7 +222,8 @@ export function createServerBrowser(options: ServerBrowserOptions): ServerBrowse
   const dir = options.dir || path.join(os.tmpdir(), "dougbot-browser");
   // A short folder for the daemons' sockets, whatever `dir` is.
   const sockets = path.join(os.tmpdir(), `dbb-${process.getuid?.() ?? 0}`);
-  const env = agentBrowserEnv({ dir, sockets, chrome: options.chrome });
+  const displayName = options.displayName?.trim() || null;
+  const env = agentBrowserEnv({ dir, sockets, chrome: options.chrome, displayName });
   const made = [dir, sockets, env.HOME, env.LOCALAPPDATA, env.APPDATA, env.TEMP].filter((d): d is string => !!d);
   for (const d of made) mkdirSync(d, { recursive: true, mode: 0o700 });
   /** Sessions with a Chrome, the most recently used last. */
@@ -258,6 +267,7 @@ export function createServerBrowser(options: ServerBrowserOptions): ServerBrowse
     "--args",
     // No UDP around the proxy (WebRTC), and no /dev/shm, which a container keeps at 64 MB.
     "--force-webrtc-ip-handling-policy=disable_non_proxied_udp,--webrtc-ip-handling-policy=disable_non_proxied_udp,--disable-dev-shm-usage",
+    ...(displayName ? ["--headed"] : []),
     "--idle-timeout",
     IDLE,
     "--json",
@@ -293,12 +303,18 @@ export function createServerBrowser(options: ServerBrowserOptions): ServerBrowse
     if (c.command === "open" && !webAddress(c.args[0] ?? "")) return "only http and https addresses open here";
     // A field's own attributes (ADR 0144 §12), nothing else `get` reads.
     if (c.command === "get" && (c.args[0] !== "attr" || c.args.length !== 3)) return "only a field's attribute is read";
+    if (c.command === "drag" && c.args.length !== 2) return "drag takes two elements";
+    if (c.command === "close" && c.args.length !== 0) return "close takes no arguments";
     return null;
   }
 
   async function act(session: string, c: BrowserBatchCommand): Promise<BrowserReply> {
     const refused = refusal(c);
     if (refused) return { ok: false, text: refused };
+    if (c.command === "close") {
+      await closeSession(session);
+      return { ok: true, data: {} };
+    }
     const r = await run(session, c.command, c.args, c.timeoutSeconds);
     return r.success ? { ok: true, data: r.data } : failure(r.error || "the command failed");
   }
@@ -421,6 +437,7 @@ export function createServerBrowser(options: ServerBrowserOptions): ServerBrowse
     async close() {
       for (const session of [...open.keys()]) await closeSession(session);
       await options.proxy.close();
+      await options.closeDisplay?.();
     },
   };
 }

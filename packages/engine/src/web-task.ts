@@ -136,6 +136,7 @@ const VERBS: readonly ScreenVerb[] = [
   "press",
   "scroll",
   "hover",
+  "drag",
   "wait",
   "back",
   "read",
@@ -152,6 +153,7 @@ Answer with one JSON object and nothing else, one of:
   {"do":"check","target":"..."} or {"do":"uncheck","target":"..."}
   {"do":"press","key":"Enter"}
   {"do":"scroll","direction":"down"}
+  {"do":"drag","target":"the card","to":"the Done column"}
   {"do":"wait","until":"the results show","seconds":10}
   {"do":"back"}
   {"do":"read","find":"the price of the cheapest flight"}

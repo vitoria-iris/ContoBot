@@ -104,3 +104,21 @@ reasoning tokens at `low`. The key is the server's: its own expense, or, where t
 the workspace's wallet while it is ready (doug-0135 §8.5, addendum 2026-12-09). A model with no key for the workspace
 hands the round to the next one (`navigate` in `web-task.ts`), so a workspace with its own OpenRouter key and an empty
 wallet still navigates.
+
+## Addendum 2026-12-31: drag, optional Xvfb display and opt-in agent fallback
+
+Three additions to the server's browser and the browser surface:
+
+1. **Drag in the browser (`surface.ts`, `driver.ts`, `browser/tools.ts`, `web-task.ts`):** `drag` is now supported in
+   `actionCommands` (using `agent-browser drag @from @to` for elements, or mouse move/down/move/up for points), allowed
+   by the server browser driver, and exposed in `browser_do` and `web_task`.
+2. **Optional real window via Xvfb (`SERVER_BROWSER_DISPLAY`, default `headless`):** setting `SERVER_BROWSER_DISPLAY=xvfb`
+   on Linux starts a dedicated virtual `Xvfb` display (`-nolisten tcp -displayfd 1`) when `Xvfb` is installed and runs
+   `agent-browser` with `--headed` and `DISPLAY` set instead of headless mode; when `Xvfb` is absent or on other
+   platforms, it falls back cleanly to headless.
+3. **Opt-in fallback for other agents (`SERVER_BROWSER_AGENTS`, default `false`):** kept off by default because Chrome
+   still shares the server container (above). When turned on by the operator, agents with `browser:use` that have no
+   connected computer (`no_machine`) receive the server-compatible browser tools (`browser_do`, `browser_open`,
+   `browser_read`, etc.) backed by per-org/per-agent profiles in `ServerBrowser`, still enforcing each agent's
+   `browserAllowedDomains` and workspace domain guardrails, while computer-only tools (`browser_upload`,
+   `browser_type_secret`, `browser_make_password`, `browser_tabs`) stay unavailable without a connected computer.

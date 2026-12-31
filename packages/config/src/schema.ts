@@ -709,6 +709,18 @@ export const envVars = {
       "Most Chromes the server's browser keeps open at once (about 300 MB each): past it, the one used longest ago closes. Each also closes after 10 idle minutes.",
     section: "Agents",
   },
+  SERVER_BROWSER_DISPLAY: {
+    schema: z.enum(["headless", "xvfb"]).default("headless"),
+    description:
+      "How the server's browser starts Chrome (docs/adr/doug-0062-doug-server-browser.md): `headless` (default) or `xvfb` (a real Chrome window inside a virtual Xvfb display on Linux when `Xvfb` is installed; falls back to headless otherwise).",
+    section: "Agents",
+  },
+  SERVER_BROWSER_AGENTS: {
+    schema: z.stringbool().default(false),
+    description:
+      "Off by default. Lets agents with browser access fall back to the server's own browser when they have no connected computer (docs/adr/doug-0062-doug-server-browser.md). Keep off on a shared multi-tenant server without a separate browser container.",
+    section: "Agents",
+  },
   NAVIGATOR_OPENROUTER_KEY: {
     schema: z.string().optional(),
     description:
