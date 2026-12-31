@@ -36,6 +36,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { BRAND_NAME } from "@contobot/i18n/brand";
@@ -102,6 +103,7 @@ import {
   setNotHeldCheck,
   taken,
   telemetryOn,
+  unfinishedBackups,
   unixStamp,
   updateFromAfter,
   writeEnv,
@@ -125,6 +127,8 @@ const HERE_FILE = "local-server.json";
 export const ANSWER_WITHIN_MS = 180_000;
 /** How long the server gets to drain on a stop before it is killed (in the desktop app it drains in 2 s itself). */
 export const STOP_GRACE_MS = 25_000;
+/** How long quitting waits for a backup under way to end and its unfinished file to go. */
+const QUIT_COPY_MS = 2000;
 /** Starts in a row that never answered before the app stops trying (and an update goes back). */
 export const MAX_FAILED_STARTS = 3;
 /** An update's `db dump` and `db restore`, each: never cut short in normal use, but a hung one ends. */
@@ -658,6 +662,8 @@ interface Inner {
   launching: boolean;
   generation: number;
   onPurpose: boolean;
+  /** The person asked for a stop since the backup under way began, and for no start after it: it stays stopped. */
+  stopAsked: boolean;
   answered: boolean;
   failed: number;
   /** The first of the starts in a row that haven't answered: together they get `ANSWER_WITHIN_MS`. */
@@ -703,6 +709,7 @@ const fresh = (): Inner => ({
   launching: false,
   generation: 0,
   onPurpose: false,
+  stopAsked: false,
   answered: false,
   failed: 0,
   tryingSince: null,
@@ -733,12 +740,17 @@ let cancelFlag = false;
 let reachStopFlag = false;
 /** "Erase and start over" runs: nothing starts the server on the folder it is moving. */
 let erasingFlag = false;
+/** The app is quitting: nothing starts the server again. */
+let quittingFlag = false;
+/** `tar`'s process while it runs, and the backup under way: quitting ends both. */
+let archiver: ChildProcess | null = null;
+let copying: Promise<unknown> | null = null;
 let nightlyTimer: NodeJS.Timeout | null = null;
 
-/** One long operation at a time (setting up, reach, a backup, a restart). */
+/** One at a time, in the order they ask. */
 class Mutex {
   private tail: Promise<unknown> = Promise.resolve();
-  private held = false;
+  held = false;
 
   async run<T>(work: () => Promise<T>): Promise<T> {
     const before = this.tail;
@@ -763,7 +775,13 @@ class Mutex {
   }
 }
 
+/** One long operation at a time (setting up, reach, a backup, a restart). */
 const busy = new Mutex();
+/**
+ * Held by whoever works on the folder's data with no server on it: a backup's copy, a restore's swap, a database move,
+ * and every start until its process exists. So no start opens the database while another reads or moves its files.
+ */
+const data = new Mutex();
 
 /** For tests: back to a server that was never set up. */
 export function resetLocalServer(): void {
@@ -771,6 +789,7 @@ export function resetLocalServer(): void {
   cancelFlag = false;
   reachStopFlag = false;
   erasingFlag = false;
+  quittingFlag = false;
   if (nightlyTimer) clearInterval(nightlyTimer);
   nightlyTimer = null;
 }
@@ -1127,17 +1146,27 @@ function startFailed(what: string, error: unknown): void {
 
 // ───────────────────────────── starting ─────────────────────────────
 
-/** Starts the server (copying a new version's files first) unless it runs; returns at once. */
+/**
+ * Starts the server (copying a new version's files first) unless it runs; returns at once. While its data is being
+ * copied or moved it says "Starting", and starts as that ends.
+ */
 export function start(): void {
   // Read as `erase` reads `launching`: one of the two always sees the other.
-  if (inner.pid !== null || inner.launching || erasingFlag) return;
-  inner.launching = true;
+  if (erasingFlag || quittingFlag) return;
+  inner.stopAsked = false;
+  if (inner.pid !== null) return;
+  // One already under way, even one a Stop was about to end, goes on for this one.
   inner.onPurpose = false;
+  if (inner.launching) return;
+  inner.launching = true;
   inner.failed = 0;
   inner.database = null;
+  if (data.held) setPhase("starting");
   void (async () => {
     try {
-      await startNow();
+      await data.run(async () => {
+        if (mayStart()) await startNow();
+      });
     } catch (error) {
       startFailed("start", error);
     } finally {
@@ -1146,6 +1175,15 @@ export function start(): void {
   })();
 }
 
+/** Whether a start that waited is still to happen: nothing started the server meanwhile, and nobody stopped it. */
+function mayStart(): boolean {
+  if (inner.pid !== null) return false;
+  if (!inner.onPurpose && !quittingFlag) return true;
+  setPhase("stopped");
+  return false;
+}
+
+/** Called with `data` held. */
 async function startNow(): Promise<void> {
   const f = folder();
   const version = appVersion();
@@ -1156,7 +1194,7 @@ async function startNow(): Promise<void> {
     inner.backTo = current;
     setPhase("starting");
     await stopLeftover(f);
-    await spawnServer("starting");
+    await spawnHeld("starting");
     return;
   }
   // From the first moment (copying a new version's files takes a little while).
@@ -1170,7 +1208,7 @@ async function startNow(): Promise<void> {
   // Never back to a copy that lost files: going back puts the database back too.
   const from = before !== null && runnable(f, before) ? before : null;
   setUpdateFrom(from);
-  await spawnServer(from !== null ? "updating" : "starting");
+  await spawnHeld(from !== null ? "updating" : "starting");
 }
 
 /** The update under way, in memory and in the app's record (null once it answered or went back). */
@@ -1191,10 +1229,17 @@ async function portHere(f: Folder): Promise<number> {
   return movePort(f, port);
 }
 
-async function spawnServer(next: Phase, command: readonly string[] = []): Promise<void> {
+/** Starts its process, once nobody works on the folder's data; nothing when it runs by then, or was stopped. */
+const spawnServer = (next: Phase, command: readonly string[] = []): Promise<void> =>
+  data.run(() => spawnHeld(next, command));
+
+/** `spawnServer`, for who holds `data` already. */
+async function spawnHeld(next: Phase, command: readonly string[] = []): Promise<void> {
+  if (!mayStart()) return;
   const launch = launchOf();
   if (!launch) throw new Error("the server's files aren't in place");
   const port = await portHere(launch.folder);
+  if (!mayStart()) return;
   const child = await launchSpawn(launch, command);
   inner.generation += 1;
   inner.pid = child.pid ?? null;
@@ -1213,6 +1258,8 @@ async function spawnServer(next: Phase, command: readonly string[] = []): Promis
     }
   });
   void watch(child, generation, port, launch.folder);
+  // Stopped while its process was being made, when there was none to end yet.
+  if (inner.onPurpose && child.pid) await stopPid(child.pid, STOP_GRACE_MS, () => inner.pid !== child.pid);
 }
 
 /** Waits for the child to answer, then for it to stop, and decides what comes next. */
@@ -1322,7 +1369,7 @@ async function watch(child: ChildProcess, generation: number, port: number, f: F
     }
     case "upgrade":
       try {
-        await upgrade(next.from);
+        await data.run(() => upgrade(next.from));
       } catch (error) {
         startFailed("database upgrade", error);
       }
@@ -1339,7 +1386,7 @@ async function watch(child: ChildProcess, generation: number, port: number, f: F
       const from = appVersion();
       let back: string | null = null;
       try {
-        goBack(f, from, next.to);
+        await data.run(async () => goBack(f, from, next.to));
       } catch (error) {
         back = errorText(error);
       }
@@ -1400,7 +1447,7 @@ async function otherBuildFound(): Promise<void> {
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** The dump-and-restore upgrade across a Postgres major: the previous copy dumps, this one restores (the old database moves to `backups/`); then it starts. */
+/** The dump-and-restore upgrade across a Postgres major: the previous copy dumps, this one restores (the old database moves to `backups/`); then it starts. Called with `data` held. */
 async function upgrade(from: string | null): Promise<void> {
   const launch = launchOf();
   if (!launch) throw new Error("the server's files aren't in place");
@@ -1415,9 +1462,9 @@ async function upgrade(from: string | null): Promise<void> {
   ran = await launchRun(launch, ["db", "restore", "--in", dump], MOVE_WAIT_MS, () => false);
   if (ran.code !== 0) throw new Error(`restore ended with ${ran.code} (${ran.cut}): ${ran.err.trim()}`);
   rmSync(dump, { force: true });
-  // The copy took its own time: the upgraded start gets the whole wait.
-  freshStart();
-  await spawnServer("updating");
+  // The copy took its own time: the upgraded start gets the whole wait. A Stop pressed meanwhile holds.
+  inner.failed = 0;
+  await spawnHeld("updating");
 }
 
 /** Its port `old` is taken by something else: the next free one, and the address with it. */
@@ -1591,6 +1638,10 @@ export function load(): void {
   }
   const hold = here.hold;
   inner.here = here;
+  // A backup the app never finished (it was killed, or the computer went off): only the app's own folder.
+  if (installed(folder()) === "app") {
+    for (const path of unfinishedBackups(folder().backups())) void rm(path, { force: true }).catch(() => {});
+  }
   // A brand-new setup finished today: don't interrupt its first day with a catch-up nightly backup 60 s after launch.
   if (here.installed_on === today()) inner.nightlyTried = here.installed_on;
   nightly();
@@ -1657,18 +1708,33 @@ function releaseAt(until: number): void {
  * organizations stop working here until it runs again (their homes stay).
  */
 export async function stopByHand(forget: boolean): Promise<void> {
+  inner.stopAsked = true;
   await stop(forget);
   await unserveHere();
   await runners.rescan();
 }
 
-/** Quitting, logging out, an update: the server finishes and stops (before the app goes), and a setup under way stops waiting. */
+/** Ends the `tar` under way, and waits for a backup's unfinished file to go. */
+async function cutCopy(): Promise<void> {
+  archiver?.kill();
+  if (copying === null) return;
+  await Promise.race([copying.catch(() => {}), sleep(QUIT_COPY_MS)]);
+  archiver?.kill("SIGKILL");
+}
+
+/**
+ * Quitting, logging out, an update: the server finishes and stops (before the app goes), a backup under way ends
+ * without its unfinished file, and a setup under way stops waiting.
+ */
 export async function shutdown(): Promise<void> {
+  quittingFlag = true;
   cancelFlag = true;
   inner.onPurpose = true;
   if (nightlyTimer) clearInterval(nightlyTimer);
+  const cut = cutCopy();
   const pid = inner.pid;
   if (pid !== null) await stopPid(pid, STOP_GRACE_MS, () => inner.pid === null);
+  await cut;
   if (runs()) await unserveHere();
 }
 
@@ -1911,6 +1977,7 @@ async function startWithOwner(
   step("start", "active");
   if (inner.pid === null) {
     await stopLeftover(f);
+    freshStart();
     try {
       await spawnServer("starting");
     } catch (error) {
@@ -2037,41 +2104,82 @@ async function reachOff(): Promise<string> {
 
 // ───────────────────────────── backups ─────────────────────────────
 
-/** Runs `tar`, to its end. */
+/** Runs `tar`, to its end or until the app quits. Why it failed goes to the diagnostics. */
 function tar(args: string[]): Promise<boolean> {
   return new Promise((resolve) => {
-    execFile("tar", args, { windowsHide: true }, (error) => resolve(!error));
+    const child = execFile("tar", args, { windowsHide: true }, (error, _out, said) => {
+      if (archiver === child) archiver = null;
+      if (error && !quittingFlag) note((said.trim() || `tar: ${error.message}`).slice(-300));
+      resolve(!error);
+    });
+    archiver = child;
   });
+}
+
+/** Works on the folder's data with no server on it: it is stopped first, and none starts before `work` ends. */
+async function withServerStopped<T>(work: () => Promise<T>): Promise<T> {
+  // A start that was already making its process as this asked goes first, and is stopped too.
+  for (let tries = 0; tries < 3; tries++) {
+    if (inner.pid !== null) await stop(false);
+    const done = await data.run(async () => (inner.pid === null ? { value: await work() } : null));
+    if (done) return done.value;
+  }
+  throw new Error("the server didn't stop");
+}
+
+/**
+ * The backup's own copy, called with the server stopped: `out`, whole, or nothing. Under a temporary name until it's
+ * whole, so one cut short never lists as the newest backup. False when it wasn't made.
+ */
+async function archiveTo(f: Folder, out: string): Promise<boolean> {
+  if (quittingFlag) return false;
+  for (const path of unfinishedBackups(f.backups())) rmSync(path, { force: true });
+  const tmp = `${out}.tmp`;
+  try {
+    // One this app didn't start (from the terminal) may be writing there.
+    notHeld(f);
+    const parts = DATA_PARTS.filter((p) => existsSync(join(f.path, p)));
+    if (await tar(["-czf", tmp, "-C", f.path, ...parts])) {
+      renameSync(tmp, out);
+      return true;
+    }
+  } catch (error) {
+    note(`backup: ${errorText(error)}`);
+  }
+  rmSync(tmp, { force: true });
+  return false;
 }
 
 /**
  * "Back up now": the server stops for a moment while its database, files and settings are copied into
- * `backups/contobot-<date>.tar.gz` (the two newest stay), then starts again.
+ * `backups/contobot-<date>.tar.gz` (the two newest stay), then starts again. A Start pressed meanwhile waits for the
+ * copy, and a Stop holds. Quitting ends the copy, with nothing left of it.
  */
 export async function backup(): Promise<string> {
   const f = folder();
-  const wasRunning = inner.pid !== null;
+  // One on its way up counts: it may have its process before the copy begins, and then stops for it.
+  const wasRunning = inner.pid !== null || filesMoving(inner.launching, inner.pid, inner.phase);
   makePrivateDir(f.backups());
-  const name = `contobot-${localStamp()}.tar.gz`;
-  const out = join(f.backups(), name);
-  if (wasRunning) {
+  const out = join(f.backups(), `contobot-${localStamp()}.tar.gz`);
+  inner.stopAsked = false;
+  if (inner.pid !== null) {
     inner.hadInterruption = true;
     hooks.coverOverServerHere();
-    await stop(false);
   }
-  const parts = DATA_PARTS.filter((p) => existsSync(join(f.path, p)));
-  // Under a temporary name until it's whole: a quit in the middle (the night's update) never leaves a cut file that lists as the newest backup.
-  const tmp = join(f.backups(), `${name}.tmp`);
-  let ok = await tar(["-czf", tmp, "-C", f.path, ...parts]);
-  if (ok) {
-    try {
-      renameSync(tmp, out);
-    } catch {
-      ok = false;
-    }
+  const copy = withServerStopped(() => archiveTo(f, out));
+  copying = copy;
+  let ok = false;
+  try {
+    ok = await copy;
+  } catch (error) {
+    note(`backup: ${errorText(error)}`);
+  } finally {
+    copying = null;
   }
-  if (!ok) rmSync(tmp, { force: true });
-  if (wasRunning) {
+  // The app is going: no failed backup to tell, and tonight's is tried again when it opens.
+  if (quittingFlag && !ok) throw "quitting";
+  // A Start pressed meanwhile is on its way already; a Stop holds.
+  if (wasRunning && !inner.stopAsked && !quittingFlag && !inner.launching && inner.pid === null) {
     freshStart();
     await spawnServer("starting").catch(() => {});
   }
@@ -2175,13 +2283,14 @@ async function restore(file: string): Promise<void> {
     }
     return (await waitRunning()) === "running";
   };
-  await stop(false);
   let swapped: string | null = null;
   try {
-    makePrivateDir(aside);
-    moveParts(f.path, aside);
-    moveParts(unpacked, f.path);
-    writeEnv(f, kept);
+    await withServerStopped(async () => {
+      makePrivateDir(aside);
+      moveParts(f.path, aside);
+      moveParts(unpacked, f.path);
+      writeEnv(f, kept);
+    });
   } catch (error) {
     swapped = errorText(error);
   }
@@ -2190,12 +2299,13 @@ async function restore(file: string): Promise<void> {
     return;
   }
   note(`restore: it didn't start (${swapped ?? "ok"}), putting back what was there`);
-  await stop(false);
   const failed = join(f.backups(), `failed-restore-${at}`);
   let back: string | null = null;
   try {
-    makePrivateDir(failed);
-    putBack(f.path, aside, failed, had);
+    await withServerStopped(async () => {
+      makePrivateDir(failed);
+      putBack(f.path, aside, failed, had);
+    });
   } catch (error) {
     back = errorText(error);
   }
@@ -2412,6 +2522,8 @@ export function repairFromWindow(): void {
   saveHere(inner.here);
   inner.launching = true;
   inner.onPurpose = false;
+  inner.stopAsked = false;
+  if (data.held) setPhase("starting");
   void (async () => {
     try {
       await spawnServer("starting", ["db", "repair"]);

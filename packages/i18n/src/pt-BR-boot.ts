@@ -930,6 +930,7 @@ export const ptBRBoot = {
   home: {
     apps: {
       title: "Use o ContoBot no Mac, no Windows e no iPhone",
+      titleComputers: "Use o ContoBot no Mac e no Windows",
       action: "Ver os apps",
     },
     greeting: {

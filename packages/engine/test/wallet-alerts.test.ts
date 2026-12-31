@@ -9,6 +9,7 @@ import {
   WALLET_LOW_CREDITS,
   walletLevel,
 } from "../src";
+import { PUSH } from "../src/push/messages";
 import { renderPush } from "../src/push-messages";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -191,4 +192,24 @@ test("the push says it in the person's language, with what is left", () => {
   expect(renderPush("en", { kind: "wallet_credits", waiting: true, status: "empty" }).title).toBe(
     "Your ContoBot Wallet credits ran out",
   );
+});
+
+test("with top-ups closed (WALLET_TOPUPS=off) the notice says so and its push sends nobody to top up", async () => {
+  f = await setup();
+  await noteWalletLevel({ db: f.db, topUpsClosed: true }, f.org.id, 32);
+  expect((await walletNotices(f))[0]?.latest).toEqual({ statusTo: "low", credits: 32, reason: "topups_closed" });
+  for (const locale of Object.keys(PUSH) as (keyof typeof PUSH)[])
+    for (const status of ["low", "empty"]) {
+      const open = { kind: "wallet_credits", waiting: true, status, credits: 32 } as const;
+      const push = renderPush(locale, { ...open, reason: "topups_closed" });
+      expect(push.body).not.toBe(renderPush(locale, open).body);
+      // Its own words in every language, never English in another's.
+      if (locale !== "en") expect(push.title).not.toBe(renderPush("en", { ...open, reason: "topups_closed" }).title);
+    }
+  expect(
+    renderPush("pt-BR", { kind: "wallet_credits", waiting: true, status: "low", credits: 32, reason: "topups_closed" }),
+  ).toEqual({
+    title: "Seus créditos da ContoBot Wallet estão acabando (restam 32)",
+    body: "Ligações, imagens e o resto seguem enquanto houver saldo. As recargas foram encerradas.",
+  });
 });

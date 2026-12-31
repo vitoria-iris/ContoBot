@@ -902,6 +902,7 @@
   "home": {
     "apps": {
       "title": "Usa ContoBot sul Mac, sul PC Windows e sull'iPhone",
+      "titleComputers": "Usa ContoBot sul Mac e sul PC Windows",
       "action": "Vedi le app"
     },
     "greeting": {
@@ -5703,6 +5704,10 @@
       "fixedIp": "un IP fisso brasiliano"
     },
     "readOnly": "Chi gestisce la fatturazione qui aggiunge i crediti.",
+    "closed": {
+      "short": "Le ricariche sono chiuse.",
+      "text": "Le ricariche sono chiuse. Il saldo rimasto si può ancora usare."
+    },
     "unavailable": "Il portafoglio non ha risposto ora. Riprova tra un momento.",
     "month": {
       "title": "Cosa ha pagato il portafoglio a {{month}}",
@@ -8721,12 +8726,17 @@
     "android": "Android",
     "androidText": "Si installa direttamente dal file APK.",
     "downloadApk": "Scarica l'APK",
-    "apkLink": "Scarica per Android (APK)"
+    "apkLink": "Scarica per Android (APK)",
+    "phoneSoon": "L'app per telefono non è ancora disponibile. Per ora, usa ContoBot nel browser del telefono.",
+    "browserOpen": "Sul telefono, apri <0>{{host}}</0> e accedi.",
+    "browserIphone": "Su iPhone le notifiche richiedono una scorciatoia: in Safari tocca Condividi, poi Aggiungi alla schermata Home, e apri ContoBot da lì.",
+    "browserNotices": "Per ricevere le notifiche, apri {{settings}} › {{notifications}} e attiva “{{browser}}”."
   },
   "openOnPhone": {
     "qr": "Codice QR per accedere all'app ContoBot",
     "making": "Creazione del codice…",
     "stepApp": "Installa l'app ContoBot sul telefono.",
+    "stepNoApp": "L'app per telefono non si può ancora scaricare. Se è già sul tuo telefono, vai al passo successivo. Altrimenti apri <0>{{host}}</0> nel browser del telefono.",
     "stepAppTestflight": "Su un iPhone, installa ContoBot con TestFlight (codice {{code}}).",
     "stepAndroidApk": "Su Android, apri <0>{{page}}</0> nel browser del telefono e installa il file APK.",
     "stepIphoneSoon": "Su iPhone l’app non è ancora disponibile.",
@@ -20292,7 +20302,9 @@
       "headerAndKey": "La chiave API viene già inviata come Authorization. Cancella la chiave, oppure rimuovi questa intestazione.",
       "headersTooMany": "Un server accetta al massimo {{max}} intestazioni. Rimuovine una per aggiungerne un'altra.",
       "headersWithSignIn": "Questo server chiede un accesso, e un accesso non può ancora portare intestazioni. Rimuovi le intestazioni per accedere, oppure collegalo con una chiave API.",
-      "headersUnreadable": "Non è stato possibile leggere le intestazioni salvate. Scrivile di nuovo oppure rimuovile."
+      "headersUnreadable": "Non è stato possibile leggere le intestazioni salvate. Scrivile di nuovo oppure rimuovile.",
+      "keyRefused": "Questa chiave non è stata accettata. Copiala di nuovo o creane un'altra.",
+      "keyUnchecked": "Il servizio non ha risposto, quindi non è stato possibile verificare la chiave. Riprova tra un momento."
     },
     "wiki": {
       "githubNoNotes": "Nessuna nota Markdown in questo link.",
@@ -20317,6 +20329,7 @@
       "off": "ContoBot Wallet non è disponibile qui. Le chiavi proprie, dove ci sono, continuano a funzionare.",
       "unavailable": "ContoBot Wallet non ha risposto ora. Riprova tra un momento.",
       "noCredits": "Non ci sono crediti sufficienti per questo. Aggiungi crediti in ContoBot Wallet e riprova.",
+      "noCreditsClosed": "Non ci sono crediti sufficienti per questo e le ricariche sono chiuse.",
       "refused": "Il servizio ha rifiutato la richiesta. Controlla cosa è stato chiesto e riprova.",
       "serviceUnavailable": "Il servizio dei crediti non ha risposto ora. Riprova tra un momento.",
       "unknownService": "Questo non è un servizio pagato dal portafoglio."
@@ -20630,6 +20643,9 @@
       "cancelForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può fermarlo.",
       "answerForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può farlo.",
       "stopReasonForbidden": "Solo chi l'ha fermato può dire perché."
+    },
+    "localApp": {
+      "usesNotDeclared": "Solo l'agente che ha creato questa pagina può aggiungervi strumenti collegati. Chiedigli di aggiungerli, poi salva di nuovo."
     },
     "artifact": {
       "fileTooLarge": "Il file supera {{max}} MB, il limite per file.",
@@ -29130,6 +29146,7 @@
     "phone": "Telefono",
     "phoneOn": "Nell'app per telefono, anche con il telefono bloccato",
     "phoneOff": "Attivale nell'app per telefono",
+    "phoneSoon": "L'app per telefono non è ancora disponibile. Sul telefono, attivale dal suo browser.",
     "mac": "App per Mac",
     "macHelp": "Mentre l'app è aperta, anche in background",
     "sound": "Suono delle nuove notifiche",

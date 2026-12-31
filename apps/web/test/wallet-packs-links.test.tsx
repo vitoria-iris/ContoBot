@@ -87,7 +87,7 @@ describe("every buy credits leads to the wallet", () => {
     country: null,
     editable: true,
   };
-  const usage = async (authConfig: { wallet?: "direct" | null; zimMedia?: boolean }) => {
+  const usage = async (authConfig: { wallet?: "direct" | null; zimMedia?: boolean; walletTopUps?: boolean }) => {
     const api = createFakeApi(seedState({ authConfig }));
     withWallet(api);
     api.fixedIp = { get: async () => fixedIp, set: async () => fixedIp };
@@ -98,6 +98,17 @@ describe("every buy credits leads to the wallet", () => {
   test("with a wallet: the fixed IP's link opens it, and IA e plano starts with its card", async () => {
     await usage({ wallet: "direct", zimMedia: true });
     expect(screen().getByRole("link", { name: "Comprar créditos" }).getAttribute("href")).toBe(`/org/${ORG_ID}/wallet`);
+    const entry = screen().getByRole("region", { name: /^ContoBot Wallet/ });
+    expect(plain(entry.textContent)).toContain("24.380 créditos");
+    expect(within(entry).getByRole("button", { name: "Abrir a ContoBot Wallet" })).toBeTruthy();
+  });
+
+  test("with top-ups closed: the link gives its place to the words, and the balance stays", async () => {
+    await usage({ wallet: "direct", zimMedia: true, walletTopUps: false });
+    expect(screen().queryByRole("link", { name: "Comprar créditos" })).toBeNull();
+    expect(plain(document.body.textContent)).toContain(
+      "R$ 5/mês, pago com créditos. As recargas foram encerradas. O saldo que resta ainda pode ser usado.",
+    );
     const entry = screen().getByRole("region", { name: /^ContoBot Wallet/ });
     expect(plain(entry.textContent)).toContain("24.380 créditos");
     expect(within(entry).getByRole("button", { name: "Abrir a ContoBot Wallet" })).toBeTruthy();
@@ -128,4 +139,14 @@ test("the wallet's refusals read as words, each with what to do", () => {
   expect(say("media.refused")).toBe("O serviço recusou o pedido. Confira o que foi pedido e tente de novo.");
   expect(say("media.unavailable")).toBe("O serviço de créditos não respondeu agora. Tente de novo em instantes.");
   expect(say("wallet.unavailable")).toBe("A ContoBot Wallet não respondeu agora. Tente de novo em instantes.");
+});
+
+test("with top-ups closed, no refusal asks for credits", () => {
+  const i18n = createI18n("pt-BR");
+  const say = (code: string, params?: Record<string, unknown>) =>
+    errorText(i18n.t, new ApiError(402, code, "x", params), "pt-BR");
+  const closed = "Faltam créditos para isso, e as recargas foram encerradas.";
+  expect(say("media.no_credits", { topUps: "closed" })).toBe(closed);
+  expect(say("live_voice.no_credits", { topUps: "closed" })).toBe(closed);
+  expect(say("media.topups_closed")).toBe("As recargas foram encerradas. O saldo que resta ainda pode ser usado.");
 });

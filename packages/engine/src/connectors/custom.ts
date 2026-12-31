@@ -43,6 +43,7 @@ import {
   type ConnectionSecret,
   type ConnectOutcome,
   type ConnectorConnection,
+  checkKey,
   checkLabel,
   composioAccountInUse,
   freeLabel,
@@ -56,6 +57,7 @@ import {
   secretHeaders,
   toolPrefixOf,
   toolPrefixOfConnection,
+  tryKey,
   withConnectionHeaders,
 } from "./connections";
 import type { McpCallResult, McpConnect, McpSession, McpTool } from "./mcp";
@@ -976,8 +978,8 @@ async function savedHeaders(deps: CustomDeps, c: ConnectorConnection) {
 
 /**
  * Connects an https MCP server by URL (admins): a new account, or with `connectionId` a new sign-in for that one
- * ("Reconectar", same address only). With an API key: stored and connected. Without: if it answers openly,
- * connected; if it speaks MCP OAuth with dynamic registration, the authorize URL comes back; otherwise `needs_key`.
+ * ("Reconectar", same address only). With an API key: tried first (`tryKey`: one that doesn't work stores nothing and
+ * an account keeps the one it has), then stored and connected. Without: if it answers openly, connected; if it speaks MCP OAuth with dynamic registration, the authorize URL comes back; otherwise `needs_key`.
  * `headers` (ADR 0186) go with every request to the server, the key's `Authorization` on top; without a key the
  * server is asked with them, and one that answers is connected by them alone. Reconectar keeps the ones the account
  * has unless `headers` says otherwise (`[]` removes them), and is refused when it can't read them
@@ -1024,6 +1026,9 @@ export async function connectCustomServer(
   const checked = checkRequestHeaders(typed, Boolean(apiKey));
   const headers = Object.keys(checked).length > 0 ? checked : undefined;
   const stored = async (authType: "api_key" | "none", secret: ConnectionSecret | null) => {
+    if (secret) {
+      await tryKey(deps, { orgId, serverUrl, ownerUserId: owner }, secret, !presetForServer(serverUrl));
+    }
     const { connection, outcome } = await storeCustomConnection(deps, {
       orgId,
       actorId,
@@ -1042,6 +1047,7 @@ export async function connectCustomServer(
     };
   };
   if (apiKey && apiKey.length < 8) throw new ValidationError("The key looks too short", "connector.key_too_short");
+  if (apiKey) checkKey(apiKey);
   // The vendor's terms forbid asking for a token: on the Cloud it signs in only (ADR 0107). A service whose sign-in
   // ends on the person's computer (`pasteBack`) takes no key anywhere.
   const preset = presetForServer(serverUrl);
@@ -1053,7 +1059,13 @@ export async function connectCustomServer(
   let probe = await probeMcpServer(deps, serverUrl, secretHeaders({ headers }, serverUrl));
   // Headers a person typed are a secret of theirs, as a key is.
   if (probe.kind === "open") {
-    if (headers) return stored("api_key", { headers });
+    if (headers) {
+      // Some servers let anyone in and check who asks only at their tools: refused there is what the probe says of it.
+      return stored("api_key", { headers }).catch((error) => {
+        if (error instanceof ValidationError && error.code === "connector.key_refused") return { status: "needs_key" };
+        throw error;
+      });
+    }
     // Open to anyone who asks, and yet its tools want a sign-in: it says so inside MCP, not with a 401.
     const reached = { serverUrl, orgId, ownerUserId: owner };
     if (!(await toolsAskSignIn(deps, reached, target !== null))) return stored("none", null);

@@ -935,6 +935,7 @@ export const enBoot = {
     /** Home's one line about the apps (doug-0055): closed or followed, it never comes back on that browser. */
     apps: {
       title: "Use ContoBot on your Mac, Windows PC and iPhone",
+      titleComputers: "Use ContoBot on your Mac and Windows PC",
       action: "See the apps",
     },
     greeting: {

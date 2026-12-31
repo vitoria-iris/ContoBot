@@ -74,6 +74,7 @@ import {
   GUARDRAIL_REFUSALS,
   getGuardrailsConfig,
   guardrailPauseOf,
+  type WorkspaceGuardrailsConfig,
 } from "../guardrails";
 import {
   checkDomainPolicy,
@@ -197,6 +198,37 @@ export const PROMPT_INJECTION_AUDIT = "guardrail.prompt_injection";
 
 /** What a guardrail's refusal tells the agent after its reason: the workspace decided it, not the agent's grants. */
 const GUARDRAIL_NOTE = "This is the workspace's own rule: don't retry or work around it; tell the person in one line.";
+
+/**
+ * What the workspace's domain and recipient policies say of a call (docs/adr/doug-0136-guardrails-and-governance.md),
+ * or null while it may go on. Every way to a connector's tool asks it: an agent's call and a mini-app's.
+ */
+export function destinationBlock(
+  guardrails: WorkspaceGuardrailsConfig,
+  tool: Pick<ToolDefinition, "name" | "scope">,
+  input: Record<string, unknown>,
+): { content: string; data: Record<string, unknown> } | null {
+  if (guardrails.domains.mode !== "off") {
+    const urls = extractUrlsFromToolInput(tool.name, input);
+    const verdict = urls.length > 0 ? checkDomainPolicy(urls, guardrails.domains) : null;
+    if (verdict && !verdict.allowed) {
+      return {
+        content: `Blocked by the workspace's domain policy: ${verdict.reason ?? "that domain is not allowed"}.`,
+        data: { code: "guardrail.domain_blocked", refusal: GUARDRAIL_REFUSALS.domain, domain: verdict.blockedDomain },
+      };
+    }
+  }
+  if (guardrails.outbound.emailDomainsMode !== "off" || guardrails.outbound.whatsappMode !== "off") {
+    const verdict = checkOutboundPolicy(tool.name, tool.scope, input, guardrails.outbound);
+    if (!verdict.allowed) {
+      return {
+        content: `Blocked by the workspace's recipient policy: ${verdict.reason ?? "that recipient is not allowed"}.`,
+        data: { code: "guardrail.outbound_blocked", refusal: GUARDRAIL_REFUSALS.outbound, target: verdict.target },
+      };
+    }
+  }
+  return null;
+}
 
 /** Merge, deploy and rollback need a person whatever a connector says, unless the agent never asks (ADR 0173). */
 export const ALWAYS_SENSITIVE = /(^|[^a-z])(merge|deploy|rollback|revert_deploy|promote)([^a-z]|$)/i;
@@ -2391,29 +2423,8 @@ export function createToolGateway(deps: {
       const guardrails = await getGuardrailsConfig(ctx.db, ctx.orgId);
       const refusedBy = (content: string, data: Record<string, unknown>) =>
         finish({ content: `${content} ${GUARDRAIL_NOTE}`, isError: true, data }, "refused");
-      if (guardrails.domains.mode !== "off") {
-        const urls = extractUrlsFromToolInput(tool.name, call.input);
-        const verdict = urls.length > 0 ? checkDomainPolicy(urls, guardrails.domains) : null;
-        if (verdict && !verdict.allowed) {
-          return refusedBy(
-            `Blocked by the workspace's domain policy: ${verdict.reason ?? "that domain is not allowed"}.`,
-            {
-              code: "guardrail.domain_blocked",
-              refusal: GUARDRAIL_REFUSALS.domain,
-              domain: verdict.blockedDomain,
-            },
-          );
-        }
-      }
-      if (guardrails.outbound.emailDomainsMode !== "off" || guardrails.outbound.whatsappMode !== "off") {
-        const verdict = checkOutboundPolicy(tool.name, tool.scope, call.input, guardrails.outbound);
-        if (!verdict.allowed) {
-          return refusedBy(
-            `Blocked by the workspace's recipient policy: ${verdict.reason ?? "that recipient is not allowed"}.`,
-            { code: "guardrail.outbound_blocked", refusal: GUARDRAIL_REFUSALS.outbound, target: verdict.target },
-          );
-        }
-      }
+      const destination = destinationBlock(guardrails, tool, call.input);
+      if (destination) return refusedBy(destination.content, destination.data);
       /** Why the workspace's DLP holds this call for a person (`approve`), when it does. */
       let dlpAsks: string | null = null;
       if (guardrails.dlp.mode !== "off" && shouldScanToolForDlp(tool, guardrails.dlp.scope, outside)) {

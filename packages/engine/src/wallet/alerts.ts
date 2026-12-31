@@ -23,13 +23,19 @@ export function walletLevel(spendable: number): WalletLevel {
 export const WALLET_CREDITS_GROUP = "wallet_credits:";
 const groupOf = (level: "low" | "empty", at: Date) => `${WALLET_CREDITS_GROUP}${level}:${at.getTime()}`;
 
+/** `topUpsClosed`: this server takes no new top-up (`WALLET_TOPUPS=off`), so the push never sends anyone to one. */
+export type WalletAlertDeps = NotificationDeps & { topUpsClosed?: boolean };
+
+/** `latest.reason` of a wallet notice told while top-ups are closed. */
+export const TOPUPS_CLOSED = "topups_closed";
+
 /**
  * Records where a workspace's wallet stands and tells who may top it up (`manage_billing`) once per crossing: `low`
  * once (never after `empty` was told), `empty` once, both cleared, and their notices done, when the balance is over
  * the line again. Each step is one conditional write, so processes at once tell it once. Answers what it told.
  */
 export async function noteWalletLevel(
-  deps: NotificationDeps,
+  deps: WalletAlertDeps,
   orgId: string,
   spendable: number,
 ): Promise<"low" | "empty" | "rearmed" | null> {
@@ -76,7 +82,11 @@ export async function noteWalletLevel(
     waiting: true,
     groupKey: groupOf(level, now),
     source: {},
-    latest: { statusTo: level, credits: Math.max(0, Math.floor(spendable)) },
+    latest: {
+      statusTo: level,
+      credits: Math.max(0, Math.floor(spendable)),
+      ...(deps.topUpsClosed ? { reason: TOPUPS_CLOSED } : {}),
+    },
   });
   return level;
 }
@@ -92,7 +102,7 @@ export interface WalletAlerts {
 }
 
 export function createWalletAlerts(
-  deps: NotificationDeps & { log?: { warn(message: string, data?: Record<string, unknown>): void } },
+  deps: WalletAlertDeps & { log?: { warn(message: string, data?: Record<string, unknown>): void } },
 ): WalletAlerts {
   const seen = new Map<string, WalletLevel>();
   const running = new Map<string, Promise<void>>();

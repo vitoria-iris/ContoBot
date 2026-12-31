@@ -128,4 +128,8 @@ export const strings: Partial<PushStrings> = {
   liveStep: (n, total) => `${n} dari ${total}`,
   liveQuote: (text) => `“${text}”`,
   liveStale: "Buka aplikasi untuk melihat perkembangannya",
+  walletLowTitleClosed: (n) => `Kredit ContoBot Wallet kamu hampir habis (sisa ${n})`,
+  walletEmptyTitleClosed: "Kredit ContoBot Wallet kamu sudah habis",
+  walletLowBodyClosed: "Panggilan, gambar, dan lainnya tetap berjalan selama ada saldo. Isi ulang sudah ditutup.",
+  walletEmptyBodyClosed: "Panggilan, gambar, dan lainnya berhenti. Isi ulang sudah ditutup.",
 };

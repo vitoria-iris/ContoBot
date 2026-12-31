@@ -73,6 +73,13 @@ export const TEST_SCHEDULES: FakeScheduleAnswers = {
   },
 };
 
+/** Any server takes any key and has no tools: a connect tries its key before it stores it. */
+export const openMcp: McpConnect = async () => ({
+  listTools: async () => [],
+  callTool: async () => ({ content: "", isError: false }),
+  close: async () => {},
+});
+
 /**
  * The whole server wired like `start.ts`, but on PGlite, in-memory adapters
  * and the fake model provider. No `.env`, no network.
@@ -252,7 +259,7 @@ export async function createTestServer(
     modelProviders: Object.fromEntries(PROVIDER_IDS.map((id) => [id, provider])),
     toolSources: options.toolSources,
     appleRevoke: options.appleRevoke,
-    mcpConnect: options.mcpConnect,
+    mcpConnect: options.mcpConnect ?? openMcp,
     http: options.http,
     integrationFetch: options.integrationFetch,
     embeddings: options.embeddings ? { provider: embeddings, apiKey: "test" } : undefined,
@@ -305,7 +312,7 @@ export async function createTestServer(
       ...(options.workers ? { wakeWorkers: () => void drainOutbox(db, handlers) } : {}),
       extras: {
         http: options.http,
-        mcpConnect: options.mcpConnect,
+        mcpConnect: options.mcpConnect ?? openMcp,
         resolveHost: options.resolveHost,
         embed: engine.gateway.embed,
         storage: engine.storage,

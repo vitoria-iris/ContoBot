@@ -1702,7 +1702,7 @@ export async function updateArtifact(
     note: input.note,
     title: input.title,
   });
-  await syncLocalAppFromArtifact(deps.db, deps.pubsub, orgId, artifactId, version, content).catch(() => {});
+  await syncLocalAppFromArtifact(deps.db, deps.pubsub, actor, orgId, artifactId, version, content).catch(() => {});
   return detail(artifact, version, content);
 }
 

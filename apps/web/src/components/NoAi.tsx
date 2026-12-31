@@ -65,7 +65,7 @@ const LazyTeamTemplatesDialog = lazy(() =>
 import { usePaidReturn } from "@/lib/paid-return";
 import { STORAGE_KEYS, sessionStore } from "@/lib/storage";
 import "./no-ai.css";
-import { CreditsLink } from "@/components/wallet/wallet-links";
+import { BuyCredits } from "@/components/wallet/wallet-links";
 
 /*
  * No AI connected (ADR 0061), wherever it shows: above the composer, the agent's card in the
@@ -284,7 +284,8 @@ function useHouseWay(agent: Parameters<typeof houseWayOut>[0], line?: RightHandP
     pill: null,
     line: (
       <span>
-        {t(way === "empty" ? "noAi.house.empty" : "noAi.house.limit")} <CreditsLink>{t("noAi.house.buy")}</CreditsLink>
+        {t(way === "empty" ? "noAi.house.empty" : "noAi.house.limit")}{" "}
+        <BuyCredits spent={way === "empty"}>{t("noAi.house.buy")}</BuyCredits>
       </span>
     ),
   };
