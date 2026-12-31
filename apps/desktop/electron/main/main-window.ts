@@ -59,6 +59,7 @@ import {
 import * as menus from "./menus";
 import { takeNoticeClick } from "./notify";
 import { appRoot, homeDir, inspectorBuild, isLinux, isMac } from "./paths";
+import { loadStagedPrebuilt } from "./prebuilt-update";
 import * as servers from "./servers";
 import * as sessions from "./sessions";
 import * as ui from "./ui-windows";
@@ -1757,12 +1758,15 @@ export async function thisMac(caller: Caller, raw: unknown, env: BridgeEnv = rea
       const schedule = daily.scheduleOf(request.schedule);
       if (schedule) daily.setSchedule(schedule);
       const found = await updater.availableMainUpdate();
+      const staged = loadStagedPrebuilt();
+      const update = staged ? { version: staged.version } : found && { version: found.version };
+      const notes = staged ? staged.notes : (found?.notes ?? "");
       return {
-        update: found && { version: found.version },
+        update,
         busy: updater.githubUpdateBusy(),
         progress: updater.githubUpdateProgress(),
         // What the page's card needs besides (AppUpdateCard): a page older than it reads only the above.
-        card: { notes: found?.notes ?? "", ...updater.updateCardState() },
+        card: { notes, ...updater.updateCardState(), ...(staged ? { ready: true } : {}) },
       };
     }
     case "revealDownload":

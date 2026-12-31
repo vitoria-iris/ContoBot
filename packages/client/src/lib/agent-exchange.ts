@@ -4,10 +4,11 @@
  * 2026-12-23). Built from the same questions and hand-offs `…/consultations` lists: nothing the reader couldn't
  * already open.
  */
+import type { RunConsultation } from "../api/types";
 import { type ConsultLineState, type ConsultPairItem, consultLineState } from "./consult-group";
 import { withoutRelayLine } from "./consultations";
 
-export type ExchangeItem = ConsultPairItem & { agentId: string };
+export type ExchangeItem = ConsultPairItem & { agentId: string } & Partial<Pick<RunConsultation, "runId" | "progress">>;
 
 /** The questions and hand-offs between the same two agents, either way, oldest first. */
 export interface AgentExchange {

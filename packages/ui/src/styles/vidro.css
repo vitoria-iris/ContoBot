@@ -4008,8 +4008,7 @@ html:not([data-pointer]) .vd-tabbar.ac-tabbar .ac-tabbar__item:focus-visible {
 .vd-inl:has(> .vd-inl__see) {
   padding-inline-end: 4px;
 }
-.vd-inl--ask,
-.vd-inl:not(:has(> .vd-inl__faces)) {
+.vd-inl--ask {
   padding-inline-start: 12px;
 }
 .vd-inl > [aria-hidden="true"]:has(+ .vd-inl__see) {
@@ -4031,31 +4030,6 @@ html:not([data-pointer]) .vd-tabbar.ac-tabbar .ac-tabbar__item:focus-visible {
     background: var(--vd-card);
   }
 }
-/* The faces of who is at work, in place of the dots (docs/adr/doug-0083-bot-alive.md): each the avatar kit's, alive in
-   its run's state, its eyes saying thinking, working or asking. Several overlap a little. */
-.vd-inl__faces {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-}
-.vd-inl__face {
-  all: unset;
-  position: relative;
-  display: inline-flex;
-  border-radius: 50%;
-  cursor: pointer;
-}
-.vd-inl__face:focus-visible {
-  box-shadow: var(--focus-ring);
-}
-.vd-inl__faces > * + * {
-  margin-inline-start: -6px;
-}
-/* The face is the sign here, at the messages' own face size (24, `--name-face` in a DM): its presence dot is the
-   conversation's to say, never a line's. */
-.vd-inl__faces .ac-avatar__badge {
-  display: none;
-}
 /* The working line's ring: the size of the line's capitals and a hair over (12 with a 2 stroke), never a disc that
    outweighs the words beside it (the owner, 24 November 2026: "diminui o loading"). */
 .vd-inl__ring {
@@ -4075,25 +4049,6 @@ html:not([data-pointer]) .vd-tabbar.ac-tabbar .ac-tabbar__item:focus-visible {
 .vd-inl__text b {
   font-weight: 600;
   color: var(--vd-ink);
-}
-/* Several agents on one line (InlineWorkTogether): each name in ink, bold, opening its pane. */
-.vd-inl__name {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-weight: 650;
-  cursor: pointer;
-}
-.vd-inl__name:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.vd-inl__name:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-  border-radius: 4px;
 }
 .vd-inl__see {
   all: unset;

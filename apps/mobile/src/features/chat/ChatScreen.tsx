@@ -2037,7 +2037,7 @@ function Chat({
           toEnd();
         },
         stop: lineStop,
-        onIdea: () => setReplyAt(Date.now()),
+        ...(canReply ? { onIdea: () => setReplyAt(Date.now()) } : {}),
         rest: returns.length > 0 ? <ReturnLine returns={returns} onOpen={openReturns} /> : null,
       }
     : null;

@@ -5,6 +5,7 @@ import {
   addChannelMember,
   addRunStep,
   cancelRun,
+  consultationsIn,
   continuePausedRuns,
   continueRun,
   createAgent,
@@ -26,6 +27,7 @@ import {
   taskManager,
   taskSteps,
   ValidationError,
+  visibleConsultations,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -94,6 +96,16 @@ describe("work agents asked of each other (ADR 0128)", () => {
     expect((await taskSteps(f.db, f.owner.id, f.org.id, helper.id)).steps).toEqual([]);
 
     const member = await addMember(f.db, f.org.id, "member", "bia");
+    const questions = (await consultationsIn(f.db, f.org.id, f.general.id)).map((q) => ({
+      ...q,
+      answer: "private result",
+      progress: { posts: 1, latest: "private update", at: new Date() },
+    }));
+    expect(questions.length).toBeGreaterThan(0);
+    expect(JSON.stringify(await visibleConsultations(f.db, member.id, f.org.id, questions))).not.toContain("private");
+    expect(JSON.stringify(await visibleConsultations(f.db, f.owner.id, f.org.id, questions))).toContain(
+      "private result",
+    );
     const theirs = await taskManager(f.db, member.id, f.org.id);
     expect(theirs.tasks.find((t) => t.runId === helper.id)).toBeUndefined();
     expect(theirs.hidden.byAgent[infra.id]).toBe(1);

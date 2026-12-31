@@ -1,0 +1,100 @@
+name: Publish Mac app
+
+# Builds and publishes the signed prebuilt Apple Silicon Mac app whenever `estavel` is promoted
+# (docs/adr/doug-0255-prebuilt-mac-updates.md). Never runs on pull requests.
+#
+# Uses the standard GitHub-hosted `macos-15` runner, which is free ($0) on public repositories.
+# Signing credentials stay outside the repository in GitHub Actions Secrets:
+#   - CONTOBOT_MAC_CERT_P12       (base64-encoded .p12 of the fixed self-signed code-signing certificate)
+#   - CONTOBOT_MAC_CERT_PASSWORD  (password protecting the .p12)
+#   - CONTOBOT_MAC_SIGN_IDENTITY  (certificate name, e.g. "ContoBot Local")
+#   - CONTOBOT_MAC_SIGN_KEY       (Ed25519 private key PEM for signing `contobot-mac-arm64.json`)
+#
+# If those secrets are not configured yet, the workflow exits cleanly without failing the promotion.
+on:
+  push:
+    branches: [estavel]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-mac-app-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-mac:
+    name: Mac Apple Silicon (prebuilt)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Check signing secrets
+        id: secrets
+        env:
+          HAS_CERT: ${{ secrets.CONTOBOT_MAC_CERT_P12 != '' }}
+          HAS_PASS: ${{ secrets.CONTOBOT_MAC_CERT_PASSWORD != '' }}
+          HAS_KEY: ${{ secrets.CONTOBOT_MAC_SIGN_KEY != '' }}
+        run: |
+          if [ "$HAS_CERT" = "true" ] && [ "$HAS_PASS" = "true" ] && [ "$HAS_KEY" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Mac prebuilt signing secrets are not configured yet; skipping publish without failing."
+          fi
+
+      - name: Checkout
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Bun
+        if: steps.secrets.outputs.ready == 'true'
+        uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2.0.2
+        with:
+          bun-version-file: package.json
+
+      - name: Set up Node
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Import fixed code-signing certificate into ephemeral keychain
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          CERT_P12: ${{ secrets.CONTOBOT_MAC_CERT_P12 }}
+          CERT_PASS: ${{ secrets.CONTOBOT_MAC_CERT_PASSWORD }}
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/contobot-sign.keychain-db"
+          KEYCHAIN_PASS="$(openssl rand -hex 24)"
+          CERT_PATH="$RUNNER_TEMP/contobot-cert.p12"
+          printf '%s' "$CERT_P12" | base64 --decode > "$CERT_PATH"
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$CERT_PASS" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          openssl pkcs12 -in "$CERT_PATH" -clcerts -nokeys -passin env:CERT_PASS -out "$RUNNER_TEMP/contobot-cert.pem"
+          security add-trusted-cert -p codeSign -k "$KEYCHAIN_PATH" "$RUNNER_TEMP/contobot-cert.pem" || true
+          security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain-db
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          rm -f "$CERT_PATH" "$RUNNER_TEMP/contobot-cert.pem"
+
+      - name: Install dependencies
+        if: steps.secrets.outputs.ready == 'true'
+        run: bun --no-env-file install --frozen-lockfile
+
+      - name: Build, sign and publish prebuilt Mac app
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONTOBOT_SIGN_IDENTITY: ${{ secrets.CONTOBOT_MAC_SIGN_IDENTITY || 'ContoBot Local' }}
+          CONTOBOT_MAC_SIGN_KEY: ${{ secrets.CONTOBOT_MAC_SIGN_KEY }}
+        run: bun --no-env-file apps/desktop/scripts/package-mac-release.ts --channel estavel --publish
+
+      - name: Clean up ephemeral keychain
+        if: always() && steps.secrets.outputs.ready == 'true'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/contobot-sign.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/contobot-cert.p12" "$RUNNER_TEMP/contobot-cert.pem"

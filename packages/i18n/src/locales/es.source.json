@@ -113,6 +113,15 @@
   "common.appUpdateBody": {
     "value": "It takes a few minutes and restarts at the end. You can keep working meanwhile."
   },
+  "common.appUpdateReadyTitle": {
+    "value": "ContoBot {{version}} is ready"
+  },
+  "common.appUpdateReadyBody": {
+    "value": "Restart now or it installs when you close the app."
+  },
+  "common.appUpdateReadyRestart": {
+    "value": "Ready, restart"
+  },
   "common.appUpdateNow": {
     "value": "Update now"
   },
@@ -66734,6 +66743,78 @@
   "chat.joined.tip": {
     "value": "Nobody called {{name}}. He joined to help.",
     "female": "Nobody called {{name}}. She joined to help."
+  },
+  "chat.did.in": {
+    "value": "{{action}} on {{app}}"
+  },
+  "chat.did.readFile": {
+    "value": "Read a file"
+  },
+  "chat.did.readPage": {
+    "value": "Read a page"
+  },
+  "chat.did.readMessages": {
+    "value": "Read messages"
+  },
+  "chat.did.readPr": {
+    "value": "Read a pull request"
+  },
+  "chat.did.readIssue": {
+    "value": "Read an issue"
+  },
+  "chat.did.looked": {
+    "value": "Looked something up"
+  },
+  "chat.did.searched": {
+    "value": "Ran a search"
+  },
+  "chat.did.createdPr": {
+    "value": "Opened a pull request"
+  },
+  "chat.did.createdIssue": {
+    "value": "Created an issue"
+  },
+  "chat.did.createdPage": {
+    "value": "Created a page"
+  },
+  "chat.did.created": {
+    "value": "Created an item"
+  },
+  "chat.did.changed": {
+    "value": "Made a change"
+  },
+  "chat.did.deleted": {
+    "value": "Deleted an item"
+  },
+  "chat.did.sentMessage": {
+    "value": "Sent a message"
+  },
+  "chat.did.sentEmail": {
+    "value": "Sent an email"
+  },
+  "chat.did.commented": {
+    "value": "Left a comment"
+  },
+  "chat.did.used": {
+    "value": "Used a tool"
+  },
+  "chat.steps.follow": {
+    "value": "Follow"
+  },
+  "chat.steps.cancelRequest": {
+    "value": "Cancel request"
+  },
+  "chat.steps.how": {
+    "value": "How it was done"
+  },
+  "chat.steps.all": {
+    "value": {
+      "one": "See the step",
+      "other": "See all {{count}} steps"
+    }
+  },
+  "chat.steps.fewer": {
+    "value": "Show only the latest"
   },
   "chat.work.steps": {
     "value": {

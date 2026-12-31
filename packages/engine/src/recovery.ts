@@ -7,7 +7,7 @@ import { executesHere, RUN_STALE_MS } from "./cancel";
 import { onConsultedRunFinished } from "./consultations";
 import { kickParkedWakes } from "./dispatch";
 import { ValidationError } from "./errors";
-import { publishChannelEvent, publishMessageCreated } from "./events";
+import { publishChannelEvent, publishMessageCreated, stepWordsOf } from "./events";
 import type { Transcript } from "./executor";
 import { getMessage, insertMessage, messageView } from "./messages";
 import { enqueue } from "./outbox";
@@ -28,6 +28,7 @@ import {
 import { linesSaid, withoutSaidNow } from "./say-now";
 import { cancelSecretRequests, publishSecret, syncSecretMessage } from "./secrets";
 import { type StepOutcome, stepOutcome } from "./step-outcome";
+import { scrubSignIns } from "./tool-detail";
 import { holdUnmadeClaims } from "./unmade-claims";
 import { USAGE_WAIT_CODES } from "./usage-pause";
 import { endWork } from "./works";
@@ -473,7 +474,7 @@ export async function activeRunsIn(db: Database, orgId: string, channelId: strin
   );
   const iso = (v: string | Date | null) => (v === null ? null : new Date(v).toISOString());
   const now = Date.now();
-  const { work, plans } = await activeRunWork(
+  const { work, plans, words } = await activeRunWork(
     db,
     rows.filter((r) => r.status === "running").map((r) => r.id),
   );
@@ -502,11 +503,13 @@ export async function activeRunsIn(db: Database, orgId: string, channelId: strin
     ...(work.has(r.id) ? { work: work.get(r.id) } : {}),
     // Its computer brain's plan as it last said it (`run-plan.ts`): the steps still to come and how far it is.
     ...(plans.has(r.id) ? { plan: plans.get(r.id) } : {}),
+    // The last sentence it wrote before a call, as `agent.tool` carried it (`said`, `own`).
+    ...(words.has(r.id) ? { said: words.get(r.id) } : {}),
   }));
 }
 
 /** How many of a run's latest calls a reload shows. */
-export const ACTIVE_RUN_WORK_MAX = 12;
+export const ACTIVE_RUN_WORK_MAX = 60;
 
 /** One call of a run at work, as the live events carried it: what it was, whether it still runs, how it ended. */
 export interface ActiveRunCall {
@@ -528,15 +531,17 @@ export interface ActiveRunCall {
 /**
  * The latest calls of each running run (`ACTIVE_RUN_WORK_MAX`), from its steps: the same fields the task manager's
  * "Ver passos" shows (ADR 0128), never a tool's input or output. In the same read, its latest plan (`context` steps
- * with `plan`).
+ * with `plan`) and the last sentence it wrote before a call (`model_call` steps with `narration`), cut and masked as
+ * the live one (`stepWordsOf`).
  */
 async function activeRunWork(
   db: Database,
   runIds: string[],
-): Promise<{ work: Map<string, ActiveRunCall[]>; plans: Map<string, RunPlanItem[]> }> {
+): Promise<{ work: Map<string, ActiveRunCall[]>; plans: Map<string, RunPlanItem[]>; words: Map<string, string> }> {
   const out = new Map<string, ActiveRunCall[]>();
   const plans = new Map<string, RunPlanItem[]>();
-  if (runIds.length === 0) return { work: out, plans };
+  const words = new Map<string, string>();
+  if (runIds.length === 0) return { work: out, plans, words };
   const steps = rowsOf<{
     run_id: string;
     kind: string;
@@ -547,16 +552,39 @@ async function activeRunWork(
       where s.run_id in (${sql.join(
         runIds.map((id) => sql`${id}::uuid`),
         sql`, `,
-      )}) and (s.kind in ('tool_call', 'tool_result') or (s.kind = 'context' and s.data ? 'plan'))
+      )}) and (s.kind in ('tool_call', 'tool_result') or (s.kind = 'context' and (s.data ? 'plan' or s.data ? 'ownCall'))
+        or (s.kind = 'model_call' and s.data ? 'narration'))
       order by s.run_id, s.seq`),
   );
   const text = (v: unknown) => (typeof v === "string" && v ? v : null);
   for (const step of steps) {
     const data = typeof step.data === "string" ? (JSON.parse(step.data) as Record<string, unknown>) : step.data;
+    // Its CLI's own command or edit: what it was, never what it ran or wrote.
+    const own =
+      step.kind === "context" ? (data.ownCall as { name?: unknown; isError?: unknown } | undefined) : undefined;
+    if (own) {
+      const calls = out.get(step.run_id) ?? [];
+      out.set(step.run_id, calls);
+      calls.push({
+        id: `own-${calls.length}`,
+        tool: text(own.name) ?? "",
+        connector: null,
+        detail: null,
+        running: false,
+        since: new Date(step.created_at).getTime(),
+        ...(own.isError === true ? { failed: true } : {}),
+      });
+      continue;
+    }
     if (step.kind === "context") {
       // The latest wins (steps in order).
       const plan = runPlanFromStep(data);
       if (plan) plans.set(step.run_id, plan);
+      continue;
+    }
+    if (step.kind === "model_call") {
+      const said = text(data.narration) && stepWordsOf(scrubSignIns(String(data.narration), "••••").text);
+      if (said) words.set(step.run_id, said);
       continue;
     }
     const id = text(data.toolUseId);
@@ -596,7 +624,7 @@ async function activeRunWork(
     }
   }
   for (const [runId, calls] of out) out.set(runId, calls.slice(-ACTIVE_RUN_WORK_MAX));
-  return { work: out, plans };
+  return { work: out, plans, words };
 }
 
 /** `array_to_json(uuid[])`: parsed by the driver, or still text. */

@@ -293,8 +293,8 @@ export interface ContobotUpdateAnswer {
   busy: boolean;
   /** How far it is, 0 to 99; null while it only checks. */
   progress?: number | null;
-  /** What the card needs besides; absent on an app older than the card. */
-  card?: { notes: string; waiting: boolean; problem: string | null };
+  /** What the card needs besides; absent on an app older than the card. `ready`: verified prebuilt Mac bundle staged on disk. */
+  card?: { notes: string; waiting: boolean; problem: string | null; ready?: boolean };
 }
 
 export const thisMac = {

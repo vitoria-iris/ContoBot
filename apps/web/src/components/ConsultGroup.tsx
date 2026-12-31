@@ -8,6 +8,7 @@ import {
 } from "@contobot/client";
 import {
   type AgentExchange,
+  type ExchangeItem,
   type ExchangeMessage,
   exchangeCount,
   exchangeLatest,
@@ -35,8 +36,9 @@ import { deliveryWord, worstDelivery } from "@contobot/client/lib/delivery";
 import { joinNames, namesText } from "@contobot/client/lib/format";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { calmChat } from "@contobot/client/lib/simple-mode";
-import { TimelineExchanges } from "@contobot/client/lib/use-agent-exchanges";
-import { cx, Icon, Tip } from "@contobot/ui";
+import { TimelineExchanges, useExchangeWork } from "@contobot/client/lib/use-agent-exchanges";
+import { formatDuration } from "@contobot/client/lib/work";
+import { agentGradient, Button, cx, Icon, Tip } from "@contobot/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { createContext, useContext, useMemo, useState } from "react";
@@ -50,6 +52,8 @@ import { askOf, usePendingAsks, WaitMark } from "@/components/RequestCard";
 import { rowTip } from "@/components/tasks/row-tip";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useChannelEvents } from "@/realtime/context";
+import { SidePanel } from "./SidePanel";
+import { chartColorOf } from "./Sky";
 
 export interface ConsultGroups {
   /** By the run whose reply draws the row: an exchange's first asking run (`asExchanges`). */
@@ -134,7 +138,7 @@ export function useConsultGroups(
       byRun: groupsByRun(all),
       listed: new Set(all.map((c) => c.id)),
       folds: consultNoticeFolds(rows, all, live),
-      nearEnd: new Set([...consultBlocksNearEnd(rows, all)].filter((runId) => !live.has(runId))),
+      nearEnd: consultBlocksNearEnd(rows, all, live),
       live,
       open,
       helping,
@@ -237,7 +241,7 @@ function OriginalPairRow({ askerId, items }: { askerId: string; items: readonly 
       ? t("chat.consultPanel.label", { from, to: names[0] })
       : t("chat.consultPair.labelMany", { from, to: joinNames(names, t) });
   return (
-    <div className="consult-pair">
+    <div className={cx("consult-pair", openConsultation && "consult-pair--work")}>
       <Tip button look="ac-msg__tip tm-tip" tip={rowTip(title, question ? [question] : [])}>
         <button
           type="button"
@@ -299,6 +303,7 @@ function OriginalPairRow({ askerId, items }: { askerId: string; items: readonly 
           {checked && (
             <span className={`consult-pair__check consult-pair__check--${checked}`}>{t(deliveryWord(checked))}</span>
           )}
+          {openConsultation && <ExchangeRail ids={[askerId, ...pair.faces.map((f) => f.agentId)]} />}
           <Icon name={openConsultation ? "chevronRight" : "chevronDown"} size={14} className="consult-pair__chev" />
         </button>
       </Tip>
@@ -436,12 +441,18 @@ export function ConsultHelpingTag({ consultation: c }: { consultation: RunConsul
  * Iris", closed on the latest words, open on each message with who sent it to whom.
  */
 export function ExchangeRow({ exchange, agent }: { exchange: AgentExchange; agent: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   const [open, setOpen] = useState(false);
   const name = (id: string) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent");
-  const messages = exchangeMessages(exchange, Date.now());
+  const live = exchange.items.some((item) => item.status === "open");
+  const now = useNow(live);
+  const pair = consultPair(exchange.items, now, exchange.agentIds[0], null);
+  const current = exchange.items.find((item) => item.id === pair?.opens) ?? exchange.items.at(-1);
+  const subject = consultSubject(current?.question);
+  const time = pair?.seconds != null ? consultTimeText(t, i18n.language, live, pair.seconds) : null;
+  const messages = exchangeMessages(exchange, now);
   const [a, b] = exchange.agentIds;
   const summary = t("chat.agentExchange.summary", { count: exchangeCount(messages), a: name(a), b: name(b) });
   const state = (m: ExchangeMessage) => consultLineLabel(t, m.state, m.item, agentGrammar(name(m.from)));
@@ -454,7 +465,11 @@ export function ExchangeRow({ exchange, agent }: { exchange: AgentExchange; agen
             <AgentAvatar key={id} agentId={id} size="xs" name={name(id)} state="idle" />
           ))}
         </span>
-        <span className="agent-exchange__title">{summary}</span>
+        <span className="agent-exchange__title">
+          {subject && <strong>{subject} · </strong>}
+          {summary} {time}
+          <ExchangeRail ids={exchange.agentIds} />
+        </span>
         <Icon name={open ? "chevronDown" : "chevronRight"} size={14} />
       </button>
       {!open && latest && (
@@ -463,32 +478,99 @@ export function ExchangeRow({ exchange, agent }: { exchange: AgentExchange; agen
         </p>
       )}
       {open && (
-        <ul className="agent-exchange__list">
-          {messages.map((m) => (
-            <li key={m.key}>
-              <AgentAvatar agentId={m.from} size="xs" name={name(m.from)} state="idle" />
-              <div>
-                <small>
-                  {m.text === null
-                    ? state(m)
-                    : `${t(m.from === agent ? "chat.agentExchange.sent" : "chat.agentExchange.received")} · ${t(
-                        m.kind === "sent" ? "chat.agentExchange.sentBy" : "chat.agentExchange.replyBy",
-                        { from: name(m.from), to: name(m.to) },
-                      )}`}
-                </small>
-                {m.text !== null && (
-                  <MessageBody
-                    body={m.text}
-                    resolveMention={dir.mentionName}
-                    mentionTone={dir.mentionTone}
-                    mentionWho={dir.mentionWho}
-                  />
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <SidePanel label={summary} onClose={() => setOpen(false)}>
+          <div className="work-summary">
+            <header>
+              <h2>{summary}</h2>
+              <Button variant="ghost" onClick={() => setOpen(false)}>
+                {t("common.close")}
+              </Button>
+            </header>
+            {current && <ExchangeWork key={current.id} item={current} />}
+            <ul className="agent-exchange__list">
+              {messages.map((m) => (
+                <li key={m.key}>
+                  <AgentAvatar agentId={m.from} size="xs" name={name(m.from)} state="idle" />
+                  <div>
+                    <small>
+                      {m.text === null
+                        ? state(m)
+                        : `${t(m.from === agent ? "chat.agentExchange.sent" : "chat.agentExchange.received")} · ${t(
+                            m.kind === "sent" ? "chat.agentExchange.sentBy" : "chat.agentExchange.replyBy",
+                            { from: name(m.from), to: name(m.to) },
+                          )}`}
+                    </small>
+                    {m.text !== null && (
+                      <MessageBody
+                        body={m.text}
+                        resolveMention={dir.mentionName}
+                        mentionTone={dir.mentionTone}
+                        mentionWho={dir.mentionWho}
+                      />
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </SidePanel>
       )}
+    </div>
+  );
+}
+
+function ExchangeRail({ ids }: { ids: string[] }) {
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  return (
+    <span className="exchange-rail" aria-hidden="true">
+      {[...new Set(ids)].map((id) => {
+        const color = chartColorOf(dir.agentById.get(id));
+        return <span key={id} style={{ backgroundColor: color.startsWith("#") ? color : agentGradient(color)[1] }} />;
+      })}
+    </span>
+  );
+}
+
+export function ExchangeWork({ item, showText = false }: { item: ExchangeItem; showText?: boolean }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  const [following, follow] = useState(false);
+  const { tracks, cancel, error } = useExchangeWork(org.id, item, following, t, i18n.language);
+  return (
+    <div className="exchange-work">
+      {tracks.map((track) => {
+        const agent = dir.agentById.get(track.agentId);
+        const color = chartColorOf(agent);
+        return (
+          <section
+            key={track.agentId}
+            style={{ borderInlineStartColor: color.startsWith("#") ? color : agentGradient(color)[1] }}
+          >
+            <strong>{agent?.name ?? t("channel.unknownAgent")}</strong>
+            {showText && track.text && <p>{track.text}</p>}
+            {track.steps.map((s) => (
+              <div key={s.key} className="ac-iconline">
+                <Icon name={s.state === "done" ? "check" : s.state === "fail" ? "alert" : "pause"} size={14} />
+                {s.text} {s.count > 1 && t("chat.work.times", { count: s.count })}{" "}
+                {s.ms !== null && formatDuration(t, s.ms)}
+              </div>
+            ))}
+          </section>
+        );
+      })}
+      {item.consultedRunId && (
+        <Button size="sm" variant="ghost" onClick={() => follow(!following)}>
+          {following ? t("common.back") : t("chat.steps.follow")}
+        </Button>
+      )}
+      {cancel && (
+        <Button size="sm" variant="ghost" onClick={cancel}>
+          {t("chat.steps.cancelRequest")}
+        </Button>
+      )}
+      {error && <p role="alert">{t("chat.work.failed")}</p>}
     </div>
   );
 }

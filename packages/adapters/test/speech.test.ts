@@ -46,6 +46,23 @@ describe("providers", () => {
     expect(await createSpeechEngine("assemblyai", { apiKey: "key" }, options(f))?.file(input)).toEqual({ text: "" });
   });
 
+  test("domain hints fill only unused slots in keyterms and Whisper prompts", async () => {
+    for (const [provider, limit] of [
+      ["elevenlabs", 100],
+      ["openai", 40],
+    ] as const) {
+      for (const free of [0, 1]) {
+        const names = Array.from({ length: limit - free }, (_, i) => `Pessoa ${i}`);
+        const f = fake(Response.json({ text: "oi" }));
+        const terms = [...names, "PESSOA 0", "ContoBot", "DAS"];
+        await createSpeechEngine(provider, { apiKey: "key" }, options(f))?.file({ ...input, terms });
+        const body = form(f.calls[0]);
+        const sent = provider === "openai" ? String(body.get("prompt")).split(", ") : body.getAll("keyterms");
+        expect(sent).toEqual(free ? [...names, "ContoBot"] : names);
+      }
+    }
+  });
+
   test("ElevenLabs sends the terms one by one", async () => {
     const f = fake(Response.json({ text: "oi" }));
     expect(await createSpeechEngine("elevenlabs", { apiKey: "key" }, options(f))?.file(input)).toEqual({ text: "oi" });

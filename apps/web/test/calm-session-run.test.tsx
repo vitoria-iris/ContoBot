@@ -53,19 +53,18 @@ async function open() {
     reopen: async () => ({ session: null }),
   };
   const r = await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api });
+  await settle(5);
   const socket = r.sockets.last();
   await act(async () => socket.open());
   await settle(10);
   return { state, dmId };
 }
 
-const calm = () => document.querySelector(".calm-typing");
-
-describe("calm chat's quiet line and the session it belongs to", () => {
-  test("a run of this session keeps the dots and carries Parar for who may stop it", async () => {
+describe("calm chat's agent at work and the session it belongs to", () => {
+  test("a run of this session has its row, with Parar for who may stop it, and no dots beside it", async () => {
     await open();
-    expect(calm()).not.toBeNull();
-    const stop = calm()?.querySelector("button.stop-run");
-    expect(stop?.getAttribute("aria-label")).toBe("Parar");
+    const block = document.querySelector(".run-steps") as HTMLElement;
+    expect([...block.querySelectorAll("button")].map((b) => b.textContent)).toContain("Parar");
+    expect(document.querySelector(".calm-typing")).toBeNull();
   });
 });
