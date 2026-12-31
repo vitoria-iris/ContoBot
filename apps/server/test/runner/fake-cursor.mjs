@@ -1,7 +1,7 @@
 // A fake Cursor CLI (`agent`) for runner tests. Each start appends its argv, cwd and the env that matters
 // (config folder, key, MCP run and token) to $FAKE_CURSOR_LOG (one JSON line).
 // Signed in: $CURSOR_API_KEY, or `auth.json` in $CURSOR_CONFIG_DIR (else $HOME/.cursor).
-// `--version` prints a dated version, `models` a few models (one included in the plan), `status` whether it is
+// `--version` prints a dated version ($FAKE_CURSOR_VERSION: another line), `models` a few models (one included in the plan), `status` whether it is
 // signed in, `logout` removes `auth.json`. `login` prints a cursor.com link, then (after $FAKE_CURSOR_LOGIN_MS,
 // default 200 ms) writes `auth.json` and exits 0.
 // `-p … <prompt>` prints stream-json for one turn: init (the chat: `--resume`'s, or a new one), three text deltas
@@ -13,7 +13,8 @@ import path from "node:path";
 const args = process.argv.slice(2);
 const env = process.env;
 const log = env.FAKE_CURSOR_LOG;
-if (log) {
+// The look at which program `agent` is, before each turn, is no turn.
+if (log && args[0] !== "--version") {
   appendFileSync(
     log,
     `${JSON.stringify({
@@ -35,7 +36,7 @@ const flag = (name) => {
 };
 
 if (args[0] === "--version") {
-  process.stdout.write("2026.10.28-1a2b3c4\n");
+  process.stdout.write(`${env.FAKE_CURSOR_VERSION ?? "2026.10.28-1a2b3c4"}\n`);
   process.exit(0);
 }
 if (args[0] === "models") {

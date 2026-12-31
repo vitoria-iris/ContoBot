@@ -35,6 +35,7 @@ import {
 } from "./connection-requests";
 import { forgetComposioAccount } from "./connectors/composio";
 import { CONNECTOR_FORGET_JOB, type ConnectorDeps } from "./connectors/connections";
+import { APP_ACCESS_ENDED_JOB } from "./connectors/picked-access";
 import { startNoteRun } from "./consultations";
 import { getChannelCached } from "./context";
 import { consolidateOrg } from "./context/consolidate";
@@ -125,7 +126,7 @@ import { onMissionTaskEnded, syncMissionFiles } from "./mission-sync";
 import { afterMachineTaskEnded, afterMissionRunEnded, startQueuedMissionTasks } from "./mission-worktree";
 import { type MissionDeps, missionOfThread, missionRole, reactivateMission } from "./missions";
 import { KEEP_GOING_JOB, keepMissionGoing, type MissionEngine } from "./missions-engine";
-import { notifyAudienceNarrowed, notifyMessage } from "./notification-producers";
+import { notifyAppAccessEnded, notifyAudienceNarrowed, notifyMessage } from "./notification-producers";
 import { ORG_FILES_PURGE_ATTEMPTS, ORG_FILES_PURGE_JOB, USER_FILES_PURGE_JOB } from "./organizations";
 import { outOfOfficeIds } from "./out-of-office";
 import { completeJob, enqueue, type JobHandlers, type OutboxJob, PermanentJobError } from "./outbox";
@@ -1417,6 +1418,19 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         );
       if (a)
         await notifyAudienceNarrowed({ db: deps.db, pubsub: deps.pubsub }, { orgId, agentId: a.id, agentName: a.name });
+    },
+    // An agent's access to a mailbox that nobody had picked ended (doug-0099, addendum 2026-12-30).
+    [APP_ACCESS_ENDED_JOB]: async (job) => {
+      const { agentId, connectionId, approvedBy } = job.payload;
+      await notifyAppAccessEnded(
+        { db: deps.db, pubsub: deps.pubsub },
+        {
+          orgId: orgOf(job),
+          agentId: String(agentId),
+          connectionId: String(connectionId),
+          approvedBy: Array.isArray(approvedBy) ? approvedBy.map(String) : [],
+        },
+      );
     },
     "waitlist.contact": async (job) => {
       if (!deps.email) throw new PermanentJobError("no email sender configured");
