@@ -10,6 +10,11 @@
     "loading": "Yükleniyor",
     "or": "veya"
   },
+  "inbox": {
+    "decisions_one": "Sizi bekleyen {{count}} karar var",
+    "decisions_other": "Sizi bekleyen {{count}} karar var",
+    "pick": "Bir sohbet seçin"
+  },
   "auth": {
     "skyLabel": "Ajanlarla dolu gökyüzü",
     "social": {

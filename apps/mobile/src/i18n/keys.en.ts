@@ -14,6 +14,14 @@ export const mobileEn = {
     loading: "Loading",
     or: "or",
   },
+  /** The conversations, the app's home. */
+  inbox: {
+    /** The band over the list: how many things wait on the person's decision. */
+    decisions_one: "{{count}} decision waiting on you",
+    decisions_other: "{{count}} decisions waiting on you",
+    /** The right half of a tablet before a conversation is opened. */
+    pick: "Choose a conversation",
+  },
   auth: {
     skyLabel: "Sky with agents",
     social: {

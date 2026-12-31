@@ -381,7 +381,7 @@ export function UpdateHeroChangelog({ model, onClose, onDismiss, paused = false 
         contentContainerStyle={{
           paddingTop: HERO_BOTTOM_RADIUS + 18,
           paddingHorizontal: PAGE_X,
-          paddingBottom: tabRootEnd(Platform.OS, safe.bottom) + (foot?.height ?? 0) + 28,
+          paddingBottom: tabRootEnd(safe.bottom) + (foot?.height ?? 0) + 28,
         }}
       >
         <Text variant="title" style={[styles.changelogHeading, { color: ink.ink }]}>
@@ -450,7 +450,7 @@ export function UpdateHeroChangelog({ model, onClose, onDismiss, paused = false 
       </Animated.ScrollView>
 
       <View pointerEvents="box-none" style={styles.changelogTopBar}>
-        <TabTop paused={paused} />
+        <TabTop paused={paused} onBack={onClose} />
       </View>
     </Animated.View>
   );

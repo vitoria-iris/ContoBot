@@ -18,6 +18,14 @@ export const mobilePtBR = {
     loading: "Carregando",
     or: "ou",
   },
+  /** The conversations, the app's home. */
+  inbox: {
+    /** The band over the list: how many things wait on the person's decision. */
+    decisions_one: "{{count}} decisão esperando você",
+    decisions_other: "{{count}} decisões esperando você",
+    /** The right half of a tablet before a conversation is opened. */
+    pick: "Escolha uma conversa",
+  },
   auth: {
     skyLabel: "Céu com agentes",
     social: {
