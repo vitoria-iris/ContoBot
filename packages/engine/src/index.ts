@@ -113,6 +113,7 @@ export * from "./card-via";
 export * from "./carry";
 export * from "./catch-up";
 export * from "./catch-up-triage";
+export * from "./change-followups";
 export * from "./channel-categories";
 export * from "./channel-deletion";
 export * from "./channel-lead";

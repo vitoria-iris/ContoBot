@@ -38,6 +38,7 @@ import { type BrainEffortSetting, brainOf } from "./brain-settings";
 import { BRAIN_PLAN_NAMES, type BrainKind, isComputerBrain } from "./brains/types";
 import { caches, type TtlCache } from "./cache";
 import { canceledBy } from "./cancel";
+import { matchChangeFollowups } from "./change-followups";
 import { requireChannelAccess } from "./channels";
 import {
   type ConnectorEventId,
@@ -2905,6 +2906,7 @@ export async function fireRoutineEvent(
     });
     if (outcome !== "duplicate" && outcome !== "capped") fired++;
   }
+  await matchChangeFollowups(deps, orgId, event, payload, { visibleTo: options.visibleTo }).catch(() => 0);
   return fired;
 }
 

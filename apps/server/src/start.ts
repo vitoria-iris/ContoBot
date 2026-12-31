@@ -139,6 +139,7 @@ import {
   setMessageLinkBase,
   setPlatformCapDefault,
   setPortalCardFiles,
+  setProactiveFollowupsEnabled,
   setRestrictionNotices,
   setServerLending,
   setWorkspaceComputers,
@@ -816,6 +817,7 @@ async function boot(
   // ADR 0237: people's computers lend their internet to this server's own computer and its reads of web pages, except
   // where a provisioner makes the workspaces' computers (the Cloud), which borrow alone.
   setServerLending(config.MACHINE_PROVISIONING !== "external");
+  setProactiveFollowupsEnabled(config.PROACTIVE_FOLLOWUPS);
   // Per-process caches for agent/org/channel config, scopes, connections, credential rows (30 s TTL).
   enableCaches();
   enableAccountStandIns(config.AI_ACCOUNT_STAND_IN);
@@ -1336,6 +1338,7 @@ async function boot(
     // The switch is the process's: a server started after this one sets its own.
     allowPrivateOutbound(false);
     setServerLending(false);
+    setProactiveFollowupsEnabled(false);
     setApprovalPortalOn(true);
     // `/api/health` answers 503 from now on: the proxy's health check takes this instance out before it stops
     // listening, and holds new requests for the next one instead of failing them.

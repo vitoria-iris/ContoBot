@@ -19,6 +19,7 @@ export * from "./dashboards";
 export * from "./databases";
 export * from "./early-access";
 export * from "./feedback";
+export * from "./followups";
 export * from "./forum";
 export * from "./home-widgets";
 export * from "./house-ai";

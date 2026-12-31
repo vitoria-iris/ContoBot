@@ -209,6 +209,8 @@ export const RESET_ERASES = [
   "artifacts",
   "autonomy_signals",
   "block_states",
+  // Waiting follow-ups registered by agents (docs/adr/doug-0255-change-followups.md).
+  "change_followups",
   "browser_handoffs",
   "browser_profile_grants",
   "browser_profiles",

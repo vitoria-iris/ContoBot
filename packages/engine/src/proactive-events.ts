@@ -1,4 +1,5 @@
 import { and, type Database, eq, gte, inArray, isNotNull, isNull, lte, schema, sql } from "@contobot/db";
+import { expireChangeFollowups, proactiveFollowupsEnabled } from "./change-followups";
 import { sweepKanbanRoutineEvents } from "./kanban-events";
 import { can, getMembership } from "./organizations";
 import { RONDA_KANBAN_STALE_HOURS, RONDA_WHATSAPP_UNANSWERED_MS } from "./ronda-changes";
@@ -47,6 +48,9 @@ export async function sweepProactiveRoutineEvents(
   const { db } = deps;
   const now = options.now ?? new Date();
   const nowMs = now.getTime();
+  if (proactiveFollowupsEnabled()) {
+    await expireChangeFollowups(db, now).catch(() => 0);
+  }
   const startingSoonMs = options.calendarStartingSoonMs ?? CALENDAR_STARTING_SOON_MS;
   const endedLookbackMs = options.calendarEndedLookbackMs ?? CALENDAR_ENDED_LOOKBACK_MS;
   const whatsappUnansweredMs = options.whatsappUnansweredMs ?? RONDA_WHATSAPP_UNANSWERED_MS;

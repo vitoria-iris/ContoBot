@@ -2430,6 +2430,12 @@ export const envVars = {
       "Off by default. Lets workspace members save HTML pages and HTML Live Blocks as installable Mini-Apps, run workspace starter apps, and call server-gated state/connector RPCs (docs/adr/doug-0133-mini-apps.md). Turn on only where you want installable Mini-Apps available.",
     section: "Operator",
   },
+  PROACTIVE_FOLLOWUPS: {
+    schema: z.stringbool().default(false),
+    description:
+      "Off by default. Lets agents register people waiting on a workspace change and prepare an approval-gated ready message when a matching event arrives (docs/adr/doug-0255-change-followups.md).",
+    section: "Operator",
+  },
   HOME_WIDGETS: {
     schema: z.stringbool().default(false),
     description:

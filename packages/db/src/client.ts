@@ -3212,6 +3212,32 @@ export const EXTRA_COLUMNS = [
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "picked_plan" text`,
   // When a computer's people were first asked to connect it again (docs/adr/doug-0108-contained-runner-everywhere.md).
   `ALTER TABLE "machines" ADD COLUMN IF NOT EXISTS "as_root_noticed_at" timestamp with time zone`,
+  // Waiting follow-ups triggered when a matching workspace change arrives (docs/adr/doug-0255-change-followups.md).
+  `CREATE TABLE IF NOT EXISTS "change_followups" (
+    "id" uuid PRIMARY KEY,
+    "org_id" uuid NOT NULL REFERENCES "organizations"("id") ON DELETE CASCADE,
+    "agent_id" uuid NOT NULL REFERENCES "agents"("id") ON DELETE CASCADE,
+    "channel_id" uuid NOT NULL,
+    "thread_id" uuid,
+    "created_by_user_id" text REFERENCES "users"("id") ON DELETE SET NULL,
+    "status" text NOT NULL DEFAULT 'waiting',
+    "recipient_kind" text NOT NULL,
+    "recipient_ref" text NOT NULL,
+    "recipient_name" text NOT NULL,
+    "waiting_for" text NOT NULL,
+    "events" text[] NOT NULL DEFAULT '{}'::text[],
+    "match_terms" text[] NOT NULL,
+    "draft_template" text,
+    "matched_event" text,
+    "matched_summary" text,
+    "matched_at" timestamp with time zone,
+    "expires_at" timestamp with time zone NOT NULL,
+    "created_at" timestamp with time zone NOT NULL DEFAULT now(),
+    "updated_at" timestamp with time zone NOT NULL DEFAULT now(),
+    CONSTRAINT "change_followups_channel_fk" FOREIGN KEY ("org_id", "channel_id") REFERENCES "channels"("org_id", "id") ON DELETE CASCADE
+  )`,
+  `CREATE INDEX IF NOT EXISTS "change_followups_org_status_idx" ON "change_followups" ("org_id", "status")`,
+  `CREATE INDEX IF NOT EXISTS "change_followups_org_agent_idx" ON "change_followups" ("org_id", "agent_id")`,
 ];
 
 /** The advisory lock every process takes around its migrations (`DatabaseHandle.migrate`). */

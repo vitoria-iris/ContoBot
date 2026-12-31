@@ -59,6 +59,7 @@ import {
   createBrowserLive,
   createBrowserToolSource,
   createCalendarToolSource,
+  createChangeFollowupToolSource,
   createChatToolSource,
   createClaudeCodeBrain,
   createCliPrewarm,
@@ -969,6 +970,8 @@ export function buildEngine(o: EngineOptions) {
       createCoAuthorToolSource(),
       // Declaring a purchase before paying (docs/adr/doug-0080-instinct-mode.md).
       createPurchaseToolSource(),
+      // Ready message when a watched workspace change arrives (docs/adr/doug-0255-change-followups.md, off by default).
+      createChangeFollowupToolSource({ enabled: () => config.PROACTIVE_FOLLOWUPS }),
       // A person's feedback, sent by the agent they asked or offered by it when the app fails, where the server takes
       // feedback (ADR 0160 §11, §12).
       createFeedbackToolSource({
