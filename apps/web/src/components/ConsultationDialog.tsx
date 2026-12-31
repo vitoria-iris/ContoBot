@@ -1,3 +1,4 @@
+import type { RunConsultation } from "@contobot/client";
 import { type Message, useConsultations, useExchangeConversation } from "@contobot/client";
 import {
   type ConsultLineState,
@@ -14,7 +15,19 @@ import { deliveryOf } from "@contobot/client/lib/delivery";
 import { dayLabel, formatTime, joinNames, namesText } from "@contobot/client/lib/format";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { buildTimeline } from "@contobot/client/lib/timeline";
-import { AvatarStack, Button, DayDivider, Dialog, DialogFooter, Icon, PixelSpinner, Segmented } from "@contobot/ui";
+import { useExchangeWork } from "@contobot/client/lib/use-agent-exchanges";
+import { formatDuration } from "@contobot/client/lib/work";
+import {
+  AvatarStack,
+  agentGradient,
+  Button,
+  DayDivider,
+  Dialog,
+  DialogFooter,
+  Icon,
+  PixelSpinner,
+  Segmented,
+} from "@contobot/ui";
 import { Fragment, type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MessageBody } from "@/chat/MessageBody";
@@ -27,6 +40,7 @@ import { useNow } from "@/components/missions/MissionBits";
 import { useOrg } from "@/components/org-context";
 import { colorOf } from "@/components/Sky";
 import { useDirectory } from "@/hooks/useDirectory";
+import { chartColorOf } from "./Sky";
 
 /**
  * A question an agent asked another from this conversation, opened over it in a dialog ("Theo ⇄ Iris", from its line
@@ -236,6 +250,7 @@ export function ConsultationDialog({
               </span>
             </p>
           )}
+          {c && <ExchangeWork key={c.id} item={c} />}
           {rows}
           {c?.status === "answered" && c.answer && !said && (
             <div className="ac-consult__body ac-consult__body--inline consult-answer">
@@ -280,3 +295,46 @@ export function ConsultationDialog({
 /** A consulted agent's face by where its question stands: thinking at work, waiting on someone. */
 const faceState = (state: ConsultLineState | null) =>
   state === "working" ? "thinking" : state === "waiting" ? "waiting" : "idle";
+
+function ExchangeWork({ item }: { item: RunConsultation }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  const [following, follow] = useState(false);
+  const { tracks, cancel, error } = useExchangeWork(org.id, item, following, t, i18n.language);
+  return (
+    <div className="exchange-work">
+      {tracks.map((track) => {
+        const agent = dir.agentById.get(track.agentId);
+        const color = chartColorOf(agent);
+        return (
+          <section
+            key={track.agentId}
+            style={{ borderInlineStartColor: color.startsWith("#") ? color : agentGradient(color)[1] }}
+          >
+            <strong>{agent?.name ?? t("channel.unknownAgent")}</strong>
+            {track.text && <p>{track.text}</p>}
+            {track.steps.map((s) => (
+              <div key={s.key} className="ac-iconline">
+                <Icon name={s.state === "done" ? "check" : s.state === "fail" ? "alert" : "pause"} size={14} />
+                {s.text} {s.count > 1 && t("chat.work.times", { count: s.count })}{" "}
+                {s.ms !== null && formatDuration(t, s.ms)}
+              </div>
+            ))}
+          </section>
+        );
+      })}
+      {item.consultedRunId && (
+        <Button size="sm" variant="ghost" onClick={() => follow(!following)}>
+          {following ? t("common.back") : t("chat.steps.follow")}
+        </Button>
+      )}
+      {cancel && (
+        <Button size="sm" variant="ghost" onClick={cancel}>
+          {t("chat.steps.cancelRequest")}
+        </Button>
+      )}
+      {error && <p role="alert">{t("chat.work.failed")}</p>}
+    </div>
+  );
+}

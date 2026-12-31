@@ -1,9 +1,18 @@
 import type { TFunction } from "i18next";
+import type { RunStep } from "../api/types";
 import type { LiveRun, LiveWork } from "../realtime/streams";
 import { type ReplyWorkInput, replyHasWork } from "./reply-details";
 import { catalogLabel, toolKey } from "./tool-labels";
 import { partsOf } from "./tool-review";
-import { type ToolItem, type ToolLine, toolItemsLive, toolPhrase, workMeta } from "./work";
+import {
+  type ToolItem,
+  type ToolLine,
+  toolItemsLive,
+  toolItemsSaved,
+  toolPhrase,
+  workFromSteps,
+  workMeta,
+} from "./work";
 
 /*
  * What an agent does, inside the conversation (docs/adr/doug-0252-steps-in-the-conversation.md): each finished call as
@@ -161,3 +170,30 @@ export function liveStepLines(
 
 /** Whether a finished reply leaves the "Como foi feito" card: work worth telling, a computer brain's own included. */
 export const leavesHowCard = (input: ReplyWorkInput) => replyHasWork(input) || (workMeta(input.meta)?.own ?? 0) > 0;
+
+/** Keep the saved work's ordering and grouping. Never infer a missing duration from the next call. */
+export function savedStages(t: TFunction, steps: RunStep[], locale: string) {
+  const calls = new Map(
+    steps.filter((s) => s.kind === "tool_call").map((s) => [s.data.toolUseId ?? String(s.seq), s.createdAt]),
+  );
+  const ends = new Map(steps.filter((s) => s.kind === "tool_result").map((s) => [s.data.toolUseId, s.createdAt]));
+  const clock = (date: string | undefined) =>
+    date && Number.isFinite(Date.parse(date))
+      ? new Date(date).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      : null;
+  return toolItemsSaved(workFromSteps(steps)).flatMap((item) => {
+    if (item.kind !== "call") return [];
+    const l = item.line;
+    return [
+      {
+        key: item.key,
+        text: didPhrase(t, l, locale),
+        state: l.state,
+        count: l.count,
+        ms: l.ms,
+        start: clock(calls.get(item.key)),
+        end: l.count === 1 ? clock(ends.get(item.key)) : null,
+      },
+    ];
+  });
+}

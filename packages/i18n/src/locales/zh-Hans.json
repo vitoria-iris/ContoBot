@@ -26764,6 +26764,8 @@
       "used": "使用了工具"
     },
     "steps": {
+      "follow": "跟进",
+      "cancelRequest": "取消请求",
       "how": "完成过程",
       "all_other": "查看全部 {{count}} 个步骤",
       "fewer": "仅显示最近的步骤"

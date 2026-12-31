@@ -27543,6 +27543,8 @@
       "used": "Een tool gebruikt"
     },
     "steps": {
+      "follow": "Volgen",
+      "cancelRequest": "Verzoek annuleren",
       "how": "Zo is het gedaan",
       "all_one": "Stap bekijken",
       "all_other": "Alle {{count}} stappen bekijken",

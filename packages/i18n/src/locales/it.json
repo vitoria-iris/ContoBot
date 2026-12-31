@@ -28218,6 +28218,8 @@
       "used": "Ha usato uno strumento"
     },
     "steps": {
+      "follow": "Segui",
+      "cancelRequest": "Annulla richiesta",
       "how": "Come è stato fatto",
       "all_one": "Vedi il passaggio",
       "all_many": "Vedi i {{count}} passaggi",

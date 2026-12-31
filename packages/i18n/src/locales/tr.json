@@ -27296,6 +27296,8 @@
       "used": "Bir araç kullandı"
     },
     "steps": {
+      "follow": "Takip et",
+      "cancelRequest": "İsteği iptal et",
       "how": "Nasıl yapıldı",
       "all_one": "Adımı gör",
       "all_other": "{{count}} adımın tümünü gör",

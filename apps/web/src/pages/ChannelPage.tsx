@@ -7153,10 +7153,17 @@ const TimelineRow = memo(function TimelineRow({
               {m.author.type === "agent" &&
                 m.author.id &&
                 lastOfRun &&
+                replyRun &&
+                !live &&
+                !stopped.canceled &&
+                !atLimit &&
+                !providerCut &&
                 !m.longWork &&
                 (savedShown || keptShown) &&
                 leavesHowCard({ ...workInput, meta: m.meta }) && (
                   <HowCard
+                    runId={replyRun}
+                    meta={m.meta}
                     agentId={m.author.id}
                     name={name}
                     color={chartColorOf(agent)}

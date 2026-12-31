@@ -28936,6 +28936,8 @@
       "used": "Użyto narzędzia"
     },
     "steps": {
+      "follow": "Obserwuj",
+      "cancelRequest": "Anuluj prośbę",
       "how": "Jak to zrobiono",
       "all_one": "Zobacz krok",
       "all_few": "Zobacz {{count}} kroki",

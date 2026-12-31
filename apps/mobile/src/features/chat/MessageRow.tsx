@@ -66,6 +66,7 @@ import {
 } from "@contobot/client/lib/reply-details";
 import { decidedBody, reviewDecisionOf } from "@contobot/client/lib/review-decision";
 import { isReminderMessage, reminderBody, routineReplyOf, routineReportOf } from "@contobot/client/lib/routines";
+import { leavesHowCard } from "@contobot/client/lib/run-steps";
 import { calmChat, simpleScreens } from "@contobot/client/lib/simple-mode";
 import { replyChipsOf } from "@contobot/client/lib/team-plan";
 import { usagePauseCardOf, usageWaitOf } from "@contobot/client/lib/usage-pause";
@@ -191,6 +192,7 @@ import { ReachLines } from "./ReachLines";
 import { Receipts } from "./Receipts";
 import { WorkFold } from "./ReplyCard";
 import { RoutineReportCard } from "./RoutineReportCard";
+import { HowWork } from "./RunProgress";
 import { SecretCard } from "./SecretCard";
 import { ModelStandInLine, SpeedFallbackLine, StopPill } from "./StoppedLine";
 import { useStopMovedOn, useStoppedRun } from "./stopped-runs";
@@ -1307,6 +1309,23 @@ function RowBody({
                   />
                 ) : null}
               </WorkFold>
+            ) : null}
+            {ownWork &&
+            !runOpen &&
+            !m.longWork &&
+            m.author.id &&
+            m.agentRunId &&
+            (savedShown || kept) &&
+            leavesHowCard({ ...workInput, meta }) ? (
+              <HowWork
+                color={color}
+                agentId={m.author.id}
+                runId={m.agentRunId}
+                accent={accent ?? c.ink}
+                name={name}
+                ms={replyDurationMs(meta)}
+                meta={meta}
+              />
             ) : null}
             {/* What waits for a person's click comes last, after the words and the tools. Each card with work of its
                 own before it knows it has nothing to show (queries, the directory, a clock) is drawn only on a

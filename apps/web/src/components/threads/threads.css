@@ -1268,3 +1268,29 @@ html:not([data-pointer]) .thread-line:focus-visible {
     padding: 6px 12px;
   }
 }
+
+.ac-dialog.consult-dialog {
+  --ac-dialog-place: translate(0, 0);
+  inset: 0 0 0 auto;
+  width: min(100%, 460px);
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+.exchange-work {
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.exchange-work section {
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-inline-start: 3px solid;
+}
+.exchange-work section p {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+.exchange-work section div {
+  font-size: 13px;
+  color: var(--muted);
+}

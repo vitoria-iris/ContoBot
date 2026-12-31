@@ -1,15 +1,26 @@
 import type { LiveRun } from "@contobot/client";
+import { useRun } from "@contobot/client";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { retryWords } from "@contobot/client/lib/provider-retry";
+import { replyCardDone } from "@contobot/client/lib/reply-details";
 import { planPosition } from "@contobot/client/lib/run-plan";
-import { liveStepLines, type RunStepLine, STEPS_SHOWN, stepsCounted } from "@contobot/client/lib/run-steps";
+import {
+  liveStepLines,
+  type RunStepLine,
+  STEPS_SHOWN,
+  savedStages,
+  stepsCounted,
+} from "@contobot/client/lib/run-steps";
 import { formatDuration } from "@contobot/client/lib/work";
 import { type AgentColor, agentGradient, Button, Icon, useNow } from "@contobot/ui";
 import { type CSSProperties, type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { runStepWords } from "@/chat/run-step";
 import { AgentAvatar, AgentSpinner } from "./AgentAvatar";
+import { useOrg } from "./org-context";
+import { SidePanel } from "./SidePanel";
 import { isStoppable, useStopRun } from "./StopRun";
+import { SavedTools } from "./ToolCalls";
 import "./run-steps.css";
 
 /**
@@ -128,28 +139,118 @@ function StepList({ lines, shown, details }: { lines: RunStepLine[]; shown: numb
  * no steps behind it has none (`replyHasWork`).
  */
 export function HowCard({
+  runId,
+  meta,
   agentId,
   name,
   color,
   durationMs,
 }: {
+  runId: string;
+  meta: Record<string, unknown> | undefined;
   agentId: string;
   name: string;
   color: AgentColor;
   durationMs: number | null;
 }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
   return (
-    <div
-      className="how-card"
-      style={{ "--how-color": color.startsWith("#") ? color : agentGradient(color)[1] } as CSSProperties}
-    >
-      <span className="how-card__face" aria-hidden="true">
-        <AgentAvatar agentId={agentId} name={name} size="xs" state="idle" />
-      </span>
-      <span className="how-card__title">{t("chat.steps.how")}</span>
-      <span className="how-card__bar" aria-hidden="true" />
-      {durationMs !== null && <span className="how-card__time">{formatDuration(t, durationMs)}</span>}
-    </div>
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+        className="how-card"
+        style={{ "--how-color": color.startsWith("#") ? color : agentGradient(color)[1] } as CSSProperties}
+      >
+        <span className="how-card__face" aria-hidden="true">
+          <AgentAvatar agentId={agentId} name={name} size="xs" state="idle" />
+        </span>
+        <span className="how-card__title">{t("chat.steps.how")}</span>
+        <span className="how-card__bar" aria-hidden="true" />
+        {durationMs !== null && <span className="how-card__time">{formatDuration(t, durationMs)}</span>}
+      </button>
+      {open && (
+        <WorkSummary
+          runId={runId}
+          meta={meta}
+          name={name}
+          color={color}
+          durationMs={durationMs}
+          close={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function WorkSummary({
+  runId,
+  meta,
+  name,
+  color,
+  durationMs,
+  close,
+}: {
+  runId: string;
+  meta: Record<string, unknown> | undefined;
+  name: string;
+  color: AgentColor;
+  durationMs: number | null;
+  close: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const run = useRun(org.id, runId);
+  const [active, setActive] = useState<string | null>(null);
+  const stages = run.data ? savedStages(t, run.data.steps, i18n.language) : [];
+  return (
+    <SidePanel label={t("chat.steps.how")} onClose={close}>
+      <div className="work-summary">
+        <header>
+          <h2>{t("chat.steps.how")}</h2>
+          <Button variant="ghost" onClick={close}>
+            {t("common.close")}
+          </Button>
+        </header>
+        <strong>
+          {name} · {replyCardDone(t, durationMs)}
+        </strong>
+        {run.isError ? (
+          <p>{t("chat.work.failed")}</p>
+        ) : run.isPending ? (
+          <p>{t("common.loading")}</p>
+        ) : (
+          <>
+            <div className="work-summary__rail" aria-hidden="true">
+              {stages.map((s) => (
+                <span key={s.key} data-active={active === s.key} style={{ flexGrow: s.ms ?? 0 }} />
+              ))}
+            </div>
+            {stages.map((s) => (
+              <button
+                type="button"
+                key={s.key}
+                data-active={active === s.key}
+                onFocus={() => setActive(s.key)}
+                onMouseEnter={() => setActive(s.key)}
+                onClick={() => setActive(s.key)}
+              >
+                <span>
+                  {s.state === "fail" && <Icon name="alert" size={14} />} {s.text}{" "}
+                  {s.ms !== null && formatDuration(t, s.ms)}
+                </span>
+                <small>
+                  {[s.start, s.end].filter(Boolean).join(" – ")}{" "}
+                  {active === s.key && t("work.card.stepsAll", { count: s.count })}
+                </small>
+              </button>
+            ))}
+            <SavedTools runId={runId} meta={meta} agentName={name} color={color} inDetails />
+          </>
+        )}
+      </div>
+    </SidePanel>
   );
 }

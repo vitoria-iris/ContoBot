@@ -26579,6 +26579,8 @@
       "used": "도구를 사용했어요"
     },
     "steps": {
+      "follow": "진행 상황 보기",
+      "cancelRequest": "요청 취소",
       "how": "작업 과정",
       "all_other": "{{count}}단계 모두 보기",
       "fewer": "최근 단계만 보기"

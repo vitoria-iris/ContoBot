@@ -27368,6 +27368,8 @@
       "used": "Ein Tool verwendet"
     },
     "steps": {
+      "follow": "Verfolgen",
+      "cancelRequest": "Anfrage abbrechen",
       "how": "So wurde es gemacht",
       "all_one": "Schritt ansehen",
       "all_other": "Alle {{count}} Schritte ansehen",

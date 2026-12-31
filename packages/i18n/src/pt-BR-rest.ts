@@ -26420,6 +26420,8 @@ export const ptBRRest = {
       used: "Usou uma ferramenta",
     },
     steps: {
+      follow: "Acompanhar",
+      cancelRequest: "Cancelar pedido",
       how: "Como foi feito",
       all_one: "Ver o passo",
       all_other: "Ver os {{count}} passos",

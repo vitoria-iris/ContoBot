@@ -1,3 +1,4 @@
+import type { RunConsultation } from "@contobot/client";
 import {
   browserHandoffOf,
   handoffIsMine,
@@ -20,6 +21,8 @@ import { namesText } from "@contobot/client/lib/format";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { secretRequestOf } from "@contobot/client/lib/secret-requests";
 import { groupsWith } from "@contobot/client/lib/timeline";
+import { useExchangeWork } from "@contobot/client/lib/use-agent-exchanges";
+import { formatDuration } from "@contobot/client/lib/work";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
@@ -27,6 +30,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
 import { Button, LineIcon, PixelOrbit, Segmented, SheetSurface, Text } from "@/ui";
 import { chatHref } from "../links/logic";
+import { botColor } from "../shared/bot-color";
 import { useColors, useDirectory, useMeId, useOrgId, useWhen } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { SheetTitle } from "../shared/PromptForm";
@@ -231,6 +235,7 @@ function Consultation({
             </Text>
           </View>
         ) : null}
+        {q ? <ExchangeWork key={q.id} item={q} /> : null}
         <RowLookContext.Provider value={look}>
           {list.map((m, i) => (
             <MessageRow
@@ -326,3 +331,43 @@ const styles = StyleSheet.create({
   foot: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 8, gap: 8 },
   note: { flexDirection: "row", alignItems: "flex-start", gap: 10, padding: 12, borderRadius: 14 },
 });
+
+function ExchangeWork({ item }: { item: RunConsultation }) {
+  const { t, i18n } = useTranslation();
+  const orgId = useOrgId();
+  const dir = useDirectory();
+  const [following, follow] = useState(false);
+  const { tracks, cancel, error } = useExchangeWork(orgId, item, following, t, i18n.language);
+  return (
+    <View style={[styles.pad, { gap: 12 }]}>
+      {tracks.map((track) => {
+        const agent = dir.agentById.get(track.agentId);
+        return (
+          <View
+            key={track.agentId}
+            style={{ borderLeftWidth: 3, borderColor: botColor(agentLook(agent)), paddingLeft: 10, gap: 5 }}
+          >
+            <Text>{agent?.name ?? t("channel.unknownAgent")}</Text>
+            {track.text ? <Text>{track.text}</Text> : null}
+            {track.steps.map((s) => (
+              <Text variant="caption" key={s.key}>
+                {s.state === "done" ? "✓" : s.state === "fail" ? "⚠" : "Ⅱ"} {s.text}{" "}
+                {s.count > 1 ? t("chat.work.times", { count: s.count }) : null}{" "}
+                {s.ms !== null ? formatDuration(t, s.ms) : null}
+              </Text>
+            ))}
+          </View>
+        );
+      })}
+      {item.consultedRunId ? (
+        <Button
+          variant="secondary"
+          onPress={() => follow(!following)}
+          label={following ? t("common.back") : t("chat.steps.follow")}
+        />
+      ) : null}
+      {cancel ? <Button variant="secondary" onPress={cancel} label={t("chat.steps.cancelRequest")} /> : null}
+      {error ? <Text>{t("chat.work.failed")}</Text> : null}
+    </View>
+  );
+}

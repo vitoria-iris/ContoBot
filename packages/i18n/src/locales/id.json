@@ -26687,6 +26687,8 @@
       "used": "Menggunakan alat"
     },
     "steps": {
+      "follow": "Ikuti",
+      "cancelRequest": "Batalkan permintaan",
       "how": "Cara pengerjaannya",
       "all_other": "Lihat {{count}} langkah",
       "fewer": "Tampilkan yang terbaru saja"

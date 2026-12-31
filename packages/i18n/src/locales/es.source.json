@@ -66513,6 +66513,12 @@
   "chat.did.used": {
     "value": "Used a tool"
   },
+  "chat.steps.follow": {
+    "value": "Follow"
+  },
+  "chat.steps.cancelRequest": {
+    "value": "Cancel request"
+  },
   "chat.steps.how": {
     "value": "How it was done"
   },

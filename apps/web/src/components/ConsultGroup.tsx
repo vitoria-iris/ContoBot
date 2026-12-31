@@ -36,7 +36,7 @@ import { joinNames, namesText } from "@contobot/client/lib/format";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { calmChat } from "@contobot/client/lib/simple-mode";
 import { TimelineExchanges } from "@contobot/client/lib/use-agent-exchanges";
-import { cx, Icon, Tip } from "@contobot/ui";
+import { agentGradient, cx, Icon, Tip } from "@contobot/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { createContext, useContext, useMemo, useState } from "react";
@@ -50,6 +50,7 @@ import { askOf, usePendingAsks, WaitMark } from "@/components/RequestCard";
 import { rowTip } from "@/components/tasks/row-tip";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useChannelEvents } from "@/realtime/context";
+import { chartColorOf } from "./Sky";
 
 export interface ConsultGroups {
   /** By the run whose reply draws the row: an exchange's first asking run (`asExchanges`). */
@@ -237,7 +238,7 @@ function OriginalPairRow({ askerId, items }: { askerId: string; items: readonly 
       ? t("chat.consultPanel.label", { from, to: names[0] })
       : t("chat.consultPair.labelMany", { from, to: joinNames(names, t) });
   return (
-    <div className="consult-pair">
+    <div className={cx("consult-pair", openConsultation && "consult-pair--work")}>
       <Tip button look="ac-msg__tip tm-tip" tip={rowTip(title, question ? [question] : [])}>
         <button
           type="button"
@@ -299,6 +300,7 @@ function OriginalPairRow({ askerId, items }: { askerId: string; items: readonly 
           {checked && (
             <span className={`consult-pair__check consult-pair__check--${checked}`}>{t(deliveryWord(checked))}</span>
           )}
+          {openConsultation && <ExchangeRail ids={[askerId, ...pair.faces.map((f) => f.agentId)]} />}
           <Icon name={openConsultation ? "chevronRight" : "chevronDown"} size={14} className="consult-pair__chev" />
         </button>
       </Tip>
@@ -454,7 +456,10 @@ export function ExchangeRow({ exchange, agent }: { exchange: AgentExchange; agen
             <AgentAvatar key={id} agentId={id} size="xs" name={name(id)} state="idle" />
           ))}
         </span>
-        <span className="agent-exchange__title">{summary}</span>
+        <span className="agent-exchange__title">
+          {summary}
+          <ExchangeRail ids={exchange.agentIds} />
+        </span>
         <Icon name={open ? "chevronDown" : "chevronRight"} size={14} />
       </button>
       {!open && latest && (
@@ -490,5 +495,18 @@ export function ExchangeRow({ exchange, agent }: { exchange: AgentExchange; agen
         </ul>
       )}
     </div>
+  );
+}
+
+function ExchangeRail({ ids }: { ids: string[] }) {
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  return (
+    <span className="exchange-rail" aria-hidden="true">
+      {[...new Set(ids)].map((id) => {
+        const color = chartColorOf(dir.agentById.get(id));
+        return <span key={id} style={{ backgroundColor: color.startsWith("#") ? color : agentGradient(color)[1] }} />;
+      })}
+    </span>
   );
 }

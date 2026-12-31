@@ -40,8 +40,10 @@ import { Icon, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { usePaneDimensions } from "@/ui/pane";
 import { consultationHref } from "../links/logic";
+import { botColor } from "../shared/bot-color";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";
+import { agentLook } from "../shared/logic";
 import { usePresenceOf } from "../status/hooks";
 import { askForConsult } from "./ask-store";
 import { useWaitingAsks } from "./asks";
@@ -227,6 +229,11 @@ function OriginalPairRow({
             : undefined,
       ]}
     >
+      {!roomy && opens && question ? (
+        <Text numberOfLines={2} variant="footnote">
+          {consultSubject(question)}
+        </Text>
+      ) : null}
       <Pressable
         onPress={() => {
           if (localAsk && jumpToMessage?.(localAsk.ask.messageId)) return;
@@ -240,6 +247,7 @@ function OriginalPairRow({
         hitSlop={{ top: 7, bottom: 7 }}
         style={({ pressed }) => [
           styles.pill,
+          opens && { paddingBottom: 16, minHeight: 44 },
           {
             backgroundColor: c.bubbleTheirs,
             borderColor: pair.tone === "you" ? withOpacity(c.amber, 0.45) : c.bubbleTheirsEdge,
@@ -247,6 +255,21 @@ function OriginalPairRow({
           pressed && styles.pressed,
         ]}
       >
+        {opens ? (
+          <View style={{ position: "absolute", bottom: 6, left: 10, right: 10, flexDirection: "row", gap: 3 }}>
+            {[...new Set([askerId, ...pair.faces.map((f) => f.agentId)])].map((id) => (
+              <View
+                key={id}
+                style={{
+                  flex: 1,
+                  height: 4,
+                  borderRadius: 2,
+                  backgroundColor: botColor(agentLook(dir.agentById.get(id))),
+                }}
+              />
+            ))}
+          </View>
+        ) : null}
         <AgentFace agentId={askerId} size={FACE} live={false} />
         <Text variant="footnote" tone="ink2" numberOfLines={1} style={styles.from}>
           {from}

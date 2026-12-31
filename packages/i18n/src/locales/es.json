@@ -28066,6 +28066,8 @@
       "used": "Usó una herramienta"
     },
     "steps": {
+      "follow": "Seguir",
+      "cancelRequest": "Cancelar solicitud",
       "how": "Cómo se hizo",
       "all_one": "Ver el paso",
       "all_many": "Ver los {{count}} pasos",

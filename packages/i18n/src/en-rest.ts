@@ -26695,6 +26695,8 @@ export const enRest = {
     },
     /** The steps under an agent's name while it works, and the card under its reply once done. */
     steps: {
+      follow: "Follow",
+      cancelRequest: "Cancel request",
       how: "How it was done",
       all_one: "See the step",
       all_other: "See all {{count}} steps",

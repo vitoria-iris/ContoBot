@@ -130,3 +130,61 @@ html:not([data-pointer]) .run-steps__more:focus-visible {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+button.how-card {
+  border: 0;
+  cursor: pointer;
+  text-align: start;
+}
+.how-card:focus-visible,
+.work-summary button:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.work-summary {
+  padding: var(--space-4);
+  overflow: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.work-summary header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.work-summary > button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+.work-summary > button[data-active="true"] {
+  background: var(--lab-raised, var(--raised));
+  box-shadow: inset 3px 0 var(--ink);
+}
+.work-summary small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.work-summary__rail {
+  display: flex;
+  gap: 3px;
+  margin: 16px 0;
+  overflow: hidden;
+}
+.work-summary__rail span {
+  flex-basis: 3px;
+  min-width: 1px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--muted);
+}
+.work-summary__rail span[data-active="true"] {
+  background: var(--ink);
+}

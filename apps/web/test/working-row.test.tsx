@@ -165,13 +165,20 @@ describe("the card a finished work leaves", () => {
     return document.querySelector('[data-message-id="m-done"]') as HTMLElement;
   };
 
-  test("ordinary work: 'Como foi feito' and how long it took, with nothing to click yet", async () => {
+  test("ordinary work: 'Como foi feito' and how long it took, opens the summary on demand", async () => {
     const { ev } = await open();
     const work = { steps: 2, durationMs: 62_000, calls: [{ name: "search_code", connector: "GitHub", n: 2 }] };
     const reply = await finish(ev, { work });
     const card = reply.querySelector(".how-card") as HTMLElement;
     expect(card.textContent).toBe("Como foi feito1 min");
-    expect(within(card).queryByRole("button")).toBeNull();
+    expect(document.querySelector(".work-summary")).toBeNull();
+    fireEvent.click(card);
+    await settle(3);
+    expect(document.querySelector(".work-summary")?.textContent).toContain("Como foi feito");
+    fireEvent.click(
+      within(document.querySelector(".work-summary") as HTMLElement).getByRole("button", { name: "Fechar" }),
+    );
+    expect(document.querySelector(".work-summary")).toBeNull();
   });
 
   test("a reply with no steps behind it has none", async () => {
