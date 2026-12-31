@@ -89,13 +89,12 @@ describe("the conversation follows its scroll at most once a frame", () => {
 });
 
 describe("the phone's lab page and the composer", () => {
-  test("on a phone the lab's page keeps its glass paint but drops its 40px backdrop blur", () => {
+  test("on a phone the lab's page is one flat ground from edge to edge: no glass layer, no blur, no frame", () => {
     const lab = read("apps/web/src/lab.css");
     const phone = atRule(lab, "@media (max-width: 760px)");
-    const own = declarations(phone, 'html[data-shape="lab"] .shell__pages::before');
-    expect(own).toContainEqual(["backdrop-filter", "none"]);
-    expect(own).toContainEqual(["-webkit-backdrop-filter", "none"]);
-    expect(own.some(([p]) => p === "content")).toBe(false);
+    const page = 'html[data-shape="lab"][data-theme] .shell__pages';
+    expect(declarations(phone, `${page}::before`)).toEqual([["content", "none"]]);
+    expect(declarations(phone, page)).toEqual([["border", "0"]]);
   });
 
   test("the composer's buttons are read from the box's attributes where no test pins a :has()", () => {

@@ -4,6 +4,7 @@ import { DOCK_KEYS, dockedAsk, dockKeyAction } from "@contobot/client/lib/compos
 import { Button } from "@contobot/ui";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { COMPACT_QUERY, useMediaQuery } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
@@ -144,10 +145,28 @@ export function AskDock({
     return () => document.removeEventListener("keydown", onKey, true);
   }, [listening]);
 
+  // On a phone the card and the dock said the same request twice on one screen: the dock waits until the card's buttons
+  // leave the view.
+  const phone = useMediaQuery(COMPACT_QUERY);
+  const [cardSeen, setCardSeen] = useState(false);
+  useEffect(() => {
+    const card = phone && ask ? cardOf(registry, ask.id) : null;
+    const buttons = card?.querySelector(".rq__foot") ?? card;
+    if (!buttons || typeof IntersectionObserver === "undefined") {
+      setCardSeen(false);
+      return;
+    }
+    const watch = new IntersectionObserver(([entry]) => setCardSeen(Boolean(entry?.isIntersecting)), {
+      threshold: 0.6,
+    });
+    watch.observe(buttons);
+    return () => watch.disconnect();
+  }, [phone, registry, ask]);
+
   const shown = ask && count ? ask.id : null;
   useEffect(() => onShown?.(shown), [onShown, shown]);
 
-  if (!ask || !count) return null;
+  if (!ask || !count || cardSeen) return null;
 
   const close = () => {
     const id = ask.id;
