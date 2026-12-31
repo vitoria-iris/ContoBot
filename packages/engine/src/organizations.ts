@@ -1021,6 +1021,7 @@ export async function myAccount(db: Database, userId: string) {
       localeAuto: users.localeAuto,
       workArea: users.workArea,
       pickedPlan: users.pickedPlan,
+      createdAt: users.createdAt,
       deletionDueAt: users.deletionDueAt,
       deletionRequestedAt: users.deletionRequestedAt,
     })
@@ -1035,6 +1036,7 @@ export async function myAccount(db: Database, userId: string) {
     localeAuto: row?.localeAuto ?? true,
     workArea: row?.workArea ?? null,
     pickedPlan: row?.pickedPlan ?? null,
+    createdAt: row?.createdAt ?? null,
   };
 }
 

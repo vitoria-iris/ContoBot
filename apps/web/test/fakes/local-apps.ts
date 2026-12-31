@@ -26,10 +26,10 @@ export interface FakeLocalApps {
 }
 
 const STARTERS: Array<{ id: string; name: string; html: string }> = [
-  { id: "la_starter_ledger__", name: "Ledger", html: "<!doctype html><h1>Ledger Starter</h1>" },
-  { id: "la_starter_cohorts_", name: "Cohort Studio", html: "<!doctype html><h1>Cohorts Starter</h1>" },
-  { id: "la_starter_fleet___", name: "Fleet Telemetry", html: "<!doctype html><h1>Fleet Starter</h1>" },
-  { id: "la_starter_bigtable", name: "BigTable", html: "<!doctype html><h1>BigTable Starter</h1>" },
+  { id: "la_starter_ledger__", name: "Fluxo de caixa", html: "<!doctype html><h1>Ledger Starter</h1>" },
+  { id: "la_starter_cohorts_", name: "Rentabilidade por cliente", html: "<!doctype html><h1>Cohorts Starter</h1>" },
+  { id: "la_starter_fleet___", name: "Painel de obrigações", html: "<!doctype html><h1>Fleet Starter</h1>" },
+  { id: "la_starter_bigtable", name: "Carteira de clientes", html: "<!doctype html><h1>BigTable Starter</h1>" },
 ];
 
 export function createFakeLocalApps(

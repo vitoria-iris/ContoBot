@@ -38,7 +38,6 @@ export const SANDBOX_LIMITS = {
   machineMaxTimeoutSeconds: 3600,
   stdoutChars: 20_000,
   stderrChars: 8_000,
-  fileReadChars: 40_000,
   maxFileBytes: 5 * 1024 * 1024,
   codeChars: 100_000,
 };

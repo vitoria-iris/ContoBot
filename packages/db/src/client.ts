@@ -1869,6 +1869,41 @@ export const EXTRA_COLUMNS = [
   )`,
   `CREATE INDEX IF NOT EXISTS "instinct_purchases_org_id_item_key_created_at_index" ON "instinct_purchases" USING btree ("org_id", "item_key", "created_at")`,
   `CREATE INDEX IF NOT EXISTS "instinct_purchases_org_id_run_id_index" ON "instinct_purchases" USING btree ("org_id", "run_id")`,
+  // Agents that may answer a captcha in their own browser (docs/adr/doug-0252-agents-answer-captchas.md): the switch, off
+  // for everyone, the agents a person chose, the sites approved for each, and what happened.
+  `ALTER TABLE "organization_settings" ADD COLUMN IF NOT EXISTS "captcha_enabled" boolean NOT NULL DEFAULT false`,
+  `CREATE TABLE IF NOT EXISTS "captcha_agents" (
+    "org_id" uuid NOT NULL REFERENCES "organizations"("id") ON DELETE cascade,
+    "agent_id" uuid NOT NULL,
+    "added_by_user_id" text REFERENCES "users"("id") ON DELETE set null,
+    "created_at" timestamp with time zone NOT NULL DEFAULT now(),
+    PRIMARY KEY ("org_id", "agent_id"),
+    FOREIGN KEY ("org_id", "agent_id") REFERENCES "agents"("org_id", "id") ON DELETE cascade
+  )`,
+  `CREATE TABLE IF NOT EXISTS "captcha_sites" (
+    "org_id" uuid NOT NULL REFERENCES "organizations"("id") ON DELETE cascade,
+    "agent_id" uuid NOT NULL,
+    "site" text NOT NULL,
+    "approved_by_user_id" text REFERENCES "users"("id") ON DELETE set null,
+    "created_at" timestamp with time zone NOT NULL DEFAULT now(),
+    PRIMARY KEY ("org_id", "agent_id", "site"),
+    FOREIGN KEY ("org_id", "agent_id") REFERENCES "agents"("org_id", "id") ON DELETE cascade
+  )`,
+  `CREATE TABLE IF NOT EXISTS "captcha_attempts" (
+    "id" uuid PRIMARY KEY NOT NULL,
+    "org_id" uuid NOT NULL REFERENCES "organizations"("id") ON DELETE cascade,
+    "agent_id" uuid NOT NULL,
+    "run_id" uuid,
+    "site" text NOT NULL,
+    "result" text NOT NULL DEFAULT 'open',
+    "ticked" boolean NOT NULL DEFAULT false,
+    "tries" integer NOT NULL DEFAULT 0,
+    "created_at" timestamp with time zone NOT NULL DEFAULT now(),
+    "ended_at" timestamp with time zone,
+    FOREIGN KEY ("org_id", "agent_id") REFERENCES "agents"("org_id", "id") ON DELETE cascade
+  )`,
+  `CREATE INDEX IF NOT EXISTS "captcha_attempts_org_id_created_at_index" ON "captcha_attempts" USING btree ("org_id", "created_at")`,
+  `CREATE INDEX IF NOT EXISTS "captcha_attempts_org_id_agent_id_site_created_at_index" ON "captcha_attempts" USING btree ("org_id", "agent_id", "site", "created_at")`,
   // Proactive specialists & routines (docs/adr/doug-0089-proactive-specialists-and-events.md): per-agent and per-routine
   // proactivity level and watched sources.
   `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "proactivity" jsonb NOT NULL DEFAULT '{}'::jsonb`,

@@ -41,6 +41,14 @@ test("Uso › Pessoas: admins see each person's use, its CSV and the limits; mem
   expect(csv.headers.get("content-type")).toContain("text/csv");
   expect((await csv.text()).split("\n")[0]).toStartWith("person,email,roles,day");
 
+  // The day in the name is the asker's, never UTC's; an unknown zone still downloads.
+  for (const tz of ["Pacific/Kiritimati", "Pacific/Pago_Pago"]) {
+    const named = await w.owner(`/usage/people.csv?tz=${encodeURIComponent(tz)}`);
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
+    expect(named.headers.get("content-disposition")).toStartWith(`attachment; filename="usage-per-person-${day}.csv"`);
+  }
+  expect((await w.owner("/usage/people.csv?tz=Nowhere/Land")).status).toBe(200);
+
   // A member: no people report, no CSV, no one else's month; their own without money.
   expect((await w.member("/usage/people")).status).toBe(403);
   expect((await w.member("/usage/people.csv")).status).toBe(403);

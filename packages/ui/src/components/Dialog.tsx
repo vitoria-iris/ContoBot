@@ -226,7 +226,7 @@ export function Dialog({
   );
 }
 
-export function DialogBody({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
+export function DialogBody({ className, ...rest }: React.ComponentPropsWithRef<"div">) {
   return <div className={cx("ac-dialog__body", className)} {...rest} />;
 }
 

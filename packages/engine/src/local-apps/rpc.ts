@@ -6,7 +6,7 @@ import { recordAudit } from "../audit";
 import { actingFor } from "../audit-chain";
 import { connectorKeyOf, countToolCall } from "../connector-usage";
 import { CONNECTOR_CATALOG, connectorScope } from "../connectors/catalog";
-import { actionLevel, openEnded } from "../connectors/classify";
+import { actionLevel, knownToRead, openEnded } from "../connectors/classify";
 import { type ComposioConnectors, composioServiceOf } from "../connectors/composio";
 import {
   activeConnections,
@@ -223,6 +223,8 @@ async function rpcToolOf(db: Database, connection: ConnectorConnection, toolName
   let access: "read" | "write";
   let scope: string;
   let asks: boolean;
+  // Our catalog's reads are reviewed one by one. A custom server's need more than the level an admin gave them.
+  let reads = true;
 
   if (custom) {
     const row = (await classifiedTools(db, connection.id)).find((t) => t.name === toolName);
@@ -231,6 +233,7 @@ async function rpcToolOf(db: Database, connection: ConnectorConnection, toolName
     const action = composio && composioAction(composio.way, toolName);
     access = row.access === "read" ? "read" : "write";
     scope = customScope(connection.id, access);
+    reads = knownToRead(row) && (!action || actionLevel(action) === "read");
     asks =
       row.access === "approval" ||
       row.sensitive ||
@@ -254,7 +257,7 @@ async function rpcToolOf(db: Database, connection: ConnectorConnection, toolName
   if (asks || openEnded(toolName) || isSensitive({ name: sharedName, scope })) return { level: "sensitive" };
   // The name it has when another tool of the connection would share it (`exposedToolNames`).
   const name = `${sharedName.slice(0, 57)}_${sha256(toolName).slice(0, 6)}`;
-  return { level: access, scope, name, sharedName };
+  return { level: reads ? access : "write", scope, name, sharedName };
 }
 
 /** Whether this app may use the connection's tool for this person: by its agent's grants, or as a person's own page. */
@@ -376,7 +379,8 @@ function syntheticToolContext(deps: LocalAppRpcDeps, orgId: string, app: LocalAp
 
 /**
  * Executes a sandboxed Mini-App RPC request safely on the server.
- * Credentials/tokens never leave the server; writes require frame engagement; sensitive tools are refused.
+ * Credentials/tokens never leave the server, and connected services are only read: a tool that changes anything, or
+ * that may, is refused whatever the page sends.
  */
 export async function runLocalAppRpc(
   deps: LocalAppRpcDeps,
@@ -550,11 +554,7 @@ export async function runLocalAppRpc(
       if (tool.level === "write") {
         const membership = await requirePermission(deps.db, userId, orgId, "read");
         if (!can(membership, "post")) return err("forbidden", "Your role can't make changes from a mini-app");
-        if (req.engaged !== true) {
-          return err("engagement_required", `Click inside the mini-app before running write action ${toolName}`);
-        }
       }
-
       const def = CONNECTOR_CATALOG[connection.connector];
       const nativeTool = def?.native ? NATIVE_SERVICES[connection.connector]?.tools[toolName] : undefined;
       if (nativeTool) {
@@ -569,6 +569,10 @@ export async function runLocalAppRpc(
       const ruled = await workspaceRules(deps, userId, orgId, app, connection, toolName, tool, args);
       if ("refused" in ruled) return ruled.refused;
       args = ruled.args;
+      // Only reads go out, by what the server knows of the tool: nothing the page's request carries counts for it.
+      if (tool.level !== "read") {
+        return err("local_app.read_only", `Mini-apps only read connected services: ask an agent to run ${toolName}`);
+      }
 
       const connLimit = await limiter.consume(`local_app_conn:${orgId}:${userId}:${connection.id}`, {
         limit: RPC_PER_CONNECTOR_PER_MIN,

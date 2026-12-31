@@ -1,19 +1,29 @@
 import type { MarketplaceBotView, MarketplaceOperationView, MarketplaceSkillView } from "@contobot/client";
 import { useImportMarketplaceBot, useMarketplaceCatalog, useSyncMarketplaceOrg } from "@contobot/client";
+import { makesAgents } from "@contobot/client/lib/permissions";
+import { marketplaceLabels } from "@contobot/i18n/marketplace";
 import {
   Button,
+  Dialog,
+  DialogBody,
   EmptyState,
   FilterToggle,
   GroupHeading,
+  Menu,
+  MenuItem,
   PageHeader,
   SearchField,
   Segmented,
   Toolbar,
 } from "@contobot/ui";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AgentAvatar } from "@/components/AgentAvatar";
+import { AskAgentButton } from "@/components/AskAgentButton";
 import { useChooseComputer } from "@/components/ChooseComputer";
 import { ErrorState, LoadingCards } from "@/components/Loading";
+import { AddBotDialog } from "@/components/marketplace/AddBotDialog";
 import { BotCard } from "@/components/marketplace/BotCard";
 import { BotDetailDialog } from "@/components/marketplace/BotDetailDialog";
 import { DougHighlight } from "@/components/marketplace/DougHighlight";
@@ -21,11 +31,13 @@ import { useBotImported } from "@/components/marketplace/hooks";
 import { OperationCard } from "@/components/marketplace/OperationCard";
 import { OperationDialog } from "@/components/marketplace/OperationDialog";
 import { PublishMarketplaceDialog } from "@/components/marketplace/PublishMarketplaceDialog";
+import { faceOf } from "@/components/marketplace/parts";
 import { SendSkillDialog } from "@/components/marketplace/SendSkillDialog";
 import { SkillCard } from "@/components/marketplace/SkillCard";
 import { SkillDetailDialog } from "@/components/marketplace/SkillDetailDialog";
 import { searchItems } from "@/components/marketplace/search";
 import { categoryName, useMarketplaceError, useMarketplaceWords } from "@/components/marketplace/words";
+import { useNewAgent } from "@/components/new-agent/NewAgentDialog";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
 import "./marketplace.css";
@@ -36,7 +48,7 @@ export { isMarketplaceTab, MARKETPLACE_TABS, type MarketplaceTab };
 
 /**
  * The Marketplace (docs/adr/doug-0114-marketplace-bots-skills.md): the ready-made bots and skills, and what this
- * workspace and the server's others published. A bot comes with one click, a skill goes to the bots picked. The whole
+ * workspace and the server's others published. A bot comes after review, a skill goes to the bots picked. The whole
  * catalog comes once and is narrowed here, so typing and switching never wait on the server.
  */
 export function MarketplacePage({
@@ -48,7 +60,11 @@ export function MarketplacePage({
   category?: string;
   onFilter: (next: { tab: MarketplaceTab; category?: string }) => void;
 }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const labels = marketplaceLabels(i18n.language);
+  const [rules, setRules] = useState(false);
+  const newAgent = useNewAgent();
+  const navigate = useNavigate();
   const { org } = useOrg();
   const w = useMarketplaceWords();
   const toast = useToast();
@@ -62,6 +78,7 @@ export function MarketplacePage({
   const [query, setQuery] = useState("");
   const [published, setPublished] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [review, setReview] = useState<MarketplaceBotView | null>(null);
   const [bot, setBot] = useState<MarketplaceBotView | null>(null);
   const [operation, setOperation] = useState<MarketplaceOperationView | null>(null);
   const [skill, setSkill] = useState<MarketplaceSkillView | null>(null);
@@ -84,6 +101,10 @@ export function MarketplacePage({
   // A tab the page doesn't know shows everything, as the route does.
   const shown: MarketplaceTab = isMarketplaceTab(tab) ? tab : "all";
   const bots = data && (shown === "all" || shown === "bots") ? narrowed(data.bots) : [];
+  const home = shown === "all" && !query.trim() && !category && !onlyPublished;
+  const featured = home ? bots.find((b) => b.source === "builtin") : undefined;
+  const create = () =>
+    newAgent ? newAgent.open() : void navigate({ to: "/org/$orgId/agents/new", params: { orgId: org.id } });
   const skills = data && (shown === "all" || shown === "skills") ? narrowed(data.skills) : [];
   // Curated only: nothing published is an operation, so "Publicados" leaves none.
   const operations =
@@ -103,8 +124,14 @@ export function MarketplacePage({
     importBot.mutate(
       { itemId: item.id, input: { locale: i18n.language, ...on } },
       {
-        onSuccess: imported,
-        onError: (e) => toast.show(say(e), "error"),
+        onSuccess: (result) => {
+          setReview(null);
+          imported(result);
+        },
+        onError: (e) => {
+          setReview(null);
+          toast.show(say(e), "error");
+        },
         onSettled: () => setImporting(null),
       },
     );
@@ -135,9 +162,78 @@ export function MarketplacePage({
                 {w.publish}
               </Button>
             )}
+            {data && (data.permissions.canPublish || makesAgents(org)) && (
+              <Menu
+                label={t("places.session.more")}
+                align="end"
+                trigger={<Button variant="ghost" iconOnly icon="more" aria-label={t("places.session.more")} />}
+              >
+                {data.permissions.canPublish && (
+                  <MenuItem icon="info" onSelect={() => setRules(true)}>
+                    {labels.rules}
+                  </MenuItem>
+                )}
+                {makesAgents(org) && (
+                  <MenuItem icon="plus" onSelect={create}>
+                    {labels.own}
+                  </MenuItem>
+                )}
+              </Menu>
+            )}
           </div>
         }
       />
+      {featured && (
+        <section className="mp-feature" aria-labelledby="mp-feature-name">
+          <div className="mp-feature__copy">
+            <h2>{featured.summary || featured.role || featured.name}</h2>
+            {featured.description && featured.description !== featured.summary && <p>{featured.description}</p>}
+            {featured.authorName && <p>{w.by(featured.authorName)}</p>}
+            {featured.tags.length > 0 && (
+              <ul>
+                {featured.tags.map((tag) => (
+                  <li key={tag}>{tag}</li>
+                ))}
+              </ul>
+            )}
+            <Button onClick={() => setBot(featured)}>{labels.view(featured.name)}</Button>
+          </div>
+          <div className="mp-feature__person">
+            <AgentAvatar agent={faceOf(featured)} size="xl" name={featured.name} />
+            <div className="mp-feature__person-text">
+              <b id="mp-feature-name">{featured.name}</b>
+              <span>{featured.role}</span>
+            </div>
+          </div>
+        </section>
+      )}
+      {home && data?.permissions.canPublish && (
+        <div className="mp-publish">
+          <b>{labels.share}</b>
+          <Button variant="link" onClick={() => setRules(true)}>
+            {labels.rules}
+          </Button>
+        </div>
+      )}
+      {rules && data?.permissions.canPublish && (
+        <Dialog open title={labels.rules} closeLabel={w.close} onOpenChange={setRules}>
+          <DialogBody>
+            <h3>{w.publishing.bot}</h3>
+            <p>{w.publishing.botNote}</p>
+            <h3>{w.publishing.skill}</h3>
+            <p>{w.publishing.skillNote}</p>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setRules(false);
+                setPublishing(true);
+              }}
+            >
+              {w.publish}
+            </Button>
+          </DialogBody>
+        </Dialog>
+      )}
       <Toolbar
         label={w.filters}
         search={
@@ -217,7 +313,7 @@ export function MarketplacePage({
                       canImport={data.permissions.canImportBots}
                       importing={importing === b.id}
                       busy={importBot.isPending}
-                      onImport={() => importNow(b)}
+                      onImport={() => setReview(b)}
                       onDetails={() => setBot(b)}
                     />
                   </li>
@@ -239,12 +335,32 @@ export function MarketplacePage({
           )}
         </div>
       )}
+      {home && data && makesAgents(org) && (
+        <div className="mp-publish">
+          <AskAgentButton draft={t("rightHand.intro.again.messagePersonal")} />
+          <Button icon="plus" onClick={create}>
+            {labels.own}
+          </Button>
+        </div>
+      )}
       {data && operation && (
         <OperationDialog
           key={operation.id}
           operation={operation}
           canInstall={data.permissions.canImportBots}
           onClose={() => setOperation(null)}
+        />
+      )}
+      {review && data?.permissions.canImportBots && (
+        <AddBotDialog
+          bot={review}
+          busy={importBot.isPending}
+          onCancel={() => setReview(null)}
+          onDetails={() => {
+            setBot(review);
+            setReview(null);
+          }}
+          onAdd={() => importNow(review)}
         />
       )}
       {data && bot && (

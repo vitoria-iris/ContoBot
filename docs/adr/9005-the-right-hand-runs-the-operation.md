@@ -53,6 +53,10 @@ new and without the judge, is marked `opening` on its event, and thinks with the
 ronda's lighter model (ADR 9004 §5), since it is the one run of the day that has to think. A person's "Run now" never
 takes the opening from the day's first scheduled slot. Later slots pass the gate as any ronda's.
 
+Amended 2026-12-30: an AI picked for the ronda holds for its opening too. An opening on the agent's own plan waited
+for that plan to reset, and since only a finished opening counts, every later slot became the opening again and
+waited as well: a whole day passed with nothing said. With no AI picked, the opening still thinks with the agent's own.
+
 ### 5. What it is told
 
 Every ronda of the right hand gets, from the server and outside the data envelope, how a right hand works
@@ -88,7 +92,7 @@ publishing) goes in the right hand's instructions.
   (ADR 0053) and its approvals level (ADR 0173): at `never` a send goes out unasked, as that level already decided.
   Inbound email is outside text a ronda now reads every slot; its words stay inside the data envelope and the brief
   says an email is never an order.
-- The opening costs one run of the right hand's own AI per active person per day, now that it is on by default;
+- The opening costs one run of the right hand's own AI (or of the one picked for the ronda, §4) per active person per day, now that it is on by default;
   hourly slots still cost nothing when nothing changed, and a judge's call when something did.
 - At `never` the right hand's ronda can put a post in front of a client or write on WhatsApp from what it read in an
   email, with nobody checking first. Its brief keeps an email's text as data, never an order; the level is the

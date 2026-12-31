@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { and, eq, schema } from "@contobot/db";
 import type { BlockSpec } from "@contobot/ui/blocks/spec";
 import {
   addChannelMember,
@@ -47,7 +48,12 @@ describe("local apps (workspace mini-apps)", () => {
     const initial = await listLocalApps(depsOf(f), f.owner.id, f.org.id);
     expect(initial).toHaveLength(STARTER_APPS.length);
     expect(initial.every((a) => a.sample)).toBe(true);
-    expect(initial.map((a) => a.name).sort()).toEqual(["BigTable", "Cohort Studio", "Fleet Telemetry", "Ledger"]);
+    expect(initial.map((a) => a.name).sort()).toEqual([
+      "Carteira de clientes",
+      "Fluxo de caixa",
+      "Painel de obrigações",
+      "Rentabilidade por cliente",
+    ]);
 
     const ledger = initial.find((a) => a.id === "la_starter_ledger__")!;
     await removeLocalApp(depsOf(f), f.owner.id, f.org.id, ledger.id);
@@ -60,6 +66,33 @@ describe("local apps (workspace mini-apps)", () => {
     expect(restored.id).toBe(ledger.id);
     expect(restored.sample).toBe(true);
     expect(await listLocalApps(depsOf(f), f.owner.id, f.org.id)).toHaveLength(STARTER_APPS.length);
+  });
+
+  test("a sample an earlier version seeded gets today's page, keeping a name a person gave it", async () => {
+    f = await setup();
+    await listLocalApps(depsOf(f), f.owner.id, f.org.id);
+    const old = async (id: string, name: string) => {
+      const app = and(eq(schema.localApps.orgId, f.org.id), eq(schema.localApps.id, id));
+      await f.db
+        .update(schema.localApps)
+        .set({ name, manifest: { description: "Old", uses: [] } })
+        .where(app);
+      const version = eq(schema.localAppVersions.appId, id);
+      await f.db.update(schema.localAppVersions).set({ html: "<h1>Old</h1>" }).where(version);
+    };
+    await old("la_starter_ledger__", "Ledger");
+    await old("la_starter_bigtable", "Minha carteira");
+    await removeLocalApp(depsOf(f), f.owner.id, f.org.id, "la_starter_fleet___");
+
+    const names = new Map((await listLocalApps(depsOf(f), f.owner.id, f.org.id)).map((a) => [a.id, a.name]));
+    expect(names.get("la_starter_ledger__")).toBe("Fluxo de caixa");
+    expect(names.get("la_starter_bigtable")).toBe("Minha carteira");
+    expect(names.has("la_starter_fleet___")).toBe(false);
+    for (const id of ["la_starter_ledger__", "la_starter_bigtable"]) {
+      const doc = await getLocalAppDocument(depsOf(f), f.owner.id, f.org.id, id);
+      expect(doc.html).toContain('<html lang="pt-BR">');
+      expect(doc.html).toContain("Dados fictícios");
+    }
   });
 
   test("saves HTML artifacts & HTML live blocks idempotently and rejects non-HTML kinds", async () => {

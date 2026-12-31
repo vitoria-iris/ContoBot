@@ -10,6 +10,7 @@ import {
   ownCount,
   toggled,
 } from "@contobot/client/lib/export-choice";
+import { driveExportFileName, exportFileName } from "@contobot/client/lib/export-name";
 import { formatBytes } from "@contobot/client/lib/files";
 import { kindsLine } from "@contobot/client/lib/import/flow";
 import { can } from "@contobot/client/lib/permissions";
@@ -25,7 +26,6 @@ import { Button, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, type Ico
 import { Note } from "../ai/parts";
 import { useColors } from "../shared/hooks";
 import { errorHaptic, successHaptic } from "../shared/parts";
-import { exportFileName } from "./logic";
 import { Gap, SettingsPage } from "./parts";
 
 const PART_ICON: Record<ExportPart, IconName> = {
@@ -38,7 +38,7 @@ const PART_ICON: Record<ExportPart, IconName> = {
 /** The bundle written to the cache and handed to the system's share sheet, under the export's usual name. */
 async function shareBundle(bundle: MigrationBundle) {
   if (!(await Sharing.isAvailableAsync())) throw new Error("sharing unavailable");
-  const name = exportFileName(new Date());
+  const name = exportFileName();
   const dir = new Directory(Paths.cache, "export");
   dir.create({ intermediates: true, idempotent: true });
   const file = new File(dir, name);
@@ -56,7 +56,7 @@ async function shareBundle(bundle: MigrationBundle) {
 /** The Drive's zip, downloaded to the cache (never held in memory) and handed to the share sheet. */
 async function shareDrive(url: string) {
   if (!(await Sharing.isAvailableAsync())) throw new Error("sharing unavailable");
-  const name = `dougbot-drive-${new Date().toISOString().slice(0, 10)}.zip`;
+  const name = driveExportFileName();
   const dir = new Directory(Paths.cache, "export");
   dir.create({ intermediates: true, idempotent: true });
   const file = new File(dir, name);

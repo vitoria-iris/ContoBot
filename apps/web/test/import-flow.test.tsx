@@ -228,7 +228,7 @@ describe("Configurações → Importar e exportar", () => {
       await click(dialog.getByRole("checkbox", { name: "Bia" }));
       await click(dialog.getByRole("button", { name: "Baixar o arquivo" }));
       expect(saved[0]?.[0]).toBe("blob:export-1");
-      expect(saved[0]?.[1]).toMatch(/^dougbot-\d{4}-\d{2}-\d{2}\.json$/);
+      expect(saved[0]?.[1]).toMatch(/^contobot-\d{4}-\d{2}-\d{2}\.json$/);
       const file = JSON.parse((await blobs[0]?.text()) ?? "") as MigrationBundle;
       expect(file.agents.map((a) => a.key)).toEqual(["ana"]);
       expect(file.skills.map((x) => x.key)).toEqual(["s1"]);
@@ -247,7 +247,7 @@ describe("Configurações → Importar e exportar", () => {
         "blob:export-2",
         `/api/app/organizations/${ORG_ID}/export/drive`,
       ]);
-      expect(saved[2]?.[1]).toMatch(/^dougbot-drive-\d{4}-\d{2}-\d{2}\.zip$/);
+      expect(saved[2]?.[1]).toMatch(/^contobot-drive-\d{4}-\d{2}-\d{2}\.zip$/);
     } finally {
       URL.createObjectURL = create;
     }

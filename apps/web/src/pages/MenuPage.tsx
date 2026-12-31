@@ -9,6 +9,7 @@ import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavDrawer } from "@/components/NavDrawer";
+import { openNews, useWebNews } from "@/components/news/open-news";
 import { useOrg } from "@/components/org-context";
 import { MyFace } from "@/components/ProfilePhotoView";
 import { countToSchedule, mobileTabBadge, noticesTo } from "@/components/phone-places";
@@ -29,7 +30,7 @@ interface Place {
 /**
  * The menu behind the person's face (docs/adr/doug-0248-one-list-browser.md), as the phone app's: everything that isn't
  * a conversation. Who they are and the workspace open now (a press lists the others), the places with what waits in
- * each, the notifications and the tools asked for most, then the plan's limits and the settings.
+ * each, the notifications and the tools asked for most, then the plan's limits, the settings and Novidades.
  */
 export function MenuPage() {
   const { t } = useTranslation();
@@ -43,6 +44,7 @@ export function MenuPage() {
   const reviews = useVideoReviews(orgId, true).data ?? [];
   const toSchedule = usePortalToSchedule(orgId, portalOn && can(org, "assign_work")).data?.items ?? [];
   const usage = usePlanUsage(orgId);
+  const news = useWebNews(orgId);
   const [limits, setLimits] = useState(false);
   const [settings, setSettings] = useState(false);
   const [everSettings, setEverSettings] = useState(false);
@@ -152,6 +154,14 @@ export function MenuPage() {
             >
               <Icon name="cog" size={20} />
               <span className="inbox-menu__label">{t("shell.settings")}</span>
+              <Icon name="chevronRight" size={16} className="inbox-menu__chev" />
+            </button>
+          </li>
+          <li>
+            <button type="button" className="inbox-menu__row" aria-haspopup="dialog" onClick={openNews}>
+              <Icon name="news" size={20} />
+              <span className="inbox-menu__label">{t("shell.news")}</span>
+              {news.unseen > 0 ? <span className="inbox-menu__value">{news.unseen}</span> : null}
               <Icon name="chevronRight" size={16} className="inbox-menu__chev" />
             </button>
           </li>

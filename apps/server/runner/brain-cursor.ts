@@ -18,7 +18,7 @@ import {
 } from "./brain-codex";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
-import { CURSOR_BIN, resolveCommand } from "./executors";
+import { CURSOR_BIN, resolveCommand, saysCursor } from "./executors";
 import { CODEX_MCP_ENV, CODEX_MCP_SERVER, redactDeep, toolLabel } from "./mcp";
 import { resolveForAgent } from "./paths";
 import type { Spawn } from "./scope-gate";
@@ -60,6 +60,8 @@ import { type ChildProcess, spawn } from "./spawn";
  *   is the plan's (`source: "plan"`).
  * - No live steering: print mode takes nothing mid-turn, so messages wait for
  *   the turn's end (`brain.steer` answers `unsupported`).
+ * - `agent` is also the name another CLI installs itself under, and it can change with the runner up: each turn asks
+ *   its version first, and one that isn't Cursor's gets no turn, since our flags and files are Cursor's alone.
  * - ADR 0041/0059: a turn with an `account` runs with that account's folder as
  *   Cursor's config folder (`accountEnv`), or its sealed `CURSOR_API_KEY`.
  */
@@ -67,6 +69,7 @@ import { type ChildProcess, spawn } from "./spawn";
 /** The longest prompt argument, in UTF-8 bytes: Linux refuses a single argument of 128 KiB or more. */
 export const CURSOR_PROMPT_MAX = ARGUMENT_MAX_BYTES;
 const KILL_GRACE_MS = 5000;
+const VERSION_TIMEOUT_MS = 15_000;
 
 /** `brain.turn` with `kind: "cursor"`. */
 export interface CursorBrainTurnRequest {
@@ -459,12 +462,60 @@ export interface CursorTurnOptions {
   platform?: NodeJS.Platform;
 }
 
+/** What `<bin> --version` prints; null when it failed, didn't start or took too long. */
+function versionOf(bin: string, env: NodeJS.ProcessEnv, cwd: string, opts: CursorTurnOptions) {
+  return new Promise<{ said: string | null; missing?: boolean }>((resolve) => {
+    let child: ChildProcess;
+    try {
+      child = (opts.spawn ?? spawn)(bin, ["--version"], {
+        cwd,
+        env,
+        stdio: ["ignore", "pipe", "ignore"],
+        detached: true,
+      });
+    } catch {
+      return resolve({ said: null });
+    }
+    let out = "";
+    const stop = () => killTree(child, "SIGKILL");
+    const timer = setTimeout(stop, VERSION_TIMEOUT_MS);
+    const end = (result: { said: string | null; missing?: boolean }) => {
+      clearTimeout(timer);
+      opts.signal.removeEventListener("abort", stop);
+      resolve(result);
+    };
+    child.stdout?.on("data", (c: Buffer) => {
+      out = (out + c.toString("utf8")).slice(0, 2000);
+    });
+    const proc = child as unknown as EventEmitter;
+    proc.on("error", (err: NodeJS.ErrnoException) => end({ said: null, missing: err.code === "ENOENT" }));
+    proc.on("close", (code: number | null) => end({ said: code === 0 ? out : null }));
+    if (opts.signal.aborted) stop();
+    else opts.signal.addEventListener("abort", stop, { once: true });
+  });
+}
+
 /** Runs one Cursor turn and emits its events; ends with exactly one `done` or `error`. Never throws. */
 export async function runCursorTurn(input: CursorTurnInput, opts: CursorTurnOptions): Promise<void> {
   const fail = (code: string, message: string, retryable?: boolean) =>
     opts.emit({ type: "error", code, message, ...(retryable ? { retryable } : {}) });
   if ((opts.platform ?? process.platform) === "win32") {
     return fail("unsupported", "The Cursor brain isn't supported on Windows yet.");
+  }
+  // Nothing of the turn (its token, the agent's secrets, an account) goes to a program not known to be Cursor's.
+  const bin = resolveCommand(opts.bin ?? CURSOR_BIN, opts.env?.PATH ?? process.env.PATH);
+  const version = await versionOf(bin, withoutContainers(withoutSignIns(process.env)), input.cwd, opts);
+  if (opts.signal.aborted) return fail("canceled", "The turn was canceled.");
+  if (version.missing) return fail("cursor_missing", "Cursor's CLI is not installed on this computer.", true);
+  if (version.said === null) {
+    return fail("cursor_failed", "Cursor's CLI didn't say its version on this computer. Try again.", true);
+  }
+  if (!saysCursor(version.said)) {
+    return fail(
+      "cursor_missing",
+      "The `agent` command on this computer isn't Cursor's CLI. Install Cursor's CLI again, or choose another AI for this agent.",
+      true,
+    );
   }
   try {
     writeCursorMcp(input.folder, cursorMcpEntry(input.mcp.url ? { url: input.mcp.url } : { command: opts.mcpCommand }));
@@ -509,7 +560,7 @@ export async function runCursorTurn(input: CursorTurnInput, opts: CursorTurnOpti
 
   let child: ChildProcess;
   try {
-    child = (opts.spawn ?? spawn)(resolveCommand(opts.bin ?? CURSOR_BIN, env.PATH), args, {
+    child = (opts.spawn ?? spawn)(bin, args, {
       cwd: input.cwd,
       env,
       stdio: ["ignore", "pipe", "pipe"],

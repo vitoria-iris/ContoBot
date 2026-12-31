@@ -4,6 +4,7 @@ import {
   desc,
   type Executor,
   eq,
+  gt,
   inArray,
   isNotNull,
   isNull,
@@ -14,7 +15,7 @@ import {
 } from "@contobot/db";
 import { cutText } from "./format";
 import { enqueue } from "./outbox";
-import { routineJobAlive } from "./routine-state";
+import { dropKeptSlot, routineJobAlive } from "./routine-state";
 
 const { routines, routineRuns, agentRuns, routineHookCalls } = schema;
 
@@ -23,7 +24,8 @@ type RoutineRow = typeof routines.$inferSelect;
 /**
  * Events that fire routines (ADR 0053 §6.3, §6.5, §6.8): a routine never runs twice at once, so an
  * event that arrives while one of its runs is queued joins that run's event; while one works, events
- * gather in ONE waiting run (`event.gathered`, no job yet) that starts when it ends. A routine with a
+ * gather in ONE waiting run (`event.gathered`, no job yet) that starts when it ends. A schedule's slot that comes
+ * meanwhile waits the same way, the newest alone (`keepSlotForLater`). A routine with a
  * cooldown (docs/adr/doug-0128-finite-routines-and-cooldown.md) gathers them the same way until the
  * cooldown is over (`startCooledRoutineRuns`). Emails of a run that failed or was stopped wait in a held
  * run (`event.held`) that the next email starts. An event with a dedupe key (a provider's delivery id,
@@ -406,6 +408,50 @@ export async function deferEventRun(
 }
 
 /**
+ * A schedule's slot that came while a run of its routine works: it waits for that one and runs once after it (§6.3),
+ * at most one per routine, the newest. Moved to a new row as an event run is (`deferEventRun`). False when it isn't
+ * kept: a newer slot already came, or a run is waiting that does the same work (a widget's change request).
+ */
+export async function keepSlotForLater(
+  deps: { db: Database },
+  run: Pick<typeof routineRuns.$inferSelect, "id" | "routineId" | "at">,
+): Promise<boolean> {
+  return deps.db.transaction(async (tx) => {
+    await lockRoutine(tx, run.routineId);
+    const [covered] = await tx
+      .select({ id: routineRuns.id })
+      .from(routineRuns)
+      .where(
+        and(
+          eq(routineRuns.routineId, run.routineId),
+          or(
+            and(eq(routineRuns.trigger, "schedule"), gt(routineRuns.at, run.at)),
+            and(
+              eq(routineRuns.status, "queued"),
+              sql`${routineRuns.event}->>'gathered' = 'true'`,
+              sql`${routineRuns.event} <> '{"gathered": true}'::jsonb`,
+            ),
+          ),
+        ),
+      )
+      .limit(1);
+    if (covered) return false;
+    const [taken] = await tx
+      .delete(routineRuns)
+      .where(and(eq(routineRuns.id, run.id), eq(routineRuns.status, "starting"), isNull(routineRuns.agentRunId)))
+      .returning();
+    if (!taken) return false;
+    await dropKeptSlot(tx, taken.routineId, "previous_running");
+    await insertRun(
+      tx,
+      { id: taken.routineId, orgId: taken.orgId },
+      { at: taken.at, trigger: taken.trigger, event: { ...(taken.event ?? {}), gathered: true }, dedupeKey: null },
+    );
+    return true;
+  });
+}
+
+/**
  * A run of the routine ended (§6.3) or its cooldown may be over: the gathered run starts now, unless another one
  * already works or the routine is still cooling down. Returns whether one started.
  */
@@ -430,7 +476,8 @@ export async function startGatheredRun(deps: { db: Database }, routineId: string
     if (!gathered) return false;
     await tx
       .update(routineRuns)
-      .set({ event: sql`${routineRuns.event} - 'gathered'` })
+      // A kept slot had nothing else in it: it runs as any slot, with no event.
+      .set({ event: sql`nullif(${routineRuns.event} - 'gathered', '{}'::jsonb)` })
       .where(eq(routineRuns.id, gathered.id));
     await enqueueRoutineJob(tx, gathered);
     return true;

@@ -4,8 +4,10 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { updateSummary } from "@contobot/client/lib/update-summary";
 import { updateWords } from "@contobot/i18n/update";
+import type { Working } from "./agents-working";
 import { api } from "./api";
 import { hooks } from "./hooks";
+import { finishTiming } from "./update-timings";
 
 /**
  * What the person sees of an update from GitHub's main (github-update.ts) besides its two dialogs: the menu item says
@@ -53,8 +55,8 @@ export interface SavedLook {
   /** When it looked, and the revision the app ran then. */
   at: number;
   running: string;
-  /** The version it found to update to, or null for none. */
-  update: { version: string } | null;
+  /** The version it found to update to with its newest changes, one per line, or null for none. */
+  update: { version: string; notes?: string } | null;
 }
 
 const lookPath = () => join(api().app.getPath("userData"), "contobot-update-check.json");
@@ -73,7 +75,8 @@ export function readSavedLook(text: string): SavedLook | null {
     if (typeof o.at !== "number" || typeof o.running !== "string") return null;
     if (update === null) return { at: o.at, running: o.running, update: null };
     if (!update || typeof update.version !== "string") return null;
-    return { at: o.at, running: o.running, update: { version: update.version } };
+    const notes = typeof update.notes === "string" ? { notes: update.notes } : {};
+    return { at: o.at, running: o.running, update: { version: update.version, ...notes } };
   } catch {
     return null;
   }
@@ -146,7 +149,7 @@ function shortChanges(changes: string, language: string): string {
     .join("\n");
 }
 
-/** The manual check and the next launch use the same subjects. Safety advice stays outside the summary. */
+/** What the update brings, before it is installed. Safety advice stays outside the summary. */
 export function updateOffer(input: {
   from: string;
   to: string;
@@ -154,32 +157,35 @@ export function updateOffer(input: {
   language: string;
   warned: boolean;
   advice: { message: string; detail: string } | null;
+  /** An agent works here, or it can't be told: said first, and the button says it goes on all the same. */
+  working?: Working;
 }) {
-  const { from, to, changes, language, warned, advice } = input;
+  const { from, to, changes, language, warned, advice, working = "no" } = input;
   const words = updateWords(language);
   return {
     message: words.offer,
     detail: [
       `${from} → ${to}`,
       shortChanges(changes, language),
-      words.restart,
+      working === "yes" ? words.working : working === "unknown" ? words.maybeWorking : words.restart,
       advice && `${advice.message}.\n${advice.detail}`,
     ]
       .filter(Boolean)
       .join("\n\n"),
-    buttons: [words.cancel, warned ? words.anyway : words.update],
+    buttons: [words.cancel, warned || working !== "no" ? words.anyway : words.update],
   };
 }
 
-/** A stale note says nothing. A rollback never announces the new version's changes. */
+/**
+ * A stale note says nothing. What the version brought is told by the app's own window, once it is open
+ * (docs/adr/doug-0166-novidades.md), never here a second time.
+ */
 export function updateNotice(note: UpdateNote, running: string, language = note.language ?? "pt-BR") {
   const words = updateWords(language);
   if (running === note.to) {
     return {
       message: words.installed(note.toLabel),
-      detail: [words.previous(note.fromLabel), shortChanges(note.changes, language), note.signing]
-        .filter(Boolean)
-        .join("\n\n"),
+      detail: [words.previous(note.fromLabel), note.signing].filter(Boolean).join("\n\n"),
     };
   }
   if (running === note.from) return { message: words.failed, detail: words.restored(note.fromLabel) };
@@ -195,13 +201,16 @@ export async function announceGithubUpdate(): Promise<void> {
     return;
   }
   rmSync(notePath(), { force: true });
+  const startedAt = Date.now();
   const note = readUpdateNote(text);
   if (!note) return;
   const { dialog } = api();
   try {
     const info = join(process.resourcesPath, "..", "Info.plist");
     const { stdout } = await promisify(execFile)("/usr/bin/plutil", ["-extract", "ContoBotRevision", "raw", info]);
-    const notice = updateNotice(note, stdout.trim(), noticeLanguage(note.language));
+    const running = stdout.trim();
+    finishTiming(running === note.to, startedAt);
+    const notice = updateNotice(note, running, noticeLanguage(note.language));
     if (notice) await dialog.showMessageBox({ ...notice, buttons: ["OK"] });
   } catch {
     // A build without the revision (a development run): nothing to compare, nothing said.
