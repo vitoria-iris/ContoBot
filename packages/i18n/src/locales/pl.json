@@ -929,6 +929,7 @@
   "home": {
     "apps": {
       "title": "Używaj ContoBota na Macu, komputerze z Windows i iPhonie",
+      "titleComputers": "Używaj ContoBota na Macu i komputerze z Windows",
       "action": "Zobacz aplikacje"
     },
     "greeting": {
@@ -1315,8 +1316,17 @@
     "reviewWaiting_other": "{{count}} filmu do sprawdzenia",
     "search": "Szukaj lub poproś",
     "searchShort": "Szukaj",
+    "inbox": {
+      "decisions_one": "{{count}} decyzja czeka na ciebie",
+      "decisions_few": "{{count}} decyzje czekają na ciebie",
+      "decisions_many": "{{count}} decyzji czeka na ciebie",
+      "decisions_other": "{{count}} decyzji czeka na ciebie",
+      "pick": "Wybierz rozmowę",
+      "summary": "Podsumowanie"
+    },
     "clean": {
       "favorites": "Ulubione",
+      "newChat": "Nowa rozmowa",
       "search": "Szukaj lub wpisz @, aby zacząć temat",
       "more": "Więcej",
       "drawer": "Miejsca",
@@ -4968,6 +4978,7 @@
       "plan_limit": "plan {{plan}} osiągnął limit",
       "machine_offline": "komputer przeszedł w tryb offline",
       "machine_paused": "komputer jest wstrzymany",
+      "machine_as_root": "komputer trzeba połączyć ponownie",
       "computer_busy": "komputer był zajęty inną pracą",
       "runner_outdated": "program na komputerze wymaga aktualizacji",
       "budget_exceeded": "skończył się budżet na ten miesiąc",
@@ -5887,6 +5898,10 @@
       "fixedIp": "stały brazylijski adres IP"
     },
     "readOnly": "Kredyty dodaje osoba, która zarządza tu rozliczeniami.",
+    "closed": {
+      "short": "Doładowania są zamknięte.",
+      "text": "Doładowania są zamknięte. Pozostałe saldo nadal można wykorzystać."
+    },
     "unavailable": "Portfel nie odpowiedział teraz. Spróbuj ponownie za chwilę.",
     "month": {
       "title": "Za co portfel zapłacił w {{month}}",
@@ -9026,12 +9041,17 @@
     "android": "Android",
     "androidText": "Instalowana bezpośrednio z pliku APK.",
     "downloadApk": "Pobierz APK",
-    "apkLink": "Pobierz na Androida (APK)"
+    "apkLink": "Pobierz na Androida (APK)",
+    "phoneSoon": "Aplikacja na telefon nie jest jeszcze dostępna. Na razie używaj ContoBota w przeglądarce telefonu.",
+    "browserOpen": "Na telefonie otwórz <0>{{host}}</0> i zaloguj się.",
+    "browserIphone": "Na iPhonie powiadomienia wymagają skrótu: w Safari stuknij Udostępnij, potem Do ekranu początkowego, i otwórz ContoBota stamtąd.",
+    "browserNotices": "Aby dostawać powiadomienia, otwórz {{settings}} › {{notifications}} i włącz „{{browser}}”."
   },
   "openOnPhone": {
     "qr": "Kod QR do logowania w aplikacji ContoBot",
     "making": "Tworzę kod…",
     "stepApp": "Zainstaluj aplikację ContoBot na telefonie.",
+    "stepNoApp": "Aplikacji na telefon nie można jeszcze pobrać. Jeśli masz ją już na telefonie, przejdź do następnego kroku. Jeśli nie, otwórz <0>{{host}}</0> w przeglądarce telefonu.",
     "stepAppTestflight": "Na iPhonie zainstaluj ContoBota przez TestFlight (kod {{code}}).",
     "stepAndroidApk": "Na Androidzie otwórz <0>{{page}}</0> w przeglądarce telefonu i zainstaluj plik APK.",
     "stepIphoneSoon": "Na iPhonie aplikacja nie jest jeszcze dostępna.",
@@ -9429,6 +9449,7 @@
         "no_computer": "Ten agent nie ma komputera. Wybierz go na stronie agenta.",
         "offline": "Komputer jest wyłączony lub nie ma internetu. Włącz go i sprawdź ponownie.",
         "paused": "Komputer jest wstrzymany. Wznów go i sprawdź ponownie.",
+        "as_root": "Komputer trzeba połączyć ponownie, zanim agenci będą mogli na nim pracować. Jego strona w Ustawienia › Urządzenia mówi jak.",
         "runner_old": "ContoBot na komputerze jest nieaktualny. Zaktualizuj go tam i sprawdź ponownie.",
         "busy": "Komputer jest zajęty inną pracą. Spróbuj ponownie za chwilę.",
         "missing": "Na komputerze nie ma programu AI.",
@@ -11013,6 +11034,7 @@
     "dismissed": "Pytanie pominięte przez: {{name}}.",
     "dismissedByYou": "Pominięto to pytanie.",
     "unclear": "Nie rozumiem",
+    "recommended": "Zalecana",
     "explaining": "Prośba o wyjaśnienie: {{name}}.",
     "explainingByYou": "Poproszono o wyjaśnienie.",
     "explainFailed": "Nie udało się poprosić o wyjaśnienie. Spróbuj ponownie.",
@@ -11242,6 +11264,8 @@
       "production": "Trafia na produkcję",
       "leaves": "Wychodzi poza firmę · nie da się cofnąć",
       "leavesPersonal": "Trafia do innej osoby · nie da się cofnąć",
+      "outside": "Wychodzi poza firmę",
+      "outsidePersonal": "Wychodzi poza twoją przestrzeń roboczą",
       "noUndo": "Nie da się cofnąć",
       "revert": "Można cofnąć przez revert",
       "unsent": "Zostaje w wersjach roboczych: nic nie zostanie wysłane"
@@ -13039,6 +13063,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Wypełnię to",
+    "askDraft": "Chcę nowego agenta, który ",
     "computer": {
       "label": "Komputer",
       "title": "Na którym komputerze?",
@@ -20882,7 +20908,9 @@
       "headerAndKey": "Klucz API jest już wysyłany jako Authorization. Wyczyść klucz albo usuń ten nagłówek.",
       "headersTooMany": "Serwer przyjmuje najwyżej {{max}} nagłówków. Usuń jeden, aby dodać kolejny.",
       "headersWithSignIn": "Ten serwer wymaga logowania, a logowanie nie może jeszcze przenosić nagłówków. Usuń nagłówki, aby się zalogować, albo połącz go kluczem API.",
-      "headersUnreadable": "Nie udało się odczytać zapisanych nagłówków. Wpisz je ponownie albo usuń."
+      "headersUnreadable": "Nie udało się odczytać zapisanych nagłówków. Wpisz je ponownie albo usuń.",
+      "keyRefused": "Ten klucz nie został przyjęty. Skopiuj go ponownie albo utwórz nowy.",
+      "keyUnchecked": "Usługa nie odpowiedziała, więc nie udało się sprawdzić klucza. Spróbuj ponownie za chwilę."
     },
     "wiki": {
       "githubNoNotes": "Pod tym linkiem nie ma notatek Markdown.",
@@ -20907,6 +20935,7 @@
       "off": "ContoBot Wallet nie jest tu dostępny. Własne klucze, tam gdzie są, nadal działają.",
       "unavailable": "ContoBot Wallet nie odpowiedział teraz. Spróbuj ponownie za chwilę.",
       "noCredits": "Na to nie wystarczy kredytów. Dodaj kredyty w ContoBot Wallet i spróbuj ponownie.",
+      "noCreditsClosed": "Na to nie wystarczy kredytów, a doładowania są zamknięte.",
       "refused": "Usługa odrzuciła prośbę. Sprawdź, o co poproszono, i spróbuj ponownie.",
       "serviceUnavailable": "Usługa kredytów nie odpowiedziała teraz. Spróbuj ponownie za chwilę.",
       "unknownService": "To nie jest usługa, za którą płaci portfel."
@@ -21221,6 +21250,9 @@
       "answerForbidden": "Może to zrobić tylko osoba, która prosiła, właściciel agenta albo administrator.",
       "stopReasonForbidden": "Tylko osoba, która zatrzymała, może podać powód."
     },
+    "localApp": {
+      "usesNotDeclared": "Tylko agent, który utworzył tę stronę, może dodać do niej połączone narzędzia. Poproś go o ich dodanie, a potem zapisz ponownie."
+    },
     "artifact": {
       "fileTooLarge": "Plik przekracza {{max}} MB, czyli limit na plik.",
       "notVersioned": "Obraz, wideo ani nagranie nie mają wersji. Wyślij jako nowy plik.",
@@ -21318,6 +21350,7 @@
       "accountCliMissing": "{{program}} nie jest jeszcze zainstalowany na {{name}}. Zainstaluj go tam, aby się zalogować.",
       "offline": "{{name}} jest teraz offline. Spróbuj ponownie, gdy wróci.",
       "paused": "{{name}} jest wstrzymany: nic nowego na nim nie ruszy, dopóki nie zostanie wznowiony.",
+      "asRoot": "{{name}} trzeba połączyć ponownie, zanim agenci będą mogli na nim pracować. Jego strona w Ustawienia › Urządzenia mówi jak.",
       "thisComputer": "Ten komputer",
       "timeout": "Komputer nie odpowiedział na czas. Spróbuj ponownie.",
       "mcpInvalid": "Tego serwera nie da się dodać w tej postaci. Sprawdź pola."
@@ -21688,7 +21721,10 @@
     },
     "asRoot": {
       "title": "Agenci działają jako administrator na {{computer}}",
-      "next": "Mogą odczytać i usunąć wszystko na tym serwerze. Uruchom na nim nową linię z opcji Podłącz urządzenie, która tworzy chronionego użytkownika. Potem przenieś agentów na nowy komputer i usuń ten."
+      "next": "Mogą odczytać i usunąć wszystko na tym serwerze. Uruchom na nim nową linię z opcji Podłącz urządzenie, która tworzy chronionego użytkownika. Potem przenieś agentów na nowy komputer i usuń ten.",
+      "until": "Przyjmuje pracę agentów do {{date}}.",
+      "endedTitle": "{{computer}} nie przyjmuje już pracy agentów",
+      "endedNext": "Agenci pracowali tam jako administrator. Uruchom na nim nową linię z opcji Podłącz urządzenie, która tworzy chronionego użytkownika. Potem przenieś agentów na nowy komputer i usuń ten. Nic na nim nie usunięto."
     },
     "permission": {
       "title": "Czeka na uprawnienie {{permission}} na {{computer}}",
@@ -21832,6 +21868,7 @@
       "needs": "Potrzebuje ciebie",
       "preparing": "Przygotowanie",
       "paused": "Wstrzymane",
+      "asRoot": "Połącz ponownie",
       "offline": "Offline",
       "unsupported": "Nieobsługiwane"
     },
@@ -29316,6 +29353,7 @@
       "machine_offline": "{{computer}} jest offline.",
       "brain_unavailable": "{{brain}} nie może teraz odpowiedzieć. Odpowiem, gdy wróci.",
       "brain_unavailable_paused": "Komputer, na którym działa {{brain}}, jest wstrzymany. Odpowiem, gdy zostanie wznowiony.",
+      "brain_unavailable_as_root": "Mój komputer trzeba połączyć ponownie, zanim będę na nim pracować. Osoba, która się nim zajmuje, znajdzie instrukcję na jego stronie w Ustawienia › Urządzenia.",
       "brain_unavailable_commands_off": "{{brain}} jest wyłączony na moim komputerze. Odpowiem, gdy osoba, która się nim opiekuje, go włączy.",
       "brain_unavailable_outdated": "Program na moim komputerze wymaga aktualizacji, zanim {{brain}} będzie mógł odpowiedzieć. Odpowiem, gdy tylko zostanie zaktualizowany.",
       "brain_update_app": "Nowa wersja aplikacji agentes.chat to naprawia. Aby ją zaktualizować, otwórz ustawienia aplikacji na {{computer}} i przejdź do sekcji Aktualizacje.",
@@ -29838,6 +29876,7 @@
     "phone": "Telefon",
     "phoneOn": "W aplikacji na telefon, nawet przy zablokowanym ekranie",
     "phoneOff": "Włącz je w aplikacji na telefon",
+    "phoneSoon": "Aplikacja na telefon nie jest jeszcze dostępna. Na telefonie włącz je w przeglądarce.",
     "mac": "Aplikacja na Maca",
     "macHelp": "Gdy aplikacja jest otwarta, nawet w tle",
     "sound": "Dźwięk nowych powiadomień",
@@ -30369,6 +30408,20 @@
       "free": "Zacznij za darmo",
       "freeText": "Bezpłatne modele OpenCode",
       "noPlan": "Bez subskrypcji",
+      "first": "Nie mam subskrypcji żadnej AI",
+      "firstText": "Zobacz, od czego zacząć",
+      "firstFreeTitle": "Zacznij od darmowych modeli",
+      "firstFreeText": "Darmowe modele OpenCode nie wymagają subskrypcji. Użycie ma limit, a każdy model jest darmowy przez ograniczony czas. Niektóre przechowują to, co wysyłasz, lub używają tego do ulepszania modelu, więc nie wysyłaj poufnych danych.",
+      "firstFreeAction": "Użyj darmowych modeli",
+      "firstFreeLink": "Zobacz, jak używane są Twoje dane",
+      "firstClaudeTitle": "Jeśli chcesz płacić, wybierz Claude",
+      "firstClaudeText": "Połączenie wymaga płatnego planu: {{plans}}. Darmowe konto Claude tutaj nie działa.",
+      "firstClaudeAction": "Połącz Claude",
+      "firstClaudeLink": "Zobacz plany Claude",
+      "firstChatgptTitle": "Alternatywą jest ChatGPT",
+      "firstChatgptText": "Łączy się z tymi planami: {{plans}}.",
+      "firstChatgptAction": "Połącz ChatGPT",
+      "firstChatgptLink": "Zobacz plany ChatGPT",
       "without": "Bez AI agenci nie odpowiadają.",
       "later": "Nie teraz"
     }

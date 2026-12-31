@@ -125,4 +125,8 @@ export const strings: Partial<PushStrings> = {
   liveStep: (n, total) => `${n} de ${total}`,
   liveQuote: (text) => `“${text}”`,
   liveStale: "Abre la app para ver cómo va",
+  walletLowTitleClosed: (n) => `Tus créditos de ContoBot Wallet se están acabando (quedan ${n})`,
+  walletEmptyTitleClosed: "Tus créditos de ContoBot Wallet se acabaron",
+  walletLowBodyClosed: "Las llamadas, las imágenes y lo demás siguen mientras haya saldo. Las recargas están cerradas.",
+  walletEmptyBodyClosed: "Las llamadas, las imágenes y lo demás se detuvieron. Las recargas están cerradas.",
 };

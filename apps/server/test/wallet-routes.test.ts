@@ -1,5 +1,11 @@
 import { afterEach, expect, test } from "bun:test";
-import { createFakeZimMedia, createZimMediaOver, type FakeZimMedia, type ZimMedia } from "@contobot/adapters";
+import {
+  createFakeZimMedia,
+  createZimMediaOver,
+  FAKE_MEDIA_MODELS,
+  type FakeZimMedia,
+  type ZimMedia,
+} from "@contobot/adapters";
 import { forgetMediaCatalog, WALLET_SERVICES } from "@contobot/engine";
 import { browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
 
@@ -98,6 +104,81 @@ test("a top-up comes back to the page it was asked from, when it is this workspa
   expect(back(await buy())).toEndWith(`/org/${orgId}/media`);
   expect(back(await buy("https://evil.example/x"))).toEndWith(`/org/${orgId}/media`);
   expect(back(await buy("/org/0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b/wallet"))).toEndWith(`/org/${orgId}/media`);
+});
+
+type TopUpFlags = { walletTopUps: boolean };
+const canTopUpAt = async (owner: ReturnType<typeof browser>, path: string) =>
+  ((await (await owner(path)).json()) as { canTopUp: boolean }).canTopUp;
+const topUpCalls = (media: FakeZimMedia) => media.calls.filter((c) => c.startsWith("topup "));
+
+// Not set and `on` are the same server as before (docs/adr/doug-0135-doug-wallet.md, addendum 2026-12-30).
+for (const env of [{}, { WALLET_TOPUPS: "on" }] as Record<string, string>[])
+  test(`top-ups stay open with WALLET_TOPUPS ${env.WALLET_TOPUPS ?? "not set"}`, async () => {
+    const media = createFakeZimMedia();
+    const { owner, base, orgId } = await start(media, env);
+    expect((await authConfig(owner)) as unknown as TopUpFlags).toMatchObject({ walletTopUps: true });
+    expect(await canTopUpAt(owner, `${base}/wallet`)).toBe(true);
+    expect(await canTopUpAt(owner, `${base}/media`)).toBe(true);
+    expect((await owner(`${base}/media/topups`, { json: { pack: "pack_10" } })).status).toBe(200);
+    expect(topUpCalls(media)).toEqual([`topup ${orgId}`]);
+    // Out of credits: the refusal is the one it always was.
+    const refused = await owner(`${base}/media/generations`, {
+      json: { model: FAKE_MEDIA_MODELS[0]?.id, prompt: "x", clientId: "click-0001" },
+    });
+    expect(refused.status).toBe(402);
+    expect(((await refused.json()) as { error: { params?: unknown } }).error.params).toBeUndefined();
+  });
+
+test("WALLET_TOPUPS=off: no new top-up reaches the payment service; balance, use, history and a top-up under way stay", async () => {
+  const media = createFakeZimMedia();
+  const { owner, base, orgId } = await start(media, { WALLET_TOPUPS: "off" });
+  media.credit(orgId, 300);
+  // Started before the switch, still waiting for the payment.
+  const { topup } = await media.topup(orgId, {
+    pack: "pack_10",
+    returnUrl: "https://contobot.test/",
+    payer: { email: "owner@example.com", name: "Owner" },
+    requestedBy: { type: "user", id: "u1", name: "Owner" },
+  });
+  const before = topUpCalls(media).length;
+
+  expect((await authConfig(owner)) as unknown as TopUpFlags).toMatchObject({ walletTopUps: false, wallet: "direct" });
+  expect(await canTopUpAt(owner, `${base}/wallet`)).toBe(false);
+  expect(await canTopUpAt(owner, `${base}/media`)).toBe(false);
+  const res = await owner(`${base}/media/topups`, { json: { pack: "pack_10" } });
+  expect(res.status).toBe(409);
+  expect(((await res.json()) as { error: { code: string } }).error.code).toBe("media.topups_closed");
+  expect(topUpCalls(media).length).toBe(before);
+  // Who may not buy is still told that first.
+  const member = await joinByInvitation(t, owner, orgId, "member@example.com");
+  expect((await member(`${base}/media/topups`, { json: { pack: "pack_10" } })).status).toBe(403);
+
+  // The credits still pay.
+  const made = await owner(`${base}/media/generations`, {
+    json: { model: FAKE_MEDIA_MODELS[0]?.id, prompt: "x", clientId: "click-0001" },
+  });
+  expect(made.status).toBe(200);
+  const spent = media.balanceOf(orgId);
+  expect(spent).toBeLessThan(300);
+  // The top-up under way is still checked and still enters.
+  media.approveTopup(orgId, topup.id);
+  const checked = (await (await owner(`${base}/media/topups/${topup.id}`)).json()) as {
+    topup: { status: string };
+    balance: number;
+  };
+  expect(checked.topup.status).toBe("approved");
+  expect(checked.balance).toBe(spent + topup.credits);
+  const past = (await (await owner(`${base}/wallet/history`)).json()) as { balance: number; topups: { id: string }[] };
+  expect(past.balance).toBe(checked.balance);
+  expect(past.topups.map((p) => p.id)).toEqual([topup.id]);
+
+  // Out of credits, the refusal says no credits can be added.
+  media.credit(orgId, -media.balanceOf(orgId));
+  const refused = await owner(`${base}/media/generations`, {
+    json: { model: FAKE_MEDIA_MODELS[0]?.id, prompt: "x", clientId: "click-0002" },
+  });
+  expect(refused.status).toBe(402);
+  expect(await refused.json()).toMatchObject({ error: { code: "media.no_credits", params: { topUps: "closed" } } });
 });
 
 test("on a relay server the Mídia flag follows whether the relay answers", async () => {

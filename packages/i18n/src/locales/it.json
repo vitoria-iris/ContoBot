@@ -902,6 +902,7 @@
   "home": {
     "apps": {
       "title": "Usa ContoBot sul Mac, sul PC Windows e sull'iPhone",
+      "titleComputers": "Usa ContoBot sul Mac e sul PC Windows",
       "action": "Vedi le app"
     },
     "greeting": {
@@ -1281,8 +1282,16 @@
     "reviewWaiting_other": "{{count}} video da rivedere",
     "search": "Cerca o chiedi",
     "searchShort": "Cerca",
+    "inbox": {
+      "decisions_one": "{{count}} decisione ti aspetta",
+      "decisions_many": "{{count}} decisioni ti aspettano",
+      "decisions_other": "{{count}} decisioni ti aspettano",
+      "pick": "Scegli una conversazione",
+      "summary": "Riepilogo"
+    },
     "clean": {
       "favorites": "Preferiti",
+      "newChat": "Nuova conversazione",
       "search": "Cerca o digita @ per iniziare un argomento",
       "more": "Altro",
       "drawer": "Luoghi",
@@ -4748,6 +4757,7 @@
       "plan_limit": "il piano {{plan}} ha raggiunto il limite",
       "machine_offline": "il computer è andato offline",
       "machine_paused": "il computer è in pausa",
+      "machine_as_root": "il computer va ricollegato",
       "computer_busy": "il computer è rimasto occupato con altro lavoro",
       "runner_outdated": "il programma sul computer va aggiornato",
       "budget_exceeded": "il budget del mese è finito",
@@ -5695,6 +5705,10 @@
       "fixedIp": "un IP fisso brasiliano"
     },
     "readOnly": "Chi gestisce la fatturazione qui aggiunge i crediti.",
+    "closed": {
+      "short": "Le ricariche sono chiuse.",
+      "text": "Le ricariche sono chiuse. Il saldo rimasto si può ancora usare."
+    },
     "unavailable": "Il portafoglio non ha risposto ora. Riprova tra un momento.",
     "month": {
       "title": "Cosa ha pagato il portafoglio a {{month}}",
@@ -8713,12 +8727,17 @@
     "android": "Android",
     "androidText": "Si installa direttamente dal file APK.",
     "downloadApk": "Scarica l'APK",
-    "apkLink": "Scarica per Android (APK)"
+    "apkLink": "Scarica per Android (APK)",
+    "phoneSoon": "L'app per telefono non è ancora disponibile. Per ora, usa ContoBot nel browser del telefono.",
+    "browserOpen": "Sul telefono, apri <0>{{host}}</0> e accedi.",
+    "browserIphone": "Su iPhone le notifiche richiedono una scorciatoia: in Safari tocca Condividi, poi Aggiungi alla schermata Home, e apri ContoBot da lì.",
+    "browserNotices": "Per ricevere le notifiche, apri {{settings}} › {{notifications}} e attiva “{{browser}}”."
   },
   "openOnPhone": {
     "qr": "Codice QR per accedere all'app ContoBot",
     "making": "Creazione del codice…",
     "stepApp": "Installa l'app ContoBot sul telefono.",
+    "stepNoApp": "L'app per telefono non si può ancora scaricare. Se è già sul tuo telefono, vai al passo successivo. Altrimenti apri <0>{{host}}</0> nel browser del telefono.",
     "stepAppTestflight": "Su un iPhone, installa ContoBot con TestFlight (codice {{code}}).",
     "stepAndroidApk": "Su Android, apri <0>{{page}}</0> nel browser del telefono e installa il file APK.",
     "stepIphoneSoon": "Su iPhone l’app non è ancora disponibile.",
@@ -9094,6 +9113,7 @@
         "no_computer": "Questo agente non ha un computer. Scegline uno nella sua pagina.",
         "offline": "Il computer è spento o senza internet. Accendilo e verifica di nuovo.",
         "paused": "Il computer è in pausa. Riattivalo e verifica di nuovo.",
+        "as_root": "Il computer va ricollegato prima che gli agenti possano lavorarci. La sua pagina in Impostazioni › Dispositivi spiega come.",
         "runner_old": "ContoBot non è aggiornato sul computer. Aggiornalo lì e verifica di nuovo.",
         "busy": "Il computer è occupato con un altro lavoro. Riprova tra poco.",
         "missing": "Il programma dell'IA non è sul computer.",
@@ -10627,6 +10647,7 @@
     "dismissed": "{{name}} ha saltato questa domanda.",
     "dismissedByYou": "Hai saltato questa domanda.",
     "unclear": "Non ho capito",
+    "recommended": "Consigliata",
     "explaining": "{{name}} ha chiesto una spiegazione.",
     "explainingByYou": "Hai chiesto una spiegazione.",
     "explainFailed": "Impossibile chiedere la spiegazione. Riprova.",
@@ -10852,6 +10873,8 @@
       "production": "Va in produzione",
       "leaves": "Esce dall'azienda · non si può annullare",
       "leavesPersonal": "Va a un'altra persona · non si può annullare",
+      "outside": "Esce dall'azienda",
+      "outsidePersonal": "Esce dal tuo spazio di lavoro",
       "noUndo": "Non si può annullare",
       "revert": "Si può annullare con un revert",
       "unsent": "Resta nelle bozze: non viene inviato nulla"
@@ -12599,6 +12622,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Compilo io",
+    "askDraft": "Voglio un nuovo agente per ",
     "computer": {
       "label": "Computer",
       "title": "Su quale computer?",
@@ -20280,7 +20305,9 @@
       "headerAndKey": "La chiave API viene già inviata come Authorization. Cancella la chiave, oppure rimuovi questa intestazione.",
       "headersTooMany": "Un server accetta al massimo {{max}} intestazioni. Rimuovine una per aggiungerne un'altra.",
       "headersWithSignIn": "Questo server chiede un accesso, e un accesso non può ancora portare intestazioni. Rimuovi le intestazioni per accedere, oppure collegalo con una chiave API.",
-      "headersUnreadable": "Non è stato possibile leggere le intestazioni salvate. Scrivile di nuovo oppure rimuovile."
+      "headersUnreadable": "Non è stato possibile leggere le intestazioni salvate. Scrivile di nuovo oppure rimuovile.",
+      "keyRefused": "Questa chiave non è stata accettata. Copiala di nuovo o creane un'altra.",
+      "keyUnchecked": "Il servizio non ha risposto, quindi non è stato possibile verificare la chiave. Riprova tra un momento."
     },
     "wiki": {
       "githubNoNotes": "Nessuna nota Markdown in questo link.",
@@ -20305,6 +20332,7 @@
       "off": "ContoBot Wallet non è disponibile qui. Le chiavi proprie, dove ci sono, continuano a funzionare.",
       "unavailable": "ContoBot Wallet non ha risposto ora. Riprova tra un momento.",
       "noCredits": "Non ci sono crediti sufficienti per questo. Aggiungi crediti in ContoBot Wallet e riprova.",
+      "noCreditsClosed": "Non ci sono crediti sufficienti per questo e le ricariche sono chiuse.",
       "refused": "Il servizio ha rifiutato la richiesta. Controlla cosa è stato chiesto e riprova.",
       "serviceUnavailable": "Il servizio dei crediti non ha risposto ora. Riprova tra un momento.",
       "unknownService": "Questo non è un servizio pagato dal portafoglio."
@@ -20619,6 +20647,9 @@
       "answerForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può farlo.",
       "stopReasonForbidden": "Solo chi l'ha fermato può dire perché."
     },
+    "localApp": {
+      "usesNotDeclared": "Solo l'agente che ha creato questa pagina può aggiungervi strumenti collegati. Chiedigli di aggiungerli, poi salva di nuovo."
+    },
     "artifact": {
       "fileTooLarge": "Il file supera {{max}} MB, il limite per file.",
       "notVersioned": "Un’immagine, un video o una registrazione non ha versioni. Invialo come un nuovo file.",
@@ -20716,6 +20747,7 @@
       "accountCliMissing": "{{program}} non è ancora installato su {{name}}. Installalo lì per accedere.",
       "offline": "{{name}} è offline in questo momento. Riprova quando torna disponibile.",
       "paused": "{{name}} è in pausa: non parte nulla di nuovo finché non riprende.",
+      "asRoot": "{{name}} va ricollegato prima che gli agenti possano lavorarci. La sua pagina in Impostazioni › Dispositivi spiega come.",
       "thisComputer": "Questo computer",
       "timeout": "Il computer non ha risposto in tempo. Riprova.",
       "mcpInvalid": "Quel server non può entrare così. Controlla i campi."
@@ -21084,7 +21116,10 @@
     },
     "asRoot": {
       "title": "Gli agenti girano come amministratore su {{computer}}",
-      "next": "Possono leggere ed eliminare qualsiasi cosa su quel server. Esegui lì una nuova riga da Collega un dispositivo, che crea un utente protetto. Poi sposta gli agenti sul nuovo computer e rimuovi questo."
+      "next": "Possono leggere ed eliminare qualsiasi cosa su quel server. Esegui lì una nuova riga da Collega un dispositivo, che crea un utente protetto. Poi sposta gli agenti sul nuovo computer e rimuovi questo.",
+      "until": "Accetta il lavoro degli agenti fino al {{date}}.",
+      "endedTitle": "{{computer}} non accetta più il lavoro degli agenti",
+      "endedNext": "Gli agenti ci lavoravano come amministratore. Esegui lì una nuova riga da Collega un dispositivo, che crea un utente protetto. Poi sposta gli agenti sul nuovo computer e rimuovi questo. Non è stato cancellato nulla."
     },
     "permission": {
       "title": "In attesa di {{permission}} su {{computer}}",
@@ -21227,6 +21262,7 @@
       "needs": "Serve il tuo aiuto",
       "preparing": "In preparazione",
       "paused": "In pausa",
+      "asRoot": "Da ricollegare",
       "offline": "Offline",
       "unsupported": "Non supportato"
     },
@@ -28594,6 +28630,7 @@
       "machine_offline": "{{computer}} è andato offline.",
       "brain_unavailable": "{{brain}} non può rispondere in questo momento. Risponderò quando tornerà disponibile.",
       "brain_unavailable_paused": "Il computer su cui gira {{brain}} è in pausa. Risponderò quando riprende.",
+      "brain_unavailable_as_root": "Il mio computer va ricollegato prima che io possa lavorarci. Chi se ne occupa trova come fare nella sua pagina in Impostazioni › Dispositivi.",
       "brain_unavailable_commands_off": "{{brain}} è disattivato sul mio computer. Risponderò quando chi se ne occupa lo attiverà.",
       "brain_unavailable_outdated": "Il programma sul mio computer va aggiornato perché {{brain}} possa rispondere. Risponderò appena sarà aggiornato.",
       "brain_update_app": "La nuova versione dell'app agentes.chat risolve questo problema. Per aggiornarla, apri le impostazioni dell'app su {{computer}} e vai su Aggiornamenti.",
@@ -29112,6 +29149,7 @@
     "phone": "Telefono",
     "phoneOn": "Nell'app per telefono, anche con il telefono bloccato",
     "phoneOff": "Attivale nell'app per telefono",
+    "phoneSoon": "L'app per telefono non è ancora disponibile. Sul telefono, attivale dal suo browser.",
     "mac": "App per Mac",
     "macHelp": "Mentre l'app è aperta, anche in background",
     "sound": "Suono delle nuove notifiche",
@@ -29636,6 +29674,20 @@
       "free": "Inizia gratis",
       "freeText": "Modelli gratuiti di OpenCode",
       "noPlan": "Senza abbonamento",
+      "first": "Non ho abbonamenti a nessuna IA",
+      "firstText": "Scopri da dove iniziare",
+      "firstFreeTitle": "Inizia dai modelli gratuiti",
+      "firstFreeText": "I modelli gratuiti di OpenCode non richiedono un abbonamento. L'uso ha un limite e ogni modello è gratuito per un periodo limitato. Alcuni conservano ciò che invii o lo usano per migliorare il modello, quindi non inviare dati riservati.",
+      "firstFreeAction": "Usa i modelli gratuiti",
+      "firstFreeLink": "Vedi come vengono usati i tuoi dati",
+      "firstClaudeTitle": "Se vuoi pagare, scegli Claude",
+      "firstClaudeText": "Il collegamento richiede un piano a pagamento: {{plans}}. L'account gratuito di Claude qui non funziona.",
+      "firstClaudeAction": "Collega Claude",
+      "firstClaudeLink": "Vedi i piani di Claude",
+      "firstChatgptTitle": "ChatGPT è l'alternativa",
+      "firstChatgptText": "Si collega con questi piani: {{plans}}.",
+      "firstChatgptAction": "Collega ChatGPT",
+      "firstChatgptLink": "Vedi i piani di ChatGPT",
       "without": "Senza un'IA, gli agenti non rispondono.",
       "later": "Non ora"
     }

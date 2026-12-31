@@ -309,3 +309,26 @@ test("the fixtures are what the mockup shows", () => {
   expect(service("jev").served).toBe(false);
   expect(history().topups[0]).toEqual(topup());
 });
+
+describe("top-ups closed on this server (WALLET_TOPUPS=off)", () => {
+  const closed = () => seedState({ authConfig: { wallet: "direct", walletTopUps: false } });
+
+  test("the balance, the month and the history stay; the action gives its place to the words", async () => {
+    await open(walletView({ canTopUp: false }), closed());
+    const hero = document.querySelector(".wallet-hero") as HTMLElement;
+    expect(hero.querySelector(".wallet-hero__number")?.textContent).toBe("24.380");
+    expect(text()).toContain("As recargas foram encerradas. O saldo que resta ainda pode ser usado.");
+    expect(within(hero).queryByRole("button")).toBeNull();
+    expect(document.querySelector(".wallet-buy")).toBeNull();
+    expect(document.querySelector(".wallet-month")).toBeTruthy();
+    expect(document.querySelector(".wallet-history")).toBeTruthy();
+  });
+
+  test("with nothing left it doesn't invite anyone to add credits", async () => {
+    await open(walletView({ canTopUp: false, balance: 0 }), closed());
+    const hero = plain(document.querySelector(".wallet-hero")?.textContent);
+    expect(hero).toContain("As recargas foram encerradas.");
+    expect(hero).not.toContain("O saldo que resta");
+    expect(hero).not.toContain("Adicione créditos");
+  });
+});

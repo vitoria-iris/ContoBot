@@ -33,6 +33,7 @@ export function useSectionOrder(orgId: string, personal = false, teamFirst = fal
   // workspace shows the team it just made on its first screen). What is shown is what Move up / Move down and dragging
   // move, and what Restore goes back to; an order the person saved is theirs.
   const stored = useSidebarOrderState(orgId, personal);
+  const read = stored.read;
   const defaults = teamFirst ? sidebarSections(true) : sidebarSections(personal);
   const saved = stored.saved ?? !sameOrder(stored.order, sidebarSections(personal));
   const order = saved ? stored.order : [...defaults];
@@ -40,7 +41,7 @@ export function useSectionOrder(orgId: string, personal = false, teamFirst = fal
   const dragging = useRef<SidebarSection | null>(null);
   const [mark, setMark] = useState<{ id: SidebarSection; where: "before" | "after" } | null>(null);
   const put = (next: SidebarSection[]) => {
-    if (!sameOrder(next, order)) save.mutate(sameOrder(next, defaults) ? null : next);
+    if (read.data && !sameOrder(next, order)) save.mutate(sameOrder(next, defaults) ? null : next);
   };
 
   const restore: MenuEntry = {
@@ -59,7 +60,7 @@ export function useSectionOrder(orgId: string, personal = false, teamFirst = fal
         id: "move-up",
         label: t("contextMenu.moveUp"),
         icon: "chevronUp",
-        disabled: i <= 0,
+        disabled: !read.data || i <= 0,
         run: () => put(moveSection(order, id, -1)),
       },
       {
@@ -67,7 +68,7 @@ export function useSectionOrder(orgId: string, personal = false, teamFirst = fal
         id: "move-down",
         label: t("contextMenu.moveDown"),
         icon: "chevronDown",
-        disabled: i >= order.length - 1,
+        disabled: !read.data || i >= order.length - 1,
         run: () => put(moveSection(order, id, 1)),
       },
       restore,
@@ -146,5 +147,5 @@ export function useSectionOrder(orgId: string, personal = false, teamFirst = fal
     </div>
   );
 
-  return { order, entries, restore, block, put };
+  return { order, entries, restore, block, put, read };
 }

@@ -7,6 +7,7 @@ import {
   androidNotShowing,
   androidStage,
   androidSteps,
+  asRootText,
   audienceWords,
   controlRefusalText,
   deviceCounts,
@@ -102,6 +103,29 @@ const computer = (c: Partial<ComputerDevice>): ComputerDevice => ({
   mayManage: true,
   phones: [],
   ...c,
+});
+
+describe("a server whose runner is root", () => {
+  const until = "2026-12-09T14:20:00.000Z";
+  const said = (asRootUntil: string | null, now: number) =>
+    asRootText(t, "en", { name: "VPS", asRootUntil }, new Date(now));
+
+  test("the date to the last millisecond, then what to do; no date before its first notice", () => {
+    const last = said(until, Date.parse(until) - 1);
+    expect(last).toMatchObject({ ended: false, title: "Agents run as administrator on VPS" });
+    expect(last.text).toMatch(/^It takes agents' work until Dec 9, 2026 .*Run a new line from Connect a device there/s);
+    const ended = said(until, Date.parse(until));
+    expect(ended).toMatchObject({ ended: true, title: "VPS stopped taking agents' work" });
+    expect(ended.text).toContain("Run a new line from Connect a device there");
+    const none = said(null, Date.parse(until));
+    expect(none.ended).toBe(false);
+    expect(none.text).not.toContain("until");
+  });
+
+  test("its pill asks to connect it again, a paused one still says paused", () => {
+    expect(statusPill(t, { kind: "paused", until: null, asRoot: true })).toBe("Connect it again");
+    expect(statusPill(t, { kind: "paused", until: null })).toBe("Paused");
+  });
 });
 
 describe("status words", () => {

@@ -1,4 +1,5 @@
 import { AgentMailRelayUnreachableError, ComposioRelayUnreachableError } from "@contobot/adapters";
+import type { Config } from "@contobot/config";
 import {
   BudgetExceededError,
   ConflictError,
@@ -136,6 +137,7 @@ function domainError(error: unknown): [ContentfulStatusCode, string, string, Rec
   // A connected computer (ADR 0025, ADR 0036) that can't take the request now.
   if (error instanceof MachineOfflineError) return [409, "machine.offline", error.message, { name: error.machineName }];
   if (error instanceof MachinePausedError) {
+    if (error.asRoot) return [409, "machine.as_root", error.message, { name: error.machineName }];
     return [409, "machine.paused", error.message, { name: error.machineName, until: error.until }];
   }
   // Not a 502: behind Cloudflare an origin's 502 never reaches the app (Cloudflare shows its own page instead).
@@ -146,10 +148,20 @@ function domainError(error: unknown): [ContentfulStatusCode, string, string, Rec
 }
 
 /** Maps domain errors from `@contobot/engine` to HTTP responses. Returns null for unknown errors. */
-export function domainErrorResponse(error: unknown, c: Context) {
+export function domainErrorResponse(error: unknown, c: Context, config?: Pick<Config, "WALLET_TOPUPS">) {
   const known = domainError(error);
-  return known ? apiError(c, ...known) : null;
+  if (!known) return null;
+  const [status, code, message, params] = known;
+  const credits = config && code.endsWith(".no_credits") ? creditParams(config) : undefined;
+  return apiError(c, status, code, message, credits ? { ...params, ...credits } : params);
 }
+
+/**
+ * What a refusal for lack of credits (`*.no_credits`) carries where this server takes no new top-up
+ * (`WALLET_TOPUPS=off`), so the apps never say "add credits": nothing otherwise.
+ */
+export const creditParams = (config: Pick<Config, "WALLET_TOPUPS">) =>
+  config.WALLET_TOPUPS === "off" ? { topUps: "closed" } : undefined;
 
 /** A refusal the engine expects (what `domainErrorResponse` answers): logged quietly, never reported (ADR 0104). */
 export const isExpectedError = (error: unknown) => domainError(error) !== null;

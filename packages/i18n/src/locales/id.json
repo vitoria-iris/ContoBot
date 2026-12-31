@@ -848,6 +848,7 @@
   "home": {
     "apps": {
       "title": "Pakai ContoBot di Mac, PC Windows, dan iPhone",
+      "titleComputers": "Pakai ContoBot di Mac dan PC Windows",
       "action": "Lihat aplikasinya"
     },
     "greeting": {
@@ -1209,8 +1210,14 @@
     "reviewWaiting_other": "{{count}} video untuk ditinjau",
     "search": "Cari atau minta",
     "searchShort": "Cari",
+    "inbox": {
+      "decisions_other": "{{count}} keputusan menunggumu",
+      "pick": "Pilih percakapan",
+      "summary": "Ringkasan"
+    },
     "clean": {
       "favorites": "Favorit",
+      "newChat": "Percakapan baru",
       "search": "Cari atau ketik @ untuk memulai topik",
       "more": "Lainnya",
       "drawer": "Tempat",
@@ -4338,6 +4345,7 @@
       "plan_limit": "paket {{plan}} mencapai batasnya",
       "machine_offline": "komputer offline",
       "machine_paused": "komputer sedang dijeda",
+      "machine_as_root": "komputer perlu dihubungkan lagi",
       "computer_busy": "komputer terus sibuk dengan pekerjaan lain",
       "runner_outdated": "program di komputer perlu diperbarui",
       "budget_exceeded": "anggaran bulan ini habis",
@@ -5257,6 +5265,10 @@
       "fixedIp": "IP tetap Brasil"
     },
     "readOnly": "Yang mengurus tagihan di sini menambahkan kredit.",
+    "closed": {
+      "short": "Isi ulang sudah ditutup.",
+      "text": "Isi ulang sudah ditutup. Sisa saldo masih bisa dipakai."
+    },
     "unavailable": "Dompet tidak menjawab saat ini. Coba lagi sebentar lagi.",
     "month": {
       "title": "Yang dibayar dompet pada {{month}}",
@@ -8052,12 +8064,17 @@
     "android": "Android",
     "androidText": "Dipasang langsung dari file APK.",
     "downloadApk": "Unduh APK",
-    "apkLink": "Unduh untuk Android (APK)"
+    "apkLink": "Unduh untuk Android (APK)",
+    "phoneSoon": "Aplikasi ponsel belum tersedia. Untuk saat ini, pakai ContoBot di browser ponselmu.",
+    "browserOpen": "Di ponsel, buka <0>{{host}}</0> lalu masuk.",
+    "browserIphone": "Di iPhone, notifikasi memerlukan pintasan: di Safari, ketuk Bagikan, lalu Tambah ke Layar Utama, dan buka ContoBot dari sana.",
+    "browserNotices": "Untuk menerima notifikasi, buka {{settings}} › {{notifications}} dan nyalakan “{{browser}}”."
   },
   "openOnPhone": {
     "qr": "Kode QR untuk masuk ke aplikasi ContoBot",
     "making": "Membuat kode…",
     "stepApp": "Pasang aplikasi ContoBot di ponselmu.",
+    "stepNoApp": "Aplikasi ponsel belum bisa diunduh. Jika sudah ada di ponselmu, lanjut ke langkah berikutnya. Jika belum, buka <0>{{host}}</0> di browser ponselmu.",
     "stepAppTestflight": "Di iPhone, pasang ContoBot lewat TestFlight (kode {{code}}).",
     "stepAndroidApk": "Di Android, buka <0>{{page}}</0> di browser ponsel lalu pasang file APK.",
     "stepIphoneSoon": "Di iPhone, aplikasinya belum tersedia.",
@@ -8393,6 +8410,7 @@
         "no_computer": "Agen ini tidak punya komputer. Pilih satu di halamannya.",
         "offline": "Komputer mati atau tidak ada internet. Nyalakan lalu periksa lagi.",
         "paused": "Komputer sedang dijeda. Lanjutkan lalu periksa lagi.",
+        "as_root": "Komputer perlu dihubungkan lagi sebelum agen bisa bekerja di sana. Halamannya di Pengaturan › Perangkat menjelaskan caranya.",
         "runner_old": "ContoBot di komputer sudah usang. Perbarui di sana lalu periksa lagi.",
         "busy": "Komputer sedang sibuk dengan pekerjaan lain. Coba lagi sebentar lagi.",
         "missing": "Program AI belum ada di komputer.",
@@ -9878,6 +9896,7 @@
     "dismissed": "{{name}} melewati pertanyaan ini.",
     "dismissedByYou": "Kamu melewati pertanyaan ini.",
     "unclear": "Saya tidak paham",
+    "recommended": "Disarankan",
     "explaining": "{{name}} meminta penjelasan.",
     "explainingByYou": "Kamu meminta penjelasan.",
     "explainFailed": "Tidak dapat meminta penjelasan. Coba lagi.",
@@ -10094,6 +10113,8 @@
       "production": "Masuk ke produksi",
       "leaves": "Keluar dari perusahaan · tidak bisa dibatalkan",
       "leavesPersonal": "Ke orang lain · tidak bisa dibatalkan",
+      "outside": "Keluar dari perusahaan",
+      "outsidePersonal": "Keluar dari ruang kerjamu",
       "noUndo": "Tidak bisa dibatalkan",
       "revert": "Bisa dibatalkan dengan revert",
       "unsent": "Tetap di draf: tidak ada yang dikirim"
@@ -11698,6 +11719,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Isi sendiri",
+    "askDraft": "Saya mau agen baru untuk ",
     "computer": {
       "label": "Komputer",
       "title": "Di komputer mana?",
@@ -19045,7 +19068,9 @@
       "headerAndKey": "Kunci API sudah dikirim sebagai Authorization. Kosongkan kuncinya, atau hapus header ini.",
       "headersTooMany": "Satu server menerima paling banyak {{max}} header. Hapus satu untuk menambah yang lain.",
       "headersWithSignIn": "Server ini meminta proses masuk, dan proses masuk belum bisa membawa header. Hapus header untuk masuk, atau hubungkan dengan kunci API.",
-      "headersUnreadable": "Header yang tersimpan tidak bisa dibaca. Ketik lagi, atau hapus."
+      "headersUnreadable": "Header yang tersimpan tidak bisa dibaca. Ketik lagi, atau hapus.",
+      "keyRefused": "Kunci ini tidak diterima. Salin lagi, atau buat yang baru.",
+      "keyUnchecked": "Layanan tidak merespons, jadi kunci ini belum bisa diperiksa. Coba lagi sebentar lagi."
     },
     "wiki": {
       "githubNoNotes": "Tidak ada catatan Markdown di tautan ini.",
@@ -19070,6 +19095,7 @@
       "off": "ContoBot Wallet tidak tersedia di sini. Kunci sendiri, jika ada, tetap berfungsi.",
       "unavailable": "ContoBot Wallet tidak menjawab saat ini. Coba lagi sebentar lagi.",
       "noCredits": "Kredit tidak cukup untuk ini. Tambahkan kredit di ContoBot Wallet lalu coba lagi.",
+      "noCreditsClosed": "Kredit tidak cukup untuk ini, dan isi ulang sudah ditutup.",
       "refused": "Layanan menolak permintaan ini. Periksa apa yang diminta lalu coba lagi.",
       "serviceUnavailable": "Layanan kredit tidak menjawab saat ini. Coba lagi sebentar lagi.",
       "unknownService": "Itu bukan layanan yang dibayar dompet."
@@ -19384,6 +19410,9 @@
       "answerForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa melakukan ini.",
       "stopReasonForbidden": "Hanya orang yang menghentikannya yang bisa menyebut alasannya."
     },
+    "localApp": {
+      "usesNotDeclared": "Hanya agen yang membuat halaman ini yang bisa menambahkan alat terhubung. Minta agen itu menambahkannya, lalu simpan lagi."
+    },
     "artifact": {
       "fileTooLarge": "File melebihi {{max}} MB, batas per file.",
       "notVersioned": "Gambar, video, atau rekaman tidak punya versi. Kirim sebagai file baru.",
@@ -19481,6 +19510,7 @@
       "accountCliMissing": "{{program}} belum terpasang di {{name}}. Pasang di sana untuk masuk.",
       "offline": "{{name}} sedang offline. Coba lagi setelah ia kembali.",
       "paused": "{{name}} dijeda: tidak ada yang baru dimulai di sana sampai dilanjutkan.",
+      "asRoot": "{{name}} perlu dihubungkan lagi sebelum agen bisa bekerja di sana. Halamannya di Pengaturan › Perangkat menjelaskan caranya.",
       "thisComputer": "Komputer ini",
       "timeout": "Komputer tidak menjawab tepat waktu. Coba lagi.",
       "mcpInvalid": "Server itu tidak bisa ditambahkan seperti ini. Periksa kolomnya."
@@ -19845,7 +19875,10 @@
     },
     "asRoot": {
       "title": "Agen berjalan sebagai administrator di {{computer}}",
-      "next": "Mereka bisa membaca dan menghapus apa pun di server itu. Jalankan baris baru dari Hubungkan perangkat di sana, yang membuat pengguna terlindung. Lalu pindahkan agen ke komputer baru dan hapus yang ini."
+      "next": "Mereka bisa membaca dan menghapus apa pun di server itu. Jalankan baris baru dari Hubungkan perangkat di sana, yang membuat pengguna terlindung. Lalu pindahkan agen ke komputer baru dan hapus yang ini.",
+      "until": "Komputer ini menerima pekerjaan agen sampai {{date}}.",
+      "endedTitle": "{{computer}} tidak lagi menerima pekerjaan agen",
+      "endedNext": "Agen bekerja di sana sebagai administrator. Jalankan baris baru dari Hubungkan perangkat di sana, yang membuat pengguna terlindung. Lalu pindahkan agen ke komputer baru dan hapus yang ini. Tidak ada yang dihapus di dalamnya."
     },
     "permission": {
       "title": "Menunggu {{permission}} di {{computer}}",
@@ -19986,6 +20019,7 @@
       "needs": "Butuh kamu",
       "preparing": "Menyiapkan",
       "paused": "Dijeda",
+      "asRoot": "Hubungkan lagi",
       "offline": "Offline",
       "unsupported": "Tidak didukung"
     },
@@ -27057,6 +27091,7 @@
       "machine_offline": "{{computer}} sedang offline.",
       "brain_unavailable": "{{brain}} tidak bisa menjawab sekarang. Aku akan menjawab saat ia kembali.",
       "brain_unavailable_paused": "Komputer tempat {{brain}} berjalan sedang dijeda. Aku akan menjawab setelah dilanjutkan.",
+      "brain_unavailable_as_root": "Komputerku perlu dihubungkan lagi sebelum aku bisa bekerja di sana. Orang yang mengurusnya bisa melihat caranya di halamannya, di Pengaturan › Perangkat.",
       "brain_unavailable_commands_off": "{{brain}} dimatikan di komputerku. Aku akan menjawab setelah orang yang mengurusnya menyalakannya.",
       "brain_unavailable_outdated": "Program di komputerku perlu diperbarui agar {{brain}} bisa menjawab. Aku akan menjawab begitu sudah diperbarui.",
       "brain_update_app": "Versi baru aplikasi agentes.chat memperbaiki ini. Untuk memperbaruinya, buka pengaturan aplikasi di {{computer}}, lalu ke Pembaruan.",
@@ -27567,6 +27602,7 @@
     "phone": "Ponsel",
     "phoneOn": "Di aplikasi ponsel, bahkan saat ponsel terkunci",
     "phoneOff": "Nyalakan di aplikasi ponsel",
+    "phoneSoon": "Aplikasi ponsel belum tersedia. Di ponsel, nyalakan lewat browsernya.",
     "mac": "Aplikasi Mac",
     "macHelp": "Selama aplikasi terbuka, bahkan di latar belakang",
     "sound": "Suara notifikasi baru",
@@ -28069,6 +28105,20 @@
       "free": "Mulai gratis",
       "freeText": "Model gratis dari OpenCode",
       "noPlan": "Tanpa langganan",
+      "first": "Saya tidak berlangganan AI apa pun",
+      "firstText": "Lihat harus mulai dari mana",
+      "firstFreeTitle": "Mulai dengan model gratis",
+      "firstFreeText": "Model gratis OpenCode tidak memerlukan langganan. Pemakaiannya dibatasi dan setiap model gratis untuk waktu terbatas. Sebagian menyimpan yang Anda kirim atau memakainya untuk meningkatkan model, jadi jangan kirim data rahasia.",
+      "firstFreeAction": "Pakai model gratis",
+      "firstFreeLink": "Lihat cara data Anda digunakan",
+      "firstClaudeTitle": "Jika ingin membayar, pilih Claude",
+      "firstClaudeText": "Koneksi ini memerlukan paket berbayar: {{plans}}. Akun Claude gratis tidak bisa dipakai di sini.",
+      "firstClaudeAction": "Hubungkan Claude",
+      "firstClaudeLink": "Lihat paket Claude",
+      "firstChatgptTitle": "ChatGPT adalah alternatifnya",
+      "firstChatgptText": "Terhubung dengan paket berikut: {{plans}}.",
+      "firstChatgptAction": "Hubungkan ChatGPT",
+      "firstChatgptLink": "Lihat paket ChatGPT",
       "without": "Tanpa AI, agen tidak menjawab.",
       "later": "Nanti saja"
     }

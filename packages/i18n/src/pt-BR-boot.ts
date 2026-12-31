@@ -930,6 +930,7 @@ export const ptBRBoot = {
   home: {
     apps: {
       title: "Use o ContoBot no Mac, no Windows e no iPhone",
+      titleComputers: "Use o ContoBot no Mac e no Windows",
       action: "Ver os apps",
     },
     greeting: {
@@ -1300,8 +1301,19 @@ export const ptBRBoot = {
     search: "Procurar ou pedir",
     /** The phone's small search pill beside a place's title (phone.html: "Procurar"). */
     searchShort: "Procurar",
+    /** As conversas numa lista só, no navegador do celular e do tablet (docs/adr/doug-0248-one-list-browser.md). */
+    inbox: {
+      /** A faixa sobre a lista: quantas decisões esperam a pessoa. */
+      decisions_one: "{{count}} decisão esperando você",
+      decisions_other: "{{count}} decisões esperando você",
+      /** A metade direita de um tablet antes de abrir uma conversa. */
+      pick: "Escolha uma conversa",
+      /** O que era o Início, no menu. */
+      summary: "Resumo",
+    },
     clean: {
       favorites: "Favoritos",
+      newChat: "Nova conversa",
       search: "Pesquise ou digite @ para iniciar um tópico",
       more: "Mais",
       drawer: "Lugares",

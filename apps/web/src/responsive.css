@@ -70,7 +70,15 @@
       padding-top: calc(env(safe-area-inset-top, 0px) + clamp(12px, env(safe-area-inset-top, 0px), 40px));
     }
   }
-  .shell:has(.channel__header:not([data-kept-away] *)) .shell__bar {
+  /* The conversations and the menu draw their own top (docs/adr/doug-0248-one-list-browser.md). */
+  .shell:has(:is(.channel__header:not([data-kept-away] *), .shell__main .inbox, .inbox-menu)) .shell__bar {
+    display: none;
+  }
+  .shell:has(:is(.shell__main .inbox, .inbox-menu)) .shell__work {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  /* The bar's way back stands for the settings' own. */
+  .shell:has(> .shell__bar .shell__bar-back) .settings__back {
     display: none;
   }
   .shell__bar-org {
@@ -140,7 +148,7 @@
     background: var(--scrim);
     cursor: default;
   }
-  /* Phone browsers use the single floating bottom tab bar (`PlacesTabBar`) and `HomeRoster` — no duplicate sidebar drawer. */
+  /* A phone's browser has the menu behind the person's face, never the sidebar's drawer. */
   html:not([data-desktop]) .shell .sidebar {
     display: none;
   }

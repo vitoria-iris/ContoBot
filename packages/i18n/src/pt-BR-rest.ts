@@ -635,6 +635,11 @@ export const ptBRRest = {
       fixedIp: "IP fixo brasileiro",
     },
     readOnly: "Quem cuida da cobrança aqui adiciona os créditos.",
+    /** Where this server takes no new top-up (`WALLET_TOPUPS=off`): in the place of each "add credits". */
+    closed: {
+      short: "As recargas foram encerradas.",
+      text: "As recargas foram encerradas. O saldo que resta ainda pode ser usado.",
+    },
     unavailable: "A carteira não respondeu agora. Tente de novo em instantes.",
     month: {
       title: "O que a carteira pagou em {{month}}",
@@ -3898,11 +3903,18 @@ export const ptBRRest = {
     androidText: "Instalado direto pelo arquivo APK.",
     downloadApk: "Baixar o APK",
     apkLink: "Baixar para Android (APK)",
+    phoneSoon: "O app do celular ainda não está disponível. Por enquanto, use o ContoBot no navegador do celular.",
+    browserOpen: "No celular, abra <0>{{host}}</0> e entre na sua conta.",
+    browserIphone:
+      "No iPhone, os avisos precisam de um atalho: no Safari, toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o ContoBot por ele.",
+    browserNotices: "Para receber avisos, abra {{settings}} › {{notifications}} e ligue “{{browser}}”.",
   },
   openOnPhone: {
     qr: "QR code para entrar no app ContoBot",
     making: "Gerando o código…",
     stepApp: "Instale o app ContoBot no celular.",
+    stepNoApp:
+      "O app do celular ainda não está disponível para baixar. Se ele já está no seu celular, siga para o próximo passo. Se não, abra <0>{{host}}</0> no navegador do celular.",
     stepAppTestflight: "No iPhone, instale o ContoBot pelo TestFlight (código {{code}}).",
     stepAndroidApk: "No Android, abra <0>{{page}}</0> no navegador do celular e instale o arquivo APK.",
     stepIphoneSoon: "No iPhone, o app ainda não está disponível.",
@@ -4276,6 +4288,8 @@ export const ptBRRest = {
         no_computer: "Este agente não tem computador. Escolha um na página dele.",
         offline: "O computador está desligado ou sem internet. Ligue e verifique de novo.",
         paused: "O computador está em pausa. Retome e verifique de novo.",
+        as_root:
+          "O computador precisa ser conectado de novo antes que os agentes trabalhem nele. A página dele em Configurações › Dispositivos diz como.",
         runner_old: "O ContoBot está desatualizado no computador. Atualize por lá e verifique de novo.",
         busy: "O computador está ocupado com outro trabalho. Tente de novo em instantes.",
         missing: "O programa da IA não está no computador.",
@@ -5909,6 +5923,7 @@ export const ptBRRest = {
     dismissed: "{{name}} pulou esta pergunta.",
     dismissedByYou: "Você pulou esta pergunta.",
     unclear: "Não entendi",
+    recommended: "Recomendada",
     explaining: "{{name}} pediu uma explicação.",
     explainingByYou: "Você pediu uma explicação.",
     explainFailed: "Não foi possível pedir a explicação. Tente de novo.",
@@ -6161,6 +6176,8 @@ export const ptBRRest = {
       production: "Vai para produção",
       leaves: "Sai da empresa · não dá para desfazer",
       leavesPersonal: "Sai para outra pessoa · não dá para desfazer",
+      outside: "Sai da empresa",
+      outsidePersonal: "Sai do seu workspace",
       noUndo: "Não dá para desfazer",
       revert: "Dá para desfazer com um revert",
       unsent: "Fica nos rascunhos: nada é enviado",
@@ -6493,6 +6510,7 @@ export const ptBRRest = {
       plan_limit: "o plano do {{plan}} chegou ao limite",
       machine_offline: "o computador ficou offline",
       machine_paused: "o computador está pausado",
+      machine_as_root: "o computador precisa ser conectado de novo",
       computer_busy: "o computador continuou ocupado com outras tarefas",
       runner_outdated: "o programa no computador precisa ser atualizado",
       budget_exceeded: "o orçamento do mês acabou",
@@ -8265,6 +8283,8 @@ export const ptBRRest = {
     },
   },
   newAgent: {
+    fillMyself: "Preencher eu mesmo",
+    askDraft: "Quero um agente novo para ",
     computer: {
       label: "Computador",
       title: "Em qual computador?",
@@ -17303,6 +17323,8 @@ export const ptBRRest = {
       headersWithSignIn:
         "Este servidor pede login, e o login ainda não leva cabeçalhos. Remova os cabeçalhos para entrar, ou conecte com uma chave de API.",
       headersUnreadable: "Não deu para ler os cabeçalhos salvos. Digite de novo, ou remova.",
+      keyRefused: "Esta chave não foi aceita. Copie de novo ou crie outra.",
+      keyUnchecked: "O serviço não respondeu, então não deu para conferir a chave. Tente de novo daqui a pouco.",
     },
     /** Restricted wiki pages (ADR 0023). */
     wiki: {
@@ -17329,6 +17351,7 @@ export const ptBRRest = {
       off: "A ContoBot Wallet não está disponível aqui. As chaves próprias, onde houver, continuam valendo.",
       unavailable: "A ContoBot Wallet não respondeu agora. Tente de novo em instantes.",
       noCredits: "Faltam créditos para isso. Adicione créditos na ContoBot Wallet e tente de novo.",
+      noCreditsClosed: "Faltam créditos para isso, e as recargas foram encerradas.",
       refused: "O serviço recusou o pedido. Confira o que foi pedido e tente de novo.",
       serviceUnavailable: "O serviço de créditos não respondeu agora. Tente de novo em instantes.",
       unknownService: "Esse não é um serviço que a carteira paga.",
@@ -17669,6 +17692,11 @@ export const ptBRRest = {
       answerForbidden: "Só quem pediu, o dono do agente ou um admin pode fazer isso.",
       stopReasonForbidden: "Só quem parou pode dizer o motivo.",
     },
+    /** Saving as an app an agent's page that someone else changed (docs/adr/doug-0133-mini-apps.md). */
+    localApp: {
+      usesNotDeclared:
+        "Só o agente que fez esta página pode acrescentar ferramentas conectadas a ela. Peça para ele acrescentar e salve de novo.",
+    },
     artifact: {
       fileTooLarge: "O arquivo passa de {{max}} MB, o limite por arquivo.",
       notVersioned: "Imagem, vídeo ou gravação não tem versões. Envie como um arquivo novo.",
@@ -17771,6 +17799,8 @@ export const ptBRRest = {
       accountCliMissing: "O {{program}} ainda não está instalado no {{name}}. Instale nele para entrar.",
       offline: "{{name}} está fora do ar agora. Tente de novo quando ele voltar.",
       paused: "{{name}} está pausado: nada novo começa nele até ele ser retomado.",
+      asRoot:
+        "{{name}} precisa ser conectado de novo antes que os agentes trabalhem nele. A página dele em Configurações › Dispositivos diz como.",
       thisComputer: "Este computador",
       timeout: "O computador não respondeu a tempo. Tente de novo.",
       mcpInvalid: "Esse servidor não entra assim. Confira os campos.",
@@ -18147,6 +18177,10 @@ export const ptBRRest = {
     asRoot: {
       title: "Os agentes rodam como administrador em {{computer}}",
       next: "Eles podem ler e apagar qualquer coisa nesse servidor. Rode nele uma linha nova de Conectar um dispositivo, que cria um usuário protegido. Depois passe os agentes para o computador novo e remova este.",
+      until: "Ele aceita trabalho dos agentes até {{date}}.",
+      endedTitle: "{{computer}} parou de aceitar trabalho dos agentes",
+      endedNext:
+        "Os agentes trabalhavam ali como administrador. Rode nele uma linha nova de Conectar um dispositivo, que cria um usuário protegido. Depois passe os agentes para o computador novo e remova este. Nada nele foi apagado.",
     },
     permission: {
       title: "Aguardando {{permission}} em {{computer}}",
@@ -18281,6 +18315,7 @@ export const ptBRRest = {
       needs: "Precisa de você",
       preparing: "Preparando",
       paused: "Pausado",
+      asRoot: "Conecte de novo",
       offline: "Offline",
       unsupported: "Sem suporte",
     },
@@ -26814,6 +26849,8 @@ export const ptBRRest = {
       brain_unavailable: "O {{brain}} não está disponível agora. Respondo quando ele voltar.",
       /** Waits that don't pass by themselves (`meta.brainUnavailable.code`): the cause and who fixes it. */
       brain_unavailable_paused: "O computador em que o {{brain}} roda está pausado. Respondo quando ele for retomado.",
+      brain_unavailable_as_root:
+        "Meu computador precisa ser conectado de novo para eu trabalhar nele. Quem cuida dele vê como na página dele, em Configurações › Dispositivos.",
       brain_unavailable_commands_off:
         "O {{brain}} está desligado no meu computador. Respondo quando quem cuida dele ligar.",
       brain_unavailable_outdated:
@@ -27375,6 +27412,7 @@ export const ptBRRest = {
     phone: "Celular",
     phoneOn: "No app do celular, com o aparelho bloqueado também",
     phoneOff: "Ative no app do celular",
+    phoneSoon: "O app do celular ainda não está disponível. No celular, ative pelo navegador dele.",
     mac: "App do Mac",
     macHelp: "Enquanto o app estiver aberto, mesmo em segundo plano",
     sound: "Som de novas notificações",
@@ -27909,6 +27947,21 @@ export const ptBRRest = {
       free: "Começar grátis",
       freeText: "Modelos gratuitos do OpenCode",
       noPlan: "Sem assinatura",
+      first: "Não assino nenhuma IA",
+      firstText: "Veja por onde começar",
+      firstFreeTitle: "Comece pelos modelos grátis",
+      firstFreeText:
+        "Os modelos grátis do OpenCode não pedem assinatura. O uso tem limite e cada modelo é grátis por tempo limitado. Alguns guardam o que você envia ou usam para melhorar o modelo, então não envie dados confidenciais.",
+      firstFreeAction: "Usar modelos grátis",
+      firstFreeLink: "Ver como seus dados são usados",
+      firstClaudeTitle: "Se quiser pagar, escolha o Claude",
+      firstClaudeText: "A conexão pede um plano pago: {{plans}}. A conta grátis do Claude não serve aqui.",
+      firstClaudeAction: "Conectar o Claude",
+      firstClaudeLink: "Ver os planos do Claude",
+      firstChatgptTitle: "O ChatGPT é a alternativa",
+      firstChatgptText: "Conecta com estes planos: {{plans}}.",
+      firstChatgptAction: "Conectar o ChatGPT",
+      firstChatgptLink: "Ver os planos do ChatGPT",
       without: "Sem uma IA, os agentes não respondem.",
       later: "Agora não",
     },

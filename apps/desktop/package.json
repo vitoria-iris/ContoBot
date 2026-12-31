@@ -1,7 +1,8 @@
 {
   "name": "@contobot/desktop",
-  "version": "0.8.26",
+  "version": "1.0.0",
   "private": true,
+  "desktopName": "contobot.desktop",
   "description": "ContoBot, um espaço para pessoas e agentes de IA trabalharem juntos.",
   "homepage": "https://github.com/vitoria-iris/ContoBot",
   "author": {
@@ -20,6 +21,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.electron.json",
     "icons": "bun scripts/icons.ts",
     "package:mac:local": "bun --no-env-file scripts/package-mac-local.ts",
+    "package:linux:local": "bun --no-env-file scripts/package-linux-local.ts",
     "package:mac": "bun scripts/install-electron.ts && electron-vite build && bun scripts/verify-preload.ts && electron-builder --mac --universal --publish never",
     "package:win": "bun scripts/install-electron.ts && electron-vite build && bun scripts/verify-preload.ts && electron-builder --win --x64 --arm64 --publish never",
     "package:linux": "bun scripts/install-electron.ts && electron-vite build && bun scripts/verify-preload.ts && electron-builder --linux --x64 --arm64 --publish never"

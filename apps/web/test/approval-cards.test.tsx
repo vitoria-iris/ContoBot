@@ -27,6 +27,9 @@ describe("Aprovações: requests sharing a card", () => {
       ...merge,
       id,
       tool: "goal_upsert",
+      scope: "panel:write",
+      connector: null,
+      leavesCompany: false,
       title: `Meta de ${month}`,
       detail: `panel.goal_upsert · month=${month}`,
       params: { month },
@@ -69,6 +72,8 @@ describe("Aprovações: requests sharing a card", () => {
       ...merge,
       id,
       tool: "supabase_execute_sql",
+      // Proved read-only when it asked: the server says it stays in.
+      leavesCompany: false,
       title: "Supabase: Execute sql",
       detail: `execute_sql · query=${query}`,
       params: { query },
@@ -100,6 +105,31 @@ describe("Aprovações: requests sharing a card", () => {
       ["ap-s2", "ap-s3"],
       "approve",
     ]);
+  });
+
+  test("what leaves the company is never approved from the list, several at once either: refused, or opened", async () => {
+    const state = seedState();
+    const [merge] = state.approvals;
+    if (!merge) throw new Error("no approval");
+    const post = (id: string, minutes: number) => ({
+      ...merge,
+      id,
+      tool: "instagram_post",
+      scope: "instagram:publish",
+      title: "Publicar no Instagram",
+      params: { caption: id },
+      createdAt: new Date(Date.now() - minutes * 60_000).toISOString(),
+    });
+    state.approvals.splice(0, 1, post("ap-p1", 3), post("ap-p2", 2));
+    await renderApp(`/org/${ORG_ID}/approvals`, { api: createFakeApi(state) });
+    await settle(4);
+    const run = document.querySelector(".ap-run") as HTMLElement;
+    expect(run.textContent).toContain("Sai da empresa");
+    expect(run.querySelector(".ap-run__acts .ac-btn--primary")).toBeNull();
+    expect([...run.querySelectorAll(".ap-run__acts button")].map((b) => b.textContent)).toEqual(["Recusar todos"]);
+    await click(within(run).getByRole("button", { name: "Ver cada um" }));
+    await click(row("ap-p1"));
+    expect(review().querySelector('[data-approve="ap-p1"]')).toBeTruthy();
   });
 });
 

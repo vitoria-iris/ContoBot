@@ -1825,3 +1825,10 @@ export const MissionBrain = z
     canSetModel: z.boolean().openapi({ description: "While open, the owner or someone who decides." }),
   })
   .openapi("MissionBrain");
+
+/** What an agent adds to one of its question's choices (docs/adr/doug-0246-choices-with-consequences.md). */
+export const ChoiceNote = z.object({
+  choice: z.string(),
+  consequence: z.string().optional(),
+  recommended: z.literal(true).optional(),
+});

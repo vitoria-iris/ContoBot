@@ -1,4 +1,4 @@
-import { and, type Executor, eq, gte, inArray, schema, sql } from "@contobot/db";
+import { and, type Executor, eq, getTableColumns, gte, inArray, schema, sql } from "@contobot/db";
 import { caches, cachesEnabled } from "./cache";
 import { ownTyped } from "./message-origin";
 import { getMembership } from "./organizations";
@@ -346,6 +346,11 @@ export const transcriptKeys = (...keys: string[]) =>
     keys.map((k) => sql`${k}::text, ${agentRuns.transcript}->${k}::text`),
     sql`, `,
   )})`;
+
+const { transcript: _whole, ...runColumns } = getTableColumns(agentRuns);
+
+/** A run's whole row but for its transcript, of which only these keys come (`transcriptKeys`). */
+export const runWithKeys = (...keys: string[]) => ({ ...runColumns, transcript: transcriptKeys(...keys) });
 
 /** The person who wrote into an unattended run while it worked (`Transcript.steeredBy`), if any. */
 export const steeredByOf = (transcript: Record<string, unknown> | null | undefined) =>

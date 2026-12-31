@@ -935,6 +935,7 @@ export const enBoot = {
     /** Home's one line about the apps (doug-0055): closed or followed, it never comes back on that browser. */
     apps: {
       title: "Use ContoBot on your Mac, Windows PC and iPhone",
+      titleComputers: "Use ContoBot on your Mac and Windows PC",
       action: "See the apps",
     },
     greeting: {
@@ -1311,8 +1312,19 @@ export const enBoot = {
     search: "Search or ask",
     /** The phone's small search pill beside a place's title (phone.html: "Procurar"). */
     searchShort: "Search",
+    /** The conversations as one list, in a phone's and a tablet's browser (docs/adr/doug-0248-one-list-browser.md). */
+    inbox: {
+      /** The band over the list: how many things wait on the person's decision. */
+      decisions_one: "{{count}} decision waiting on you",
+      decisions_other: "{{count}} decisions waiting on you",
+      /** The right half of a tablet before a conversation is opened. */
+      pick: "Choose a conversation",
+      /** What used to be the home page, in the menu. */
+      summary: "Summary",
+    },
     clean: {
       favorites: "Favorites",
+      newChat: "New conversation",
       search: "Search or type @ to start a topic",
       more: "More",
       drawer: "Places",

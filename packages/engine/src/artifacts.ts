@@ -35,6 +35,8 @@ import { actingFor } from "./audit-chain";
 import { runAuthorityById, runPerson, UUID } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { rangePart } from "./byte-range";
+import { oneRecommended } from "./choice-notes";
+import { mapWithConcurrency } from "./concurrency";
 import { answersAgentsOnly, peopleSee } from "./consultations";
 import { isAgentOnlyDm, openDm } from "./dms";
 import { markdownToDocx } from "./docx";
@@ -206,7 +208,8 @@ export type ArtifactContent =
  */
 export interface ChoiceQuestion {
   question: string;
-  options: { label: string; description?: string }[];
+  /** `recommended`: the one the agent recommends, never picked for the person (docs/adr/doug-0246-choices-with-consequences.md). */
+  options: { label: string; description?: string; recommended?: true }[];
 }
 
 /**
@@ -224,7 +227,8 @@ export function choicesText(questions: ChoiceQuestion[]): string {
       [
         questions.length > 1 ? `${i + 1}. ${q.question}` : q.question,
         ...q.options.map(
-          (o, j) => `${String.fromCharCode(65 + j)}. ${o.label}${o.description ? ` (${o.description})` : ""}`,
+          (o, j) =>
+            `${String.fromCharCode(65 + j)}. ${o.label}${o.recommended ? " [recommended]" : ""}${o.description ? ` (${o.description})` : ""}`,
         ),
       ].join("\n"),
     )
@@ -430,14 +434,19 @@ export function validateContent(raw: unknown): TextContent {
           if (!label) throw new ValidationError("every option needs a label");
           if (label.length > L.choiceLabelChars || description.length > L.choiceDescriptionChars)
             throw tooBig("option");
-          return description ? { label, description } : { label };
+          return {
+            label,
+            ...(description ? { description } : {}),
+            ...(o.recommended === true ? { recommended: true as const } : {}),
+          };
         });
         if (options.length < 2 || options.length > L.choiceOptions)
           throw new ValidationError(`a question takes 2 to ${L.choiceOptions} options`);
         if (new Set(options.map((o) => o.label)).size !== options.length)
           throw new ValidationError("options must differ");
         const named = options.filter((o) => !OTHER_OPTION.test(o.label));
-        return { question, options: named.length > 0 ? named : options };
+        const kept = named.length > 0 ? named : options;
+        return { question, options: oneRecommended(kept) ? kept : kept.map(({ recommended: _, ...o }) => o) };
       });
       return { kind: "choices", questions };
     }
@@ -1694,7 +1703,7 @@ export async function updateArtifact(
     note: input.note,
     title: input.title,
   });
-  await syncLocalAppFromArtifact(deps.db, deps.pubsub, orgId, artifactId, version, content).catch(() => {});
+  await syncLocalAppFromArtifact(deps.db, deps.pubsub, actor, orgId, artifactId, version, content).catch(() => {});
   return detail(artifact, version, content);
 }
 
@@ -3259,19 +3268,39 @@ export async function restoreArtifact(deps: ArtifactDeps, userId: string, orgId:
   return view(row, true);
 }
 
+/** Copies deleted from the storage at the same time. */
+const BLOB_DELETES_AT_ONCE = 12;
+
 /** Removes these versions' blobs and rows (the artifact row stays as a tombstone). */
 async function dropVersions(deps: ArtifactDeps, list: { version: VersionRow; orgId: string }[]) {
-  for (const { version: v, orgId } of list) {
-    const store = await deps.blobs.forConfig(orgId, v.storageConfigId).catch(() => null);
-    await store?.delete(v.blobKey).catch(() => undefined);
-    await store?.delete(transcriptKey(v.blobKey)).catch(() => undefined);
-    await store?.delete(lightKey(v.blobKey)).catch(() => undefined);
-    await store?.delete(postKey(v.blobKey)).catch(() => undefined);
-    for (const w of DESIGN_PREVIEW_WIDTHS) {
-      await store?.delete(previewKey(v.blobKey, w)).catch(() => undefined);
-    }
-    await deps.db.delete(artifactVersions).where(eq(artifactVersions.id, v.id));
-  }
+  if (list.length === 0) return 0;
+  // Each storage opened once, whatever number of versions it holds.
+  const stores = new Map<string, Promise<Awaited<ReturnType<BlobStoreResolver["forConfig"]>> | null>>();
+  const storeOf = (orgId: string, configId: string | null) => {
+    const key = `${orgId}:${configId ?? ""}`;
+    const open = stores.get(key) ?? deps.blobs.forConfig(orgId, configId).catch(() => null);
+    stores.set(key, open);
+    return open;
+  };
+  const copies = list.flatMap(({ version: v, orgId }) =>
+    [
+      v.blobKey,
+      transcriptKey(v.blobKey),
+      lightKey(v.blobKey),
+      postKey(v.blobKey),
+      ...DESIGN_PREVIEW_WIDTHS.map((w) => previewKey(v.blobKey, w)),
+    ].map((key) => ({ orgId, configId: v.storageConfigId, key })),
+  );
+  await mapWithConcurrency(copies, BLOB_DELETES_AT_ONCE, async ({ orgId, configId, key }) => {
+    const store = await storeOf(orgId, configId);
+    await store?.delete(key).catch(() => undefined);
+  });
+  await deps.db.delete(artifactVersions).where(
+    inArray(
+      artifactVersions.id,
+      list.map(({ version }) => version.id),
+    ),
+  );
   return list.length;
 }
 

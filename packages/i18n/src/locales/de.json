@@ -874,6 +874,7 @@
   "home": {
     "apps": {
       "title": "Nutze ContoBot auf deinem Mac, Windows-PC und iPhone",
+      "titleComputers": "Nutze ContoBot auf deinem Mac und Windows-PC",
       "action": "Apps ansehen"
     },
     "greeting": {
@@ -1242,8 +1243,15 @@
     "reviewWaiting_other": "{{count}} Videos zu prüfen",
     "search": "Suchen oder fragen",
     "searchShort": "Suchen",
+    "inbox": {
+      "decisions_one": "{{count}} Entscheidung wartet auf dich",
+      "decisions_other": "{{count}} Entscheidungen warten auf dich",
+      "pick": "Wähle ein Gespräch",
+      "summary": "Zusammenfassung"
+    },
     "clean": {
       "favorites": "Favoriten",
+      "newChat": "Neue Unterhaltung",
       "search": "Suchen oder @ tippen, um ein Thema zu starten",
       "more": "Mehr",
       "drawer": "Orte",
@@ -4551,6 +4559,7 @@
       "plan_limit": "der {{plan}}-Plan hat sein Limit erreicht",
       "machine_offline": "der Computer ist offline gegangen",
       "machine_paused": "der Computer ist pausiert",
+      "machine_as_root": "der Computer muss neu verbunden werden",
       "computer_busy": "der Computer war mit anderer Arbeit beschäftigt",
       "runner_outdated": "das Programm auf dem Computer braucht ein Update",
       "budget_exceeded": "das Monatsbudget ist aufgebraucht",
@@ -5436,6 +5445,10 @@
       "fixedIp": "eine feste brasilianische IP"
     },
     "readOnly": "Wer hier die Abrechnung verwaltet, lädt die Credits auf.",
+    "closed": {
+      "short": "Aufladen ist nicht mehr möglich.",
+      "text": "Aufladen ist nicht mehr möglich. Das restliche Guthaben kannst du weiter nutzen."
+    },
     "unavailable": "Das Wallet hat gerade nicht geantwortet. Versuche es gleich noch einmal.",
     "month": {
       "title": "Was das Wallet im {{month}} bezahlt hat",
@@ -8346,12 +8359,17 @@
     "android": "Android",
     "androidText": "Direkt aus der APK-Datei installiert.",
     "downloadApk": "APK herunterladen",
-    "apkLink": "Für Android herunterladen (APK)"
+    "apkLink": "Für Android herunterladen (APK)",
+    "phoneSoon": "Die Handy-App ist noch nicht verfügbar. Nutze ContoBot vorerst im Browser deines Handys.",
+    "browserOpen": "Öffne auf dem Handy <0>{{host}}</0> und melde dich an.",
+    "browserIphone": "Auf dem iPhone brauchen Benachrichtigungen ein Symbol auf dem Home-Bildschirm: Tippe in Safari auf „Teilen“, dann auf „Zum Home-Bildschirm“, und öffne ContoBot von dort.",
+    "browserNotices": "Für Benachrichtigungen öffne {{settings}} › {{notifications}} und schalte „{{browser}}“ ein."
   },
   "openOnPhone": {
     "qr": "QR-Code zum Anmelden in der agentes-App",
     "making": "Code wird erstellt…",
     "stepApp": "Installiere die agentes-App auf deinem Handy.",
+    "stepNoApp": "Die Handy-App kann noch nicht geladen werden. Ist sie schon auf deinem Handy, geh zum nächsten Schritt. Wenn nicht, öffne <0>{{host}}</0> im Browser deines Handys.",
     "stepAppTestflight": "Installiere ContoBot auf einem iPhone über TestFlight (Code {{code}}).",
     "stepAndroidApk": "Öffne auf Android <0>{{page}}</0> im Browser des Telefons und installiere die APK-Datei.",
     "stepIphoneSoon": "Auf einem iPhone ist die App noch nicht verfügbar.",
@@ -8707,6 +8725,7 @@
         "no_computer": "Dieser Agent hat keinen Computer. Wähle einen auf seiner Seite.",
         "offline": "Der Computer ist aus oder hat kein Internet. Schalte ihn ein und prüfe erneut.",
         "paused": "Der Computer ist pausiert. Setze ihn fort und prüfe erneut.",
+        "as_root": "Der Computer muss neu verbunden werden, bevor Agenten dort arbeiten können. Auf seiner Seite unter Einstellungen › Geräte steht, wie das geht.",
         "runner_old": "ContoBot ist auf dem Computer veraltet. Aktualisiere es dort und prüfe erneut.",
         "busy": "Der Computer ist mit anderer Arbeit beschäftigt. Versuche es gleich noch einmal.",
         "missing": "Das Programm der KI ist nicht auf dem Computer.",
@@ -10225,6 +10244,7 @@
     "dismissed": "{{name}} hat diese Frage übersprungen.",
     "dismissedByYou": "Du hast diese Frage übersprungen.",
     "unclear": "Verstehe ich nicht",
+    "recommended": "Empfohlen",
     "explaining": "{{name}} hat um eine Erklärung gebeten.",
     "explainingByYou": "Du hast um eine Erklärung gebeten.",
     "explainFailed": "Die Erklärung konnte nicht angefragt werden. Versuch es noch einmal.",
@@ -10445,6 +10465,8 @@
       "production": "Geht in Produktion",
       "leaves": "Verlässt die Firma · kann nicht rückgängig gemacht werden",
       "leavesPersonal": "Geht an jemand anderen · kann nicht rückgängig gemacht werden",
+      "outside": "Verlässt das Unternehmen",
+      "outsidePersonal": "Verlässt deinen Workspace",
       "noUndo": "Kann nicht rückgängig gemacht werden",
       "revert": "Mit einem Revert rückgängig zu machen",
       "unsent": "Bleibt in den Entwürfen: Es wird nichts gesendet"
@@ -12105,6 +12127,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Selbst ausfüllen",
+    "askDraft": "Ich möchte einen neuen Agenten, der ",
     "computer": {
       "label": "Computer",
       "title": "Auf welchem Computer?",
@@ -19610,7 +19634,9 @@
       "headerAndKey": "Der API-Schlüssel wird schon als Authorization gesendet. Lösch den Schlüssel oder entferne diesen Header.",
       "headersTooMany": "Ein Server nimmt höchstens {{max}} Header. Entferne einen, um einen weiteren hinzuzufügen.",
       "headersWithSignIn": "Dieser Server verlangt eine Anmeldung, und eine Anmeldung kann noch keine Header mitsenden. Entferne die Header, um dich anzumelden, oder verbinde ihn mit einem API-Schlüssel.",
-      "headersUnreadable": "Die gespeicherten Header konnten nicht gelesen werden. Gib sie neu ein oder entferne sie."
+      "headersUnreadable": "Die gespeicherten Header konnten nicht gelesen werden. Gib sie neu ein oder entferne sie.",
+      "keyRefused": "Dieser Schlüssel wurde nicht akzeptiert. Kopiere ihn noch einmal oder erstelle einen neuen.",
+      "keyUnchecked": "Der Dienst hat nicht geantwortet, daher ließ sich der Schlüssel nicht prüfen. Versuche es gleich noch einmal."
     },
     "wiki": {
       "githubNoNotes": "Unter diesem Link gibt es keine Markdown-Notizen.",
@@ -19635,6 +19661,7 @@
       "off": "ContoBot Wallet ist hier nicht verfügbar. Eigene Schlüssel funktionieren weiterhin, wo es welche gibt.",
       "unavailable": "ContoBot Wallet hat gerade nicht geantwortet. Versuche es gleich noch einmal.",
       "noCredits": "Dafür reichen die Credits nicht. Lade in ContoBot Wallet Credits auf und versuche es erneut.",
+      "noCreditsClosed": "Dafür reichen die Credits nicht, und Aufladen ist nicht mehr möglich.",
       "refused": "Der Dienst hat die Anfrage abgelehnt. Prüfe, was angefragt wurde, und versuche es erneut.",
       "serviceUnavailable": "Der Credit-Dienst hat gerade nicht geantwortet. Versuche es gleich noch einmal.",
       "unknownService": "Das ist kein Dienst, den das Guthaben bezahlt."
@@ -19949,6 +19976,9 @@
       "answerForbidden": "Nur wer gefragt hat, der Inhaber des Agenten oder ein Admin kann das tun.",
       "stopReasonForbidden": "Nur wer gestoppt hat, kann den Grund angeben."
     },
+    "localApp": {
+      "usesNotDeclared": "Nur der Agent, der diese Seite erstellt hat, kann verbundene Tools hinzufügen. Bitte ihn, sie hinzuzufügen, und speichere dann noch einmal."
+    },
     "artifact": {
       "fileTooLarge": "Die Datei ist größer als {{max}} MB, das Limit pro Datei.",
       "notVersioned": "Ein Bild, ein Video oder eine Aufnahme hat keine Versionen. Sende es als neue Datei.",
@@ -20046,6 +20076,7 @@
       "accountCliMissing": "{{program}} ist auf {{name}} noch nicht installiert. Installiere es dort, um dich anzumelden.",
       "offline": "{{name}} ist gerade offline. Versuch es noch einmal, sobald er wieder da ist.",
       "paused": "{{name}} ist pausiert: Darauf startet nichts Neues, bis er fortgesetzt wird.",
+      "asRoot": "{{name}} muss neu verbunden werden, bevor Agenten dort arbeiten können. Auf seiner Seite unter Einstellungen › Geräte steht, wie das geht.",
       "thisComputer": "Dieser Computer",
       "timeout": "Der Computer hat nicht rechtzeitig geantwortet. Versuch es noch einmal.",
       "mcpInvalid": "Dieser Server lässt sich so nicht eintragen. Prüf seine Felder."
@@ -20412,7 +20443,10 @@
     },
     "asRoot": {
       "title": "Agenten laufen auf {{computer}} als Administrator",
-      "next": "Sie können auf diesem Server alles lesen und löschen. Führe dort eine neue Zeile aus Gerät verbinden aus, die einen geschützten Benutzer anlegt. Verschiebe die Agenten dann auf den neuen Computer und entferne diesen."
+      "next": "Sie können auf diesem Server alles lesen und löschen. Führe dort eine neue Zeile aus Gerät verbinden aus, die einen geschützten Benutzer anlegt. Verschiebe die Agenten dann auf den neuen Computer und entferne diesen.",
+      "until": "Er nimmt Arbeit der Agenten bis {{date}} an.",
+      "endedTitle": "{{computer}} nimmt keine Arbeit der Agenten mehr an",
+      "endedNext": "Die Agenten haben dort als Administrator gearbeitet. Führe dort eine neue Zeile aus Gerät verbinden aus, die einen geschützten Benutzer anlegt. Verschiebe die Agenten dann auf den neuen Computer und entferne diesen. Auf ihm wurde nichts gelöscht."
     },
     "permission": {
       "title": "Wartet auf {{permission}} auf {{computer}}",
@@ -20554,6 +20588,7 @@
       "needs": "Braucht dich",
       "preparing": "Wird vorbereitet",
       "paused": "Pausiert",
+      "asRoot": "Neu verbinden",
       "offline": "Offline",
       "unsupported": "Nicht unterstützt"
     },
@@ -27741,6 +27776,7 @@
       "machine_offline": "{{computer}} ist offline gegangen.",
       "brain_unavailable": "{{brain}} kann gerade nicht antworten. Ich antworte, sobald es wieder da ist.",
       "brain_unavailable_paused": "Der Computer, auf dem {{brain}} läuft, ist pausiert. Ich antworte, sobald er fortgesetzt wird.",
+      "brain_unavailable_as_root": "Mein Computer muss neu verbunden werden, bevor ich dort arbeiten kann. Wer sich um ihn kümmert, findet auf seiner Seite unter Einstellungen › Geräte, wie das geht.",
       "brain_unavailable_commands_off": "{{brain}} ist auf meinem Computer ausgeschaltet. Ich antworte, sobald die Person, die ihn betreut, es einschaltet.",
       "brain_unavailable_outdated": "Das Programm auf meinem Computer braucht ein Update, bevor {{brain}} antworten kann. Ich antworte, sobald es aktualisiert ist.",
       "brain_update_app": "Die neue Version der agentes.chat-App behebt das. Öffne zum Aktualisieren auf {{computer}} die Einstellungen der App und geh zu „Updates“.",
@@ -28255,6 +28291,7 @@
     "phone": "Handy",
     "phoneOn": "In der Handy-App, auch bei gesperrtem Handy",
     "phoneOff": "Schalte sie in der Handy-App ein",
+    "phoneSoon": "Die Handy-App ist noch nicht verfügbar. Schalte sie auf dem Handy im Browser ein.",
     "mac": "Mac-App",
     "macHelp": "Solange die App offen ist, auch im Hintergrund",
     "sound": "Ton bei neuen Benachrichtigungen",
@@ -28764,6 +28801,20 @@
       "free": "Kostenlos starten",
       "freeText": "Kostenlose Modelle von OpenCode",
       "noPlan": "Ohne Abo",
+      "first": "Ich habe kein KI-Abo",
+      "firstText": "So fängst du an",
+      "firstFreeTitle": "Beginne mit den kostenlosen Modellen",
+      "firstFreeText": "Die kostenlosen Modelle von OpenCode brauchen kein Abo. Die Nutzung ist begrenzt und jedes Modell ist nur für begrenzte Zeit kostenlos. Einige speichern, was du sendest, oder verbessern damit das Modell. Sende deshalb keine vertraulichen Daten.",
+      "firstFreeAction": "Kostenlose Modelle nutzen",
+      "firstFreeLink": "So werden deine Daten verwendet",
+      "firstClaudeTitle": "Wenn du zahlen möchtest, nimm Claude",
+      "firstClaudeText": "Die Verbindung braucht einen bezahlten Plan: {{plans}}. Ein kostenloses Claude-Konto funktioniert hier nicht.",
+      "firstClaudeAction": "Claude verbinden",
+      "firstClaudeLink": "Pläne von Claude ansehen",
+      "firstChatgptTitle": "ChatGPT ist die Alternative",
+      "firstChatgptText": "Es verbindet sich mit diesen Plänen: {{plans}}.",
+      "firstChatgptAction": "ChatGPT verbinden",
+      "firstChatgptLink": "Pläne von ChatGPT ansehen",
       "without": "Ohne KI antworten die Agenten nicht.",
       "later": "Nicht jetzt"
     }

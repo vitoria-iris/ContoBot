@@ -660,7 +660,7 @@ async function keyLabel(db: Executor, agent: Pick<Agent, "orgId" | "credentialId
 export type StandInWhy = "needsComputer" | "away" | "notShared" | "limit" | "cant";
 
 export function standInWhy(code: string): StandInWhy {
-  if (code === "machine_offline" || code === "machine_paused") return "away";
+  if (code === "machine_offline" || code === "machine_paused" || code === "machine_as_root") return "away";
   if (code === "plan_limit") return "limit";
   if (code === "plan_not_shared" || code === "plan_not_owner" || code === "plan_unattended") return "notShared";
   if (code === "no_computer" || code === "no_session" || code === "not_logged_in" || code === "no_key")
@@ -851,7 +851,7 @@ export async function rightHandPlanRefusal(
  * person asked for), a program to update or turned off there, the plan's CLI not installed, or what any agent says.
  */
 export function rightHandNoAiReason(code: string, scope?: ModelScope): NoAiCardReason {
-  if (code === "machine_offline" || code === "machine_paused") return "computer_away";
+  if (code === "machine_offline" || code === "machine_paused" || code === "machine_as_root") return "computer_away";
   if (code === "plan_limit")
     return scope === "region"
       ? "model_region"

@@ -874,6 +874,7 @@
   "home": {
     "apps": {
       "title": "ContoBot'u Mac, Windows PC ve iPhone'da kullanın",
+      "titleComputers": "ContoBot'u Mac ve Windows PC'de kullanın",
       "action": "Uygulamaları gör"
     },
     "greeting": {
@@ -1242,8 +1243,15 @@
     "reviewWaiting_other": "İncelenecek {{count}} video",
     "search": "Ara veya iste",
     "searchShort": "Ara",
+    "inbox": {
+      "decisions_one": "Sizi bekleyen {{count}} karar var",
+      "decisions_other": "Sizi bekleyen {{count}} karar var",
+      "pick": "Bir sohbet seçin",
+      "summary": "Özet"
+    },
     "clean": {
       "favorites": "Favoriler",
+      "newChat": "Yeni sohbet",
       "search": "Arayın veya konu başlatmak için @ yazın",
       "more": "Daha fazla",
       "drawer": "Yerler",
@@ -4529,6 +4537,7 @@
       "plan_limit": "{{plan}} planı sınırına ulaştı",
       "machine_offline": "bilgisayar çevrimdışı oldu",
       "machine_paused": "bilgisayar duraklatıldı",
+      "machine_as_root": "bilgisayarın yeniden bağlanması gerekiyor",
       "computer_busy": "bilgisayar başka işlerle meşgul kaldı",
       "runner_outdated": "bilgisayardaki programın güncellenmesi gerekiyor",
       "budget_exceeded": "ayın bütçesi bitti",
@@ -5413,6 +5422,10 @@
       "fixedIp": "sabit Brezilya IP'si"
     },
     "readOnly": "Burada faturalandırmayı yöneten kişi kredileri ekler.",
+    "closed": {
+      "short": "Kredi yükleme kapatıldı.",
+      "text": "Kredi yükleme kapatıldı. Kalan bakiye yine de kullanılabilir."
+    },
     "unavailable": "Cüzdan şu an yanıt vermedi. Biraz sonra yeniden dene.",
     "month": {
       "title": "Cüzdanın {{month}} ayında ödedikleri",
@@ -8319,12 +8332,17 @@
     "android": "Android",
     "androidText": "Doğrudan APK dosyasından kurulur.",
     "downloadApk": "APK'yı indir",
-    "apkLink": "Android için indir (APK)"
+    "apkLink": "Android için indir (APK)",
+    "phoneSoon": "Telefon uygulaması henüz yok. Şimdilik ContoBot'u telefonunuzun tarayıcısında kullanın.",
+    "browserOpen": "Telefonunuzda <0>{{host}}</0> adresini açın ve oturum açın.",
+    "browserIphone": "iPhone'da bildirimler için bir kısayol gerekir: Safari'de Paylaş'a, sonra Ana Ekrana Ekle'ye dokunun ve ContoBot'u oradan açın.",
+    "browserNotices": "Bildirim almak için {{settings}} › {{notifications}} bölümünü açın ve “{{browser}}” seçeneğini açın."
   },
   "openOnPhone": {
     "qr": "ContoBot uygulamasına giriş yapmak için QR kodu",
     "making": "Kod oluşturuluyor…",
     "stepApp": "ContoBot uygulamasını telefonunuza yükleyin.",
+    "stepNoApp": "Telefon uygulaması henüz indirilemiyor. Telefonunuzda zaten varsa sonraki adıma geçin. Yoksa telefonunuzun tarayıcısında <0>{{host}}</0> adresini açın.",
     "stepAppTestflight": "iPhone'da ContoBot'u TestFlight ile yükleyin (kod {{code}}).",
     "stepAndroidApk": "Android’de telefonun tarayıcısında <0>{{page}}</0> adresini açın ve APK dosyasını yükleyin.",
     "stepIphoneSoon": "iPhone’da uygulama henüz yok.",
@@ -8680,6 +8698,7 @@
         "no_computer": "Bu ajanın bilgisayarı yok. Sayfasından bir tane seçin.",
         "offline": "Bilgisayar kapalı veya internete bağlı değil. Açın ve yeniden kontrol edin.",
         "paused": "Bilgisayar duraklatılmış. Devam ettirin ve yeniden kontrol edin.",
+        "as_root": "Ajanların üzerinde çalışabilmesi için bilgisayar yeniden bağlanmalı. Ayarlar › Cihazlar altındaki sayfası nasıl yapılacağını anlatır.",
         "runner_old": "Bilgisayardaki ContoBot güncel değil. Orada güncelleyin ve yeniden kontrol edin.",
         "busy": "Bilgisayar başka bir işle meşgul. Birazdan yeniden deneyin.",
         "missing": "Yapay zekânın programı bilgisayarda yok.",
@@ -10193,6 +10212,7 @@
     "dismissed": "{{name}} bu soruyu atladı.",
     "dismissedByYou": "Bu soruyu atladınız.",
     "unclear": "Anlamadım",
+    "recommended": "Önerilen",
     "explaining": "{{name}} açıklama istedi.",
     "explainingByYou": "Açıklama istediniz.",
     "explainFailed": "Açıklama istenemedi. Tekrar deneyin.",
@@ -10413,6 +10433,8 @@
       "production": "Üretime gider",
       "leaves": "Şirketin dışına çıkar · geri alınamaz",
       "leavesPersonal": "Başka birine gider · geri alınamaz",
+      "outside": "Şirket dışına çıkar",
+      "outsidePersonal": "Çalışma alanınızın dışına çıkar",
       "noUndo": "Geri alınamaz",
       "revert": "Bir revert ile geri alınabilir",
       "unsent": "Taslaklarda kalır: hiçbir şey gönderilmez"
@@ -12061,6 +12083,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Kendim doldurayım",
+    "askDraft": "Şunun için yeni bir ajan istiyorum: ",
     "computer": {
       "label": "Bilgisayar",
       "title": "Hangi bilgisayarda?",
@@ -19547,7 +19571,9 @@
       "headerAndKey": "API anahtarı zaten Authorization olarak gönderiliyor. Anahtarı silin ya da bu başlığı kaldırın.",
       "headersTooMany": "Bir sunucu en çok {{max}} başlık alır. Yenisini eklemek için birini kaldırın.",
       "headersWithSignIn": "Bu sunucu giriş istiyor ve giriş henüz başlık taşıyamıyor. Giriş yapmak için başlıkları kaldırın ya da API anahtarıyla bağlayın.",
-      "headersUnreadable": "Kayıtlı başlıklar okunamadı. Yeniden yazın ya da kaldırın."
+      "headersUnreadable": "Kayıtlı başlıklar okunamadı. Yeniden yazın ya da kaldırın.",
+      "keyRefused": "Bu anahtar kabul edilmedi. Yeniden kopyalayın ya da yeni bir tane oluşturun.",
+      "keyUnchecked": "Hizmet yanıt vermedi, bu yüzden anahtar kontrol edilemedi. Birazdan tekrar deneyin."
     },
     "wiki": {
       "githubNoNotes": "Bu bağlantıda Markdown notu yok.",
@@ -19572,6 +19598,7 @@
       "off": "ContoBot Wallet burada kullanılamıyor. Varsa kendi anahtarların çalışmaya devam eder.",
       "unavailable": "ContoBot Wallet şu an yanıt vermedi. Biraz sonra yeniden dene.",
       "noCredits": "Bunun için yeterli kredi yok. ContoBot Wallet'a kredi ekle ve yeniden dene.",
+      "noCreditsClosed": "Bunun için yeterli kredi yok ve kredi yükleme kapatıldı.",
       "refused": "Hizmet isteği reddetti. İsteneni kontrol et ve yeniden dene.",
       "serviceUnavailable": "Kredi hizmeti şu an yanıt vermedi. Biraz sonra yeniden dene.",
       "unknownService": "Bu, cüzdanın ödediği bir hizmet değil."
@@ -19886,6 +19913,9 @@
       "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir.",
       "stopReasonForbidden": "Nedenini yalnızca durduran kişi söyleyebilir."
     },
+    "localApp": {
+      "usesNotDeclared": "Bu sayfaya bağlı araçları yalnızca onu oluşturan ajan ekleyebilir. Eklemesini iste, sonra yeniden kaydet."
+    },
     "artifact": {
       "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} MB'ı aşıyor.",
       "notVersioned": "Bir görselin, videonun veya kaydın sürümü olmaz. Yeni bir dosya olarak gönder.",
@@ -19983,6 +20013,7 @@
       "accountCliMissing": "{{program}} henüz {{name}} üzerinde kurulu değil. Giriş yapmak için oraya kurun.",
       "offline": "{{name}} şu an çevrimdışı. Geri geldiğinde tekrar deneyin.",
       "paused": "{{name}} duraklatıldı: devam ettirilene kadar üzerinde yeni bir şey başlamaz.",
+      "asRoot": "Ajanların üzerinde çalışabilmesi için {{name}} yeniden bağlanmalı. Ayarlar › Cihazlar altındaki sayfası nasıl yapılacağını anlatır.",
       "thisComputer": "Bu bilgisayar",
       "timeout": "Bilgisayar zamanında yanıt vermedi. Tekrar deneyin.",
       "mcpInvalid": "Bu sunucu bu haliyle eklenemez. Alanlarını kontrol et."
@@ -20349,7 +20380,10 @@
     },
     "asRoot": {
       "title": "Ajanlar {{computer}} üzerinde yönetici olarak çalışıyor",
-      "next": "O sunucudaki her şeyi okuyup silebilirler. Orada Cihaz bağla bölümünden yeni bir satır çalıştırın, korumalı bir kullanıcı oluşturur. Sonra ajanları yeni bilgisayara taşıyın ve bunu kaldırın."
+      "next": "O sunucudaki her şeyi okuyup silebilirler. Orada Cihaz bağla bölümünden yeni bir satır çalıştırın, korumalı bir kullanıcı oluşturur. Sonra ajanları yeni bilgisayara taşıyın ve bunu kaldırın.",
+      "until": "Ajanların işlerini şu tarihe kadar kabul eder: {{date}}.",
+      "endedTitle": "{{computer}} artık ajanların işlerini kabul etmiyor",
+      "endedNext": "Ajanlar orada yönetici olarak çalışıyordu. Orada Cihaz bağla bölümünden yeni bir satır çalıştırın, korumalı bir kullanıcı oluşturur. Sonra ajanları yeni bilgisayara taşıyın ve bunu kaldırın. Üzerinde hiçbir şey silinmedi."
     },
     "permission": {
       "title": "{{computer}} üzerinde {{permission}} izni bekleniyor",
@@ -20491,6 +20525,7 @@
       "needs": "Size ihtiyacı var",
       "preparing": "Hazırlanıyor",
       "paused": "Duraklatıldı",
+      "asRoot": "Yeniden bağlayın",
       "offline": "Çevrimdışı",
       "unsupported": "Desteklenmiyor"
     },
@@ -27669,6 +27704,7 @@
       "machine_offline": "{{computer}} çevrimdışı oldu.",
       "brain_unavailable": "{{brain}} şu anda yanıt veremiyor. Geri gelince yanıt vereceğim.",
       "brain_unavailable_paused": "{{brain}} uygulamasının çalıştığı bilgisayar duraklatıldı. Devam ettirilince yanıtlayacağım.",
+      "brain_unavailable_as_root": "Üzerinde çalışabilmem için bilgisayarımın yeniden bağlanması gerekiyor. Onunla ilgilenen kişi nasıl yapılacağını Ayarlar › Cihazlar altındaki sayfasında bulur.",
       "brain_unavailable_commands_off": "{{brain}} bilgisayarımda kapalı. Bilgisayarla ilgilenen kişi açınca yanıtlayacağım.",
       "brain_unavailable_outdated": "{{brain}}'ın yanıt verebilmesi için bilgisayarımdaki programın güncellenmesi gerekiyor. Güncellenir güncellenmez yanıt vereceğim.",
       "brain_update_app": "agentes.chat uygulamasının yeni sürümü bunu düzeltiyor. Güncellemek için {{computer}} üzerinde uygulamanın ayarlarını açın ve Güncellemeler bölümüne gidin.",
@@ -28183,6 +28219,7 @@
     "phone": "Telefon",
     "phoneOn": "Telefon uygulamasında, telefon kilitliyken bile",
     "phoneOff": "Telefon uygulamasında açın",
+    "phoneSoon": "Telefon uygulaması henüz yok. Telefonunuzda tarayıcıdan açın.",
     "mac": "Mac uygulaması",
     "macHelp": "Uygulama açıkken, arka planda bile",
     "sound": "Yeni bildirim sesi",
@@ -28692,6 +28729,20 @@
       "free": "Ücretsiz başlayın",
       "freeText": "OpenCode ücretsiz modelleri",
       "noPlan": "Abonelik yok",
+      "first": "Hiçbir yapay zekâ aboneliğim yok",
+      "firstText": "Nereden başlayacağınızı görün",
+      "firstFreeTitle": "Ücretsiz modellerle başlayın",
+      "firstFreeText": "OpenCode'un ücretsiz modelleri abonelik istemez. Kullanımın bir sınırı vardır ve her model sınırlı bir süre için ücretsizdir. Bazıları gönderdiklerinizi saklar veya modeli geliştirmek için kullanır, bu yüzden gizli veri göndermeyin.",
+      "firstFreeAction": "Ücretsiz modelleri kullan",
+      "firstFreeLink": "Verilerinizin nasıl kullanıldığını görün",
+      "firstClaudeTitle": "Ödeme yapmak isterseniz Claude'u seçin",
+      "firstClaudeText": "Bağlantı için ücretli bir plan gerekir: {{plans}}. Ücretsiz Claude hesabı burada çalışmaz.",
+      "firstClaudeAction": "Claude'u bağla",
+      "firstClaudeLink": "Claude planlarını gör",
+      "firstChatgptTitle": "Alternatif ChatGPT",
+      "firstChatgptText": "Şu planlarla bağlanır: {{plans}}.",
+      "firstChatgptAction": "ChatGPT'yi bağla",
+      "firstChatgptLink": "ChatGPT planlarını gör",
       "without": "Yapay zeka olmadan ajanlar yanıt vermez.",
       "later": "Şimdi değil"
     }

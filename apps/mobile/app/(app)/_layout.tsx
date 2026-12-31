@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { CallProvider } from "@/features/call/CallProvider";
+import { ChatsScreen } from "@/features/chats/ChatsScreen";
 import { NoticeIsland } from "@/features/island/NoticeIsland";
 import { WorkspaceSwitch } from "@/features/launch/WorkspaceSwitch";
 import { ShareInbox } from "@/features/share/ShareInbox";
@@ -26,6 +27,7 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { Panes } from "@/ui/pane";
 import { Stage } from "@/ui/Stage";
 
 /**
@@ -37,7 +39,7 @@ import { Stage } from "@/ui/Stage";
 /** A picture opening full screen: a short fade, so it reads as a cut softened, not a wait. */
 const FADE_MS = 200;
 
-const OWN_STAGE = new Set(["(tabs)", "chat/[channelId]", "agent/[id]"]);
+const OWN_STAGE = new Set(["(tabs)", "today", "portal/index", "reviews", "tools", "chat/[channelId]", "agent/[id]"]);
 function stagedLayout({
   children,
   route,
@@ -80,7 +82,9 @@ export default function AppLayout() {
   return (
     // Voice calls (docs/adr/doug-0006-live-voice.md, the phone app): the call on now, its bar and the ring.
     <CallProvider>
-      <AppStack />
+      <Panes side={<ChatsScreen pane="chats" />}>
+        <AppStack />
+      </Panes>
       {/* What reaches me while the app is open, out of the camera's island (ADR 0071 §9). */}
       <NoticeIsland />
       <WorkspaceSwitch />
@@ -112,6 +116,7 @@ function AppStack() {
   const toast = useToast();
   useSendWaiting(orgId, useConnection(), (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }));
   const pushed = usePushedOptions();
+  const place = { ...pushed, headerShown: false };
   const scrollUnder = useScrollUnderPushedOptions();
   const glassPushed = useGlassPushedOptions();
   // A request reads as grouped facts (its white groups on the sheet's gray), as the system's own sheets do.
@@ -143,6 +148,16 @@ function AppStack() {
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, gestureEnabled: true }}
     >
       <Stack.Screen name="(tabs)" />
+      {/* The menu behind the person's face, and the places it opens (docs/adr/doug-0247-one-list-home.md). They draw
+          their own top (`TabTop`), with the way back. */}
+      <Stack.Screen name="menu" options={place} />
+      <Stack.Screen name="today" options={place} />
+      <Stack.Screen name="portal/index" options={place} />
+      <Stack.Screen name="reviews" options={place} />
+      <Stack.Screen name="tools" options={place} />
+      <Stack.Screen name="you" options={{ ...pushed, ...coverBarOptions }} />
+      {/* The old Conversas tab: straight to the home. */}
+      <Stack.Screen name="chats" />
       <Stack.Screen name="chat/[channelId]" options={{ ...pushed, ...glassPushed }} />
       {/* Two agents' conversation, read only, over the one it was asked from (the web's dialog). */}
       <Stack.Screen name="consultation/[id]" options={formSheet} />

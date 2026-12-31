@@ -851,6 +851,7 @@
   "home": {
     "apps": {
       "title": "在 Mac、Windows 电脑和 iPhone 上使用 ContoBot",
+      "titleComputers": "在 Mac 和 Windows 电脑上使用 ContoBot",
       "action": "查看应用"
     },
     "greeting": {
@@ -1212,8 +1213,14 @@
     "reviewWaiting_other": "{{count}} 个视频待审核",
     "search": "搜索或提问",
     "searchShort": "搜索",
+    "inbox": {
+      "decisions_other": "{{count}} 项决定在等你",
+      "pick": "选择一个对话",
+      "summary": "摘要"
+    },
     "clean": {
       "favorites": "收藏",
+      "newChat": "新对话",
       "search": "搜索或输入 @ 以开始一个主题",
       "more": "更多",
       "drawer": "位置",
@@ -4330,6 +4337,7 @@
       "plan_limit": "{{plan}} 套餐已达上限",
       "machine_offline": "电脑已离线",
       "machine_paused": "电脑已暂停",
+      "machine_as_root": "电脑需要重新连接",
       "computer_busy": "电脑一直忙于其他工作",
       "runner_outdated": "电脑上的程序需要更新",
       "budget_exceeded": "本月预算已用完",
@@ -5248,6 +5256,10 @@
       "fixedIp": "巴西固定 IP"
     },
     "readOnly": "这里负责账单的人会添加积分。",
+    "closed": {
+      "short": "充值已关闭。",
+      "text": "充值已关闭。剩余的余额仍可使用。"
+    },
     "unavailable": "钱包现在没有响应。请稍后再试。",
     "month": {
       "title": "钱包在{{month}}支付的内容",
@@ -8039,12 +8051,17 @@
     "android": "Android",
     "androidText": "直接通过 APK 文件安装。",
     "downloadApk": "下载 APK",
-    "apkLink": "下载 Android 版 (APK)"
+    "apkLink": "下载 Android 版 (APK)",
+    "phoneSoon": "手机应用暂未提供。目前请在手机浏览器中使用 ContoBot。",
+    "browserOpen": "在手机上打开 <0>{{host}}</0> 并登录。",
+    "browserIphone": "在 iPhone 上，通知需要一个快捷方式：在 Safari 中轻点“共享”，再轻点“添加到主屏幕”，然后从那里打开 ContoBot。",
+    "browserNotices": "要接收通知，请打开 {{settings}} › {{notifications}}，然后开启“{{browser}}”。"
   },
   "openOnPhone": {
     "qr": "用于登录 ContoBot 应用的二维码",
     "making": "正在生成二维码…",
     "stepApp": "在手机上安装 ContoBot 应用。",
+    "stepNoApp": "手机应用暂时无法下载。如果手机上已经有了，请继续下一步。如果没有，请在手机浏览器中打开 <0>{{host}}</0>。",
     "stepAppTestflight": "在 iPhone 上通过 TestFlight 安装 ContoBot（代码 {{code}}）。",
     "stepAndroidApk": "在 Android 手机上，用手机浏览器打开 <0>{{page}}</0>，然后安装 APK 文件。",
     "stepIphoneSoon": "iPhone 版应用暂未提供。",
@@ -8380,6 +8397,7 @@
         "no_computer": "这个智能体没有电脑。请在它的页面上选择一台。",
         "offline": "电脑已关机或没有联网。请开机后重新检查。",
         "paused": "电脑已暂停。请恢复后重新检查。",
+        "as_root": "电脑需要重新连接后，智能体才能在上面工作。设置 › 设备中它的页面有说明。",
         "runner_old": "电脑上的 ContoBot 版本过旧。请在电脑上更新后重新检查。",
         "busy": "电脑正忙于其他工作。请稍后再试。",
         "missing": "电脑上没有这个 AI 的程序。",
@@ -9861,6 +9879,7 @@
     "dismissed": "{{name}}跳过了此问题。",
     "dismissedByYou": "你跳过了此问题。",
     "unclear": "我没看懂",
+    "recommended": "推荐",
     "explaining": "{{name}}请求了解释。",
     "explainingByYou": "你请求了解释。",
     "explainFailed": "无法请求解释，请重试。",
@@ -10078,6 +10097,8 @@
       "production": "会上线到生产环境",
       "leaves": "会发到公司外部 · 无法撤销",
       "leavesPersonal": "会发给其他人 · 无法撤销",
+      "outside": "会发到公司外部",
+      "outsidePersonal": "会发到你的工作区外部",
       "noUndo": "无法撤销",
       "revert": "可以用 revert 撤销",
       "unsent": "留在草稿中：不会发送任何内容"
@@ -11709,6 +11730,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "自己填写",
+    "askDraft": "我想要一个新智能体来 ",
     "computer": {
       "label": "电脑",
       "title": "在哪台电脑上？",
@@ -19058,7 +19081,9 @@
       "headerAndKey": "API 密钥已作为 Authorization 发送。请清空密钥，或移除这个标头。",
       "headersTooMany": "一个服务器最多可设置 {{max}} 个标头。请先移除一个再添加。",
       "headersWithSignIn": "此服务器要求登录，而登录暂时无法携带标头。请移除标头后登录，或用 API 密钥连接。",
-      "headersUnreadable": "无法读取已保存的标头。请重新输入，或将其移除。"
+      "headersUnreadable": "无法读取已保存的标头。请重新输入，或将其移除。",
+      "keyRefused": "此密钥未被接受。请重新复制，或创建新密钥。",
+      "keyUnchecked": "服务没有响应，因此无法验证密钥。请稍后再试。"
     },
     "wiki": {
       "githubNoNotes": "此链接中没有 Markdown 笔记。",
@@ -19083,6 +19108,7 @@
       "off": "这里无法使用 ContoBot Wallet。如有自己的密钥，仍然可以使用。",
       "unavailable": "ContoBot Wallet 现在没有响应。请稍后再试。",
       "noCredits": "积分不足。请在 ContoBot Wallet 中添加积分后再试。",
+      "noCreditsClosed": "积分不足，且充值已关闭。",
       "refused": "服务拒绝了该请求。请检查请求内容后再试。",
       "serviceUnavailable": "积分服务现在没有响应。请稍后再试。",
       "unknownService": "这不是钱包支付的服务。"
@@ -19397,6 +19423,9 @@
       "answerForbidden": "只有提问者、智能体负责人或管理员可以执行此操作。",
       "stopReasonForbidden": "只有停止它的人可以说明原因。"
     },
+    "localApp": {
+      "usesNotDeclared": "只有创建此页面的智能体才能为它添加已连接的工具。请让它添加，然后重新保存。"
+    },
     "artifact": {
       "fileTooLarge": "文件超过 {{max}} MB，这是单个文件的上限。",
       "notVersioned": "图片、视频或录音没有版本。请作为新文件发送。",
@@ -19494,6 +19523,7 @@
       "accountCliMissing": "{{name}} 上还没有安装 {{program}}。请在那里安装后再登录。",
       "offline": "{{name}} 现在离线，等它恢复后再试。",
       "paused": "{{name}} 已暂停：恢复之前不会在上面开始新的工作。",
+      "asRoot": "{{name}} 需要重新连接后，智能体才能在上面工作。设置 › 设备中它的页面有说明。",
       "thisComputer": "这台电脑",
       "timeout": "电脑没有及时响应，请重试。",
       "mcpInvalid": "这个服务器这样无法添加。请检查各项。"
@@ -19858,7 +19888,10 @@
     },
     "asRoot": {
       "title": "智能体正在 {{computer}} 上以管理员身份运行",
-      "next": "它们可以读取和删除这台服务器上的任何内容。请在“连接设备”中生成新的一行命令并在那里运行，它会创建一个受保护的用户。然后把智能体移到新电脑，并移除这台。"
+      "next": "它们可以读取和删除这台服务器上的任何内容。请在“连接设备”中生成新的一行命令并在那里运行，它会创建一个受保护的用户。然后把智能体移到新电脑，并移除这台。",
+      "until": "它接受智能体工作的截止时间：{{date}}。",
+      "endedTitle": "{{computer}} 已不再接受智能体的工作",
+      "endedNext": "智能体在那里以管理员身份工作。请在“连接设备”中生成新的一行命令并在那里运行，它会创建一个受保护的用户。然后把智能体移到新电脑，并移除这台。上面的内容没有被删除。"
     },
     "permission": {
       "title": "正在等待 {{computer}} 上的“{{permission}}”权限",
@@ -19999,6 +20032,7 @@
       "needs": "需要你处理",
       "preparing": "准备中",
       "paused": "已暂停",
+      "asRoot": "需要重新连接",
       "offline": "离线",
       "unsupported": "不支持"
     },
@@ -27135,6 +27169,7 @@
       "machine_offline": "{{computer}} 已离线。",
       "brain_unavailable": "{{brain}} 暂时无法回答。恢复后我会回复。",
       "brain_unavailable_paused": "{{brain}} 运行的电脑已暂停。恢复后我会回复。",
+      "brain_unavailable_as_root": "我的电脑需要重新连接后，我才能在上面工作。负责它的人可以在设置 › 设备中它的页面上查看方法。",
       "brain_unavailable_commands_off": "我的电脑上 {{brain}} 已关闭。负责这台电脑的人打开后我会回复。",
       "brain_unavailable_outdated": "我电脑上的程序需要更新，{{brain}} 才能回答。更新后我会立即回复。",
       "brain_update_app": "新版 agentes.chat 应用已解决这个问题。要更新它，请在 {{computer}} 上打开应用的设置，然后进入“更新”。",
@@ -27645,6 +27680,7 @@
     "phone": "手机",
     "phoneOn": "在手机应用中，锁屏时也会收到",
     "phoneOff": "请在手机应用中开启",
+    "phoneSoon": "手机应用暂未提供。请在手机的浏览器中开启。",
     "mac": "Mac 应用",
     "macHelp": "应用打开时，即使在后台也会收到",
     "sound": "新通知提示音",
@@ -28151,6 +28187,20 @@
       "free": "免费开始",
       "freeText": "OpenCode 免费模型",
       "noPlan": "无需订阅",
+      "first": "我没有订阅任何 AI",
+      "firstText": "看看从哪里开始",
+      "firstFreeTitle": "先从免费模型开始",
+      "firstFreeText": "OpenCode 的免费模型无需订阅。用量有上限，每个模型只在限定时间内免费。部分模型会保留你发送的内容或用它来改进模型，因此请不要发送机密数据。",
+      "firstFreeAction": "使用免费模型",
+      "firstFreeLink": "查看你的数据如何被使用",
+      "firstClaudeTitle": "如果愿意付费，选择 Claude",
+      "firstClaudeText": "连接需要付费套餐：{{plans}}。Claude 免费账号在这里不可用。",
+      "firstClaudeAction": "连接 Claude",
+      "firstClaudeLink": "查看 Claude 的套餐",
+      "firstChatgptTitle": "ChatGPT 是另一个选择",
+      "firstChatgptText": "可用这些套餐连接：{{plans}}。",
+      "firstChatgptAction": "连接 ChatGPT",
+      "firstChatgptLink": "查看 ChatGPT 的套餐",
       "without": "没有 AI，智能体不会回复。",
       "later": "暂时不用"
     }

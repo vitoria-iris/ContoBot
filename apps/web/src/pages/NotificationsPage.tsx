@@ -16,11 +16,14 @@ import {
   useNotificationCount,
   useNotificationReply,
   useNotifications,
+  useQuestion,
   useTaskConversation,
   useThreadMessages,
   useWhatsAppChatAgent,
 } from "@contobot/client";
+import { choiceRows, questionWhy } from "@contobot/client/lib/agent-questions";
 import { approvalCardItems } from "@contobot/client/lib/approval-card";
+import { approvalInList, approvalSeenFirst } from "@contobot/client/lib/approval-in-list";
 import { cleanNotificationApprovalTitle, isCodeApprovalTitle } from "@contobot/client/lib/approval-lead";
 import { approvalOriginWords } from "@contobot/client/lib/approval-origin";
 import { approvalTitle } from "@contobot/client/lib/approval-words";
@@ -35,7 +38,7 @@ import {
   notificationTexts,
 } from "@contobot/client/lib/decisions";
 import { deviceNoticeOf } from "@contobot/client/lib/devices";
-import { errorText, restrictionLine } from "@contobot/client/lib/errors";
+import { errorText, noAnswer, restrictionLine } from "@contobot/client/lib/errors";
 import { daysBetween, formatShortDate, formatTime, namesText } from "@contobot/client/lib/format";
 import { agentGrammar, isFeminineName } from "@contobot/client/lib/grammar";
 import { plainLine } from "@contobot/client/lib/markdown";
@@ -90,7 +93,7 @@ import {
   Segmented,
   Spinner,
 } from "@contobot/ui";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import {
   Fragment,
@@ -105,11 +108,11 @@ import {
 import { useTranslation } from "react-i18next";
 import { MessageBody } from "@/chat/MessageBody";
 import { AdminAskActions } from "@/components/AdminAsk";
-import { ApprovalAsk, ApprovalGroupAsk } from "@/components/ApprovalAsk";
+import { ApprovalAsk, ApprovalGroupAsk, RowWarning } from "@/components/ApprovalAsk";
 import { useConnectAi } from "@/components/ConnectAi";
 import { DeviceNoticeActions, deviceNoticeLine } from "@/components/devices/DeviceNotice";
 import { ErrorState, LoadingCards } from "@/components/Loading";
-import { COMPACT_QUERY, useMediaQuery } from "@/components/NavDrawer";
+import { COMPACT_QUERY, useMediaQuery, useNavDrawer } from "@/components/NavDrawer";
 import { useNotificationHref, useNotificationOpener } from "@/components/NotificationOpen";
 import { type Dir, Face, Headline, joinerOf, nameOf, SystemFace, sayWords } from "@/components/NotificationParts";
 import { useOrg } from "@/components/org-context";
@@ -1014,6 +1017,59 @@ function Row({
   );
 }
 
+/** The question behind a row, read whole: its notice carries neither the agent's reason nor what the server takes. */
+const useAsked = (n: AppNotification) => {
+  const { org } = useOrg();
+  const id = n.source.questionId ?? "";
+  return useQuestion(org.id, id, n.kind === "agent_question" && Boolean(id)).data;
+};
+
+/** Why the agent asks, in one line under its question, as on the conversation's card. */
+function QuestionReason({ n }: { n: AppNotification }) {
+  const question = useAsked(n);
+  const why = question ? questionWhy(question.why, question.text) : null;
+  return why ? <p className="nt-ctx">{why}</p> : null;
+}
+
+/** "I don't understand" (docs/adr/doug-0243-explain-a-question.md), where the question is answered without its card. */
+function QuestionUnclear({ n, disabled }: { n: AppNotification; disabled: boolean }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const api = useApi();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const question = useAsked(n);
+  // A second click lands before the button is drawn off.
+  const sent = useRef(false);
+  const explain = useMutation({
+    mutationFn: (id: string) => api.questions.explain(org.id, id),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.notifications(org.id) }),
+    onError: (error) => {
+      sent.current = false;
+      const over = (error as { status?: number }).status === 409;
+      if (over) toast.show(t("question.alreadyAnswered"), "error");
+      else toast.show(noAnswer(error) ? errorText(t, error, i18n.language) : t("question.explainFailed"), "error");
+    },
+  });
+  if (!question?.explainable) return null;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      loading={explain.isPending}
+      disabled={disabled || explain.isPending || explain.isSuccess}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (sent.current) return;
+        sent.current = true;
+        explain.mutate(question.id);
+      }}
+    >
+      {t("question.unclear")}
+    </Button>
+  );
+}
+
 /**
  * A request waiting for me, as the conversation draws it (`RequestCard`): its kind and "esperando você" on top
  * with where it was asked, the agent's words, the object in its well, and the decision in the footer with how long
@@ -1131,7 +1187,7 @@ function WaitCard({
   } else {
     const title = l.title ?? l.text ?? "";
     const source = sourceOf(t, n, channelName);
-    const suggestions = l.suggestions ?? [];
+    const suggestions = choiceRows(l.suggestions, l.choiceNotes);
     // ponytail: guessed from its size (the preview's ~7 lines), as the open item isn't measured; a short one reads whole.
     const longContext = Boolean(l.context && (l.context.length > 360 || l.context.split("\n").length > 7));
     card = (
@@ -1150,6 +1206,7 @@ function WaitCard({
         more={longContext ? t("notifications.wait.whole") : undefined}
         body={
           <>
+            <QuestionReason n={n} />
             {l.title && l.text && (
               <p className="nt-ctx">
                 <Snippet text={l.text} mine={mine} />
@@ -1165,9 +1222,9 @@ function WaitCard({
                 {/* The agent's suggested answers: one a line with its key; a pick answers. */}
                 {suggestions.length > 0 && (
                   <RequestChoices
-                    choices={suggestions.map((label) => ({ label, busy: s.sending && s.draft === label }))}
+                    choices={suggestions.map((row) => ({ ...row, busy: s.sending && s.draft === row.label }))}
                     onPick={(i) => {
-                      const sug = suggestions[i];
+                      const sug = suggestions[i]?.label;
                       if (sug === undefined) return;
                       h.onDraft(n, sug);
                       h.onSend(n, sug, true);
@@ -1183,7 +1240,13 @@ function WaitCard({
                     draft={s.draft}
                     sending={s.sending}
                     onDraft={(text) => h.onDraft(n, text)}
-                    onSend={() => h.onSend(n, s.draft, suggestions.includes(s.draft.trim()))}
+                    onSend={() =>
+                      h.onSend(
+                        n,
+                        s.draft,
+                        suggestions.some((row) => row.label === s.draft.trim()),
+                      )
+                    }
                     onCancel={h.onCancel}
                   />
                 )}
@@ -1209,6 +1272,7 @@ function WaitCard({
                   {t("notifications.reply")}
                 </Button>
               )}
+              <QuestionUnclear n={n} disabled={s.sending} />
               <Button
                 variant="ghost"
                 size="sm"
@@ -1456,6 +1520,7 @@ function DecisionRow({
 }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
+  const compact = useNavDrawer()?.compact ?? false;
   const first = n.actors[0];
   const name = first ? shownName(nameOf(t, dir, first)) : "";
   const l = n.latest;
@@ -1504,10 +1569,14 @@ function DecisionRow({
     .join(" · ");
   const icon: IconName =
     kind === "approve" ? "approve" : kind === "connect" ? "plug" : kind === "spend" ? "coin" : (source?.[0] ?? "bell");
+  // What leaves the company and an access are seen before they are approved, at every width (`approvalSeenFirst`). On a
+  // phone's width so is all but a common request (`approvalInList`, the phone app's rule): a high-risk one opens under
+  // it, to be held.
+  const seenFirst = a !== undefined && approvalInList(a) === "open" && (compact || approvalSeenFirst(a));
   const act = (() => {
     // The words by what it asks, as the mock: a spend opens to be seen first ("Ver", its Aprovar inside), a piece for
     // the client goes to the portal ("Enviar ao portal"), the rest "Aprovar".
-    if (a && a.status === "pending" && a.canDecide && !grouped && asks === "spend")
+    if (a && a.status === "pending" && a.canDecide && !grouped && (asks === "spend" || seenFirst))
       return (
         <Button size="sm" aria-expanded={open} onClick={() => h.onToggle(n)}>
           {open ? t("decisionsPage.act.fold") : t("decisionsPage.act.see")}
@@ -1576,6 +1645,8 @@ function DecisionRow({
           <span className="dc-row__text">
             <b className="dc-row__title">{title}</b>
             {meta && <small className="dc-row__meta">{meta}</small>}
+            {/* The card under it says it itself. */}
+            {a && seenFirst && !open && <RowWarning approval={a} />}
           </span>
         </button>
         <span className="dc-row__act">{act}</span>

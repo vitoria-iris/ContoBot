@@ -49,7 +49,7 @@ import { AskButtons, AskDone, AskFoot, AskNote, AskWaiting } from "../chat/asks"
 import { TeamTemplatesSheet } from "../right-hand/TeamCard";
 import { useFailed } from "../routines/hooks";
 import { useDirectory, useEdition, useMeId } from "../shared/hooks";
-import { useOpenCredits } from "../wallet/hooks";
+import { useOpenCredits, useTopUpsClosedLine } from "../wallet/hooks";
 import { usePaysOnWeb, usePlanHold } from "./parts";
 
 type Answer = "pending" | "answering" | "still_missing";
@@ -314,6 +314,7 @@ function HouseWay({
   const set = useSetHouseAi(orgId);
   const openCredits = useOpenCredits();
   const way = houseWayOut(agent, house.data, line);
+  const closed = useTopUpsClosedLine(way === "empty");
   if (!way) return children({ pill: null, line: null });
   if (way === "turn_on")
     return children({
@@ -339,7 +340,7 @@ function HouseWay({
     line: (
       <EventPillText>
         <Text variant="footnote" tone="muted">
-          {t(way === "empty" ? "noAi.house.empty" : "noAi.house.limit")}
+          {[t(way === "empty" ? "noAi.house.empty" : "noAi.house.limit"), closed].filter(Boolean).join(" ")}
         </Text>
       </EventPillText>
     ),

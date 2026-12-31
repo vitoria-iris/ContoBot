@@ -848,6 +848,7 @@
   "home": {
     "apps": {
       "title": "Mac, Windows PC, iPhone에서 ContoBot 사용하기",
+      "titleComputers": "Mac과 Windows PC에서 ContoBot 사용하기",
       "action": "앱 보기"
     },
     "greeting": {
@@ -1207,8 +1208,14 @@
     "reviewWaiting_other": "검토할 동영상 {{count}}개",
     "search": "검색하거나 요청하기",
     "searchShort": "검색",
+    "inbox": {
+      "decisions_other": "결정을 기다리는 항목 {{count}}개",
+      "pick": "대화를 선택하세요",
+      "summary": "요약"
+    },
     "clean": {
       "favorites": "즐겨찾기",
+      "newChat": "새 대화",
       "search": "검색하거나 @를 입력해 주제를 시작하세요",
       "more": "더보기",
       "drawer": "장소",
@@ -4311,6 +4318,7 @@
       "plan_limit": "{{plan}} 요금제가 한도에 도달했어요",
       "machine_offline": "컴퓨터가 오프라인이 됐어요",
       "machine_paused": "컴퓨터가 일시 중지됐어요",
+      "machine_as_root": "컴퓨터를 다시 연결해야 해요",
       "computer_busy": "컴퓨터가 다른 작업으로 계속 바빴어요",
       "runner_outdated": "컴퓨터의 프로그램을 업데이트해야 해요",
       "budget_exceeded": "이번 달 예산을 다 썼어요",
@@ -5181,6 +5189,10 @@
       "fixedIp": "브라질 고정 IP"
     },
     "readOnly": "이곳의 결제를 관리하는 사람이 크레딧을 추가합니다.",
+    "closed": {
+      "short": "충전은 종료되었습니다.",
+      "text": "충전은 종료되었습니다. 남은 잔액은 계속 사용할 수 있습니다."
+    },
     "unavailable": "지갑이 지금 응답하지 않았습니다. 잠시 후 다시 시도하세요.",
     "month": {
       "title": "{{month}}에 지갑이 지불한 내역",
@@ -7976,12 +7988,17 @@
     "android": "Android",
     "androidText": "APK 파일로 바로 설치합니다.",
     "downloadApk": "APK 다운로드",
-    "apkLink": "Android용 다운로드 (APK)"
+    "apkLink": "Android용 다운로드 (APK)",
+    "phoneSoon": "휴대폰 앱은 아직 사용할 수 없어요. 당분간 휴대폰 브라우저에서 ContoBot을 사용하세요.",
+    "browserOpen": "휴대폰에서 <0>{{host}}</0>을(를) 열고 로그인하세요.",
+    "browserIphone": "iPhone에서 알림을 받으려면 바로가기가 필요해요. Safari에서 공유를 누르고 홈 화면에 추가를 누른 다음, 거기에서 ContoBot을 여세요.",
+    "browserNotices": "알림을 받으려면 {{settings}} › {{notifications}}을(를) 열고 ‘{{browser}}’를 켜세요."
   },
   "openOnPhone": {
     "qr": "ContoBot 앱에 로그인하는 QR 코드",
     "making": "코드를 만드는 중…",
     "stepApp": "휴대폰에 ContoBot 앱을 설치하세요.",
+    "stepNoApp": "휴대폰 앱은 아직 다운로드할 수 없어요. 이미 휴대폰에 있다면 다음 단계로 가세요. 없다면 휴대폰 브라우저에서 <0>{{host}}</0>을(를) 여세요.",
     "stepAppTestflight": "iPhone에서는 TestFlight로 ContoBot을 설치하세요(코드 {{code}}).",
     "stepAndroidApk": "Android에서는 휴대전화 브라우저로 <0>{{page}}</0>을 열고 APK 파일을 설치하세요.",
     "stepIphoneSoon": "iPhone에서는 아직 앱을 사용할 수 없습니다.",
@@ -8317,6 +8334,7 @@
         "no_computer": "이 에이전트에는 컴퓨터가 없습니다. 에이전트 페이지에서 선택하세요.",
         "offline": "컴퓨터가 꺼져 있거나 인터넷에 연결되지 않았습니다. 켠 다음 다시 확인하세요.",
         "paused": "컴퓨터가 일시 중지되었습니다. 다시 시작한 다음 다시 확인하세요.",
+        "as_root": "컴퓨터를 다시 연결해야 에이전트가 작업할 수 있어요. 설정 › 기기의 컴퓨터 페이지에 방법이 있어요.",
         "runner_old": "컴퓨터의 ContoBot이 최신 버전이 아닙니다. 컴퓨터에서 업데이트한 다음 다시 확인하세요.",
         "busy": "컴퓨터가 다른 작업을 하고 있습니다. 잠시 후 다시 시도하세요.",
         "missing": "AI 프로그램이 컴퓨터에 없습니다.",
@@ -9798,6 +9816,7 @@
     "dismissed": "{{name}}님이 이 질문을 건너뛰었습니다.",
     "dismissedByYou": "이 질문을 건너뛰었습니다.",
     "unclear": "이해가 안 돼요",
+    "recommended": "추천",
     "explaining": "{{name}}님이 설명을 요청했습니다.",
     "explainingByYou": "설명을 요청했습니다.",
     "explainFailed": "설명을 요청할 수 없습니다. 다시 시도해 주세요.",
@@ -10014,6 +10033,8 @@
       "production": "프로덕션에 반영돼요",
       "leaves": "회사 밖으로 나가요 · 되돌릴 수 없어요",
       "leavesPersonal": "다른 사람에게 가요 · 되돌릴 수 없어요",
+      "outside": "회사 밖으로 나갑니다",
+      "outsidePersonal": "워크스페이스 밖으로 나가요",
       "noUndo": "되돌릴 수 없어요",
       "revert": "revert로 되돌릴 수 있어요",
       "unsent": "임시 보관함에 남아요: 아무것도 보내지 않아요"
@@ -11615,6 +11636,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "직접 입력하기",
+    "askDraft": "새 에이전트가 필요해요. 할 일: ",
     "computer": {
       "label": "컴퓨터",
       "title": "어느 컴퓨터에서 작업할까요?",
@@ -18940,7 +18963,9 @@
       "headerAndKey": "API 키는 이미 Authorization으로 보내져요. 키를 지우거나 이 헤더를 삭제하세요.",
       "headersTooMany": "서버 하나에 헤더는 {{max}}개까지예요. 추가하려면 하나를 삭제하세요.",
       "headersWithSignIn": "이 서버는 로그인을 요구하는데, 로그인으로는 아직 헤더를 보낼 수 없어요. 헤더를 삭제하고 로그인하거나 API 키로 연결하세요.",
-      "headersUnreadable": "저장된 헤더를 읽지 못했어요. 다시 입력하거나 삭제하세요."
+      "headersUnreadable": "저장된 헤더를 읽지 못했어요. 다시 입력하거나 삭제하세요.",
+      "keyRefused": "이 키는 승인되지 않았어요. 다시 복사하거나 새로 만드세요.",
+      "keyUnchecked": "서비스가 응답하지 않아 키를 확인하지 못했어요. 잠시 후 다시 시도하세요."
     },
     "wiki": {
       "githubNoNotes": "이 링크에는 Markdown 노트가 없어요.",
@@ -18965,6 +18990,7 @@
       "off": "여기서는 ContoBot Wallet을 사용할 수 없습니다. 자체 키가 있다면 그대로 사용할 수 있습니다.",
       "unavailable": "ContoBot Wallet이 지금 응답하지 않았습니다. 잠시 후 다시 시도하세요.",
       "noCredits": "크레딧이 부족합니다. ContoBot Wallet에서 크레딧을 추가하고 다시 시도하세요.",
+      "noCreditsClosed": "크레딧이 부족하며, 충전은 종료되었습니다.",
       "refused": "서비스가 요청을 거절했습니다. 요청한 내용을 확인하고 다시 시도하세요.",
       "serviceUnavailable": "크레딧 서비스가 지금 응답하지 않았습니다. 잠시 후 다시 시도하세요.",
       "unknownService": "지갑으로 결제하는 서비스가 아니에요."
@@ -19279,6 +19305,9 @@
       "answerForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 할 수 있어요.",
       "stopReasonForbidden": "멈춘 사람만 이유를 말할 수 있어요."
     },
+    "localApp": {
+      "usesNotDeclared": "이 페이지를 만든 에이전트만 연결된 도구를 추가할 수 있어요. 에이전트에게 추가를 요청한 다음 다시 저장하세요."
+    },
     "artifact": {
       "fileTooLarge": "파일이 파일당 한도인 {{max}}MB를 넘어요.",
       "notVersioned": "이미지, 동영상, 녹음에는 버전이 없어요. 새 파일로 보내 주세요.",
@@ -19376,6 +19405,7 @@
       "accountCliMissing": "{{name}}에 아직 {{program}}이(가) 설치되어 있지 않아요. 로그인하려면 거기에 설치하세요.",
       "offline": "{{name}}은(는) 지금 오프라인이에요. 돌아오면 다시 시도해 주세요.",
       "paused": "{{name}}이(가) 일시 중지됐어요: 다시 시작될 때까지 새 작업이 시작되지 않아요.",
+      "asRoot": "{{name}}을(를) 다시 연결해야 에이전트가 작업할 수 있어요. 설정 › 기기의 컴퓨터 페이지에 방법이 있어요.",
       "thisComputer": "이 컴퓨터",
       "timeout": "컴퓨터가 제때 응답하지 않았어요. 다시 시도해 주세요.",
       "mcpInvalid": "이대로는 그 서버를 추가할 수 없습니다. 항목을 확인하세요."
@@ -19738,7 +19768,10 @@
     },
     "asRoot": {
       "title": "{{computer}}에서 에이전트가 관리자로 실행되고 있어요",
-      "next": "이 서버의 모든 것을 읽고 지울 수 있어요. 기기 연결에서 새 줄을 만들어 그 서버에서 실행하면 보호된 사용자가 만들어져요. 그런 다음 에이전트를 새 컴퓨터로 옮기고 이 컴퓨터를 삭제하세요."
+      "next": "이 서버의 모든 것을 읽고 지울 수 있어요. 기기 연결에서 새 줄을 만들어 그 서버에서 실행하면 보호된 사용자가 만들어져요. 그런 다음 에이전트를 새 컴퓨터로 옮기고 이 컴퓨터를 삭제하세요.",
+      "until": "{{date}}까지 에이전트의 작업을 받아요.",
+      "endedTitle": "{{computer}}에서 더 이상 에이전트의 작업을 받지 않아요",
+      "endedNext": "에이전트가 이 서버에서 관리자로 작업했어요. 기기 연결에서 새 줄을 만들어 그 서버에서 실행하면 보호된 사용자가 만들어져요. 그런 다음 에이전트를 새 컴퓨터로 옮기고 이 컴퓨터를 삭제하세요. 이 컴퓨터에서 삭제된 것은 없어요."
     },
     "permission": {
       "title": "{{computer}}에서 {{permission}} 허용을 기다리는 중",
@@ -19879,6 +19912,7 @@
       "needs": "확인 필요",
       "preparing": "준비 중",
       "paused": "일시 중지됨",
+      "asRoot": "다시 연결 필요",
       "offline": "오프라인",
       "unsupported": "지원되지 않음"
     },
@@ -26949,6 +26983,7 @@
       "machine_offline": "{{computer}}이(가) 오프라인이 됐어요.",
       "brain_unavailable": "지금은 {{brain}}이(가) 답할 수 없어요. 돌아오면 답할게요.",
       "brain_unavailable_paused": "{{brain}}이(가) 실행되는 컴퓨터가 일시 중지됐어요. 다시 시작되면 답할게요.",
+      "brain_unavailable_as_root": "제 컴퓨터를 다시 연결해야 거기서 작업할 수 있어요. 컴퓨터를 관리하는 사람은 설정 › 기기의 컴퓨터 페이지에서 방법을 볼 수 있어요.",
       "brain_unavailable_commands_off": "내 컴퓨터에서 {{brain}}이(가) 꺼져 있어요. 관리하는 사람이 켜면 답할게요.",
       "brain_unavailable_outdated": "{{brain}}이(가) 답하려면 내 컴퓨터의 프로그램을 업데이트해야 해요. 업데이트되면 바로 답할게요.",
       "brain_update_app": "agentes.chat 앱의 새 버전에서 해결돼요. 업데이트하려면 {{computer}}에서 앱 설정을 열고 업데이트로 이동하세요.",
@@ -27459,6 +27494,7 @@
     "phone": "휴대폰",
     "phoneOn": "휴대폰 앱에서, 휴대폰이 잠겨 있어도",
     "phoneOff": "휴대폰 앱에서 켜세요",
+    "phoneSoon": "휴대폰 앱은 아직 사용할 수 없어요. 휴대폰에서는 브라우저에서 켜세요.",
     "mac": "Mac 앱",
     "macHelp": "앱이 열려 있는 동안, 백그라운드에서도",
     "sound": "새 알림 소리",
@@ -27959,6 +27995,20 @@
       "free": "무료로 시작",
       "freeText": "OpenCode 무료 모델",
       "noPlan": "구독 없이",
+      "first": "구독 중인 AI가 없어요",
+      "firstText": "어디서 시작할지 보기",
+      "firstFreeTitle": "무료 모델로 시작하세요",
+      "firstFreeText": "OpenCode의 무료 모델은 구독이 필요 없습니다. 사용량에 한도가 있고 각 모델은 한정된 기간 동안만 무료입니다. 일부 모델은 보낸 내용을 보관하거나 모델 개선에 사용하므로 기밀 데이터는 보내지 마세요.",
+      "firstFreeAction": "무료 모델 사용",
+      "firstFreeLink": "데이터가 어떻게 사용되는지 보기",
+      "firstClaudeTitle": "유료로 쓰려면 Claude를 선택하세요",
+      "firstClaudeText": "연결하려면 유료 요금제가 필요합니다: {{plans}}. Claude 무료 계정은 여기서 사용할 수 없습니다.",
+      "firstClaudeAction": "Claude 연결",
+      "firstClaudeLink": "Claude 요금제 보기",
+      "firstChatgptTitle": "다른 선택지는 ChatGPT입니다",
+      "firstChatgptText": "다음 요금제로 연결됩니다: {{plans}}.",
+      "firstChatgptAction": "ChatGPT 연결",
+      "firstChatgptLink": "ChatGPT 요금제 보기",
       "without": "AI가 없으면 에이전트가 답하지 않아요.",
       "later": "나중에"
     }

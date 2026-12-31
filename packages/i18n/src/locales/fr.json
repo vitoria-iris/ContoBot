@@ -902,6 +902,7 @@
   "home": {
     "apps": {
       "title": "Utilisez ContoBot sur votre Mac, votre PC Windows et votre iPhone",
+      "titleComputers": "Utilisez ContoBot sur votre Mac et votre PC Windows",
       "action": "Voir les apps"
     },
     "greeting": {
@@ -1281,8 +1282,16 @@
     "reviewWaiting_other": "{{count}} vidéos à revoir",
     "search": "Chercher ou demander",
     "searchShort": "Rechercher",
+    "inbox": {
+      "decisions_one": "{{count}} décision vous attend",
+      "decisions_many": "{{count}} décisions vous attendent",
+      "decisions_other": "{{count}} décisions vous attendent",
+      "pick": "Choisissez une conversation",
+      "summary": "Résumé"
+    },
     "clean": {
       "favorites": "Favoris",
+      "newChat": "Nouvelle conversation",
       "search": "Cherchez ou tapez @ pour commencer un sujet",
       "more": "Plus",
       "drawer": "Lieux",
@@ -4727,6 +4736,7 @@
       "plan_limit": "le forfait {{plan}} a atteint sa limite",
       "machine_offline": "l'ordinateur s'est déconnecté",
       "machine_paused": "l'ordinateur est en pause",
+      "machine_as_root": "l'ordinateur doit être reconnecté",
       "computer_busy": "l'ordinateur est resté occupé par d'autres tâches",
       "runner_outdated": "le programme de l'ordinateur doit être mis à jour",
       "budget_exceeded": "le budget du mois est épuisé",
@@ -5673,6 +5683,10 @@
       "fixedIp": "une IP fixe brésilienne"
     },
     "readOnly": "La personne qui gère la facturation ici ajoute les crédits.",
+    "closed": {
+      "short": "Les recharges sont fermées.",
+      "text": "Les recharges sont fermées. Le solde restant peut encore être utilisé."
+    },
     "unavailable": "Le portefeuille n'a pas répondu pour l'instant. Réessayez dans un moment.",
     "month": {
       "title": "Ce que le portefeuille a payé en {{month}}",
@@ -8695,12 +8709,17 @@
     "android": "Android",
     "androidText": "Installée directement depuis le fichier APK.",
     "downloadApk": "Télécharger l'APK",
-    "apkLink": "Télécharger pour Android (APK)"
+    "apkLink": "Télécharger pour Android (APK)",
+    "phoneSoon": "L'app mobile n'est pas encore disponible. Pour l'instant, utilisez ContoBot dans le navigateur de votre téléphone.",
+    "browserOpen": "Sur votre téléphone, ouvrez <0>{{host}}</0> et connectez-vous.",
+    "browserIphone": "Sur un iPhone, les notifications demandent un raccourci : dans Safari, touchez Partager, puis Sur l'écran d'accueil, et ouvrez ContoBot depuis celui-ci.",
+    "browserNotices": "Pour recevoir des notifications, ouvrez {{settings}} › {{notifications}} et activez « {{browser}} »."
   },
   "openOnPhone": {
     "qr": "QR code pour vous connecter à l'app ContoBot",
     "making": "Création du code…",
     "stepApp": "Installez l'app ContoBot sur votre téléphone.",
+    "stepNoApp": "L'app mobile ne peut pas encore être téléchargée. Si elle est déjà sur votre téléphone, passez à l'étape suivante. Sinon, ouvrez <0>{{host}}</0> dans le navigateur de votre téléphone.",
     "stepAppTestflight": "Sur un iPhone, installez ContoBot avec TestFlight (code {{code}}).",
     "stepAndroidApk": "Sur Android, ouvrez <0>{{page}}</0> dans le navigateur du téléphone et installez le fichier APK.",
     "stepIphoneSoon": "Sur un iPhone, l’application n’est pas encore disponible.",
@@ -9077,6 +9096,7 @@
         "no_computer": "Cet agent n'a pas d'ordinateur. Choisissez-en un sur sa page.",
         "offline": "L'ordinateur est éteint ou sans internet. Allumez-le et vérifiez à nouveau.",
         "paused": "L'ordinateur est en pause. Reprenez-le et vérifiez à nouveau.",
+        "as_root": "L'ordinateur doit être reconnecté pour que les agents puissent y travailler. Sa page dans Paramètres › Appareils explique comment.",
         "runner_old": "ContoBot n'est pas à jour sur l'ordinateur. Mettez-le à jour là-bas et vérifiez à nouveau.",
         "busy": "L'ordinateur est occupé par un autre travail. Réessayez dans un instant.",
         "missing": "Le programme de l'IA n'est pas sur l'ordinateur.",
@@ -10611,6 +10631,7 @@
     "dismissed": "{{name}} a passé cette question.",
     "dismissedByYou": "Vous avez passé cette question.",
     "unclear": "Je ne comprends pas",
+    "recommended": "Recommandée",
     "explaining": "{{name}} a demandé une explication.",
     "explainingByYou": "Vous avez demandé une explication.",
     "explainFailed": "Impossible de demander une explication. Réessayez.",
@@ -10836,6 +10857,8 @@
       "production": "Part en production",
       "leaves": "Sort de l'entreprise · irréversible",
       "leavesPersonal": "Part chez quelqu'un d'autre · irréversible",
+      "outside": "Sort de l'entreprise",
+      "outsidePersonal": "Sort de votre espace de travail",
       "noUndo": "Irréversible",
       "revert": "Annulable avec un revert",
       "unsent": "Reste dans les brouillons : rien n'est envoyé"
@@ -12586,6 +12609,8 @@
     }
   },
   "newAgent": {
+    "fillMyself": "Remplir le formulaire",
+    "askDraft": "Je veux un nouvel agent pour ",
     "computer": {
       "label": "Ordinateur",
       "title": "Sur quel ordinateur ?",
@@ -20264,7 +20289,9 @@
       "headerAndKey": "La clé API est déjà envoyée dans Authorization. Effacez la clé, ou retirez cet en-tête.",
       "headersTooMany": "Un serveur accepte {{max}} en-têtes au plus. Retirez-en un pour en ajouter un autre.",
       "headersWithSignIn": "Ce serveur demande une connexion à un compte, et celle-ci ne peut pas encore transmettre d'en-têtes. Retirez les en-têtes pour vous connecter, ou connectez-le avec une clé API.",
-      "headersUnreadable": "Les en-têtes enregistrés n'ont pas pu être lus. Saisissez-les à nouveau ou retirez-les."
+      "headersUnreadable": "Les en-têtes enregistrés n'ont pas pu être lus. Saisissez-les à nouveau ou retirez-les.",
+      "keyRefused": "Cette clé n'a pas été acceptée. Copiez-la à nouveau ou créez-en une autre.",
+      "keyUnchecked": "Le service n'a pas répondu, la clé n'a donc pas pu être vérifiée. Réessayez dans un instant."
     },
     "wiki": {
       "githubNoNotes": "Aucune note Markdown dans ce lien.",
@@ -20289,6 +20316,7 @@
       "off": "ContoBot Wallet n'est pas disponible ici. Les clés propres, là où il y en a, fonctionnent toujours.",
       "unavailable": "ContoBot Wallet n'a pas répondu pour l'instant. Réessayez dans un moment.",
       "noCredits": "Il n'y a pas assez de crédits pour cela. Ajoutez des crédits dans ContoBot Wallet et réessayez.",
+      "noCreditsClosed": "Il n'y a pas assez de crédits pour cela, et les recharges sont fermées.",
       "refused": "Le service a refusé la demande. Vérifiez ce qui a été demandé et réessayez.",
       "serviceUnavailable": "Le service de crédits n'a pas répondu pour l'instant. Réessayez dans un moment.",
       "unknownService": "Ce n'est pas un service que le portefeuille paie."
@@ -20603,6 +20631,9 @@
       "answerForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent faire cela.",
       "stopReasonForbidden": "Seule la personne qui l'a arrêté peut dire pourquoi."
     },
+    "localApp": {
+      "usesNotDeclared": "Seul l'agent qui a créé cette page peut y ajouter des outils connectés. Demandez-lui de les ajouter, puis enregistrez à nouveau."
+    },
     "artifact": {
       "fileTooLarge": "Le fichier dépasse {{max}} Mo, la limite par fichier.",
       "notVersioned": "Une image, une vidéo ou un enregistrement n’a pas de versions. Envoie-le comme un nouveau fichier.",
@@ -20700,6 +20731,7 @@
       "accountCliMissing": "{{program}} n'est pas encore installé sur {{name}}. Installez-le dessus pour vous connecter.",
       "offline": "{{name}} est hors ligne pour le moment. Réessayez quand il sera de retour.",
       "paused": "{{name}} est en pause : rien de nouveau n'y démarre tant qu'il n'a pas repris.",
+      "asRoot": "{{name}} doit être reconnecté pour que les agents puissent y travailler. Sa page dans Paramètres › Appareils explique comment.",
       "thisComputer": "Cet ordinateur",
       "timeout": "L'ordinateur n'a pas répondu à temps. Réessayez.",
       "mcpInvalid": "Ce serveur ne peut pas être ajouté tel quel. Vérifie ses champs."
@@ -21068,7 +21100,10 @@
     },
     "asRoot": {
       "title": "Les agents tournent en administrateur sur {{computer}}",
-      "next": "Ils peuvent tout lire et tout supprimer sur ce serveur. Lancez-y une nouvelle ligne depuis Connecter un appareil, qui crée un utilisateur protégé. Passez ensuite les agents sur le nouvel ordinateur et retirez celui-ci."
+      "next": "Ils peuvent tout lire et tout supprimer sur ce serveur. Lancez-y une nouvelle ligne depuis Connecter un appareil, qui crée un utilisateur protégé. Passez ensuite les agents sur le nouvel ordinateur et retirez celui-ci.",
+      "until": "Il accepte le travail des agents jusqu'au {{date}}.",
+      "endedTitle": "{{computer}} n'accepte plus le travail des agents",
+      "endedNext": "Les agents y travaillaient en tant qu'administrateur. Lancez-y une nouvelle ligne depuis Connecter un appareil, qui crée un utilisateur protégé. Passez ensuite les agents sur le nouvel ordinateur et retirez celui-ci. Rien n'y a été effacé."
     },
     "permission": {
       "title": "En attente de {{permission}} sur {{computer}}",
@@ -21211,6 +21246,7 @@
       "needs": "Action requise",
       "preparing": "Préparation",
       "paused": "En pause",
+      "asRoot": "À reconnecter",
       "offline": "Hors ligne",
       "unsupported": "Non pris en charge"
     },
@@ -28585,6 +28621,7 @@
       "machine_offline": "{{computer}} est passé hors ligne.",
       "brain_unavailable": "{{brain}} ne peut pas répondre pour le moment. Je répondrai à son retour.",
       "brain_unavailable_paused": "L'ordinateur sur lequel tourne {{brain}} est en pause. Je répondrai dès qu'il aura repris.",
+      "brain_unavailable_as_root": "Mon ordinateur doit être reconnecté pour que je puisse y travailler. La personne qui s'en occupe trouve comment sur sa page, dans Paramètres › Appareils.",
       "brain_unavailable_commands_off": "{{brain}} est désactivé sur mon ordinateur. Je répondrai dès que la personne qui s'en occupe l'activera.",
       "brain_unavailable_outdated": "Le programme de mon ordinateur doit être mis à jour pour que {{brain}} puisse répondre. Je répondrai dès qu'il sera à jour.",
       "brain_update_app": "La nouvelle version de l'app agentes.chat corrige cela. Pour la mettre à jour, ouvrez les paramètres de l'app sur {{computer}} et allez dans Mises à jour.",
@@ -29103,6 +29140,7 @@
     "phone": "Téléphone",
     "phoneOn": "Dans l'app mobile, même téléphone verrouillé",
     "phoneOff": "Activez-les dans l'app mobile",
+    "phoneSoon": "L'app mobile n'est pas encore disponible. Sur votre téléphone, activez-les dans son navigateur.",
     "mac": "App Mac",
     "macHelp": "Tant que l'app est ouverte, même en arrière-plan",
     "sound": "Son des nouvelles notifications",
@@ -29627,6 +29665,20 @@
       "free": "Commencer gratuitement",
       "freeText": "Modèles gratuits d’OpenCode",
       "noPlan": "Sans abonnement",
+      "first": "Je n'ai aucun abonnement à une IA",
+      "firstText": "Voir par où commencer",
+      "firstFreeTitle": "Commencez par les modèles gratuits",
+      "firstFreeText": "Les modèles gratuits d'OpenCode ne demandent pas d'abonnement. L'utilisation est limitée et chaque modèle est gratuit pour une durée limitée. Certains conservent ce que vous envoyez ou s'en servent pour améliorer le modèle, alors n'envoyez pas de données confidentielles.",
+      "firstFreeAction": "Utiliser les modèles gratuits",
+      "firstFreeLink": "Voir comment vos données sont utilisées",
+      "firstClaudeTitle": "Pour payer un abonnement, choisissez Claude",
+      "firstClaudeText": "La connexion demande une offre payante : {{plans}}. Un compte Claude gratuit ne convient pas ici.",
+      "firstClaudeAction": "Connecter Claude",
+      "firstClaudeLink": "Voir les offres de Claude",
+      "firstChatgptTitle": "ChatGPT est l'autre possibilité",
+      "firstChatgptText": "Il se connecte avec ces offres : {{plans}}.",
+      "firstChatgptAction": "Connecter ChatGPT",
+      "firstChatgptLink": "Voir les offres de ChatGPT",
       "without": "Sans IA, les agents ne répondent pas.",
       "later": "Pas maintenant"
     }

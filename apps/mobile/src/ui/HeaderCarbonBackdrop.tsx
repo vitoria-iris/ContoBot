@@ -1,9 +1,10 @@
 import { Canvas, Fill, Shader, Skia } from "@shopify/react-native-skia";
 import { LinearGradient } from "expo-linear-gradient";
 import { memo, useMemo } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { headerCarbonLook } from "./glass-look";
 import { CARBON_HEADER_SHADER, carbonHeaderUniforms, HEADER_OVERSCROLL } from "./motion/header-polish";
+import { usePaneDimensions } from "./pane";
 import { useTheme } from "./theme";
 
 /** Compiled once per process; null if Skia declines the runtime shader (falls back to a static gradient). */
@@ -33,7 +34,7 @@ export interface HeaderCarbonBackdropProps {
  */
 export const HeaderCarbonBackdrop = memo(function HeaderCarbonBackdrop({ height }: HeaderCarbonBackdropProps) {
   const { scheme } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = usePaneDimensions();
   const safeW = Number.isFinite(width) && width > 0 ? Math.ceil(width) : 0;
   const safeH = Number.isFinite(height) && height > 0 ? Math.ceil(height) : 0;
   const totalH = safeH + HEADER_OVERSCROLL;

@@ -2765,11 +2765,11 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("orgs.updateSettings", orgId, input);
         // A switch of mode (ADR 0159), with the name it may bring: `me` says them at once, as the server's.
         const { mode, name } = input;
-        if (mode !== undefined && state.me) {
-          const named = name ? { name } : {};
+        if ((mode !== undefined || name) && state.me) {
+          const said = { ...(mode !== undefined ? { mode } : {}), ...(name ? { name } : {}) };
           state.me = {
             ...state.me,
-            organizations: state.me.organizations.map((o) => (o.id === orgId ? { ...o, mode, ...named } : o)),
+            organizations: state.me.organizations.map((o) => (o.id === orgId ? { ...o, ...said } : o)),
           };
         }
         if (input.context !== undefined) state.context = input.context;
@@ -2799,7 +2799,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           state.autoModels = { ...state.autoModels, [provider]: next };
         }
         return {
-          name: input.name ?? "Acme",
+          name: state.me?.organizations.find((o) => o.id === orgId)?.name ?? "Acme",
           context: state.context ?? "",
           defaultCredentialId: state.defaultCredentialId ?? null,
           routerModel: null,
@@ -5370,6 +5370,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       unreadTasks: async () => structuredClone(state.unreadTasks ?? []),
     },
     questions: {
+      get: async (_orgId, questionId) => {
+        const meta = state.messages.find(
+          (m) => (m.meta?.question as AgentQuestion | undefined)?.id === questionId,
+        )?.meta;
+        if (!meta?.question) throw new ApiError(404, "not_found", "Question not found");
+        const why = typeof meta.why === "string" ? { why: meta.why } : {};
+        return structuredClone({ ...(meta.question as AgentQuestion), ...why });
+      },
       // Same rules as the server: the choice must be one of the options; answering twice is 409.
       answer: async (orgId, questionId, input) => {
         log("questions.answer", orgId, questionId, input);

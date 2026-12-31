@@ -24,6 +24,22 @@ export const headersToSend = (rows: readonly RequestHeader[], dropSaved: boolean
 };
 
 /**
+ * The field a connect's failure is about, for the form to say it there: the key the service refused or couldn't check,
+ * or the address that leads to no server. Null: any other failure.
+ */
+export function connectProblemField(error: unknown): "key" | "url" | null {
+  const code = error instanceof ApiError ? error.code : null;
+  if (code === "connector.key_refused" || code === "connector.busy") return "key";
+  return code === "connector.mcp_unreachable" || code === "connector.mcp_status" ? "url" : null;
+}
+
+/**
+ * Whether a connect failed because the service didn't answer, so its key was never checked. Said apart from a refused
+ * key, and in a form's own words: elsewhere `connector.busy` is a connection renewing its sign-in.
+ */
+export const keyUnchecked = (error: unknown) => error instanceof ApiError && error.code === "connector.busy";
+
+/**
  * A server's refusal of the headers sent to it (`connector.header_*`, `connector.headers_*`), else null. `index`: the
  * refused header's place in the list sent, or in the saved names when none was sent. Null when it is about them all.
  * `field`: which of the two it is about.

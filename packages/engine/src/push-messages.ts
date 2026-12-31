@@ -160,11 +160,18 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
         s.planResetUnknownTitle(input.title?.trim() || "AI"),
         s.planResetUnknownBody(input.label?.trim() || actor),
       );
-    case "wallet_credits":
-      // Low or out (docs/adr/doug-0135-doug-wallet.md, addendum 2026-12-06): topping up happens in the app.
+    case "wallet_credits": {
+      // Low or out (docs/adr/doug-0135-doug-wallet.md, addendum 2026-12-06): topping up happens in the app, where this
+      // server still takes top-ups (addendum 2026-12-30).
+      const left = Math.max(0, Math.floor(input.credits ?? 0));
+      if (input.reason === "topups_closed")
+        return input.status === "empty"
+          ? out(s.walletEmptyTitleClosed, s.walletEmptyBodyClosed)
+          : out(s.walletLowTitleClosed(left), s.walletLowBodyClosed);
       return input.status === "empty"
         ? out(s.walletEmptyTitle, s.walletEmptyBody)
-        : out(s.walletLowTitle(Math.max(0, Math.floor(input.credits ?? 0))), s.walletLowBody);
+        : out(s.walletLowTitle(left), s.walletLowBody);
+    }
     case "whatsapp_needs_person": {
       // `title`: the conversation's name; `reason`: handed over, or its AI couldn't answer.
       const chat = what || "WhatsApp";

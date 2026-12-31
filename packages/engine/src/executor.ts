@@ -238,6 +238,7 @@ import { pieceOf } from "./cli-session/pieces";
 import { catalogBrain } from "./cli-session/tool-catalog";
 import { type CliSessionTurn, cliSessionTurn, forgetSaid } from "./cli-session/turn-context";
 import { kickRoomQueue, publishQueueChanged, roomGate, roomHead } from "./computer-queue";
+import { mapWithConcurrency } from "./concurrency";
 import {
   announceConsultationChange,
   answersHandOffs,
@@ -701,6 +702,7 @@ import {
   moveToBackground,
   pauseWorkTimer,
   resumeWorkTimer,
+  runToMove,
   takeLocalMove,
   WORK_AUTO_AFTER_CALLS,
   WORK_AUTO_AFTER_MS,
@@ -5308,7 +5310,7 @@ async function executeRunInner(
           let candUsage: PlanUsage | null = null;
           if (candidate.kind !== fromKind && deps.machines) {
             const [status, stored] = await Promise.all([
-              deps.machines.status(machineId).catch(() => null),
+              deps.machines.status(machineId, { runId: run.id }).catch(() => null),
               storedPlanUsage(db, run.orgId, machineId, candidate.kind, candidate.account.id).catch(() => null),
             ]);
             candUsage = stored;
@@ -7507,7 +7509,7 @@ async function executeRunInner(
     const active = activeMs();
     if (active < autoAfterMs && (run.turns < autoAfterCalls || active < autoMinMs)) return;
     autoMoving = true;
-    const [current] = await db.select().from(agentRuns).where(eq(agentRuns.id, run.id));
+    const current = await runToMove(db, run.id);
     // Waiting on a person (a secret, an approval, a question) inside a long turn: look again when it runs, instead of
     // giving up for the rest of the attempt (ADR 0121 addendum 2026-11-15).
     if (current && (current.status === "waiting_input" || current.status === "waiting_approval")) {
@@ -9435,6 +9437,7 @@ async function executeRunInner(
               toolUseId: use.id,
               text: outcome.text,
               choices: outcome.choices,
+              choiceNotes: outcome.choiceNotes,
               requestedForUserId: outcome.requestedForUserId,
               why: outcome.why,
             });
@@ -11439,26 +11442,6 @@ export function isParallelReadCall(
     return Boolean(target && callsOnlyRead(target));
   }
   return callsOnlyRead(listed);
-}
-
-/** Runs `fn` over `items` with at most `limit` in flight, returning results in the original order. */
-async function mapWithConcurrency<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(Math.max(1, limit), items.length) }, async () => {
-      for (;;) {
-        const index = next++;
-        if (index >= items.length) return;
-        results[index] = await fn(items[index] as T, index);
-      }
-    }),
-  );
-  return results;
 }
 
 /** Model text this long is read as the answer: what it writes before a tool call ("I need the inbox id") is shorter. */

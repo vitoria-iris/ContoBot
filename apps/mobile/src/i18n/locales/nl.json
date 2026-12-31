@@ -10,6 +10,11 @@
     "loading": "Laden",
     "or": "of"
   },
+  "inbox": {
+    "decisions_one": "{{count}} beslissing wacht op je",
+    "decisions_other": "{{count}} beslissingen wachten op je",
+    "pick": "Kies een gesprek"
+  },
   "auth": {
     "skyLabel": "Lucht met agents",
     "social": {

@@ -107,6 +107,16 @@ export const useApproval = (orgId: string, approvalId: string, enabled = true) =
   });
 };
 
+/** One question an agent asks, where its message isn't on screen (the list of what waits). */
+export const useQuestion = (orgId: string, questionId: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.question(orgId, questionId),
+    queryFn: () => api.questions.get(orgId, questionId),
+    enabled,
+  });
+};
+
 /**
  * The message an approval came from, read for this person. Off the approvals' key: deciding changes nothing of it.
  * Discard the excerpt when its last card closes and recheck access on mount.
@@ -510,6 +520,8 @@ export function useConnectWithKey(orgId: string) {
         qc.invalidateQueries({ queryKey: keys.access(orgId) }),
         qc.invalidateQueries({ queryKey: keys.githubRepos(orgId) }),
       ]),
+    // The form says its own failures: a refused key, under its field.
+    meta: { silent: true },
   });
 }
 

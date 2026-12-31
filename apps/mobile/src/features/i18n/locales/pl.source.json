@@ -641,6 +641,9 @@
   "approval.refuseAsk": {
     "value": "Decline the request?"
   },
+  "approval.over": {
+    "value": "This request was already decided, or it expired."
+  },
   "approval.leaves": {
     "value": "goes outside the company"
   },
@@ -10642,6 +10645,9 @@
   },
   "vidro.phone.noCredits": {
     "value": "There are no credits for calls right now. Ask an owner of the workspace."
+  },
+  "vidro.phone.noCreditsClosed": {
+    "value": "There are no credits for calls, and top-ups are closed."
   },
   "vidro.phone.tooMany": {
     "value": "Too many calls asked in a row. Wait a minute and try again."

@@ -583,6 +583,11 @@ export const enRest = {
       fixedIp: "a fixed Brazilian IP",
     },
     readOnly: "Whoever handles billing here adds credits.",
+    /** Where this server takes no new top-up (`WALLET_TOPUPS=off`): in the place of each "add credits". */
+    closed: {
+      short: "Top-ups are closed.",
+      text: "Top-ups are closed. The balance left can still be used.",
+    },
     unavailable: "The wallet didn't answer just now. Try again in a moment.",
     month: {
       title: "What the wallet paid in {{month}}",
@@ -3978,12 +3983,23 @@ export const enRest = {
     androidText: "Installed straight from the APK file.",
     downloadApk: "Download the APK",
     apkLink: "Download for Android (APK)",
+    /** A server that offers no phone app (`IOS_APP_STORE_URL=off`): the phone's browser, with its notifications. */
+    phoneSoon: "The phone app isn't available yet. For now, use ContoBot in your phone's browser.",
+    browserOpen: "On your phone, open <0>{{host}}</0> and sign in.",
+    /** "Share" and "Add to Home Screen" are Safari's own words on an iPhone in this language. */
+    browserIphone:
+      "On an iPhone, notifications need a shortcut: in Safari, tap Share, then Add to Home Screen, and open ContoBot from there.",
+    /** `settings`, `notifications` and `browser` are the names those have on screen. */
+    browserNotices: "For notifications, open {{settings}} › {{notifications}} and turn on “{{browser}}”.",
   },
   openOnPhone: {
     qr: "QR code to sign in to the ContoBot app",
     making: "Making the code…",
     /** Followed by the App Store and Google Play, each marked Soon until the app is in it. */
     stepApp: "Install the ContoBot app on your phone.",
+    /** Every phone app turned off on this server; the code still signs in a phone that already has the app. */
+    stepNoApp:
+      "The phone app can't be downloaded yet. If it's already on your phone, go to the next step. If not, open <0>{{host}}</0> in your phone's browser.",
     /** The iPhone app through TestFlight (doug-0055): its invitation's code beside the link that opens it. */
     stepAppTestflight: "On an iPhone, install ContoBot through TestFlight (code {{code}}).",
     /** The Android app as an APK file: the page the phone's browser opens to get it (the server's /download). */
@@ -4374,6 +4390,8 @@ export const enRest = {
         no_computer: "This agent has no computer. Choose one on its page.",
         offline: "The computer is off or has no internet. Turn it on and check again.",
         paused: "The computer is paused. Resume it and check again.",
+        as_root:
+          "The computer has to be connected again before agents can work on it. Its page in Settings › Devices says how.",
         runner_old: "ContoBot is out of date on the computer. Update it there and check again.",
         busy: "The computer is busy with other work. Try again in a moment.",
         missing: "The AI's program isn't on the computer.",
@@ -6054,6 +6072,8 @@ export const enRest = {
     dismissedByYou: "You skipped this question.",
     /** On a question's card: asks the agent to explain it in simple words and ask again. Chooses nothing, skips nothing. */
     unclear: "I don't understand",
+    /** A quiet mark on the one choice the agent recommends, after the choice's words. Nothing is picked by it. */
+    recommended: "Recommended",
     /** On the closed card, after "I don't understand": who asked the agent to explain. */
     explaining: "{{name}} asked for an explanation.",
     explainingByYou: "You asked for an explanation.",
@@ -6301,6 +6321,8 @@ export const enRest = {
       production: "Goes to production",
       leaves: "Leaves the company · can't be undone",
       leavesPersonal: "Goes to someone else · can't be undone",
+      outside: "Leaves the company",
+      outsidePersonal: "Leaves your workspace",
       noUndo: "Can't be undone",
       revert: "Can be undone with a revert",
       unsent: "Stays in drafts: nothing is sent",
@@ -6632,6 +6654,7 @@ export const enRest = {
       plan_limit: "the {{plan}} plan hit its limit",
       machine_offline: "the computer went offline",
       machine_paused: "the computer is paused",
+      machine_as_root: "the computer has to be connected again",
       computer_busy: "the computer stayed busy with other work",
       runner_outdated: "the program on the computer needs an update",
       budget_exceeded: "the month's budget ran out",
@@ -8345,6 +8368,10 @@ export const enRest = {
     },
   },
   newAgent: {
+    /** The second way to make an agent, after "Ask Conti": the form. */
+    fillMyself: "Fill it in myself",
+    /** Already in the composer when asking the right hand for one: the person ends the sentence. */
+    askDraft: "I want a new agent to ",
     // Kept out of Trans's key union (see LooseWords).
     computer: {
       label: "Computer",
@@ -17368,6 +17395,9 @@ export const enRest = {
         "This server asks for a sign-in, and a sign-in can't carry headers yet. Remove the headers to sign in, or connect with an API key.",
       /** Reconnecting an account whose saved headers, kept encrypted, could no longer be opened. */
       headersUnreadable: "The saved headers couldn't be read. Type them again, or remove them.",
+      /** A key typed to connect a service, tried before it is kept: refused, or its server didn't say. */
+      keyRefused: "This key wasn't accepted. Copy it again, or make a new one.",
+      keyUnchecked: "The service didn't answer, so this key couldn't be checked. Try again in a moment.",
     },
     wiki: {
       githubNoNotes: "No Markdown notes in this link.",
@@ -17394,6 +17424,7 @@ export const enRest = {
       off: "ContoBot Wallet isn't available here. Keys of your own, where set, still work.",
       unavailable: "ContoBot Wallet didn't answer just now. Try again in a moment.",
       noCredits: "There aren't enough credits for this. Add credits in ContoBot Wallet and try again.",
+      noCreditsClosed: "There aren't enough credits for this, and top-ups are closed.",
       refused: "The service refused this request. Check what was asked and try again.",
       serviceUnavailable: "The credit service didn't answer just now. Try again in a moment.",
       unknownService: "That isn't a service the wallet pays for.",
@@ -17736,6 +17767,11 @@ export const enRest = {
       answerForbidden: "Only who asked, the agent's owner or an admin can do this.",
       stopReasonForbidden: "Only who stopped it can say why.",
     },
+    /** Saving as an app an agent's page that someone else changed (docs/adr/doug-0133-mini-apps.md). */
+    localApp: {
+      usesNotDeclared:
+        "Only the agent that made this page can add connected tools to it. Ask it to add them, then save again.",
+    },
     artifact: {
       fileTooLarge: "The file is over {{max}} MB, the limit per file.",
       notVersioned: "An image, a video or a recording has no versions. Send it as a new file.",
@@ -17842,6 +17878,8 @@ export const enRest = {
       accountCliMissing: "{{program}} isn't installed on {{name}} yet. Install it there to sign in.",
       offline: "{{name}} is offline right now. Try again once it's back.",
       paused: "{{name}} is paused: nothing new starts on it until it's resumed.",
+      asRoot:
+        "{{name}} has to be connected again before agents can work on it. Its page in Settings › Devices says how.",
       thisComputer: "This computer",
       timeout: "The computer didn't answer in time. Try again.",
       mcpInvalid: "That server can't go in as it is. Check its fields.",
@@ -18227,6 +18265,10 @@ export const enRest = {
     asRoot: {
       title: "Agents run as administrator on {{computer}}",
       next: "They can read and delete anything on that server. Run a new line from Connect a device there, which sets up a protected user. Then move the agents to the new computer and remove this one.",
+      until: "It takes agents' work until {{date}}.",
+      endedTitle: "{{computer}} stopped taking agents' work",
+      endedNext:
+        "Agents worked there as the administrator. Run a new line from Connect a device there, which sets up a protected user. Then move the agents to the new computer and remove this one. Nothing on it was deleted.",
     },
     permission: {
       title: "Waiting for {{permission}} on {{computer}}",
@@ -18363,6 +18405,7 @@ export const enRest = {
       needs: "Needs you",
       preparing: "Preparing",
       paused: "Paused",
+      asRoot: "Connect it again",
       offline: "Offline",
       unsupported: "Not supported",
     },
@@ -27082,6 +27125,8 @@ export const enRest = {
       brain_unavailable: "{{brain}} can't answer right now. I'll answer when it's back.",
       /** Waits that don't pass by themselves (`meta.brainUnavailable.code`): the cause and who fixes it. */
       brain_unavailable_paused: "The computer {{brain}} runs on is paused. I'll answer once it's resumed.",
+      brain_unavailable_as_root:
+        "My computer has to be connected again before I can work on it. Whoever looks after it finds how on its page in Settings › Devices.",
       brain_unavailable_commands_off:
         "{{brain}} is turned off on my computer. I'll answer once whoever looks after it turns it on.",
       brain_unavailable_outdated:
@@ -27668,6 +27713,7 @@ export const enRest = {
     phone: "Phone",
     phoneOn: "In the phone app, even with the phone locked",
     phoneOff: "Turn them on in the phone app",
+    phoneSoon: "The phone app isn't available yet. On your phone, turn them on in its browser.",
     mac: "Mac app",
     macHelp: "While the app is open, even in the background",
     sound: "Sound for new notifications",
@@ -28210,6 +28256,23 @@ export const enRest = {
       freeText: "Free models from OpenCode",
       /** A short label at the end of the free option's card. */
       noPlan: "No subscription",
+      /** For a person who subscribes to no AI (`firstAis`): the row that opens it, then each way to start, in order. */
+      first: "I don't subscribe to any AI",
+      firstText: "See where to start",
+      firstFreeTitle: "Start with the free models",
+      firstFreeText:
+        "OpenCode's free models need no subscription. Usage has a limit and each model is free for a limited time. Some keep what you send or use it to improve the model, so don't send confidential data.",
+      firstFreeAction: "Use free models",
+      firstFreeLink: "See how your data is used",
+      firstClaudeTitle: "To pay for one, choose Claude",
+      /** `plans`: the plans the connection takes ("Pro, Max, Team or Enterprise"). */
+      firstClaudeText: "The connection takes a paid plan: {{plans}}. A free Claude account doesn't work here.",
+      firstClaudeAction: "Connect Claude",
+      firstClaudeLink: "See Claude's plans",
+      firstChatgptTitle: "ChatGPT is the alternative",
+      firstChatgptText: "It connects with these plans: {{plans}}.",
+      firstChatgptAction: "Connect ChatGPT",
+      firstChatgptLink: "See ChatGPT's plans",
       without: "Without an AI, agents don't answer.",
       later: "Not now",
     } as LooseWords,
