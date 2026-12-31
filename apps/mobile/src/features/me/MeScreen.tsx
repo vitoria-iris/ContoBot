@@ -9,7 +9,7 @@ import { usePathname } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { signOut } from "@/features/account";
@@ -295,7 +295,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
         scrollEventThrottle={16}
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: tab ? tabRootEnd(Platform.OS, insets.bottom) : insets.bottom + 24 }}
+        contentContainerStyle={{ paddingBottom: tab ? tabRootEnd(insets.bottom) : insets.bottom + 24 }}
       >
         <View style={[styles.groups, { paddingTop: headerHeight + 8 }]}>
           {/* You: your photo (a tap changes it), your name, your @ and workspace (a tap edits your account), then how

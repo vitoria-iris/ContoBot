@@ -127,12 +127,14 @@ describe("reconnect drop-down banner motion worklets", () => {
 describe("TabTop layout & HeaderStatusPill lifecycle guards", () => {
   test("removes HeaderStatusPill from TabTop styles.right and mounts it in a non-blocking drop-down slot below the header", () => {
     const tab = src("features/shell/TabScreen.tsx");
-    const rightStart = tab.indexOf("<View style={styles.right}>");
-    expect(rightStart).toBeGreaterThan(-1);
-    const rightBlock = tab.slice(rightStart, tab.indexOf("</View>\n        </View>", rightStart));
-    expect(rightBlock).not.toContain("HeaderStatusPill");
-    expect(rightBlock).toContain("<HeaderUsageRing />");
-    expect(rightBlock).toContain("<NoticesButton />");
+    const row = tab.slice(
+      tab.indexOf("<View style={[styles.row,"),
+      tab.indexOf('<View pointerEvents="none" style={[styles.statusBannerSlot'),
+    );
+    expect(row).not.toContain("HeaderStatusPill");
+    expect(row).toContain("<NoticesButton />");
+    // The usage ring stands on the menu's top (docs/adr/doug-0247-one-list-home.md).
+    expect(src("features/shell/MenuScreen.tsx")).toContain("<HeaderUsageRing />");
 
     const topFn = tab.slice(tab.indexOf("export function TabTop("), tab.indexOf("function NoticesButton("));
     expect(topFn).toContain("styles.statusBannerSlot");
