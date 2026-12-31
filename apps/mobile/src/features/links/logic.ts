@@ -23,6 +23,7 @@ export type AppHref =
   | `/chat/${string}?thread=${string}&handoff=${string}`
   | `/agent/${string}`
   | `/agent-usage/${string}`
+  | `/agent-permissions/${string}`
   | `/agent-model/${string}`
   | `/computer/${string}`
   | `/handoff/${string}`
@@ -340,6 +341,7 @@ export function notificationHref(
   if (n.kind === "browser_profile_request") return isSafeId(s.agentId) ? `/agent/${s.agentId}` : "/settings/devices";
   if (n.kind === "agent_unreached" || n.kind === "desktop_taken" || n.kind === "audience_narrowed")
     return isSafeId(s.agentId) ? `/agent/${s.agentId}` : null;
+  if (n.kind === "app_access_ended") return isSafeId(s.agentId) ? `/agent-permissions/${s.agentId}` : null;
   if (n.kind === "approval") return isSafeId(s.approvalId) ? `/approval/${s.approvalId}` : "/activity";
   // The agent's model left its plan's list: its model, to choose another.
   if (n.kind === "plan_model_dropped") return isSafeId(s.agentId) ? `/agent-model/${s.agentId}` : null;

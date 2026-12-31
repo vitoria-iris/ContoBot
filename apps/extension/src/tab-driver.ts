@@ -1,7 +1,7 @@
 import { createNetworkWatch, SETTLE_MAX_MS, settlePlan } from "./network-watch";
 import {
   chooseOption,
-  finalOf,
+  factsOf,
   pageLoaded,
   pointOf,
   type Snapshot,
@@ -12,7 +12,16 @@ import {
   stateOf,
   viewport,
 } from "./page-scripts";
+import {
+  boxesToCover,
+  framesSealed,
+  hidePasswordsInHtml,
+  installPasswordGuard,
+  reportFrame,
+  scrubHere,
+} from "./password-guard";
 import { webUrl } from "./protocol";
+import { needsCheck, type Risk, riskOf, UNCHECKED } from "./risk";
 import { armSound, disarmSound, type Sound, type SoundTake, soundOf, takeSound } from "./sound-scripts";
 
 /*
@@ -57,7 +66,8 @@ async function watchNetwork(tabId: number) {
       if (source.tabId === undefined) return;
       const now = performance.now();
       network.event(source.tabId, method, params, now);
-      devlog.event(source.tabId, method, params, now);
+      followWorlds(source.tabId, method, params);
+      logEvent(source.tabId, method, (params ?? {}) as Record<string, unknown>, now);
     });
   }
   if (watching.has(tabId)) return;
@@ -72,6 +82,103 @@ async function watchNetwork(tabId: number) {
   );
   await send(tabId, "Runtime.enable").catch(() => undefined);
   await send(tabId, "Log.enable").catch(() => undefined);
+}
+
+/** The guard's world in each frame of a tab, by frame: what the page logs and sends goes through it first. */
+const guards = new Map<number, Map<string, string>>();
+const WORLD = "dougbot";
+
+function followWorlds(tabId: number, method: string, params: unknown) {
+  if (method === "Runtime.executionContextsCleared") guards.delete(tabId);
+  if (method !== "Runtime.executionContextCreated") return;
+  const c = (params as { context?: { name?: string; uniqueId?: string; auxData?: { frameId?: string } } })?.context;
+  if (c?.name !== WORLD || !c.uniqueId || !c.auxData?.frameId) return;
+  const of = guards.get(tabId) ?? new Map<string, string>();
+  of.set(c.auxData.frameId, c.uniqueId);
+  guards.set(tabId, of);
+}
+
+/** The value with the passwords of that very document out of it; throws when the document is gone or has no guard. */
+async function scrubIn<T>(tabId: number, uniqueContextId: string | undefined, value: T): Promise<T> {
+  if (!uniqueContextId) throw new Error("no guard there");
+  const out = await send<{ result: { value?: unknown }; exceptionDetails?: object }>(tabId, "Runtime.evaluate", {
+    expression: `window[Symbol.for("contobot.passwords")].scrub(${JSON.stringify(value)})`,
+    uniqueContextId,
+    returnByValue: true,
+  });
+  if (out.exceptionDetails || out.result.value === undefined) throw new Error("the page didn't answer");
+  return out.result.value as T;
+}
+
+const HIDDEN = "(not shown: it couldn't be checked for passwords)";
+
+/** One DevTools event into the log, without the passwords of the page it came from; what can't be checked is left out. */
+function logEvent(tabId: number, method: string, params: Record<string, unknown>, now: number) {
+  const frames = guards.get(tabId);
+  if (method === "Network.requestWillBeSent") {
+    const r = (params.request ?? {}) as { url?: string; postData?: string };
+    const id = String(params.requestId);
+    const [address = "", query] = (r.url ?? "").split(/(?=[?#])/s);
+    const url = query === undefined ? address : `${address}?•••`;
+    devlog.event(tabId, method, { ...params, request: { ...r, url: r.url && url, postData: undefined } }, now);
+    if (query === undefined && !r.postData) return;
+    void scrubIn(tabId, frames?.get(String(params.frameId)), [r.url ?? "", r.postData ?? ""]).then(
+      ([whole = url, sent]) => devlog.setSent(tabId, id, whole, sent || undefined),
+      () => r.postData && devlog.setSent(tabId, id, url, HIDDEN),
+    );
+    return;
+  }
+  const said =
+    method === "Runtime.consoleAPICalled"
+      ? { args: params.args }
+      : method === "Runtime.exceptionThrown"
+        ? { exceptionDetails: params.exceptionDetails }
+        : method === "Log.entryAdded"
+          ? { entry: params.entry }
+          : null;
+  if (!said) return devlog.event(tabId, method, params, now);
+  if (!/^(error|assert|warning)$/.test(String(params.type ?? "error"))) return;
+  // A page's frames can log each other's words: every document there has to let them through.
+  let clean = Promise.resolve(said as Record<string, unknown>);
+  for (const world of frames?.size ? frames.values() : [undefined])
+    clean = clean.then((words) => scrubIn(tabId, world, words));
+  void clean
+    .catch(() =>
+      method === "Runtime.consoleAPICalled"
+        ? { args: [{ value: HIDDEN }] }
+        : method === "Runtime.exceptionThrown"
+          ? { exceptionDetails: { text: HIDDEN } }
+          : { entry: { ...(params.entry as object), text: HIDDEN, url: undefined } },
+    )
+    .then((words) => devlog.event(tabId, method, { ...params, ...words }, now));
+}
+
+/** A value without the passwords of the tab's page as it is now, its frames' and its closed parts' included. */
+async function scrubTab<T>(tabId: number, value: T): Promise<T> {
+  let out = (await run(tabId, scrubHere as (v: T) => T | null, value)) as T | null;
+  if (out === null) throw new Error("the page's passwords couldn't be looked for");
+  // A frame that is gone has nothing more to say.
+  for (const world of guards.get(tabId)?.values() ?? []) out = await scrubIn(tabId, world, out).catch(() => out as T);
+  await chrome.scripting.executeScript({ target: { tabId }, files: ["password-guard.js"], world: "ISOLATED" });
+  const [top] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: scrubHere as (v: T) => T | null,
+    args: [out as T],
+    world: "ISOLATED",
+  });
+  if (!top || top.result === null || top.result === undefined)
+    throw new Error("the page's passwords couldn't be looked for");
+  return top.result as T;
+}
+
+/** Puts the guard in the tab's document and in each one that comes while the agent has the tab. */
+export async function guardTab(tabId: number): Promise<void> {
+  await send(tabId, "Page.addScriptToEvaluateOnNewDocument", {
+    source: `(${installPasswordGuard.toString()})(window)`,
+    worldName: WORLD,
+  }).catch(() => undefined);
+  // A page Chrome keeps to itself has no world to put it in: nothing is read there either.
+  await worldOf(tabId).catch(() => undefined);
 }
 
 /**
@@ -94,10 +201,13 @@ export async function devtools(
       const out = await send<{ body: string; base64Encoded: boolean }>(tabId, "Network.getResponseBody", {
         requestId: r.id,
       }).catch(() => null);
-      if (out && !out.base64Encoded) devlog.setBody(tabId, r.id, out.body);
+      // Looked through before the log cuts it: half a password would no longer be known as one.
+      if (out && !out.base64Encoded)
+        devlog.setBody(tabId, r.id, await scrubTab(tabId, hidePasswordsInHtml(out.body.slice(0, 20_000))));
     }
   }
-  const fresh = devlog.read(tabId, opts.filter);
+  // Once more by the page as it is now: a password typed since, or an answer that repeats it.
+  const fresh = await scrubTab(tabId, devlog.read(tabId, opts.filter));
   const rel = (at: number) => Math.round(at - fresh.since);
   return {
     since: 0,
@@ -120,13 +230,20 @@ async function worldOf(tabId: number): Promise<number> {
   if (known?.key === key) return known.context;
   const { executionContextId } = await send<{ executionContextId: number }>(tabId, "Page.createIsolatedWorld", {
     frameId: frameTree.frame.id,
-    worldName: "dougbot",
+    worldName: WORLD,
   });
+  // The passwords are known before anything of the page is read.
+  const put = await send<{ exceptionDetails?: object }>(tabId, "Runtime.evaluate", {
+    expression: `(${installPasswordGuard.toString()})(window)`,
+    contextId: executionContextId,
+    returnByValue: true,
+  });
+  if (put.exceptionDetails) throw new Error("the page's passwords couldn't be looked for");
   worlds.set(tabId, { key, context: executionContextId });
   return executionContextId;
 }
 
-/** Runs one of `page-scripts.ts`'s functions in the tab; a document replaced meanwhile is tried again on the new one. */
+/** Runs one of `page-scripts.ts`'s functions in the tab, its answer without the page's passwords; a document replaced meanwhile is tried again on the new one. */
 async function run<A extends unknown[], T>(tabId: number, fn: (...args: A) => T, ...args: A): Promise<Awaited<T>> {
   let last: unknown;
   for (let i = 0; i < 3; i++) {
@@ -136,7 +253,7 @@ async function run<A extends unknown[], T>(tabId: number, fn: (...args: A) => T,
         result: { value?: unknown };
         exceptionDetails?: { text?: string; exception?: { description?: string } };
       }>(tabId, "Runtime.evaluate", {
-        expression: `(${fn.toString()})(...${JSON.stringify(args)})`,
+        expression: `(async()=>{const out=await(${fn.toString()})(...${JSON.stringify(args)});return window[Symbol.for("contobot.passwords")].scrub(out)})()`,
         contextId: context,
         returnByValue: true,
         awaitPromise: true,
@@ -157,6 +274,12 @@ async function run<A extends unknown[], T>(tabId: number, fn: (...args: A) => T,
 }
 
 export const forgetTab = (tabId: number) => {
+  guards.delete(tabId);
+  forgetPage(tabId);
+};
+
+/** The page is about to be another one; the guards go on, for what the old page still sends. */
+const forgetPage = (tabId: number) => {
   worlds.delete(tabId);
   watching.delete(tabId);
   network.forget(tabId);
@@ -191,14 +314,21 @@ async function pointFor(tabId: number, at: Target): Promise<{ x: number; y: numb
   return p;
 }
 
+/** Called right before the click or key goes, with the very point of a click: throws when the step may not be done any more (agents.ts). */
+export type Gate = (at?: { x: number; y: number }) => Promise<void>;
+const OPEN_GATE: Gate = async () => undefined;
+
 async function mouse(
   tabId: number,
   at: { x: number; y: number },
+  gate: Gate,
   button: "left" | "right" = "left",
   clicks = 1,
 ): Promise<void> {
   const base = { x: at.x, y: at.y, button, buttons: button === "left" ? 1 : 2 };
   await send(tabId, "Input.dispatchMouseEvent", { type: "mouseMoved", x: at.x, y: at.y, button: "none" });
+  // After the pointer is there: a page may change what is under it as it arrives.
+  await gate(at);
   for (let n = 1; n <= clicks; n++) {
     await send(tabId, "Input.dispatchMouseEvent", { ...base, type: "mousePressed", clickCount: n });
     await send(tabId, "Input.dispatchMouseEvent", { ...base, type: "mouseReleased", clickCount: n });
@@ -288,28 +418,28 @@ async function press(tabId: number, combo: string) {
   await send(tabId, "Input.dispatchKeyEvent", { type: "keyUp", ...key, windowsVirtualKeyCode: key.keyCode });
 }
 
-async function act(tabId: number, action: TabAction): Promise<void> {
+async function act(tabId: number, action: TabAction, gate: Gate): Promise<void> {
   switch (action.kind) {
     case "open": {
       const url = webUrl(action.url);
       if (!url) throw new Error("only http and https addresses open in the person's browser");
-      forgetTab(tabId);
+      forgetPage(tabId);
       await send(tabId, "Page.navigate", { url });
       return;
     }
     case "back":
-      forgetTab(tabId);
+      forgetPage(tabId);
       await send(tabId, "Runtime.evaluate", { expression: "history.back()" });
       return;
     case "pause":
       await sleep(Math.min(action.ms, 30_000));
       return;
     case "click":
-      return mouse(tabId, await aim(tabId, action.at, action.kind));
+      return mouse(tabId, await aim(tabId, action.at, action.kind), gate);
     case "double_click":
-      return mouse(tabId, await aim(tabId, action.at, action.kind), "left", 2);
+      return mouse(tabId, await aim(tabId, action.at, action.kind), gate, "left", 2);
     case "right_click":
-      return mouse(tabId, await aim(tabId, action.at, action.kind), "right");
+      return mouse(tabId, await aim(tabId, action.at, action.kind), gate, "right");
     case "hover": {
       const p = await aim(tabId, action.at, action.kind);
       await send(tabId, "Input.dispatchMouseEvent", { type: "mouseMoved", x: p.x, y: p.y, button: "none" });
@@ -320,11 +450,12 @@ async function act(tabId: number, action: TabAction): Promise<void> {
       if ("x" in action.at) throw new Error("a box is ticked by its element, not by a point on the page");
       const s = await run(tabId, stateOf, action.at.ref.replace(/^@/, ""));
       if ("error" in s) throw new Error(s.error);
-      if (s.checked !== (action.kind === "check")) await mouse(tabId, await aim(tabId, action.at, action.kind));
+      if (s.checked !== (action.kind === "check")) await mouse(tabId, await aim(tabId, action.at, action.kind), gate);
       return;
     }
     case "select": {
       if ("x" in action.at) throw new Error("a list is picked by its element, not a point on the page");
+      await gate();
       const out = await run(tabId, chooseOption, action.at.ref.replace(/^@/, ""), action.value);
       if ("error" in out) throw new Error(out.error);
       return;
@@ -333,6 +464,8 @@ async function act(tabId: number, action: TabAction): Promise<void> {
       if (!("x" in action.at)) {
         const s = await run(tabId, stateOf, action.at.ref.replace(/^@/, ""));
         if ("error" in s) throw new Error(s.error);
+        // The clicking below has the gate of its own.
+        if (s.select || !s.field) await gate();
         if (s.select) {
           const out = await run(tabId, chooseOption, action.at.ref.replace(/^@/, ""), action.text);
           if ("error" in out) throw new Error(out.error);
@@ -342,7 +475,7 @@ async function act(tabId: number, action: TabAction): Promise<void> {
         if ("error" in picked) throw new Error(picked.error);
         if ("set" in picked) return;
       }
-      await mouse(tabId, await aim(tabId, action.at, action.kind));
+      await mouse(tabId, await aim(tabId, action.at, action.kind), gate);
       if (!("x" in action.at)) await run(tabId, selectContents, action.at.ref.replace(/^@/, ""));
       else await press(tabId, "Control+a");
       if (action.text) await send(tabId, "Input.insertText", { text: action.text });
@@ -350,10 +483,11 @@ async function act(tabId: number, action: TabAction): Promise<void> {
       return;
     }
     case "type":
-      if (action.at) await mouse(tabId, await aim(tabId, action.at, action.kind));
+      if (action.at) await mouse(tabId, await aim(tabId, action.at, action.kind), gate);
       await send(tabId, "Input.insertText", { text: action.text });
       return;
     case "press":
+      await gate();
       return press(tabId, action.key);
     case "scroll": {
       const v = await run(tabId, viewport);
@@ -396,10 +530,15 @@ async function settle(tabId: number, lateMs: number, start: number) {
 }
 
 /** One action; with `settle`, waits until the page stops changing and reads it again. */
-export async function perform(tabId: number, action: TabAction, settleAfter: boolean): Promise<Snapshot | null> {
+export async function perform(
+  tabId: number,
+  action: TabAction,
+  settleAfter: boolean,
+  gate: Gate = OPEN_GATE,
+): Promise<Snapshot | null> {
   if (settleAfter) await watchNetwork(tabId);
   const start = performance.now();
-  await act(tabId, action);
+  await act(tabId, action, gate);
   if (!settleAfter) return null;
   const plan = settlePlan(action.kind);
   await settle(tabId, plan.lateMs, start);
@@ -448,7 +587,7 @@ async function fetchSound(url: string): Promise<Sound> {
  * The sound behind a control of the page (a voice message's play button) or an `<audio>`, without playing it: the page
  * is asked to play as a person would ask it, and what it was about to play is kept instead (`armSound`).
  */
-export async function listen(tabId: number, ref: string): Promise<Sound> {
+export async function listen(tabId: number, ref: string, gate: Gate = OPEN_GATE): Promise<Sound> {
   const id = ref.replace(/^@/, "");
   const own = await run(tabId, soundOf, id);
   if ("error" in own) throw new Error(own.error);
@@ -458,7 +597,7 @@ export async function listen(tabId: number, ref: string): Promise<Sound> {
     const at = await aim(tabId, { ref: id }, "click");
     await runInPage(tabId, armSound);
     try {
-      await mouse(tabId, at);
+      await mouse(tabId, at, gate);
       take = await runInPage(tabId, takeSound, null, SOUND_WAIT_MS, SOUND_MAX_BYTES);
     } finally {
       await runInPage(tabId, disarmSound).catch(() => undefined);
@@ -473,28 +612,79 @@ export async function listen(tabId: number, ref: string): Promise<Sound> {
   return "url" in take ? fetchSound(take.url) : take;
 }
 
-/** The tab as a JPEG in CSS pixels, for the judge's eyes. */
-export async function capture(tabId: number): Promise<{ data: string; width: number; height: number }> {
-  const v = await run(tabId, viewport);
-  const { data } = await send<{ data: string }>(tabId, "Page.captureScreenshot", {
-    format: "jpeg",
-    quality: 60,
-    clip: { x: v.x, y: v.y, width: v.width, height: v.height, scale: 1 },
-  });
-  return { data, width: v.width, height: v.height };
+type Box = { x: number; y: number; width: number; height: number };
+
+/** Every place of the tab's picture that holds a password or shows one, asked in the agent's world and the extension's. */
+async function passwordBoxes(tabId: number): Promise<Box[]> {
+  const target = { tabId, allFrames: true };
+  const reports = await (async () => {
+    await chrome.scripting.executeScript({ target, files: ["password-guard.js"], world: "ISOLATED" });
+    const out = await chrome.scripting.executeScript({ target, func: reportFrame, world: "ISOLATED" });
+    return out.map((r) => r.result);
+  })().catch(() => []);
+  const own = await run(tabId, boxesToCover, framesSealed(reports));
+  return [...own, ...reports.flatMap((r) => r?.boxes ?? [])];
+}
+
+/** The picture with the boxes painted over; the page itself is never touched. */
+async function cover(data: string, boxes: Box[], width: number): Promise<string> {
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  const picture = await createImageBitmap(new Blob([bytes], { type: "image/jpeg" }));
+  const canvas = new OffscreenCanvas(picture.width, picture.height);
+  const ink = canvas.getContext("2d");
+  if (!ink) throw new Error("the picture's passwords couldn't be covered");
+  ink.drawImage(picture, 0, 0);
+  ink.fillStyle = "#1f2937";
+  const scale = picture.width / width;
+  for (const b of boxes)
+    ink.fillRect((b.x - 3) * scale, (b.y - 3) * scale, (b.width + 6) * scale, (b.height + 6) * scale);
+  const out = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: 0.7 })).arrayBuffer());
+  let text = "";
+  for (let i = 0; i < out.length; i += 0x8000) text += String.fromCharCode(...out.subarray(i, i + 0x8000));
+  return btoa(text);
 }
 
 /**
- * The step that can't be undone in this action, or null: a click on a form's submit or on a control that says send,
- * pay, delete…, or Enter that sends a form. Its words, for the panel's question ("Aprovar envios").
+ * The tab as a JPEG in CSS pixels, for the judge's eyes, its passwords covered. They are looked for before and after
+ * the picture: a page that moved or changed them meanwhile has it taken again, and in the end refused.
  */
-export async function finalStep(tabId: number, action: TabAction): Promise<string | null> {
-  let out: { final: boolean; label: string };
-  if (action.kind === "click" || action.kind === "double_click") {
-    const target = "x" in action.at ? { x: action.at.x, y: action.at.y } : { ref: action.at.ref };
-    out = await run(tabId, finalOf, target, null);
-  } else if (action.kind === "press") {
-    out = await run(tabId, finalOf, null, action.key);
-  } else return null;
-  return out.final ? out.label || "?" : null;
+export async function capture(tabId: number): Promise<{ data: string; width: number; height: number }> {
+  for (let i = 0; i < 4; i++) {
+    const before = await passwordBoxes(tabId);
+    const v = await run(tabId, viewport);
+    const { data } = await send<{ data: string }>(tabId, "Page.captureScreenshot", {
+      format: "jpeg",
+      quality: 60,
+      clip: { x: v.x, y: v.y, width: v.width, height: v.height, scale: 1 },
+    });
+    const after = await passwordBoxes(tabId);
+    if (JSON.stringify(before) === JSON.stringify(after))
+      return { data: after.length ? await cover(data, after, v.width) : data, width: v.width, height: v.height };
+    await sleep(150);
+  }
+  throw new Error("the page keeps moving a password field: no picture of it was taken");
+}
+
+/**
+ * What this step may do (`risk.ts`), read on the page now. A target that is gone or covered throws, as the step itself
+ * would; a check that couldn't be made is `UNCHECKED`, which the person is asked about.
+ */
+export async function checkStep(tabId: number, action: TabAction): Promise<Risk | null> {
+  if (!needsCheck(action.kind)) return null;
+  // Typing where the focus is clicks nothing.
+  if (action.kind === "type" && !action.at) return null;
+  const at = action.kind === "press" ? null : (action as { at: Target }).at;
+  let facts: Awaited<ReturnType<typeof factsOf>>;
+  try {
+    facts = await run(tabId, factsOf, at);
+    if (!facts || typeof facts !== "object") return UNCHECKED;
+  } catch {
+    return UNCHECKED;
+  }
+  if ("error" in facts) throw new Error(facts.error);
+  try {
+    return riskOf(action, facts);
+  } catch {
+    return UNCHECKED;
+  }
 }

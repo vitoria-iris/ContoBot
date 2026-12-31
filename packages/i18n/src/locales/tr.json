@@ -4454,6 +4454,7 @@
       "planServes": "{{plan}} artık tüm workspace'e hizmet ediyor",
       "planModelDropped": "{{model}}, {{plan}} listesinden çıktı. Başka bir model seçene kadar <b>{{name}}</b> {{runs}} kullanıyor.",
       "audienceNarrowed": "Artık <b>{{name}}</b> ile yalnızca sen konuşabilirsin: başka birinin planı ayrıldı ve senin planın yalnızca sana yanıt veriyor.",
+      "appAccessEnded": "<b>{{name}}</b> artık {{account}} hesabının Gmail'ini okumuyor. Bu erişimi kimse seçmemişti. İhtiyacın olursa ajanın sayfasından aç.",
       "routineWaitingPlan": "<b>{{name}}</b> bir rutini çalıştırmak için planının sıfırlanmasını bekliyor",
       "routineWaitingPlanAt_one": "{{count}} rutin, {{plan}} planının {{when}} geri gelmesini bekliyor",
       "routineWaitingPlanAt_other": "{{count}} rutin, {{plan}} planının {{when}} geri gelmesini bekliyor",

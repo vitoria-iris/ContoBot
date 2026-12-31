@@ -11317,6 +11317,9 @@
   "notifications.what.audienceNarrowed": {
     "value": "Only you can talk to <b>{{name}}</b> now: someone else's plan left it, and your own answers only you."
   },
+  "notifications.what.appAccessEnded": {
+    "value": "<b>{{name}}</b> no longer reads the Gmail of {{account}}. Nobody had chosen that access. If you need it, turn it on in the agent's page."
+  },
   "notifications.what.routineWaitingPlan": {
     "value": "<b>{{name}}</b> is waiting for its plan to reset to run a routine"
   },

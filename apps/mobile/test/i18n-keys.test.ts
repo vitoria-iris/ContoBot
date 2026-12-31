@@ -150,6 +150,7 @@ test("the plan's notifications have their own Activity line in both languages, n
       "plan_serves",
       "plan_model_dropped",
       "audience_narrowed",
+      "app_access_ended",
       "catch_up_closed",
       "catch_up_closed_asker",
       "catch_up_closed_asker_task",
