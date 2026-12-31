@@ -16,14 +16,7 @@ import { can } from "@contobot/client/lib/permissions";
 import { localDay } from "@contobot/client/lib/team-agenda";
 import { Fragment, memo, type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  RefreshControl,
-  ScrollView,
-  type ScrollViewInstance,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
@@ -46,6 +39,7 @@ import {
 import { mediaRowAxis } from "@/ui/media-row";
 import { useOpenMotion } from "@/ui/motion/light";
 import { router } from "@/ui/navigation";
+import { usePaneDimensions } from "@/ui/pane";
 import { mayCreate } from "../new/logic";
 import { Face } from "../shared/Face";
 import { FirstUse } from "../shared/FirstUse";
@@ -458,7 +452,7 @@ function Board({
   const c = useColors();
   const orgId = useOrgId();
   const barTop = useClearBarTop();
-  const { width } = useWindowDimensions();
+  const { width } = usePaneDimensions();
   const issues = useIssues(orgId, "", project);
   const unreadList = useUnreadTasks(orgId).data;
   const columns = useIssueColumns(orgId);

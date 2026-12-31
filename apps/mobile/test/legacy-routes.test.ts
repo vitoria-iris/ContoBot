@@ -25,9 +25,9 @@ describe("legacy routes", () => {
     }
   });
 
-  test("Início is the app's `/`, Conversas is `/chats`, and no redirect shadows a real route", () => {
+  test("the conversations are the app's `/`, `/chats` still opens them, and no redirect shadows a real route", () => {
     expect(existsSync(join(APP, "(app)", "(tabs)", "(home)", "index.tsx"))).toBe(true);
-    expect(existsSync(join(APP, "(app)", "(tabs)", "chats", "index.tsx"))).toBe(true);
+    expect(existsSync(join(APP, "(app)", "chats.tsx"))).toBe(true);
     for (const r of LEGACY_REDIRECTS) {
       const name = r.source.slice(1);
       expect(existsSync(join(APP, `${name}.tsx`))).toBe(false);
