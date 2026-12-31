@@ -8935,6 +8935,12 @@ export type NotificationKind =
    */
   | "audience_narrowed"
   /**
+   * An agent no longer reads a connected account's mailbox, an access nobody had picked (doug-0099): who connected the
+   * account, who approved the agent and its owner. `source.agentId`, its name in `source.label`, the account in
+   * `latest.title`.
+   */
+  | "app_access_ended"
+  /**
    * ADR 0119: an AI app connected as this person created things for them. One per connection while unread;
    * `latest.title` the app's name, `latest.created` how many of each kind; opens `source.agentId` or `source.routineId`.
    */

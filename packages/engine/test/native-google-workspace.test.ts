@@ -12,6 +12,8 @@ import {
   createFileArtifact,
   createNativeConnectorToolSource,
   createOrganization,
+  createProposedAgent,
+  createSetupToolSource,
   createToolGateway,
   getAgentAccess,
   grantScopes,
@@ -27,7 +29,7 @@ import {
 import { grantedBundlesOf } from "../src/connectors/connections";
 import { gmailTools } from "../src/connectors/native/google/gmail";
 import { type NativeCall, NativeError } from "../src/connectors/native/types";
-import { type Fixture, setup } from "./fixtures";
+import { type Fixture, setup, withAgentGoal } from "./fixtures";
 import { runContext } from "./mail-fixtures";
 
 let f: Fixture;
@@ -370,6 +372,89 @@ describe("native Google Workspace OAuth, privacy, and tools", () => {
     expect(offeredAfterRead).toContain("google_gmail_read");
     expect(offeredAfterRead).not.toContain("google_gmail_send");
   });
+
+  test.each(["read", "write"] as const)(
+    "an agent created from a proposal at %s: Calendar and Drive come with it, Gmail once a person picks it",
+    async (level) => {
+      f = await setup();
+      const { http } = createGoogleHttpMock();
+      const { done } = await connectGoogleWorkspace(f, http);
+      const conn = done.connection;
+      const proposing = createToolGateway({
+        sources: [createSetupToolSource({ pubsub: f.pubsub, ai: { gateway: f.gateway } })],
+      });
+      const asked = await runContext(f);
+      const card = await proposing.invoke(asked, {
+        toolUseId: `tu_${crypto.randomUUID()}`,
+        name: "propose_agent",
+        input: withAgentGoal("propose_agent", {
+          name: "Caio",
+          handle: "caio",
+          role: "Agenda",
+          instructions: "Organiza a agenda e os arquivos.",
+          access: [{ connector: "google-workspace", level }],
+          why: "Você pediu alguém para cuidar da agenda.",
+        }),
+      });
+      if (card.type !== "result") throw new Error(`expected a result, got ${card.type}`);
+      const { messageId } = (card.output.data as { agentProposal: { messageId: string } }).agentProposal;
+      const { agent } = await createProposedAgent(
+        { db: f.db, pubsub: f.pubsub, gateway: f.gateway },
+        f.owner.id,
+        f.org.id,
+        messageId,
+      );
+
+      const [run] = await f.db
+        .insert(schema.agentRuns)
+        .values({
+          orgId: f.org.id,
+          agentId: agent.id,
+          channelId: asked.channelId,
+          threadRootId: asked.threadRootId,
+          triggerMessageId: asked.triggerMessageId,
+          trigger: "mention",
+          hop: 1,
+        })
+        .returning();
+      const ctx = { ...asked, agentId: agent.id, runId: run?.id ?? "" };
+      const gateway = createToolGateway({
+        sources: [createNativeConnectorToolSource({ ...connectorDeps(f, http), artifacts: f.artifactDeps })],
+      });
+      const call = async (name: string, input: Record<string, unknown>) => {
+        const r = await gateway.invoke(ctx, { toolUseId: `tu_${crypto.randomUUID()}`, name, input });
+        if (r.type !== "result") throw new Error(`expected a result, got ${r.type}`);
+        return !r.output.isError;
+      };
+      const gmailNow = async () => {
+        const tree = await getAgentAccess(f.db, f.owner.id, f.org.id, agent.id);
+        const branch = tree.connectors.find((c) => c.connectionId === conn.id);
+        return branch?.scopes.find((s) => s.scope === "google-workspace:gmail.read")?.state;
+      };
+
+      const names = (await gateway.list(ctx)).map((t) => t.name);
+      expect(names).toContain("google_calendar_list_events");
+      expect(names).toContain("google_drive_search");
+      expect(names.includes("google_calendar_create_event")).toBe(level === "write");
+      expect(await call("google_drive_read_file", { file_id: "doc-1" })).toBe(true);
+      expect({
+        offered: names.filter((n) => n.startsWith("google_gmail_")),
+        page: await gmailNow(),
+        searched: await call("google_gmail_search", { query: "invoice" }),
+      }).toEqual({ offered: [], page: "off", searched: false });
+
+      // Picked on the agent's page.
+      await grantScopes(
+        f.db,
+        f.org.id,
+        agent.id,
+        [{ connectionId: conn.id, scope: "google-workspace:gmail.read" }],
+        f.owner.id,
+      );
+      expect(await gmailNow()).toBe("granted");
+      expect(await call("google_gmail_search", { query: "invoice" })).toBe(true);
+    },
+  );
 
   test("a sign-in that consented to part of it: the access tree, the tools offered and the bundles agree", async () => {
     f = await setup();

@@ -5,7 +5,7 @@ import type { AgentGroup, SidebarPins } from "@contobot/client";
 import { ownMessage } from "../../src/features/chat/bubble-glass";
 import {
   ALL_TAB,
-  branchTab,
+  branchRows,
   type InboxInput,
   type InboxScope,
   inboxRows,
@@ -71,21 +71,24 @@ describe("the conversations as one list (doug-0247)", () => {
     ]);
   });
 
-  test("Não lidas, a folder with the ones inside it, a sector and a category show only their conversations", () => {
+  test("Não lidas, a sector and a category show only their conversations", () => {
     expect(keys({ kind: "unread", tab: UNREAD_TAB })).toEqual([[], ["a:nina", "c:fiscal"]]);
-    const qg = branch("qg", [nina], [branch("sub", [fiscal])]);
-    expect(keys({ kind: "folder", tab: branchTab("qg"), branch: qg })).toEqual([[], ["a:nina", "c:fiscal"]]);
     expect(keys({ kind: "sector", tab: "group:s1", sector })).toEqual([[], ["a:theo"]]);
     expect(keys({ kind: "category", tab: "c1", id: "c1" })).toEqual([[], ["c:fiscal"]]);
   });
 
+  test("the pinned and the folders are on the first page, and a closed folder counts what is inside it", () => {
+    expect(branchRows(branch("qg", [nina], [branch("sub", [fiscal])]))).toEqual([nina, fiscal]);
+    const screen = read("src/features/chats/ChatsScreen.tsx");
+    expect(screen).toContain("<FavoritesStrip");
+    expect(screen).toContain("{onTodas ? tree?.folders.map(folderView) : null}");
+  });
+
   test("a chip that went falls back to Todas", () => {
-    const has = { branches: [branch("qg", [])], sectors: [sector], categories: input.categories };
+    const has = { sectors: [sector], categories: input.categories };
     expect(inboxScope(null, has).kind).toBe("all");
     expect(inboxScope(UNREAD_TAB, has).kind).toBe("unread");
-    expect(inboxScope(branchTab("qg"), has).kind).toBe("folder");
     expect(inboxScope("c1", has).kind).toBe("category");
-    expect(inboxScope(branchTab("gone"), has)).toEqual({ kind: "all", tab: ALL_TAB });
     expect(inboxScope("gone", has)).toEqual({ kind: "all", tab: ALL_TAB });
   });
 

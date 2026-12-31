@@ -209,6 +209,7 @@ type WhatKey =
   | "planServes"
   | "planModelDropped"
   | "audienceNarrowed"
+  | "appAccessEnded"
   | "joinSuggestion"
   | "invitationAccepted"
   | "invitationAcceptedAny"
@@ -368,6 +369,8 @@ export function Headline({
       });
     case "audience_narrowed":
       return k("audienceNarrowed", { name });
+    case "app_access_ended":
+      return k("appAccessEnded", { name, account: n.latest.title ?? "" });
     case "routine_waiting_plan": {
       const { plan, resetsAt } = n.latest;
       return plan && resetsAt && Date.parse(resetsAt) > Date.now()

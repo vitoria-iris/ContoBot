@@ -543,6 +543,8 @@ export function parseCursorModels(output: string): CursorModelInfo[] {
 
 /** Cursor's CLI versions are dated (`2026.10.28-1a2b3c4`): an `agent` on the PATH that isn't Cursor's is skipped. */
 const CURSOR_VERSION = /^\d{4}\.\d{1,2}\.\d{1,2}\b/;
+/** Whether `agent --version` answered as Cursor's CLI does. */
+export const saysCursor = (output: string) => CURSOR_VERSION.test(output.trimStart());
 
 /**
  * Protocol 36 (ADR 0114): Cursor's CLI (`agent`) and the models its sign-in lists (`agent models`, which asks
