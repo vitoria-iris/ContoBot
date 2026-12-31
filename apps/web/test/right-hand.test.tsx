@@ -11,6 +11,7 @@ import {
   ENG_ID,
   type FakeState,
   fakeBrowserOf,
+  fakeMachinesOf,
   GENERAL_ID,
   LODI_ID,
   meAsAdmin,
@@ -307,6 +308,74 @@ describe("the right hand elsewhere", () => {
     expect(oneUser.querySelector("a")).toBeNull();
     // Any other state (its computer offline) is its own view's to tell.
     expect((await page({ available: false, reason: "offline" })).tagName).toBe("BUTTON");
+
+    // When the machine exposes a shared seat, admins/owner see it both on one-user servers and multi-user servers.
+    cleanup();
+    const sharedApi = createFakeApi(withRightHand(seedState()));
+    fakeBrowserOf.get(sharedApi)?.desktops.set(LODI_ID, { available: false, reason: "not_system" });
+    fakeMachinesOf.get(sharedApi)?.pair({ name: "Servidor", sharedSeatOf: LODI_ID });
+    await renderApp(`/org/${ORG_ID}/agents/${LODI_ID}`, { api: sharedApi });
+    await settle(8);
+    const sharedRow = screen().getByRole("button", { name: /Doug \(compartilhado\)/ });
+    expect(sharedRow.textContent).toContain("Servidor");
+  });
+
+  test("in its DM right sidebar, Agora and Tela show its computer, shared seat, Pode usar and Dispositivos", async () => {
+    media = spyOn(window, "matchMedia").mockImplementation(
+      (q: string) =>
+        ({
+          matches: q === DESKTOP_QUERY,
+          media: q,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    const state = withRightHand(seedState());
+    seedDm(state, { type: "agent", id: LODI_ID }, { ago: 1 });
+    const api = createFakeApi(state);
+    fakeBrowserOf.get(api)?.desktops.set(LODI_ID, { available: true, reason: null });
+    fakeMachinesOf.get(api)?.pair({ name: "Servidor", sharedSeatOf: LODI_ID });
+    await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api });
+    await act(async () => {
+      await Bun.sleep(250);
+    });
+    await settle(10);
+    const toggle = screen().queryByRole("button", { name: "Detalhes" });
+    if (toggle && toggle.getAttribute("aria-pressed") !== "true") {
+      await click(toggle, 10);
+      await act(async () => {
+        await Bun.sleep(250);
+      });
+      await settle(10);
+    }
+    const side = screen().getByRole("complementary", { name: "Detalhes" });
+    expect(within(side).getByRole("region", { name: "Computador" })).toBeTruthy();
+    expect(within(side).getByRole("button", { name: /Doug \(compartilhado\)/ })).toBeTruthy();
+    expect(within(side).getByRole("button", { name: "Pode usar" })).toBeTruthy();
+    expect(within(side).getByRole("link", { name: "Dispositivos" }).getAttribute("href")).toBe(
+      `/org/${ORG_ID}/settings/devices`,
+    );
+
+    // Switching to Tela shows the same computer section instead of "Sem computador próprio aqui."
+    await click(within(side).getByRole("radio", { name: "Tela" }));
+    expect(side.textContent).not.toContain("Sem computador próprio aqui.");
+    expect(within(side).getByRole("button", { name: /Doug \(compartilhado\)/ })).toBeTruthy();
+  });
+
+  test("in the unified LabProfile, its Faz group lists the Computador row", async () => {
+    const state = withRightHand(seedState());
+    const org = state.me?.organizations[0];
+    if (org) {
+      org.chatPrefs = { advanced: false };
+      org.agentStyle = "simple";
+    }
+    const api = createFakeApi(state);
+    fakeBrowserOf.get(api)?.desktops.set(LODI_ID, { available: false, reason: "not_system" });
+    fakeMachinesOf.get(api)?.pair({ name: "Servidor", sharedSeatOf: LODI_ID });
+    await renderApp(`/org/${ORG_ID}/agents/${LODI_ID}`, { api });
+    await settle(8);
+    const row = screen().getByRole("button", { name: /Computador.*Doug \(compartilhado\)/ });
+    expect(row).toBeTruthy();
   });
 
   test("Mudar visual: the face and the choices in the dialog's body, Cancelar and Salvar in its footer", async () => {

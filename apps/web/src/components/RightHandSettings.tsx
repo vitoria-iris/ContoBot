@@ -4,6 +4,7 @@ import {
   useAgentBrain,
   useApi,
   useCredentials,
+  useMachines,
   useModels,
   usePlatformKey,
   useSetTeamWeekPrefs,
@@ -30,6 +31,7 @@ import {
   type TeamWeekPeriod,
   teamWeekOn,
 } from "@contobot/client/lib/right-hand-prefs";
+import { SHARED_SEAT } from "@contobot/client/lib/seat";
 import { amountText, parseAmount } from "@contobot/client/lib/text";
 import {
   AffixInput,
@@ -341,44 +343,72 @@ export function RightHandMineRow({
 /**
  * "Computador": the row opens the computer every agent's page opens, which for the right hand is the viewer's own
  * seat on the workspace's computer and nobody else's. Where it has none for anyone (the workspace has no computer of
- * its own, or one that can't keep people apart) the row stays and says why, with nothing to open.
+ * its own, or one that can't keep people apart) the row stays and says why, offering the shared seat when one is
+ * available (doug-0103) or a link to add a computer. Admins and its owner also see the shared seat row.
  */
 function RightHandComputerRow({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const view = useAgentComputer(agent);
+  const machines = useMachines(org.id);
   const openComputer = useOpenComputer();
   if (!view.ready || view.forbidden || !view.facts) return null;
   const none = rightHandNoComputer(view.desktop?.reason);
+  const sharedMachine = machines.data?.find((m) => m.sharedSeatOf === agent.id) ?? null;
   // One short line in sight, why behind the ⓘ (ui-polish rule 20).
-  if (none)
+  if (none) {
     return (
+      <>
+        <PrefRow
+          id="rh-computer"
+          icon="computer"
+          label={t("agentComputer.button")}
+          hint={t(none)}
+          status={t("rightHand.computerNoneShort")}
+          control={
+            none === "rightHand.computerNoHome" &&
+            can(org, "pair_computers") && (
+              <Button asChild size="sm" icon="plus">
+                <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "devices" }} search={{}}>
+                  {t("rightHand.addComputer")}
+                </Link>
+              </Button>
+            )
+          }
+        />
+        {sharedMachine && (
+          <PrefRow
+            id="rh-computer-shared"
+            icon="computer"
+            label={t("rightHand.sharedName", { name: agent.name })}
+            hint={t("rightHand.sharedPlace")}
+            status={sharedMachine.name}
+            onOpen={() => openComputer(agent.id, SHARED_SEAT)}
+          />
+        )}
+      </>
+    );
+  }
+  return (
+    <>
       <PrefRow
         id="rh-computer"
         icon="computer"
         label={t("agentComputer.button")}
-        hint={t(none)}
-        status={t("rightHand.computerNoneShort")}
-        control={
-          none === "rightHand.computerNoHome" &&
-          can(org, "pair_computers") && (
-            <Button asChild size="sm" icon="plus">
-              <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "devices" }} search={{}}>
-                {t("rightHand.addComputer")}
-              </Link>
-            </Button>
-          )
-        }
+        status={t("rightHand.computerYoursShort")}
+        onOpen={() => openComputer(agent.id)}
       />
-    );
-  return (
-    <PrefRow
-      id="rh-computer"
-      icon="computer"
-      label={t("agentComputer.button")}
-      status={t("rightHand.computerYoursShort")}
-      onOpen={() => openComputer(agent.id)}
-    />
+      {sharedMachine && (
+        <PrefRow
+          id="rh-computer-shared"
+          icon="computer"
+          label={t("rightHand.sharedName", { name: agent.name })}
+          hint={t("rightHand.sharedPlace")}
+          status={sharedMachine.name}
+          onOpen={() => openComputer(agent.id, SHARED_SEAT)}
+        />
+      )}
+    </>
   );
 }
 

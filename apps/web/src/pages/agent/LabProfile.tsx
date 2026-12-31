@@ -11,6 +11,7 @@ import {
   useAgentDetail,
   useAgentTwins,
   useAiStatus,
+  useMachines,
   useMemory,
   useModels,
   useOpenProposals,
@@ -22,7 +23,8 @@ import { fallbackSummary } from "@contobot/client/lib/agent-fallback";
 import { audienceSummary, editorsSummary, opensDm, seesDetails } from "@contobot/client/lib/audience";
 import { formatPercent, formatUsd } from "@contobot/client/lib/format";
 import { pendingOnAgent } from "@contobot/client/lib/proposals";
-import { isRightHand } from "@contobot/client/lib/right-hand";
+import { isRightHand, rightHandNoComputer } from "@contobot/client/lib/right-hand";
+import { SHARED_SEAT } from "@contobot/client/lib/seat";
 import { shownName } from "@contobot/client/lib/shown-name";
 import { brainAccount, exactAi, exactModelLine } from "@contobot/client/lib/simple-mode";
 import { excerpt } from "@contobot/client/lib/text";
@@ -35,6 +37,8 @@ import { usd } from "@/components/AgentFields";
 import { AgentSetupCard } from "@/components/AgentSetup";
 import { useOpenAgentPanel } from "@/components/agent-panel-context";
 import { ModelPickerDialog } from "@/components/ai/ModelPicker";
+import { useAgentComputer } from "@/components/computer/facts";
+import { useOpenComputer } from "@/components/computer/open";
 import { HouseAwayAlert, useHouseAwayHere } from "@/components/HouseTexts";
 import { MarketplaceOriginChip } from "@/components/marketplace/OriginBanner";
 import { PublishMarketplaceDialog } from "@/components/marketplace/PublishMarketplaceDialog";
@@ -85,6 +89,28 @@ function Row({
       </button>
     </li>
   );
+}
+
+function RightHandLabComputerRow({ agent, onSettings }: { agent: Agent; onSettings: () => void }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const view = useAgentComputer(agent);
+  const machines = useMachines(org.id);
+  const openComputer = useOpenComputer();
+  if (!view.ready || view.forbidden || !view.facts) return null;
+  const none = rightHandNoComputer(view.desktop?.reason);
+  const sharedMachine = machines.data?.find((m) => m.sharedSeatOf === agent.id) ?? null;
+  const value = !none
+    ? t("rightHand.computerYoursShort")
+    : sharedMachine
+      ? t("rightHand.sharedName", { name: agent.name })
+      : t("rightHand.computerNoneShort");
+  const open = () => {
+    if (!none) openComputer(agent.id);
+    else if (sharedMachine) openComputer(agent.id, SHARED_SEAT);
+    else onSettings();
+  };
+  return <Row icon="computer" label={t("agentPage.settings.computer")} value={value} onClick={open} />;
 }
 
 function AdminBudgetValue({ orgId, agentId, detail }: { orgId: string; agentId: string; detail?: AgentDetail }) {
@@ -358,6 +384,7 @@ export function LabProfile({
       </Group>
 
       <Group title={t("lab.agent.does")}>
+        {rightHand && <RightHandLabComputerRow agent={agent} onSettings={() => onOpen("settings")} />}
         <Row icon="plug" label={t("agentFront.canUse")} value={String(apps)} onClick={() => onOpen("access")} />
         {onMcp && <Row icon="link" label={t("apps.useIn.mcpLabel")} value={t("apps.useIn.mcpValue")} onClick={onMcp} />}
         {!rightHand && <Row icon="chart" label={t("lab.usage")} onClick={() => onOpen("usage")} />}
