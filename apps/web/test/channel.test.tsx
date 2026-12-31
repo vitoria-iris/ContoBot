@@ -7,6 +7,7 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedDm, seedState } from "./fake-api";
 import { fromHeader } from "./header-menu";
 import { openMoreMenu, renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => cleanup());
 
@@ -97,7 +98,7 @@ describe("Grupo", () => {
     expect((box as HTMLTextAreaElement).value).toBe("");
   });
 
-  test("an agent at work: its quiet line and the running ring say it, none of its words; then its final message, whole", async () => {
+  test("an agent at work: its row and the running ring say it, none of its words; then its final message, whole", async () => {
     const withDm = seedState();
     seedDm(withDm, { type: "agent", id: ATLAS_ID });
     const { socket } = await open(withDm);
@@ -109,12 +110,9 @@ describe("Grupo", () => {
     await ev({ type: "agent.typing", ...run });
     await ev({ type: "agent.delta", ...run, seq: 1, text: "Os 401 no Sentry caíram de 312 para" });
     await settle();
-    expect(document.querySelector(".ac-msg--streaming")).toBeNull();
+    // Its row says what it does (docs/adr/doug-0255-steps-in-the-conversation.md); none of an older server's words.
+    expect(runLines()).toEqual(["Atlas · Escrevendo"]);
     expect(document.body.textContent).not.toContain("Os 401 no Sentry caíram de 312 para");
-    // Under the last message (docs/adr/doug-0055-redesign-vidro.md): its name and what it does, no clock.
-    const line = document.querySelector(".vd-inl") as HTMLElement;
-    expect(line.textContent).toContain("Atlas · Escrevendo");
-    expect(line.textContent).not.toMatch(/\d+ s/);
     // Its DM in the sidebar shows the ring too.
     const nav = screen().getByRole("navigation", { name: "Navegação do workspace" });
     expect(nav.querySelector(".ac-avatar--running")).not.toBeNull();
@@ -135,6 +133,7 @@ describe("Grupo", () => {
     });
     await ev({ type: "agent.run", ...run, status: "done" });
     await settle();
+    expect(runLines()).toEqual([]);
     expect(document.querySelector(".ac-msg--streaming")).toBeNull();
     expect(screen().getByText("Os 401 no Sentry caíram de 312 para 4.")).toBeTruthy();
   });
@@ -590,15 +589,14 @@ describe("Grupo", () => {
       expect(dock.textContent).toContain("Fazer um merge");
       await act(async () => fireEvent.click(dock.querySelector(".ask-dock__head") as HTMLElement));
       expect(card.classList.contains("rq--flash")).toBe(true);
-      // Ada at work meanwhile: the bar still says the request, no stop there (her pane stops her); her quiet line
-      // under the messages says what she does.
+      // Ada at work meanwhile: the dock still says the request, no stop on the typing bar; her row says what she does.
       const run = { type: "agent.run", channelId: ENG_ID, threadId: null, runId: "r-live", agentId: ADA_ID };
       await act(async () => socket.push({ type: "event", channelId: ENG_ID, event: { ...run, status: "running" } }));
       await settle(2);
       expect(document.querySelector(".vd-inl--ask")).toBeNull();
       expect(document.querySelector(".ask-dock")?.textContent).toContain("Fazer um merge");
       expect(within(bar).queryByRole("button", { name: "Parar" })).toBeNull();
-      expect(document.querySelector(".vd-inl:not(.vd-inl--ask) .vd-inl__text")?.textContent).toStartWith("Ada · ");
+      expect(runLines().some((line) => line.startsWith("Ada · "))).toBe(true);
       expect(state.calls.some((c) => c.method === "agents.cancelRun")).toBe(false);
     } finally {
       undo();

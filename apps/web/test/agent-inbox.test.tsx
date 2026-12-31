@@ -160,7 +160,12 @@ async function openDmPane(domain: string | null) {
   const { api, mail } = inboxApi(domain);
   await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api });
   await settle(12);
-  const pane = screen().queryByRole("complementary", { name: "Detalhes" }) as HTMLElement;
+  // Closed until a person opens it: what the agent does shows in the conversation (ADR 0255).
+  if (!screen().queryByRole("complementary", { name: "Detalhes" })) {
+    await click(screen().getByRole("button", { name: "Detalhes" }));
+    await settle(4);
+  }
+  const pane = screen().getByRole("complementary", { name: "Detalhes" }) as HTMLElement;
   return { pane, mail };
 }
 
