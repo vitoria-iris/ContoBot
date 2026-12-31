@@ -1,14 +1,15 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { keys, type ServerUpdate, type ServerUpdateNotice } from "@contobot/client";
 import { COMPOSE_HOW_TO } from "@contobot/client/lib/server-outdated";
 import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
 
-import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { COMPACT_QUERY } from "@/components/NavDrawer";
 import { resetOutdatedHidden } from "@/components/ServerOutdated";
 import { resetServerUpdateFlow } from "@/components/ServerUpdate";
-import { createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
+import { createFakeApi, ENG_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
 // A newer DougBot server is out (docs/adr/doug-0071-outdated-server-notice.md): a line on top of the work area for
@@ -18,7 +19,10 @@ import { renderApp, screen, settle } from "./render";
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  resetServerUpdateFlow();
+  act(() => {
+    resetServerUpdateFlow();
+    resetOutdatedHidden();
+  });
 });
 
 const OLD = "1111111aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -67,7 +71,10 @@ const go = async (
   await settle(8);
   return { state, ...rendered };
 };
-const banner = () => document.querySelector('section[aria-label="Versão nova do servidor"]');
+/** The open sidebar's note, or the top banner when the sidebar is a closed drawer or the icon rail. */
+const banner = () =>
+  document.querySelector("#app-nav .ac-appup--side") ??
+  document.querySelector('section[aria-label="Versão nova do servidor"]');
 const click = async (el: Element) => {
   await act(async () => fireEvent.click(el));
   await settle(3);
@@ -78,11 +85,47 @@ test("nothing while the server is the newest, or for whoever the server doesn't 
   expect(banner()).toBeNull();
 });
 
+test("a phone's browser, with no sidebar, keeps the top line", async () => {
+  const media = spyOn(window, "matchMedia").mockImplementation(
+    (q: string) =>
+      ({
+        matches: q === COMPACT_QUERY || q.includes("max-width"),
+        media: q,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  );
+  try {
+    const state = withChatPrefs(seedState());
+    if (state.me) state.me = { ...state.me, updateAvailable: notice };
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(8);
+    await waitFor(() => expect(document.querySelector('section[aria-label="Versão nova do servidor"]')).toBeTruthy());
+    expect(document.querySelector(".ac-appup--side")).toBeNull();
+  } finally {
+    media.mockRestore();
+  }
+});
+
+test("the lab list holds the newer server at its foot, and the top line stays off", async () => {
+  const state = withChatPrefs(seedState());
+  if (state.me) state.me = { ...state.me, updateAvailable: notice };
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+  await settle(8);
+  await waitFor(() => expect(document.querySelector(".lab-side .ac-appup--side")).toBeTruthy());
+  const line = banner() as HTMLElement;
+  expect(line.closest(".lab-side")).toBeTruthy();
+  expect(line.textContent).toContain("Há uma versão nova do ContoBot para este servidor: 2026.11.27.1.");
+  expect(document.querySelector('section[aria-label="Versão nova do servidor"]')).toBeNull();
+});
+
 test("the line names the version; Como atualizar shows the command, what's new and the guide", async () => {
   await go(true);
   const line = banner() as HTMLElement;
+  expect(line.closest("#app-nav")).toBeTruthy();
   expect(line.textContent).toContain("Há uma versão nova do ContoBot para este servidor: 2026.11.27.1.");
   expect(line.textContent).toContain("Atualize para receber as novidades.");
+  expect(document.querySelector('section[aria-label="Versão nova do servidor"]')).toBeNull();
   await click(within(line).getByRole("button", { name: "Como atualizar" }));
   const dialog = screen().getByRole("dialog", { name: "Atualizar este servidor" });
   expect(dialog.textContent).toContain("De 1111111 para 2026.11.27.1");
@@ -204,7 +247,7 @@ test("with a live updater: banner offers one-click Atualizar, asks confirmation,
   expect(dialog.textContent).toContain("ContoBot atualizado.");
   expect(within(dialog).getByRole("button", { name: "Recarregar" })).toBeTruthy();
   expect((banner() as HTMLElement).textContent).toContain("ContoBot atualizado.");
-  expect(within(banner() as HTMLElement).getByRole("button", { name: "Recarregar" })).toBeTruthy();
+  expect(within(banner() as HTMLElement).getByRole("button", { name: "Recarregar", hidden: true })).toBeTruthy();
   expect(sockets.sockets.length).toBeGreaterThan(socketsBeforeDone);
 });
 
@@ -236,7 +279,7 @@ test("with a live updater: rollback failure and request error show clear error f
   expect((banner() as HTMLElement).textContent).toContain(
     "A atualização não subiu, e o servidor voltou para a versão anterior.",
   );
-  expect(within(banner() as HTMLElement).getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+  expect(within(banner() as HTMLElement).getByRole("button", { name: "Tentar de novo", hidden: true })).toBeTruthy();
   expect(within(dialog).getByRole("button", { name: "Atualizar agora" }).hasAttribute("disabled")).toBe(false);
 });
 

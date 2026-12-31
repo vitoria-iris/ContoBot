@@ -47,8 +47,8 @@ export function setGithubUpdatePercent(now: number | null): void {
   if (building) redraw();
 }
 
-/** How long one look at GitHub's main is believed: once a day (the owner's choice), across restarts. */
-export const LOOK_EVERY_MS = 24 * 60 * 60_000;
+/** How long one look at GitHub's main is believed: every four hours, across restarts, as Tucano looks. */
+export const LOOK_EVERY_MS = 4 * 60 * 60_000;
 
 /** The last look at GitHub's main, kept in the app's own folder so a restart doesn't ask again. */
 export interface SavedLook {

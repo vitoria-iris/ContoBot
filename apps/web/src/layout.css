@@ -1243,6 +1243,34 @@ html:not([data-pointer]) .sidebar__item:focus-visible {
 .sidebar__footbar > .sidebar__footbar-update {
   margin-left: auto;
 }
+/* A newer app or server, at the foot of the open sidebar: a quiet plate, the words, then the button. */
+.sidebar .ac-appup--side {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  width: auto;
+  margin: 0;
+  padding: var(--space-2);
+  border-radius: var(--control-r-md);
+  background: var(--db-verde-suave);
+  box-shadow: none;
+}
+.sidebar .ac-appup--side .ac-appup__title {
+  font-size: 13.5px;
+  line-height: 18px;
+}
+.sidebar .ac-appup--side .ac-appup__line {
+  font-size: 12.5px;
+  line-height: 17px;
+}
+.sidebar .ac-appup--side .ac-acts {
+  flex-wrap: wrap;
+}
+.sidebar .ac-appup--side .ac-appup__body {
+  margin-block: 0;
+  gap: var(--space-2);
+}
 /* Over the bare icons' muted ink (their rule comes later in this file). */
 .sidebar .sidebar__footbar-btn.sidebar__footbar-update.ac-btn,
 .sidebar .sidebar__footbar-btn.sidebar__footbar-update.ac-btn:hover {

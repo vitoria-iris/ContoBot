@@ -4,9 +4,9 @@ import { type ContobotUpdateAnswer, inDesktopApp, thisMac } from "./desktop-env"
 
 /**
  * The desktop app's own new version, said in the window (apps/desktop `electron/main/github-update.ts`). The app is
- * asked what it found and how the update goes, and the card (`AppUpdateCard`) and the button at the sidebar's foot
- * (`ContobotUpdate.tsx`) both read that answer here, so only one of them shows: the button stands in for the card
- * while the person has put it away. Outside the app nothing is asked.
+ * asked what it found and how the update goes, and the note at the sidebar's foot (`AppUpdateCard`) and the button
+ * beside it (`ContobotUpdate.tsx`) both read that answer here, so only one of them shows: the button stands in for
+ * the note while the person has put it away. Outside the app nothing is asked.
  */
 
 /** Why an update stopped, as the app names it; one this page doesn't know reads as "other". */
@@ -151,8 +151,9 @@ export type AppUpdateChoicesStore = ReturnType<typeof createAppUpdateChoices>;
 export const appUpdateChoices = createAppUpdateChoices();
 
 /**
- * How often the page asks the app. The app looks at GitHub at most once a day and answers from that look between
- * (github-update.ts), so asking is cheap; while it updates, it is asked often so the percent moves and ends with it.
+ * How often the page asks the app. The app looks at GitHub at most every four hours and answers from that look
+ * between (github-update.ts), so asking is cheap; while it updates, it is asked often so the percent moves and ends
+ * with it.
  */
 const ASK_EVERY_MS = 30 * 60_000;
 const ASK_WHILE_UPDATING_MS = 5_000;
