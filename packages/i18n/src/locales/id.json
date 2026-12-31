@@ -1210,6 +1210,11 @@
     "reviewWaiting_other": "{{count}} video untuk ditinjau",
     "search": "Cari atau minta",
     "searchShort": "Cari",
+    "inbox": {
+      "decisions_other": "{{count}} keputusan menunggumu",
+      "pick": "Pilih percakapan",
+      "summary": "Ringkasan"
+    },
     "clean": {
       "favorites": "Favorit",
       "newChat": "Percakapan baru",
@@ -10107,6 +10112,8 @@
       "production": "Masuk ke produksi",
       "leaves": "Keluar dari perusahaan · tidak bisa dibatalkan",
       "leavesPersonal": "Ke orang lain · tidak bisa dibatalkan",
+      "outside": "Keluar dari perusahaan",
+      "outsidePersonal": "Keluar dari ruang kerjamu",
       "noUndo": "Tidak bisa dibatalkan",
       "revert": "Bisa dibatalkan dengan revert",
       "unsent": "Tetap di draf: tidak ada yang dikirim"

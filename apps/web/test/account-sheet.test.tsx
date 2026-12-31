@@ -38,9 +38,9 @@ describe("the phone's account sheet (phone.html's conta)", () => {
   test("the face in the top bar opens it: me, my role and the workspace, my settings and the workspace's, Sair", async () => {
     phone();
     // Simple mode (Modo Dev off): Desenvolvedor is an entry only with the choice on, or on a server with no choice.
-    const { router } = await renderApp(`/org/${ORG_ID}/home`, { api: createFakeApi(withChatPrefs(seedState())) });
+    const { router } = await renderApp(`/org/${ORG_ID}/menu`, { api: createFakeApi(withChatPrefs(seedState())) });
     await settle(8);
-    const face = screen().getByRole("button", { name: "Sua conta e o workspace" });
+    const face = screen().getByRole("button", { name: "Configurações" });
     expect(face.getAttribute("aria-haspopup")).toBe("dialog");
     // Not the sidebar: the drawer stays shut.
     await click(face);
@@ -84,9 +84,9 @@ test("Apps conectados counts a server connected by its address too, as its page 
     apiKey: "k-1234567890",
     returnTo: "/settings/connectors",
   });
-  await renderApp(`/org/${ORG_ID}/home`, { api });
+  await renderApp(`/org/${ORG_ID}/menu`, { api });
   await settle(8);
-  await click(screen().getByRole("button", { name: "Sua conta e o workspace" }));
+  await click(screen().getByRole("button", { name: "Configurações" }));
   const sheet = screen().getByRole("dialog", { name: "Sua conta e o workspace" });
   const apps = within(sheet)
     .getByRole("button", { name: /Apps conectados/ })
@@ -101,17 +101,17 @@ test("Plano e cobrança is a row right under IA e plano where a billing service 
     [...screen().getByRole("dialog", { name: "Sua conta e o workspace" }).querySelectorAll(".vd-acct__label")].map(
       (l) => l.textContent,
     );
-  const { router } = await renderApp(`/org/${ORG_ID}/home`, { api: createFakeApi(state) });
+  const { router } = await renderApp(`/org/${ORG_ID}/menu`, { api: createFakeApi(state) });
   await settle(8);
-  await click(screen().getByRole("button", { name: "Sua conta e o workspace" }));
+  await click(screen().getByRole("button", { name: "Configurações" }));
   expect(labels().slice(-3)).toEqual(["IA e plano", "Plano e cobrança", "Dispositivos"]);
   await click(screen().getByRole("button", { name: "Plano e cobrança" }));
   expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/billing`);
   cleanup();
 
   if (state.me?.organizations[0]) state.me.organizations[0].role = "member";
-  await renderApp(`/org/${ORG_ID}/home`, { api: createFakeApi(state) });
+  await renderApp(`/org/${ORG_ID}/menu`, { api: createFakeApi(state) });
   await settle(8);
-  await click(screen().getByRole("button", { name: "Sua conta e o workspace" }));
+  await click(screen().getByRole("button", { name: "Configurações" }));
   expect(labels()).not.toContain("Plano e cobrança");
 });

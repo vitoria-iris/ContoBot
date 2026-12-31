@@ -1243,6 +1243,12 @@
     "reviewWaiting_other": "İncelenecek {{count}} video",
     "search": "Ara veya iste",
     "searchShort": "Ara",
+    "inbox": {
+      "decisions_one": "Sizi bekleyen {{count}} karar var",
+      "decisions_other": "Sizi bekleyen {{count}} karar var",
+      "pick": "Bir sohbet seçin",
+      "summary": "Özet"
+    },
     "clean": {
       "favorites": "Favoriler",
       "newChat": "Yeni sohbet",
@@ -10426,6 +10432,8 @@
       "production": "Üretime gider",
       "leaves": "Şirketin dışına çıkar · geri alınamaz",
       "leavesPersonal": "Başka birine gider · geri alınamaz",
+      "outside": "Şirket dışına çıkar",
+      "outsidePersonal": "Çalışma alanınızın dışına çıkar",
       "noUndo": "Geri alınamaz",
       "revert": "Bir revert ile geri alınabilir",
       "unsent": "Taslaklarda kalır: hiçbir şey gönderilmez"

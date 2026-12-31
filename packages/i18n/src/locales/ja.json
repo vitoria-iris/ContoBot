@@ -1208,6 +1208,11 @@
     "reviewWaiting_other": "レビュー待ちの動画 {{count}} 本",
     "search": "検索または依頼",
     "searchShort": "検索",
+    "inbox": {
+      "decisions_other": "あなたの判断待ちが{{count}}件あります",
+      "pick": "会話を選んでください",
+      "summary": "要約"
+    },
     "clean": {
       "favorites": "お気に入り",
       "newChat": "新しい会話",
@@ -10032,6 +10037,8 @@
       "production": "本番環境に反映されます",
       "leaves": "社外に送られます · 取り消せません",
       "leavesPersonal": "ほかの人に送られます · 取り消せません",
+      "outside": "社外に出ます",
+      "outsidePersonal": "ワークスペースの外に出ます",
       "noUndo": "取り消せません",
       "revert": "revertで取り消せます",
       "unsent": "下書きに残ります: 何も送信されません"

@@ -1248,6 +1248,12 @@
     "reviewWaiting_other": "{{count}} video's om te beoordelen",
     "search": "Zoeken of vragen",
     "searchShort": "Zoeken",
+    "inbox": {
+      "decisions_one": "{{count}} beslissing wacht op je",
+      "decisions_other": "{{count}} beslissingen wachten op je",
+      "pick": "Kies een gesprek",
+      "summary": "Samenvatting"
+    },
     "clean": {
       "favorites": "Favorieten",
       "newChat": "Nieuw gesprek",
@@ -10516,6 +10522,8 @@
       "production": "Gaat naar productie",
       "leaves": "Verlaat het bedrijf · kan niet ongedaan worden gemaakt",
       "leavesPersonal": "Gaat naar iemand anders · kan niet ongedaan worden gemaakt",
+      "outside": "Gaat buiten het bedrijf",
+      "outsidePersonal": "Gaat buiten je werkruimte",
       "noUndo": "Kan niet ongedaan worden gemaakt",
       "revert": "Kan ongedaan worden gemaakt met een revert",
       "unsent": "Blijft bij de concepten: er wordt niets verstuurd"

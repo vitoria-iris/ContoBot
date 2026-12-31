@@ -34,8 +34,25 @@ const WHY = "O estorno sai da conta da loja e não dá para desfazer depois.";
 const waits = (id: string, over: Partial<AppNotification> & Pick<AppNotification, "kind">) =>
   notification({ id, waiting: true, actors: [{ type: "agent", id: ADA_ID }], ...over });
 
-/** A post that leaves the company at a normal risk. */
-function withPost(state = seedState()) {
+/** The seed, its first request an internal one of the app's own (a task), which a row may approve. */
+function withTask() {
+  const state = seedState();
+  const merge = state.approvals.find((a) => a.id === "ap-merge");
+  if (!merge) throw new Error("no approval");
+  Object.assign(merge, {
+    tool: "create_issue",
+    scope: "issues:write",
+    title: "Criar uma tarefa",
+    params: { title: "Fechar o mês" },
+    connector: null,
+    leavesCompany: false,
+  });
+  return state;
+}
+
+/** With what leaves the company at a normal risk: a post by its name, or a connector's write by its origin. */
+function withPost(over: Partial<ReturnType<typeof seedState>["approvals"][number]> = {}) {
+  const state = withTask();
   const merge = state.approvals.find((a) => a.id === "ap-merge");
   if (!merge) throw new Error("no approval");
   state.approvals.push({
@@ -46,6 +63,8 @@ function withPost(state = seedState()) {
     scope: "instagram:publish",
     title: "Publicar no Instagram",
     params: {},
+    leavesCompany: true,
+    ...over,
   });
   return state;
 }
@@ -102,7 +121,7 @@ const click = async (el: Element) => {
 
 describe("what waits, at a phone's width", () => {
   test("a common request is approved on its row; a high-risk one only opens its card, where it is held", async () => {
-    const state = await waiting();
+    const state = await waiting(withTask());
     const deploy = row("n-deploy").querySelector(".dc-row__act button") as HTMLButtonElement;
     expect(deploy.textContent).toBe("Ver");
     await click(deploy);
@@ -131,6 +150,29 @@ describe("what waits, at a phone's width", () => {
       expect(state.calls.filter((c) => c.method === "approvals.approve").map((c) => c.args[1])).toEqual(["ap-post"]);
       // An internal one keeps its Approve on the row.
       expect(row("n-merge").querySelector(".dc-row__act .ac-btn--primary")).toBeTruthy();
+    });
+
+  for (const width of ["a phone's", "a desk's"])
+    test(`a connector's write leaves by its origin, whatever its name, at ${width} width; what nobody can tell opens too`, async () => {
+      if (width === "a desk's") media?.mockRestore();
+      const written = {
+        tool: "crm_add_note",
+        scope: "custom:c1:write",
+        title: "CRM: add_note",
+        connector: "custom:c1",
+      };
+      const state = await waiting(withPost(written));
+      const acts = (id: string) => [...row(id).querySelectorAll<HTMLElement>(".dc-row__act button")];
+      // Nothing says whether it can be undone, so its warning doesn't either.
+      expect(row("n-post").querySelector(".dc-row .rq__warning")?.textContent).toBe("Sai da empresa");
+      expect(acts("n-post").map((b) => b.textContent)).toEqual(["Ver"]);
+      cleanup();
+
+      const command = { tool: "run_code", scope: "sandbox:run", title: "Rodar um comando", leavesCompany: null };
+      const unknown = await waiting(withPost(command));
+      expect(acts("n-post").map((b) => b.textContent)).toEqual(["Ver"]);
+      expect(row("n-post").textContent).not.toContain("Sai da empresa");
+      expect([...state.calls, ...unknown.calls].some((c) => c.method === "approvals.approve")).toBe(false);
     });
 
   for (const width of ["a phone's", "a desk's"])
@@ -183,9 +225,20 @@ describe("Conversas, at a phone's width", () => {
     return router;
   };
 
+  /** "+", then one of its lines. */
+  const openMenu = async (line: string) => {
+    const plus = screen().getByRole("button", { name: "Mais" });
+    await act(async () => {
+      fireEvent.pointerDown(plus, { button: 0, ctrlKey: false, pointerType: "mouse" });
+      fireEvent.click(plus);
+    });
+    await click(screen().getByRole("menuitem", { name: line }));
+    await settle(6);
+  };
+
   test("New conversation opens the palette", async () => {
     await open();
-    await click(screen().getByRole("button", { name: "Nova conversa" }));
+    await openMenu("Nova conversa");
     expect(screen().getByRole("combobox")).toBeTruthy();
   });
 
@@ -193,10 +246,9 @@ describe("Conversas, at a phone's width", () => {
     const state = seedState();
     withRightHand(state);
     const router = await open(state);
-    await click(screen().getByRole("button", { name: "Mais" }));
-    await click(screen().getByRole("button", { name: "Adicionar um agente" }));
+    await openMenu("Adicionar um agente");
     const dialog = screen().getByRole("dialog", { name: "Adicionar um agente" });
-    const ways = [...dialog.querySelectorAll<HTMLElement>(".vd-clean__menu > *")];
+    const ways = [...dialog.querySelectorAll<HTMLElement>(".inbox__ways > *")];
     expect(ways.map((w) => w.textContent?.replace(/ao .+/, "ao X"))).toEqual(["Pedir ao X", "Preencher eu mesmo"]);
     expect(ways[1]?.getAttribute("href")).toBe(`/org/${ORG_ID}/agents/new`);
     await click(ways[0] as Element);
@@ -204,10 +256,8 @@ describe("Conversas, at a phone's width", () => {
   });
 
   test("with no right hand it goes straight to the form", async () => {
-    await open();
-    await click(screen().getByRole("button", { name: "Mais" }));
-    expect(screen().getByRole("link", { name: "Adicionar um agente" }).getAttribute("href")).toBe(
-      `/org/${ORG_ID}/agents/new`,
-    );
+    const router = await open();
+    await openMenu("Adicionar um agente");
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/agents/new`);
   });
 });

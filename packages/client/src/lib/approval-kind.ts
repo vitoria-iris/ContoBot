@@ -110,6 +110,28 @@ export function approvalTraits(a: Pick<Approval, "tool" | "scope" | "params">): 
   return traits;
 }
 
+/** Its scope says it only reads: a connection's own level, or a built-in's. */
+const readsByScope = (scope: string) => /[:.]read$/.test(scope);
+
+/** What says where a request goes: its words, and what the server says of its tool's origin and level. */
+export type ApprovalReach = Pick<Approval, "tool" | "scope" | "params"> &
+  Partial<Pick<Approval, "leavesCompany" | "connector">>;
+
+/**
+ * What a request does leaves the company (its warning, `approvalWarning`): what its words say (a send, a post), and
+ * what the server says by where its tool comes from (`leavesCompany`, engine `approval-leaves.ts`), whatever it is
+ * called. From a server that doesn't say, a connector's call that doesn't only read.
+ */
+export function approvalLeaves(a: ApprovalReach): boolean {
+  if (approvalTraits(a).includes("external")) return true;
+  if (a.leavesCompany === undefined) return Boolean(a.connector) && !readsByScope(a.scope);
+  return a.leavesCompany === true;
+}
+
+/** Nobody says where it goes: the server can't tell, or doesn't say and the request doesn't only read. */
+export const approvalReachUnknown = (a: ApprovalReach) =>
+  a.leavesCompany === null || (a.leavesCompany === undefined && !readsByScope(a.scope));
+
 /**
  * What a mail approval does, in words (`approval.email.title.*`): "Salvar um rascunho de resposta para
  * ana@acme.com", "Enviar um e-mail para ana@acme.com e mais 2", "Responder…", "Encaminhar…".

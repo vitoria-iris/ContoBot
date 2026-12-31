@@ -58,6 +58,7 @@ import { Route as OrgOrgIdMediaRouteImport } from './routes/org.$orgId.media'
 import { Route as OrgOrgIdMeetingsRouteImport } from './routes/org.$orgId.meetings'
 import { Route as OrgOrgIdMembersRouteImport } from './routes/org.$orgId.members'
 import { Route as OrgOrgIdMemoryRouteImport } from './routes/org.$orgId.memory'
+import { Route as OrgOrgIdMenuRouteImport } from './routes/org.$orgId.menu'
 import { Route as OrgOrgIdNotificationsRouteImport } from './routes/org.$orgId.notifications'
 import { Route as OrgOrgIdOnboardingRouteImport } from './routes/org.$orgId.onboarding'
 import { Route as OrgOrgIdPortalRouteImport } from './routes/org.$orgId.portal'
@@ -67,6 +68,7 @@ import { Route as OrgOrgIdSearchRouteImport } from './routes/org.$orgId.search'
 import { Route as OrgOrgIdSettingsRouteImport } from './routes/org.$orgId.settings'
 import { Route as OrgOrgIdTaskManagerRouteImport } from './routes/org.$orgId.task-manager'
 import { Route as OrgOrgIdTeamRouteImport } from './routes/org.$orgId.team'
+import { Route as OrgOrgIdTodayRouteImport } from './routes/org.$orgId.today'
 import { Route as OrgOrgIdToolsRouteImport } from './routes/org.$orgId.tools'
 import { Route as OrgOrgIdWaitingRouteImport } from './routes/org.$orgId.waiting'
 import { Route as OrgOrgIdWalletRouteImport } from './routes/org.$orgId.wallet'
@@ -346,6 +348,11 @@ const OrgOrgIdMemoryRoute = OrgOrgIdMemoryRouteImport.update({
   path: '/memory',
   getParentRoute: () => OrgOrgIdRoute,
 } as any)
+const OrgOrgIdMenuRoute = OrgOrgIdMenuRouteImport.update({
+  id: '/menu',
+  path: '/menu',
+  getParentRoute: () => OrgOrgIdRoute,
+} as any)
 const OrgOrgIdNotificationsRoute = OrgOrgIdNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
@@ -389,6 +396,11 @@ const OrgOrgIdTaskManagerRoute = OrgOrgIdTaskManagerRouteImport.update({
 const OrgOrgIdTeamRoute = OrgOrgIdTeamRouteImport.update({
   id: '/team',
   path: '/team',
+  getParentRoute: () => OrgOrgIdRoute,
+} as any)
+const OrgOrgIdTodayRoute = OrgOrgIdTodayRouteImport.update({
+  id: '/today',
+  path: '/today',
   getParentRoute: () => OrgOrgIdRoute,
 } as any)
 const OrgOrgIdToolsRoute = OrgOrgIdToolsRouteImport.update({
@@ -615,6 +627,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/meetings': typeof OrgOrgIdMeetingsRoute
   '/org/$orgId/members': typeof OrgOrgIdMembersRoute
   '/org/$orgId/memory': typeof OrgOrgIdMemoryRoute
+  '/org/$orgId/menu': typeof OrgOrgIdMenuRoute
   '/org/$orgId/notifications': typeof OrgOrgIdNotificationsRoute
   '/org/$orgId/onboarding': typeof OrgOrgIdOnboardingRoute
   '/org/$orgId/portal': typeof OrgOrgIdPortalRoute
@@ -624,6 +637,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/settings': typeof OrgOrgIdSettingsRoute
   '/org/$orgId/task-manager': typeof OrgOrgIdTaskManagerRoute
   '/org/$orgId/team': typeof OrgOrgIdTeamRoute
+  '/org/$orgId/today': typeof OrgOrgIdTodayRoute
   '/org/$orgId/tools': typeof OrgOrgIdToolsRoute
   '/org/$orgId/waiting': typeof OrgOrgIdWaitingRoute
   '/org/$orgId/wallet': typeof OrgOrgIdWalletRoute
@@ -707,6 +721,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/meetings': typeof OrgOrgIdMeetingsRoute
   '/org/$orgId/members': typeof OrgOrgIdMembersRoute
   '/org/$orgId/memory': typeof OrgOrgIdMemoryRoute
+  '/org/$orgId/menu': typeof OrgOrgIdMenuRoute
   '/org/$orgId/notifications': typeof OrgOrgIdNotificationsRoute
   '/org/$orgId/onboarding': typeof OrgOrgIdOnboardingRoute
   '/org/$orgId/portal': typeof OrgOrgIdPortalRoute
@@ -716,6 +731,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/settings': typeof OrgOrgIdSettingsRoute
   '/org/$orgId/task-manager': typeof OrgOrgIdTaskManagerRoute
   '/org/$orgId/team': typeof OrgOrgIdTeamRoute
+  '/org/$orgId/today': typeof OrgOrgIdTodayRoute
   '/org/$orgId/tools': typeof OrgOrgIdToolsRoute
   '/org/$orgId/waiting': typeof OrgOrgIdWaitingRoute
   '/org/$orgId/wallet': typeof OrgOrgIdWalletRoute
@@ -801,6 +817,7 @@ export interface FileRoutesById {
   '/org/$orgId/meetings': typeof OrgOrgIdMeetingsRoute
   '/org/$orgId/members': typeof OrgOrgIdMembersRoute
   '/org/$orgId/memory': typeof OrgOrgIdMemoryRoute
+  '/org/$orgId/menu': typeof OrgOrgIdMenuRoute
   '/org/$orgId/notifications': typeof OrgOrgIdNotificationsRoute
   '/org/$orgId/onboarding': typeof OrgOrgIdOnboardingRoute
   '/org/$orgId/portal': typeof OrgOrgIdPortalRoute
@@ -810,6 +827,7 @@ export interface FileRoutesById {
   '/org/$orgId/settings': typeof OrgOrgIdSettingsRoute
   '/org/$orgId/task-manager': typeof OrgOrgIdTaskManagerRoute
   '/org/$orgId/team': typeof OrgOrgIdTeamRoute
+  '/org/$orgId/today': typeof OrgOrgIdTodayRoute
   '/org/$orgId/tools': typeof OrgOrgIdToolsRoute
   '/org/$orgId/waiting': typeof OrgOrgIdWaitingRoute
   '/org/$orgId/wallet': typeof OrgOrgIdWalletRoute
@@ -896,6 +914,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/meetings'
     | '/org/$orgId/members'
     | '/org/$orgId/memory'
+    | '/org/$orgId/menu'
     | '/org/$orgId/notifications'
     | '/org/$orgId/onboarding'
     | '/org/$orgId/portal'
@@ -905,6 +924,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings'
     | '/org/$orgId/task-manager'
     | '/org/$orgId/team'
+    | '/org/$orgId/today'
     | '/org/$orgId/tools'
     | '/org/$orgId/waiting'
     | '/org/$orgId/wallet'
@@ -988,6 +1008,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/meetings'
     | '/org/$orgId/members'
     | '/org/$orgId/memory'
+    | '/org/$orgId/menu'
     | '/org/$orgId/notifications'
     | '/org/$orgId/onboarding'
     | '/org/$orgId/portal'
@@ -997,6 +1018,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings'
     | '/org/$orgId/task-manager'
     | '/org/$orgId/team'
+    | '/org/$orgId/today'
     | '/org/$orgId/tools'
     | '/org/$orgId/waiting'
     | '/org/$orgId/wallet'
@@ -1081,6 +1103,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/meetings'
     | '/org/$orgId/members'
     | '/org/$orgId/memory'
+    | '/org/$orgId/menu'
     | '/org/$orgId/notifications'
     | '/org/$orgId/onboarding'
     | '/org/$orgId/portal'
@@ -1090,6 +1113,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings'
     | '/org/$orgId/task-manager'
     | '/org/$orgId/team'
+    | '/org/$orgId/today'
     | '/org/$orgId/tools'
     | '/org/$orgId/waiting'
     | '/org/$orgId/wallet'
@@ -1511,6 +1535,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdMemoryRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/menu': {
+      id: '/org/$orgId/menu'
+      path: '/menu'
+      fullPath: '/org/$orgId/menu'
+      preLoaderRoute: typeof OrgOrgIdMenuRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/notifications': {
       id: '/org/$orgId/notifications'
       path: '/notifications'
@@ -1572,6 +1603,13 @@ declare module '@tanstack/react-router' {
       path: '/team'
       fullPath: '/org/$orgId/team'
       preLoaderRoute: typeof OrgOrgIdTeamRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
+    '/org/$orgId/today': {
+      id: '/org/$orgId/today'
+      path: '/today'
+      fullPath: '/org/$orgId/today'
+      preLoaderRoute: typeof OrgOrgIdTodayRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
     '/org/$orgId/tools': {
@@ -1820,6 +1858,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdMeetingsRoute: typeof OrgOrgIdMeetingsRoute
   OrgOrgIdMembersRoute: typeof OrgOrgIdMembersRoute
   OrgOrgIdMemoryRoute: typeof OrgOrgIdMemoryRoute
+  OrgOrgIdMenuRoute: typeof OrgOrgIdMenuRoute
   OrgOrgIdNotificationsRoute: typeof OrgOrgIdNotificationsRoute
   OrgOrgIdOnboardingRoute: typeof OrgOrgIdOnboardingRoute
   OrgOrgIdPortalRoute: typeof OrgOrgIdPortalRoute
@@ -1829,6 +1868,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdSettingsRoute: typeof OrgOrgIdSettingsRoute
   OrgOrgIdTaskManagerRoute: typeof OrgOrgIdTaskManagerRoute
   OrgOrgIdTeamRoute: typeof OrgOrgIdTeamRoute
+  OrgOrgIdTodayRoute: typeof OrgOrgIdTodayRoute
   OrgOrgIdToolsRoute: typeof OrgOrgIdToolsRoute
   OrgOrgIdWaitingRoute: typeof OrgOrgIdWaitingRoute
   OrgOrgIdWalletRoute: typeof OrgOrgIdWalletRoute
@@ -1877,6 +1917,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdMeetingsRoute: OrgOrgIdMeetingsRoute,
   OrgOrgIdMembersRoute: OrgOrgIdMembersRoute,
   OrgOrgIdMemoryRoute: OrgOrgIdMemoryRoute,
+  OrgOrgIdMenuRoute: OrgOrgIdMenuRoute,
   OrgOrgIdNotificationsRoute: OrgOrgIdNotificationsRoute,
   OrgOrgIdOnboardingRoute: OrgOrgIdOnboardingRoute,
   OrgOrgIdPortalRoute: OrgOrgIdPortalRoute,
@@ -1886,6 +1927,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdSettingsRoute: OrgOrgIdSettingsRoute,
   OrgOrgIdTaskManagerRoute: OrgOrgIdTaskManagerRoute,
   OrgOrgIdTeamRoute: OrgOrgIdTeamRoute,
+  OrgOrgIdTodayRoute: OrgOrgIdTodayRoute,
   OrgOrgIdToolsRoute: OrgOrgIdToolsRoute,
   OrgOrgIdWaitingRoute: OrgOrgIdWaitingRoute,
   OrgOrgIdWalletRoute: OrgOrgIdWalletRoute,
