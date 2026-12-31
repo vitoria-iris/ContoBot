@@ -278,6 +278,17 @@ describe("a personal workspace's settings on the phone (ADR 0159 §3): one short
     expect(section).toContain("set.mutate({ purchaseLimitCents: cents }, { onError: failed })");
   });
 
+  test("General has the captchas section for owners and administrators, with the risk in sight", () => {
+    expect(src("settings/GeneralScreen.tsx")).toContain("<CaptchaSection />");
+    const section = src("settings/CaptchaSection.tsx");
+    expect(section).toContain('useCaptchaSettings(orgId, org ? can(org, "administrator") : false)');
+    // An older server answers null: nothing shows.
+    expect(section).toContain("if (!view) return null;");
+    expect(section).toContain('sub={t("captcha.risk")}');
+    expect(section).toContain("change({ enabled: !view.enabled })");
+    expect(section).toContain("change({ agentId: a.id, allowed: false })");
+  });
+
   test("About you and General have the mode row, which opens the switch for who configures the workspace", () => {
     const general = src("settings/GeneralScreen.tsx");
     expect(general).toContain('label={t("settings.mode.label")}');

@@ -281,6 +281,7 @@
     },
     "unshown": "Tidak bisa ditampilkan",
     "more": "Lainnya",
+    "news": "Yang baru",
     "moreWhat": {
       "waiting": "Semua yang menunggu jawabanmu",
       "portal": "Yang disetujui klienmu, dan yang mereka kembalikan",
@@ -4263,6 +4264,7 @@
       "planServes": "{{plan}} kamu sekarang melayani seluruh workspace",
       "planModelDropped": "{{model}} keluar dari {{plan}}. <b>{{name}}</b> memakai {{runs}} sampai kamu memilih model lain.",
       "audienceNarrowed": "Sekarang hanya kamu yang bisa bicara dengan <b>{{name}}</b>: paket milik orang lain sudah dilepas, dan paketmu sendiri hanya menjawab kamu.",
+      "appAccessEnded": "<b>{{name}}</b> tidak lagi membaca Gmail {{account}}. Tidak ada yang memilih akses itu. Kalau kamu membutuhkannya, aktifkan di halaman agen.",
       "routineWaitingPlan": "<b>{{name}}</b> menunggu paketnya direset untuk menjalankan rutinitas",
       "routineWaitingPlanAt_other": "{{count}} rutinitas menunggu {{plan}} kembali {{when}}",
       "planResetUnknown": "{{plan}} tidak memberi tahu kapan batasnya direset. Pekerjaan <b>{{name}}</b> masih menunggu.",
@@ -4776,6 +4778,97 @@
         },
         "jev": "Agen mengirim stiker sendiri hanya dengan Jev.",
         "jevLink": "Siapkan Jev"
+      }
+    }
+  },
+  "news": {
+    "title": "Yang baru di ContoBot",
+    "version": "Versi {{version}}",
+    "kinds": {
+      "new": "Baru",
+      "better": "Ditingkatkan",
+      "fixed": "Diperbaiki"
+    },
+    "page": "{{page}} dari {{total}}",
+    "newer": "Versi lebih baru",
+    "older": "Versi lebih lama",
+    "next": "Berikutnya",
+    "done": "Mengerti",
+    "all": "Lihat catatan lengkap",
+    "allTitle": "Catatan lengkap",
+    "open": "Buka",
+    "changes": {
+      "dontUnderstand": {
+        "title": "Tombol \"Saya tidak paham\" di pertanyaan",
+        "body": "Agen menjelaskan dengan kata sederhana lalu bertanya lagi."
+      },
+      "accessLevel": {
+        "title": "Hanya baca, atau baca dan tulis",
+        "body": "Saat memberi agen sebuah aplikasi, kamu menentukan batasnya."
+      },
+      "quickSearch": {
+        "title": "Pencarian cepat menemukan pesan",
+        "body": "Terbuka di percakapan terbaru dan membawamu ke pesannya."
+      },
+      "oneList": {
+        "title": "Percakapan dalam satu daftar",
+        "body": "Yang disematkan di atas, lalu yang terbaru."
+      },
+      "choiceNotes": {
+        "title": "Pertanyaan menjelaskan tiap opsi",
+        "body": "Kamu melihat akibat tiap pilihan dan mana yang disarankan."
+      },
+      "monthlyPace": {
+        "title": "Batas bulanan dengan perkiraan",
+        "body": "Memberi tahu apakah dengan laju ini cukup sampai akhir bulan."
+      },
+      "noAi": {
+        "title": "Bantuan jika belum berlangganan AI",
+        "body": "Menunjukkan cara memulai, dengan opsi gratis dan berbayar."
+      },
+      "slowForms": {
+        "title": "Formulir saat internet lambat",
+        "body": "Formulir menunggu data tersimpan sebelum bisa kamu ubah."
+      },
+      "callMic": {
+        "title": "Mikrofon dalam panggilan",
+        "body": "Jika dibisukan saat menghubungkan, kamu masuk dalam keadaan bisu."
+      },
+      "macSidebar": {
+        "title": "Bilah sisi di Mac dengan zoom",
+        "body": "Tombol buka tutupnya tidak lagi tertutup tombol jendela."
+      },
+      "accent": {
+        "title": "Pilih warna sorotan",
+        "body": "Enam warna untuk tombol, tautan, dan pilihan, hanya untukmu."
+      },
+      "workPlace": {
+        "title": "Pilih tempat tiap agen bekerja",
+        "body": "Di komputermu, di server, atau di tempat yang ia anggap terbaik."
+      },
+      "muteAgent": {
+        "title": "Bisukan satu agen saja",
+        "body": "Pesan dan persetujuannya dibisukan secara terpisah."
+      },
+      "imagePins": {
+        "title": "Tunjuk langsung di gambar",
+        "body": "Pasang pin bernomor dan tulis catatan di masing-masing."
+      },
+      "longWork": {
+        "title": "Pantau pekerjaan panjang",
+        "body": "Kartu menampilkan langkah saat ini, waktu, dan sisanya."
+      },
+      "quote": {
+        "title": "Kutip sebagian pesan",
+        "body": "Pilih teksnya, lalu kutip untuk membalas."
+      },
+      "dropFile": {
+        "title": "Letakkan file di percakapan mana pun",
+        "body": "File masuk ke drafnya dan tidak ada yang terkirim sendiri."
+      },
+      "exportChoice": {
+        "title": "Pilih yang akan diekspor",
+        "body": "Kamu memilih tiap bagian, dan file Drive bisa ikut."
       }
     }
   },
@@ -8792,6 +8885,27 @@
     "adminsOnly": "Hanya pemilik dan administrator yang bisa mengubahnya.",
     "failed": "Gagal menyimpan pengaturan privasi. Coba lagi."
   },
+  "captcha": {
+    "title": "Captcha",
+    "help": "Agen yang Anda pilih boleh menjawab captcha di browsernya sendiri, dengan AI-nya sendiri. Pertama kali di setiap situs, ia meminta persetujuan. Ia memanggil seseorang setelah tiga jawaban salah atau jika situs menolak. Situs pemerintah dan bank serta halaman masuk atau pembayaran selalu ditangani orang.",
+    "switch": "Izinkan agen menjawab captcha",
+    "risk": "Beberapa situs melarang ini dan dapat memblokir akun.",
+    "none": "Belum ada agen yang dipilih. Sampai saat itu, mereka tetap memanggil seseorang.",
+    "choose": "Pilih agen",
+    "removeAgent": "Hapus {{name}}",
+    "history": "Riwayat",
+    "result": {
+      "open": "Sedang berlangsung",
+      "passed": "Berhasil",
+      "person": "Memanggil seseorang",
+      "refused": "Situs menolak",
+      "stopped": "Dimatikan di tengah jalan"
+    },
+    "on": "Aktif",
+    "off": "Nonaktif",
+    "sub": "Agen mana yang boleh menjawab",
+    "failed": "Tidak dapat disimpan. Coba lagi."
+  },
   "instinct": {
     "title": "Mode Insting",
     "help": "Agen menyelesaikan alih-alih meminta izin: hal yang bisa dibatalkan mereka putuskan sendiri, dikerjakan dengan apa yang ada, dan pertanyaan yang kamu biarkan terbuka ditindaklanjuti sekali dalam sehari. Mengeluarkan uang, mengirim atas namamu, menghapus, dan menerbitkan tetap meminta izin.",
@@ -10160,6 +10274,7 @@
         "send": "Mengirim pesan ke luar",
         "draft": "Menyimpan draf"
       },
+      "browser_captcha": "Menjawab captcha di {{site}}",
       "vault_make_password": "Buat kata sandi",
       "pg_query": "Kueri {{target}}",
       "request_approval": {
@@ -10207,7 +10322,9 @@
       "client": "Klien",
       "caption": "Keterangan",
       "date": "Tanggal",
-      "channel": "Grup"
+      "channel": "Grup",
+      "site": "Situs web",
+      "handover": "Jika perlu seseorang"
     },
     "summary_other": "{{count}} permintaan menunggumu",
     "nothing": "Tidak ada yang menunggumu saat ini.",
@@ -18111,6 +18228,7 @@
       "browser_network_requests": "Baca permintaan jaringan",
       "browser_evaluate": "Jalankan skrip di halaman",
       "browser_do": "Gunakan browser",
+      "browser_captcha": "Jawab captcha",
       "browser_ask_person": "Minta seseorang mengambil alih browser",
       "browser_make_password": "Buat kata sandi",
       "desktop_do": "Gunakan komputer",
@@ -21987,6 +22105,10 @@
       "label": "Ambil tangkapan layar",
       "description": "Menyimpan gambar halaman di folder agen."
     },
+    "browser_captcha": {
+      "label": "Jawab captcha",
+      "description": "Menjawab captcha di browser milik agen sendiri. Hanya agen yang Anda pilih, di situs yang telah disetujui."
+    },
     "browser_ask_person": {
       "label": "Minta bantuan di browser",
       "description": "Meminta seseorang melakukan sesuatu di halaman (misalnya masuk) dan menunggu sampai selesai."
@@ -22349,6 +22471,7 @@
         "browser_make_password": "Membuat kata sandi",
         "browser_wait": "Menunggu halaman",
         "browser_screenshot": "Mengambil tangkapan layar",
+        "browser_captcha": "Menjawab captcha",
         "browser_ask_person": "Meminta bantuan",
         "browser_close": "Menutup browser",
         "browser_profile": "Beralih ke profil {{detail}}",

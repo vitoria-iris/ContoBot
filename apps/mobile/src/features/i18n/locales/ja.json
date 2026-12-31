@@ -1133,10 +1133,11 @@
       "plan_lent_female_other": "{{names}}があなたの {{plan}} プランを{{agent}}に接続しました",
       "plan_serves_other": "あなたの{{plan}}は workspace 全体で使えるようになりました",
       "plan_model_dropped_other": "{{model}}が{{plan}}から外れました。{{names}}は当面{{runs}}を使います",
+      "audience_narrowed_other": "{{names}} と話せるのは今はあなただけです。ほかの人のプランが外れました",
+      "app_access_ended_other": "{{names}} は {{account}} の Gmail を読まなくなりました。このアクセスは誰も選んでいませんでした。必要な場合はWeb のエージェントのページでオンにしてください",
       "computer_disk_full_other": "コンピューターのディスクがほぼいっぱいです",
       "computer_no_chrome_other": "コンピューターにGoogle Chromeが必要です。google.com/chromeからダウンロードしてください",
-      "app_created_other": "AIアプリがあなたのために作成しました",
-      "audience_narrowed_other": "{{names}} と話せるのは今はあなただけです。ほかの人のプランが外れました"
+      "app_created_other": "AIアプリがあなたのために作成しました"
     },
     "markRead": "既読にする",
     "markUnread": "未読にする",

@@ -173,6 +173,13 @@ describe("tool names where people see them", () => {
     });
     expect(approvalTitle(pt, deletion)).toBe("Apagar o repositório acme/old");
     expect(approvalTitle(en, deletion)).toBe("Delete the repository acme/old");
+    // A site's first captcha says the site (docs/adr/doug-0252-agents-answer-captchas.md).
+    const captcha = approval({
+      tool: "browser_captcha",
+      title: "Answer captchas on a.example",
+      params: { site: "a.example" },
+    });
+    expect(approvalTitle(pt, captcha)).toBe("Responder captchas em a.example");
     expect(catalogLabel(pt, "github_discussion_comment_write")).toBe("Comentar numa discussão");
     expect(catalogLabel(en, "github_get_secret_scanning_alert")).toBe("See leaked secret alert");
     const name = "list_repository_security_advisories";
