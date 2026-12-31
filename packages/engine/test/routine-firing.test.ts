@@ -196,11 +196,11 @@ describe("structural checks pause the routine with its reason and one notificati
 });
 
 describe("one run at a time", () => {
-  test("the previous run still works: the slot is skipped", async () => {
+  test("the previous run still works: a run by hand is skipped (a slot is kept: routine-kept-slot.test.ts)", async () => {
     f = await setup();
     const routine = await channelRoutine(f);
     await fire(f, routine.id, minutesFromNow(-60), "schedule");
-    const second = await fire(f, routine.id, minutesFromNow(-30), "schedule");
+    const second = await fire(f, routine.id, minutesFromNow(-30), "manual");
     expect(second).toMatchObject({ status: "skipped", code: "previous_running", agentRunId: null });
     expect(await agentRunsOf()).toHaveLength(1);
   });
