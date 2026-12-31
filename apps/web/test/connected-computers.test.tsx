@@ -602,7 +602,7 @@ describe("Configurações → Dispositivos (self-host)", () => {
     const api = createFakeApi(state);
     const machines = fakeMachinesOf.get(api);
     const m = machines?.pair({ name: "srv-1", kind: "host" }) as Machine;
-    machines?.setHost({ machineId: m.id, on: true });
+    machines?.setHost({ machineId: m.id, on: true, canTurnOn: true });
     await renderApp(`/org/${ORG_ID}/settings/devices`, { api });
     await settle(8);
     const menu = await openMenu(within(row("srv-1")).getByRole("button", { name: "Ações de srv-1" }));
@@ -612,11 +612,51 @@ describe("Configurações → Dispositivos (self-host)", () => {
     await click(within(confirm).getByRole("button", { name: "Parar de usar neste workspace" }));
     await settle(6);
     expect(state.calls.find((c) => c.method === "machines.remove")?.args).toEqual([ORG_ID, m.id]);
-    const off = document.querySelector(".machine-row") as HTMLElement;
-    expect(off.textContent).toContain("Este workspace não usa o computador deste servidor.");
-    await click(within(off).getByRole("button", { name: "Usar o computador deste servidor" }));
+    const card = screen().getByRole("region", { name: "Computador deste servidor" });
+    expect(card.textContent).toContain("Este workspace não usa o computador deste servidor.");
+    await click(within(card).getByRole("switch"));
+    const ask = screen().getByRole("dialog", { name: "Ligar o computador deste servidor?" });
+    expect(ask.textContent).toContain("na mesma máquina em que ficam os dados do ContoBot");
+    const use = within(ask).getByRole("button", { name: "Ligar" });
+    expect((use as HTMLButtonElement).disabled).toBe(true);
+    // Refused: the field says why, and it stays off.
+    await type(within(ask).getByLabelText("Sua senha"), "errada");
+    await click(use);
     await settle(4);
-    expect(state.calls.find((c) => c.method === "machines.hostOn")?.args).toEqual([ORG_ID]);
+    expect(ask.textContent).toContain("Essa senha não está certa.");
+    expect(card.querySelector("[role=switch]")?.getAttribute("aria-checked")).toBe("false");
+    await type(within(ask).getByLabelText("Sua senha"), "senha de teste");
+    await click(use);
+    await settle(4);
+    expect(state.calls.filter((c) => c.method === "machines.hostOn").at(-1)?.args).toEqual([ORG_ID, "senha de teste"]);
+    expect(screen().queryByRole("dialog")).toBeNull();
+  });
+
+  test("this server's own computer, off, for an account with no password: one is added first", async () => {
+    const state = seedState();
+    if (state.me) state.me.user.hasPassword = false;
+    const api = createFakeApi(state);
+    fakeMachinesOf.get(api)?.setHost({ machineId: "m-host", on: false, canTurnOn: true });
+    await renderApp(`/org/${ORG_ID}/settings/devices`, { api });
+    await settle(8);
+    await click(within(screen().getByRole("region", { name: "Computador deste servidor" })).getByRole("switch"));
+    const ask = screen().getByRole("dialog", { name: "Ligar o computador deste servidor?" });
+    expect(within(ask).queryByLabelText("Sua senha")).toBeNull();
+    expect(within(ask).queryByRole("button", { name: "Ligar" })).toBeNull();
+    await click(within(ask).getByRole("button", { name: "Adicionar uma senha" }));
+    await settle(4);
+    expect(screen().getAllByRole("dialog").length).toBeGreaterThan(0);
+    expect(state.calls.some((c) => c.method === "machines.hostOn")).toBe(false);
+  });
+
+  test("this server's own computer, off, for someone who didn't install it: the switch says who can", async () => {
+    const api = createFakeApi(seedState());
+    fakeMachinesOf.get(api)?.setHost({ machineId: "m-host", on: false, canTurnOn: false });
+    await renderApp(`/org/${ORG_ID}/settings/devices`, { api });
+    await settle(8);
+    const card = screen().getByRole("region", { name: "Computador deste servidor" });
+    expect(card.textContent).toContain("Só quem instalou este servidor pode ligar.");
+    expect((within(card).getByRole("switch") as HTMLButtonElement).disabled).toBe(true);
   });
 
   test("someone else's computer: no actions", async () => {

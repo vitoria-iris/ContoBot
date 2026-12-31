@@ -238,7 +238,7 @@ describe("writing the computer's files", () => {
 
   test("the server's own computer, paired by nobody, is written by whoever configures the workspace", async () => {
     const w = await world();
-    await w.set({ kind: "host", pairedByUserId: null });
+    await w.set({ kind: "host", audienceMode: "everyone", pairedByUserId: null });
     const { hub } = fakeHub({ reply: () => ({ results: [{ engine: "claude", ok: true }] }) });
     const out = await addMachineMcp({ db: f.db, hub }, w.admin.id, f.org.id, w.machineId, {
       name: "x",
