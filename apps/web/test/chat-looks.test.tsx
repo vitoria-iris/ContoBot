@@ -280,7 +280,7 @@ describe("a row with no bubble in a DM", () => {
 });
 
 describe("a reply being written in Bolhas", () => {
-  test("no bubble while it works: its quiet line says it writes, never for how long", async () => {
+  test("no bubble while it works: its row says it writes, none of its words yet", async () => {
     const state = seedState();
     const channelId = seedDm(state, { type: "agent", id: ADA_ID }, { body: "x" });
     const r = await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api: createFakeApi(withChatPrefs(state)) });
@@ -295,11 +295,10 @@ describe("a reply being written in Bolhas", () => {
     await push({ type: "agent.typing" });
     await push({ type: "agent.delta", seq: 1, text: "Escrevendo" });
     await settle(4);
-    expect(document.querySelector('article[data-run-id="r-live"]')).toBeNull();
-    // Under the last message (docs/adr/doug-0055-redesign-vidro.md); her DM: no name, no clock.
-    const line = document.querySelector(".vd-inl") as HTMLElement;
-    expect(line.querySelector(".vd-inl__text")?.textContent).toBe("Escrevendo");
-    expect(line.textContent).not.toMatch(/\d s/);
+    // Her row says what she does (docs/adr/doug-0252-steps-in-the-conversation.md); her words come whole, as her reply.
+    const row = document.querySelector('article[data-run-id="r-live"]') as HTMLElement;
+    expect(row.querySelector(".ac-msg__text")).toBeNull();
+    expect(row.textContent).toContain("Escrevendo");
   });
 });
 

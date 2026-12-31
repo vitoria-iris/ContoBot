@@ -27267,6 +27267,32 @@
       "tip": "Kimse {{name}} ajanına seslenmedi. Yardım etmek için katıldı.",
       "tip_female": "Kimse {{name}} ajanına seslenmedi. Yardım etmek için katıldı."
     },
+    "did": {
+      "in": "{{app}} üzerinde {{action}}",
+      "readFile": "Bir dosya okudu",
+      "readPage": "Bir sayfa okudu",
+      "readMessages": "Mesajları okudu",
+      "readPr": "Bir pull request okudu",
+      "readIssue": "Bir issue okudu",
+      "looked": "Bilgilere baktı",
+      "searched": "Arama yaptı",
+      "createdPr": "Bir pull request açtı",
+      "createdIssue": "Bir issue oluşturdu",
+      "createdPage": "Bir sayfa oluşturdu",
+      "created": "Bir öğe oluşturdu",
+      "changed": "Bir değişiklik yaptı",
+      "deleted": "Bir öğe sildi",
+      "sentMessage": "Bir mesaj gönderdi",
+      "sentEmail": "Bir e-posta gönderdi",
+      "commented": "Bir yorum bıraktı",
+      "used": "Bir araç kullandı"
+    },
+    "steps": {
+      "how": "Nasıl yapıldı",
+      "all_one": "Adımı gör",
+      "all_other": "{{count}} adımın tümünü gör",
+      "fewer": "Yalnızca son adımları göster"
+    },
     "work": {
       "steps_one": "{{count}} adım",
       "steps_other": "{{count}} adım",

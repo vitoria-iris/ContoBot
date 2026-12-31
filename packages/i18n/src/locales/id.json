@@ -26659,6 +26659,31 @@
       "tip": "Tidak ada yang memanggil {{name}}. Dia bergabung untuk membantu.",
       "tip_female": "Tidak ada yang memanggil {{name}}. Dia bergabung untuk membantu."
     },
+    "did": {
+      "in": "{{action}} di {{app}}",
+      "readFile": "Membaca file",
+      "readPage": "Membaca halaman",
+      "readMessages": "Membaca pesan",
+      "readPr": "Membaca pull request",
+      "readIssue": "Membaca issue",
+      "looked": "Melihat informasi",
+      "searched": "Melakukan pencarian",
+      "createdPr": "Membuka pull request",
+      "createdIssue": "Membuat issue",
+      "createdPage": "Membuat halaman",
+      "created": "Membuat item",
+      "changed": "Melakukan perubahan",
+      "deleted": "Menghapus item",
+      "sentMessage": "Mengirim pesan",
+      "sentEmail": "Mengirim email",
+      "commented": "Menulis komentar",
+      "used": "Menggunakan alat"
+    },
+    "steps": {
+      "how": "Cara pengerjaannya",
+      "all_other": "Lihat {{count}} langkah",
+      "fewer": "Tampilkan yang terbaru saja"
+    },
     "work": {
       "steps_other": "{{count}} langkah",
       "failed": "Tidak bisa memuat langkah-langkahnya.",

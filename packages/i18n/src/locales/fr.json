@@ -28179,6 +28179,33 @@
       "tip": "Personne n'a appelé {{name}}. Il s'est joint pour aider.",
       "tip_female": "Personne n'a appelé {{name}}. Elle s'est jointe pour aider."
     },
+    "did": {
+      "in": "{{action}} sur {{app}}",
+      "readFile": "A lu un fichier",
+      "readPage": "A lu une page",
+      "readMessages": "A lu des messages",
+      "readPr": "A lu une pull request",
+      "readIssue": "A lu un ticket",
+      "looked": "A consulté des informations",
+      "searched": "A fait une recherche",
+      "createdPr": "A ouvert une pull request",
+      "createdIssue": "A créé un ticket",
+      "createdPage": "A créé une page",
+      "created": "A créé un élément",
+      "changed": "A fait une modification",
+      "deleted": "A supprimé un élément",
+      "sentMessage": "A envoyé un message",
+      "sentEmail": "A envoyé un e-mail",
+      "commented": "A laissé un commentaire",
+      "used": "A utilisé un outil"
+    },
+    "steps": {
+      "how": "Comment c'est fait",
+      "all_one": "Voir l'étape",
+      "all_many": "Voir les {{count}} étapes",
+      "all_other": "Voir les {{count}} étapes",
+      "fewer": "Afficher seulement les dernières"
+    },
     "work": {
       "steps_one": "{{count}} étape",
       "steps_many": "{{count}} étapes",

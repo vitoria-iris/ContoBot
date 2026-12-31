@@ -9,6 +9,7 @@ import { splitCanceled, stopsMovedOn, workFromSteps } from "@contobot/client/lib
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState, withRightHand } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => cleanup());
 
@@ -283,8 +284,8 @@ describe("in the channel", () => {
       }),
     );
     await settle(3);
-    // At work: its quiet line under the last message (docs/adr/doug-0055-redesign-vidro.md).
-    expect(document.querySelector(".vd-inl__text")?.textContent).toBe("Ada · Pensando");
+    // At work: its own row says it (docs/adr/doug-0252-steps-in-the-conversation.md).
+    expect(runLines()).toEqual(["Ada · Pensando"]);
     expect(line().textContent).toContain("Você parou a Ada");
     expect(within(line()).queryByRole("button", { name: "Continuar" })).toBeNull();
   });

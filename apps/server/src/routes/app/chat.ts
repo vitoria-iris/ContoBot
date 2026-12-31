@@ -585,6 +585,10 @@ export function chatRoutes(deps: AppDeps) {
                     description:
                       "A running run's latest calls (the fields the task manager's steps show, never a tool's input or output), so its steps show again after a reload.",
                   }),
+                said: z.string().optional().openapi({
+                  description:
+                    "The last sentence a running run wrote before a call, short and with credentials masked, the same as `said` on an `agent.tool` marked `own`, so it shows again after a reload.",
+                }),
                 plan: z
                   .array(z.object({ text: z.string(), state: z.enum(["done", "now", "next"]) }))
                   .optional()

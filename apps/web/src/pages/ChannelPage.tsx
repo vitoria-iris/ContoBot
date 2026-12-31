@@ -154,13 +154,7 @@ import { dayLabel, formatClock, formatFullDate, formatTime } from "@contobot/cli
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { useHeldWhile } from "@contobot/client/lib/hold";
 import { issueTakenOf, issueWorkOf, taskConversationOf } from "@contobot/client/lib/issues";
-import {
-  workAnchorBody,
-  workContinuable,
-  workDuration,
-  workIsOver,
-  workKeepsBusy,
-} from "@contobot/client/lib/long-work";
+import { workAnchorBody, workContinuable, workIsOver, workKeepsBusy } from "@contobot/client/lib/long-work";
 import { messageToolOff, supersededBrainNotices } from "@contobot/client/lib/machine-outages";
 import { hasWideBlock } from "@contobot/client/lib/markdown";
 import { marksOf } from "@contobot/client/lib/marks";
@@ -189,11 +183,9 @@ import { activeLoadNotes, LoadNotesContext } from "@contobot/client/lib/part-loa
 import { can, leavesChannel, makesAgents, managesChannel, setsAutoReply } from "@contobot/client/lib/permissions";
 import { modelStandInText } from "@contobot/client/lib/plan-usage";
 import { calmProofOf, proofOf } from "@contobot/client/lib/proof";
-import { retryWords } from "@contobot/client/lib/provider-retry";
 import { reachHandoffs, reachOf } from "@contobot/client/lib/reach";
 import { localMeta, replyGoesInto, replyOf } from "@contobot/client/lib/reply";
 import {
-  liveLook,
   replyCardDone,
   replyDurationMs,
   replyLineText,
@@ -206,7 +198,7 @@ import { reviewDecisionOf } from "@contobot/client/lib/review-decision";
 import { isRightHand } from "@contobot/client/lib/right-hand";
 import { isReminderMessage, reminderBody, routineReplyOf, routineReportOf } from "@contobot/client/lib/routines";
 import { picksForMe, replyAloneKey } from "@contobot/client/lib/routing";
-import { planPosition } from "@contobot/client/lib/run-plan";
+import { leavesHowCard } from "@contobot/client/lib/run-steps";
 import { ConversationSeat } from "@contobot/client/lib/seat-context";
 import { seenMessageId } from "@contobot/client/lib/seen";
 import { FIRST_SESSION_KEY, sessionRootKey } from "@contobot/client/lib/session-tabs";
@@ -227,19 +219,9 @@ import { TimelineExchanges, useTimelineExchanges } from "@contobot/client/lib/us
 import { appAuthor, appVia } from "@contobot/client/lib/via";
 import { listedText, voiceOf } from "@contobot/client/lib/voice";
 import { waitingAway, waitingNotification } from "@contobot/client/lib/waiting";
-import {
-  barStep,
-  makingImage,
-  STEP_WORDS_AFTER_MS,
-  showsActivity,
-  splitCanceled,
-  toolCalls,
-  toolItemsLive,
-  waitStep,
-} from "@contobot/client/lib/work";
+import { barStep, makingImage, showsActivity, splitCanceled, toolItemsLive } from "@contobot/client/lib/work";
 import {
   AffixInput,
-  type AgentColor,
   AnswerSources,
   AppMark,
   Avatar,
@@ -347,7 +329,6 @@ import {
   sameSlots,
   waitingLast,
 } from "@/chat/run-slots";
-import { runStepWords } from "@/chat/run-step";
 import { windowOverflows, windowStart } from "@/chat/timeline-window";
 import { dividerIsFar, earlierKey, firstNewKey, landedKey, pillParts, unseenOf } from "@/chat/unseen";
 import { useOlderReread } from "@/chat/use-older-reread";
@@ -426,7 +407,7 @@ import { MessageReceipts, SeenMark } from "@/components/MessageReceipts";
 import { EditableMessageContext, EditMessageBox, VersionArrows } from "@/components/MessageVersions";
 import { MarkBar, MarkRefLine } from "@/components/marks/MarkBits";
 import { MarkImageDialog } from "@/components/marks/MarkImageDialog";
-import { MissionPanelProvider, useNow } from "@/components/missions/mission-panel";
+import { MissionPanelProvider } from "@/components/missions/mission-panel";
 import { COMPACT_QUERY, useMediaQuery } from "@/components/NavDrawer";
 import { useNotificationOpener } from "@/components/NotificationOpen";
 import { useNewAgent } from "@/components/new-agent/NewAgentDialog";
@@ -455,6 +436,7 @@ import {
 } from "@/components/RequestCard";
 import { RetryRunActions } from "@/components/RetryRun";
 import { ReturnLine } from "@/components/ReturnLine";
+import { EndedSteps, HowCard, RunSteps } from "@/components/RunSteps";
 import { ScheduledMessagesButton } from "@/components/ScheduledMessages";
 import { SidePanel } from "@/components/SidePanel";
 import { ActivitySky, ChannelWelcome, chartColorOf, colorOf } from "@/components/Sky";
@@ -462,7 +444,6 @@ import { isStoppable, useContinueRun, useStopRun, useWasContinued } from "@/comp
 import { SeenMessagesContext } from "@/components/seen-messages-context";
 import { ToLatest } from "@/components/ToLatest";
 import { AgentTasksContext } from "@/components/tasks/agent-tasks-context";
-import { lineName } from "@/components/tasks/line-name";
 import { RangeBar, RangeRows, useRangeAdjust } from "@/components/threads/RangeSelect";
 import {
   ArchivedThreadsNote,
@@ -696,7 +677,6 @@ const LazyReviewDecisionHead = lazy(() =>
   import("@/components/video-review/ReviewDecision").then((m) => ({ default: m.ReviewDecisionHead })),
 );
 const LazyErrorState = lazy(() => import("@/components/Loading").then((m) => ({ default: m.ErrorState })));
-const LazyRunPeek = lazy(() => import("@/components/tasks/RunPeek").then((m) => ({ default: m.RunPeek })));
 
 function HeldBrowserGate({
   agentId,
@@ -3255,9 +3235,6 @@ function ChannelView({
         stopLabel: t("run.stopAgent", stopGrammar),
         stopText: `${t("run.stopAgent", stopGrammar)} · Esc`,
         onStop: () => stopRun(stopTarget),
-        // In an agent's DM its pane's "Parar" stops it (docs/adr/doug-0055-redesign-vidro.md): the box keeps its voice
-        // button while that pane is open. Closed, the box takes the stop: the DM otherwise had no visible button.
-        stopInPane: Boolean(chrome?.dmAgentId && dmSidebar.open),
       }
     : null;
   // The round button's count (red for a mention of me), and its label: how many, who spoke, who is writing now.
@@ -3910,12 +3887,6 @@ function ChannelView({
                                 longWork={busyWork}
                                 {...(askedSince && newTab ? { onNewTab: newTab } : {})}
                                 held={held}
-                                named={!side}
-                                onSeePane={(agentId) => {
-                                  if (side) {
-                                    if (!side.open) side.toggle();
-                                  } else openAgentPanel(agentId);
-                                }}
                               />
                               {adjustThreadId ? (
                                 <RangeBar adjust={adjust} />
@@ -5336,57 +5307,6 @@ function RowsProvider({
   );
 }
 
-/**
- * A run at work, under its row (docs/adr/doug-0046-conversation-without-technique.md, addendum 2026-11-27): once it made
- * a call, one quiet line, "◌ Buscando… · passo 2 ›", opening its steps; past a minute, the card: working for how long,
- * the step it is on, "Passos" and Parar. `liveLook` decides.
- */
-function LiveWorkSummary({ run, name, color }: { run: LiveRun; name: string; color?: AgentColor }) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const { canStop, stop } = useStopRun();
-  // A retry counts down by the second; otherwise the line moves slowly.
-  const now = useNow(true, run.retry ? 1000 : 15_000);
-  const work = run.work ?? [];
-  const calls = toolCalls(toolItemsLive(work));
-  const elapsed = Math.max(0, now - (run.workingSince ?? run.startedAt ?? now));
-  // A provider retrying shows at once, even before the run's first call: the person sees why it takes longer.
-  const look = run.retry ? (liveLook(elapsed, calls) === "card" ? "card" : "line") : liveLook(elapsed, calls);
-  // Calm chat (ADR doug-0046 addendum 2026-12-04): the dots under the last message say it is at work, nothing more.
-  if (look === "none" || calmChat(org)) return null;
-  const said = run.retry
-    ? retryWords(t, run.retry, now)
-    : waitStep(t, work, elapsed >= STEP_WORDS_AFTER_MS ? run.step : undefined, simpleScreens(org));
-  const steps = (
-    <Suspense fallback={null}>
-      <LazyLiveTools work={work} agentName={name} color={color} inDetails />
-    </Suspense>
-  );
-  if (look === "line")
-    return (
-      <ReplyLine working label={replyLineText(t, { done: false, now: said, step: calls })}>
-        {steps}
-      </ReplyLine>
-    );
-  return (
-    <ReplyCard
-      tone="working"
-      title={t("work.card.working")}
-      side={t("work.card.for", { duration: workDuration(t, elapsed) })}
-      step={said}
-      stepsLabel={calls > 0 ? t("work.card.stepsAll", { count: calls }) : null}
-      steps={steps}
-      actions={
-        isStoppable(run) && canStop(run) ? (
-          <ReplyCardAction icon="stop" danger onClick={() => stop(run)}>
-            {t("work.stop")}
-          </ReplyCardAction>
-        ) : null
-      }
-    />
-  );
-}
-
 /** Under a live block: "sem notícias há 4 min · Atualizar" (what it does now is the bar's to say). */
 function LiveRunStatus({ run }: { run: LiveRun }) {
   const { t } = useTranslation();
@@ -5713,9 +5633,8 @@ function useAsksOutOfView(scroller: { current: HTMLElement | null }, registry: A
  * The bar right above the composer, one for everyone at work here and always one width: a glass pill (in
  * the first agent's color while agents work), their small faces (the typing dots first when only people type)
  * and one line that says it all. Agents simply at work aren't the bar's (docs/adr/doug-0055-redesign-vidro.md): their
- * step is one glass line over the composer (`InlineWorkLine`, in `inlineSlot`), with "Ver" opening what the run is doing
- * (`RunPeek`: the ask, the steps, the time and the stop) and the name or face its profile; no clock. The bar keeps a request waiting for you, what waits here, a question one agent
- * asked another, an agent in its browser, and people typing.
+ * own rows say what they do (`RunSteps`, docs/adr/doug-0252-steps-in-the-conversation.md). The bar keeps a request
+ * waiting for you, what waits here, a question one agent asked another, an agent in its browser, and people typing.
  */
 function ActivityBar({
   channelId,
@@ -5736,8 +5655,6 @@ function ActivityBar({
   longWork = null,
   onNewTab,
   held,
-  named = true,
-  onSeePane,
 }: {
   channelId: string;
   /** A thread view: who types there (null: who types in the conversation itself). */
@@ -5775,16 +5692,11 @@ function ActivityBar({
   onNewTab?: () => void;
   /** My messages still unread by the work here: that line offers "Enviar agora" (`CalmWorkAsk`). */
   held: readonly string[];
-  /** That line says the agent's name (a group; a DM with an agent is only ever that agent). */
-  named?: boolean;
-  /** The line's name or face: the agent's profile (a DM's side panel, else its panel). */
-  onSeePane?: (agentId: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const secondaryReady = useContext(SecondaryReadyContext);
   const dir = useDirectory(org.id);
-  const { canStop, stop: stopRun } = useStopRun();
   // The returns agents set here (a thread's own, else the main timeline's): the bar holds them while nobody works.
   const returns = returnsHere(useFollowUps(org.id, channelId, secondaryReady).data, threadId);
   const all = useStreams(
@@ -5893,13 +5805,7 @@ function ActivityBar({
   // A question one agent asked another keeps the bar for everyone at work (its clock and "Ver" are the bar's).
   // Calm chat: an agent in its browser is the dots too (its browser card is in its row).
   const quietWork = Boolean(inlineSlot) && (calm || (!agents.some((a) => a.consult) && !browsing));
-  // Agents at work said under the last message take the people typing into the same line (the owner, 27 November 2026:
-  // side by side, "BIA, CAIO e DUDA · … · Rafa está digitando"), so the bar keeps them only with no agent there.
-  const typingInline = Boolean(inlineSlot) && quietWork && working.length > 0 && !calm;
-  // Only who types: who records a voice message keeps the bar, which says it (it never reads "digitando").
-  const isTyper = (e: (typeof entries)[number]) => e.type === "person" && e.activity.kind === "typing";
-  const typers = typingInline ? entries.filter(isTyper).map((e) => e.name) : [];
-  const pillEntries = quietWork ? entries.filter((e) => e.type !== "agent" && !(typingInline && isTyper(e))) : entries;
+  const pillEntries = quietWork ? entries.filter((e) => e.type !== "agent") : entries;
   // A request waiting for you, or what waits here, out of view: said under the last message (the card itself is what
   // waits, docs/adr/doug-0055-redesign-vidro.md), not in the bar; the bar keeps them only where there is no such line.
   const askHere = Boolean(inlineSlot) && Boolean(ask || away);
@@ -6125,219 +6031,33 @@ function ActivityBar({
           </div>,
           inlineSlot,
         )}
+      {/* Each agent at work says it in its own row (`RunSteps`). Here only what has no row: an agent waiting on the one
+          it asked, a long work, and a message of mine it hasn't read. */}
       {inlineSlot &&
-        quietWork &&
-        (working.length > 0 || (calm && (helped || longWorking))) &&
+        calm &&
+        (longWork || held.length > 0 || (working.length === 0 && (helped || longWorking))) &&
         createPortal(
           <div className="vd-inl-list">
-            {calm ? (
-              (() => {
-                const agentId =
-                  working[0]?.agentId ?? heard.find((c) => c.status === "asking")?.agentId ?? longWorkingAgentId;
-                // The long work at it here, whoever the dots stand for.
-                const task = longWork;
-                return (
-                  <>
-                    <CalmTyping
-                      agentId={agentId}
-                      label={task?.title.trim() || t("channel.writing")}
-                      {...(working[0] && isStoppable(working[0]) && canStop(working[0])
-                        ? { run: working[0], onStop: stopRun }
-                        : {})}
-                    />
-                    {task && (
-                      <Suspense fallback={null}>
-                        <LazyCalmWorkTask work={task} />
-                      </Suspense>
-                    )}
-                    {((task && onNewTab) || held.length > 0) && (
-                      <Suspense fallback={null}>
-                        <LazyCalmWorkAsk held={held} {...(task && onNewTab ? { onNewTab } : {})} />
-                      </Suspense>
-                    )}
-                  </>
-                );
-              })()
-            ) : working.length === 1 && typers.length === 0 ? (
-              <InlineWorkLine
-                run={working[0] as LiveRun}
-                name={lineName(dir.agentById.get((working[0] as LiveRun).agentId)?.name, t("channel.unknownAgent"))}
-                named={named}
-                now={now}
-                onSee={onSeePane}
+            {working.length === 0 && (helped || longWorking) && (
+              <CalmTyping
+                agentId={heard.find((c) => c.status === "asking")?.agentId ?? longWorkingAgentId}
+                label={longWork?.title.trim() || t("channel.writing")}
               />
-            ) : (
-              <InlineWorkTogether
-                runs={working}
-                nameOf={(id) => lineName(dir.agentById.get(id)?.name, t("channel.unknownAgent"))}
-                typers={typers}
-                now={now}
-                onSee={onSeePane}
-              />
+            )}
+            {longWork && (
+              <Suspense fallback={null}>
+                <LazyCalmWorkTask work={longWork} />
+              </Suspense>
+            )}
+            {((longWork && onNewTab) || held.length > 0) && (
+              <Suspense fallback={null}>
+                <LazyCalmWorkAsk held={held} {...(longWork && onNewTab ? { onNewTab } : {})} />
+              </Suspense>
             )}
           </div>,
           inlineSlot,
         )}
     </>
-  );
-}
-
-/**
- * What an agent is doing, in a glass line over the composer (docs/adr/doug-0055-redesign-vidro.md): the agent's own
- * face, alive in its run's state (docs/adr/doug-0083-bot-alive.md), the step in lay words ("Montando a planilha"), its
- * name first in a group. "Ver" opens what the run is doing (`RunPeek`); the face and the name open its profile. No clock.
- */
-function InlineWorkLine({
-  run,
-  name,
-  named,
-  now,
-  onSee,
-}: {
-  run: LiveRun;
-  name: string;
-  /** Says the agent's name (a group). */
-  named: boolean;
-  now: number;
-  onSee?: (agentId: string) => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const { org } = useOrg();
-  // The simple screens' phrase; technical screens (doug-0045) keep the agent's own words for a long step.
-  const stepOf = (r: LiveRun) => {
-    const said = runStepWords(t, r, i18n.language, now, simpleScreens(org));
-    return said.charAt(0).toLocaleUpperCase(i18n.language) + said.slice(1);
-  };
-  // How far it is in its own plan, when its computer brain keeps one ("3 de 4", `agent.plan`).
-  const position = planPosition(run.plan);
-  return (
-    <div className="vd-inl" role="status">
-      <LineFaces ids={[run.agentId]} runs={[run]} nameOf={() => name} onSee={onSee} />
-      <span className="vd-inl__text">
-        {named && (
-          <>
-            <LineName name={name} onSee={onSee && (() => onSee(run.agentId))} />
-            {" · "}
-          </>
-        )}
-        {stepOf(run)}
-        {position && ` · ${t("places.run.planAt", position)}`}
-      </span>
-      <Suspense fallback={null}>
-        <LazyRunPeek runs={[run]} nameOf={() => name} stepOf={stepOf} now={now} />
-      </Suspense>
-    </div>
-  );
-}
-
-/** An agent's name on the line: opens its profile. */
-function LineName({ name, onSee }: { name: string; onSee?: () => void }) {
-  return onSee ? (
-    <button type="button" className="vd-inl__name" onClick={onSee}>
-      {name}
-    </button>
-  ) : (
-    <b>{name}</b>
-  );
-}
-
-/** The faces of who is at work, a few at most (the names say the rest), each opening its profile. */
-function LineFaces({
-  ids,
-  runs,
-  nameOf,
-  onSee,
-}: {
-  ids: string[];
-  runs: LiveRun[];
-  nameOf: (agentId: string) => string;
-  onSee?: (agentId: string) => void;
-}) {
-  return (
-    <span className="vd-inl__faces">
-      {ids.slice(0, 3).map((id) => {
-        const face = (
-          <AgentAvatar
-            key={id}
-            agentId={id}
-            channelId={runs.find((r) => r.agentId === id)?.channelId}
-            size="sm"
-            name={nameOf(id)}
-          />
-        );
-        return onSee ? (
-          <button key={id} type="button" className="vd-inl__face" aria-label={nameOf(id)} onClick={() => onSee(id)}>
-            {face}
-          </button>
-        ) : (
-          <span key={id} aria-hidden="true">
-            {face}
-          </span>
-        );
-      })}
-    </span>
-  );
-}
-
-/**
- * Several agents at work, and the people typing, on one line under the last message (the owner, 27 November 2026:
- * "lado a lado ao invés de um em cima do outro"): their names in a list ("BIA, CAIO e DUDA"), each opening its
- * profile, then what they do (their step when it is the same for all, else "trabalhando"), who is typing, and "Ver" with each one's task.
- */
-function InlineWorkTogether({
-  runs,
-  nameOf,
-  typers,
-  now,
-  onSee,
-}: {
-  runs: LiveRun[];
-  nameOf: (agentId: string) => string;
-  typers: string[];
-  now: number;
-  onSee?: (agentId: string) => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const { org } = useOrg();
-  // One name per agent, even when one runs two things at once (docs/adr/doug-0038-parallel-work.md).
-  const ids = [...new Set(runs.map((r) => r.agentId))];
-  const wordsOf = (r: LiveRun) => runStepWords(t, r, i18n.language, now, simpleScreens(org));
-  const steps = new Set(runs.map(wordsOf));
-  const said = steps.size === 1 ? ([...steps][0] as string) : t("sky.busy.thinking");
-  const step = said.charAt(0).toLocaleUpperCase(i18n.language) + said.slice(1);
-  // "A, B e C" in the reader's language, each name in its place.
-  const parts = new Intl.ListFormat(i18n.language, { type: "conjunction" }).formatToParts(ids);
-  const list = typers.length > 0 ? new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(typers) : "";
-  return (
-    <div className="vd-inl" role="status">
-      {ids.length > 0 && <LineFaces ids={ids} runs={runs} nameOf={nameOf} onSee={onSee} />}
-      <span className="vd-inl__text">
-        {parts.map((part, i) =>
-          part.type === "element" ? (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the list's parts never move
-            <LineName key={i} name={nameOf(part.value)} onSee={onSee && (() => onSee(part.value))} />
-          ) : (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the list's parts never move
-            <span key={i}>{part.value}</span>
-          ),
-        )}
-        {ids.length > 0 && ` · ${step}`}
-        {list && `${ids.length > 0 ? " · " : ""}${t("channel.typing", { names: list, count: typers.length })}`}
-      </span>
-      {runs.length > 0 && (
-        <Suspense fallback={null}>
-          <LazyRunPeek
-            runs={runs}
-            nameOf={nameOf}
-            stepOf={(r) => {
-              const words = wordsOf(r);
-              return words.charAt(0).toLocaleUpperCase(i18n.language) + words.slice(1);
-            }}
-            now={now}
-          />
-        </Suspense>
-      )}
-    </div>
   );
 }
 
@@ -6876,6 +6596,27 @@ const TimelineRow = memo(function TimelineRow({
     ) : (
       name
     );
+  // What it does now and its steps, under its name (docs/adr/doug-0252-steps-in-the-conversation.md).
+  const steerHandle = agent?.handle;
+  const runSteps = live && waiting && (
+    <RunSteps
+      run={live}
+      name={name}
+      writing={Boolean(live.draft?.text.trim())}
+      onSteer={
+        actions?.steer && !readOnly
+          ? () => (namesShown && steerHandle ? actions.insertMention(steerHandle) : actions.focusComposer())
+          : undefined
+      }
+      details={
+        workShown ? (
+          <Suspense fallback={null}>
+            <LazyLiveTools work={live.work ?? []} agentName={name} color={colorOf(agent)} inDetails />
+          </Suspense>
+        ) : undefined
+      }
+    />
+  );
   const requestHead = askOnly
     ? {
         who: bubbled && namesShown ? authorNode : null,
@@ -6924,7 +6665,8 @@ const TimelineRow = memo(function TimelineRow({
           ) : undefined
         }
         nameColor={dir.nameColorOf(m.author)}
-        waiting={waiting}
+        // At work a group's row says its name over its steps; a DM's rows name nobody.
+        waiting={waiting && !namesShown}
         entering={entering}
         streaming={Boolean(live) && !liveFailed && !liveWaiting}
         className={cx(
@@ -7039,6 +6781,7 @@ const TimelineRow = memo(function TimelineRow({
                 )}
               </ClippedBody>
             </MessageText>
+            {runSteps}
             <Suspense fallback={null}>
               <LazyRunBrowserCard run={live} name={name} />
             </Suspense>
@@ -7052,8 +6795,7 @@ const TimelineRow = memo(function TimelineRow({
                 <DougWalker />
               </span>
             )}
-            {/* While it works: a quiet line, then a card with Parar past a minute (ADR doug-0046 addendum 2026-11-27). */}
-            <LiveWorkSummary run={live} name={name} color={colorOf(agent)} />
+            {runSteps}
             <LiveRunStatus run={live} />
             {makingImage(live) && (
               <Suspense fallback={null}>
@@ -7131,11 +6873,13 @@ const TimelineRow = memo(function TimelineRow({
                 {!refusal && <RetryRunActions run={live} agent={agent} />}
               </div>
             )}
-            {/* Calm chat (ADR doug-0046 addendum 2026-12-04): what went wrong, never its steps. */}
-            {workShown && (
+            {/* Its steps as far as they got, closed: what went wrong comes first. */}
+            {workShown ? (
               <Suspense fallback={null}>
                 <LazyLiveTools work={live.work ?? []} agentName={name} color={colorOf(agent)} stopped />
               </Suspense>
+            ) : (
+              <EndedSteps run={live} />
             )}
             {/* Last, after its tools: for the person still in control of its browser (they hand back from it). */}
             <Suspense fallback={null}>
@@ -7405,6 +7149,20 @@ const TimelineRow = memo(function TimelineRow({
                   </button>
                 </div>
               ) : null}
+              {/* A finished work leaves its card for good (docs/adr/doug-0252-steps-in-the-conversation.md). */}
+              {m.author.type === "agent" &&
+                m.author.id &&
+                lastOfRun &&
+                !m.longWork &&
+                (savedShown || keptShown) &&
+                leavesHowCard({ ...workInput, meta: m.meta }) && (
+                  <HowCard
+                    agentId={m.author.id}
+                    name={name}
+                    color={chartColorOf(agent)}
+                    durationMs={replyDurationMs(m.meta)}
+                  />
+                )}
               {/* What waits for a person's click comes last, after the words and the tools. */}
               {approvalId && (
                 <MessageApproval messageId={m.id} approvalId={approvalId} agent={agent} members={dir.memberById} />

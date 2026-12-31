@@ -168,7 +168,9 @@ describe("the picture in a DM's sidebar", () => {
   const side = () => screen().queryByRole("complementary", { name: "Detalhes" });
   const openDm = async (state: FakeState) => {
     widthIs(DM_SIDE_WIDE_QUERY);
+    localStorage.setItem(`${STORAGE_KEYS.dmSidebar}.${ME}.${ORG_ID}`, "1");
     await go(state, `dm/agent/${ADA_ID}`);
+    localStorage.clear();
     return side() as HTMLElement;
   };
 

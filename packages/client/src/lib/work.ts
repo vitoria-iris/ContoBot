@@ -128,6 +128,8 @@ export interface WorkMeta {
    */
   calls: WorkCall[];
   durationMs: number | null;
+  /** A computer brain's own commands and edits, which no line of the block shows. */
+  own?: number;
 }
 
 export function workMeta(meta: Record<string, unknown> | undefined): WorkMeta | null {
@@ -139,6 +141,7 @@ export function workMeta(meta: Record<string, unknown> | undefined): WorkMeta | 
       ? w.calls.filter((c): c is WorkCall => typeof (c as Partial<WorkCall> | null)?.name === "string")
       : [],
     durationMs: typeof w.durationMs === "number" ? w.durationMs : null,
+    ...(typeof w.own === "number" && w.own > 0 ? { own: w.own } : {}),
   };
 }
 
@@ -584,13 +587,13 @@ const sameLine = (a: ToolLine, b: Activity & { tool: string }) =>
  * Reactions, tool lookups and the line before slow work are left out (`unlisted`), as in `workFromSteps`. `stopped`:
  * the run is over, so the call still running shows as stopped. A call refused for its arguments reads as still at it
  * while the agent tries again, and quietly once one of the same tool works; an error only if the run ends or moves on
- * without that.
+ * without that. `apart`: a line holds calls of one tool only (each line then says what that tool did).
  */
-export function toolItemsLive(work: LiveWork[], stopped = false): ToolItem[] {
+export function toolItemsLive(work: LiveWork[], stopped = false, apart = false): ToolItem[] {
   const items: ToolItem[] = [];
   const listed = work.filter(listedCall);
   work.forEach((w) => {
-    if (w.kind === "steer") return;
+    if (w.kind !== "call") return;
     const a = toolActivity(w.tool, w.connector, w.detail, w);
     if (unlisted(w.tool, a)) return;
     const later = listed.slice(listed.indexOf(w) + 1);
@@ -617,6 +620,7 @@ export function toolItemsLive(work: LiveWork[], stopped = false): ToolItem[] {
       !prev.line.slip &&
       !autoApproved &&
       !prev.line.autoApproved &&
+      (!apart || (prev.line.tool === w.tool && prev.line.state === "done")) &&
       sameLine(prev.line, { ...a, tool: w.tool })
     ) {
       prev.line.count += 1;

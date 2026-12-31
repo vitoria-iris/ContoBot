@@ -3,9 +3,10 @@ import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
 
-import { act, cleanup, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedDm, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => cleanup());
 
@@ -13,6 +14,9 @@ const ids = { threadId: null, runId: "r-live", agentId: ADA_ID };
 
 const open = async () => {
   const state = seedState();
+  // The default: the technical steps are off, and what an agent does is said in everyday words.
+  const org = state.me?.organizations[0];
+  if (org) org.showActivity = false;
   const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
   await settle(5);
   const socket = r.sockets.last();
@@ -37,52 +41,144 @@ const writing = async (ev: (event: Record<string, unknown>) => Promise<void>) =>
   await ev({ type: "agent.delta", ...ids, seq: 0, text: "O refresh expira cedo." });
   await settle(3);
 };
-const bar = () => document.querySelector(".ac-typing") as HTMLElement;
+const bar = () => document.querySelector(".ac-typing__text") as HTMLElement;
 const row = () => document.querySelector('[data-run-id="r-live"]') as HTMLElement | null;
-const typing = (ev: (event: Record<string, unknown>) => Promise<void>) =>
-  ev({ type: "user.typing", userId: "u-joao", threadId: null, ttlMs: 6000 });
+const steps = () => [...document.querySelectorAll(".run-steps__step")].map((l) => l.textContent);
+const button = (name: string | RegExp) => within(row() as HTMLElement).queryByRole("button", { name });
 const cancels = (state: ReturnType<typeof seedState>) => state.calls.filter((c) => c.method === "agents.cancelRun");
+const did = async (ev: (event: Record<string, unknown>) => Promise<void>, tool: string, id: string, more = {}) => {
+  await ev({ type: "agent.tool", ...ids, tool, connector: "GitHub", service: "github", toolUseId: id, ...more });
+  await ev({ type: "agent.tool", ...ids, tool: null, toolUseId: id });
+};
 
-/** Its quiet line under the last message (docs/adr/doug-0055-redesign-vidro.md): "Ada · …", no clock, no stop. */
-const line = () => document.querySelector(".vd-inl") as HTMLElement | null;
-const said = () => line()?.querySelector(".vd-inl__text")?.textContent ?? null;
-
-describe("while it works its quiet line alone says it: no row in the conversation, writing or not", () => {
-  test("on a step: its line says what it does, no clock and no stop there; nothing else in the conversation", async () => {
+describe("while it works its row in the conversation says it (docs/adr/doug-0252-steps-in-the-conversation.md)", () => {
+  test("on a step: under its name, what it does and for how long, with Direcionar and Parar", async () => {
     const { state, ev } = await open();
     await thinking(ev);
-    await act(() => new Promise((r) => setTimeout(r, 2100)));
-    await settle(2);
-    expect(row()).toBeNull();
-    expect(document.querySelector(".ac-msg--waiting")).toBeNull();
-    expect(bar().dataset.active).toBe("false");
-    expect(said()).toStartWith("Ada · Mexendo nos arquivos do PC");
-    expect(line()?.textContent).not.toMatch(/\d+ s/);
-    expect(line()?.querySelector(".stop-run")).toBeNull();
-    // "ver" opens her pane, where her steps and her stop are.
-    expect(within(line() as HTMLElement).getByRole("button", { name: "Ver" })).toBeTruthy();
-    expect(cancels(state)).toHaveLength(0);
+    expect(runLines()).toEqual(["Ada · Mexendo nos arquivos do PC"]);
+    // The name is on screen in a group, and the time counts.
+    expect(row()?.classList.contains("ac-msg--waiting")).toBe(false);
+    expect(row()?.querySelector(".run-steps__time")?.textContent).toMatch(/\d+ s/);
+    // Steps come and go silently for a screen reader.
+    expect(row()?.querySelector(".run-steps")?.getAttribute("aria-live")).toBe("off");
+    await act(async () => fireEvent.click(button("Direcionar") as HTMLElement));
+    const box = screen().getByRole("combobox", { name: /Mensagem para/ }) as HTMLTextAreaElement;
+    expect(box.value).toContain("@ada");
+    await act(async () => fireEvent.click(button("Parar") as HTMLElement));
+    expect(cancels(state)).toHaveLength(1);
   });
 
-  test("writing: still no row and none of its words; its line says it writes", async () => {
+  test("its latest three steps in everyday words, repeats counted, the others behind 'Ver os 6 passos'", async () => {
+    const { ev } = await open();
+    await started(ev);
+    await did(ev, "search_code", "a");
+    await did(ev, "list_commits", "b");
+    await did(ev, "get_file_contents", "c");
+    await did(ev, "get_file_contents", "d");
+    await did(ev, "pull_request_read", "e");
+    await did(ev, "zzz_unheard_of", "f");
+    await settle(2);
+    expect(steps()).toEqual([
+      "Leu um arquivo no GitHub ×2",
+      "Leu um pull request no GitHub",
+      "Usou uma ferramenta no GitHub",
+    ]);
+    const more = button("Ver os 6 passos") as HTMLElement;
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => fireEvent.click(more));
+    expect(steps()).toHaveLength(5);
+    expect(row()?.textContent).not.toContain("zzz");
+    await act(async () => fireEvent.click(button("Mostrar só os últimos") as HTMLElement));
+    expect(steps()).toHaveLength(3);
+  });
+
+  test("the agent's own sentence shows; one worded for it doesn't", async () => {
+    const { ev } = await open();
+    await started(ev);
+    await did(ev, "search_code", "a", { said: "Procurando onde o login quebra" });
+    expect(row()?.querySelector(".run-steps__said")).toBeNull();
+    await did(ev, "search_code", "b", { said: "Vou conferir o login primeiro", own: true });
+    await did(ev, "search_code", "c");
+    expect(row()?.querySelector(".run-steps__said")?.textContent).toBe("Vou conferir o login primeiro");
+  });
+
+  test("writing: its row says so, and none of an older server's words", async () => {
     const { ev } = await open();
     await writing(ev);
-    expect(row()).toBeNull();
+    expect(runLines()).toEqual(["Ada · Escrevendo"]);
     expect(document.body.textContent).not.toContain("O refresh expira cedo.");
-    expect(said()).toBe("Ada · Escrevendo");
-    expect(line()?.textContent).not.toMatch(/\d+ s/);
   });
 
-  test("someone typing beside it: one line under the messages says both, 'João está digitando…' after hers", async () => {
+  test("its reply as it is written goes over one line, the steps closed", async () => {
+    const { ev } = await open();
+    await started(ev);
+    await did(ev, "search_code", "a");
+    await ev({ type: "agent.draft", ...ids, key: "k", at: 0, text: "O refresh expira cedo." });
+    await settle(3);
+    expect(row()?.textContent).toContain("O refresh expira cedo.");
+    expect(steps()).toEqual([]);
+    expect(button("Ver o passo")).toBeTruthy();
+  });
+
+  test("it ended badly: why first, then its steps closed, one click away", async () => {
+    const { ev } = await open();
+    await started(ev);
+    await did(ev, "search_code", "a");
+    await ev({ type: "run.finished", ...ids, status: "failed", error: "boom" });
+    await settle(3);
+    expect(row()?.querySelector(".ac-msg__error")).toBeTruthy();
+    expect(steps()).toEqual([]);
+    await act(async () => fireEvent.click(button("Ver o passo") as HTMLElement));
+    expect(steps()).toEqual(["Fez uma busca no GitHub"]);
+  });
+
+  test("someone typing beside it: the bar says who types, her row what she does", async () => {
     const { ev } = await open();
     await thinking(ev);
-    await typing(ev);
+    await ev({ type: "user.typing", userId: "u-joao", threadId: null, ttlMs: 6000 });
     await settle(2);
-    // Who types joins the agent's line (27 November 2026), no bar of its own.
-    expect(said()).toStartWith("Ada · Mexendo nos arquivos do PC");
-    expect(said()).toContain("João está digitando…");
-    // One line for both (the owner, 27 November 2026): no clock and no stop there.
-    expect(line()?.querySelector(".stop-run")).toBeNull();
+    expect(runLines()).toEqual(["Ada · Mexendo nos arquivos do PC"]);
+    expect(bar().textContent).toBe("João está digitando…");
+  });
+});
+
+describe("the card a finished work leaves", () => {
+  const finish = async (ev: (event: Record<string, unknown>) => Promise<void>, meta: Record<string, unknown>) => {
+    await started(ev);
+    await ev({
+      type: "message.created",
+      messageId: "m-done",
+      message: {
+        id: "m-done",
+        channelId: ENG_ID,
+        threadId: null,
+        author: { type: "agent", id: ADA_ID },
+        body: "Corrigi o login.",
+        mentionedAgentIds: [],
+        agentRunId: "r-live",
+        meta,
+        createdAt: new Date(Date.now() + 1000).toISOString(),
+      },
+    });
+    await ev({ type: "agent.run", ...ids, status: "done" });
+    await settle(3);
+    return document.querySelector('[data-message-id="m-done"]') as HTMLElement;
+  };
+
+  test("ordinary work: 'Como foi feito' and how long it took, with nothing to click yet", async () => {
+    const { ev } = await open();
+    const work = { steps: 2, durationMs: 62_000, calls: [{ name: "search_code", connector: "GitHub", n: 2 }] };
+    const reply = await finish(ev, { work });
+    const card = reply.querySelector(".how-card") as HTMLElement;
+    expect(card.textContent).toBe("Como foi feito1 min");
+    expect(within(card).queryByRole("button")).toBeNull();
+  });
+
+  test("a reply with no steps behind it has none", async () => {
+    const { ev } = await open();
+    const reply = await finish(ev, {});
+    expect(reply.textContent).toContain("Corrigi o login.");
+    expect(reply.querySelector(".how-card")).toBeNull();
   });
 });
 
@@ -111,6 +207,6 @@ test("in an agent DM with the side pane closed, the composer carries the stop", 
 test("the composer's own stop is there while she works", async () => {
   const { ev } = await open();
   await writing(ev);
-  expect(said()).toBe("Ada · Escrevendo");
+  expect(runLines()).toEqual(["Ada · Escrevendo"]);
   expect(screen().getByRole("button", { name: "Parar a Ada" })).toBeTruthy();
 });

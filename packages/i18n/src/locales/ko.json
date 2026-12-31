@@ -26551,6 +26551,31 @@
       "tip": "아무도 {{name}}을(를) 부르지 않았어요. 돕기 위해 참여했어요.",
       "tip_female": "아무도 {{name}}을(를) 부르지 않았어요. 돕기 위해 참여했어요."
     },
+    "did": {
+      "in": "{{app}}에서 {{action}}",
+      "readFile": "파일을 읽었어요",
+      "readPage": "페이지를 읽었어요",
+      "readMessages": "메시지를 읽었어요",
+      "readPr": "풀 리퀘스트를 읽었어요",
+      "readIssue": "이슈를 읽었어요",
+      "looked": "정보를 확인했어요",
+      "searched": "검색했어요",
+      "createdPr": "풀 리퀘스트를 만들었어요",
+      "createdIssue": "이슈를 만들었어요",
+      "createdPage": "페이지를 만들었어요",
+      "created": "항목을 만들었어요",
+      "changed": "변경했어요",
+      "deleted": "항목을 삭제했어요",
+      "sentMessage": "메시지를 보냈어요",
+      "sentEmail": "이메일을 보냈어요",
+      "commented": "댓글을 남겼어요",
+      "used": "도구를 사용했어요"
+    },
+    "steps": {
+      "how": "작업 과정",
+      "all_other": "{{count}}단계 모두 보기",
+      "fewer": "최근 단계만 보기"
+    },
     "work": {
       "steps_other": "{{count}}단계",
       "failed": "단계를 불러오지 못했어요.",

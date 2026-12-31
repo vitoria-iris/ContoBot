@@ -12,6 +12,7 @@ import { createI18n } from "@/i18n";
 import { requestAgentPanel } from "@/lib/agent-panel-ask";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { headerSearchBox, renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => cleanup());
 
@@ -33,23 +34,20 @@ const cancels = (state: ReturnType<typeof seedState>) => state.calls.filter((c) 
 const esc = () => act(async () => fireEvent.keyDown(window, { key: "Escape" }));
 
 describe("Parar is immediate", () => {
-  test("at work with no row: its quiet line under the messages, no stop on it; the composer's stop is one click", async () => {
+  test("at work: its row says what it does with its own Parar, and so has the composer; either is one click", async () => {
     const { state, ev } = await open((s) => {
       const ada = s.agents.find((a) => a.id === ADA_ID);
       if (ada) (ada as { appearance?: unknown }).appearance = { color: "amber", accessory: "hat" };
     });
     await ev({ type: "agent.run", ...ids, status: "running" });
     await settle(3);
-    // At work it has no row: its line under the last message speaks for it (docs/adr/doug-0055-redesign-vidro.md).
-    const line = () => document.querySelector(".vd-inl") as HTMLElement;
-    expect(line().querySelector(".vd-inl__text")?.textContent).toBe("Ada · Pensando");
-    expect(within(line()).queryByRole("button", { name: "Parar" })).toBeNull();
-    await act(() => new Promise((r) => setTimeout(r, 2100)));
+    expect(runLines()).toEqual(["Ada · Pensando"]);
     await ev({ type: "agent.typing", ...ids });
     await settle(3);
-    expect(line().querySelector(".vd-inl__text")?.textContent).toBe("Ada · Escrevendo");
-    // Its stop is the composer's (and the pane's), one click, nothing asked.
-    await act(async () => fireEvent.click(screen().getByRole("button", { name: "Parar a Ada" })));
+    expect(runLines()).toEqual(["Ada · Escrevendo"]);
+    expect(screen().getByRole("button", { name: "Parar a Ada" })).toBeTruthy();
+    const block = document.querySelector(".run-steps") as HTMLElement;
+    await act(async () => fireEvent.click(within(block).getByRole("button", { name: "Parar" })));
     await settle(2);
     expect(screen().queryByRole("dialog")).toBeNull();
     expect(cancels(state)).toHaveLength(1);

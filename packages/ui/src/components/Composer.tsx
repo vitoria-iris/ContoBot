@@ -141,11 +141,6 @@ export interface ComposerWorking {
   /** The stop button's tooltip ("Parar o Theo · Esc"). */
   stopText?: ReactNode;
   onStop: () => void;
-  /**
-   * The conversation's pane has the stop (the redesign's "Parar", docs/adr/doug-0055-redesign-vidro.md): the send
-   * button never turns into stop, so the box keeps its voice button while the agent works; Esc still stops.
-   */
-  stopInPane?: boolean;
 }
 
 /**
@@ -854,8 +849,7 @@ export function Composer({
   const ready = Boolean(value.trim() || canSendEmpty) && !disabled && !sendBlocked;
   const takeReady = recording && !sendBlocked;
   // An agent at work and nothing to send: the send button is the stop button.
-  const stopMode =
-    Boolean(working) && !working?.stopInPane && !disabled && !value.trim() && !canSendEmpty && !recording;
+  const stopMode = Boolean(working) && !disabled && !value.trim() && !canSendEmpty && !recording;
   // Esc in an empty box stops it whichever button the box shows.
   const escStops = Boolean(working) && !disabled && !value.trim() && !canSendEmpty && !recording;
   const [pressed, setPressed] = useState(false);

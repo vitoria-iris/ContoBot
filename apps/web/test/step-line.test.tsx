@@ -6,62 +6,66 @@ setupDom();
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => {
   cleanup();
   setSystemTime();
 });
 
-/**
- * What an agent at work is doing: its quiet line under the last message (docs/adr/doug-0055-redesign-vidro.md),
- * "Ada · Pensando".
- */
-const barStep = () => document.querySelector(".vd-inl__text")?.textContent ?? null;
+/** What an agent at work is doing, in its own row (docs/adr/doug-0252-steps-in-the-conversation.md). */
+const block = () => document.querySelector(".run-steps") as HTMLElement;
+const said = () => block()?.querySelector(".run-steps__said")?.textContent ?? null;
+const steps = () => [...document.querySelectorAll(".run-steps__step")].map((s) => s.textContent);
 
-test("its line says the agent's own words for its step once the turn is past a few seconds, and drops them with the answer", async () => {
-  const start = new Date(2026, 10, 6, 20, 17, 0);
-  setSystemTime(start);
+async function open() {
   const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
   await settle(5);
   const socket = r.sockets.last();
   await act(async () => socket.open());
   await settle(2);
-  const ev = (event: Record<string, unknown>) =>
-    act(async () => socket.push({ type: "event", channelId: ENG_ID, event: { channelId: ENG_ID, ...event } }));
   const ids = { threadId: null, runId: "r-live", agentId: ADA_ID };
-  await ev({ type: "agent.run", ...ids, status: "running" });
-  await ev({ type: "agent.step", ...ids, tool: "Read", said: "Vou ler o painel de tarefas do app" });
-  await settle(2);
-  // A quick turn shows nothing new.
-  expect(barStep()).toBe("Ada · Pensando");
+  return (event: Record<string, unknown>) =>
+    act(async () =>
+      socket.push({ type: "event", channelId: ENG_ID, event: { channelId: ENG_ID, ...ids, ...event } }),
+    );
+}
 
-  setSystemTime(new Date(start.getTime() + 26_000));
-  await act(async () => new Promise((done) => setTimeout(done, 1100)));
+test("only the sentence the agent wrote itself is said as its own; it goes once the answer is on its way", async () => {
+  const ev = await open();
+  await ev({ type: "agent.run", status: "running" });
+  // Words another model put on the step are no sentence of the agent's.
+  await ev({ type: "agent.step", tool: "Read", said: "Lendo o painel" });
   await settle(2);
-  expect(barStep()).toBe("Ada · “Vou ler o painel de tarefas do app”");
-
-  await ev({ type: "agent.typing", ...ids });
+  expect(said()).toBeNull();
+  await ev({ type: "agent.step", tool: "Read", said: "Vou ler o painel de tarefas do app", own: true });
+  await settle(2);
+  expect(said()).toBe("Vou ler o painel de tarefas do app");
+  await ev({ type: "agent.typing" });
   await settle(3);
-  // Its answer is on its way: the words go, the line says it writes (the answer shows whole once posted).
-  expect(barStep()).toBe("Ada · Escrevendo");
+  expect(runLines()).toEqual(["Ada · Escrevendo"]);
 });
 
-test("its line's 'Ver' opens the run's task, never the profile; no clock on the line", async () => {
-  const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
-  await settle(5);
-  const socket = r.sockets.last();
-  await act(async () => socket.open());
+test("a computer brain's own calls are steps too, in everyday words, the last three and the rest a click away", async () => {
+  const ev = await open();
+  await ev({ type: "agent.run", status: "running" });
+  for (const tool of ["Read", "Bash", "Bash", "Edit", "WebSearch", "Read"]) await ev({ type: "agent.step", tool });
   await settle(2);
-  const ev = (event: Record<string, unknown>) =>
-    act(async () => socket.push({ type: "event", channelId: ENG_ID, event: { channelId: ENG_ID, ...event } }));
-  const ids = { threadId: null, runId: "r-steps", agentId: ADA_ID };
-  await ev({ type: "agent.run", ...ids, status: "running" });
-  await ev({ type: "agent.tool", ...ids, tool: "github_list_prs" });
+  expect(steps()).toHaveLength(3);
+  expect(block().textContent).not.toMatch(/Bash|WebSearch|Edit/);
+  const more = within(block()).getByRole("button", { name: "Ver os 5 passos" });
+  expect(more.getAttribute("aria-expanded")).toBe("false");
+  await act(async () => fireEvent.click(more));
+  expect(steps()).toHaveLength(4);
+  expect(steps()[1]).toContain("×2");
+});
+
+test("nothing here opens the profile or a panel, and nothing is announced as it changes", async () => {
+  const ev = await open();
+  await ev({ type: "agent.run", status: "running" });
+  await ev({ type: "agent.tool", tool: "github_list_prs" });
   await settle(2);
-  const line = document.querySelector(".vd-inl") as HTMLElement;
-  expect(line.textContent).not.toMatch(/\d+ s/);
-  await act(async () => fireEvent.click(within(line).getByRole("button", { name: "Ver" })));
-  await settle(3);
-  expect(document.querySelector(".run-peek__task")).toBeTruthy();
+  expect(block().getAttribute("aria-live")).toBe("off");
+  expect(within(block()).queryByRole("button", { name: "Ver" })).toBeNull();
   expect(screen().queryByRole("complementary", { name: "Perfil da Ada" })).toBeNull();
 });

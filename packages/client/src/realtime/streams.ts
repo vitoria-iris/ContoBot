@@ -154,6 +154,8 @@ export interface LiveRun {
    * brain's own that no `agent.tool` told (`tool`, `agent.step`). The next call replaces it.
    */
   step?: LiveStep;
+  /** The last sentence it wrote itself before a call (`said` with `own`): it stays until it writes another. */
+  words?: string;
   /** "Parar" was pressed and the server hasn't confirmed yet. */
   stopping?: boolean;
   /** Its browser command waits for a shared profile someone else has (ADR 0110). */
@@ -218,6 +220,8 @@ export type LiveWork =
    * to read it ("Parou para ler seu recado").
    */
   | { kind: "steer"; messageId: string; now?: boolean }
+  /** A computer brain's own call (`agent.step`), whose end it doesn't tell: only the conversation's steps list it. */
+  | { kind: "own"; id: string; tool: string }
   | {
       kind: "call";
       id: string;
@@ -321,6 +325,8 @@ export interface AgentToolEvent {
   detail?: string | null;
   /** On the start: what the agent wrote right before this call, as one short line. */
   said?: string | null;
+  /** `said` is the agent's own sentence, not one the server worded for it. Absent on an older server. */
+  own?: boolean;
   /** The code it runs (`run_code`, skill scripts), expected from the backend. */
   code?: LiveCode | null;
   /** `permission_prompt`: the whole command it checks (credentials masked). */
@@ -367,6 +373,9 @@ export interface AgentStepEvent {
   agentId: string;
   tool: string;
   said?: string | null;
+  own?: boolean;
+  /** Only new words for the call under way, never another call. */
+  line?: boolean;
 }
 
 export interface StreamsState {
@@ -648,6 +657,7 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
         ...(newCall ? { code: event.code ?? null, output: [] } : {}),
         // A new call is the step now: its own words, or none (the call's verb says it).
         ...(newCall ? { step: event.said ? { said: event.said } : undefined } : {}),
+        ...(event.said && event.own ? { words: event.said } : {}),
       });
     }
     case "agent.plan": {
@@ -656,7 +666,13 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
     }
     case "agent.step": {
       if (state.finished[event.runId] || !state.runs[event.runId]) return state;
-      return upsert(state, event, { step: { tool: event.tool, ...(event.said ? { said: event.said } : {}) } });
+      return upsert(state, event, {
+        step: { tool: event.tool, ...(event.said ? { said: event.said } : {}) },
+        ...(event.line || event.tool === "thinking"
+          ? {}
+          : { work: withOwn(state.runs[event.runId]?.work, event.tool) }),
+        ...(event.said && event.own ? { words: event.said } : {}),
+      });
     }
     case "agent.tool.output": {
       if (state.finished[event.runId]) return state;
@@ -809,6 +825,11 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
   }
 }
 
+const withOwn = (work: LiveWork[] = [], tool: string): LiveWork[] => [
+  ...work,
+  { kind: "own", id: `own-live-${work.length}`, tool },
+];
+
 function finish(state: StreamsState, runId: string): StreamsState {
   const { [runId]: _done, ...runs } = state.runs;
   return { ...state, runs, finished: { ...state.finished, [runId]: Date.now() } };
@@ -908,6 +929,7 @@ export function reconcileRuns(
             // Its steps so far, when this device heard none of them (a reload, a reconnect after a long gap).
             ...(!r.work?.length && a.work?.length ? { work: liveWorkOf(a.work) } : {}),
             ...(!r.plan?.length && a.plan?.length ? { plan: a.plan } : {}),
+            ...(!r.words && a.said ? { words: a.said } : {}),
             ...(a.triggerMessageId ? { triggerMessageId: a.triggerMessageId } : {}),
             ...(a.replyInThread !== undefined ? { replyInThread: a.replyInThread } : {}),
             ...(startedAt ? { startedAt } : {}),
@@ -930,6 +952,7 @@ export function reconcileRuns(
       ...(a.replyInThread !== undefined ? { replyInThread: a.replyInThread } : {}),
       ...(a.work?.length ? { work: liveWorkOf(a.work) } : {}),
       ...(a.plan?.length ? { plan: a.plan } : {}),
+      ...(a.said ? { words: a.said } : {}),
     });
   }
   return s;

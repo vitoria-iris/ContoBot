@@ -2481,6 +2481,8 @@ export interface ActiveRun {
   }[];
   /** Its computer brain's plan as it last said it (`agent.plan`): absent on the API, whose runs keep none. */
   plan?: RunPlanItem[];
+  /** The last sentence it wrote before a call (`AgentToolEvent.said` with `own`). */
+  said?: string;
 }
 
 /**

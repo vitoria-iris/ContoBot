@@ -27514,6 +27514,32 @@
       "tip": "Niemand riep {{name}}. Hij deed mee om te helpen.",
       "tip_female": "Niemand riep {{name}}. Zij deed mee om te helpen."
     },
+    "did": {
+      "in": "{{action}} op {{app}}",
+      "readFile": "Een bestand gelezen",
+      "readPage": "Een pagina gelezen",
+      "readMessages": "Berichten gelezen",
+      "readPr": "Een pull request gelezen",
+      "readIssue": "Een issue gelezen",
+      "looked": "Iets opgezocht",
+      "searched": "Gezocht",
+      "createdPr": "Een pull request geopend",
+      "createdIssue": "Een issue gemaakt",
+      "createdPage": "Een pagina gemaakt",
+      "created": "Een item gemaakt",
+      "changed": "Iets gewijzigd",
+      "deleted": "Een item verwijderd",
+      "sentMessage": "Een bericht gestuurd",
+      "sentEmail": "Een e-mail gestuurd",
+      "commented": "Een reactie geplaatst",
+      "used": "Een tool gebruikt"
+    },
+    "steps": {
+      "how": "Zo is het gedaan",
+      "all_one": "Stap bekijken",
+      "all_other": "Alle {{count}} stappen bekijken",
+      "fewer": "Alleen de laatste tonen"
+    },
     "work": {
       "steps_one": "{{count}} stap",
       "steps_other": "{{count}} stappen",

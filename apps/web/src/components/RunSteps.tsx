@@ -1,0 +1,155 @@
+import type { LiveRun } from "@contobot/client";
+import { agentGrammar } from "@contobot/client/lib/grammar";
+import { retryWords } from "@contobot/client/lib/provider-retry";
+import { planPosition } from "@contobot/client/lib/run-plan";
+import { liveStepLines, type RunStepLine, STEPS_SHOWN, stepsCounted } from "@contobot/client/lib/run-steps";
+import { formatDuration } from "@contobot/client/lib/work";
+import { type AgentColor, agentGradient, Button, Icon, useNow } from "@contobot/ui";
+import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { runStepWords } from "@/chat/run-step";
+import { AgentAvatar, AgentSpinner } from "./AgentAvatar";
+import { isStoppable, useStopRun } from "./StopRun";
+import "./run-steps.css";
+
+/**
+ * What an agent is doing, inside the conversation under its name (docs/adr/doug-0252-steps-in-the-conversation.md):
+ * what it does now and for how long, with "Direcionar" and "Parar"; the last sentence it wrote itself; its latest
+ * finished steps in everyday words, and the rest one click away. Nothing here is announced as it changes: a screen
+ * reader reads it when it goes there. `writing`: its reply is being written over it, so only the first line stays.
+ * `details`: what "Ver os 15 passos" opens instead of the plain lines (a person who asked for the technical view).
+ */
+export function RunSteps({
+  run,
+  name,
+  writing = false,
+  onSteer,
+  details,
+}: {
+  run: LiveRun;
+  name: string;
+  writing?: boolean;
+  /** "Direcionar": the box, ready to write to this agent. Absent where nothing can be written. */
+  onSteer?: (() => void) | undefined;
+  details?: ReactNode;
+}) {
+  const { t, i18n } = useTranslation();
+  const { canStop, stop } = useStopRun();
+  const now = useNow(1000);
+  const lines = liveStepLines(t, run, false, i18n.language);
+  const since = run.workingSince ?? run.startedAt;
+  const doing = run.retry ? retryWords(t, run.retry, now) : runStepWords(t, run, i18n.language, now);
+  // How far it is in its own plan, when its computer brain keeps one ("3 de 4", `agent.plan`).
+  const position = planPosition(run.plan);
+  const stoppable = isStoppable(run) && canStop(run);
+  return (
+    <section className="run-steps" aria-live="off" aria-label={t("chat.work.block", agentGrammar(name))}>
+      <div className="run-steps__now ac-actline">
+        <span className="run-steps__doing ac-iconline">
+          <AgentSpinner agentId={run.agentId} size={14} />
+          <span>
+            {run.stopping ? t("run.stopping") : doing.charAt(0).toLocaleUpperCase(i18n.language) + doing.slice(1)}
+            {position && !run.stopping && ` · ${t("places.run.planAt", position)}`}
+            {since !== undefined && (
+              <span className="run-steps__time"> {formatDuration(t, Math.max(0, now - since))}</span>
+            )}
+          </span>
+        </span>
+        {!run.stopping && (stoppable || (onSteer && !run.provisional)) && (
+          <span className="run-steps__acts">
+            {onSteer && !run.provisional && (
+              <Button size="sm" variant="ghost" onClick={onSteer}>
+                {t("work.progress.steer")}
+              </Button>
+            )}
+            {stoppable && (
+              <Button size="sm" variant="ghost" onClick={() => stop(run)}>
+                {t("work.stop")}
+              </Button>
+            )}
+          </span>
+        )}
+      </div>
+      {!writing && run.words && <p className="run-steps__said">{run.words}</p>}
+      <StepList lines={lines} shown={writing ? 0 : STEPS_SHOWN} details={details} />
+    </section>
+  );
+}
+
+/** A run that ended badly: its steps as far as they got, closed. Nothing without one. */
+export function EndedSteps({ run, details }: { run: LiveRun; details?: ReactNode }) {
+  const { t, i18n } = useTranslation();
+  return <StepList lines={liveStepLines(t, run, true, i18n.language)} shown={0} details={details} />;
+}
+
+function StepList({ lines, shown, details }: { lines: RunStepLine[]; shown: number; details?: ReactNode }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  if (lines.length === 0) return null;
+  const more = lines.length > shown || Boolean(details);
+  const visible = open ? lines : shown > 0 ? lines.slice(-shown) : [];
+  return (
+    <div className="run-steps__list" id={id}>
+      {open && details
+        ? details
+        : visible.length > 0 && (
+            <ul>
+              {visible.map((l) => (
+                <li key={l.key} className={`run-steps__step run-steps__step--${l.state} ac-iconline`}>
+                  <Icon name={l.state === "done" ? "check" : l.state === "fail" ? "alert" : "pause"} size={14} />
+                  <span>
+                    {l.text}
+                    {l.count > 1 && (
+                      <span className="run-steps__times"> {t("chat.work.times", { count: l.count })}</span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+      {more && (
+        <button
+          type="button"
+          className="run-steps__more"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? t("chat.steps.fewer") : t("chat.steps.all", { count: stepsCounted(lines) })}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Under a finished reply that took work, for good: who did it, a bar in its colour and how long it took. A reply with
+ * no steps behind it has none (`replyHasWork`).
+ */
+export function HowCard({
+  agentId,
+  name,
+  color,
+  durationMs,
+}: {
+  agentId: string;
+  name: string;
+  color: AgentColor;
+  durationMs: number | null;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div
+      className="how-card"
+      style={{ "--how-color": color.startsWith("#") ? color : agentGradient(color)[1] } as CSSProperties}
+    >
+      <span className="how-card__face" aria-hidden="true">
+        <AgentAvatar agentId={agentId} name={name} size="xs" state="idle" />
+      </span>
+      <span className="how-card__title">{t("chat.steps.how")}</span>
+      <span className="how-card__bar" aria-hidden="true" />
+      {durationMs !== null && <span className="how-card__time">{formatDuration(t, durationMs)}</span>}
+    </div>
+  );
+}

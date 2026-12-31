@@ -23,11 +23,11 @@ const row = (id: string) => document.querySelector(`article[data-message-id="${i
 const turns = () => [...document.querySelectorAll<HTMLElement>(".cq-turn")];
 /** A run with no words yet shows here, not as a block of its own. */
 /**
- * What says an agent thinks: the bar above the composer, or its quiet line under the last message
- * (docs/adr/doug-0055-redesign-vidro.md), in lower case.
+ * What says an agent thinks: the bar above the composer, or its own row
+ * (docs/adr/doug-0252-steps-in-the-conversation.md), in lower case.
  */
 const thinking = () =>
-  [".ac-typing", ".vd-inl-list"]
+  [".ac-typing", ".run-steps"]
     .map((q) => document.querySelector(q)?.textContent ?? "")
     .join(" ")
     .toLowerCase();

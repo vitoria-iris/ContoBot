@@ -91,7 +91,12 @@ export function holdStepWords(runId: string, text: string) {
 export function takeStepWords(runId: string): string | undefined {
   const held = stepHeld.get(runId);
   stepHeld.delete(runId);
-  const line = held ? (plainLines(redactCredentials(stripSentinel(held)).replace(/\p{Cc}/gu, " "))[0] ?? "") : "";
+  return held ? stepWordsOf(held) : undefined;
+}
+
+/** What `takeStepWords` makes of a stretch the agent wrote before a call. */
+export function stepWordsOf(text: string): string | undefined {
+  const line = plainLines(redactCredentials(stripSentinel(text)).replace(/\p{Cc}/gu, " "))[0] ?? "";
   const sentence = /^.+?[.!?…:](?=\s|$)/u.exec(line)?.[0] ?? line;
   return oneLine(sentence.replace(/[.:]$/, ""), STEP_WORDS_MAX) || undefined;
 }
@@ -234,6 +239,8 @@ export type ChannelEvent =
       toolUseId?: string;
       /** On the start: what the agent wrote right before this call, as one short line (`takeStepWords`). */
       said?: string;
+      /** `said` is the agent's own sentence, not one worded for it while it said nothing (`progress-line.ts`). */
+      own?: true;
       /** `run_code`: the code being run (≤ 4 KB, secrets masked). */
       code?: { language: string; source: string };
       /** `permission_prompt`: the whole command it checks, as one line (≤ 1000 chars, credentials masked). */
@@ -276,6 +283,10 @@ export type ChannelEvent =
       agentId: string;
       tool: string;
       said?: string;
+      /** As on `agent.tool`: `said` is the agent's own sentence. */
+      own?: true;
+      /** Only new words for the call under way (`progress-line.ts`), never another call. */
+      line?: true;
     }
   /**
    * A computer brain's plan for the run (Claude Code's TodoWrite, Codex's plan), whole, each time it changes: each

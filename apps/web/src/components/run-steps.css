@@ -1,0 +1,132 @@
+/* What an agent does, inside the conversation, and the card its finished work leaves under the reply
+   (docs/adr/doug-0252-steps-in-the-conversation.md). */
+.run-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: min(100%, var(--msg-card-w), 560px);
+  font-size: 13px;
+  line-height: 20px;
+}
+.run-steps__now {
+  min-height: var(--control-h-sm);
+}
+.run-steps__doing {
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.run-steps__time {
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.run-steps__acts {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+.run-steps__said {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.run-steps__list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.run-steps__list > ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.run-steps__step {
+  color: var(--ink2);
+}
+.run-steps__step > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.run-steps__step > .ac-icon {
+  color: var(--muted);
+}
+.run-steps__step--done > .ac-icon {
+  color: var(--ok);
+}
+.run-steps__step--fail > .ac-icon {
+  color: var(--danger);
+}
+.run-steps__times {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+/* 20 tall, its press reaching the small control's 32 (44 on touch) past what it draws. */
+.run-steps__more {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.run-steps__more:hover {
+  color: var(--ink);
+}
+.run-steps__more::after {
+  content: "";
+  position: absolute;
+  inset: calc((20px - var(--control-h-sm)) / 2) -4px;
+}
+@media (pointer: coarse) {
+  .run-steps__more::after {
+    inset: calc((20px - var(--touch-target)) / 2) -4px;
+  }
+}
+html:not([data-pointer]) .run-steps__more:focus-visible {
+  outline: none;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--focus-ring);
+}
+
+.how-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: min(100%, 360px);
+  min-height: var(--control-h);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 12px;
+  background: var(--lab-raised, var(--raised));
+  box-shadow: inset 0 0 0 1px var(--lab-hair, var(--line));
+  font-size: 13px;
+  line-height: 18px;
+}
+.how-card__face {
+  display: inline-flex;
+  flex: none;
+}
+.how-card__title {
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.how-card__bar {
+  flex: 1;
+  min-width: var(--space-6);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--how-color);
+}
+.how-card__time {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

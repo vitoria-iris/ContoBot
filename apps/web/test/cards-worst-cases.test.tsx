@@ -261,7 +261,9 @@ describe("headers at their worst: the name wraps whole, the glyphs go under it a
       canStop: true,
     };
     state.taskManager = { tasks: [task], ended: [], activity: {} };
+    localStorage.setItem(`${STORAGE_KEYS.dmSidebar}.${ME}.${ORG_ID}`, "1");
     await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api: createFakeApi(state) });
+    localStorage.clear();
     await settle(8);
     const { header, line, acts } = lineOf();
     expect(line.firstElementChild?.matches(".dm-who")).toBe(true);

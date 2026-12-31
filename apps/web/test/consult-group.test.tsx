@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { askOf, type PendingAsk } from "@/components/RequestCard";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, LODI_ID, ORG_ID, seedState, withRightHand } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => cleanup());
 
@@ -648,20 +649,20 @@ describe("the working line while the row shows the questions", () => {
     expect(row()?.querySelector(".consult-pair__word")?.textContent).toBe("perguntando");
     expect(bar()).toBe("");
     expect(typingBar().getAttribute("data-active")).toBe("false");
-    // Ada at work again (another turn): her own line under the last message, not the question
-    // (docs/adr/doug-0055-redesign-vidro.md).
+    // Ada at work again (another turn): her own row says it, not the question
+    // (docs/adr/doug-0252-steps-in-the-conversation.md).
     await push(socket, { type: "agent.thinking", runId: "r-next", agentId: ADA_ID });
     await settle(2);
-    expect(document.querySelector(".vd-inl__text")?.textContent).toBe("Ada · Pensando");
+    expect(runLines()).toEqual(["Ada · Pensando"]);
   });
 
-  test("the asker back at work: no row shows its questions until its reply comes, so the line says them", async () => {
+  test("the asker back at work: its live row shows its questions, so the line doesn't say them again", async () => {
     const { socket } = await open(withAsk([consultation({})]));
     await push(socket, { type: "agent.thinking", runId: RUN, agentId: ADA_ID });
     await push(socket, asking);
     await settle(2);
-    expect(row()).toBeNull();
-    expect(bar()).toBe("Ada está perguntando para Atlas…");
+    expect(row()?.closest("[data-run-id]")).toBeTruthy();
+    expect(bar()).toBe("");
   });
 
   test("the reply that asked is farther up: the line still says it (the only sign at the bottom)", async () => {

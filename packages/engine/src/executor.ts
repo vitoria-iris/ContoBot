@@ -3343,8 +3343,20 @@ async function executeRunInner(
     const besideScreens = tools.length > 1 ? tools.filter((t) => !SCREEN_TOOL.test(t.name)) : [];
     const leftover = besideScreens.length === 1 && besideScreens[0]?.n === 1 ? besideScreens[0] : null;
     const leftoverCall = leftover ? await loneCall(tx, run.id, leftover.name) : {};
+    // A computer brain's own commands and edits (`ownCallOf`): the apps show no line for them, only that it worked.
+    const [own] = await tx
+      .select({ n: count() })
+      .from(agentRunSteps)
+      .where(
+        and(
+          eq(agentRunSteps.runId, run.id),
+          eq(agentRunSteps.kind, "context"),
+          sql`jsonb_exists(${agentRunSteps.data}, 'ownCall')`,
+        ),
+      );
     const work = {
       steps: tools.reduce((n, t) => n + t.n, 0),
+      ...(own?.n ? { own: own.n } : {}),
       durationMs: Math.max(0, Date.now() - run.createdAt.getTime()),
       ...(tools.length === 1 && tools[0]?.n === 1 ? await loneCall(tx, run.id, tools[0].name) : {}),
       calls: tools.slice(0, WORK_CALLS).map((t) => ({
@@ -7575,6 +7587,7 @@ async function executeRunInner(
                 ...where,
                 tool: progressTool ?? "thinking",
                 said,
+                line: true,
               });
             })
             .catch(() => {}),
@@ -8040,12 +8053,13 @@ async function executeRunInner(
       const ownStep = (call: { id: string; name: string }) => {
         if (run.background || turnTools.some((t) => t.name === call.name)) return;
         progressTool = call.name;
-        const said = takeStepWords(run.id) ?? progressWords(run.id);
+        const wrote = takeStepWords(run.id);
+        const said = wrote ?? progressWords(run.id);
         void publishChannelEvent(deps.pubsub, {
           type: "agent.step",
           ...where,
           tool: call.name,
-          ...(said ? { said } : {}),
+          ...(said ? { said, ...(wrote ? { own: true as const } : {}) } : {}),
         }).catch(() => {});
       };
       // A result cut from the model's view is no longer something a later unchanged read can point at.

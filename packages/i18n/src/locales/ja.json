@@ -26559,6 +26559,31 @@
       "tip": "誰も{{name}}を呼んでいません。手伝うために参加しました。",
       "tip_female": "誰も{{name}}を呼んでいません。手伝うために参加しました。"
     },
+    "did": {
+      "in": "{{app}}で{{action}}",
+      "readFile": "ファイルを読みました",
+      "readPage": "ページを読みました",
+      "readMessages": "メッセージを読みました",
+      "readPr": "プルリクエストを読みました",
+      "readIssue": "Issueを読みました",
+      "looked": "情報を確認しました",
+      "searched": "検索しました",
+      "createdPr": "プルリクエストを作成しました",
+      "createdIssue": "Issueを作成しました",
+      "createdPage": "ページを作成しました",
+      "created": "項目を作成しました",
+      "changed": "変更しました",
+      "deleted": "項目を削除しました",
+      "sentMessage": "メッセージを送信しました",
+      "sentEmail": "メールを送信しました",
+      "commented": "コメントしました",
+      "used": "ツールを使いました"
+    },
+    "steps": {
+      "how": "作業の流れ",
+      "all_other": "{{count}}件のステップを見る",
+      "fewer": "最新のものだけ表示"
+    },
     "work": {
       "steps_other": "{{count}}ステップ",
       "failed": "ステップを読み込めませんでした。",

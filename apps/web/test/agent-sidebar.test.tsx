@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, setSystemTime, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test } from "bun:test";
 import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
@@ -42,6 +42,8 @@ const widthIs = (query: string) => {
   );
 };
 
+// The column is closed until a person opens it: these tests read what it holds once open.
+beforeEach(() => localStorage.setItem(KEY, "1"));
 afterEach(() => {
   cleanup();
   media?.mockRestore();
@@ -100,9 +102,13 @@ describe("the computer section", () => {
 });
 
 describe("the toggle", () => {
-  test("open by default on a wide window; closing it is remembered per person, and Computador comes back", async () => {
+  test("closed until opened on a wide window; the choice is remembered per person, and Computador comes back once closed", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
+    localStorage.removeItem(KEY);
     await openDm();
+    // What the agent does shows in the conversation (docs/adr/doug-0252-steps-in-the-conversation.md).
+    expect(side()).toBeNull();
+    await act(async () => fireEvent.click(toggle() as HTMLElement));
     expect(side()).toBeTruthy();
     expect(toggle()?.getAttribute("aria-pressed")).toBe("true");
     expect(screen().queryByRole("button", { name: "Computador" })).toBeNull();
@@ -125,6 +131,7 @@ describe("the toggle", () => {
 
   test("a personal workspace starts it closed on a wide window; opening it is remembered", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
+    localStorage.removeItem(KEY);
     await openDm({ state: personalState() });
     expect(side()).toBeNull();
     expect(toggle()?.getAttribute("aria-pressed")).toBe("false");
@@ -148,6 +155,7 @@ describe("the toggle", () => {
 
   test("a narrow window: closed at first, it floats over the chat with its scrim, and nothing is saved", async () => {
     widthIs(DM_SIDE_NARROW_QUERY);
+    localStorage.removeItem(KEY);
     await openDm();
     expect(side()).toBeNull();
     await act(async () => fireEvent.click(toggle() as HTMLElement));

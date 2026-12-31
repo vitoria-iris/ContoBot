@@ -28905,6 +28905,34 @@
       "tip": "Nikt nie wołał {{name}}. Dołączył, żeby pomóc.",
       "tip_female": "Nikt nie wołał {{name}}. Dołączyła, żeby pomóc."
     },
+    "did": {
+      "in": "{{action}} w serwisie {{app}}",
+      "readFile": "Odczytano plik",
+      "readPage": "Odczytano stronę",
+      "readMessages": "Odczytano wiadomości",
+      "readPr": "Odczytano pull request",
+      "readIssue": "Odczytano zgłoszenie",
+      "looked": "Sprawdzono informacje",
+      "searched": "Wyszukano informacje",
+      "createdPr": "Otwarto pull request",
+      "createdIssue": "Utworzono zgłoszenie",
+      "createdPage": "Utworzono stronę",
+      "created": "Utworzono element",
+      "changed": "Wprowadzono zmianę",
+      "deleted": "Usunięto element",
+      "sentMessage": "Wysłano wiadomość",
+      "sentEmail": "Wysłano e-mail",
+      "commented": "Dodano komentarz",
+      "used": "Użyto narzędzia"
+    },
+    "steps": {
+      "how": "Jak to zrobiono",
+      "all_one": "Zobacz krok",
+      "all_few": "Zobacz {{count}} kroki",
+      "all_many": "Zobacz {{count}} kroków",
+      "all_other": "Zobacz {{count}} kroku",
+      "fewer": "Pokaż tylko ostatnie"
+    },
     "work": {
       "steps_one": "{{count}} krok",
       "steps_few": "{{count}} kroki",

@@ -26736,6 +26736,31 @@
       "tip": "没有人呼叫 {{name}}，他是主动来帮忙的。",
       "tip_female": "没有人呼叫 {{name}}，她是主动来帮忙的。"
     },
+    "did": {
+      "in": "在{{app}}{{action}}",
+      "readFile": "读取了文件",
+      "readPage": "读取了页面",
+      "readMessages": "读取了消息",
+      "readPr": "读取了拉取请求",
+      "readIssue": "读取了议题",
+      "looked": "查看了信息",
+      "searched": "进行了搜索",
+      "createdPr": "创建了拉取请求",
+      "createdIssue": "创建了议题",
+      "createdPage": "创建了页面",
+      "created": "创建了条目",
+      "changed": "做了更改",
+      "deleted": "删除了条目",
+      "sentMessage": "发送了消息",
+      "sentEmail": "发送了邮件",
+      "commented": "发表了评论",
+      "used": "使用了工具"
+    },
+    "steps": {
+      "how": "完成过程",
+      "all_other": "查看全部 {{count}} 个步骤",
+      "fewer": "仅显示最近的步骤"
+    },
     "work": {
       "steps_other": "{{count}} 个步骤",
       "failed": "无法加载步骤。",

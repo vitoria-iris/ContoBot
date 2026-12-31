@@ -42,5 +42,10 @@ export function useSideColumn(prefix: string, sheetQuery: string, openQuery: str
  */
 export const useMembersColumn = () => useSideColumn(STORAGE_KEYS.membersColumn, COMPACT_QUERY, DESKTOP_QUERY, false);
 
-/** The sidebar of a DM with an agent: a column on a wide window, else floating over the chat. */
-export const useDmSidebar = () => useSideColumn(STORAGE_KEYS.dmSidebar, DM_SIDE_NARROW_QUERY, DM_SIDE_WIDE_QUERY);
+/**
+ * The sidebar of a DM with an agent: a column on a wide window, else floating over the chat. Closed until the person
+ * opens it, since what the agent does shows in the conversation (docs/adr/doug-0252-steps-in-the-conversation.md); a
+ * choice already saved still wins.
+ */
+export const useDmSidebar = () =>
+  useSideColumn(STORAGE_KEYS.dmSidebar, DM_SIDE_NARROW_QUERY, DM_SIDE_WIDE_QUERY, false);

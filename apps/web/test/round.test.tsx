@@ -19,6 +19,7 @@ import {
 } from "./fake-api";
 import { proceed, startAs } from "./new-agent-flow";
 import { endExit, exitsLast, renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => cleanup());
 
@@ -964,8 +965,8 @@ describe("flat DM replies", () => {
     const composer = screen().getByRole("combobox", { name: /Mensagem para/ });
     await act(async () => fireEvent.change(composer, { target: { value: "oi" } }));
     await act(async () => fireEvent.keyDown(composer, { key: "Enter" }));
-    // Her DM: the line under the messages, no name (docs/adr/doug-0055-redesign-vidro.md).
-    expect(document.querySelector(".vd-inl__text")?.textContent).toBe("Pensando");
+    // Her DM: her own row says it, no name (docs/adr/doug-0252-steps-in-the-conversation.md).
+    expect(runLines()).toEqual(["· Pensando"]);
     await settle(4);
     const dm = state.dms[0];
     await act(async () =>

@@ -28036,6 +28036,33 @@
       "tip": "Nadie llamó a {{name}}. Se sumó para ayudar.",
       "tip_female": "Nadie llamó a {{name}}. Se sumó para ayudar."
     },
+    "did": {
+      "in": "{{action}} en {{app}}",
+      "readFile": "Leyó un archivo",
+      "readPage": "Leyó una página",
+      "readMessages": "Leyó mensajes",
+      "readPr": "Leyó un pull request",
+      "readIssue": "Leyó una incidencia",
+      "looked": "Consultó información",
+      "searched": "Hizo una búsqueda",
+      "createdPr": "Abrió un pull request",
+      "createdIssue": "Creó una incidencia",
+      "createdPage": "Creó una página",
+      "created": "Creó un elemento",
+      "changed": "Hizo un cambio",
+      "deleted": "Eliminó un elemento",
+      "sentMessage": "Envió un mensaje",
+      "sentEmail": "Envió un correo",
+      "commented": "Dejó un comentario",
+      "used": "Usó una herramienta"
+    },
+    "steps": {
+      "how": "Cómo se hizo",
+      "all_one": "Ver el paso",
+      "all_many": "Ver los {{count}} pasos",
+      "all_other": "Ver los {{count}} pasos",
+      "fewer": "Mostrar solo los últimos"
+    },
     "work": {
       "steps_one": "{{count}} paso",
       "steps_many": "{{count}} pasos",

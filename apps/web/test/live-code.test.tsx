@@ -10,6 +10,7 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { tokenizeCode } from "@/components/LiveCode";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => cleanup());
 
@@ -78,8 +79,8 @@ describe("code the agent runs", () => {
     await ev({ type: "agent.tool.output", ...run, stream: "stdout", text: "lendo 48 linhas\n" });
     await ev({ type: "agent.tool.output", ...run, stream: "stderr", text: "aviso: coluna vazia" });
     await settle(3);
-    // Its step under the last message (docs/adr/doug-0055-redesign-vidro.md); its code behind "Ver código".
-    expect(document.querySelector(".vd-inl__text")?.textContent).toStartWith("Ada · ");
+    // Its step in its own row (docs/adr/doug-0252-steps-in-the-conversation.md); its code behind "Ver código".
+    expect(runLines()[0]).toStartWith("Ada · ");
     await click(screen().getByRole("button", { name: "Ver código da Ada" }));
     const panel = document.querySelector(".live-code") as HTMLElement;
     expect(within(panel).getByLabelText("Código (python)").textContent).toBe("import csv");

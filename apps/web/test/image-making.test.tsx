@@ -6,6 +6,7 @@ setupDom();
 import { act, cleanup } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ORG_ID, seedDm, seedState } from "./fake-api";
 import { renderApp, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => cleanup());
 
@@ -59,8 +60,8 @@ describe("a picture an agent makes", () => {
     // The Doug in pixels over what it makes, said to a screen reader too (ADR doug-0011 addendum 2026-12-08).
     expect(making()?.textContent).toBe("Gerando sua imagem");
     expect(making()?.querySelector("canvas")).not.toBeNull();
-    // The line under the last message says it in words too (docs/adr/doug-0055-redesign-vidro.md).
-    expect(document.querySelector(".vd-inl__text")?.textContent).toContain("riando uma imagem");
+    // Its row says it in words too (docs/adr/doug-0252-steps-in-the-conversation.md).
+    expect(runLines()[0]).toContain("riando uma imagem");
 
     // The reply lands with the picture and its size: the box is gone, the picture has its shape from the start.
     const a = await upload(api, dm, "farol.png");

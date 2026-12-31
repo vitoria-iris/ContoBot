@@ -1,5 +1,4 @@
 import { browserSteps, isQuiet, type LiveRun } from "@contobot/client";
-import { waitsForWords } from "@contobot/client/lib/activity";
 import { isMediaAfterReply } from "@contobot/client/lib/media";
 import { makingImage } from "@contobot/client/lib/work";
 
@@ -134,12 +133,12 @@ export function waitingLast<S extends Pick<RunSlot, "runId">>(
 }
 
 /**
- * Its block is in the conversation: it ended badly, or it has something to show while it works (its browser card, the
- * picture it is making, "sem notícias · Atualizar" on a run gone quiet, its reply as it is written: `agent.draft`). Otherwise the bar above the composer speaks for it: its face, what it
- * does now, for how long, and its stop. Its words show whole, once its message is posted.
+ * Its block is in the conversation: at work it says there what it does and its steps (`RunSteps`,
+ * docs/adr/doug-0252-steps-in-the-conversation.md), and one that ended badly says why. A run paused on an approval
+ * draws only for something to show (its browser card, a reply half written): the approval's own card says the rest.
  */
 export const rowShows = (r: LiveRun, now: number) =>
-  !waitsForWords(r) ||
+  r.status !== "waiting_approval" ||
   Boolean(r.draft?.text.trim()) ||
   browserSteps(r.work).length > 0 ||
   makingImage(r) ||

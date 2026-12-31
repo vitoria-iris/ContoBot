@@ -7,6 +7,7 @@ import { ApiError } from "@contobot/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => cleanup());
 
@@ -158,64 +159,42 @@ describe("optimistic send", () => {
 const typingBar = () => document.querySelector(".ac-typing") as HTMLElement;
 /** The bar's words (without avatar initials); "" when nobody is typing. */
 const bar = () => ({ textContent: typingBar().querySelector(".ac-typing__text")?.textContent ?? "" });
-/**
- * What the agents at work are doing: the quiet lines under the last message (docs/adr/doug-0055-redesign-vidro.md),
- * "Atlas · Pensando", one per run, no clock and no stop.
- */
-const lines = () => [...document.querySelectorAll(".vd-inl__text")].map((l) => l.textContent ?? "");
 const lastPerson = (state: ReturnType<typeof seedState>) => state.messages[state.messages.length - 1];
 
 describe("typing bar above the composer", () => {
-  test("mention → 'Atlas · Pensando' under the last message, then 'Escrevendo'; none of its words until its reply", async () => {
+  test("mention → its own row says 'Atlas · Pensando', then 'Escrevendo'; none of its words until its reply", async () => {
     const { socket } = await open();
     await sendText("@atlas olha o deploy");
-    // The quiet line under the last message says it (docs/adr/doug-0055-redesign-vidro.md); the bar stays empty.
-    expect(lines()).toEqual(["Atlas · Pensando"]);
+    // Its row says it (docs/adr/doug-0252-steps-in-the-conversation.md); the bar stays empty.
+    expect(runLines()).toEqual(["Atlas · Pensando"]);
     expect(typingBar().dataset.active).toBe("false");
-    // The words are the line's.
     expect(rowsWith("Atlas está")).toHaveLength(0);
     await settle(4);
     const run = { threadId: null, runId: "r-live", agentId: ATLAS_ID };
     await push(socket, { type: "agent.thinking", ...run });
-    expect(lines()).toEqual(["Atlas · Pensando"]);
-    // "Ver" opens the task's card, never the profile, and says "Fechar" while it is open.
-    const see = () => document.querySelector(".vd-inl__see") as HTMLElement;
-    await act(async () => see().click());
-    expect(see().textContent).toBe("Fechar");
-    expect(see().getAttribute("aria-expanded")).toBe("true");
-    expect(document.querySelector(".run-peek__task")?.textContent).toContain("Pensando");
-    expect(document.querySelector(".lab-prof__head")).toBeNull();
-    await act(async () => see().click());
-    expect(document.querySelector(".run-peek__task")).toBeNull();
+    expect(runLines()).toEqual(["Atlas · Pensando"]);
     await push(socket, { type: "agent.typing", ...run });
     await push(socket, { type: "agent.delta", ...run, seq: 1, text: "Deploy ok" });
     await settle();
-    // Nothing of it in the conversation but the line: what it does now, no clock, no stop.
-    expect(document.querySelector(".ac-msg--streaming")).toBeNull();
+    // What it does now, never its words from an older server's delta.
     expect(rowsWith("Deploy ok")).toHaveLength(0);
-    expect(lines()).toEqual(["Atlas · Escrevendo"]);
-    expect(document.querySelector(".vd-inl-list")?.textContent).not.toMatch(/\d+ s/);
-    expect(
-      within(document.querySelector(".vd-inl-list") as HTMLElement).queryByRole("button", { name: "Parar" }),
-    ).toBeNull();
+    expect(runLines()).toEqual(["Atlas · Escrevendo"]);
     await push(socket, { type: "agent.idle", ...run });
     await settle();
-    expect(lines()).toEqual([]);
+    expect(runLines()).toEqual([]);
   });
 
-  test("an agent at work and people: one line under the messages with who types beside it; typing frames are throttled", async () => {
+  test("an agent at work and people: its row says what it does, the bar who types; typing frames are throttled", async () => {
     const { socket } = await open();
     await sendText("@atlas tudo certo?");
     await settle(2);
     await push(socket, { type: "user.typing", userId: "u-joao", threadId: null, ttlMs: 6000 });
     await settle();
-    // The agent and who types side by side under the last message (the owner, 27 November 2026); the bar keeps none.
-    expect(lines()).toEqual(["Atlas · Pensando · João está digitando…"]);
-    expect(typingBar().textContent).not.toContain("João");
+    expect(runLines()).toEqual(["Atlas · Pensando"]);
+    expect(bar().textContent).toBe("João está digitando…");
     await push(socket, { type: "agent.typing", threadId: null, runId: "r-g", agentId: ATLAS_ID });
     await settle();
-    // Atlas writes now; its line says so while it works.
-    expect(lines()).toEqual(["Atlas · Escrevendo · João está digitando…"]);
+    expect(runLines()).toEqual(["Atlas · Escrevendo"]);
     for (const v of ["o", "oi", "oi ", "oi j"])
       await act(async () => fireEvent.change(composer(), { target: { value: v } }));
     // One frame per new message (the first one's, then this one's first keystroke), its next keystrokes throttled.
@@ -291,7 +270,7 @@ describe("typing bar above the composer", () => {
     ]);
   });
 
-  test("several agents and people: one line under the messages, side by side, no clock or stop", async () => {
+  test("several agents and people: a row for each agent at work, the bar for who types", async () => {
     const { socket } = await open();
     const a = { threadId: null, runId: "r-a", agentId: ADA_ID };
     await push(socket, {
@@ -304,19 +283,15 @@ describe("typing bar above the composer", () => {
     await push(socket, { type: "agent.run", threadId: null, runId: "r-b", agentId: ATLAS_ID, status: "running" });
     await push(socket, { type: "user.typing", userId: "u-joao", threadId: null, ttlMs: 6000 });
     await settle();
-    // Both agents named in one line, what they do (different steps: "Trabalhando"), and who types beside them.
-    expect(lines()).toEqual(["Ada e Atlas · Trabalhando · João está digitando…"]);
+    expect(runLines()).toEqual(["Ada · Consultando o GitHub", "Atlas · Pensando"]);
+    expect(bar().textContent).toBe("João está digitando…");
     expect(typingBar().querySelector(".ac-typing__elapsed")).toBeNull();
     expect(within(typingBar()).queryByRole("button", { name: "Parar" })).toBeNull();
-    // Each name opens its own pane.
-    expect(document.querySelectorAll(".vd-inl__name")).toHaveLength(2);
-    // One leaves: the other stays on the line with its own step, never with a clock.
+    // One leaves: the other's row stays.
     await push(socket, { type: "agent.idle", threadId: null, runId: "r-b", agentId: ATLAS_ID });
     await push(socket, { type: "run.finished", threadId: null, runId: "r-b", agentId: ATLAS_ID, status: "done" });
     await settle();
-    expect(lines()).toHaveLength(1);
-    expect(lines()[0]).toStartWith("Ada · Consultando o GitHub");
-    expect(document.querySelector(".vd-inl-list")?.textContent).not.toMatch(/\d+ s/);
+    expect(runLines()).toEqual(["Ada · Consultando o GitHub"]);
   });
 });
 
@@ -1048,7 +1023,7 @@ describe("regression: the router picks nobody (production #general, 'oi' after '
     await act(async () => fireEvent.keyDown(composer(), { key: "Enter" }));
     await settle(4);
     const first = lastPerson(state);
-    expect(lines()).toEqual(["Ada · Pensando"]);
+    expect(runLines()).toEqual(["Ada · Pensando"]);
     const run = { threadId: first?.id, runId: "r-1st", agentId: ADA_ID };
     await pushG({ type: "agent.typing", ...run });
     await pushG({
@@ -1068,12 +1043,12 @@ describe("regression: the router picks nobody (production #general, 'oi' after '
     await pushG({ type: "message.handled", messageId: first?.id, agentId: ADA_ID, runId: "r-1st", status: "done" });
     await settle();
     expect(bar().textContent).toBe("");
-    expect(lines()).toEqual([]);
+    expect(runLines()).toEqual([]);
 
     await sendText("oi");
     // No mention: nothing is assumed before the router decides.
     expect(bar().textContent).toBe("");
-    expect(lines()).toEqual([]);
+    expect(runLines()).toEqual([]);
     await settle(4);
     const second = lastPerson(state);
     expect(second?.body).toBe("oi");
@@ -1204,8 +1179,9 @@ describe("direct messages with an agent", () => {
         .map((l) => l.getAttribute("href"));
     expect(dmLinks()).toContain(`/org/${ORG_ID}/dm/agent/${ADA_ID}`);
     await sendText("lembra que deploy é só de segunda a quinta");
-    // Her DM: the line under the messages, without her name (the face and the header say who).
-    expect(lines()).toEqual(["Pensando"]);
+    // Her DM: her row, whose name only a screen reader reads (the header says who).
+    expect(runLines()).toEqual(["Ada · Pensando"]);
+    expect(document.querySelector(".ac-msg--waiting .run-steps")).toBeTruthy();
   });
 });
 

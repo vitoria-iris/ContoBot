@@ -6,6 +6,7 @@ setupDom();
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => cleanup());
 
@@ -38,7 +39,6 @@ const rowWith = (text: string) =>
 const typingBar = () => document.querySelector(".ac-typing") as HTMLElement;
 const bar = () => typingBar().querySelector(".ac-typing__text")?.textContent ?? "";
 /** Agents simply at work: their quiet lines under the last message (docs/adr/doug-0055-redesign-vidro.md). */
-const lines = () => [...document.querySelectorAll(".vd-inl__text")].map((l) => l.textContent ?? "");
 
 const QUESTION = "Como subo um fix em staging hoje?";
 const ANSWER = "**Staging** sobe sozinho quando o PR entra.\n\nHoje use a fila reserva.";
@@ -288,8 +288,8 @@ describe("the working line while an agent asks another", () => {
     const run = { threadId: null, runId: "r-ask", agentId: ADA_ID };
     await push(socket, { type: "agent.thinking", ...run });
     await settle();
-    // At work, its line under the messages; asking another, the bar says the question (its clock and "Ver").
-    expect(lines()).toEqual(["Ada · Pensando"]);
+    // At work, its own row says it; asking another, the bar says the question (its clock and "Ver").
+    expect(runLines()).toEqual(["Ada · Pensando"]);
     await push(socket, { type: "agent.tool", ...run, tool: "ask_agent" });
     await push(socket, { type: "agent.consulting", ...run, consultedAgentId: ATLAS_ID });
     // The asking run pauses while it waits.
@@ -314,8 +314,8 @@ describe("the working line while an agent asks another", () => {
     expect(typingBar().querySelector(".ac-typing__clock")).toBeNull();
     await push(socket, { type: "agent.typing", ...run });
     await settle();
-    // Writing now: the question is over; her line under the messages says it, her words waiting for her reply.
-    expect(lines()).toEqual(["Ada · Escrevendo"]);
+    // Writing now: the question is over; her row says it, her words waiting for her reply.
+    expect(runLines()).toEqual(["Ada · Escrevendo"]);
     expect(bar()).toBe("");
     expect(typingBar().querySelector(".ac-typing__to")).toBeNull();
   });
@@ -333,8 +333,7 @@ describe("the working line while an agent asks another", () => {
     const run = { threadId: null, runId: "r-ask", agentId: ADA_ID };
     await push(socket, { type: "agent.thinking", ...run });
     await settle();
-    expect(document.querySelectorAll(".calm-typing")).toHaveLength(1);
-    expect(lines()).toEqual([]);
+    expect(runLines()).toEqual(["Ada · Pensando"]);
     await push(socket, { type: "agent.tool", ...run, tool: "ask_agent" });
     await push(socket, { type: "agent.consulting", ...run, consultedAgentId: ATLAS_ID });
     await push(socket, { type: "agent.idle", ...run });
@@ -345,17 +344,17 @@ describe("the working line while an agent asks another", () => {
     expect(document.querySelectorAll(".calm-typing")).toHaveLength(1);
   });
 
-  test("several agents: one line under the messages, side by side; one goes as it finishes", async () => {
+  test("several agents: each says it in its own row; one goes as it finishes", async () => {
     const { socket } = await open();
     await push(socket, { type: "agent.thinking", threadId: null, runId: "r-a", agentId: ADA_ID });
     await push(socket, { type: "agent.thinking", threadId: null, runId: "r-b", agentId: ATLAS_ID });
     await settle();
-    expect(lines()).toEqual(["Ada e Atlas · Pensando"]);
+    expect(runLines().sort()).toEqual(["Ada · Pensando", "Atlas · Pensando"]);
     expect(bar()).toBe("");
     await push(socket, { type: "agent.idle", threadId: null, runId: "r-b", agentId: ATLAS_ID });
     await settle();
-    expect(lines()).toEqual(["Ada · Pensando"]);
+    expect(runLines()).toEqual(["Ada · Pensando"]);
     await act(() => new Promise((r) => setTimeout(r, 2100)));
-    expect(lines()).toEqual(["Ada · Pensando"]);
+    expect(runLines()).toEqual(["Ada · Pensando"]);
   });
 });

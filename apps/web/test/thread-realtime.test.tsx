@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createStreamsStore } from "@/realtime/context";
 import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedDm, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => cleanup());
 
@@ -227,13 +228,12 @@ describe.each(["panel", "page"] as const)("%s", (surface) => {
     await act(async () => fireEvent.change(box, { target: { value: "@ada olha aqui" } }));
     await act(async () => fireEvent.keyDown(box, { key: "Enter" }));
     await settle(3);
-    // Her quiet line under the thread's last message (docs/adr/doug-0055-redesign-vidro.md), there and only there.
-    const lines = () => [...document.querySelectorAll(".vd-inl__text")].map((b) => b.textContent).filter(Boolean);
-    expect(view.querySelector(".vd-inl__text")?.textContent).toBe("Ada · Pensando");
-    expect(lines()).toEqual(["Ada · Pensando"]);
+    // Her own row in the thread (docs/adr/doug-0252-steps-in-the-conversation.md), there and only there.
+    expect(view.querySelector(".run-steps")).toBeTruthy();
+    expect(runLines()).toEqual(["Ada · Pensando"]);
     await event(socket, { type: "agent.thinking", runId: "run-a", agentId: ADA_ID, threadId: "m-1" });
     await settle(3);
-    expect(lines()).toEqual(["Ada · Pensando"]);
+    expect(runLines()).toEqual(["Ada · Pensando"]);
   });
 
   test("a receipt on a reply follows the router", async () => {
@@ -259,7 +259,7 @@ test("a run already live when the panel opens: the panel's line says it works, a
   await settle(2);
   const side = await openPanel();
   expect(side.textContent).not.toContain("ja escrevendo");
-  expect(side.querySelector(".vd-inl__text")?.textContent).toContain("Ada");
+  expect(side.querySelector(".run-steps")).toBeTruthy();
 });
 
 test("the panel closed while a run works: reopened, its message once, whole", async () => {
@@ -275,7 +275,7 @@ test("the panel closed while a run works: reopened, its message once, whole", as
   await act(async () => fireEvent.click(within(side).getByRole("button", { name: "Fechar a thread" })));
   await settle(3);
   const open1 = await openPanel();
-  expect(open1.querySelector(".vd-inl__text")?.textContent).toContain("Ada");
+  expect(open1.querySelector(".run-steps")).toBeTruthy();
   await act(async () => fireEvent.click(within(open1).getByRole("button", { name: "Fechar a thread" })));
   await settle(3);
   const m = reply("r-1", "antes de fechar depois de fechar, salvo", {
