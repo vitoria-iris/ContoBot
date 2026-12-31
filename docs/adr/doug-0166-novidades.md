@@ -47,7 +47,8 @@ box listed commit subjects after an update.
 5. **A newcomer never meets it.** A version dated on or before the day the account was created is not news to them. A
    server too old to say when that was never opens it. Whoever joined between a version's day and the day their own
    server took it reads it from the menu.
-6. **It is always in the menu**: "…" on the web, the account sheet at a phone's width, the phone app's menu.
+6. **It is always in the menu**: "…" on a computer, and the menu behind the person's face in the phone's app and in a
+   phone's or a tablet's browser (`/menu`, docs/adr/doug-0248-one-list-browser.md).
 7. **The computer's own box after an update says only what the window can't**: the version installed, a failure, what
    macOS may ask. The box that offers an update keeps its list, since the new version's texts aren't there yet.
 

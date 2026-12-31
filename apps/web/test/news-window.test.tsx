@@ -122,3 +122,12 @@ describe("the window", () => {
     expect(dialog()).toBeTruthy();
   });
 });
+
+test("a phone's browser has it in the menu behind the face, with how many versions are unseen", async () => {
+  await renderApp(`/org/${ORG_ID}/menu`, { api: createFakeApi(person(undefined)) });
+  await settle(8);
+  const row = () => screen().getByRole("button", { name: /^Novidades/ });
+  expect(row().querySelector(".inbox-menu__value")?.textContent).toBe(String(RELEASES.length));
+  await act(async () => fireEvent.click(row()));
+  expect(await shown()).toBeTruthy();
+});
