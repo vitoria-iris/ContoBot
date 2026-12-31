@@ -30,6 +30,7 @@ import { humanCheckHeaders } from "../lib/human-check";
 import type { OnboardingStepId } from "../lib/onboarding";
 import { lodiPrefsOf } from "../lib/right-hand-prefs";
 import { type UnreadThreads, unreadThreadsOf } from "../lib/unread-threads";
+import { zoneQuery } from "../lib/zone-query";
 import { createLiveApi } from "../live/api";
 import type { FileComment } from "../live/types";
 import { createLocalAppsApi } from "../local-apps/api";
@@ -1820,10 +1821,10 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
         if (input.note) form.append("note", input.note);
         return files.upload<ImportedFile>(`${org(orgId)}/imports/files`, form);
       },
-      exportUrl: (orgId) => `${base}${org(orgId)}/export`,
+      exportUrl: (orgId) => `${base}${org(orgId)}/export${zoneQuery()}`,
       exportBundle: (orgId) => request<MigrationBundle>(`${org(orgId)}/export`),
       driveExportSummary: (orgId) => request(`${org(orgId)}/export/drive/summary`),
-      driveExportUrl: (orgId) => `${base}${org(orgId)}/export/drive`,
+      driveExportUrl: (orgId) => `${base}${org(orgId)}/export/drive${zoneQuery()}`,
     },
     fixedIp: {
       get: (orgId) => request<FixedIp>(`${org(orgId)}/fixed-ip`),

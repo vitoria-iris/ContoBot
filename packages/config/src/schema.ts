@@ -290,7 +290,7 @@ export const envVars = {
       .transform((on) => (on ? "on" : "off") as "on" | "off")
       .default("on"),
     description:
-      '`on` (the default): this server offers the source of the commit it was built from as a download at `/source/dougbot-source-<commit>.tar.gz`, and the About screen\'s "Source code" points at it instead of `SOURCE_URL` (AGPL-3.0 section 13, docs/adr/doug-0125-source-offer.md). Anyone who reaches the server can download it, without an account. `off` turns it off. Only an image built with the archive offers it (`.source-offer/commit.tar` and `DOUG_COMMIT`): with none, or one that does not match, the server says `SOURCE_URL` as before, and logs why.',
+      '`on` (the default): this server offers the source of the commit it was built from as a download at `/source/contobot-source-<commit>.tar.gz`, and the About screen\'s "Source code" points at it instead of `SOURCE_URL` (AGPL-3.0 section 13, docs/adr/doug-0125-source-offer.md). Anyone who reaches the server can download it, without an account. `off` turns it off. Only an image built with the archive offers it (`.source-offer/commit.tar` and `DOUG_COMMIT`): with none, or one that does not match, the server says `SOURCE_URL` as before, and logs why.',
     section: "Server",
   },
   SOURCE_ARCHIVE_DIR: {

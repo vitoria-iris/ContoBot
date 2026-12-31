@@ -36,6 +36,7 @@ import {
 } from "@contobot/client/lib/audit";
 import { humanize } from "@contobot/client/lib/custom-tools";
 import { dayLabel, formatTime, whenAt } from "@contobot/client/lib/format";
+import { localDay } from "@contobot/client/lib/team-agenda";
 import {
   Button,
   Chip,
@@ -115,10 +116,7 @@ export function AuditSection({ agent }: { agent?: string }) {
   const integrity = useAuditIntegrity(org.id);
   const filtered = show !== "all" || agentId !== ANY || q.trim() !== "" || period.range !== "all";
   const exportAs = (format: "csv" | "json") =>
-    fileSaver.save(
-      api.orgs.auditExportUrl(org.id, { ...query, format }),
-      `audit-${new Date().toISOString().slice(0, 10)}.${format}`,
-    );
+    fileSaver.save(api.orgs.auditExportUrl(org.id, { ...query, format }), `audit-${localDay(new Date())}.${format}`);
   const rows = useMemo(() => audit.data?.pages.flatMap((p) => p.rows) ?? [], [audit.data]);
   const open = rows.find((r) => r.id === openId) ?? null;
 
