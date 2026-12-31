@@ -7,6 +7,10 @@ dist/
 .env.*
 !.env.example
 *.log
+# This server as the agents' computer, and the updater's own notes (deploy/update).
+host-computer-token
+.host-computer-token.*
+.doug-update*
 # Backups as SELF_HOSTING.md takes them.
 *.dump
 files-*.tar.gz

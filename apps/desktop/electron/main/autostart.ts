@@ -19,11 +19,20 @@ const launcher = (): string => process.env.APPIMAGE || process.execPath;
 const desktopFile = (): string =>
   `[Desktop Entry]\nType=Application\nName=ContoBot\nExec="${launcher()}" ${AUTOSTART_ARG}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n`;
 
+/**
+ * What Windows and the Mac say of the login item. On Windows a person can also turn it off in Task Manager, which leaves
+ * the item there: that is off too. Read as on, the refresh below would turn it on again at the next start.
+ */
+export const opensAtLogin = (
+  item: { openAtLogin: boolean; executableWillLaunchAtLogin?: boolean },
+  platform: NodeJS.Platform,
+): boolean => item.openAtLogin && (platform !== "win32" || item.executableWillLaunchAtLogin !== false);
+
 /** Whether the app starts at login. */
 export async function autostartEnabled(): Promise<boolean> {
   if (isLinux()) return existsSync(linuxEntry());
   const { app } = await import("electron");
-  return app.getLoginItemSettings({ args: [AUTOSTART_ARG] }).openAtLogin;
+  return opensAtLogin(app.getLoginItemSettings({ args: [AUTOSTART_ARG] }), process.platform);
 }
 
 export async function setAutostart(on: boolean): Promise<void> {

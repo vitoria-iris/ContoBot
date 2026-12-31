@@ -2047,7 +2047,17 @@ export async function retrieveForRun(
   const saidIds = new Set(said.map((i) => i.id));
   const core = new Set([...team, ...essential, ...pinned, ...personal, ...said].map((i) => i.id));
   const candidates = [...team, ...essential, ...pinned, ...personal, ...said, ...searched, ...own, ...holders];
-  const fromDm = dm ? await Promise.all(candidates.map((i) => dm.item(i))) : null;
+  // An item sits in several of these lists at once: whether it may be read here is asked once for each.
+  const asked = new Map<string, Promise<boolean>>();
+  const readableHere = (item: ContextItem) => {
+    if (!dm) return Promise.resolve(true);
+    const answer = asked.get(item.id) ?? dm.item(item);
+    asked.set(item.id, answer);
+    return answer;
+  };
+  const [fromDm, oftenHere] = dm
+    ? await Promise.all([Promise.all(candidates.map(readableHere)), filterAsync(often, readableHere)])
+    : [null, often];
   const picked = pickDistinct(
     candidates.filter((_, i) => fromDm?.[i] !== false),
     input.known ?? "",
@@ -2080,9 +2090,7 @@ export async function retrieveForRun(
     // What people asked for takes no room from what this request matched.
     else if (!saidIds.has(item.id)) used += line.length;
   }
-  const rest = (dm ? await filterAsync(often, (i) => dm.item(i)) : often)
-    .filter((i) => !seen.has(i.id))
-    .slice(0, ALSO_SHOWN);
+  const rest = oftenHere.filter((i) => !seen.has(i.id)).slice(0, ALSO_SHOWN);
   const also = rest.length
     ? `- Also in your memory, open with expand: ${rest.map((i) => `${cutText(nameOf(i), 50)} (id ${i.id})`).join("; ")}`
     : "";

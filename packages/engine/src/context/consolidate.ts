@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, isNull, lt, lte, ne, or, schema, sql } from "@contobot/db";
 import { isPlaybook } from "../audience";
+import { mapWithConcurrency } from "../concurrency";
 import { enqueue } from "../outbox";
 import {
   accessSql,
@@ -21,6 +22,9 @@ import { REFLECT_DEFAULTS } from "./reflect";
 import { type ContextDeps, ensurePeriodSummary, judgeOf, summaryModelReady } from "./summaries";
 
 const { contextItems, messages, threadReflections, channels } = schema;
+
+/** Channels summarized at the same time by the daily pass. */
+const SUMMARIES_AT_ONCE = 3;
 
 /** Relevance decays this much per run for items unused in a week; archived below the floor after a month. */
 export const DECAY = { factor: 0.95, unusedDays: 7, archiveBelow: 0.1, archiveAfterDays: 30 };
@@ -255,9 +259,11 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
       ),
     )
     .groupBy(messages.channelId);
-  for (const c of busy.filter((b) => b.n >= 30)) {
-    await ensurePeriodSummary(deps, orgId, c.channelId, { from: weekStart, to: now }).catch(() => null);
-  }
+  await mapWithConcurrency(
+    busy.filter((b) => b.n >= 30),
+    SUMMARIES_AT_ONCE,
+    (c) => ensurePeriodSummary(deps, orgId, c.channelId, { from: weekStart, to: now }).catch(() => null),
+  );
 
   let proposals = 0;
   const candidates = await db
@@ -268,6 +274,10 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
         eq(contextItems.orgId, orgId),
         eq(contextItems.status, "active"),
         isNull(contextItems.proposedAt),
+        // What `proposeFromItem` turns down anyway is never read: replaced, a person's, an agent's own fact.
+        isNull(contextItems.supersededBy),
+        ne(contextItems.scopeType, "person"),
+        or(ne(contextItems.kind, "fact"), isNull(contextItems.agentId)),
         eq(contextItems.trust, "high"),
         eq(contextItems.verified, true),
         inArray(contextItems.kind, ["lesson", "preference", "decision", "fact"]),

@@ -1,12 +1,12 @@
-import { labShape } from "@contobot/client/boot";
 import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
+import { Summary, summaryReady } from "@/components/inbox/HomePlaces";
+import { PickConversation } from "@/components/inbox/PickConversation";
 import { Main } from "@/components/Main";
-import { useOrg } from "@/components/org-context";
-import { allReady, readyLazy } from "@/lib/ready-lazy";
+import { useNavDrawer } from "@/components/NavDrawer";
+import { readyLazy } from "@/lib/ready-lazy";
 
-const LazyHomePage = readyLazy(() => import("@/pages/HomePage").then((m) => ({ default: m.HomePage })));
-const LazyLabHome = readyLazy(() => import("@/pages/LabHome").then((m) => ({ default: m.LabHome })));
+const LazyInbox = readyLazy(() => import("@/components/inbox/Inbox").then((m) => ({ default: m.Inbox })));
 
 /** A widget of My Home opened in its side panel, from a notification or a link (ADR 0135). */
 function widgetSearch(search: Record<string, unknown>): { widget?: string } {
@@ -14,20 +14,29 @@ function widgetSearch(search: Record<string, unknown>): { widget?: string } {
   return typeof v === "string" && v ? { widget: v } : {};
 }
 
-/** Home: what waits on me, what my agents are doing, my widgets (ADR 0108, ADR 0135). `?widget=<id>` opens one. */
+/**
+ * Home. On a computer, the summary (`?widget=<id>` opens one of its widgets, on any screen). On a phone's browser, the
+ * conversations; on a tablet's they are already beside the page, which waits for one to be chosen
+ * (docs/adr/doug-0248-one-list-browser.md).
+ */
 export const Route = createFileRoute("/org/$orgId/home")({
   validateSearch: widgetSearch,
-  loader: ({ context: { membership } }) =>
-    membership ? (allReady([(labShape(membership) ? LazyLabHome : LazyHomePage).ready()]) ?? undefined) : undefined,
+  loader: ({ context: { membership } }) => (membership ? (summaryReady(membership) ?? undefined) : undefined),
   component: function Home() {
-    // The lab's "Esperando por você" (docs/adr/doug-0045-simple-mode.md, addendum 2026-11-26); Modo Dev keeps Início.
-    const { org } = useOrg();
-    const Page = labShape(org) ? LazyLabHome : LazyHomePage;
+    const { widget } = Route.useSearch();
+    const drawer = useNavDrawer();
+    const list = widget ? null : drawer?.oneList;
     return (
       <Main>
-        <Suspense fallback={null}>
-          <Page />
-        </Suspense>
+        {list === "page" ? (
+          <Suspense fallback={null}>
+            <LazyInbox />
+          </Suspense>
+        ) : list === "side" ? (
+          <PickConversation />
+        ) : (
+          <Summary />
+        )}
       </Main>
     );
   },

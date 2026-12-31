@@ -2,7 +2,7 @@ import { isUuid, type PubSub } from "@contobot/adapters";
 import { and, asc, type Database, desc, type Executor, eq, gte, inArray, isNull, or, schema, sql } from "@contobot/db";
 import { serverText } from "@contobot/i18n";
 import type { AppLocale } from "@contobot/i18n/locale";
-import { type AuthorityRun, runAuthority } from "./authority";
+import { type AuthorityRun, runAuthority, runWithKeys } from "./authority";
 import { getChannelCached } from "./context";
 import type { ContextDeps } from "./context/summaries";
 import { hasUnrecoveredFailure } from "./continuation";
@@ -579,6 +579,20 @@ type RunLike = Pick<
 export async function workEligible(db: Executor, run: RunLike): Promise<boolean> {
   if (run.workId || isTerminal(run.status) || !(await movableRun(db, run))) return false;
   return !(await askedFromPanel(db, run));
+}
+
+/**
+ * A run as the automatic move reads it (`workEligible`), every few seconds of a long one: without its transcript, which
+ * holds the whole conversation, but for who wrote into it, and not even that while it waits on a person.
+ */
+export async function runToMove(db: Executor, runId: string): Promise<AgentRun | null> {
+  const [state] = await db.select({ status: agentRuns.status }).from(agentRuns).where(eq(agentRuns.id, runId));
+  const keys = state?.status === "running" ? ["steeredBy", "steeredRelayed"] : [];
+  const [run] = await db
+    .select(runWithKeys(...keys))
+    .from(agentRuns)
+    .where(eq(agentRuns.id, runId));
+  return run ?? null;
 }
 
 /**

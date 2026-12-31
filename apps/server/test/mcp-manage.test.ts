@@ -109,7 +109,9 @@ describe("scopes", () => {
 describe("create_agent", () => {
   test("born on the workspace's computer: connected runners list the agents again", async () => {
     const { b, orgId } = await setup();
-    await t.db.insert(schema.machines).values({ orgId, name: "Box", kind: "host", tokenHash: "fake-machine-hash" });
+    await t.db
+      .insert(schema.machines)
+      .values({ orgId, name: "Box", kind: "host", audienceMode: "everyone", tokenHash: "fake-machine-hash" });
     const signals: unknown[] = [];
     t.adapters.pubsub.subscribe(MACHINE_CONTROL_TOPIC, (e) => signals.push(e));
     const app = await connectApp(t, b, orgId, MANAGE);

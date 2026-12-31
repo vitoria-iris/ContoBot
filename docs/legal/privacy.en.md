@@ -125,7 +125,11 @@ Besides model providers, the installation may use external services. Each is tur
 {{/if}}
 - **Browser notifications** (Web Push), encrypted and delivered by the browser's own notification service (Google, Mozilla or Apple), with the key the server generates.
 {{#if svc.composio}}
+{{#if svc.composioRelay}}
+- **Service integrator (Composio), through an intermediary service**, to connect mailboxes and other apps. This installation has no Composio key of its own. So each request a connector makes this way, and its answer, pass first through an intermediary service, at {{composioRelayHost}}, and then through Composio. The content the connector reads or sends (e-mails, for example) passes through both, and so do the notices of new e-mail. On first use, to register this installation, the intermediary receives its address and version. Then, with each request, it receives the installation's address and what that request needs, such as the identifier of the workspace or the person, the connected account's, the action asked for and its data. The permissions to access the accounts connected this way are held in the Composio project the intermediary uses, not in this installation.
+{{else}}
 - **Service integrator (Composio)**, to connect mailboxes and other apps. It receives what the connector's call needs, and the content the connector reads or sends (e-mails, for example) passes through it.
+{{/if}}
 {{/if}}
 - **Connectors and integrations** chosen by the customer company, such as MCP servers, GitHub, Google, Microsoft, mailboxes and databases. Each receives only what that connector's call needs and follows the connected service's terms.
 {{#if svc.embeddings}}
@@ -317,6 +321,7 @@ The table shows, for each service, whether it is on in this installation, accord
 | DougBot notification relay | Delivering the notice to the device | The notice's text and the device token | {{on:svc.pushRelay}} |
 | Browser notifications | Delivering the notice to the browser | The notice, encrypted | Always |
 | Service integrator (Composio) | Connecting e-mail and other apps | What the connector's call needs | {{on:svc.composio}} |
+| The integrator's intermediary (between this installation and Composio) | Connecting e-mail and other apps when the installation has no Composio key of its own | The installation's address and version, and what the connector's call asks and answers | {{on:svc.composioRelay}} |
 | Semantic search | Finding texts by meaning | The indexed stretches | {{on:svc.embeddings}} |
 | Error reports (Sentry) | Diagnosing faults | The error, the stack and the version | {{on:svc.errors}} |
 | Anonymous usage report | Measuring how the project runs | Counts and sizes, never content | {{on:svc.telemetry}} |

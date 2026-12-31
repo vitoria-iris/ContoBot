@@ -822,9 +822,9 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "computers",
         heading: "De computers van je agents",
         blocks: [
-          "Deze server kan ook de computer van je agents zijn, waar ze opdrachten uitvoeren, een browser gebruiken en hun bestanden bewaren. Op Debian 13, waar elke agent een eigen gebruiker met een scherm krijgt, houd je registratie gesloten en voer je als beheerder in de installatiemap deze opdrachten uit. Op een andere Linux koppel je hem als elke andere computer, zie hieronder.",
+          "Deze server kan ook de computer van je agents zijn, waar ze opdrachten uitvoeren, een browser gebruiken en hun bestanden bewaren, op dezelfde machine als de gegevens van ContoBot. Het installatieprogramma vraagt het aan het eind. Houd bij een bestaande installatie de registratie gesloten en voer de opdracht hieronder uit in de map ervan. Op Debian 13 krijgt elke agent een eigen gebruiker met een scherm. Op Ubuntu delen ze één gebruiker zonder beheerdersrechten, afgeschermd van de rest van de server: elke agent ziet de bestanden van de andere. Waar agents niet kunnen worden afgeschermd, wordt de server niet ingesteld en zegt de terminal wat er ontbreekt.",
           {
-            code: "(umask 077 && openssl rand -base64 48 | tr -d '\\n' | sudo tee /root/host-computer-token >/dev/null)\necho \"HOST_COMPUTER_TOKEN=$(sudo cat /root/host-computer-token)\" | sudo tee -a .env >/dev/null\nsudo docker compose up -d\ncurl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sudo sh -s -- --system --desktop --server http://127.0.0.1:3000 --host-token-file /root/host-computer-token",
+            code: "git pull && sudo sh deploy/update/doug-update.sh computer",
           },
           "Meer computers, zoals een Mac met de agentes.chat-app of een andere server, koppel je via **Instellingen\u00a0›\u00a0Apparaten**, zoals in [Je computers en telefoons](/help/computers). Bij Tailscale komen ze eerst in je tailnet.",
         ],

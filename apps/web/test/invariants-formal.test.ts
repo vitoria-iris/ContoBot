@@ -485,7 +485,8 @@ describe("I10: no broken imports, missing words or dead route states", () => {
       "routes/org.$orgId.home.tsx",
       "routes/org.$orgId.tsx",
       "components/PhoneNotices.tsx",
-      "components/PlacesTabBar.tsx",
+      "components/inbox/Inbox.tsx",
+      "pages/MenuPage.tsx",
     ];
     const lookup = (key: string) =>
       key

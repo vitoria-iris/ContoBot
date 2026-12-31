@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { eq, schema } from "@contobot/db";
+import { countQueries, eq, schema } from "@contobot/db";
 import {
   addChannelMember,
   buildRunContext,
@@ -216,6 +216,29 @@ describe("the agents' DM reads only what was made for the same person (consultat
       });
     expect((await memory(f.owner.id)).text).toContain("9000");
     expect((await memory((await personBehindCall(forBob.infra)) ?? "")).text).not.toContain("9000");
+
+    // Pinned, essential, a preference and among its most used at once: whose it is is asked once, not once a list.
+    const readsFor = async (text: string) => {
+      const { result, queries } = await countQueries(() =>
+        retrieveForRun(f.context, {
+          orgId: f.org.id,
+          agentId: infra.id,
+          channelId: dm.id,
+          text,
+          personIds: [f.owner.id],
+          reviewActive: true,
+        }),
+      );
+      expect(result.text).toContain("9000");
+      return queries;
+    };
+    await readsFor("");
+    const inOneList = await readsFor("");
+    await f.db
+      .update(schema.contextItems)
+      .set({ pinned: true, inclusion: "essential", useCount: 9 })
+      .where(eq(schema.contextItems.id, item.id));
+    expect(await readsFor("")).toBe(inOneList);
   });
 
   test("its own past steps: only those of runs for the same person", async () => {
