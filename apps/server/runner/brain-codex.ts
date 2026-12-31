@@ -1,5 +1,5 @@
-import type { EventEmitter } from "node:events";
 import { createHash } from "node:crypto";
+import type { EventEmitter } from "node:events";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";

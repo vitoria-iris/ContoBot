@@ -43,11 +43,11 @@ import { PLATFORM_CAP } from "./limits";
 import { agentMachines, machineWords, type TeamMachine } from "./machine-channels";
 import type { MachineCaller } from "./machine-hub";
 import { AGENT_CHIME_IN_MAX_HOP, getMessage, type Message, type ReplyRef } from "./messages";
-import { maySql } from "./permissions";
 import { agentOnlyNoticeSql } from "./notices";
+import { maySql } from "./permissions";
 import { REQUEST_NEED, ROUTED_AGAIN } from "./reply-policy";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
-import { actedSql, type AgentRun, KEPT_ON_HOLD, NO_AI, passedSql } from "./runs";
+import { type AgentRun, actedSql, KEPT_ON_HOLD, NO_AI, passedSql } from "./runs";
 import { billingHold, OrgDeletingError, standingRefusal } from "./standing";
 import { isPersonalWorkspace } from "./workspace-mode";
 
@@ -1423,9 +1423,7 @@ export async function routeMessage(
   }
   // R2: a person alone in the channel with its one agent.
   const onlyAgentId =
-    !byAgent && !stepOnly && candidates.length === 1 && (await aloneHere())
-      ? (candidates[0]?.agentId ?? null)
-      : null;
+    !byAgent && !stepOnly && candidates.length === 1 && (await aloneHere()) ? (candidates[0]?.agentId ?? null) : null;
 
   const lineOf = (m: (typeof history)[number]): RoutingLine => {
     const names = namesOf(m).map((n) => n.label);
@@ -1638,13 +1636,7 @@ export async function routeMessage(
         strategy: `rule:${rule.rule}`,
         decidedBy: { step: "rule", rule: rule.rule },
       };
-    } else if (
-      failures.length > 0 &&
-      !stepOnly &&
-      !peopleTalking &&
-      !isAck(0) &&
-      !(await defaultCapReached())
-    ) {
+    } else if (failures.length > 0 && !stepOnly && !peopleTalking && !isAck(0) && !(await defaultCapReached())) {
       // A router failure is never silence (R5): the agent they talk with, else the lead, else the best placed. Not
       // when no step could even try (no key, no sign-in): that stays `mention_needed`, or every message would wake one.
       // For people, the agent the message hands work to by name: no other agent's default pick gets through.

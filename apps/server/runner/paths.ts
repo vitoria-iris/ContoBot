@@ -1,4 +1,4 @@
-import { constants, lstatSync, realpathSync } from "node:fs";
+import { lstatSync, realpathSync } from "node:fs";
 import { lstat, mkdir, readdir, readlink, realpath, rename } from "node:fs/promises";
 import path from "node:path";
 import { isSecretRead } from "@contobot/adapters/command-policy";

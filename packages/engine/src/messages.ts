@@ -64,8 +64,8 @@ import { cleanPageRef, type PageRefInput } from "./page-ref";
 import { maySql } from "./permissions";
 import { takeOpenedSession } from "./person-browser/sessions";
 import { afterReplyAnswered } from "./questions";
-import { REQUEST_NEED, ROUTED_AGAIN } from "./reply-policy";
 import { isQuickAck } from "./quick-ack";
+import { REQUEST_NEED, ROUTED_AGAIN } from "./reply-policy";
 import { rightHandReaches } from "./right-hand";
 import { staleDeliveries } from "./run-delivery";
 import {
