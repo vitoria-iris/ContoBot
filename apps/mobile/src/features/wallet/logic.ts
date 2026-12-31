@@ -39,6 +39,13 @@ export const WALLET_HREF = "/wallet";
 export const creditsHref = (place: CreditsPlace | null, addable = true) =>
   addable && place ? (place === "wallet" ? WALLET_HREF : "/media") : null;
 
+/**
+ * What stands where credits were offered on a server that takes no new top-up: nothing while top-ups are open, with no
+ * wallet, or on a phone that never spoke of adding credits (`addable`).
+ */
+export const closedKey = (closed: boolean, place: CreditsPlace | null, addable: boolean, spent = false) =>
+  closed && place && addable ? (spent ? ("wallet.closed.short" as const) : ("wallet.closed.text" as const)) : null;
+
 /** Each service's mark in the phone's icon set (the web's marks where the phone has them). */
 export const WALLET_MARK: Readonly<Record<WalletServiceId | "other", IconName>> = {
   media: "image",

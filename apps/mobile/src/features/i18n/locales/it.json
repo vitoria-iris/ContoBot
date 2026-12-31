@@ -4479,6 +4479,7 @@
       "needPurpose": "Dì a cosa serve la chiamata.",
       "numberNeeded": "Scrivi il tuo numero con il prefisso del paese, come +55 11 99999-8888.",
       "noCredits": "Ora non ci sono crediti per chiamare. Chiedi a un proprietario del workspace.",
+      "noCreditsClosed": "Non ci sono crediti per chiamare e le ricariche sono chiuse.",
       "tooMany": "Troppe chiamate di seguito. Aspetta un minuto e riprova.",
       "checking": "Verifico se ContoBot può chiamare…",
       "unreachable": "Non è stato possibile controllare la linea telefonica ora.",

@@ -444,6 +444,11 @@ export interface AuthConfig {
    */
   wallet?: "direct" | "relay" | null;
   /**
+   * The server takes new top-ups (`WALLET_TOPUPS`). false: the apps say top-ups are closed and offer no credits. Absent
+   * from an older server, which takes them.
+   */
+  walletTopUps?: boolean;
+  /**
    * Its wallet goes through ContoBot's wallet relay and it never reached one, so `wallet` is null and nothing offers
    * credits: only the wallet's own page says why. Absent or false otherwise, and from an older server.
    */
@@ -541,6 +546,11 @@ export interface Instance {
    * company, or sends them to its own `TERMS_URL` and `PRIVACY_URL` (absent: an older server).
    */
   cloud?: boolean;
+  /**
+   * The iPhone app's page on the App Store. Null: this server offers none. Absent (an older server): the app's own
+   * page, as before (`phoneAppsOf`).
+   */
+  appStore?: string | null;
   /**
    * Where to get the iPhone app before the App Store lists it (docs/adr/doug-0055-plug-and-play-install.md): the
    * TestFlight link and the code typed in TestFlight instead. Null or absent (an older server): none to offer.
@@ -3057,6 +3067,11 @@ export interface Approval {
    * that does not tell them apart: then none is.
    */
   routine?: boolean;
+  /**
+   * What it does leaves the company, by where its tool comes from and its level: never approved from a list
+   * (`approvalLeaves`, `approvalSeenFirst`). Null: the server can't tell. Absent: a server that doesn't say.
+   */
+  leavesCompany?: boolean | null;
   /** The agent's owner (they and admins may decide). */
   ownerUserId?: string | null;
   /** When the approved action ran; null while it runs (or if it never did). */

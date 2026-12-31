@@ -19,7 +19,7 @@ import {
 } from "@contobot/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { apiError, errorResponse } from "../../http/errors";
+import { apiError, creditParams, errorResponse } from "../../http/errors";
 import { type AppDeps, body, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
 /**
@@ -176,6 +176,8 @@ export function mediaRoutes(deps: AppDeps) {
   /** A mode no model of the catalog lists: refused here, before any file or credit moves. */
   const unlistedMode = async (zim: ZimMedia | null | undefined, mode: string | undefined) =>
     Boolean(mode && zim && !catalogModeNames((await mediaCatalog(zim, db)).models).includes(mode));
+  /** `WALLET_TOPUPS=off`: no new top-up starts here; balances, history and a top-up under way stay. */
+  const topUpsClosed = deps.config.WALLET_TOPUPS === "off";
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
 
@@ -200,7 +202,7 @@ export function mediaRoutes(deps: AppDeps) {
     // as a request to check or a service to wait for.
     if (adapters.zimMedia?.known?.() === false) return mediaOff(c, true);
     if (error.status === 402) {
-      return apiError(c, 402, "media.no_credits", error.message);
+      return apiError(c, 402, "media.no_credits", error.message, creditParams(deps.config));
     }
     if (error.status >= 400 && error.status < 500 && error.status !== 401)
       return apiError(c, 400, "media.refused", error.message);
@@ -243,7 +245,7 @@ export function mediaRoutes(deps: AppDeps) {
             balance: wallet.balance,
             models: catalog.models,
             packs: catalog.packs,
-            canTopUp: can(membership, "manage_billing") && catalog.packs.length > 0,
+            canTopUp: !topUpsClosed && can(membership, "manage_billing") && catalog.packs.length > 0,
           },
           200,
         );
@@ -576,6 +578,8 @@ export function mediaRoutes(deps: AppDeps) {
       await requirePermission(db, user.id, orgId, "manage_billing");
       const zim = adapters.zimMedia;
       if (!zim) return mediaOff(c);
+      // Before anything is asked of the payment service (docs/adr/doug-0135-doug-wallet.md, addendum 2026-12-30).
+      if (topUpsClosed) return apiError(c, 409, "media.topups_closed", "This server no longer takes top-ups");
       try {
         const { pack, returnTo } = c.req.valid("json");
         const back = workspaceReturnPath(orgId, returnTo) ?? `/org/${orgId}/media`;

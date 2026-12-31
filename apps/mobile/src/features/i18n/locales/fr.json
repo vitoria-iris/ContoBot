@@ -4479,6 +4479,7 @@
       "needPurpose": "Dis à quoi sert l'appel.",
       "numberNeeded": "Écris ton numéro avec l'indicatif du pays, comme +55 11 99999-8888.",
       "noCredits": "Il n'y a plus de crédits pour appeler. Demande à un propriétaire de l'espace de travail.",
+      "noCreditsClosed": "Il n'y a plus de crédits pour appeler, et les recharges sont fermées.",
       "tooMany": "Trop d'appels d'affilée. Attends une minute et réessaie.",
       "checking": "On vérifie si ContoBot peut appeler…",
       "unreachable": "Impossible de vérifier la ligne téléphonique pour l'instant.",

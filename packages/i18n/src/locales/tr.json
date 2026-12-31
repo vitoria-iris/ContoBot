@@ -874,6 +874,7 @@
   "home": {
     "apps": {
       "title": "ContoBot'u Mac, Windows PC ve iPhone'da kullanın",
+      "titleComputers": "ContoBot'u Mac ve Windows PC'de kullanın",
       "action": "Uygulamaları gör"
     },
     "greeting": {
@@ -5414,6 +5415,10 @@
       "fixedIp": "sabit Brezilya IP'si"
     },
     "readOnly": "Burada faturalandırmayı yöneten kişi kredileri ekler.",
+    "closed": {
+      "short": "Kredi yükleme kapatıldı.",
+      "text": "Kredi yükleme kapatıldı. Kalan bakiye yine de kullanılabilir."
+    },
     "unavailable": "Cüzdan şu an yanıt vermedi. Biraz sonra yeniden dene.",
     "month": {
       "title": "Cüzdanın {{month}} ayında ödedikleri",
@@ -8320,12 +8325,17 @@
     "android": "Android",
     "androidText": "Doğrudan APK dosyasından kurulur.",
     "downloadApk": "APK'yı indir",
-    "apkLink": "Android için indir (APK)"
+    "apkLink": "Android için indir (APK)",
+    "phoneSoon": "Telefon uygulaması henüz yok. Şimdilik ContoBot'u telefonunuzun tarayıcısında kullanın.",
+    "browserOpen": "Telefonunuzda <0>{{host}}</0> adresini açın ve oturum açın.",
+    "browserIphone": "iPhone'da bildirimler için bir kısayol gerekir: Safari'de Paylaş'a, sonra Ana Ekrana Ekle'ye dokunun ve ContoBot'u oradan açın.",
+    "browserNotices": "Bildirim almak için {{settings}} › {{notifications}} bölümünü açın ve “{{browser}}” seçeneğini açın."
   },
   "openOnPhone": {
     "qr": "ContoBot uygulamasına giriş yapmak için QR kodu",
     "making": "Kod oluşturuluyor…",
     "stepApp": "ContoBot uygulamasını telefonunuza yükleyin.",
+    "stepNoApp": "Telefon uygulaması henüz indirilemiyor. Telefonunuzda zaten varsa sonraki adıma geçin. Yoksa telefonunuzun tarayıcısında <0>{{host}}</0> adresini açın.",
     "stepAppTestflight": "iPhone'da ContoBot'u TestFlight ile yükleyin (kod {{code}}).",
     "stepAndroidApk": "Android’de telefonun tarayıcısında <0>{{page}}</0> adresini açın ve APK dosyasını yükleyin.",
     "stepIphoneSoon": "iPhone’da uygulama henüz yok.",
@@ -10416,6 +10426,8 @@
       "production": "Üretime gider",
       "leaves": "Şirketin dışına çıkar · geri alınamaz",
       "leavesPersonal": "Başka birine gider · geri alınamaz",
+      "outside": "Şirket dışına çıkar",
+      "outsidePersonal": "Çalışma alanınızın dışına çıkar",
       "noUndo": "Geri alınamaz",
       "revert": "Bir revert ile geri alınabilir",
       "unsent": "Taslaklarda kalır: hiçbir şey gönderilmez"
@@ -19552,7 +19564,9 @@
       "headerAndKey": "API anahtarı zaten Authorization olarak gönderiliyor. Anahtarı silin ya da bu başlığı kaldırın.",
       "headersTooMany": "Bir sunucu en çok {{max}} başlık alır. Yenisini eklemek için birini kaldırın.",
       "headersWithSignIn": "Bu sunucu giriş istiyor ve giriş henüz başlık taşıyamıyor. Giriş yapmak için başlıkları kaldırın ya da API anahtarıyla bağlayın.",
-      "headersUnreadable": "Kayıtlı başlıklar okunamadı. Yeniden yazın ya da kaldırın."
+      "headersUnreadable": "Kayıtlı başlıklar okunamadı. Yeniden yazın ya da kaldırın.",
+      "keyRefused": "Bu anahtar kabul edilmedi. Yeniden kopyalayın ya da yeni bir tane oluşturun.",
+      "keyUnchecked": "Hizmet yanıt vermedi, bu yüzden anahtar kontrol edilemedi. Birazdan tekrar deneyin."
     },
     "wiki": {
       "githubNoNotes": "Bu bağlantıda Markdown notu yok.",
@@ -19577,6 +19591,7 @@
       "off": "ContoBot Wallet burada kullanılamıyor. Varsa kendi anahtarların çalışmaya devam eder.",
       "unavailable": "ContoBot Wallet şu an yanıt vermedi. Biraz sonra yeniden dene.",
       "noCredits": "Bunun için yeterli kredi yok. ContoBot Wallet'a kredi ekle ve yeniden dene.",
+      "noCreditsClosed": "Bunun için yeterli kredi yok ve kredi yükleme kapatıldı.",
       "refused": "Hizmet isteği reddetti. İsteneni kontrol et ve yeniden dene.",
       "serviceUnavailable": "Kredi hizmeti şu an yanıt vermedi. Biraz sonra yeniden dene.",
       "unknownService": "Bu, cüzdanın ödediği bir hizmet değil."
@@ -19890,6 +19905,9 @@
       "cancelForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici durdurabilir.",
       "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir.",
       "stopReasonForbidden": "Nedenini yalnızca durduran kişi söyleyebilir."
+    },
+    "localApp": {
+      "usesNotDeclared": "Bu sayfaya bağlı araçları yalnızca onu oluşturan ajan ekleyebilir. Eklemesini iste, sonra yeniden kaydet."
     },
     "artifact": {
       "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} MB'ı aşıyor.",
@@ -28194,6 +28212,7 @@
     "phone": "Telefon",
     "phoneOn": "Telefon uygulamasında, telefon kilitliyken bile",
     "phoneOff": "Telefon uygulamasında açın",
+    "phoneSoon": "Telefon uygulaması henüz yok. Telefonunuzda tarayıcıdan açın.",
     "mac": "Mac uygulaması",
     "macHelp": "Uygulama açıkken, arka planda bile",
     "sound": "Yeni bildirim sesi",

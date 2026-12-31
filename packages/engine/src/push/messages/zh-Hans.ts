@@ -123,4 +123,8 @@ export const strings: Partial<PushStrings> = {
   liveStep: (n, total) => `${n}/${total}`,
   liveQuote: (text) => `“${text}”`,
   liveStale: "打开应用查看进度",
+  walletLowTitleClosed: (n) => `你的 ContoBot Wallet 积分快用完了（剩余 ${n}）`,
+  walletEmptyTitleClosed: "你的 ContoBot Wallet 积分已用完",
+  walletLowBodyClosed: "只要还有余额，通话、图片等仍可继续使用。充值已关闭。",
+  walletEmptyBodyClosed: "通话、图片等已停止。充值已关闭。",
 };

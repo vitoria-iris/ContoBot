@@ -16,7 +16,8 @@ import {
   useProposals,
   useRoutines,
 } from "@contobot/client";
-import { approvalInList, approvalLeaves, approvalSpends } from "@contobot/client/lib/approval-in-list";
+import { approvalInList, approvalSpends } from "@contobot/client/lib/approval-in-list";
+import { approvalLeaves } from "@contobot/client/lib/approval-kind";
 import { approvalOriginWords } from "@contobot/client/lib/approval-origin";
 import { approvalDoing } from "@contobot/client/lib/approval-words";
 import { errorText, restrictionLine } from "@contobot/client/lib/errors";

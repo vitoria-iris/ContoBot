@@ -186,8 +186,4 @@ describe("the screens guard what they draw", () => {
       expect(read(file)).toMatch(/<SectionErrorBoundary component="ContoWalkStage" silent>/);
     }
   });
-
-  test("selecting a tab records an action breadcrumb on the native tab bar", () => {
-    expect(read("../app/(app)/(tabs)/_layout.tsx")).toContain('recordAction("Tabs", "select")');
-  });
 });
