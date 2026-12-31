@@ -2743,6 +2743,16 @@ export type ChannelEvent =
     }
   /** The agent's first words arrived. */
   | { type: "agent.typing"; channelId: string; threadId: string; agentId: string; runId: string }
+  | {
+      type: "agent.thought";
+      channelId: string;
+      threadId: string;
+      agentId: string;
+      runId: string;
+      key: string;
+      text: string;
+      reset?: true;
+    }
   /**
    * The reply as it is written (docs/adr/doug-0054-rich-answers.md): what the app holds of stretch `key` is cut at
    * `at`, then `text` follows (`at` -1: only `cards`, the search cards its lines name). A new `key` starts empty.

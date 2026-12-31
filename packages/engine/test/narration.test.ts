@@ -33,7 +33,7 @@ const turns = (req: ModelRequest) => req.messages.filter((m) => m.role === "assi
 /** An answer past `WORKING_TEXT_MAX`: read as the answer before its turn ends. */
 const LONG = "Não dá para compilar aqui: faltam Go e gcc no computador. ".repeat(6);
 
-test("a 3-call tool loop: working text goes to the steps, never live; the answer is written live, then posted whole", async () => {
+test("a 3-call tool loop: working text streams live, clears on tool start and moves to the steps; the answer is posted whole", async () => {
   const env = envTool();
   f = await setup({
     toolSources: [env.source],
@@ -60,19 +60,12 @@ test("a 3-call tool loop: working text goes to the steps, never live; the answer
   const timeline = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
   expect(timeline.map((m) => m.body)).toEqual(["@dev compila o projeto", `${LONG}Instale os dois.`.trim()]);
 
-  // Nothing of the working text reached the conversation live, on any event but each call's step line (`said`, ADR
-  // 0121): the first sentence written before it.
+  // Each call's step line (`said`, ADR 0121) keeps the first sentence written before it.
   const said = events.flatMap((e) => ("said" in e && e.said ? [e.said] : []));
   expect(said).toEqual(["Começo verificando o ambiente", "Go não está instalado"]);
-  const live = JSON.stringify(events, (k, v) => (k === "said" ? undefined : v));
-  expect(live).not.toContain("Vou tentar o compilador");
-  expect(live).not.toContain("Começo verificando");
-  expect(live).not.toContain("Go não está instalado");
 
-  // The answer, once it reads as one, is written live (`agent.draft`, docs/adr/doug-0054-rich-answers.md): the same
-  // words its message then posts, in its place. Nothing else carries it before the message.
-  const before = JSON.stringify(events.filter((e) => e.type !== "message.created" && e.type !== "agent.draft"));
-  expect(before).not.toContain("Instale os dois");
+  // Tucano-style immediate streaming (docs/adr/doug-0257): each stretch streams live on `agent.draft`,
+  // clears on tool start (`at: 0, text: ""`), and ends with the exact words the final message posts.
   expect(events.some((e) => e.type === "agent.typing")).toBe(true);
   let drafted = "";
   for (const event of events) {
@@ -95,7 +88,7 @@ test("a 3-call tool loop: working text goes to the steps, never live; the answer
   expect(calls).toEqual(["Começo verificando o ambiente.", "Go não está instalado. Vou tentar o compilador C.", null]);
 });
 
-test("a short answer shows whole in its message, with no tool call to wait for", async () => {
+test("a short answer streams live on agent.draft and posts whole in its message", async () => {
   f = await setup({ reply: () => ({ chunks: ["Tudo ", "certo."] }) });
   const events = f.listen(f.general.id);
   await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body: "@dev oi" });
@@ -106,7 +99,87 @@ test("a short answer shows whole in its message, with no tool call to wait for",
       (e as { message?: { author: { type: string } } }).message?.author.type === "agent",
   );
   expect(reply).toMatchObject({ message: { body: "Tudo certo." } });
-  expect(JSON.stringify(events.filter((e) => e !== reply))).not.toContain("certo");
+  let drafted = "";
+  for (const event of events) {
+    if (event.type !== "agent.draft") continue;
+    const e = event as unknown as { at: number; text: string };
+    if (e.at >= 0) drafted = drafted.slice(0, e.at) + e.text;
+  }
+  expect(drafted.trim()).toBe("Tudo certo.");
+});
+
+test("NO_REPLY sentinel never flashes live on agent.draft", async () => {
+  f = await setup({ reply: () => ({ chunks: ["NO", "_REPLY"] }) });
+  const events = f.listen(f.general.id);
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body: "@dev ok" });
+  await drainOutbox(f.db, f.handlers);
+  expect(events.filter((e) => e.type === "agent.draft")).toEqual([]);
+});
+
+test("ephemeral reasoning streams on agent.thought, masks secrets, and resets before the reply", async () => {
+  f = await setup({
+    reply: () => ({
+      thinkingChunks: ["Analisando o pedido com ", "token sk-secret1234567890abcdef"],
+      chunks: ["Pronto."],
+    }),
+  });
+  const events = f.listen(f.general.id);
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body: "@dev pensa" });
+  await drainOutbox(f.db, f.handlers);
+  const thoughts = events.filter((e) => e.type === "agent.thought") as unknown as {
+    text: string;
+    reset?: true;
+  }[];
+  expect(thoughts.length).toBeGreaterThanOrEqual(2);
+  const joined = thoughts.map((t) => t.text).join("");
+  expect(joined).toContain("Analisando o pedido");
+  expect(joined).not.toContain("sk-secret1234567890abcdef");
+  expect(thoughts.at(-1)?.reset).toBe(true);
+});
+
+test("optional _stage is stripped before tool execution and shown on agent.tool", async () => {
+  let receivedKeys: string[] = [];
+  const source: ToolSource = {
+    name: "stage-test",
+    tools: async () => [
+      {
+        name: "strict_check",
+        description: "Strict schema tool",
+        scope: "",
+        inputSchema: {
+          type: "object",
+          properties: { target: { type: "string" } },
+          required: ["target"],
+          additionalProperties: false,
+        },
+        async execute(input) {
+          receivedKeys = Object.keys(input as Record<string, unknown>);
+          return { content: "ok" };
+        },
+      },
+    ],
+  };
+  f = await setup({
+    toolSources: [source],
+    reply: (req) =>
+      turns(req) === 0
+        ? {
+            chunks: [],
+            toolUses: [{ name: "strict_check", input: { target: "api", _stage: "Verificando a API." } }],
+          }
+        : { chunks: ["Tudo certo."] },
+  });
+  const events = f.listen(f.general.id);
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+    body: "@dev verifica",
+  });
+  await drainOutbox(f.db, f.handlers);
+  expect(receivedKeys).toEqual(["target"]);
+  const startTool = events.find(
+    (e) => e.type === "agent.tool" && (e as { tool?: string | null }).tool === "strict_check",
+  ) as { said?: string; own?: true } | undefined;
+  expect(startTool?.said).toBe("Verificando a API");
+  expect(startTool?.own).toBe(true);
 });
 
 test("a final call with no text closes with the last narration instead of an empty reply", async () => {

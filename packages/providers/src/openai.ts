@@ -64,7 +64,10 @@ export function createOpenAIProvider(
   return {
     id: "openai",
     supportsPromptCache: true,
-    async stream(input, { apiKey, organization, project, session, onDelta, onOutput, onStart }): Promise<ModelResult> {
+    async stream(
+      input,
+      { apiKey, organization, project, session, onDelta, onThinking, onOutput, onStart },
+    ): Promise<ModelResult> {
       const request = laidOut(input);
       const partial: PartialUsage = {
         inputTokens: null,
@@ -112,6 +115,8 @@ export function createOpenAIProvider(
           if (event.type === "response.output_text.delta") {
             partial.outputChars += event.delta.length;
             onDelta(event.delta);
+          } else if (event.type === "response.reasoning_summary_text.delta") {
+            if (event.delta) onThinking?.(event.delta);
           } else if (event.type === "response.function_call_arguments.delta") {
             partial.outputChars += event.delta.length;
           }

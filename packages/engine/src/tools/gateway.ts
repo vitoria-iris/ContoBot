@@ -2310,6 +2310,12 @@ export function createToolGateway(deps: {
           );
         }
       }
+      // Optional `_stage` (Tucano-style live stage label): kept for the step UI, never passed to the tool or validator.
+      const ownProps = tool.inputSchema.properties as Record<string, unknown> | undefined;
+      if ("_stage" in call.input && ownProps?._stage === undefined) {
+        const { _stage: _ignoredStage, ...withoutStage } = call.input;
+        call = { ...call, input: withoutStage };
+      }
       // A call that asks a person says why (shown on its card); the tool itself never sees it. It is
       // asked for last: a call refused for any other reason (its input, a repository outside the agent's
       // list) gets that reason first.

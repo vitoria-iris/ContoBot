@@ -14,7 +14,7 @@ import { untrustedBlock } from "./untrusted";
  */
 
 /** No words of the agent's own for this long, with new steps: a line is worded. */
-export const PROGRESS_QUIET_MS = 30_000;
+export const PROGRESS_QUIET_MS = 10_000;
 /** At most one line this often. */
 export const PROGRESS_EVERY_MS = 45_000;
 /** The cheap model's answer, or none. */

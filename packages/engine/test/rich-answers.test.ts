@@ -291,8 +291,22 @@ describe("the reply", () => {
     expect(reply?.body).toContain("::card[p9]");
   });
 
-  test("a short line before a call never goes out live", async () => {
+  test("a short line before a call streams live, then clears when the call runs", async () => {
     f = await setup({
+      toolSources: [
+        {
+          name: "issues-test",
+          tools: async () => [
+            {
+              name: "list_issues",
+              description: "List issues",
+              scope: "",
+              inputSchema: { type: "object", properties: {}, additionalProperties: false },
+              execute: async () => ({ content: "[]" }),
+            },
+          ],
+        },
+      ],
       reply: (req) =>
         last(req).includes("tool_result")
           ? { chunks: ["Pronto."] }
@@ -302,7 +316,21 @@ describe("the reply", () => {
     f.pubsub.subscribe(channelTopic(f.general.id), (e) => events.push(e as Record<string, unknown>));
     await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body: "@dev oi" });
     await drainOutbox(f.db, f.handlers);
-    expect(events.filter((e) => e.type === "agent.draft")).toEqual([]);
+    const drafts = events.filter((e) => e.type === "agent.draft") as { key: string; at: number; text: string }[];
+    // Turn 1 streams "Vou procurar." then clears on tool start (at: 0, text: ""); turn 2 streams "Pronto.".
+    expect(drafts.some((d) => d.text === "Vou procurar.")).toBe(true);
+    expect(drafts.some((d) => d.at === 0 && d.text === "")).toBe(true);
+    let shown = "";
+    let activeKey = "";
+    for (const d of drafts) {
+      if (d.at < 0) continue;
+      if (d.key !== activeKey) {
+        activeKey = d.key;
+        shown = "";
+      }
+      shown = shown.slice(0, d.at) + d.text;
+    }
+    expect(shown).toBe("Pronto.");
   });
 });
 

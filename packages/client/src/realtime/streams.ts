@@ -185,6 +185,9 @@ export interface LiveRun {
    * far. Its message, once posted, takes its place.
    */
   draft?: LiveDraft;
+  /** Ephemeral reasoning/thinking text arriving live (`agent.thought`, Tucano-style). Never stored. */
+  thought?: string;
+  thoughtKey?: string;
   /** The search cards its reply names (`::card[p1]`), by id, for the draft's lines. */
   cards?: Record<string, AnswerCard>;
 }
@@ -765,6 +768,14 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
       if (!r || state.finished[event.runId]) return state;
       return upsert(state, event, { retry: nextRetry(r.retry, event.retry, Date.now()) });
     }
+    case "agent.thought": {
+      if (state.finished[event.runId]) return state;
+      const r = state.runs[event.runId];
+      if (event.reset) return upsert(state, event, { thought: undefined, thoughtKey: undefined });
+      const prev = r?.thoughtKey === event.key ? (r.thought ?? "") : "";
+      const next = (prev + event.text).slice(-8000);
+      return upsert(state, event, { thought: next, thoughtKey: event.key });
+    }
     case "agent.typing": {
       // Never reopens a run, as its draft never does: published on its way, one that lands after the run ended would
       // keep it "at work" with nothing left to end it. A run that goes on says so first (`agent.run`, `agent.thinking`).
@@ -779,10 +790,12 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
       const cards = event.cards?.length
         ? { ...r?.cards, ...Object.fromEntries(event.cards.map((c) => [c.id, c])) }
         : r?.cards;
+      const draft = nextDraft(r?.draft, event);
       return upsert(s, event, {
         status: "running",
         retry: undefined,
-        draft: nextDraft(r?.draft, event),
+        draft,
+        ...(draft?.text.trim() ? { thought: undefined, thoughtKey: undefined } : {}),
         ...(cards ? { cards } : {}),
       });
     }

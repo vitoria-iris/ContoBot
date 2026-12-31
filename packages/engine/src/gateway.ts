@@ -201,6 +201,7 @@ export interface GatewayCall {
    */
   navigator?: { model: string };
   onDelta(text: string): void;
+  onThinking?(text: string): void;
   signal?: AbortSignal;
   /**
    * The model must produce something within this (ms), else the stream is aborted and the call fails as a `silent`
@@ -1132,6 +1133,14 @@ export function createModelGateway(deps: ModelGatewayDeps) {
               heard();
               call.onDelta(text);
             },
+            ...(call.onThinking
+              ? {
+                  onThinking: (text: string) => {
+                    heard();
+                    call.onThinking?.(text);
+                  },
+                }
+              : {}),
             onOutput: heard,
           },
         );

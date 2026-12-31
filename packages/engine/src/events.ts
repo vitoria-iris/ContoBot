@@ -67,8 +67,8 @@ type RouterRule = "reply" | "only_agent" | "follow_up" | "coordinator" | "defaul
 /** Why a routed message reached no agent: no step could read it, and no rule fit (`strategy` `none`). */
 export const MENTION_NEEDED = "mention_needed";
 
-/** The most a step line says of what the agent wrote: one short line, cut with "…". */
-const STEP_WORDS_MAX = 120;
+/** The most a step line says of what the agent wrote: one line, cut with "…". */
+const STEP_WORDS_MAX = 600;
 /** How much of a stretch is kept for it: its first sentence is all that is read. */
 export const STEP_HELD_MAX = 600;
 
@@ -343,6 +343,20 @@ export type ChannelEvent =
     }
   /** It writes (a model call's first text): the apps say so; its words wait for the message that posts them whole. */
   | { type: "agent.typing"; channelId: string; threadId: string | null; agentId: string; runId: string }
+  /**
+   * The model's thinking/reasoning as it arrives (ephemeral, never stored, credentials masked):
+   * shown live while the agent thinks, cleared when a tool call or reply starts (`reset: true`).
+   */
+  | {
+      type: "agent.thought";
+      channelId: string;
+      threadId: string | null;
+      agentId: string;
+      runId: string;
+      key: string;
+      text: string;
+      reset?: true;
+    }
   /**
    * The reply as it is written (docs/adr/doug-0054-rich-answers.md, ADR 0010 addendum 2026-11-21): once a stretch of
    * its text reads as the answer, its words from `at` on (what the app holds is cut at `at`, then `text` follows), and
