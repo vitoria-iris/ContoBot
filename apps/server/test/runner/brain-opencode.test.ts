@@ -1016,8 +1016,12 @@ test.skipIf(!posix)(
     const ok = await chat(1, "hello");
     expect(ok.final).toMatchObject({ type: "done" });
     const start = logOf(log).find((l) => l.start);
-    // Whatever folder the request names: the agent's own.
-    expect(path.basename(start?.cwd ?? "")).toBe(`dev-${AGENT.id.slice(0, 8)}`);
+    const created = logOf(log).find((l) => l.method === "session/new");
+    // Program starts in our config folder; the session works in the agent's own folder, whatever the request names.
+    expect(path.basename(start?.cwd ?? "")).toBe("opencode-config");
+    expect(path.basename((created?.params as { cwd?: string } | undefined)?.cwd ?? "")).toBe(
+      `dev-${AGENT.id.slice(0, 8)}`,
+    );
     expect(JSON.parse(start?.config ?? "{}").permission).toEqual(OPENCODE_CHAT_PERMISSION);
     expect(start?.claudeCode).toBe("1");
 
@@ -1050,7 +1054,7 @@ test.skipIf(!posix)(
     expect(start).toMatchObject({
       configHome: configDir,
       configDir,
-      configEntries: ["node_modules"],
+      configEntries: ["node_modules", "tsconfig.json"],
       permission: null,
       lspDownload: "1",
     });

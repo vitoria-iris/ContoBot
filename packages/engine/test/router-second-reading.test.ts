@@ -58,6 +58,8 @@ async function team(
   const strategy: RouterStrategy = {
     name: "jev",
     async decide(input) {
+      // Only person messages: ContoBot also calls the router on agent messages (ADR 0034 chime-in).
+      if (!input.authorUserId) return { agents: [], needsAgent: 0 };
       read.push(input);
       const to = input.passed ? (again.to ? ada.id : null) : f.agent.id;
       return { agents: to ? [{ agentId: to, score: 0.9 }] : [], needsAgent: input.passed ? again.need : 0.9 };
