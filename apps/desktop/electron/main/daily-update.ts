@@ -111,6 +111,8 @@ export async function dailyLook(
   save({ ...saved, day: brasiliaClock(now).day });
   if (deps.busy()) return "busy";
   if (!(await deps.available())) return "nothing_new";
+  // The person can press Later while GitHub is answering.
+  if (deps.later()) return "later";
   void deps.install();
   return "started";
 }

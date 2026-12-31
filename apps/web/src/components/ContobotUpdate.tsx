@@ -31,6 +31,7 @@ export function SidebarUpdateButton({ className, iconOnly = false }: { className
     <UpdateFootButton
       iconOnly={iconOnly}
       busy={answer.busy}
+      canReopen={!!card}
       percent={typeof answer.progress === "number" ? answer.progress : null}
       hint={t("contobotUpdate.title", { version })}
       className={className}

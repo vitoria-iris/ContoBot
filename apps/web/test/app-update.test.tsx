@@ -230,6 +230,19 @@ describe("one notice at a time", () => {
   const button = () => document.querySelector("#app-nav .sidebar__footbar-update");
   const shown = () => document.querySelector(".ac-appup");
 
+  test("the sidebar reopens a hidden update even while it is busy", async () => {
+    answer = offered({ busy: true, progress: 42 });
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
+    await settle(8);
+    await waitFor(() => expect(shown()).toBeTruthy());
+    fireEvent.click(within(shown() as HTMLElement).getByRole("button", { name: "Esconder" }));
+    await waitFor(() => expect(button()?.textContent).toContain("42%"));
+    expect(button()?.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(button() as Element);
+    await waitFor(() => expect(shown()?.querySelector('[role="progressbar"]')).toBeTruthy());
+    expect(asked.some((request) => request.install)).toBe(false);
+  });
+
   test("the card, then the sidebar's button once it is put away, which brings the card back", async () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
     await settle(8);

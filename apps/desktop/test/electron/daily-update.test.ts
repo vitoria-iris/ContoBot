@@ -88,3 +88,13 @@ test("an agent at work, or a person's Later, holds the hour without spending the
   expect(await dailyLook(deps(new Date("2026-12-14T14:30:00Z"), true, false, true).deps)).toBe("agents_working");
   expect(await dailyLook(deps(new Date("2026-12-14T14:31:00Z")).deps)).toBe("started");
 });
+
+test("Later while the daily check is looking up the version also prevents installation", async () => {
+  const check = deps(AT_TEN);
+  check.deps.available = async () => {
+    check.deps.later = () => true;
+    return true;
+  };
+  expect(await dailyLook(check.deps)).toBe("later");
+  expect(check.installs).toHaveLength(0);
+});
