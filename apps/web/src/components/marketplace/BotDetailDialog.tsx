@@ -181,7 +181,7 @@ export function BotDetailDialog({
                       source={
                         expanded || bot.instructions.length <= 420
                           ? bot.instructions
-                          : bot.instructions.slice(0, 420) + "…"
+                          : `${bot.instructions.slice(0, 420)}…`
                       }
                     />
                     {!expanded && bot.instructions.length > 420 && (

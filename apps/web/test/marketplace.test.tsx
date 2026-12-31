@@ -142,6 +142,7 @@ describe("operations", () => {
         f.operations = [PILOT];
       },
     });
+    await screen().findByRole("article", { name: "Piloto Automático" });
     noCard("Maia");
     await press(inCard("Piloto Automático"), "Instalar Piloto Automático");
     const install = inDialog().getByRole("button", { name: "Instalar" }) as HTMLButtonElement;
@@ -162,7 +163,7 @@ describe("the page", () => {
     const { state } = await open({
       set: (fake) => {
         const first = fake.bots[0];
-        if (first) first.instructions = "Prepare a campanha. ".repeat(32) + "Última linha.";
+        if (first) first.instructions = `${"Prepare a campanha. ".repeat(32)}Última linha.`;
       },
     });
     await press(screen(), "Ver Maia");
