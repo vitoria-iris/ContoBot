@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "../api/context";
+import { useCatalog, useConnections } from "../api/feature-queries";
 import { keys } from "../api/keys";
+import { useCustomServers } from "../api/queries";
+import { connectedItems } from "../lib/connected";
 import type {
   ImportMarketplaceBotInput,
   ImportMarketplaceSkillInput,
@@ -369,5 +372,25 @@ export function useImportPublicMarketplace() {
       void qc.invalidateQueries({ queryKey: keys.team(orgId) });
       void qc.invalidateQueries({ queryKey: keys.skills(orgId) });
     },
+  });
+}
+
+/** A personal account does not make a service available to the incoming team. Never offer a duplicate connection while loading. */
+export function useMarketplaceServices(orgId: string, ids: string[]) {
+  const catalog = useCatalog();
+  const apps = ids.flatMap((id) => catalog.data?.connectors.find((app) => app.id === id) ?? []);
+  const connections = useConnections(orgId, apps.length > 0);
+  const servers = useCustomServers(orgId, apps.length > 0);
+  const items =
+    connections.data && servers.data
+      ? connectedItems(connections.data, servers.data, catalog.data?.connectors ?? [])
+      : null;
+  return apps.map((app) => {
+    const team = items?.filter((item) => !item.ownerUserId && item.def?.id === app.id);
+    return {
+      app,
+      connected: team?.some((item) => !item.needsReconnect && !item.pending && !item.toolsError),
+      canAdd: team?.length === 0 && app.available && !app.soon,
+    };
   });
 }

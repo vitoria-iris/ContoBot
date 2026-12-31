@@ -20,6 +20,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { AskAgentButton } from "@/components/AskAgentButton";
 import { useChooseComputer } from "@/components/ChooseComputer";
 import { ErrorState, LoadingCards } from "@/components/Loading";
 import { AddBotDialog } from "@/components/marketplace/AddBotDialog";
@@ -334,6 +335,7 @@ export function MarketplacePage({
       )}
       {home && data && makesAgents(org) && (
         <div className="mp-publish">
+          <AskAgentButton draft={t("rightHand.intro.again.messagePersonal")} />
           <Button icon="plus" onClick={create}>
             {labels.own}
           </Button>

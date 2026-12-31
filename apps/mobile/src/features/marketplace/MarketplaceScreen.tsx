@@ -9,9 +9,11 @@ import {
   useDougUnavailable,
   useImportMarketplaceBot,
   useMarketplaceCatalog,
+  useMarketplaceServices,
 } from "@contobot/client";
+import { settingsFrozen } from "@contobot/client/lib/deletion";
 import { categoryName } from "@contobot/client/lib/marketplace-words";
-import { makesAgents } from "@contobot/client/lib/permissions";
+import { can, makesAgents } from "@contobot/client/lib/permissions";
 import { missingDougAgents } from "@contobot/client/lib/team-plan";
 import { marketplaceLabels } from "@contobot/i18n/marketplace";
 import { type ReactNode, useState } from "react";
@@ -37,7 +39,9 @@ import { router } from "@/ui/navigation";
 import { useTheme } from "@/ui/theme";
 import { fullLook } from "../agents/edit";
 import { useCreateAgent } from "../agents/elsewhere";
+import { MessageText } from "../chat/MessageText";
 import { chooseComputer } from "../computer/NewAgentComputer";
+import { ConnectSheet } from "../connectors/ConnectSheet";
 import { useOpenDm } from "../new/useOpenDm";
 import { ContoUnavailable } from "../onboarding/ContoUnavailable";
 import { LoadFailed } from "../shared/FirstUse";
@@ -239,6 +243,9 @@ function ContoSection({ query, canAdd }: { query: string; canAdd: boolean }) {
 function OperationCard({ operation, canInstall }: { operation: MarketplaceOperationView; canInstall: boolean }) {
   const w = useMarketplaceWords();
   const sheet = useSheet();
+  const { org } = useOrg();
+  const { t, i18n } = useTranslation();
+  const apps = useMarketplaceServices(org.id, operation.connectors);
   const routines = operation.members.reduce((n, m) => n + m.routines.length, 0);
   return (
     <Item>
@@ -269,6 +276,28 @@ function OperationCard({ operation, canInstall }: { operation: MarketplaceOperat
           w.operation.routines(routines),
         ].join(" · ")}
       </Text>
+      {apps.length > 0 ? (
+        <Text variant="subhead" style={styles.name}>
+          {marketplaceLabels(i18n.language).needs}
+        </Text>
+      ) : null}
+      {apps.map(({ app, connected, canAdd }) => (
+        <View key={app.id} style={styles.who}>
+          <Text variant="body" style={styles.grow}>
+            {app.label}
+          </Text>
+          {connected ? (
+            <Text variant="footnote">{t("actionCard.connected")}</Text>
+          ) : canAdd && canInstall && can(org, "manage_connectors") && !settingsFrozen(org, "connectors") ? (
+            <Button
+              label={t("actionCard.connect")}
+              hint={app.label}
+              variant="secondary"
+              onPress={() => sheet.open(<ConnectSheet def={app} />)}
+            />
+          ) : null}
+        </View>
+      ))}
       {canInstall ? (
         <Button
           variant="primary"
@@ -347,10 +376,12 @@ function BotSheet({
             <Text variant="subhead" style={styles.name}>
               {w.bot.instructions}
             </Text>
-            <Text variant="body" numberOfLines={all ? undefined : 5}>
-              {bot.instructions}
-            </Text>
-            {!all ? <Button label={l.all} variant="secondary" onPress={() => setAll(true)} /> : null}
+            <MessageText
+              body={all || bot.instructions.length <= 420 ? bot.instructions : `${bot.instructions.slice(0, 420)}…`}
+            />
+            {!all && bot.instructions.length > 420 ? (
+              <Button label={l.all} variant="secondary" onPress={() => setAll(true)} />
+            ) : null}
           </>
         )
       ) : null}

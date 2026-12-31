@@ -1,6 +1,6 @@
 import type { MarketplaceOperationView } from "@contobot/client";
-import { useCatalog, useConnections, useCustomServers, useInstallMarketplaceOperation } from "@contobot/client";
-import { connectedItems } from "@contobot/client/lib/connected";
+import { useInstallMarketplaceOperation, useMarketplaceServices } from "@contobot/client";
+import { settingsFrozen } from "@contobot/client/lib/deletion";
 import { handleExample } from "@contobot/client/lib/marketplace-view";
 import { can } from "@contobot/client/lib/permissions";
 import { marketplaceLabels } from "@contobot/i18n/marketplace";
@@ -52,14 +52,9 @@ export function OperationDialog({
   const navigate = useNavigate();
   const install = useInstallMarketplaceOperation(org.id);
   const chooseComputer = useChooseComputer();
-  const catalog = useCatalog();
-  // Only what this server knows, by name and logo: an id never reaches a person.
-  const apps = operation.connectors.flatMap((cid) => catalog.data?.connectors.find((c) => c.id === cid) ?? []);
+  const apps = useMarketplaceServices(org.id, operation.connectors);
   const l = marketplaceLabels(i18n.language);
   const [flow, setFlow] = useState<FlowState | null>(null);
-  const connections = useConnections(org.id, apps.length > 0);
-  const servers = useCustomServers(org.id, apps.length > 0);
-  const items = connections.data && servers.data ? connectedItems(connections.data, servers.data, apps) : null;
   const routines = operation.members.flatMap((m) => m.routines);
   const id = useId();
   const [project, setProject] = useState("");
@@ -160,22 +155,26 @@ export function OperationDialog({
           <section aria-labelledby={`${id}-apps`}>
             <GroupHeading id={`${id}-apps`} title={l.needs} level={3} />
             <ul className="mp-op__apps">
-              {apps.map((app) => (
+              {apps.map(({ app, connected, canAdd }) => (
                 <li key={app.id} className="ac-iconline">
                   <ConnectorIcon def={app} label={app.label} />
                   <span>{app.label}</span>
-                  {items &&
-                    (items.some((item) => item.def?.id === app.id && !item.needsReconnect && !item.pending) ? (
-                      <Chip tone="done">{t("actionCard.connected")}</Chip>
-                    ) : (
-                      canInstall &&
-                      can(org, "manage_connectors") &&
-                      !items.some((item) => item.def?.id === app.id) && (
-                        <Button size="sm" onClick={() => setFlow({ step: 0, def: app })}>
-                          {t("actionCard.connect")}
-                        </Button>
-                      )
-                    ))}
+                  {connected ? (
+                    <Chip tone="done">{t("actionCard.connected")}</Chip>
+                  ) : (
+                    canInstall &&
+                    canAdd &&
+                    can(org, "manage_connectors") &&
+                    !settingsFrozen(org, "connectors") && (
+                      <Button
+                        size="sm"
+                        aria-label={`${t("actionCard.connect")} ${app.label}`}
+                        onClick={() => setFlow({ step: 0, def: app })}
+                      >
+                        {t("actionCard.connect")}
+                      </Button>
+                    )
+                  )}
                 </li>
               ))}
             </ul>

@@ -158,6 +158,31 @@ describe("operations", () => {
 });
 
 describe("the page", () => {
+  test("the feature opens a preview and the review keeps custom choices when cancelled", async () => {
+    const { state } = await open({
+      set: (fake) => {
+        const first = fake.bots[0];
+        if (first) first.instructions = "Prepare a campanha. ".repeat(32) + "Última linha.";
+      },
+    });
+    await press(screen(), "Ver Maia");
+    expect(inDialog().queryByText(/Última linha/)).toBeNull();
+    await press(inDialog(), "Ver tudo");
+    expect(inDialog().getByText(/Última linha/)).toBeTruthy();
+    await type(inDialog(), "Nome", "Maia Azul");
+    await press(inDialog(), "Importar conhecimento", "checkbox");
+    await press(inDialog(), "Adicionar Maia");
+    expect(inDialog().getByText("2 skills")).toBeTruthy();
+    await press(inDialog(), "Cancelar");
+    expect((inDialog().getByLabelText("Nome") as HTMLInputElement).value).toBe("Maia Azul");
+    expect(calls(state, "marketplace.importBot")).toHaveLength(0);
+  });
+  test("publishing rules explain the existing scope without publishing", async () => {
+    const { state } = await open();
+    await press(screen(), "Regras de publicação");
+    expect(inDialog().getByText(/Arquivos anexos/)).toBeTruthy();
+    expect(calls(state, "marketplace.publishBot")).toHaveLength(0);
+  });
   test("shows bots and skills, and the tabs show one of the two, in the address", async () => {
     const { router } = await open();
     expect(screen().getByRole("heading", { name: "Marketplace" })).toBeTruthy();
