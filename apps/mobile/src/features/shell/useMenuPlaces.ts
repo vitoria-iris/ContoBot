@@ -3,28 +3,18 @@ import { labShape } from "@contobot/client/lib/simple-mode";
 import { useTranslation } from "react-i18next";
 import { usePortalOn, usePortalPlaced, useToSchedule } from "@/features/portal/hooks";
 import { pendingBadge } from "@/features/portal/schedule";
-import { useUnreadConversations, useUnreadThreads, useWaitingCount } from "@/features/shared/queries";
+import { useWaitingCount } from "@/features/shared/queries";
 import { useOrg } from "@/providers/org";
 import { noticesButton, type ResolvedPlace, resolvedPlaces } from "./places";
 
-/**
- * The places of the tab bar resolved with live unread/waiting counts and portal visibility.
- * Shared by both `app/(app)/(tabs)/_layout.tsx` (native iOS/Android) and `app/(app)/(tabs)/_layout.web.tsx` (web)
- * so order, labels, icons and badges can never drift across platforms.
- */
-export function useTabPlaces(): ResolvedPlace[] {
+/** The menu's places with what waits in each now, and Gestão only where the server has a portal. */
+export function useMenuPlaces(): ResolvedPlace[] {
   const { t } = useTranslation();
-  const unread = useUnreadConversations() + useUnreadThreads();
   const toSchedule = useToSchedule().items.length;
   const toReview = (useVideoReviews(useOrg().orgId).data ?? []).filter((r) => r.status === "in_review").length;
   const portalOn = usePortalOn();
   const portalPlaced = usePortalPlaced();
-  return resolvedPlaces(
-    t,
-    { home: 0, chats: unread, portal: toSchedule, review: toReview, tools: 0 },
-    portalOn,
-    portalPlaced,
-  );
+  return resolvedPlaces(t, { today: 0, portal: toSchedule, review: toReview, tools: 0 }, portalOn, portalPlaced);
 }
 
 /**

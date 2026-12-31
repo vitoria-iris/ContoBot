@@ -33,7 +33,13 @@ const declared = new Map(
 
 const SRC = join(APP, "../../src");
 /** Pushed screens that draw their own bar: where each one's way back is. */
+const PLACE_TOP: [string, RegExp] = [join(SRC, "features/shell/TabScreen.tsx"), /onBack = goBack/];
 const OWN_BAR: Record<string, [string, RegExp]> = {
+  menu: [join(SRC, "features/shell/MenuScreen.tsx"), /goBack\(\)/],
+  today: PLACE_TOP,
+  "portal/index": PLACE_TOP,
+  reviews: PLACE_TOP,
+  tools: PLACE_TOP,
   "drive/index": [join(SRC, "features/drive/DriveScreen.tsx"), /onBack=\{back\}/],
   "whatsapp/[account]": [join(SRC, "features/whatsapp/WhatsAppChatsScreen.tsx"), /goBack\("\/whatsapp"\)/],
   "whatsapp/chat": [join(SRC, "features/whatsapp/WhatsAppConversationScreen.tsx"), /goBack\(/],
@@ -43,7 +49,7 @@ const OWN_BAR: Record<string, [string, RegExp]> = {
   "slides-show/[id]": [join(SRC, "features/live-files/slides/ShowScreen.tsx"), /goBack\(\)/],
 };
 /** No screen of their own: they replace themselves with where they lead. */
-const PASSING = ["connectors/oauth", "handoff/[id]", "talk", "link"];
+const PASSING = ["connectors/oauth", "handoff/[id]", "talk", "link", "chats"];
 
 const kindOf = (options: string) => {
   if (/^\s*\w+Sheet\s*$/.test(options)) return "sheet";

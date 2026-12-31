@@ -38,7 +38,7 @@ describe("what a change of screen draws again", () => {
 
 describe("the list's chips", () => {
   test("a chip draws its first rows, and a list seen before stays drawn", () => {
-    expect(chats).toContain("keptTabs.includes(chosenTab) ? Number.POSITIVE_INFINITY : FIRST_ROWS");
+    expect(chats).toContain(".slice(0, keptTabs.includes(chosenTab) ? undefined : FIRST_ROWS)");
     expect(chats).toContain("<KeptLists key={orgId} shown={chosenTab} kept={keptTabs} pressed={pressed}>");
     expect(bodyOf(chats, "KeptLists")).toContain("<LivePause paused={tab !== front}>");
   });
