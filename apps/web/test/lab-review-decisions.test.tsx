@@ -82,6 +82,8 @@ const go = async ({
     for (const a of state.approvals) a.status = "approved";
     state.proposals = [];
   }
+  // It stays in the company: its row may approve it.
+  for (const a of state.approvals) if (a.id === "ap-merge") a.leavesCompany = false;
   const api = createFakeApi(state) as ApiClient;
   api.videoReviews = { ...api.videoReviews, list: async () => ({ reviews }) } as ApiClient["videoReviews"];
   const app = await renderApp(`/org/${ORG_ID}/${path}`, { api });

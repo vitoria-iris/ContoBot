@@ -108,6 +108,9 @@ test("confirming one approval resets the next slider cleanly and mixed batches k
   const baseMerge = s.approvals.find((a) => a.id === "ap-merge");
   if (!baseDeploy || !baseMerge) throw new Error("expected seed approvals");
   const now = Date.now();
+  // A batch the list may approve: its three stay in the company.
+  baseDeploy.leavesCompany = false;
+  baseMerge.leavesCompany = false;
   s.approvals = [
     {
       ...baseDeploy,

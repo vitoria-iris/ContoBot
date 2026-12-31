@@ -88,6 +88,14 @@ export const NOTIFICATIONS = [
     90,
   ),
   notice(
+    "n-task",
+    "approval",
+    "a-sony",
+    { title: "Criar a tarefa “Fechar as pautas de março”", detail: "Ipê", expiresAt: ahead(60 * 20) },
+    { approvalId: id(407), channelId: IPE },
+    10,
+  ),
+  notice(
     "n-page",
     "approval",
     "a-rosa",
