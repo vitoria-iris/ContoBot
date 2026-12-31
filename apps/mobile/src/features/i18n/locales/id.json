@@ -4150,6 +4150,7 @@
       "needPurpose": "Tulis untuk apa teleponnya.",
       "numberNeeded": "Tulis nomormu dengan kode negara, seperti +55 11 99999-8888.",
       "noCredits": "Saat ini tidak ada kredit untuk menelepon. Minta pemilik workspace.",
+      "noCreditsClosed": "Tidak ada kredit untuk menelepon, dan isi ulang sudah ditutup.",
       "tooMany": "Terlalu banyak permintaan berturut-turut. Tunggu semenit lalu coba lagi.",
       "checking": "Memeriksa apakah ContoBot bisa menelepon…",
       "unreachable": "Tidak bisa memeriksa saluran telepon sekarang.",

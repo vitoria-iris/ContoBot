@@ -13568,6 +13568,12 @@
   "wallet.readOnly": {
     "value": "Whoever handles billing here adds credits."
   },
+  "wallet.closed.short": {
+    "value": "Top-ups are closed."
+  },
+  "wallet.closed.text": {
+    "value": "Top-ups are closed. The balance left can still be used."
+  },
   "wallet.unavailable": {
     "value": "The wallet didn't answer just now. Try again in a moment."
   },
@@ -47929,6 +47935,9 @@
   },
   "errors.wallet.noCredits": {
     "value": "There aren't enough credits for this. Add credits in ContoBot Wallet and try again."
+  },
+  "errors.wallet.noCreditsClosed": {
+    "value": "There aren't enough credits for this, and top-ups are closed."
   },
   "errors.wallet.refused": {
     "value": "The service refused this request. Check what was asked and try again."

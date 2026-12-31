@@ -31,6 +31,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingCards } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { PackPicker, PackTrust, useTopupReturnHere } from "@/components/wallet/PackPicker";
+import { useTopUpsClosed } from "@/components/wallet/wallet-links";
 import { useToast } from "@/lib/toast";
 import "@/components/wallet/wallet.css";
 
@@ -195,6 +196,7 @@ function BalanceCard({
   const pace = walletPace(view);
   const topup = lastTopup(history);
   const empty = view.available && view.balance === 0;
+  const closed = useTopUpsClosed();
   const facts: { label: string; value: string }[] = [
     { label: t("wallet.facts.month"), value: num(view.month.credits) },
     ...(topup
@@ -222,8 +224,8 @@ function BalanceCard({
             </p>
             {empty ? (
               <p className="wallet-hero__sub">
-                <span className="wallet-hero__lead">{t("wallet.empty.lead")}</span>
-                <span>{walletEmptyText(t, view)}</span>
+                <span className="wallet-hero__lead">{t(closed ? "wallet.closed.short" : "wallet.empty.lead")}</span>
+                {!closed && <span>{walletEmptyText(t, view)}</span>}
               </p>
             ) : (
               (worth !== null || pace) && (
@@ -239,6 +241,8 @@ function BalanceCard({
             <Button variant="primary" size="lg" icon="plus" className="wallet-hero__add" onClick={onAdd}>
               {t("wallet.add")}
             </Button>
+          ) : closed ? (
+            !empty && <p className="wallet-hero__readonly">{t("wallet.closed.text")}</p>
           ) : (
             !can(org, "manage_billing") && <p className="wallet-hero__readonly">{t("wallet.readOnly")}</p>
           )}

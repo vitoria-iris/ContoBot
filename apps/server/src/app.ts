@@ -582,7 +582,7 @@ export function createApp(options: AppOptions) {
 
   const app = new OpenAPIHono({ getPath: pathOf });
   app.onError((error, c) => {
-    const mapped = domainErrorResponse(error, c);
+    const mapped = domainErrorResponse(error, c, options.services?.config);
     if (mapped) return mapped;
     log.error("unhandled error", {
       method: c.req.method,

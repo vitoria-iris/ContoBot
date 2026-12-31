@@ -444,6 +444,11 @@ export interface AuthConfig {
    */
   wallet?: "direct" | "relay" | null;
   /**
+   * The server takes new top-ups (`WALLET_TOPUPS`). false: the apps say top-ups are closed and offer no credits. Absent
+   * from an older server, which takes them.
+   */
+  walletTopUps?: boolean;
+  /**
    * Its wallet goes through ContoBot's wallet relay and it never reached one, so `wallet` is null and nothing offers
    * credits: only the wallet's own page says why. Absent or false otherwise, and from an older server.
    */

@@ -5889,6 +5889,10 @@
       "fixedIp": "stały brazylijski adres IP"
     },
     "readOnly": "Kredyty dodaje osoba, która zarządza tu rozliczeniami.",
+    "closed": {
+      "short": "Doładowania są zamknięte.",
+      "text": "Doładowania są zamknięte. Pozostałe saldo nadal można wykorzystać."
+    },
     "unavailable": "Portfel nie odpowiedział teraz. Spróbuj ponownie za chwilę.",
     "month": {
       "title": "Za co portfel zapłacił w {{month}}",
@@ -20920,6 +20924,7 @@
       "off": "ContoBot Wallet nie jest tu dostępny. Własne klucze, tam gdzie są, nadal działają.",
       "unavailable": "ContoBot Wallet nie odpowiedział teraz. Spróbuj ponownie za chwilę.",
       "noCredits": "Na to nie wystarczy kredytów. Dodaj kredyty w ContoBot Wallet i spróbuj ponownie.",
+      "noCreditsClosed": "Na to nie wystarczy kredytów, a doładowania są zamknięte.",
       "refused": "Usługa odrzuciła prośbę. Sprawdź, o co poproszono, i spróbuj ponownie.",
       "serviceUnavailable": "Usługa kredytów nie odpowiedziała teraz. Spróbuj ponownie za chwilę.",
       "unknownService": "To nie jest usługa, za którą płaci portfel."

@@ -1,13 +1,16 @@
 import {
   creditsPlace,
   hasWallet,
+  topUpsClosed,
   useAuthConfig,
   useWallet,
   type WalletServiceId,
   walletServiceOf,
 } from "@contobot/client";
+import { cx } from "@contobot/ui";
 import { Link } from "@tanstack/react-router";
 import type { ComponentPropsWithRef, ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { useOrg } from "../org-context";
 
 /*
@@ -22,6 +25,31 @@ export const useWalletOn = () => hasWallet(useAuthConfig().data);
 export function useCanTopUp() {
   const { org } = useOrg();
   return useWallet(org.id, useWalletOn()).data?.canTopUp === true;
+}
+
+/** This server takes no new top-up (`AuthConfig.walletTopUps`): what offered credits says so instead. */
+export const useTopUpsClosed = () => topUpsClosed(useAuthConfig().data);
+
+/**
+ * "Buy credits" beside what they pay for: the link, or, where top-ups are closed, that they are and that the balance
+ * still counts (`spent`: there is none, so only that they are closed). Nothing where there is no wallet.
+ */
+export function BuyCredits({
+  children,
+  className,
+  spent,
+}: {
+  children: ReactNode;
+  className?: string;
+  spent?: boolean;
+}) {
+  const { t } = useTranslation();
+  const place = creditsPlace(useAuthConfig().data);
+  const closed = useTopUpsClosed();
+  if (!place) return null;
+  if (closed)
+    return <span className={cx(className, "muted")}>{t(spent ? "wallet.closed.short" : "wallet.closed.text")}</span>;
+  return <CreditsLink className={className}>{children}</CreditsLink>;
 }
 
 /**
