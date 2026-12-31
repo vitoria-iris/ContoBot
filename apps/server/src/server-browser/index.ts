@@ -19,8 +19,8 @@ export async function startServerBrowser(
     info(message: string, data?: Record<string, unknown>): void;
     warn(message: string, data?: Record<string, unknown>): void;
   },
-  /** The workspaces' fixed IP (docs/adr/doug-0075-ip-fixo.md). */
-  fixedIp: Pick<BrowserProxyOptions, "upstream" | "failing"> = {},
+  /** The workspaces' ways out: a lending computer (ADR 0237, doug-0073) and fixed IP (doug-0075). */
+  egress: Pick<BrowserProxyOptions, "upstream" | "failing" | "lent"> = {},
 ): Promise<(ServerBrowser & { close(): Promise<void> }) | null> {
   if (config.SERVER_BROWSER === "off") return null;
   const bin = findAgentBrowser(config.SERVER_BROWSER_BIN);
@@ -33,7 +33,7 @@ export async function startServerBrowser(
     log.info("server browser off: no Chrome found", { set: "AGENT_BROWSER_EXECUTABLE_PATH" });
     return null;
   }
-  const proxy = await startBrowserProxy({ log, ...fixedIp });
+  const proxy = await startBrowserProxy({ log, ...egress });
   log.info("server browser on", { sessions: config.SERVER_BROWSER_SESSIONS });
   return createServerBrowser({
     bin,

@@ -1,8 +1,21 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { EventEmitter } from "node:events";
 import { connect, createServer, type Socket } from "node:net";
-import { dialUpstream, type EgressUpstream, upstreamFailures } from "@contobot/adapters";
-import { publicHostAddress, type ResolveHost, resolveHostDns } from "@contobot/engine";
+import {
+  dialUpstream,
+  EGRESS_SHARE,
+  type EgressUpstream,
+  isEgressTarget,
+  STREAM_CLOSE,
+  upstreamFailures,
+} from "@contobot/adapters";
+import {
+  type ClaimedStream,
+  type EgressRelay,
+  publicHostAddress,
+  type ResolveHost,
+  resolveHostDns,
+} from "@contobot/engine";
 
 /**
  * The only way out of the server's browser (docs/adr/doug-0062-doug-server-browser.md): an HTTP proxy on loopback
@@ -18,11 +31,17 @@ export const PROXY_PORTS: ReadonlySet<number> = new Set([80, 443, 8080, 8443]);
 const HEAD_MAX = 64 * 1024;
 /** A connection that says nothing for this long is closed. */
 const IDLE_MS = 60_000;
+/** How long we wait for a lending computer to open a tunnel before falling back. */
+const LENT_CONNECT_MS = EGRESS_SHARE.connectMs + 5_000;
+/** After a lending computer fails to reach a site, skip it for this long so pages stay responsive (doug-0073). */
+const LENT_QUIET_MS = 60_000;
+
+export type BrowserLentRelay = Pick<EgressRelay, "connect" | "lending">;
 
 export interface BrowserProxy {
   /** `http://user:password@127.0.0.1:port`, for `agent-browser --proxy`. */
   url: string;
-  /** The same proxy for one workspace's sessions: its pages may leave through its fixed IP (doug-0075). */
+  /** The same proxy for one workspace's sessions: its pages may leave through a lending computer or fixed IP. */
   urlFor(orgId: string): string;
   close(): Promise<void>;
 }
@@ -32,6 +51,17 @@ export interface BrowserProxyOptions {
   /** Tests: where a checked address is connected to (default the address and port asked). */
   connectTo?: (address: string, port: number) => Socket;
   log?: { warn(message: string, data?: Record<string, unknown>): void };
+  /**
+   * A person's lending computer (ADR 0237, docs/adr/doug-0073-internet-emprestada.md): a page on port 80 or 443 of a
+   * workspace's session leaves through it first (matching `egressFetch.wayOut`), falling back to the fixed IP and then
+   * this server's own checked connection when none lends or the lent connection fails to open.
+   */
+  lent?: BrowserLentRelay | (() => BrowserLentRelay | null);
+  /** Tests: how long to wait for `stream.ready` from the lending computer. */
+  lentConnectMs?: number;
+  /** Tests: how long to skip a failing lending computer for a workspace. */
+  lentQuietMs?: number;
+  now?: () => number;
   /**
    * The workspace's fixed IP (docs/adr/doug-0075-ip-fixo.md): a page on port 80 or 443 of a workspace's session
    * leaves through it when it has one, and this server's own way when it fails.
@@ -85,6 +115,12 @@ export function forwardedHead(lines: string[], path: string): string {
 
 export async function startBrowserProxy(options: BrowserProxyOptions = {}): Promise<BrowserProxy> {
   const resolve = options.resolve ?? resolveHostDns;
+  const now = options.now ?? Date.now;
+  const lentConnectMs = options.lentConnectMs ?? LENT_CONNECT_MS;
+  const lentQuietMs = options.lentQuietMs ?? LENT_QUIET_MS;
+  const lentRelay = () => (typeof options.lent === "function" ? options.lent() : (options.lent ?? null));
+  /** Workspaces whose lending computer recently failed to open a tunnel: skip until this timestamp. */
+  const lentQuietUntil = new Map<string, number>();
   const user = "dougbot";
   const password = randomBytes(24).toString("hex");
   const expected = Buffer.from(password);
@@ -109,6 +145,96 @@ export async function startBrowserProxy(options: BrowserProxyOptions = {}): Prom
     }
     return f;
   };
+  /**
+   * A tunnel through a person's lending computer (ADR 0237, docs/adr/doug-0073-internet-emprestada.md). Returns
+   * `handled: true` once the client is piped or already closed; otherwise `handled: false` with any pre-ready close
+   * code so the caller falls back to the fixed IP or this server's own checked connection.
+   */
+  async function throughLent(
+    client: Socket,
+    orgId: string,
+    to: { host: string; port: number; path?: string },
+    method: string,
+    lines: string[],
+    rest: Buffer,
+  ): Promise<{ handled: true } | { handled: false; failedCode?: number }> {
+    if (!orgId || !isEgressTarget(to)) return { handled: false };
+    if (now() < (lentQuietUntil.get(orgId) ?? 0)) return { handled: false };
+    const relay = lentRelay();
+    if (!relay || !(await relay.lending(orgId).catch(() => false))) return { handled: false };
+    if (client.destroyed) return { handled: true };
+
+    return new Promise((resolveAttempt) => {
+      let ready = false;
+      let settled = false;
+      let leg: ClaimedStream | null = null;
+      const done = (result: { handled: true } | { handled: false; failedCode?: number }) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        client.off("close", onEarlyClose);
+        client.off("error", onEarlyClose);
+        resolveAttempt(result);
+      };
+      const onEarlyClose = () => {
+        leg?.closed();
+        done({ handled: true });
+      };
+      const timer = setTimeout(() => {
+        leg?.closed();
+        done({ handled: false, failedCode: STREAM_CLOSE.unreachable });
+      }, lentConnectMs);
+      client.on("close", onEarlyClose);
+      client.on("error", onEarlyClose);
+
+      leg = relay.connect(
+        orgId,
+        { host: to.host, port: to.port },
+        {
+          send(data) {
+            if (typeof data !== "string") {
+              if (ready && !client.destroyed) client.write(data);
+              return;
+            }
+            if (ready || !data.includes('"stream.ready"')) return;
+            ready = true;
+            if (client.destroyed) {
+              leg?.closed();
+              done({ handled: true });
+              return;
+            }
+            done({ handled: true });
+            const activeLeg = leg;
+            client.setTimeout(IDLE_MS, () => {
+              activeLeg?.closed();
+              client.destroy();
+            });
+            client.on("data", (bytes: Buffer) => activeLeg?.data(new Uint8Array(bytes)));
+            client.on("close", () => activeLeg?.closed());
+            client.on("error", () => activeLeg?.closed());
+            if (method === "CONNECT") {
+              client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+              if (rest.length > 0) activeLeg?.data(new Uint8Array(rest));
+            } else {
+              activeLeg?.data(new Uint8Array(Buffer.from(forwardedHead(lines, to.path ?? "/"), "latin1")));
+              if (rest.length > 0) activeLeg?.data(new Uint8Array(rest));
+            }
+            client.resume();
+          },
+          close(code) {
+            if (ready) {
+              if (code === undefined || code === STREAM_CLOSE.normal) client.end();
+              else client.destroy();
+              return;
+            }
+            done({ handled: false, failedCode: code ?? STREAM_CLOSE.unreachable });
+          },
+          buffered: () => client.writableLength,
+        },
+      );
+    });
+  }
+
   /** A tunnel through the workspace's fixed IP, or null: none, not the web's ports, or it failed. */
   const throughFixedIp = async (orgId: string, to: { host: string; port: number }): Promise<Socket | null> => {
     if (!orgId || !options.upstream || (to.port !== 80 && to.port !== 443)) return null;
@@ -167,7 +293,18 @@ export async function startBrowserProxy(options: BrowserProxyOptions = {}): Prom
         options.log?.warn("server browser: refused a private address", { port: to.port });
       return answer(client, checked.reason === "blocked" ? "403 Forbidden" : "502 Bad Gateway");
     }
-    // The workspace's fixed IP first (the name, so the proxy resolves it in Brazil), else the address checked here.
+    // A lending computer first (doug-0073), then the workspace's fixed IP (doug-0075), else the address checked here.
+    const lent = await throughLent(client, orgId, to, method, lines, rest);
+    if (lent.handled) return;
+    if (
+      orgId &&
+      lent.failedCode !== undefined &&
+      lent.failedCode !== STREAM_CLOSE.refused &&
+      lent.failedCode !== STREAM_CLOSE.notFound
+    ) {
+      lentQuietUntil.set(orgId, now() + lentQuietMs);
+    }
+    const quietOnFallback = orgId !== "" && lent.failedCode === STREAM_CLOSE.notFound;
     const tunnel = await throughFixedIp(orgId, { host: to.host, port: to.port });
     const upstream =
       tunnel ??
@@ -185,6 +322,7 @@ export async function startBrowserProxy(options: BrowserProxyOptions = {}): Prom
     });
     client.on("error", closeBoth);
     const begin = () => {
+      if (quietOnFallback) lentQuietUntil.set(orgId, now() + lentQuietMs);
       if (method === "CONNECT") {
         client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
         if (rest.length > 0) upstream.write(rest);

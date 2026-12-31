@@ -860,9 +860,11 @@ async function boot(
     log.warn("emails' pictures not found: they won't show", { dir: join(webDir, "email"), missing });
   }
   // ContoBot's browser on this server (docs/adr/doug-0062-doug-server-browser.md): off without agent-browser or Chrome.
-  // Its pages may leave through the workspace's fixed IP (docs/adr/doug-0075-ip-fixo.md), read once the engine exists.
+  // Its pages may leave through a lending computer (doug-0073) or the workspace's fixed IP (doug-0075), once built.
   let fixedIpOf: ReturnType<typeof buildEngine>["fixedIp"] | null = null;
+  let egressRelayOf: ReturnType<typeof buildEngine>["egressRelay"] | null = null;
   const serverBrowser = await startServerBrowser(config, log, {
+    lent: () => (serverLending() ? egressRelayOf : null),
     upstream: async (orgId) => (fixedIpOf ? fixedIpOf.upstream(orgId) : null),
     failing: (orgId) => void fixedIpOf?.failing(orgId).catch(() => undefined),
   }).catch((error: unknown) => {
@@ -885,6 +887,7 @@ async function boot(
     errors,
   });
   fixedIpOf = engine.fixedIp;
+  egressRelayOf = engine.egressRelay;
   // The saved Jev key, before anything calls Jev (vision reads it synchronously); the saved GitHub App likewise.
   await engine.jevKey.ready();
   await engine.githubApp.ready();

@@ -1874,6 +1874,8 @@ export function buildEngine(o: EngineOptions) {
     house,
     /** The fixed Brazilian IP, for its settings' routes (docs/adr/doug-0075-ip-fixo.md). */
     fixedIp,
+    /** Lent internet from people's computers (ADR 0237, docs/adr/doug-0073-internet-emprestada.md). */
+    egressRelay,
     /** ContoBot Wallet, for its routes and the wallet relay's (docs/adr/doug-0135-doug-wallet.md); null: no wallet. */
     wallet,
     /** The metered calls to charge, for the workers' tick; null where this server doesn't reach the wallet itself. */
