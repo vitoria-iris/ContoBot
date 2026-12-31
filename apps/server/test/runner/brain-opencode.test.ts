@@ -601,9 +601,10 @@ test.skipIf(!posix)(
         prompt: "and now?",
         promptFresh: "all of it",
       });
-      const { final, events } = await runTurn(ctx, req);
+      const before = methods(log).length;
+      const { final } = await runTurn(ctx, req);
       expect(final).toMatchObject({ type: "done" });
-      const fresh = events.some((e) => e.type === "session_fresh");
+      const fresh = methods(log).slice(before).includes("session/new");
       expect(prompts(log).at(-1)).toBe(fresh ? "You are Dev, the team's developer.\n\nall of it" : "and now?");
       return fresh ? "over" : "on";
     };
@@ -661,8 +662,11 @@ for (const when of ["still runs", "ends while OpenCode 2 starts"]) {
         writeFileSync(ready, "");
         await first;
       }
-      const fresh = async (n: number, id: string | undefined) =>
-        (await say(n, id, "WORDS")).events.some((e) => e.type === "session_fresh");
+      const fresh = async (n: number, id: string | undefined) => {
+        const before = methods(log).length;
+        await say(n, id, "WORDS");
+        return methods(log).slice(before).includes("session/new");
+      };
       expect(await fresh(4, SESSION)).toBe(true);
       expect(await fresh(5, SESSION)).toBe(false);
       expect(await fresh(6, IDLE)).toBe(false);

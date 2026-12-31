@@ -922,3 +922,25 @@ function runCli(
     events.on("close", (code: number | null) => done(code));
   });
 }
+
+/** Whether `proc` exited, now or within `ms`; an abort of `signal` ends the wait. */
+export function exitWithin(
+  proc: { exited: boolean; onExit(handler: () => void): () => void },
+  ms: number,
+  signal?: AbortSignal,
+) {
+  return new Promise<boolean>((resolve) => {
+    if (proc.exited || signal?.aborted) return resolve(proc.exited);
+    let off = () => {};
+    const end = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", end);
+      off();
+      resolve(proc.exited);
+    };
+    const timer = setTimeout(end, ms);
+    signal?.addEventListener("abort", end, { once: true });
+    off = proc.onExit(end);
+  });
+}
+

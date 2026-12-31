@@ -4,6 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { CommandProfile, CommandScope } from "@contobot/adapters/command-policy";
 import {
   type BrainIdleTier,
@@ -12,8 +13,10 @@ import {
   brainIdleTierOf,
   isBrainEffort,
 } from "@contobot/adapters/machine-protocol";
+import { exitWithin } from "./brain-route";
 import { accountEnv, withoutContainers, yieldRoute } from "./accounts";
 import {
+  CODEX_THREAD_HELD, CODEX_THREAD_HELD_EVERY_MS, CODEX_THREAD_HELD_MS,
   CODEX_DIRECT_MCP_CONFIG,
   CODEX_NO_NETWORK,
   type CodexAppRunner,
@@ -132,6 +135,8 @@ const STEER_RPC_MS = 5_000;
 const THREAD_CHECK_TIMEOUT_MS = 1_500;
 const RECLAIM_EXIT_MS = 2_000;
 const CLOSE_GRACE_MS = 3_000;
+/** A closed app-server has exited by then: its input ended, then SIGTERM, then SIGKILL (`CodexAppClient.close`). */
+const CLOSED_MS = 2 * CLOSE_GRACE_MS + 1_000;
 const STDERR_KEEP = 4000;
 
 // ── Protocol (codex-cli 0.163.0, `codex app-server generate-ts`) ─────────────
@@ -922,6 +927,8 @@ const COMPACT_INTERRUPT_GRACE_MS = 3_000;
 
 export class CodexAppServers implements CodexAppRunner {
   private readonly live = new Map<string, AppLive>();
+  /** App-servers closed and not exited yet: each still has its thread open. */
+  private readonly closing = new Set<AppLive>();
   private readonly chains = new Map<string, Promise<unknown>>();
   /** Runs on a process now (steering finds them), and runs `codex exec` runs instead. */
   private readonly running = new Map<string, AppLive>();
@@ -1330,7 +1337,13 @@ export class CodexAppServers implements CodexAppRunner {
       ...(input.model ? { model: input.model } : {}),
     };
     const stored = opts.threads.get(live.threadKey);
-    if (stored) {
+    if (stored) await this.letGo(live.agentId, live.threadKey, opts.signal);
+    const giveUpAt = Date.now() + CODEX_THREAD_HELD_MS;
+    for (; stored; await sleep(CODEX_THREAD_HELD_EVERY_MS)) {
+      if (opts.signal.aborted) {
+        opts.emit(canceledEvent);
+        return { canceled: true };
+      }
       try {
         const r = await client.request<ThreadResponse>("thread/resume", {
           threadId: stored,
@@ -1341,11 +1354,13 @@ export class CodexAppServers implements CodexAppRunner {
         return true;
       } catch (err) {
         if (client.exited) return { died: true };
+        if (CODEX_THREAD_HELD.test(err instanceof Error ? err.message : String(err)) && Date.now() < giveUpAt) continue;
         // Lost (another Codex home, a cleaned folder): a new thread, with the instructions again, as exec does.
         this.log(
           `codex thread ${stored.slice(0, 8)} not resumed (${err instanceof Error ? err.message : String(err)})`,
         );
         opts.threads.delete(live.threadKey);
+        break;
       }
     }
     if (input.requireResume) {
@@ -1941,6 +1956,14 @@ export class CodexAppServers implements CodexAppRunner {
     return toClose.length;
   }
 
+  async letGo(agentId: string, threadKey: string, signal: AbortSignal) {
+    const key = `${agentId}:${threadKey}`;
+    const live = this.live.get(key);
+    if (live && !live.busy) void this.drop(live);
+    const closing = [...this.closing].filter((l) => l.key === key);
+    await Promise.all(closing.map((l) => exitWithin(l.client, CLOSED_MS, signal)));
+  }
+
   private drop(live: AppLive, immediate = false): Promise<void> {
     if (live.dropped) return Promise.resolve();
     live.dropped = true;
@@ -1951,6 +1974,8 @@ export class CodexAppServers implements CodexAppRunner {
     this.opts.runs.delete(live.id);
     live.bridge = null;
     if (live.client.exited) return Promise.resolve();
+    this.closing.add(live);
+    live.client.onExit(() => this.closing.delete(live));
     if (immediate || !live.threadId) {
       live.client.close();
       return Promise.resolve();

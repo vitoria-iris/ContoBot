@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { homedir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
+import { setTimeout as sleep } from "node:timers/promises";
 import { splitInstructions, withRestOfInstructions } from "@contobot/adapters/argument-limit";
 import { type CommandProfile, shellWords } from "@contobot/adapters/command-policy";
 import {
@@ -1148,8 +1149,22 @@ export interface CodexTurnInput {
   mcpDisabled?: string[];
 }
 
+/**
+ * Codex keeps a thread to one process at a time (a lock in its home) and refuses every other one with these words
+ * (codex-cli 0.180.0), `thread/resume` and `exec resume` alike. The one that has it may be on its way out: the same
+ * resume is asked again every `CODEX_THREAD_HELD_EVERY_MS`, for `CODEX_THREAD_HELD_MS`.
+ */
+export const CODEX_THREAD_HELD = /already has an active writer/;
+export const CODEX_THREAD_HELD_MS = 5000;
+export const CODEX_THREAD_HELD_EVERY_MS = 200;
+
 /** The app-server mode as `runCodexTurn` sees it (`CodexAppServers`). */
 export interface CodexAppRunner {
+  /**
+   * Before another process resumes the session's thread: its idle app-server closes, and one that is ending has ended
+   * (or `signal` was aborted).
+   */
+  letGo(agentId: string, threadKey: string, signal: AbortSignal): Promise<void>;
   /** Runs the turn on an app-server, or with `exec` (`codex exec`) when it can't there. */
   turn(input: CodexTurnInput & { version: string }, opts: CodexTurnOptions, exec: () => Promise<void>): Promise<void>;
 }
@@ -1222,7 +1237,7 @@ export function codexRefusal(stderr: string): string | null {
 }
 
 /** One turn as `codex exec --json` (`version`: what that Codex said it is). */
-async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, version: string): Promise<void> {
+async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, version: string, heldUntil?: number): Promise<void> {
   if (input.compactFirst) {
     opts.emit({ type: "compaction", status: "unsupported", trigger: "requested" });
   }
@@ -1230,6 +1245,9 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
     opts.emit({ type: "error", code, message, ...(retryable ? { retryable } : {}) });
   const threadKey = codexThreadKey(input.sessionId, input.account?.id);
   const thread = opts.threads.get(threadKey);
+  if (thread && input.agentId) await opts.app?.letGo(input.agentId, threadKey, opts.signal);
+  if (opts.signal.aborted) return fail("canceled", "The turn was canceled.");
+  const giveUpAt = heldUntil ?? Date.now() + CODEX_THREAD_HELD_MS;
   if (!input.chat && thread) opts.onScratchDirs?.(codexSessionScratchDirs(codexHomeOf(input.account), thread));
   if (input.requireResume && !thread) {
     return fail("session_not_found", "The CLI session is no longer on this computer.", true);
@@ -1411,6 +1429,10 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
     (exit.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT" || (windows && exit.code === 9009);
   if (missing) return fail("codex_missing", "Codex is not installed on this computer.");
   if (exit.error) return fail("codex_failed", exit.error.message);
+  if (exit.code !== 0 && thread && !mapper.thread && CODEX_THREAD_HELD.test(stderr) && Date.now() < giveUpAt) {
+    await sleep(CODEX_THREAD_HELD_EVERY_MS);
+    return runCodexExec(input, opts, version, giveUpAt);
+  }
   const refused = exit.code !== 0 && !mapper.thread ? codexRefusal(stderr) : null;
   if (refused) {
     const said = opts.redact ? opts.redact(refused) : refused;

@@ -17,7 +17,7 @@
 // `account/rateLimits/read` answers the 5 hours at 12% and the week at 55%. `sandbox … echo MXC_OK` (Codex's MXC
 // check) prints MXC_OK when $FAKE_CODEX_MXC is 1, else fails as Codex does without MXC.
 import { spawn } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 async function spawnTestChildren() {
@@ -70,6 +70,23 @@ log({
   openaiKey: process.env.OPENAI_API_KEY ?? null,
 });
 
+/** Takes the thread for this process; the refusal when another one that still lives has it. */
+const takeThread = () => {
+  const lock = process.env.FAKE_CODEX_LOCK;
+  if (!lock) return null;
+  try {
+    const pid = Number(readFileSync(lock, "utf8"));
+    if (pid !== process.pid) {
+      process.kill(pid, 0);
+      return `thread ${THREAD} already has an active writer`;
+    }
+  } catch {
+    // Nobody has it, or the one that had it is gone.
+  }
+  writeFileSync(lock, String(process.pid));
+  return null;
+};
+
 if (args.includes("sandbox")) {
   if (process.env.FAKE_CODEX_MXC === "1") {
     console.log("MXC_OK");
@@ -78,6 +95,11 @@ if (args.includes("sandbox")) {
   process.stderr.write("native MXC is unavailable on this executor\n");
   process.exit(1);
 } else if (args[0] === "exec") {
+  const held = takeThread();
+  if (held) {
+    process.stderr.write(`Error: thread/resume: thread/resume failed: ${held} (code -32600)\n`);
+    process.exit(1);
+  }
   let prompt = "";
   process.stdin.on("data", (c) => {
     prompt += c.toString("utf8");
@@ -206,14 +228,17 @@ function appServer() {
           },
         });
       case "thread/start":
+        takeThread();
         total.input = 0;
         total.cached = 0;
         total.output = 0;
         ok({ thread: { id: THREAD }, model: params.model ?? "gpt-5.5", cwd: params.cwd });
         return note("thread/started", { thread: { id: THREAD } });
-      case "thread/resume":
+      case "thread/resume": {
+        const held = takeThread(); if(held) return fail(held);
         if (params.threadId !== THREAD) return fail(`no rollout found for thread id ${params.threadId}`);
         return ok({ thread: { id: THREAD }, model: params.model ?? "gpt-5.5", cwd: params.cwd });
+      }
       case "thread/compact/start": {
         if (active) return fail("a turn is already running");
         const mode = process.env.FAKE_CODEX_COMPACT ?? "ok";
@@ -512,5 +537,5 @@ function appServer() {
       then(msg);
     }
   });
-  rl.on("close", () => process.exit(0));
+  rl.on("close", () => setTimeout(() => process.exit(0), Number(process.env.FAKE_CODEX_LINGER_MS ?? 0)));
 }
