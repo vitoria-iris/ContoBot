@@ -17,8 +17,10 @@ import { renderApp, screen, settle } from "./render";
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  resetServerUpdateFlow();
-  resetOutdatedHidden();
+  act(() => {
+    resetServerUpdateFlow();
+    resetOutdatedHidden();
+  });
 });
 
 const OLD = "1111111aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -49,6 +51,10 @@ const click = async (el: Element) => {
 };
 const nav = () => document.getElementById("app-nav") as HTMLElement;
 const foot = () => nav().querySelector(".sidebar__footbar") as HTMLElement;
+/** The sidebar's note when it is showing, else the foot's button that opens the same dialog. */
+const updateControl = () =>
+  (nav().querySelector(".ac-appup--side .ac-btn--primary") as HTMLElement | null) ??
+  within(foot()).getByRole("button", { name: "Atualizar ContoBot" });
 
 test("Uso is at the foot for every member; the update only when the owner has one", async () => {
   await go(seedState());
@@ -60,7 +66,9 @@ test("Uso is at the foot for every member; the update only when the owner has on
 
 test("a newer DougBot: the dialog says from where to where and what changed, and asks the updater", async () => {
   const { state, services } = await go(seedState({ serverUpdate: available() }));
-  await click(within(foot()).getByRole("button", { name: "Atualizar ContoBot" }));
+  expect(nav().querySelector(".ac-appup--side")).toBeTruthy();
+  expect(within(foot()).queryByRole("button", { name: "Atualizar ContoBot" })).toBeNull();
+  await click(updateControl());
   const dialog = screen().getByRole("dialog", { name: "Atualizar ContoBot" });
   expect(dialog.textContent).toContain("Da versão 1111111 para a 2222222");
   expect([...dialog.querySelectorAll(".server-update__changes li")].map((li) => li.textContent)).toEqual([
@@ -94,7 +102,7 @@ test("a newer DougBot: the dialog says from where to where and what changed, and
 test("the manual server dialog uses the same summary as the ready card, with every change available", async () => {
   const changes = ["ci: build", "feat: mensagens agendadas (#44)", "Mensagens agendadas", "fix: busca no chat"];
   await go(seedState({ serverUpdate: available({ changes }) }));
-  await click(within(foot()).getByRole("button", { name: "Atualizar ContoBot" }));
+  await click(updateControl());
   const dialog = screen().getByRole("dialog", { name: "Atualizar ContoBot" });
   const lines = () => [...dialog.querySelectorAll(".server-update__changes li")].map((li) => li.textContent);
   expect(lines()).toEqual(["Mensagens agendadas", "Busca no chat"]);
@@ -106,7 +114,7 @@ test("the manual server dialog uses the same summary as the ready card, with eve
 
 test("no updater on the machine: the command comes from the server address, never private GitHub, and no button to press", async () => {
   await go(seedState({ serverUpdate: available({ updater: false, current: null }) }));
-  await click(within(foot()).getByRole("button", { name: "Atualizar ContoBot" }));
+  await click(updateControl());
   const dialog = screen().getByRole("dialog", { name: "Atualizar ContoBot" });
   expect(dialog.textContent).toContain("Versão nova: 2222222");
   const code = dialog.querySelector(".machine-command code")?.textContent ?? "";
@@ -124,7 +132,7 @@ test("no updater on the machine: the command comes from the server address, neve
       instance: { url: "https://meu.servidor.example" },
     }),
   );
-  await click(within(foot()).getByRole("button", { name: "Atualizar ContoBot" }));
+  await click(updateControl());
   const customCode = screen()
     .getByRole("dialog", { name: "Atualizar ContoBot" })
     .querySelector(".machine-command code")?.textContent;
@@ -204,7 +212,7 @@ test("an update held for the database offers Reparar banco, not Atualizar agora,
   const state = seedState();
   state.serverUpdate = available({ state: "held", reason: "database" });
   await go(state);
-  await click(within(foot()).getByRole("button", { name: "Atualizar ContoBot" }));
+  await click(updateControl());
   const dialog = screen().getByRole("dialog", { name: "Atualizar ContoBot" });
   expect(within(dialog).getByText(/conferência de integridade/)).toBeTruthy();
   expect(within(dialog).queryByRole("button", { name: "Atualizar agora" })).toBeNull();

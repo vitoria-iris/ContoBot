@@ -192,12 +192,12 @@ function latestMain(current: string) {
 
 /**
  * Whether this app's branch on GitHub has a version it could update to (the sidebar's notice): newer than the one
- * running, after it in the history and a ContoBot build, the same checks the update makes before asking. GitHub is asked at most once a
- * day (`LOOK_EVERY_MS`, kept across restarts); the sidebar's asks between are answered from that look. Null when there
+ * running, after it in the history and a ContoBot build, the same checks the update makes before asking. GitHub is asked at most every
+ * four hours (`LOOK_EVERY_MS`, kept across restarts); the sidebar's asks between are answered from that look. Null when there
  * is none, and when GitHub or a development run can't tell: the notice only shows what is sure.
  */
 export async function availableMainUpdate(now: number = Date.now(), fresh = false): Promise<MainUpdate | null> {
-  // The daily update (daily-update.ts) looks again: a day-old look could miss what reached the branch since.
+  // The daily update (daily-update.ts) looks again: a look from hours ago could miss what reached the branch since.
   if (fresh) await looking;
   looking ??= (async () => {
     let current: string;

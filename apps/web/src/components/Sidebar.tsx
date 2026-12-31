@@ -159,7 +159,7 @@ import { AgentWorkLine } from "./AgentWorkLine";
 import { AgoraButton } from "./Agora";
 import { ArchivedChannelsDialog } from "./ArchivedChannelsDialog";
 import { MoveChannelDialog, NewCategoryDialog, RenameCategoryDialog } from "./ChannelCategoryDialogs";
-import { SidebarUpdateButton } from "./ContobotUpdate";
+import { SidebarUpdateButton, SidebarUpdateNote } from "./ContobotUpdate";
 import { MenuEntries } from "./DesktopMenus";
 import { useAgentMenu, useChannelMenu, usePersonMenu } from "./entity-menus";
 import { GroupsNameDialog } from "./GroupsNameDialog";
@@ -1213,6 +1213,9 @@ export function Sidebar() {
       <SidebarSetupDialog open={customizing} onClose={() => setCustomizing(false)} />
       {groupDialog && <GroupNameDialog purpose={groupDialog} onClose={() => setGroupDialog(null)} />}
       {deletingGroup && <DeleteGroupDialog group={deletingGroup} onClose={() => setDeletingGroup(null)} />}
+
+      {/* A newer app or server, said at the foot of the open sidebar. The rail and a closed drawer keep the toast. */}
+      {!rail && <SidebarUpdateNote inView={!compact || Boolean(drawer?.open)} />}
 
       {/* DougBot: no feedback row at the bottom (it went to DougBot's team); the list keeps the room. */}
       {/* No foot in a personal workspace (ADR 0159): the person, the bell and the collapse are on top. */}

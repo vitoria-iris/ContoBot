@@ -120,6 +120,7 @@ import { UsageBadge } from "../UsageLine";
 const LazyNewChannelDialog = lazy(() => import("../NewChannelDialog").then((m) => ({ default: m.NewChannelDialog })));
 
 import { AccountMenu, MenuWorkspaces } from "../AccountMenu";
+import { SidebarUpdateNote } from "../ContobotUpdate";
 import { openNews, useWebNews } from "../news/open-news";
 import { useOrg } from "../org-context";
 import { ChannelPhoto } from "../ProfilePhoto";
@@ -913,6 +914,9 @@ export function LabSidebar() {
           </Button>
         )}
       </div>
+
+      {/* A newer app or server, at the foot of the open list, where the person already looks. */}
+      <SidebarUpdateNote inView />
 
       {compact && <PageRail inline />}
       {creatingChannel && (
