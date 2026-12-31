@@ -182,8 +182,9 @@ export function createFakeMachines(ctx: MockContext, log: (method: string, ...ar
       },
       host: async () => clone(host),
       computerSetup: async () => clone(setup),
-      hostOn: async (orgId) => {
-        log("machines.hostOn", orgId);
+      hostOn: async (orgId, password) => {
+        log("machines.hostOn", orgId, password);
+        if (password === "errada") throw new ApiError(403, "reauth.password", "That password isn't right");
         if (!host) throw new MockNotFoundError("Sem computador deste servidor.");
         host = { ...host, on: true };
         return clone(host);

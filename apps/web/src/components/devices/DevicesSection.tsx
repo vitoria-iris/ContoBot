@@ -37,7 +37,6 @@ import { AgentComputersCard } from "@/components/AgentComputer";
 import { AccountComputersCard } from "@/components/computer/CrossMachine";
 import { HelpLink } from "@/components/HelpLink";
 import { ErrorState, LoadingList } from "@/components/Loading";
-import { HostComputerCard } from "@/components/Machines";
 import { useOrg } from "@/components/org-context";
 import { useComputerEdition, WorkspaceComputerCard } from "@/components/WorkspaceComputer";
 import { useToast } from "@/lib/toast";
@@ -53,6 +52,7 @@ import {
   useUpdateComputer,
   useUpdatePhone,
 } from "./queries";
+import { ServerComputerCard } from "./ServerComputer";
 
 type Target = { kind: "computer"; device: ComputerDevice } | { kind: "phone"; device: PhoneDevice };
 
@@ -165,7 +165,14 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
             )}
           </EmptyState>
         ))}
-      {edition === "selfhost" && <HostComputerCard onlyOff />}
+      {edition === "selfhost" && (
+        <ServerComputerCard
+          onTurnOff={() => {
+            const device = list.find((d) => d.machineKind === "host");
+            if (device) setRemoving({ kind: "computer", device });
+          }}
+        />
+      )}
       {(edition === "selfhost" ||
         (edition === "cloud" && list.some((device) => device.machineKind === "connected"))) && <AgentComputersCard />}
       <AccountComputersCard onUse={(existing) => setConnect({ step: "computer", existing })} />

@@ -806,9 +806,9 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "computers",
         heading: "智能体的电脑",
         blocks: [
-          "这台服务器也可以作为智能体的电脑，供它们运行命令、使用浏览器和保存文件。在 Debian 13 上，每个智能体都有带屏幕的独立用户：请保持注册关闭，在安装目录中以管理员身份运行以下命令。其他 Linux 系统请按下文像普通电脑一样连接。",
+          "这台服务器也可以作为智能体的电脑，智能体会在存放 ContoBot 数据的同一台机器上运行命令、使用浏览器并保存文件。安装程序会在最后询问。对于已有的安装，请保持注册关闭，并在其文件夹中运行下面的命令。在 Debian 13 上，每个智能体都有自己的用户和屏幕。在 Ubuntu 上，它们共用一个没有管理员权限的用户，并与服务器的其余部分隔离，但彼此能看到对方的文件。如果无法隔离智能体，就不会进行设置，终端会说明缺少什么。",
           {
-            code: "(umask 077 && openssl rand -base64 48 | tr -d '\\n' | sudo tee /root/host-computer-token >/dev/null)\necho \"HOST_COMPUTER_TOKEN=$(sudo cat /root/host-computer-token)\" | sudo tee -a .env >/dev/null\nsudo docker compose up -d\ncurl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sudo sh -s -- --system --desktop --server http://127.0.0.1:3000 --host-token-file /root/host-computer-token",
+            code: "git pull && sudo sh deploy/update/doug-update.sh computer",
           },
           "其他电脑，比如装了 agentes.chat 应用的 Mac 或另一台服务器，在 **设置\u00a0›\u00a0设备** 里连接，详见 [你的电脑和手机](/help/computers)。使用 Tailscale 时，它们要先加入你的 tailnet。",
         ],

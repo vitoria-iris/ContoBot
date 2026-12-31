@@ -99,6 +99,9 @@ export const DESKTOP_DOCK_APT_PACKAGES = ["xfce4-docklike-plugin"] as const;
  */
 export const ISOLATION_APT_PACKAGES = ["nftables", "iproute2", "acl"] as const;
 
+/** How the installer ends when the agents can't be boxed on a server that was to be its own computer (`no_box`). */
+export const NO_BOX_EXIT = 3;
+
 /** System mode: the runner and its Bun (root's, readable by the agents' users), and the command on the PATH. */
 export const SYSTEM_RUNNER_DIR = "/opt/agentes-runner";
 export const SYSTEM_LAUNCHER = "/usr/local/bin/agentes-runner";
@@ -314,7 +317,8 @@ agy_to() {
  * CLIs the person's AI accounts sign in with (docs/adr/doug-0175-ai-accounts-without-api-keys.md, decision 5).
  *
  * Root on Linux without `--system` never gets a runner of its own (`install_from_root`,
- * docs/adr/doug-0108-contained-runner-everywhere.md, addendum 2026-12-29): the installer makes the setup's simple-mode
+ * docs/adr/doug-0108-contained-runner-everywhere.md, addendum 2026-12-29), `--host-token-file` included
+ * (docs/adr/doug-0248-this-server-as-the-agents-computer.md): the installer makes the setup's simple-mode
  * user (`SIMPLE_USER_NAME`, no sudo), installs the box's packages, and runs itself again as that user with
  * `--from-root`, which connects only once the box works there and keeps the runner from ever starting without it.
  */
@@ -424,7 +428,7 @@ usage() {
     "  --agent-uid-range  with --system: the uids agent users get (default ${uids})" \\
     "  --runner-sha256    install the runner only if its download has this SHA-256 (64 hex digits)" \\
     "  --server           where this computer reaches the server, if not at $SERVER" \\
-    "  --host-token-file  with --system (alone on a Mac, or on Linux as another user): this server's own computer, with HOST_COMPUTER_TOKEN from this file" \\
+    "  --host-token-file  this server's own computer, with HOST_COMPUTER_TOKEN from this file (as root on Linux without --system: as an ordinary user, in the agents' box only)" \\
     "  --requirements     install these for the agents (${REQUIREMENTS.join(",")}, or none): alone it stops there; with" \\
     "                     --system, --link or --enroll-file, then this computer connects (a link: ${LINK_REQUIREMENTS.join(",")} unless said)" \\
     "  --enroll-file      connect with the code issued for this computer in FILE (removed once read), connected before or not" \\
@@ -1138,7 +1142,8 @@ install_user() {
     if [ "$NO_EXEC" -eq 1 ]; then set -- "$@" --no-exec; fi
     if [ -n "$WHEN_IDLE" ]; then set -- "$@" --when-idle; fi
     "$LAUNCHER" "$@" || die "installing this server's computer failed"
-    finish "\${LAUNCHER%/*}/dougbot-runner"
+    # The run as root says the rest.
+    [ "$FROM_ROOT" -eq 1 ] || finish "\${LAUNCHER%/*}/dougbot-runner"
     return 0
   fi
   connect
@@ -1190,6 +1195,8 @@ no_box() {
   printf '%s\\n' "$1" | while IFS= read -r L; do t_note "$L"; done
   t_fail "The agents can't be kept apart from this server, so it was not connected" \\
     "They would work here with no protection. Use a server with Debian 13 or Ubuntu 24.04, or fix what is said above and run this again. Nothing already running here was changed."
+  # Whoever sets up this server's own computer (deploy/update/computer.sh) tells this refusal from a failure.
+  [ -z "$HOST_TOKEN_FILE" ] || exit ${NO_BOX_EXIT}
   exit 1
 }
 
@@ -1229,6 +1236,7 @@ root_runner() {
 # installer again as that user. A runner of root's own is left running: stopping it is the person's to do.
 install_from_root() {
   command -v runuser >/dev/null 2>&1 || die "run this as an ordinary user: this server has no runuser, so it can't set one up for the agents"
+  [ -z "$HOST_TOKEN_FILE" ] || [ -d "$SYSTEMD_RUN" ] || die "this server's own computer is a service, and systemd doesn't run this server"
   start_frame
   root_runner
   if [ -n "$OLD" ]; then
@@ -1250,8 +1258,9 @@ install_from_root() {
   RUN_HOME="$HOMES/$RUN_USER"
   ordinary_user
   as_user sh -c '[ -w "$HOME" ]' || die "the user $RUN_USER has no home of its own in $RUN_HOME, so agents can't work as it"
+  # Set up again, this server's own computer is itself; anything else would take its place.
   for N in dougbot agentes contobot; do
-    if grep -Eq '^ExecStart=.* host( |$)' "$RUN_HOME/.config/systemd/user/$N-runner.service" 2>/dev/null; then
+    if [ -z "$HOST_TOKEN_FILE" ] && grep -Eq '^ExecStart=.* host( |$)' "$RUN_HOME/.config/systemd/user/$N-runner.service" 2>/dev/null; then
       die "this server is already this ContoBot's own computer, running as $RUN_USER: there is nothing to connect"
     fi
   done
@@ -1292,6 +1301,12 @@ install_from_root() {
     as_user sh -c 'umask 077 && rm -f .contobot-enroll && cat > .contobot-enroll' < "$ENROLL_FILE" || { rm -f "$ME"; die "--enroll-file: can't read $ENROLL_FILE"; }
     rm -f "$ENROLL_FILE"
     set -- "$@" --enroll-file "$RUN_HOME/.contobot-enroll"
+  fi
+  if [ -n "$HOST_TOKEN_FILE" ]; then
+    # The user's own copy, where the setup's simple mode has it (ADR 0153 §5), written by the user's hand too.
+    as_user sh -c 'umask 077 && cat > .host-computer-token.new && mv -f .host-computer-token.new host-computer-token' < "$HOST_TOKEN_FILE" ||
+      { rm -f "$ME"; die "the user $RUN_USER couldn't keep this server's computer's token"; }
+    set -- "$@" --host-token-file "$RUN_HOME/host-computer-token"
   fi
   # Ctrl-C reaches both: this waits for the other's last lines.
   trap : INT
@@ -1403,18 +1418,16 @@ main() {
     return 0
   fi
   # On a Mac this server's computer runs as the person (agents in folders of their own), so it needs no --system; on
-  # Linux as another user it is the setup's simple mode, its agents sharing that user (ADR 0153 §5).
-  USER_HOST=0
-  if [ -n "$HOST_TOKEN_FILE" ] && { [ "$(uname -s)" = Darwin ] || [ "$(id -u)" -ne 0 ]; }; then USER_HOST=1; fi
+  # Linux as another user it is the setup's simple mode, its agents sharing that user (ADR 0153 §5), and as root
+  # without --system it is that mode too, with its box required (install_from_root).
   if [ "$SYSTEM" -eq 1 ]; then
     [ "$NO_SERVICE" -eq 0 ] || die "--system always installs the service (to leave it stopped, use --no-start)"
     [ -z "$DIR" ] || die "--dir doesn't go with --system: each agent works in its own user's home"
     install_system
-  elif [ "$DESKTOP" -eq 1 ] || [ "$NO_PAIR" -eq 1 ] || [ "$NO_START" -eq 1 ] || [ -n "$UID_RANGE" ] ||
-    { [ -n "$HOST_TOKEN_FILE" ] && [ "$USER_HOST" -eq 0 ]; }; then
-    die "--desktop, --no-pair, --no-start, --agent-uid-range and --host-token-file go with --system (on a Mac, or on Linux as another user, --host-token-file goes alone)"
+  elif [ "$DESKTOP" -eq 1 ] || [ "$NO_PAIR" -eq 1 ] || [ "$NO_START" -eq 1 ] || [ -n "$UID_RANGE" ]; then
+    die "--desktop, --no-pair, --no-start and --agent-uid-range go with --system"
   else
-    [ "$USER_HOST" -eq 0 ] || [ "$NO_SERVICE" -eq 0 ] ||
+    [ -z "$HOST_TOKEN_FILE" ] || [ "$NO_SERVICE" -eq 0 ] ||
       die "--host-token-file installs the service: it's how this computer keeps up with the server"
     if [ "$(uname -s)" = Linux ] && [ "$(id -u)" -eq 0 ]; then
       [ "$FROM_ROOT" -eq 0 ] || die "--from-root is the installer's own, for the agents' user"

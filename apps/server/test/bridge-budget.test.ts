@@ -42,7 +42,11 @@ async function bridgedRun(as: "agent" | "rightHand" = "agent") {
   });
   if (as === "agent") await t.db.update(schema.agents).set({ machineId }).where(eq(schema.agents.id, agentId));
   // The right hand is on no computer of its own: its tools act on the workspace's.
-  else await t.db.update(schema.machines).set({ kind: "host" }).where(eq(schema.machines.id, machineId));
+  else
+    await t.db
+      .update(schema.machines)
+      .set({ kind: "host", audienceMode: "everyone" })
+      .where(eq(schema.machines.id, machineId));
   const [person] = await t.db.select({ id: schema.users.id }).from(schema.users);
   // Written straight to its table: posted, it would start a run of its own.
   const [message] = await t.db

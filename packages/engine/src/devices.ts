@@ -281,6 +281,20 @@ export async function mayUseDevice(
   return granted !== undefined;
 }
 
+/**
+ * Whether this person may give agents this server's own computer (docs/adr/doug-0247-server-computer-switch.md): its
+ * rule says who, as for a device someone shares. Every other computer has its own rules for that.
+ */
+export const mayUseHost = async (
+  db: Executor,
+  machine: Pick<MachineRow, "id" | "orgId" | "kind" | "pairedByUserId" | "belongsToWorkspace"> &
+    Pick<MachineRow, "audienceMode" | "audienceUserIds" | "audienceRoleIds">,
+  userId: string | null,
+): Promise<boolean> => {
+  if (machine.kind !== "host" || machine.audienceMode === "everyone") return true;
+  return userId !== null && mayUseDevice(db, machine.orgId, userId, machineRule(machine));
+};
+
 /** Who may change a device: its owner, or an admin (`configure`), who may only narrow a personal device's rule. */
 export const mayManageDevice = (
   membership: Pick<Membership, "permissions"> | null,

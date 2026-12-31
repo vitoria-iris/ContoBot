@@ -1199,8 +1199,9 @@ export async function repeatedAsk(db: Executor, run: { id: string; orgId: string
   if (!same) return null;
   if (same.status === "open") return "Not asked: you already asked this and it is still open. Wait for the answer.";
   // Loaded here, as `questions.ts` loads this file.
-  const { questionResult } = await import("./questions");
-  return `Not asked: you already asked this in this run. ${questionResult(same).content}`;
+  const { answeredWithAnother, questionResult } = await import("./questions");
+  const came = questionResult(same, undefined, await answeredWithAnother(db, same));
+  return `Not asked: you already asked this in this run. ${came.content}`;
 }
 
 /**
