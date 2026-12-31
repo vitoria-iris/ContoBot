@@ -1,5 +1,6 @@
 import { type BlobStore, type MailAdapters, type PubSub, type RateLimiter, verifyAgentMail } from "@contobot/adapters";
 import { and, type Database, eq, gt, inArray, isNotNull, isNull, lt, lte, or, schema, sql } from "@contobot/db";
+import { mapWithConcurrency } from "../concurrency";
 import { randomToken, safeEqual, sha256 } from "../crypto";
 import { ConflictError, ForbiddenError, isUniqueViolation, NotFoundError, ValidationError } from "../errors";
 import {
@@ -293,10 +294,14 @@ export async function claimRelayAddress(
   }
 }
 
+/** Deletes the messages' sources, a few at a time; one that fails stops none of the others. */
+const dropSources = (blobs: BlobStore, rows: { rawKey: string }[]) =>
+  mapWithConcurrency(rows, 8, (r) => blobs.delete(r.rawKey).catch(() => {}));
+
 /** Deletes inbox rows and their blobs. */
 async function dropInbox(db: Database, blobs: BlobStore, rows: { id: string; rawKey: string }[]) {
   if (rows.length === 0) return;
-  for (const r of rows) await blobs.delete(r.rawKey).catch(() => {});
+  await dropSources(blobs, rows);
   await db.delete(relayInbox).where(
     inArray(
       relayInbox.id,
@@ -548,7 +553,7 @@ export async function ackRelayInbox(
     .set({ ackedAt: now })
     .where(and(eq(relayInbox.installationId, installation.id), inArray(relayInbox.id, ids), isNull(relayInbox.ackedAt)))
     .returning({ rawKey: relayInbox.rawKey });
-  for (const t of taken) await deps.blobs.delete(t.rawKey).catch(() => {});
+  await dropSources(deps.blobs, taken);
   return taken.length;
 }
 
