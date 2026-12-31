@@ -16,6 +16,8 @@ export type AppUpdateProblem = (typeof PROBLEMS)[number];
 /** What the card shows now. */
 export type AppUpdateStage =
   | { kind: "offer" }
+  /** Prebuilt Mac bundle is already downloaded, verified and staged on disk: ready to restart. */
+  | { kind: "ready" }
   /** Asked to update while an agent works on this computer (`unknown`: the app couldn't tell). */
   | { kind: "agents"; working: "yes" | "unknown" }
   /** `percent` null: still checking. */
@@ -92,7 +94,7 @@ export function cardOf(
 ): AppUpdateCard | null {
   if (!answer?.update || !answer.card) return null;
   const { version } = answer.update;
-  const { notes, waiting, problem } = answer.card;
+  const { notes, waiting, problem, ready } = answer.card;
   const { later, hidden, asked } = choices;
   const stage: AppUpdateStage = waiting
     ? { kind: "waiting" }
@@ -102,9 +104,13 @@ export function cardOf(
         ? { kind: "agents", working: asked.working }
         : problem
           ? { kind: "failed", problem: PROBLEMS.find((known) => known === problem) ?? "other" }
-          : { kind: "offer" };
+          : ready
+            ? { kind: "ready" }
+            : { kind: "offer" };
   const away =
-    stage.kind === "offer" ? later?.version === version && later.until > now : hidden === stepOf(version, stage);
+    stage.kind === "offer" || stage.kind === "ready"
+      ? later?.version === version && later.until > now
+      : hidden === stepOf(version, stage);
   return { version, notes: noteLines(notes), stage, shown: !away };
 }
 

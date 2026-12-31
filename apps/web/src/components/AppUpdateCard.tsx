@@ -30,7 +30,13 @@ export function AppUpdateCard({ store = appUpdateChoices }: { store?: AppUpdateC
         ? t(stage.working === "yes" ? "common.appUpdateAgents" : "common.appUpdateAgentsMaybe")
         : stage.kind === "waiting"
           ? t("common.appUpdateWaiting")
-          : t("common.appUpdateBody");
+          : stage.kind === "ready"
+            ? t("common.appUpdateReadyBody")
+            : t("common.appUpdateBody");
+  const title =
+    stage.kind === "ready"
+      ? t("common.appUpdateReadyTitle", { version: card.version })
+      : t("common.appUpdateTitle", { version: card.version });
   const progress = percent === null ? t("common.appUpdatePreparing") : t("common.appUpdateProgress", { percent });
   return (
     <section
@@ -46,11 +52,13 @@ export function AppUpdateCard({ store = appUpdateChoices }: { store?: AppUpdateC
       <div className="ac-appup__body">
         <div className="ac-appup__head">
           <b className="ac-toast__title ac-appup__title" id="ac-appup-title">
-            {t("common.appUpdateTitle", { version: card.version })}
+            {title}
           </b>
           <span className="ac-appup__line">{line}</span>
         </div>
-        {stage.kind === "offer" && card.notes.length > 0 && <UpdateNotes key={card.version} notes={card.notes} />}
+        {(stage.kind === "offer" || stage.kind === "ready") && card.notes.length > 0 && (
+          <UpdateNotes key={card.version} notes={card.notes} />
+        )}
         {stage.kind === "updating" && (
           <div className="ac-appup__progress">
             <div
@@ -68,10 +76,14 @@ export function AppUpdateCard({ store = appUpdateChoices }: { store?: AppUpdateC
           </div>
         )}
         <div className="ac-acts">
-          {(stage.kind === "offer" || stage.kind === "failed") && (
+          {(stage.kind === "offer" || stage.kind === "ready" || stage.kind === "failed") && (
             <>
               <Button size="sm" variant="primary" onClick={() => void install()}>
-                {stage.kind === "failed" ? t("common.retry") : t("common.appUpdateNow")}
+                {stage.kind === "failed"
+                  ? t("common.retry")
+                  : stage.kind === "ready"
+                    ? t("common.appUpdateReadyRestart")
+                    : t("common.appUpdateNow")}
               </Button>
               <Button size="sm" onClick={() => void later()}>
                 {t("common.updateLater")}

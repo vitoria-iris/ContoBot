@@ -113,6 +113,15 @@
   "common.appUpdateBody": {
     "value": "It takes a few minutes and restarts at the end. You can keep working meanwhile."
   },
+  "common.appUpdateReadyTitle": {
+    "value": "ContoBot {{version}} is ready"
+  },
+  "common.appUpdateReadyBody": {
+    "value": "Restart now or it installs when you close the app."
+  },
+  "common.appUpdateReadyRestart": {
+    "value": "Ready, restart"
+  },
   "common.appUpdateNow": {
     "value": "Update now"
   },

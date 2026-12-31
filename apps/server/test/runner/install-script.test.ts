@@ -119,11 +119,11 @@ mkdir -p "$dir/bun-linux-aarch64" && cp "$FAKE_BUN" "$dir/bun-linux-aarch64/bun"
     names,
     env: { PATH: `${fake}:${sys}`, HOME: home, LOG: log, FAKE_BUN: fetched },
     pinned: path.join(home, `.${names}-runner/runtime/bun`),
-    install(script: string, args: string[] = []) {
+    install(script: string, args: string[] = [], env: Record<string, string | undefined> = {}) {
       const r = spawnSync("/bin/sh", ["-s", "--", ...args], {
         input: script,
         encoding: "utf8",
-        env: { PATH: `${fake}:${sys}`, HOME: home, LOG: log, FAKE_BUN: fetched },
+        env: { PATH: `${fake}:${sys}`, HOME: home, LOG: log, FAKE_BUN: fetched, ...env },
       });
       const launcher = path.join(home, `.${names}-runner/bin/${names}-runner`);
       return {
@@ -1760,7 +1760,7 @@ esac
     ...pc,
     agentsHome: home,
     link: (args: string[] = []) => pc.install(script("7KQ2-M9XD"), ["--requirements", "none", ...args]),
-    plain: (args: string[] = []) => pc.install(script(""), args),
+    plain: (args: string[] = [], env?: Record<string, string | undefined>) => pc.install(script(""), args, env),
     runs: (log: string) => log.split("\n").filter((l) => l.startsWith("runner as ")),
   };
 }
@@ -1909,6 +1909,12 @@ test.skipIf(process.platform !== "linux")(
     expect(again.status).toBe(0);
     expect(again.log.split("useradd").length).toBe(2);
     expect(pc.runs(again.log).at(-1)).toBe(`${pc.runs(r.log).at(-1)} --when-idle`);
+
+    // The server's own updater is a systemd service of root's, which has no HOME.
+    const service = pc.plain([...args, "--when-idle"], { HOME: undefined });
+    expect(service.out).not.toContain("HOME");
+    expect(service.status).toBe(0);
+    expect(pc.runs(service.log).at(-1)).toBe(pc.runs(again.log).at(-1));
 
     // A program that isn't the one vouched for is not installed.
     expect(pc.plain([...args.slice(0, -1), "0".repeat(64)]).out).toContain("didn't match --runner-sha256");

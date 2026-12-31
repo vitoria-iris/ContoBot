@@ -1337,6 +1337,11 @@ install_from_root() {
 }
 
 main() {
+  # A systemd service of root's has no HOME (doug-update.service, which updates the program of this server's computer).
+  if [ -z "\${HOME:-}" ] && [ "$(id -u)" -eq 0 ]; then
+    HOME=~root
+    export HOME
+  fi
   T_START=$(date +%s)
   t_init 1
   # The waits' output (t_run): kept for a failure's last lines, removed when the installer exits.
