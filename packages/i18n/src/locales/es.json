@@ -20560,7 +20560,9 @@
       "stopReasonForbidden": "Solo quien lo detuvo puede decir por qué."
     },
     "localApp": {
-      "usesNotDeclared": "Solo el agente que hizo esta página puede agregarle herramientas conectadas. Pídele que las agregue y guarda de nuevo."
+      "usesNotDeclared": "Solo el agente que hizo esta página puede agregarle herramientas conectadas. Pídele que las agregue y guarda de nuevo.",
+      "readOnly": "Los mini-apps solo leen los servicios conectados. Para cambiar algo allí, pídeselo a un agente en el chat.",
+      "readsOnly": "Las credenciales se quedan en el servidor. Este app solo lee, nunca cambia nada en estos servicios."
     },
     "artifact": {
       "fileTooLarge": "El archivo supera los {{max}} MB, el límite por archivo.",

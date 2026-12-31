@@ -17768,6 +17768,8 @@ export const enRest = {
     localApp: {
       usesNotDeclared:
         "Only the agent that made this page can add connected tools to it. Ask it to add them, then save again.",
+      readOnly: "Mini-apps only read connected services. To change something there, ask an agent in the chat.",
+      readsOnly: "Credentials stay on the server. This app only reads, it never changes anything in these services.",
     },
     artifact: {
       fileTooLarge: "The file is over {{max}} MB, the limit per file.",

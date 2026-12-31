@@ -19913,7 +19913,9 @@
       "stopReasonForbidden": "Nedenini yalnızca durduran kişi söyleyebilir."
     },
     "localApp": {
-      "usesNotDeclared": "Bu sayfaya bağlı araçları yalnızca onu oluşturan ajan ekleyebilir. Eklemesini iste, sonra yeniden kaydet."
+      "usesNotDeclared": "Bu sayfaya bağlı araçları yalnızca onu oluşturan ajan ekleyebilir. Eklemesini iste, sonra yeniden kaydet.",
+      "readOnly": "Mini uygulamalar bağlı hizmetleri yalnızca okur. Orada bir şey değiştirmek için sohbette bir ajandan isteyin.",
+      "readsOnly": "Kimlik bilgileri sunucuda kalır. Bu uygulama yalnızca okur, bu hizmetlerde hiçbir şeyi değiştirmez."
     },
     "artifact": {
       "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} MB'ı aşıyor.",

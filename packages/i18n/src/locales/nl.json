@@ -20087,7 +20087,9 @@
       "stopReasonForbidden": "Alleen wie het stopte, kan zeggen waarom."
     },
     "localApp": {
-      "usesNotDeclared": "Alleen de agent die deze pagina heeft gemaakt, kan er gekoppelde tools aan toevoegen. Vraag of die ze toevoegt en sla dan opnieuw op."
+      "usesNotDeclared": "Alleen de agent die deze pagina heeft gemaakt, kan er gekoppelde tools aan toevoegen. Vraag of die ze toevoegt en sla dan opnieuw op.",
+      "readOnly": "Mini-apps lezen verbonden diensten alleen. Vraag een agent in de chat om daar iets te wijzigen.",
+      "readsOnly": "Inloggegevens blijven op de server. Deze app leest alleen en wijzigt nooit iets in deze diensten."
     },
     "artifact": {
       "fileTooLarge": "Het bestand is groter dan {{max}} MB, de limiet per bestand.",
