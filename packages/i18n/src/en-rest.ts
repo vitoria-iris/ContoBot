@@ -17742,6 +17742,11 @@ export const enRest = {
       answerForbidden: "Only who asked, the agent's owner or an admin can do this.",
       stopReasonForbidden: "Only who stopped it can say why.",
     },
+    /** Saving as an app an agent's page that someone else changed (docs/adr/doug-0133-mini-apps.md). */
+    localApp: {
+      usesNotDeclared:
+        "Only the agent that made this page can add connected tools to it. Ask it to add them, then save again.",
+    },
     artifact: {
       fileTooLarge: "The file is over {{max}} MB, the limit per file.",
       notVersioned: "An image, a video or a recording has no versions. Send it as a new file.",

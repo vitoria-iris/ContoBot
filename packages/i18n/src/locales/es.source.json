@@ -48650,6 +48650,9 @@
   "errors.run.stopReasonForbidden": {
     "value": "Only who stopped it can say why."
   },
+  "errors.localApp.usesNotDeclared": {
+    "value": "Only the agent that made this page can add connected tools to it. Ask it to add them, then save again."
+  },
   "errors.artifact.fileTooLarge": {
     "value": "The file is over {{max}} MB, the limit per file."
   },

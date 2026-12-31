@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { BlobStoreResolver, PubSub } from "@contobot/adapters";
-import { and, desc, eq, inArray, rowsOf, schema, sql } from "@contobot/db";
+import { and, desc, eq, inArray, lte, rowsOf, schema, sql } from "@contobot/db";
 import { type ArtifactDeps, getArtifact } from "../artifacts";
 import { recordAudit } from "../audit";
 import { actingFor } from "../audit-chain";
@@ -11,6 +11,7 @@ import { channelReaderSql } from "../task-access";
 import { ensureStarterApps, isStarterAppId, STARTER_APPS } from "./starters";
 import { extractArtifactPage } from "./sync";
 import {
+  addedConnectorUses,
   LOCAL_APP_HTML_MAX_BYTES,
   LOCAL_APP_ID,
   LOCAL_APPS_MAX,
@@ -20,7 +21,16 @@ import {
   normalizeLocalAppName,
 } from "./types";
 
-const { agents, artifacts, channelMembers, channels, localAppRemovedStarters, localApps, localAppVersions } = schema;
+const {
+  agents,
+  artifacts,
+  artifactVersions,
+  channelMembers,
+  channels,
+  localAppRemovedStarters,
+  localApps,
+  localAppVersions,
+} = schema;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -289,6 +299,44 @@ export async function getLocalApp(
 }
 
 /**
+ * An agent's app runs on that agent's grants, so only the agent says which connected tools it calls. Saving its page
+ * after someone else changed it is refused when the current version calls tools the agent's own last version doesn't.
+ */
+async function requireAgentUses(
+  deps: LocalAppsDeps,
+  userId: string,
+  orgId: string,
+  page: { artifactId: string; version: number; uses: readonly string[] },
+  agentId: string,
+) {
+  const v = artifactVersions;
+  const [own] = await deps.db
+    .select({ version: v.version })
+    .from(v)
+    .where(
+      and(
+        eq(v.orgId, orgId),
+        eq(v.artifactId, page.artifactId),
+        eq(v.authorType, "agent"),
+        eq(v.authorId, agentId),
+        lte(v.version, page.version),
+      ),
+    )
+    .orderBy(desc(v.version))
+    .limit(1);
+  if (own?.version === page.version) return;
+  const theirs = own
+    ? await getArtifact(artifactDepsOf(deps), { type: "person", userId }, orgId, page.artifactId, own.version)
+    : null;
+  const added = addedConnectorUses(page.uses, (theirs && extractArtifactPage(theirs.content)?.uses) ?? []);
+  if (added.length > 0)
+    throw new ForbiddenError(
+      `Only the agent that made this page can add connected tools to it: ${added.join(", ")}`,
+      "local_app.uses_not_declared",
+    );
+}
+
+/**
  * Saves an HTML artifact or HTML Live Block as a workspace Mini-App.
  * Idempotent per `(orgId, artifactId)`: returns the existing Mini-App if already saved.
  */
@@ -331,6 +379,10 @@ export async function saveLocalApp(
   const normalizedName = normalizeLocalAppName(input.name ?? artifact.title) || "Mini-app";
   const id = newLocalAppId();
   const agentId = artifact.createdBy.type === "agent" ? artifact.createdBy.id : null;
+  if (agentId) {
+    const page = { artifactId: artifact.id, version: artifact.version, uses: extracted.uses };
+    await requireAgentUses(deps, userId, orgId, page, agentId);
+  }
 
   await deps.db.transaction(async (tx) => {
     await tx.insert(localApps).values({
