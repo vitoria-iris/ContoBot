@@ -8,7 +8,7 @@ import { Button, EmptyState, GroupedList, GroupedRow, IconButton, Segmented, Ske
 import { usePaneDimensions } from "@/ui/pane";
 import { useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
-import { useTopUp } from "../wallet/hooks";
+import { useTopUp, useTopUpsClosedLine } from "../wallet/hooks";
 import { tileSide } from "./logic";
 import { openGeneration, openNewMedia } from "./nav";
 import { GenerationTile } from "./parts";
@@ -31,6 +31,7 @@ export function MediaScreen() {
   const pull = usePullRefresh(() => Promise.all([overview.refetch(), list.refetch()]));
   const data = overview.data;
   const topUp = useTopUp(orgId, data?.packs ?? []);
+  const closed = useTopUpsClosedLine(data ? data.balance <= 0 : false);
   const { width } = usePaneDimensions();
   const side = tileSide(width, 3, GAP);
   const items = list.data ?? [];
@@ -83,7 +84,9 @@ export function MediaScreen() {
               icon="wallet"
               label={w.balance}
               value={t("mediaGen.credits", { count: data.balance, formatted: fmt(data.balance) })}
-              {...(topUp.pending ? { sub: t("mediaGen.topup.pending"), subLines: 0 } : {})}
+              {...(topUp.pending || closed
+                ? { sub: topUp.pending ? t("mediaGen.topup.pending") : (closed ?? ""), subLines: 0 }
+                : {})}
             />
             {/* Credits are added here only where the phone adds them at all: never in the iPhone app (store-rules). */}
             {data.canTopUp && addsCreditsHere() ? (

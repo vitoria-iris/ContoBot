@@ -28,6 +28,8 @@ type PerService<T> = Partial<Record<WalletServiceId, T>>;
 export interface WalletViewDeps {
   db: Database;
   wallet: DougWallet;
+  /** This server takes no new top-up (`WALLET_TOPUPS=off`, addendum 2026-12-30): nobody is offered one. */
+  topUpsClosed?: boolean;
   own?: PerService<(orgId: string) => Promise<boolean>>;
   platform?: PerService<(orgId: string) => Promise<boolean>>;
   price?: PerService<(pricing: WalletPricing, orgId: string) => Promise<WalletPrice | null>>;
@@ -59,7 +61,7 @@ export interface WalletView {
   /** Its credits; null when it didn't answer. */
   balance: number | null;
   packs: MediaPack[];
-  /** The person may add credits (`manage_billing`) and there are packs to buy. */
+  /** The person may add credits (`manage_billing`), there are packs to buy and this server still takes top-ups. */
   canTopUp: boolean;
   /** The person may switch services on and off (`configure`). */
   editable: boolean;
@@ -136,7 +138,7 @@ export async function walletView(deps: WalletViewDeps, userId: string, orgId: st
     available,
     balance,
     packs,
-    canTopUp: available && can(membership, "manage_billing") && packs.length > 0,
+    canTopUp: available && !deps.topUpsClosed && can(membership, "manage_billing") && packs.length > 0,
     editable: can(membership, "configure"),
     pricing,
     month: {

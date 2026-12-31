@@ -65,6 +65,7 @@ import type { MediaMake } from "@/components/artifacts/ImageLightbox";
 import { ErrorState, LoadingCards } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { PackPicker, PackTrust, useTopupReturnHere } from "@/components/wallet/PackPicker";
+import { useTopUpsClosed } from "@/components/wallet/wallet-links";
 import { useToast } from "@/lib/toast";
 import { dragHasFiles, MediaInput, type PendingFile } from "./media/MediaInput";
 import { MediaLibrary } from "./media/MediaLibrary";
@@ -110,6 +111,8 @@ export function MediaPage() {
   // Back from Mercado Pago: said once, then `?topup` leaves the address (the same as Doug Wallet's page).
   const { pending } = useTopupReturnHere(search.topup, "/org/$orgId/media");
 
+  const topUpsClosed = useTopUpsClosed();
+
   const data = overview.data;
   return (
     <div className="page page--list media-page">
@@ -133,6 +136,9 @@ export function MediaPage() {
         }
       />
       {pending && <p className="media-note">{t("wallet.topup.pending")}</p>}
+      {data && topUpsClosed && (
+        <p className="media-note">{t(data.balance > 0 ? "wallet.closed.text" : "wallet.closed.short")}</p>
+      )}
       {overview.isLoading && <LoadingCards count={2} />}
       {/* A server with no media generation set up says so, not that something was deleted; one that couldn't reach
           dougbot.app says that, with a way to try again. */}

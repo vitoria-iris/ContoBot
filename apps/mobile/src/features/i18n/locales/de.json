@@ -4322,6 +4322,7 @@
       "needPurpose": "Sag, worum es im Anruf geht.",
       "numberNeeded": "Schreib deine Nummer mit Ländervorwahl, z. B. +55 11 99999-8888.",
       "noCredits": "Gerade gibt es kein Guthaben für Anrufe. Frag einen Inhaber des Workspaces.",
+      "noCreditsClosed": "Es gibt kein Guthaben für Anrufe, und Aufladen ist nicht mehr möglich.",
       "tooMany": "Zu viele Anrufe hintereinander. Warte eine Minute und versuch es erneut.",
       "checking": "Prüfe, ob ContoBot anrufen kann…",
       "unreachable": "Die Telefonleitung konnte gerade nicht geprüft werden.",

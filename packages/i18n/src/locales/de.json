@@ -874,6 +874,7 @@
   "home": {
     "apps": {
       "title": "Nutze ContoBot auf deinem Mac, Windows-PC und iPhone",
+      "titleComputers": "Nutze ContoBot auf deinem Mac und Windows-PC",
       "action": "Apps ansehen"
     },
     "greeting": {
@@ -5437,6 +5438,10 @@
       "fixedIp": "eine feste brasilianische IP"
     },
     "readOnly": "Wer hier die Abrechnung verwaltet, lädt die Credits auf.",
+    "closed": {
+      "short": "Aufladen ist nicht mehr möglich.",
+      "text": "Aufladen ist nicht mehr möglich. Das restliche Guthaben kannst du weiter nutzen."
+    },
     "unavailable": "Das Wallet hat gerade nicht geantwortet. Versuche es gleich noch einmal.",
     "month": {
       "title": "Was das Wallet im {{month}} bezahlt hat",
@@ -8347,12 +8352,17 @@
     "android": "Android",
     "androidText": "Direkt aus der APK-Datei installiert.",
     "downloadApk": "APK herunterladen",
-    "apkLink": "Für Android herunterladen (APK)"
+    "apkLink": "Für Android herunterladen (APK)",
+    "phoneSoon": "Die Handy-App ist noch nicht verfügbar. Nutze ContoBot vorerst im Browser deines Handys.",
+    "browserOpen": "Öffne auf dem Handy <0>{{host}}</0> und melde dich an.",
+    "browserIphone": "Auf dem iPhone brauchen Benachrichtigungen ein Symbol auf dem Home-Bildschirm: Tippe in Safari auf „Teilen“, dann auf „Zum Home-Bildschirm“, und öffne ContoBot von dort.",
+    "browserNotices": "Für Benachrichtigungen öffne {{settings}} › {{notifications}} und schalte „{{browser}}“ ein."
   },
   "openOnPhone": {
     "qr": "QR-Code zum Anmelden in der agentes-App",
     "making": "Code wird erstellt…",
     "stepApp": "Installiere die agentes-App auf deinem Handy.",
+    "stepNoApp": "Die Handy-App kann noch nicht geladen werden. Ist sie schon auf deinem Handy, geh zum nächsten Schritt. Wenn nicht, öffne <0>{{host}}</0> im Browser deines Handys.",
     "stepAppTestflight": "Installiere ContoBot auf einem iPhone über TestFlight (Code {{code}}).",
     "stepAndroidApk": "Öffne auf Android <0>{{page}}</0> im Browser des Telefons und installiere die APK-Datei.",
     "stepIphoneSoon": "Auf einem iPhone ist die App noch nicht verfügbar.",
@@ -19617,7 +19627,9 @@
       "headerAndKey": "Der API-Schlüssel wird schon als Authorization gesendet. Lösch den Schlüssel oder entferne diesen Header.",
       "headersTooMany": "Ein Server nimmt höchstens {{max}} Header. Entferne einen, um einen weiteren hinzuzufügen.",
       "headersWithSignIn": "Dieser Server verlangt eine Anmeldung, und eine Anmeldung kann noch keine Header mitsenden. Entferne die Header, um dich anzumelden, oder verbinde ihn mit einem API-Schlüssel.",
-      "headersUnreadable": "Die gespeicherten Header konnten nicht gelesen werden. Gib sie neu ein oder entferne sie."
+      "headersUnreadable": "Die gespeicherten Header konnten nicht gelesen werden. Gib sie neu ein oder entferne sie.",
+      "keyRefused": "Dieser Schlüssel wurde nicht akzeptiert. Kopiere ihn noch einmal oder erstelle einen neuen.",
+      "keyUnchecked": "Der Dienst hat nicht geantwortet, daher ließ sich der Schlüssel nicht prüfen. Versuche es gleich noch einmal."
     },
     "wiki": {
       "githubNoNotes": "Unter diesem Link gibt es keine Markdown-Notizen.",
@@ -19642,6 +19654,7 @@
       "off": "ContoBot Wallet ist hier nicht verfügbar. Eigene Schlüssel funktionieren weiterhin, wo es welche gibt.",
       "unavailable": "ContoBot Wallet hat gerade nicht geantwortet. Versuche es gleich noch einmal.",
       "noCredits": "Dafür reichen die Credits nicht. Lade in ContoBot Wallet Credits auf und versuche es erneut.",
+      "noCreditsClosed": "Dafür reichen die Credits nicht, und Aufladen ist nicht mehr möglich.",
       "refused": "Der Dienst hat die Anfrage abgelehnt. Prüfe, was angefragt wurde, und versuche es erneut.",
       "serviceUnavailable": "Der Credit-Dienst hat gerade nicht geantwortet. Versuche es gleich noch einmal.",
       "unknownService": "Das ist kein Dienst, den das Guthaben bezahlt."
@@ -19955,6 +19968,9 @@
       "cancelForbidden": "Nur wer gefragt hat, der Inhaber des Agenten oder ein Admin kann das stoppen.",
       "answerForbidden": "Nur wer gefragt hat, der Inhaber des Agenten oder ein Admin kann das tun.",
       "stopReasonForbidden": "Nur wer gestoppt hat, kann den Grund angeben."
+    },
+    "localApp": {
+      "usesNotDeclared": "Nur der Agent, der diese Seite erstellt hat, kann verbundene Tools hinzufügen. Bitte ihn, sie hinzuzufügen, und speichere dann noch einmal."
     },
     "artifact": {
       "fileTooLarge": "Die Datei ist größer als {{max}} MB, das Limit pro Datei.",
@@ -28268,6 +28284,7 @@
     "phone": "Handy",
     "phoneOn": "In der Handy-App, auch bei gesperrtem Handy",
     "phoneOff": "Schalte sie in der Handy-App ein",
+    "phoneSoon": "Die Handy-App ist noch nicht verfügbar. Schalte sie auf dem Handy im Browser ein.",
     "mac": "Mac-App",
     "macHelp": "Solange die App offen ist, auch im Hintergrund",
     "sound": "Ton bei neuen Benachrichtigungen",
