@@ -110,7 +110,7 @@ describe("Grupo", () => {
     await ev({ type: "agent.typing", ...run });
     await ev({ type: "agent.delta", ...run, seq: 1, text: "Os 401 no Sentry caíram de 312 para" });
     await settle();
-    // Its row says what it does (docs/adr/doug-0255-steps-in-the-conversation.md); none of an older server's words.
+    // Its row says what it does (docs/adr/doug-0256-steps-in-the-conversation.md); none of an older server's words.
     expect(runLines()).toEqual(["Atlas · Escrevendo"]);
     expect(document.body.textContent).not.toContain("Os 401 no Sentry caíram de 312 para");
     // Its DM in the sidebar shows the ring too.

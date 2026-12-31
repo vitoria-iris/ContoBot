@@ -342,7 +342,7 @@ describe("the tools sit last, the moment it lands and once reloaded", () => {
     await ev({ type: "agent.tool", ...ids, tool: null, toolUseId: "t1" });
     await ev({ type: "agent.typing", ...ids });
     await settle(3);
-    // While it works its row says so (docs/adr/doug-0255-steps-in-the-conversation.md); the reply is not posted yet.
+    // While it works its row says so (docs/adr/doug-0256-steps-in-the-conversation.md); the reply is not posted yet.
     expect(runLines()[0]).toMatch(/Ada · /);
     expect(document.querySelector('[data-message-id="m-answer"]')).toBeNull();
     const saved = answer(routine.id);

@@ -1,4 +1,4 @@
-# ADR doug-0255: Steps in the conversation, "Como foi feito" card, and on-demand summaries
+# ADR doug-0256: Steps in the conversation, "Como foi feito" card, and on-demand summaries
 
 **Status:** Accepted  
 **Date:** 2026-12-31

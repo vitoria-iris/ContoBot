@@ -41,7 +41,7 @@ describe("a reply shows whole, once", () => {
     await ev({ type: "agent.typing", ...ids });
     await ev({ type: "agent.delta", ...ids, seq: 0, text: body });
     await settle(3);
-    // Its row is in the conversation while it works (docs/adr/doug-0255-steps-in-the-conversation.md); none of its words.
+    // Its row is in the conversation while it works (docs/adr/doug-0256-steps-in-the-conversation.md); none of its words.
     expect(document.querySelector('[data-run-id="r-live"]')).not.toBeNull();
     expect(runLines()[0]).toMatch(/Ada · Escrevendo/);
     expect(document.body.textContent).not.toContain("cache do relatório");

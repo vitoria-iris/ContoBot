@@ -160,7 +160,7 @@ async function openDmPane(domain: string | null) {
   const { api, mail } = inboxApi(domain);
   await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api });
   await settle(12);
-  // Closed until a person opens it: what the agent does shows in the conversation (ADR 0255).
+  // Closed until a person opens it: what the agent does shows in the conversation (docs/adr/doug-0256-steps-in-the-conversation.md).
   if (!screen().queryByRole("complementary", { name: "Detalhes" })) {
     await click(screen().getByRole("button", { name: "Detalhes" }));
     await settle(4);

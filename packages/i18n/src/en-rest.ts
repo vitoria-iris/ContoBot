@@ -26808,7 +26808,7 @@ export const enRest = {
       tip: "Nobody called {{name}}. He joined to help.",
       tip_female: "Nobody called {{name}}. She joined to help.",
     },
-    /** What a call of an app did, one line of the steps in the conversation (docs/adr/doug-0255). */
+    /** What a call of an app did, one line of the steps in the conversation (docs/adr/doug-0256). */
     did: {
       in: "{{action}} on {{app}}",
       readFile: "Read a file",
