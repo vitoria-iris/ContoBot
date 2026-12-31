@@ -212,6 +212,10 @@ export const RESET_ERASES = [
   "browser_handoffs",
   "browser_profile_grants",
   "browser_profiles",
+  // Agents that answer captchas (docs/adr/doug-0252-agents-answer-captchas.md): about agents it erases.
+  "captcha_agents",
+  "captcha_attempts",
+  "captcha_sites",
   "budget_reservations",
   "usage_cap_holds",
   "calendar_attendees",

@@ -2,6 +2,98 @@ import { agentFallbackEn } from "./agent-fallback";
 import { aiGovEn, type LooseWords } from "./ai-gov";
 
 export const enRest = {
+  /** Novidades (docs/adr/doug-0166-novidades.md): a window with one version at a time. `changes` are the ids of packages/client/src/lib/changelog.ts, in the words of the people who use ContoBot: a title of at most 48 characters and one short sentence, with no technical word, number of a change or project name. `next` goes on to the version before. */
+  news: {
+    title: "What's new in ContoBot",
+    version: "Version {{version}}",
+    kinds: {
+      new: "New",
+      better: "Improved",
+      fixed: "Fixed",
+    },
+    page: "{{page}} of {{total}}",
+    newer: "Newer version",
+    older: "Older version",
+    next: "Next",
+    done: "Got it",
+    all: "See the full notes",
+    allTitle: "Full notes",
+    open: "Open",
+    changes: {
+      dontUnderstand: {
+        title: '"I don\'t understand" on questions',
+        body: "The agent explains it in plain words and asks again.",
+      },
+      accessLevel: {
+        title: "Read only, or read and write",
+        body: "When you give an agent an app, you choose how far it goes.",
+      },
+      quickSearch: {
+        title: "Quick search finds messages",
+        body: "It opens on your recent conversations and takes you to the message.",
+      },
+      oneList: {
+        title: "Conversations in a single list",
+        body: "Pinned ones on top, then the most recent.",
+      },
+      choiceNotes: {
+        title: "Questions explain each option",
+        body: "You see what happens with each choice and which one is recommended.",
+      },
+      monthlyPace: {
+        title: "Monthly limit with a forecast",
+        body: "It says whether, at this pace, it lasts until the end of the month.",
+      },
+      noAi: {
+        title: "Help if you don't pay for any AI",
+        body: "It shows where to start, with free and paid options.",
+      },
+      slowForms: {
+        title: "Forms on a slow connection",
+        body: "They wait for your saved data before letting you change anything.",
+      },
+      callMic: {
+        title: "Microphone in calls",
+        body: "If you mute while it connects, you join muted.",
+      },
+      macSidebar: {
+        title: "Sidebar on the Mac with zoom",
+        body: "Its open and close button no longer sits under the window's buttons.",
+      },
+      accent: {
+        title: "Choose your highlight color",
+        body: "Six colors for buttons, links and selection, just for you.",
+      },
+      workPlace: {
+        title: "Choose where each agent works",
+        body: "On your computer, on the server, or wherever it thinks best.",
+      },
+      muteAgent: {
+        title: "Mute one agent at a time",
+        body: "Its messages and its approvals are muted separately.",
+      },
+      imagePins: {
+        title: "Point right at the picture",
+        body: "Drop numbered pins and write a note on each one.",
+      },
+      longWork: {
+        title: "Follow long work",
+        body: "A card shows the current step, the time and what is left.",
+      },
+      quote: {
+        title: "Quote part of a message",
+        body: 'Select the text and choose "Quote selection" to reply to it.',
+      },
+      dropFile: {
+        title: "Drop files on any conversation",
+        body: "The file goes to that conversation's draft, and nothing is sent on its own.",
+      },
+      exportChoice: {
+        title: "Choose what to export",
+        body: "You pick each part, and the Drive's files can come along.",
+      },
+    },
+  },
   /** The system's highlight color, each person's choice (packages/client/src/lib/accent.ts). */
   accent: {
     title: "Highlight color",
@@ -4822,6 +4914,27 @@ export const enRest = {
     adminsOnly: "Only owners and administrators change it.",
     failed: "Couldn't save the privacy settings. Try again.",
   },
+  captcha: {
+    title: "Captchas",
+    help: "An agent you choose may answer a captcha in its own browser, with its own AI. The first time on each site it asks someone. It calls a person after three wrong answers or if the site refuses. Government, bank, sign-in and payment pages are always a person's.",
+    switch: "Let agents answer captchas",
+    risk: "Some sites forbid this and may block the account.",
+    none: "No agent chosen yet. Until then, they keep calling a person.",
+    choose: "Choose agent",
+    removeAgent: "Remove {{name}}",
+    history: "History",
+    result: {
+      open: "In progress",
+      passed: "Passed",
+      person: "Called a person",
+      refused: "The site refused",
+      stopped: "Turned off midway",
+    },
+    on: "On",
+    off: "Off",
+    sub: "Which agents may answer them",
+    failed: "That couldn't be saved. Try again.",
+  },
   instinct: {
     title: "Instinct mode",
     help: "The agents solve instead of asking leave: they settle what can be undone themselves, do it with what they have, and come back once in the day to a question you left open. Spending money, sending in your name, deleting and publishing still ask.",
@@ -6371,6 +6484,7 @@ export const enRest = {
         send: "Send a message outside",
         draft: "Save a draft",
       },
+      browser_captcha: "Answer captchas on {{site}}",
       vault_make_password: "Make a password",
       pg_query: "Query {{target}}",
       request_approval: {
@@ -6739,6 +6853,8 @@ export const enRest = {
       caption: "Caption",
       date: "Date",
       channel: "Group",
+      site: "Website",
+      handover: "If it needs a person",
     },
     summary_one: "{{count}} request waiting for you",
     summary_other: "{{count}} requests waiting for you",
@@ -16403,6 +16519,7 @@ export const enRest = {
       browser_network_requests: "Read network requests",
       browser_evaluate: "Run script on the page",
       browser_do: "Use the browser",
+      browser_captcha: "Answer a captcha",
       browser_ask_person: "Ask someone to take over the browser",
       browser_make_password: "Make a password",
       desktop_do: "Use the computer",
@@ -17768,6 +17885,8 @@ export const enRest = {
     localApp: {
       usesNotDeclared:
         "Only the agent that made this page can add connected tools to it. Ask it to add them, then save again.",
+      readOnly: "Mini-apps only read connected services. To change something there, ask an agent in the chat.",
+      readsOnly: "Credentials stay on the server. This app only reads, it never changes anything in these services.",
     },
     artifact: {
       fileTooLarge: "The file is over {{max}} MB, the limit per file.",
@@ -20898,6 +21017,10 @@ export const enRest = {
       label: "Take a screenshot",
       description: "Saves an image of the page in the agent's folder.",
     },
+    browser_captcha: {
+      label: "Answer a captcha",
+      description: "Answers a captcha in the agent's own browser. Only an agent you chose, on a site someone approved.",
+    },
     browser_ask_person: {
       label: "Ask for help in the browser",
       description: "Asks a person to do something on the page (like signing in) and waits until they're done.",
@@ -21271,6 +21394,7 @@ export const enRest = {
         browser_make_password: "Made a password",
         browser_wait: "Waited for the page",
         browser_screenshot: "Took a screenshot",
+        browser_captcha: "Answered a captcha",
         browser_ask_person: "Asked for help",
         browser_close: "Closed the browser",
         browser_profile: "Switched to the profile {{detail}}",

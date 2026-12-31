@@ -138,8 +138,6 @@ export interface LocalAppDocument {
 export interface LocalAppRpcRequest {
   method: string;
   params?: Record<string, unknown>;
-  /** True when triggered by recent user pointer/keyboard interaction inside the app frame. */
-  engaged?: boolean;
 }
 
 export type LocalAppRpcErrorCode =
@@ -151,7 +149,8 @@ export type LocalAppRpcErrorCode =
   | "tool_unavailable"
   | "not_connected"
   | "agent_denied"
-  | "engagement_required"
+  /** The tool changes something in the service, or may: mini-apps only read. */
+  | "local_app.read_only"
   | "sensitive_tool_refused"
   | "secret_refused"
   | "unknown_method"

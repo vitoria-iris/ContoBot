@@ -8,6 +8,7 @@ import { CallProvider } from "@/features/call/CallProvider";
 import { ChatsScreen } from "@/features/chats/ChatsScreen";
 import { NoticeIsland } from "@/features/island/NoticeIsland";
 import { WorkspaceSwitch } from "@/features/launch/WorkspaceSwitch";
+import { NewsOnUpdate } from "@/features/news/NewsOnUpdate";
 import { ShareInbox } from "@/features/share/ShareInbox";
 import { useConnection, useRememberAgentLooks } from "@/features/shared/hooks";
 import { useAppIconBadge } from "@/features/shared/queries";
@@ -92,6 +93,7 @@ export default function AppLayout() {
       <ShareInbox />
       {/* "Falar com o agente" from the Action Button, Siri, a widget or a tile. */}
       <TalkInbox />
+      <NewsOnUpdate />
     </CallProvider>
   );
 }
@@ -135,6 +137,8 @@ function AppStack() {
   const settingsSheet = useFormSheetOptions([0.76, 1]);
   // The usage ring's glance (the owner's pass of 4 December 2026): half the screen, all of it pulled up.
   const usageSheet = useFormSheetOptions([0.6, 1]);
+  // Novidades: a version's few changes at rest, the full notes pulled up.
+  const newsSheet = useFormSheetOptions([0.76, 1]);
   // Asking ContoBot for a phone call (the owner's addition to the redesign): its fields, the keyboard over them.
   const phoneCallSheet = useFormSheetOptions([0.8, 1]);
   const wikiSheet = useFormSheetOptions([0.55, 1]);
@@ -330,6 +334,8 @@ function AppStack() {
       <Stack.Screen name="usage-sheet" options={usageSheet} />
       <Stack.Screen name="plan-limits" options={usageSheet} />
       <Stack.Screen name="phone-call" options={phoneCallSheet} />
+      {/* Novidades (docs/adr/doug-0166-novidades.md): from the menu, or by itself once after an update. */}
+      <Stack.Screen name="news" options={newsSheet} />
       {/* Another workspace (ADR 0154): on a server of one's own a new one there first, then ContoBot or the team's
           own server; a short sheet fitted to its rows. */}
       <Stack.Screen name="me/add-workspace" options={pushSheet} />

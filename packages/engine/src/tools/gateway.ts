@@ -363,6 +363,8 @@ async function heldKinds(
 // approval portal is a person's own ask. The tool is sensitive unless a person asked for it in the chat, and when it
 // is, "Nunca perguntar" and "Aprovar sempre" never lift its card. Written as a plain name: the portal's tools import
 // this module.
+// `browser_captcha` too (docs/adr/doug-0252-agents-answer-captchas.md): the first captcha on each site is a person's yes
+// for that agent, at every approvals level.
 const ASKING_TOOLS = new Set([
   "request_approval",
   REQUEST_PERMISSION_TOOL,
@@ -371,6 +373,7 @@ const ASKING_TOOLS = new Set([
   ADMIN_TOOL,
   "meeting_join",
   "send_for_approval",
+  "browser_captcha",
 ]);
 export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId" | "drafts">) =>
   tool.connectionId
@@ -391,11 +394,11 @@ export function unaskedAtNever(level: ApprovalsLevel, tool: ToolDefinition, auth
 }
 
 /**
- * Names of deletions, money and a pull request's approval, which "Sempre nesta rotina" never covers; a routine's send
+ * Names of deletions, money, a captcha and a pull request's approval, which "Sempre nesta rotina" never covers; a routine's send
  * or post is its job.
  */
 const NEVER_IN_ROUTINE =
-  /^(delete|deletes|deleted|remove|removes|destroy|drop|purge|erase|wipe|trash|truncate|overwrite|revoke|unbind|pay|pays|payment|payments|payout|payouts|refund|refunds|charge|charges|transfer|transfers|invoice|invoices|purchase|buy|renew|checkout|withdraw|withdrawal|approve|review|reviews)$/;
+  /^(delete|deletes|deleted|remove|removes|destroy|drop|purge|erase|wipe|trash|truncate|overwrite|revoke|unbind|pay|pays|payment|payments|payout|payouts|refund|refunds|charge|charges|transfer|transfers|invoice|invoices|purchase|buy|renew|checkout|withdraw|withdrawal|approve|review|reviews|captcha)$/;
 const neverInRoutine = (name: string) => nameWords(name).some((w) => NEVER_IN_ROUTINE.test(w));
 
 /** Words of a tool that runs whatever its input says: code, a command, a script, a raw request, a query, a migration. */
@@ -1869,7 +1872,10 @@ export function createToolGateway(deps: {
       params: approval.params,
     });
     // A connector that couldn't be listed a moment ago must not lose an action a person approved.
-    const tool = (await allToolsWith(ctx, approval.tool)).get(approval.tool);
+    // One no longer listed is still read as a call's: it says why it doesn't apply now (`ListedFor.calling`).
+    const tool =
+      (await allToolsWith(ctx, approval.tool)).get(approval.tool) ??
+      (await allTools(ctx, authorityOf(ctx), undefined, true)).get(approval.tool);
     // Why the approved action can't run any more; null = it may.
     const refusal = async (): Promise<string | null> => {
       if (expected !== approval.actionHash) return "Approval does not match the action";

@@ -124,6 +124,7 @@ import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
 import { AgentBusyError, startRoutineRun } from "./routine-room";
 import { scriptKey } from "./routine-script";
 import {
+  dropKeptSlot,
   pauseRoutine,
   personCanPost,
   ROUTINE_CATCH_UP_MS,
@@ -2279,6 +2280,8 @@ export async function updateRoutine(
       patch.trigger?.type === "webhook" ? patch.trigger.methods : DEFAULT_HOOK_METHODS,
     );
   if (connectorTrigger || hadConnector) await syncConnector(deps, row, connectorTrigger);
+  // New times: a slot of the old ones, kept while a run works, doesn't run after it.
+  if (patch.trigger !== undefined) await dropKeptSlot(db, row.id, "previous_running");
   // A shorter cooldown or none: what waited for it may start now.
   if (set.cooldownMinutes !== undefined) await startGatheredRun(deps, row.id);
   // Pausing also stops its work in progress (§6.7); resuming clears why it paused itself.
@@ -3151,7 +3154,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
 
   const gate = await makeWayForRun(deps, routine, run);
   if (gate === "gathered") {
-    // An event run waits for the one working (it may have just ended).
+    // An event run or a slot waits for the one working (it may have just ended).
     await startGatheredRun(deps, routine.id);
     return;
   }
@@ -3163,7 +3166,6 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
   // Its agent has no room for one more task: the run waits in the queue, before anything below reads or posts.
   if (await atTaskLimit(db, routine.orgId, agent.id)) throw new AgentBusyError();
   // A ronda (ADR 9004): what changed, in code, then the judge; nothing worth it passes the slot without a model run.
-  let opening = false;
   if (isRondaTarget(routine.target)) {
     const ronda = await rondaGate(
       {
@@ -3195,7 +3197,6 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
           })
         : [];
     if ("skip" in ronda) return skip(ronda.skip);
-    opening = ronda.opening;
     if (shown.length > 0) {
       await db
         .update(routineRuns)
@@ -3205,13 +3206,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
   }
   const ownBrain = routineBrainOf(routine.brain);
   const rondaModel = rondaModelOf(routine.target);
-  const effectiveBrain = opening
-    ? brainOf(agent.brain)
-    : ownBrain
-      ? ownBrain.brain
-      : rondaModel.model
-        ? "model"
-        : brainOf(agent.brain);
+  const effectiveBrain = ownBrain ? ownBrain.brain : rondaModel.model ? "model" : brainOf(agent.brain);
   const ownReport = routineReportOf(routine.report);
   // A widget speaks only through `update_widget`: a report asked of it would be a stray message.
   const report = run.trigger === "manual" && !widget ? "always" : ownReport;
@@ -3229,8 +3224,9 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     dueAt: run.at.toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),
-    // The day's opening thinks with the agent's own AI, not the ronda's or routine's lighter model (ADR 9005 §4, doug-0085).
-    ...(opening ? {} : ownBrain ? { brain: ownBrain } : rondaModel),
+    // The AI a person picked holds for the day's opening too. On the agent's own plan, a spent plan held the opening,
+    // each later slot became the opening again, and nothing was said all day (ADR 9005 §4, doug-0085).
+    ...(ownBrain ? { brain: ownBrain } : rondaModel),
   };
   // Never where this firing must speak and the routine's own needn't: its proved script knows the routine's own rule.
   if (

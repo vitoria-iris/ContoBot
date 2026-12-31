@@ -213,6 +213,7 @@ import type {
   CalendarEventInput,
   CalendarEventPatch,
   CalendarRange,
+  CaptchaSettings,
   CarryResult,
   CarrySource,
   Channel,
@@ -1389,6 +1390,11 @@ export interface ApiClient {
     instinct(orgId: string): Promise<InstinctMode>;
     /** Owners and administrators: turns instinct mode on or off. */
     setInstinct(orgId: string, input: { on?: boolean; purchaseLimitCents?: number | null }): Promise<InstinctMode>;
+    /** Agents that may answer captchas (docs/adr/doug-0252-agents-answer-captchas.md). Null: the server is older. */
+    captcha(orgId: string): Promise<CaptchaSettings | null>;
+    setCaptcha(orgId: string, enabled: boolean): Promise<CaptchaSettings>;
+    /** Lets one agent answer captchas, or takes it back. */
+    setCaptchaAgent(orgId: string, agentId: string, allowed: boolean): Promise<CaptchaSettings>;
     /** Replies on X that call ContoBot (docs/adr/doug-0148-x-replies.md): the workspace's X agent. */
     xReplies(orgId: string): Promise<XReplies>;
     /** Makes the X agent (or keeps the one there is): `create_agents`. */
