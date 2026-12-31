@@ -336,6 +336,13 @@ export function installScript(publicUrl: string, options: { link?: string } = {}
 #        curl -fsSL <server>/api/machines/install.sh | sh -s -- --system [--desktop] [--no-pair] [--no-start] [--agent-uid-range FIRST-LAST] [--enroll-file FILE]
 set -eu
 
+# A systemd service of root's has no HOME (doug-update.service, which updates the program of this server's computer).
+if [ -z "\${HOME:-}" ]; then
+  HOME=$(getent passwd "$(id -u)" 2>/dev/null | cut -d : -f 6) || HOME=
+  HOME=\${HOME:-/root}
+  export HOME
+fi
+
 SERVER=${server}
 LINK=${shQuote(options.link ?? "")}
 BUN_VERSION=${shQuote(RUNNER_BUN_VERSION)}
