@@ -164,6 +164,7 @@ import { createModelProviders, enableOpenRouterModels } from "@contobot/provider
 import { createApp } from "./app";
 import { createAuth } from "./auth";
 import { clientVitals } from "./client-vitals";
+import { contentReports } from "./content-reports";
 import {
   type DougTextsFromRelay,
   dougTextsCounts,
@@ -201,6 +202,7 @@ import { startWorkers } from "./workers";
 
 /** How often the API routes' timings go to the log. */
 const ROUTE_TIMINGS_EVERY_MS = 10 * 60_000;
+const CONTENT_REPORTS_EVERY_MS = 60 * 60_000;
 /** On SIGTERM, how long runs in progress get to finish before they are handed to the next instance. */
 const RUN_DRAIN_MS = 20_000;
 /** The same in the desktop app: no other instance serves meanwhile, and the person waits for the app to reopen. */
@@ -1082,6 +1084,13 @@ async function boot(
     if (routes.length > 0) log.info("http route timings", { minutes: 10, routes });
   }, ROUTE_TIMINGS_EVERY_MS);
   routeTimingsTimer.unref?.();
+  // What the reported content policy would have stopped, once an hour: one line, and only when something was reported.
+  const logContentReports = () => {
+    const reports = contentReports.take();
+    if (reports.length > 0) log.info("content policy reports", { reports });
+  };
+  const contentReportsTimer = setInterval(logContentReports, CONTENT_REPORTS_EVERY_MS);
+  contentReportsTimer.unref?.();
   // Whether a newer ContoBot server is out, once a day (docs/adr/doug-0071-outdated-server-notice.md).
   const serverCheck = worker ? null : startServerUpdateCheck({ db: database.db, config, log });
   // The daily update at the hour the owner set (docs/adr/doug-0174-contobot-daily-update.md).
@@ -1336,6 +1345,8 @@ async function boot(
     telemetry?.stop();
     if (clientVitalsTimer) clearInterval(clientVitalsTimer);
     clearInterval(routeTimingsTimer);
+    clearInterval(contentReportsTimer);
+    logContentReports();
     serverCheck?.stop();
     dailyUpdate?.stop();
     dougUnlock?.stop();
