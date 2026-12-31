@@ -52,7 +52,6 @@ export interface UpdateLocalAppInput {
 export interface LocalAppRpcRequest {
   method: string;
   params?: Record<string, unknown>;
-  engaged?: boolean;
 }
 
 export type LocalAppRpcResponse =

@@ -12,11 +12,11 @@ import {
   setupView,
 } from "@contobot/client/lib/computer";
 import { proofToSend } from "@contobot/client/lib/deletion";
+import { exportFileName } from "@contobot/client/lib/export-name";
 import { changedByText, changesSinceLink, skillPendingViews, skillUpdateWords } from "@contobot/client/lib/skills";
 import { storageUsageLine } from "@contobot/client/lib/storage";
 import {
   areaValues,
-  exportFileName,
   GROUP_LABEL,
   grantCommand,
   isGithubSkillLink,
@@ -276,6 +276,17 @@ describe("a personal workspace's settings on the phone (ADR 0159 §3): one short
     expect(section).toContain('useInstinctMode(orgId, org ? can(org, "configure") : false)');
     expect(section).toContain("disabled={!view.canEdit || set.isPending}");
     expect(section).toContain("set.mutate({ purchaseLimitCents: cents }, { onError: failed })");
+  });
+
+  test("General has the captchas section for owners and administrators, with the risk in sight", () => {
+    expect(src("settings/GeneralScreen.tsx")).toContain("<CaptchaSection />");
+    const section = src("settings/CaptchaSection.tsx");
+    expect(section).toContain('useCaptchaSettings(orgId, org ? can(org, "administrator") : false)');
+    // An older server answers null: nothing shows.
+    expect(section).toContain("if (!view) return null;");
+    expect(section).toContain('sub={t("captcha.risk")}');
+    expect(section).toContain("change({ enabled: !view.enabled })");
+    expect(section).toContain("change({ agentId: a.id, allowed: false })");
   });
 
   test("About you and General have the mode row, which opens the switch for who configures the workspace", () => {
@@ -716,7 +727,7 @@ describe("Armazenamento", () => {
 });
 
 test("the export's file name, as the web saves it", () => {
-  expect(exportFileName(new Date("2026-10-28T12:00:00.000Z"))).toBe("dougbot-2026-10-28.json");
+  expect(exportFileName(new Date("2026-10-28T12:00:00.000Z"))).toBe("contobot-2026-10-28.json");
 });
 
 test("Sobre o ContoBot in Você: on every server, old ones and the Cloud too", () => {

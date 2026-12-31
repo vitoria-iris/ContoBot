@@ -1,8 +1,9 @@
 import type { LocalAppDocument } from "@contobot/client";
-import { useApi } from "@contobot/client";
-import { errorText } from "@contobot/client/lib/errors";
+import { ApiError, useApi } from "@contobot/client";
+import { errorText, knownErrorText } from "@contobot/client/lib/errors";
 import { LOCAL_APP_FRAME_SANDBOX, localAppPage, parseLocalAppMessage } from "@contobot/client/lib/local-app-page";
 import { Spinner } from "@contobot/ui";
+import type { TFunction } from "i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePageUrl } from "@/components/artifacts/HtmlFrame";
@@ -15,6 +16,12 @@ function randomToken(): string {
   }
   return `tok_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`;
 }
+
+/** A refusal as the app's page may show it: in the person's words where we have them. */
+const inWords = (t: TFunction, error: { code: string; message: string }) => ({
+  ...error,
+  message: knownErrorText(t, new ApiError(403, error.code, error.message)) ?? error.message,
+});
 
 /**
  * Sandboxed opaque-origin iframe host + authenticated `postMessage` RPC bridge for a Mini-App document.
@@ -38,7 +45,6 @@ export function LocalAppFrame({
   const dark = useDarkTheme();
   const w = useLocalAppsWords();
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const engagedAtRef = useRef(0);
   const [ready, setReady] = useState(false);
   const initialThemeRef = useRef<"light" | "dark">(dark ? "dark" : "light");
 
@@ -93,25 +99,18 @@ export function LocalAppFrame({
         setReady(true);
         return;
       }
-      if (msg.type === "engaged") {
-        engagedAtRef.current = Date.now();
-        return;
-      }
-
       if (msg.type === "rpc") {
-        const engaged = msg.engaged || Date.now() - engagedAtRef.current < 10_000;
         void api.localApps
           .rpc(orgId, appId, {
             method: msg.method,
             params: msg.params,
-            engaged,
           })
           .then(
             (res) => {
               if (!alive) return;
               const payload = res.ok
                 ? { contobotAppHost: 1, token, type: "rpc:res", id: msg.id, ok: true, result: res.result }
-                : { contobotAppHost: 1, token, type: "rpc:res", id: msg.id, ok: false, error: res.error };
+                : { contobotAppHost: 1, token, type: "rpc:res", id: msg.id, ok: false, error: inWords(t, res.error) };
               try {
                 frameRef.current?.contentWindow?.postMessage(payload, "*");
               } catch {

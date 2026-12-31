@@ -679,6 +679,8 @@ export interface User {
   workArea?: string | null;
   /** The plan picked before the account existed (`/signup?plan=`), offered by the onboarding; null with none. */
   pickedPlan?: string | null;
+  /** When their account was made (absent from an older server): what came out before it is no news to them. */
+  createdAt?: string;
   /** A new workspace waits for them to confirm their address (`org.create_unconfirmed`). */
   confirmEmailFirst?: boolean;
 }
@@ -3343,6 +3345,18 @@ export interface InstinctMode {
   purchaseLimitCents: number | null;
   /** Whether the person may change it (owners and administrators). */
   canEdit: boolean;
+}
+
+/** How a captcha an agent met ended: `open` is still going, `person` was handed to one, `refused` by the site. */
+export type CaptchaResult = "open" | "passed" | "person" | "refused" | "stopped";
+
+/** Agents that may answer captchas (docs/adr/doug-0252-agents-answer-captchas.md): owners and administrators only. */
+export interface CaptchaSettings {
+  enabled: boolean;
+  /** The agents the person may choose, and whether each is chosen. */
+  agents: { id: string; name: string; allowed: boolean }[];
+  /** The latest first. */
+  history: { id: string; agentId: string; agentName: string; site: string; result: CaptchaResult; at: string }[];
 }
 
 /** Replies on X that call ContoBot (docs/adr/doug-0148-x-replies.md): the workspace's X agent. */
@@ -8920,6 +8934,12 @@ export type NotificationKind =
    * (the agent's owner, one per agent while unread). `source.agentId` and its name in `source.label`.
    */
   | "audience_narrowed"
+  /**
+   * An agent no longer reads a connected account's mailbox, an access nobody had picked (doug-0099): who connected the
+   * account, who approved the agent and its owner. `source.agentId`, its name in `source.label`, the account in
+   * `latest.title`.
+   */
+  | "app_access_ended"
   /**
    * ADR 0119: an AI app connected as this person created things for them. One per connection while unread;
    * `latest.title` the app's name, `latest.created` how many of each kind; opens `source.agentId` or `source.routineId`.
