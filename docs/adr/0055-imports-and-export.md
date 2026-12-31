@@ -163,3 +163,9 @@ The Drive's files are one more choice, off to start with, since they can be larg
 - The same permission as the export (`manage_agents`), and only what the person sees in the Drive: each file is read as them, the trash never goes. That can include a file from a private channel they are in. Leaving an agent out doesn't leave its files out.
 - An uploaded file goes as it is, streamed from the store; a live file as it downloads (an Office file, a canvas's JSON). A file that can't be read is named in `_missing.txt`.
 - The zip is written as it is downloaded (`zipStream`), stored and without zip64: past 3.5 GB or 10,000 files it is refused before it starts (`GET …/export/drive/summary` says so to the screen).
+
+## Addendum (2026-12-30): the names of the downloaded files
+
+The export is saved as `contobot-<day>.json` and the Drive's zip as `contobot-drive-<day>.zip` (`packages/client/src/lib/export-name.ts`). Only the names changed: the bundle's `format` stays `dougbot.bundle`, and an import reads the content, so a file saved under the old name comes in the same.
+
+The day is the person's, never UTC's (in Brazil UTC is on tomorrow from 21:00). A same-origin download takes the server's `Content-Disposition` over the page's `download`, so the address carries the device's zone (`?tz=`) and the server names the file with it (`apps/server/src/http/download-day.ts`); without a zone it knows, the person's own in the workspace, else the workspace's. The usage per person CSV follows the same rule.
