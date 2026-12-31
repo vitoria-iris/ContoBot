@@ -1,4 +1,4 @@
-import { meQuery, useMe } from "@contobot/client/boot";
+import { meQuery } from "@contobot/client/boot";
 import { isPaidReturn } from "@contobot/client/lib/billing";
 import { settingUp } from "@contobot/client/lib/guards";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/onboarding")({
     throw redirect({ to: "/org/$orgId", params: { orgId: resume } });
   },
   component: function Onboarding() {
-    useServerLocale(useMe().data?.user);
+    useServerLocale();
     return <OnboardingPage />;
   },
 });

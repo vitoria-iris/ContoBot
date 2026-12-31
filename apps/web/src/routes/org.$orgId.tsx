@@ -251,7 +251,7 @@ function OrgLayout() {
     (LIVE_FILE_PATH.test(path) && PRESENTING.test(href));
   // Notifications in this browser (ADR 0071), when already on: the server hears of them again, quietly.
   useWebPushRefresh(me.user.id);
-  useServerLocale(me.user);
+  useServerLocale();
   // …and the ones it still shows for what was already read elsewhere close.
   useWebPushClear();
   usePageTextSize(membership?.chatPrefs);

@@ -1,3 +1,4 @@
+import { useMe } from "@contobot/client/boot";
 import { type LocaleState, useLocaleSync } from "@contobot/client/lib/locale-sync";
 import { resources } from "@contobot/i18n";
 import { BRAND_NAME, brandName, brandTree } from "@contobot/i18n/brand";
@@ -190,11 +191,13 @@ export const localePatch = (choice: AppLocale | "auto") =>
   choice === "auto" ? { locale: detectedLocale(), auto: true } : { locale: choice, auto: false };
 
 /** The signed-in person's language on this browser and on the server, matched once their `/me` arrives (ADR 0122). */
-export function useServerLocale(user: { id: string; locale?: string | null; localeAuto?: boolean } | undefined) {
+export function useServerLocale() {
   const { i18n: instance } = useTranslation();
   const api = useApi();
+  const me = useMe();
   useLocaleSync({
-    user,
+    user: me.data?.user,
+    reading: me.isFetching,
     read: readLocaleState,
     detected: () => detectedLocale(),
     apply: (code, store) => {
