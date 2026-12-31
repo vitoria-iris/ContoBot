@@ -126,6 +126,8 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "browser.live.noComputer",
     "computers.hostMissing",
     "connectAi.wait.connecting",
+    // Said only where the server has a computer of its own (`HOST_COMPUTER_TOKEN`, doug-0247-server-computer-switch).
+    "errors.machine.hostNotYours",
     "errors.mission.unavailable",
     // The feedback form's line on who reads it, where the server isn't one of agentes.chat's own (`auth-config.cloud`).
     "feedback.goesServer",
@@ -284,6 +286,11 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "desktop.prefs.updates.",
     // The offer to move into Applications: only a Mac app outside it is asked (move-to-applications.ts).
     "desktop.moveToApps.",
+    // The update card's failures of the app that builds itself: only the Mac's does (`github-update.ts`).
+    "common.appUpdateFailedBuild",
+    "common.appUpdateFailedApplications",
+    // A line of the news about the Mac's app, which names it.
+    "news.changes.macSidebar.title",
     "desktop.server.reveal",
     "desktop.cover.tailnetUp",
     // The install guide: the Mac's steps and its Finder scenes show only in the Mac guide, and the download page's

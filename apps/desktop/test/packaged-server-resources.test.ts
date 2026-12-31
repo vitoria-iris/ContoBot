@@ -76,7 +76,12 @@ describe("packaged server node_modules resources", () => {
       // Copy icons/licenses/binaries stubs under stage directly and point defaultSrc at stage so nothing mutates REPO.
       writeFileSync(join(stage, "resources/icons/app.png"), "png");
       writeFileSync(join(stage, "resources/licenses/LICENSE.txt"), "lic");
-      writeFileSync(join(stage, "resources/native/web/index.html"), "<html></html>");
+      writeFileSync(join(stage, "resources/native/web/index.html"), "<html>ok</html>");
+      writeFileSync(join(stage, "resources/native/web/index.html.gz"), "gz");
+      writeFileSync(join(stage, "resources/native/web/index.html.br"), "br");
+      writeFileSync(join(stage, "resources/native/web/index.html.zst"), "zst");
+      writeFileSync(join(stage, "resources/native/web/app.js"), "console.log('ok');");
+      writeFileSync(join(stage, "resources/native/web/app.js.gz"), "gz");
       writeFileSync(join(stage, "resources/native/licenses/npm/pkg.txt"), "npm");
       writeFileSync(join(stage, "resources/binaries/agentes-runner"), "bin");
       writeFileSync(join(stage, "resources/binaries/x64/agentes-runner.exe"), "exe");
@@ -98,6 +103,13 @@ describe("packaged server node_modules resources", () => {
         expect(existsSync(join(dest, "server/native.js"))).toBe(true);
         expect(existsSync(join(dest, "server/lib/native.js"))).toBe(true);
         expect(existsSync(join(dest, "server/migrations/0000.sql"))).toBe(true);
+        // Plain web files ship, precompressed sidecars stay out of desktop packages (docs/adr/doug-0255).
+        expect(existsSync(join(dest, "web/index.html"))).toBe(true);
+        expect(existsSync(join(dest, "web/app.js"))).toBe(true);
+        expect(existsSync(join(dest, "web/index.html.gz"))).toBe(false);
+        expect(existsSync(join(dest, "web/index.html.br"))).toBe(false);
+        expect(existsSync(join(dest, "web/index.html.zst"))).toBe(false);
+        expect(existsSync(join(dest, "web/app.js.gz"))).toBe(false);
         for (const pkg of EXTERNAL) {
           expect(existsSync(join(dest, "server/node_modules", pkg, "package.json"))).toBe(true);
         }

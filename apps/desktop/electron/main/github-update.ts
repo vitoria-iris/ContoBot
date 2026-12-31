@@ -40,6 +40,12 @@ import {
 import { backupFromWindow, folder } from "./local-server";
 import { systemNotify } from "./notify";
 import { appDataDir } from "./paths";
+import {
+  applyPrebuiltUpdate,
+  checkAndStagePrebuilt,
+  loadStagedPrebuilt,
+  prebuiltSwitchScript,
+} from "./prebuilt-update";
 import { CHANNEL_BRANCH, type UpdateChannel, updateChannel } from "./update-channel";
 import { timeUpdate } from "./update-timings";
 import { stopChildrenBeforeUpdate } from "./updater";
@@ -356,16 +362,8 @@ export const githubUpdateProgress = (now: number = Date.now()): number | null =>
  * it holds the previous app, so leaving it behind left a hidden `.contobot-update-*` (and a whole old bundle) in
  * Applications at every update. The arguments are `$1` this process, `$2` the installed app.
  */
-export function switchScript(): string {
-  return `while kill -0 "$1" 2>/dev/null; do sleep 1; done
-mv "$2" "$3" || exit 1
-if mv "$4" "$2"; then
-  if open "$2"; then rm -rf "$5"; exit 0; fi
-  mv "$2" "$4" || exit 1
-fi
-mv "$3" "$2" || exit 1
-rm -rf "$5"
-open "$2"`;
+export function switchScript(options: { reopen?: boolean } = {}): string {
+  return prebuiltSwitchScript(options);
 }
 
 /** How old a leftover staging folder must be before it is swept: a live update's helper may still need a fresh one. */
@@ -454,6 +452,23 @@ export async function githubUpdate(
     const from = readableVersion(app.getVersion());
     timing = timeUpdate(from, unattended ? "daily" : "person");
     timing.step("check");
+    // Prefer a verified prebuilt bundle when available (docs/adr/doug-0255-prebuilt-mac-updates.md): zero compilation.
+    if (process.platform === "darwin" && process.execPath === `${installed}/Contents/MacOS/ContoBot`) {
+      const stagedNow = loadStagedPrebuilt({ revision: current, build: 0 });
+      if (!stagedNow) await checkAndStagePrebuilt().catch(() => null);
+      const ready = loadStagedPrebuilt({ revision: current, build: 0 });
+      if (ready && ready.revision !== current) {
+        const swapped = await applyPrebuiltUpdate({ reopen: true, force: consented });
+        if (swapped.applied) {
+          timing.end("switching", ready.version);
+          return true;
+        }
+        if (swapped.blockedByAgents) {
+          timing.end("canceled", ready.version);
+          return false;
+        }
+      }
+    }
     const source = await latestMain(current);
     const language = noticeLanguage();
     if (!source) {
@@ -517,9 +532,10 @@ export async function githubUpdate(
     enter("install");
     await command("bun", ["--no-env-file", "install", "--frozen-lockfile"], scratch);
     enter("package");
+    // In-app updates swap ContoBot.app directly: skip building a .dmg (docs/adr/doug-0255-prebuilt-mac-updates.md).
     await command(
       "bun",
-      ["--no-env-file", "scripts/package-mac-local.ts", "--revision", sha, "--build", String(build)],
+      ["--no-env-file", "scripts/package-mac-local.ts", "--app-only", "--revision", sha, "--build", String(build)],
       join(scratch, "apps/desktop"),
     );
     const built = join(scratch, "apps/desktop/release/mac-arm64/ContoBot.app");

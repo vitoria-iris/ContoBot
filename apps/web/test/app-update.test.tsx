@@ -280,3 +280,26 @@ describe("the app's word that something changed", () => {
     ]);
   });
 });
+
+describe("prebuilt Mac update ready to restart", () => {
+  test("shows 'Pronto, reiniciar', warns when an agent works here, and puts away with Later", async () => {
+    answer = offered({ card: card({ ready: true }) });
+    const store = createAppUpdateChoices();
+    const { ui, press } = await show(store);
+    expect(ui.getByText(`ContoBot ${VERSION} pronto`)).toBeTruthy();
+    expect(ui.getByText("Reinicie agora ou ela entra quando você fechar o app.")).toBeTruthy();
+    expect(ui.getByRole("button", { name: "Pronto, reiniciar" })).toBeTruthy();
+
+    // Clicking "Pronto, reiniciar" while an agent is working asks confirmation with Later as the primary button.
+    working = "yes";
+    await press("Pronto, reiniciar");
+    expect(ui.getByText("Há agente trabalhando neste computador. Atualizar agora interrompe o trabalho.")).toBeTruthy();
+    expect(ui.getByRole("button", { name: "Depois" })).toBeTruthy();
+    expect(ui.getByRole("button", { name: "Atualizar mesmo assim" })).toBeTruthy();
+
+    // Later hides a ready card just like an offer card.
+    const choices: AppUpdateChoices = { later: { version: VERSION, until: 2000 }, hidden: null, asked: null };
+    expect(cardOf(offered({ card: card({ ready: true }) }), choices, 1000)?.shown).toBe(false);
+    expect(cardOf(offered({ card: card({ ready: true }) }), choices, 3000)?.stage).toEqual({ kind: "ready" });
+  });
+});
