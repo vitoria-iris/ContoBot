@@ -11,14 +11,13 @@ import {
   searchWords,
   typingOperator,
 } from "@contobot/client/lib/search-filters";
-import { Stack, useIsFocused } from "expo-router";
+import { useIsFocused } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, Keyboard, ScrollView, StyleSheet, type TextInputInstance, View } from "react-native";
+import { BackHandler, Keyboard, StyleSheet, type TextInputInstance, View } from "react-native";
 import Animated from "react-native-reanimated";
-import type { SearchBarCommands } from "react-native-screens";
 import { STORED } from "@/lib/storage";
-import { SearchField, SectionHeader, useTheme } from "@/ui";
+import { SearchField, SectionHeader } from "@/ui";
 import { useOpenMotion } from "@/ui/motion/light";
 import { ConversationRowView } from "../chats/ConversationRowView";
 import { kindOf } from "../chats/logic";
@@ -35,7 +34,7 @@ const RECENT = 6;
 /** After the tab's switch, so the keyboard rises once the screen shows. */
 const FOCUS_DELAY_MS = 350;
 
-/** The field the search types in: the screen's own, or the system's search bar (`SearchTab`). */
+/** The field the search types in: the screen's own. */
 interface SearchFieldHandle {
   focus: () => void;
   blur: () => void;
@@ -229,53 +228,6 @@ export function SearchScreen() {
         <SearchBody s={s} />
       </Animated.View>
     </PushedLargeTitle>
-  );
-}
-
-/**
- * Buscar as the system's search tab (the owner, 4 December 2026; iOS 26: the round button apart beside the tab bar,
- * which grows into the search field across the bar's place when pressed): the field is the system's own search bar
- * (`headerSearchBarOptions`), which the tab focuses as it opens; what shows under it is the pushed screen's.
- */
-export function SearchTab() {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  const bar = useRef<SearchBarCommands>(null);
-  const s = useSearch({
-    focus: () => bar.current?.focus(),
-    blur: () => bar.current?.blur(),
-    setText: (text) => bar.current?.setText(text),
-  });
-  return (
-    <>
-      <Stack.Screen
-        options={{
-          title: t("mobile.find.title"),
-          headerShown: true,
-          headerLargeTitle: true,
-          headerTransparent: true,
-          headerShadowVisible: false,
-          headerTintColor: colors.ink,
-          headerSearchBarOptions: {
-            ref: bar,
-            placeholder: t("mobile.find.placeholder"),
-            autoCapitalize: "none",
-            hideWhenScrolling: false,
-            onChangeText: (e) => s.change(e.nativeEvent.text),
-            onSearchButtonPress: s.remember,
-            onCancelButtonPress: s.cancel,
-            onFocus: () => s.setSearching(true),
-          },
-        }}
-      />
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
-      >
-        <SearchBody s={s} />
-      </ScrollView>
-    </>
   );
 }
 

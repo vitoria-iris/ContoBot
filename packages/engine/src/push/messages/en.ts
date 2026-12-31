@@ -39,6 +39,11 @@ export interface PushStrings {
   walletLowBody: string;
   walletEmptyTitle: string;
   walletEmptyBody: string;
+  /** Where this server takes no new top-up (`WALLET_TOPUPS=off`). */
+  walletLowTitleClosed: (credits: number) => string;
+  walletEmptyTitleClosed: string;
+  walletLowBodyClosed: string;
+  walletEmptyBodyClosed: string;
   machineConnectedTitle: string;
   computerReadyTitle: string;
   computerReadyBody: string;
@@ -174,6 +179,10 @@ export const en: PushStrings = {
   walletLowBody: "Calls, images and the rest keep working while there is balance. Top-ups are on the Wallet page.",
   walletEmptyTitle: "Your ContoBot Wallet credits ran out",
   walletEmptyBody: "Calls, images and the rest stop until the Wallet has balance again.",
+  walletLowTitleClosed: (n) => `Your ContoBot Wallet credits are running low (${n} left)`,
+  walletEmptyTitleClosed: "Your ContoBot Wallet credits ran out",
+  walletLowBodyClosed: "Calls, images and the rest keep working while there is balance. Top-ups are closed.",
+  walletEmptyBodyClosed: "Calls, images and the rest stopped. Top-ups are closed.",
   machineConnectedTitle: "A new computer joined the workspace",
   computerReadyTitle: "Your workspace's computer is ready",
   computerReadyBody: "Open an agent's page to see it live.",

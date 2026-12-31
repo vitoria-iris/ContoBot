@@ -14,7 +14,8 @@ import {
   schema,
 } from "@contobot/db";
 import { caches } from "./cache";
-import { agentSearchChannels, enqueueIndex } from "./search";
+import { isRightHandId } from "./right-hand";
+import { agentOwnChannels, enqueueIndex } from "./search";
 import { registerDocumentBuilder, registerReindexSource } from "./search-sources";
 import { maskCredentials } from "./tool-detail";
 import { opensPullRequest, toolKind } from "./tools/run-policy";
@@ -387,9 +388,16 @@ export async function checkTeamAction(
     .orderBy(desc(teamActions.createdAt))
     .limit(MAX_MATCHES);
   if (rows.length === 0) return GO;
-  const visible = new Set(await agentSearchChannels(db, ctx.orgId, ctx.agentId, ctx.channelId));
+  // The notice comes in by itself, so it keeps to the conversation's own context, the right hand's too, whatever it
+  // may open when someone asks (docs/adr/doug-0071-doug-reads-everything.md, item 4). The right hand is one agent
+  // for everyone and a member of no channel it is only mentioned in: of what it did itself, it is told what it did in
+  // this conversation or where any agent reads.
+  const rightHand = await isRightHandId(db, ctx.orgId, ctx.agentId);
+  const visible = new Set(await agentOwnChannels(db, ctx.orgId, ctx.agentId, ctx.channelId));
+  if (rightHand) visible.add(ctx.channelId);
   const matches: TeamActionMatch[] = rows.map((r) => {
-    const shown = r.agentId === ctx.agentId || (r.channelId !== null && visible.has(r.channelId));
+    const own = !rightHand && r.agentId === ctx.agentId;
+    const shown = own || (r.channelId !== null && visible.has(r.channelId));
     return {
       actionId: r.id,
       agentId: shown ? r.agentId : null,

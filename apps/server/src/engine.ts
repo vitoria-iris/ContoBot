@@ -327,6 +327,8 @@ export function buildEngine(o: EngineOptions) {
   // The wallet a house key's service may charge (docs/adr/doug-0135-doug-wallet.md §2): only the one this server reaches
   // itself. Through ContoBot's wallet relay a server never charges; the relay meters what it serves.
   const directWallet = adapters.zimMedia && adapters.zimMedia.mode !== "relay" ? adapters.zimMedia : null;
+  // No new top-up on this server (addendum 2026-12-30): nobody is offered one, balances and what they pay for stay.
+  const topUpsClosed = config.WALLET_TOPUPS === "off";
   // ContoBot Wallet (docs/adr/doug-0135-doug-wallet.md §6, §7): the metered calls' charges where this server reaches the
   // wallet itself, and the one wallet every house service asks before it answers.
   const walletCharges: WalletCharges | null = directWallet
@@ -372,7 +374,12 @@ export function buildEngine(o: EngineOptions) {
           "phone-call": () => Boolean(config.PHONE_SERVICE_URL && config.PHONE_SERVICE_SECRET),
         },
         // Who tops the wallet up hears it runs low and ran out, once per crossing (addendum 2026-12-06).
-        observe: createWalletAlerts({ db, pubsub: adapters.pubsub, ...(o.log ? { log: o.log } : {}) }).observe,
+        observe: createWalletAlerts({
+          db,
+          pubsub: adapters.pubsub,
+          topUpsClosed,
+          ...(o.log ? { log: o.log } : {}),
+        }).observe,
       })
     : null;
   // Who pays each service and its price, for the wallet's page (§9). Each service's feature fills its own entries where
@@ -381,7 +388,7 @@ export function buildEngine(o: EngineOptions) {
   const walletPlatform: NonNullable<WalletViewDeps["platform"]> = {};
   const walletPrice: NonNullable<WalletViewDeps["price"]> = {};
   const wallet: WalletViewDeps | null = dougWallet
-    ? { db, wallet: dougWallet, own: walletOwn, platform: walletPlatform, price: walletPrice }
+    ? { db, wallet: dougWallet, topUpsClosed, own: walletOwn, platform: walletPlatform, price: walletPrice }
     : null;
   // What each service router of the wallet relay needs (§5), filled where each service is wired below
   // (`walletRelayServices.jev = …`); a router without its slot serves nothing.
@@ -582,6 +589,7 @@ export function buildEngine(o: EngineOptions) {
   // Phone calls (docs/adr/doug-0035-phone-calls.md): owner's custom line or the built-in house calling service.
   const phone: PhoneDeps = {
     db,
+    topUpsClosed,
     pubsub: adapters.pubsub,
     keyWrapper: adapters.keyWrapper,
     keyWrappers,
@@ -624,6 +632,7 @@ export function buildEngine(o: EngineOptions) {
     };
   const media: MediaDeps = {
     db,
+    topUpsClosed,
     zimMedia: adapters.zimMedia ?? null,
     artifacts,
     observeWallet: dougWallet?.observe ?? null,

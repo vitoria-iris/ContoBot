@@ -28,6 +28,7 @@ const ask = (id: string, over: Partial<Approval> = {}): Approval => ({
   reason: null,
   canDecide: true,
   routine: true,
+  leavesCompany: false,
   ...over,
 });
 
@@ -39,6 +40,9 @@ test("the routine group is what the server calls routine, still waits and is thi
     // A harmless name is not enough: only the server's word counts.
     ask("b", { routine: false }),
     ask("c", { routine: undefined }),
+    // What leaves the company is approved on its own card, whatever a server from before says.
+    ask("c2", { leavesCompany: true }),
+    ask("c3", { leavesCompany: undefined, scope: "custom:c1:write", connector: "custom:c1" }),
     // High risk by every word the app knows, and still the server's word alone decides.
     ask("d", { tool: "merge_pull_request", scope: "github:pr.merge" }),
     ask("e", { canDecide: false }),

@@ -8,7 +8,7 @@ import { StyleSheet, TextInput, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, fieldText, Text, Toggle, useTheme, useToast } from "@/ui";
 import { useErrorToast } from "../shared/hooks";
-import { useOpenCredits } from "../wallet/hooks";
+import { useOpenCredits, useTopUpsClosedLine } from "../wallet/hooks";
 import { UsageCard } from "./parts";
 
 /**
@@ -24,6 +24,7 @@ export function HouseAiCard() {
   const failed = useErrorToast();
   const openCredits = useOpenCredits();
   const view = house.data;
+  const closed = useTopUpsClosedLine(view?.state === "empty");
   if (!view?.available) return null;
   const on = (set.isPending ? set.variables?.on : undefined) ?? view.on;
   return (
@@ -49,6 +50,11 @@ export function HouseAiCard() {
         <Text variant="small" tone="muted">
           {t("houseAi.price")}
         </Text>
+        {closed ? (
+          <Text variant="small" tone="muted">
+            {closed}
+          </Text>
+        ) : null}
         {openCredits ? (
           <View style={styles.start}>
             <Button size="sm" variant="secondary" label={t("houseAi.buy")} onPress={openCredits} />

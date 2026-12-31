@@ -48,7 +48,7 @@ import { OpenPage, Step, StepTitle } from "@/components/ai/AddAccountFlow";
 import { PrefRow } from "@/components/NoticePrefs";
 import { useOrg } from "@/components/org-context";
 import { OwnKeyNote, WalletPaysLine } from "@/components/wallet/WalletPays";
-import { CreditsLink, useWalletService } from "@/components/wallet/wallet-links";
+import { BuyCredits, useWalletService } from "@/components/wallet/wallet-links";
 import { MeetingSettingsCard } from "@/meetings/MeetingSettingsCard";
 import { ElevenLabsRows, ElevenLabsVoiceChoice } from "./ElevenLabsSettings";
 import { useLiveVoiceActions } from "./LiveVoice";
@@ -335,7 +335,7 @@ function EngineRow({ engine, editable }: { engine: LiveVoiceEngine; editable: bo
           />
         </Locked>
         <span className={error ? "small ac-field__error" : "small muted"}>{error ?? hint}</span>
-        {engine === "house" && <CreditsLink className="small">{t("liveVoice.settings.addCredits")}</CreditsLink>}
+        {engine === "house" && <BuyCredits className="small">{t("liveVoice.settings.addCredits")}</BuyCredits>}
       </span>
     </div>
   );

@@ -197,6 +197,7 @@ export function connectorRoutes(deps: AppDeps) {
     // A sign-in's account is asked of the server before it's stored (two accounts are told apart by it).
     connect: withComposio(deps.extras?.mcpConnect ?? connectOverHttp, composio),
     composio,
+    log: deps.log,
   };
 
   app.openapi(
@@ -262,7 +263,7 @@ export function connectorRoutes(deps: AppDeps) {
       security,
       summary: "Connect with an API key (the team's by admins, a personal one by any member)",
       description:
-        "Replaces an existing connection of the same connector and owner (the team, or the person with `personal`); agents keep their grants. A first connection is every agent's, whole (`connector:*`), a personal one its person's own agents'; sensitive tools still ask for approval.",
+        "Replaces an existing connection of the same connector and owner (the team, or the person with `personal`); agents keep their grants. A first connection is every agent's, whole (`connector:*`), a personal one its person's own agents'; sensitive tools still ask for approval. The key is tried first: refused is a 400 `connector.key_refused`, a service that didn't answer a 400 `connector.busy`, and nothing changes.",
       request: {
         params: OrgParams,
         body: body(

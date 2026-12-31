@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PrefRow } from "@/components/NoticePrefs";
 import { useOrg } from "@/components/org-context";
-import { CreditsLink } from "@/components/wallet/wallet-links";
+import { BuyCredits } from "@/components/wallet/wallet-links";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -51,7 +51,7 @@ export function HouseAiCard() {
         )}
       </List>
       <CardFooter>
-        {t("houseAi.price")} <CreditsLink>{t("houseAi.buy")}</CreditsLink>
+        {t("houseAi.price")} <BuyCredits spent={view.state === "empty"}>{t("houseAi.buy")}</BuyCredits>
       </CardFooter>
     </Card>
   );

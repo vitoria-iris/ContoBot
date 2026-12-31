@@ -1,6 +1,7 @@
 import {
   creditsPlace,
   hasWallet,
+  topUpsClosed,
   useAuthConfig,
   useMediaTopup,
   useMediaTopupStatus,
@@ -19,7 +20,7 @@ import { useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useMediaWords } from "../media-gen/words";
 import { pickOne } from "../shared/PickerSheet";
-import { creditsHref, packOptions } from "./logic";
+import { closedKey, creditsHref, packOptions } from "./logic";
 
 /*
  * ContoBot Wallet's ways in on the phone (docs/adr/doug-0135-doug-wallet.md §9): whether the server has one, where every
@@ -33,11 +34,24 @@ export const useWalletOn = () => hasWallet(useAuthConfig().data);
 
 /**
  * A "buy credits" button's press; null where the server has no wallet and where this phone adds no credits (the iPhone
- * app): the button isn't drawn.
+ * app): the button isn't drawn. Null too where the server takes no new top-up (`useTopUpsClosedLine` says it).
  */
 export function useOpenCredits(): (() => void) | null {
   const href = creditsHref(creditsPlace(useAuthConfig().data), addsCreditsHere());
-  return href ? () => router.push(href as never) : null;
+  const closed = topUpsClosed(useAuthConfig().data);
+  return href && !closed ? () => router.push(href as never) : null;
+}
+
+/**
+ * Where the server takes no new top-up (`AuthConfig.walletTopUps`, docs/adr/doug-0135-doug-wallet.md, addendum
+ * 2026-12-30), what stands in the place of "buy credits": top-ups are closed, and the balance still counts while there
+ * is one (`spent`: there is none). Null while top-ups are open, and where this phone never spoke of adding credits.
+ */
+export function useTopUpsClosedLine(spent = false): string | null {
+  const { t } = useTranslation();
+  const config = useAuthConfig().data;
+  const key = closedKey(topUpsClosed(config), creditsPlace(config), addsCreditsHere(), spent);
+  return key ? t(key) : null;
 }
 
 /**

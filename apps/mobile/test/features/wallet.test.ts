@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  ApiError,
   creditsPlace,
   type WalletHistory,
   type WalletServiceView,
@@ -9,8 +10,10 @@ import {
   walletRows,
 } from "@contobot/client";
 import type { TFunction } from "i18next";
+import { callProblemOf } from "../../src/features/phone-call/logic";
 import {
   balanceSub,
+  closedKey,
   creditsHref,
   entryTopUp,
   entryWords,
@@ -100,6 +103,21 @@ describe("ContoBot Wallet's screen on the phone: its states", () => {
     expect(walletShows(away, true).topUp).toBe(false);
     expect(walletShows(away, true).history).toBe(false);
     expect(walletShows(away, false).readOnly).toBe(false);
+  });
+
+  test("with top-ups closed the phone says so where it offered credits; open, it says nothing new", () => {
+    expect(closedKey(true, "wallet", true)).toBe("wallet.closed.text");
+    expect(closedKey(true, "wallet", true, true)).toBe("wallet.closed.short");
+    // Open (and an older server), no wallet, or a phone that never spoke of adding credits: nothing.
+    expect(closedKey(false, "wallet", true)).toBeNull();
+    expect(closedKey(true, null, true)).toBeNull();
+    expect(closedKey(true, "wallet", false)).toBeNull();
+    const refusal = (params?: Record<string, unknown>) =>
+      callProblemOf(new ApiError(422, "phone.no_credits", "x", params));
+    expect(refusal()).toBe("noCredits");
+    expect(refusal({ topUps: "closed" })).toBe("noCreditsClosed");
+    // Every button to credits comes from the one hook, which gives none while they are closed.
+    expect(src("features/wallet/hooks.ts")).toContain("return href && !closed ?");
   });
 
   test("the iPhone app shows the balance alone: no way to add credits and no words about adding them", () => {

@@ -35,9 +35,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Icon, Text } from "@/ui";
 import { router } from "@/ui/navigation";
+import { usePaneDimensions } from "@/ui/pane";
 import { consultationHref } from "../links/logic";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";
@@ -167,7 +168,7 @@ function OriginalPairRow({
   const c = useColors();
   // As the web's line (`.consult-pair`, its container under 420): on a phone's width the subject would be a letter and
   // its "…", so the pill keeps the names, the word and the time.
-  const roomy = useWindowDimensions().width >= SUBJECT_ROOM;
+  const roomy = usePaneDimensions().width >= SUBJECT_ROOM;
   const live = items.some((x) => x.status === "open");
   const now = useTick(live);
   // The hand-off's run waits on me (from local ask cards or agent presence, ADR 0084 / 0095 addendum): the pill

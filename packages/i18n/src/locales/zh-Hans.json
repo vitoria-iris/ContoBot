@@ -851,6 +851,7 @@
   "home": {
     "apps": {
       "title": "在 Mac、Windows 电脑和 iPhone 上使用 ContoBot",
+      "titleComputers": "在 Mac 和 Windows 电脑上使用 ContoBot",
       "action": "查看应用"
     },
     "greeting": {
@@ -5249,6 +5250,10 @@
       "fixedIp": "巴西固定 IP"
     },
     "readOnly": "这里负责账单的人会添加积分。",
+    "closed": {
+      "short": "充值已关闭。",
+      "text": "充值已关闭。剩余的余额仍可使用。"
+    },
     "unavailable": "钱包现在没有响应。请稍后再试。",
     "month": {
       "title": "钱包在{{month}}支付的内容",
@@ -8040,12 +8045,17 @@
     "android": "Android",
     "androidText": "直接通过 APK 文件安装。",
     "downloadApk": "下载 APK",
-    "apkLink": "下载 Android 版 (APK)"
+    "apkLink": "下载 Android 版 (APK)",
+    "phoneSoon": "手机应用暂未提供。目前请在手机浏览器中使用 ContoBot。",
+    "browserOpen": "在手机上打开 <0>{{host}}</0> 并登录。",
+    "browserIphone": "在 iPhone 上，通知需要一个快捷方式：在 Safari 中轻点“共享”，再轻点“添加到主屏幕”，然后从那里打开 ContoBot。",
+    "browserNotices": "要接收通知，请打开 {{settings}} › {{notifications}}，然后开启“{{browser}}”。"
   },
   "openOnPhone": {
     "qr": "用于登录 ContoBot 应用的二维码",
     "making": "正在生成二维码…",
     "stepApp": "在手机上安装 ContoBot 应用。",
+    "stepNoApp": "手机应用暂时无法下载。如果手机上已经有了，请继续下一步。如果没有，请在手机浏览器中打开 <0>{{host}}</0>。",
     "stepAppTestflight": "在 iPhone 上通过 TestFlight 安装 ContoBot（代码 {{code}}）。",
     "stepAndroidApk": "在 Android 手机上，用手机浏览器打开 <0>{{page}}</0>，然后安装 APK 文件。",
     "stepIphoneSoon": "iPhone 版应用暂未提供。",
@@ -10081,6 +10091,8 @@
       "production": "会上线到生产环境",
       "leaves": "会发到公司外部 · 无法撤销",
       "leavesPersonal": "会发给其他人 · 无法撤销",
+      "outside": "会发到公司外部",
+      "outsidePersonal": "会发到你的工作区外部",
       "noUndo": "无法撤销",
       "revert": "可以用 revert 撤销",
       "unsent": "留在草稿中：不会发送任何内容"
@@ -19063,7 +19075,9 @@
       "headerAndKey": "API 密钥已作为 Authorization 发送。请清空密钥，或移除这个标头。",
       "headersTooMany": "一个服务器最多可设置 {{max}} 个标头。请先移除一个再添加。",
       "headersWithSignIn": "此服务器要求登录，而登录暂时无法携带标头。请移除标头后登录，或用 API 密钥连接。",
-      "headersUnreadable": "无法读取已保存的标头。请重新输入，或将其移除。"
+      "headersUnreadable": "无法读取已保存的标头。请重新输入，或将其移除。",
+      "keyRefused": "此密钥未被接受。请重新复制，或创建新密钥。",
+      "keyUnchecked": "服务没有响应，因此无法验证密钥。请稍后再试。"
     },
     "wiki": {
       "githubNoNotes": "此链接中没有 Markdown 笔记。",
@@ -19088,6 +19102,7 @@
       "off": "这里无法使用 ContoBot Wallet。如有自己的密钥，仍然可以使用。",
       "unavailable": "ContoBot Wallet 现在没有响应。请稍后再试。",
       "noCredits": "积分不足。请在 ContoBot Wallet 中添加积分后再试。",
+      "noCreditsClosed": "积分不足，且充值已关闭。",
       "refused": "服务拒绝了该请求。请检查请求内容后再试。",
       "serviceUnavailable": "积分服务现在没有响应。请稍后再试。",
       "unknownService": "这不是钱包支付的服务。"
@@ -19401,6 +19416,9 @@
       "cancelForbidden": "只有提问者、智能体负责人或管理员可以停止它。",
       "answerForbidden": "只有提问者、智能体负责人或管理员可以执行此操作。",
       "stopReasonForbidden": "只有停止它的人可以说明原因。"
+    },
+    "localApp": {
+      "usesNotDeclared": "只有创建此页面的智能体才能为它添加已连接的工具。请让它添加，然后重新保存。"
     },
     "artifact": {
       "fileTooLarge": "文件超过 {{max}} MB，这是单个文件的上限。",
@@ -27656,6 +27674,7 @@
     "phone": "手机",
     "phoneOn": "在手机应用中，锁屏时也会收到",
     "phoneOff": "请在手机应用中开启",
+    "phoneSoon": "手机应用暂未提供。请在手机的浏览器中开启。",
     "mac": "Mac 应用",
     "macHelp": "应用打开时，即使在后台也会收到",
     "sound": "新通知提示音",
