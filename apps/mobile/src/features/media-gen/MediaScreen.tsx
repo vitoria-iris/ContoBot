@@ -2,9 +2,10 @@ import { mediaUnreached, useMediaGenerations, useMediaOverview } from "@contobot
 import { isGone } from "@contobot/client/lib/errors";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshControl, StyleSheet, useWindowDimensions, View } from "react-native";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import { addsCreditsHere } from "@/lib/store";
 import { Button, EmptyState, GroupedList, GroupedRow, IconButton, Segmented, SkeletonList, Text } from "@/ui";
+import { usePaneDimensions } from "@/ui/pane";
 import { useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { useTopUp, useTopUpsClosedLine } from "../wallet/hooks";
@@ -31,7 +32,7 @@ export function MediaScreen() {
   const data = overview.data;
   const topUp = useTopUp(orgId, data?.packs ?? []);
   const closed = useTopUpsClosedLine(data ? data.balance <= 0 : false);
-  const { width } = useWindowDimensions();
+  const { width } = usePaneDimensions();
   const side = tileSide(width, 3, GAP);
   const items = list.data ?? [];
   const fmt = (n: number) => n.toLocaleString(i18n.language);

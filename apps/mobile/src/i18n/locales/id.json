@@ -10,6 +10,10 @@
     "loading": "Memuat",
     "or": "atau"
   },
+  "inbox": {
+    "decisions_other": "{{count}} keputusan menunggumu",
+    "pick": "Pilih percakapan"
+  },
   "auth": {
     "skyLabel": "Langit berisi agen",
     "social": {
