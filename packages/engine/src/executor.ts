@@ -5075,7 +5075,7 @@ async function executeRunInner(
     await publishChannelEvent(deps.pubsub, event("done"));
     await finished("done", undefined, undefined, undefined, silent || undefined);
     await redispatchPending("done");
-    if (silent && how !== "deleted" && run.trigger === "router" && triggerMessage?.authorType === "person")
+    if (silent && run.trigger === "router" && triggerMessage?.authorType === "person")
       await enqueue(db, {
         orgId: run.orgId,
         kind: ROUTE_AGAIN_JOB,
