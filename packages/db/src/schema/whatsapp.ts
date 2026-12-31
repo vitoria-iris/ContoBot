@@ -25,6 +25,14 @@ export interface WhatsAppAutoReplyConfig {
   keywords: { id: string; words: string; reply: string; enabled: boolean }[];
 }
 
+/** Where Meta delivers a Cloud API number's webhooks, and why it doesn't when it doesn't. */
+export interface WhatsAppMetaHook {
+  /** `ok`: Meta delivers here. `manual`: paste the address in Meta's console. `elsewhere`: Meta delivers to another address. */
+  state: "ok" | "manual" | "elsewhere";
+  /** Meta's own words when telling it failed, or the address it delivers to when that isn't ours. */
+  error?: string;
+}
+
 /** Where a number's Pix charges are paid to. */
 export interface WhatsAppPixConfig {
   key: string;
@@ -81,6 +89,11 @@ export const whatsappAccounts = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     /** Shown to people ("Comercial", "Suporte"). */
     label: text().notNull(),
+    /**
+     * What the number is for, in the workspace's words. The agent that answers it reads this, beside the number's
+     * instructions. Empty: nothing written.
+     */
+    about: text().notNull().default(""),
     /**
      * `pending` (made, no QR code yet), `qr` (a code is waiting to be read), `connected`, `disconnected` (the
      * session dropped and comes back by itself) or `logged_out` (the phone removed it: only a new code brings it back).
@@ -147,6 +160,11 @@ export const whatsappAccounts = pgTable(
     teamDoug: boolean().notNull().default(false),
     /** What carries the number: the gateway (Evolution) or Meta's own Cloud API. */
     provider: text().$type<"evolution" | "meta">().notNull().default("evolution"),
+    /**
+     * A Meta number's webhook, as last told to Meta or read back. Null: a QR number, or a Meta number connected
+     * before this was kept. The keys themselves stay sealed in `tokenCiphertext`.
+     */
+    metaHook: jsonb().$type<WhatsAppMetaHook | null>(),
     /** What the number answers by rule. Null: nothing. */
     autoReply: jsonb().$type<WhatsAppAutoReplyConfig | null>(),
     /** Where the number's Pix charges are paid to. Null: it makes none. */

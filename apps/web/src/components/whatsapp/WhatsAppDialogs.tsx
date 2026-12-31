@@ -7,11 +7,14 @@ import {
   useCreateAgent,
   useDraftWhatsAppInstructions,
   useKanbanBoards,
+  useMetaWhatsAppAccount,
   useModels,
   useReconnectWhatsApp,
   useRemoveWhatsApp,
+  useReplaceMetaWhatsAppKeys,
   useSendWhatsApp,
   useSetWhatsAppBrain,
+  useSubscribeMetaWhatsApp,
   useUpdateWhatsApp,
   useWhatsApp,
   useWhatsAppBrain,
@@ -70,6 +73,8 @@ const DIRECTION_SECONDS_MAX = 5 * 60;
 const DIRECTION_MS_MIN = 700;
 /** A Pix key's, a name's and a city's most, as the server takes them. */
 const PIX_FIELD_MAX = 100;
+/** What a number is for, as the server takes it (`WHATSAPP_ABOUT_MAX`). */
+const ABOUT_MAX = 280;
 
 /** The number's QR code and the three steps on the phone, or what stands in for the code while there is none. */
 function QrPanel({ account, w }: { account: WhatsAppAccount; w: WhatsAppWords }) {
@@ -150,29 +155,21 @@ export function ConnectDialog({ accountId, onClose }: { accountId?: string; onCl
   /** A Meta number just connected: what Meta's console asks for, told by the server only this once. */
   const [hook, setHook] = useState<{ accountId: string; webhookPath: string; verifyToken: string } | null>(null);
   const [label, setLabel] = useState("");
+  const [about, setAbout] = useState("");
   const connect = useConnectWhatsApp(org.id);
   const say = useWhatsAppError();
   const account = overview.data?.accounts.find((a) => a.id === madeId);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!label.trim() || connect.isPending) return;
-    connect.mutate(label, { onSuccess: (made) => setMadeId(made.id) });
+    connect.mutate(
+      { label: label.trim(), ...(about.trim() ? { about: about.trim() } : {}) },
+      { onSuccess: (made) => setMadeId(made.id) },
+    );
   };
   const close = () => onClose(account?.status === "connected" ? account.id : madeId);
   // An older server connects by QR code alone, and one with no gateway by Meta's Cloud API alone.
-  const modes =
-    api.whatsapp?.connectMeta && qr ? (
-      <Segmented
-        block
-        label={extra.mode}
-        value={mode}
-        onValueChange={setMode}
-        options={[
-          { value: "qr", label: extra.qr },
-          { value: "meta", label: extra.meta },
-        ]}
-      />
-    ) : null;
+  const modes = api.whatsapp?.connectMeta && qr ? <HowToConnect mode={mode} onMode={setMode} extra={extra} /> : null;
   if (hook) {
     const done = () => onClose(hook.accountId);
     return (
@@ -181,7 +178,7 @@ export function ConnectDialog({ accountId, onClose }: { accountId?: string; onCl
         onOpenChange={(open) => !open && done()}
         title={extra.doneTitle}
         closeLabel={w.connectDialog.close}
-        width={440}
+        width={520}
         // Shown only now: a press outside must not lose it.
         unsaved
       >
@@ -206,7 +203,7 @@ export function ConnectDialog({ accountId, onClose }: { accountId?: string; onCl
       onOpenChange={(open) => !open && close()}
       title={madeId ? w.connectDialog.qrTitle : w.connectDialog.title}
       closeLabel={w.connectDialog.close}
-      width={440}
+      width={520}
     >
       {madeId ? (
         <>
@@ -218,12 +215,22 @@ export function ConnectDialog({ accountId, onClose }: { accountId?: string; onCl
           </DialogFooter>
         </>
       ) : mode === "meta" ? (
-        <MetaForm modes={modes} label={label} onLabel={setLabel} onCancel={() => onClose()} onConnected={setHook} />
+        <MetaForm
+          modes={modes}
+          label={label}
+          about={about}
+          onLabel={setLabel}
+          onAbout={setAbout}
+          onCancel={() => onClose()}
+          onConnected={(made) => {
+            if (made.webhookSubscribed) onClose(made.accountId);
+            else setHook(made);
+          }}
+        />
       ) : (
         <form onSubmit={submit}>
           <DialogBody>
             <FormStack>
-              {modes}
               <Field
                 label={w.connectDialog.name}
                 example={w.connectDialog.nameExample}
@@ -231,9 +238,18 @@ export function ConnectDialog({ accountId, onClose }: { accountId?: string; onCl
               >
                 <Input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} autoFocus />
               </Field>
+              <Field
+                label={w.connectDialog.about}
+                hint={{ name: w.connectDialog.about, text: w.connectDialog.aboutHint }}
+                example={w.connectDialog.aboutExample}
+              >
+                <Textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={ABOUT_MAX} rows={2} />
+              </Field>
+              {modes}
+              <p className="wa-meta__text">{extra.qrNote}</p>
             </FormStack>
           </DialogBody>
-          <DialogFooter>
+          <DialogFooter note={w.connectDialog.banNote}>
             <Button type="button" variant="default" onClick={() => onClose()}>
               {w.connectDialog.cancel}
             </Button>
@@ -244,6 +260,41 @@ export function ConnectDialog({ accountId, onClose }: { accountId?: string; onCl
         </form>
       )}
     </Dialog>
+  );
+}
+
+/** The two ways to connect, each with what that way is. */
+function HowToConnect({
+  mode,
+  onMode,
+  extra,
+}: {
+  mode: "qr" | "meta";
+  onMode: (mode: "qr" | "meta") => void;
+  extra: ReturnType<typeof useExtraWords>["metaConnect"];
+}) {
+  const ways = [
+    { value: "qr" as const, label: extra.qr, text: extra.qrText },
+    { value: "meta" as const, label: extra.meta, text: extra.metaText },
+  ];
+  return (
+    <div className="wa-ways" role="radiogroup" aria-label={extra.mode}>
+      {ways.map((way) => (
+        <label key={way.value} className="wa-ways__way">
+          <input
+            className="ac-visually-hidden"
+            type="radio"
+            name="wa-how"
+            value={way.value}
+            checked={mode === way.value}
+            aria-label={way.label}
+            onChange={() => onMode(way.value)}
+          />
+          <strong>{way.label}</strong>
+          <span>{way.text}</span>
+        </label>
+      ))}
+    </div>
   );
 }
 
@@ -277,15 +328,24 @@ function CopyField({ label, value }: { label: string; value: string }) {
 function MetaForm({
   modes,
   label,
+  about,
   onLabel,
+  onAbout,
   onCancel,
   onConnected,
 }: {
   modes: ReactNode;
   label: string;
+  about: string;
   onLabel: (label: string) => void;
+  onAbout: (about: string) => void;
   onCancel: () => void;
-  onConnected: (made: { accountId: string; webhookPath: string; verifyToken: string }) => void;
+  onConnected: (made: {
+    accountId: string;
+    webhookPath: string;
+    verifyToken: string;
+    webhookSubscribed?: boolean;
+  }) => void;
 }) {
   const w = useWords();
   const extra = useExtraWords().metaConnect;
@@ -293,24 +353,35 @@ function MetaForm({
   const say = useWhatsAppError();
   const connect = useConnectMetaWhatsApp(org.id);
   const [phoneNumberId, setPhoneNumberId] = useState("");
+  const [wabaId, setWabaId] = useState("");
   const [accessToken, setAccessToken] = useState("");
-  const [verifyToken, setVerifyToken] = useState("");
   const [appSecret, setAppSecret] = useState("");
-  const ready = Boolean(label.trim()) && /^\d{5,32}$/.test(phoneNumberId.trim()) && Boolean(accessToken.trim());
+  const ready =
+    Boolean(label.trim()) &&
+    /^\d{5,32}$/.test(phoneNumberId.trim()) &&
+    /^\d{5,32}$/.test(wabaId.trim()) &&
+    Boolean(accessToken.trim()) &&
+    Boolean(appSecret.trim());
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!ready || connect.isPending) return;
     connect.mutate(
       {
         label: label.trim(),
+        ...(about.trim() ? { about: about.trim() } : {}),
         phoneNumberId: phoneNumberId.trim(),
+        wabaId: wabaId.trim(),
         accessToken: accessToken.trim(),
-        ...(verifyToken.trim() ? { verifyToken: verifyToken.trim() } : {}),
-        ...(appSecret.trim() ? { appSecret: appSecret.trim() } : {}),
+        appSecret: appSecret.trim(),
       },
       {
         onSuccess: (made) =>
-          onConnected({ accountId: made.account.id, webhookPath: made.webhookPath, verifyToken: made.verifyToken }),
+          onConnected({
+            accountId: made.account.id,
+            webhookPath: made.webhookPath,
+            verifyToken: made.verifyToken,
+            webhookSubscribed: made.webhookSubscribed,
+          }),
       },
     );
   };
@@ -318,14 +389,31 @@ function MetaForm({
     <form onSubmit={submit}>
       <DialogBody>
         <FormStack>
-          {modes}
           <Field label={w.connectDialog.name} example={w.connectDialog.nameExample}>
             <Input value={label} onChange={(e) => onLabel(e.target.value)} maxLength={40} />
           </Field>
+          <Field
+            label={w.connectDialog.about}
+            hint={{ name: w.connectDialog.about, text: w.connectDialog.aboutHint }}
+            example={w.connectDialog.aboutExample}
+          >
+            <Textarea value={about} onChange={(e) => onAbout(e.target.value)} maxLength={ABOUT_MAX} rows={2} />
+          </Field>
+          {modes}
+          <p className="wa-meta__text">{extra.setup}</p>
           <Field label={extra.phoneNumberId} example={extra.phoneNumberIdExample}>
             <Input
               value={phoneNumberId}
               onChange={(e) => setPhoneNumberId(e.target.value)}
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={32}
+            />
+          </Field>
+          <Field label={extra.wabaId} example={extra.wabaIdExample}>
+            <Input
+              value={wabaId}
+              onChange={(e) => setWabaId(e.target.value)}
               inputMode="numeric"
               autoComplete="off"
               maxLength={32}
@@ -336,14 +424,6 @@ function MetaForm({
               type="password"
               value={accessToken}
               onChange={(e) => setAccessToken(e.target.value)}
-              autoComplete="off"
-              maxLength={2000}
-            />
-          </Field>
-          <Field label={extra.verifyToken} hint={{ name: extra.verifyToken, text: extra.verifyTokenHint }}>
-            <Input
-              value={verifyToken}
-              onChange={(e) => setVerifyToken(e.target.value)}
               autoComplete="off"
               maxLength={2000}
             />
@@ -361,6 +441,12 @@ function MetaForm({
               maxLength={2000}
             />
           </Field>
+          <ul className="wa-notes">
+            {extra.notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+          <p className="wa-note">{extra.takeover}</p>
         </FormStack>
       </DialogBody>
       <DialogFooter>
@@ -372,6 +458,111 @@ function MetaForm({
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+/** A Meta number's webhook, keys and approved templates, for whoever manages it. */
+function MetaSettings({ account }: { account: WhatsAppAccount }) {
+  const extra = useExtraWords();
+  const words = extra.metaSettings;
+  const { org } = useOrg();
+  const api = useApi();
+  const meta = useMetaWhatsAppAccount(org.id, account.id, account.provider === "meta");
+  const replace = useReplaceMetaWhatsAppKeys(org.id);
+  const subscribe = useSubscribeMetaWhatsApp(org.id);
+  const toast = useToast();
+  const say = useWhatsAppError();
+  const [accessToken, setAccessToken] = useState("");
+  const [appSecret, setAppSecret] = useState("");
+  if (account.provider !== "meta" || !api.whatsapp?.metaAccount) return null;
+  const data = meta.data;
+  const hook = data?.hook ?? account.metaHook ?? null;
+  const hookText =
+    hook?.state === "ok" ? words.hookOk : hook?.state === "elsewhere" ? words.hookElsewhere : words.hookManual;
+  return (
+    <div className="wa-meta-set">
+      <p className="wa-auto__title">{words.title}</p>
+      {meta.isLoading ? <Spinner /> : null}
+      {hook ? <p className="wa-meta__text">{hookText}</p> : null}
+      {hook?.error ? <p className="wa-meta__text">{words.hookError(hook.error)}</p> : null}
+      {data?.webhookPath ? (
+        <CopyField label={extra.metaConnect.webhook} value={`${window.location.origin}${data.webhookPath}`} />
+      ) : null}
+      {data?.verifyToken ? <CopyField label={extra.metaConnect.verifyTokenShort} value={data.verifyToken} /> : null}
+      {api.whatsapp.subscribeMetaWebhook && hook?.state !== "ok" ? (
+        <Button
+          type="button"
+          loading={subscribe.isPending}
+          onClick={() =>
+            subscribe.mutate(account.id, {
+              onSuccess: () => toast.show(words.told),
+              onError: (e) => toast.show(say(e), "error"),
+            })
+          }
+        >
+          {words.tellAgain}
+        </Button>
+      ) : null}
+      <Field label={words.replace} hint={{ name: words.replace, text: words.replaceHint }}>
+        <FormStack>
+          <Input
+            type="password"
+            value={accessToken}
+            onChange={(e) => setAccessToken(e.target.value)}
+            placeholder={words.tokenNew}
+            aria-label={words.tokenNew}
+            autoComplete="off"
+            maxLength={2000}
+          />
+          <Input
+            type="password"
+            value={appSecret}
+            onChange={(e) => setAppSecret(e.target.value)}
+            placeholder={words.secretNew}
+            aria-label={words.secretNew}
+            autoComplete="off"
+            maxLength={2000}
+          />
+          <Button
+            type="button"
+            disabled={!accessToken.trim() && !appSecret.trim()}
+            loading={replace.isPending}
+            onClick={() =>
+              replace.mutate(
+                {
+                  accountId: account.id,
+                  ...(accessToken.trim() ? { accessToken: accessToken.trim() } : {}),
+                  ...(appSecret.trim() ? { appSecret: appSecret.trim() } : {}),
+                },
+                {
+                  onSuccess: () => {
+                    setAccessToken("");
+                    setAppSecret("");
+                    toast.show(words.replaced);
+                  },
+                  onError: (e) => toast.show(say(e), "error"),
+                },
+              )
+            }
+          >
+            {words.replace}
+          </Button>
+        </FormStack>
+      </Field>
+      <Field label={words.templates} hint={{ name: words.templates, text: words.templatesHint }}>
+        {data?.templates.length ? (
+          <ul className="wa-notes">
+            {data.templates.map((template) => (
+              <li key={`${template.name}:${template.language}`}>
+                <strong>{template.name}</strong> ({template.language}){template.body ? ` ${template.body}` : ""}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="wa-meta__text">{words.templatesNone}</p>
+        )}
+      </Field>
+    </div>
   );
 }
 
@@ -395,6 +586,7 @@ export function NumberDialog({ account, onClose }: { account: WhatsAppAccount; o
   const toast = useToast();
   const say = useWhatsAppError();
   const [label, setLabel] = useState(account.label);
+  const [about, setAbout] = useState(account.about ?? "");
   const [people, setPeople] = useState(account.people);
   const [agentId, setAgentId] = useState(account.agentId ?? "none");
   const [agentOn, setAgentOn] = useState(account.agentOn);
@@ -473,6 +665,7 @@ export function NumberDialog({ account, onClose }: { account: WhatsAppAccount; o
       {
         accountId: account.id,
         label,
+        ...(account.about !== undefined && about.trim() !== account.about ? { about: about.trim() } : {}),
         people,
         agentId: agentId === "none" ? null : agentId,
         agentOn: agentId !== "none" && agentOn,
@@ -620,6 +813,16 @@ export function NumberDialog({ account, onClose }: { account: WhatsAppAccount; o
           <Field label={w.settings.name}>
             <Input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} />
           </Field>
+          {account.about !== undefined ? (
+            <Field
+              label={w.settings.about}
+              hint={{ name: w.settings.about, text: w.settings.aboutHint }}
+              example={w.settings.aboutExample}
+            >
+              <Textarea value={about} onChange={(e) => setAbout(e.target.value)} maxLength={ABOUT_MAX} rows={2} />
+            </Field>
+          ) : null}
+          <MetaSettings account={account} />
           <Field
             label={w.settings.people}
             labelAside={

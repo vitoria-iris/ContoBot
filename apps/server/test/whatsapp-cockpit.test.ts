@@ -110,6 +110,15 @@ async function number(f: Awaited<ReturnType<typeof start>>) {
   return { account, base, post, hears, chats, messages, patch, sends, jobs };
 }
 
+/** What Meta's console gives for a new Cloud API number. */
+const META = {
+  label: "Meta",
+  phoneNumberId: "12345678",
+  wabaId: "87654321",
+  accessToken: "EAAG-token",
+  appSecret: "app-secret",
+};
+
 const closed = { enabled: true, start: "09:00", end: "18:00", days: [] as number[], text: "Fechados, {nome}." };
 const rules = (over: object = {}) => ({
   enabled: true,
@@ -124,8 +133,17 @@ describe("a number of Meta's Cloud API", () => {
     meta.calls.push({ url: String(url), method: init?.method ?? "GET", body: init?.body });
     if (meta.failed) return Response.json({ error: { message: "Invalid token" } }, { status: 401 });
     if (String(url).endsWith("/media")) return Response.json({ id: "MEDIA1" });
-    if (init?.method === "POST") return Response.json({ messages: [{ id: `wamid.OUT${meta.calls.length}` }] });
-    return Response.json({ id: "12345678" });
+    if (init?.method === "POST" && String(url).includes("/messages")) {
+      return Response.json({ messages: [{ id: `wamid.OUT${meta.calls.length}` }] });
+    }
+    if (init?.method === "POST") return Response.json({ success: true });
+    if (String(url).includes("message_templates")) return Response.json({ data: [] });
+    if (String(url).includes("webhook_configuration")) return Response.json({ webhook_configuration: {} });
+    return Response.json({
+      id: "12345678",
+      display_phone_number: "+55 11 99999-0000",
+      verified_name: "Loja",
+    });
   }) as unknown as typeof fetch;
 
   test("WhatsApp is on with no gateway (an install with no Docker): Meta's Cloud API is the way in, never a QR code", async () => {
@@ -138,9 +156,7 @@ describe("a number of Meta's Cloud API", () => {
     });
     // A number by QR code is refused as off; the server's gateway is what it would need.
     expect((await f.api("/accounts", { json: { label: "QR" } })).status).toBe(404);
-    const made = await f.api("/accounts/meta", {
-      json: { label: "Meta", phoneNumberId: "12345678", accessToken: "EAAG-token" },
-    });
+    const made = await f.api("/accounts/meta", { json: META });
     expect(made.status).toBe(201);
   }, 30_000);
 
@@ -151,15 +167,19 @@ describe("a number of Meta's Cloud API", () => {
 
   test("is made with what Meta's console gives, proves its address and takes only signed events, with no gateway", async () => {
     const f = await start({ gateway: null, http: graph });
-    expect(
-      (await f.api("/accounts/meta", { json: { label: "X", phoneNumberId: "abc", accessToken: "t" } })).status,
-    ).toBe(400);
-    const res = await f.api("/accounts/meta", {
-      json: { label: "Meta", phoneNumberId: "12345678", accessToken: "EAAG-token", appSecret: "app-secret" },
-    });
+    expect((await f.api("/accounts/meta", { json: { ...META, phoneNumberId: "abc" } })).status).toBe(400);
+    const res = await f.api("/accounts/meta", { json: { ...META, about: "Atendimento da loja" } });
     expect(res.status).toBe(201);
     const made = (await res.json()) as { account: Account; webhookPath: string; verifyToken: string };
-    expect(made.account).toMatchObject({ provider: "meta", status: "connected", mine: true });
+    expect(made.account).toMatchObject({
+      provider: "meta",
+      status: "connected",
+      mine: true,
+      about: "Atendimento da loja",
+      phone: "5511999990000",
+      metaHook: { state: "manual" },
+    });
+    expect((made as { webhookSubscribed?: boolean }).webhookSubscribed).toBe(false);
     expect(made.webhookPath).toStartWith("/api/webhooks/whatsapp-meta/");
     expect(made.verifyToken.length).toBeGreaterThan(20);
     expect((await f.read<{ on: boolean }>("")).on).toBe(true);
@@ -248,10 +268,76 @@ describe("a number of Meta's Cloud API", () => {
     expect(
       (
         await member(`/api/app/organizations/${f.orgId}/whatsapp/accounts/meta`, {
-          json: { label: "X", phoneNumberId: "12345678", accessToken: "t" },
+          json: { ...META, label: "X" },
         })
       ).status,
     ).toBe(403);
+  }, 30_000);
+
+  test("shows the webhook again, replaces keys, and a reply from the Business app is the number's own", async () => {
+    meta.failed = false;
+    const f = await start({ gateway: null, http: graph });
+    const made = (await (await f.api("/accounts/meta", { json: META })).json()) as {
+      account: Account;
+      webhookPath: string;
+      verifyToken: string;
+    };
+    const shown = await f.read<{
+      webhookPath: string | null;
+      verifyToken: string | null;
+      wabaId: string | null;
+      hook: { state: string };
+    }>(`/accounts/${made.account.id}/meta`);
+    expect(shown).toMatchObject({
+      webhookPath: made.webhookPath,
+      verifyToken: made.verifyToken,
+      wabaId: META.wabaId,
+      hook: { state: "manual" },
+    });
+    const replaced = await f.api(`/accounts/${made.account.id}/meta/keys`, {
+      method: "POST",
+      json: { accessToken: "EAAG-new" },
+    });
+    expect(replaced.status).toBe(200);
+
+    const raw = JSON.stringify({
+      entry: [
+        {
+          changes: [
+            {
+              field: "smb_message_echoes",
+              value: {
+                metadata: { phone_number_id: META.phoneNumberId },
+                message_echoes: [
+                  {
+                    id: "wamid.ECHO1",
+                    to: PHONE,
+                    timestamp: String(Math.floor(Date.now() / 1000)),
+                    type: "text",
+                    text: { body: "já respondi pelo celular" },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const signature = `sha256=${createHmac("sha256", META.appSecret).update(raw).digest("hex")}`;
+    expect(
+      (
+        await f.server.app.request(made.webhookPath, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-hub-signature-256": signature },
+          body: raw,
+        })
+      ).status,
+    ).toBe(200);
+    const chats = await f.read<{ chats: Chat[] }>(`/accounts/${made.account.id}/chats`);
+    const chatId = chats.chats[0]?.id;
+    expect(chatId).toBeTruthy();
+    const messages = await f.read<{ messages: Message[] }>(`/accounts/${made.account.id}/chats/${chatId}/messages`);
+    expect(messages.messages.some((m) => m.body === "já respondi pelo celular" && m.fromMe)).toBe(true);
   }, 30_000);
 });
 
@@ -749,37 +835,47 @@ describe("what the provider or a person gets wrong", () => {
   const taken = () => {
     let n = 0;
     return (async (_url: string | URL | Request, init?: RequestInit) => {
-      if (init?.method !== "POST") return Response.json({ id: "12345678" });
+      if (init?.method !== "POST") {
+        return Response.json({ id: "12345678", display_phone_number: "+55 11 3333-4444", verified_name: "Loja" });
+      }
       if (init.body instanceof FormData) return Response.json({ id: "MEDIA1" });
-      return Response.json({ messages: [{ id: `wamid.OUT${++n}` }] });
+      if (String(_url).includes("/messages")) return Response.json({ messages: [{ id: `wamid.OUT${++n}` }] });
+      return Response.json({ success: true });
     }) as unknown as typeof fetch;
   };
 
   /** A Meta number on a server with no gateway, and what Meta posts about it. */
   async function metaNumberOf(f: Awaited<ReturnType<typeof start>>) {
     const made = (await (
-      await f.api("/accounts/meta", { json: { label: "Meta", phoneNumberId: "12345678", accessToken: "t" } })
+      await f.api("/accounts/meta", {
+        json: { label: "Meta", phoneNumberId: "12345678", wabaId: "87654321", accessToken: "t", appSecret: "s" },
+      })
     ).json()) as { account: Account; webhookPath: string };
-    const tells = (value: object, path = made.webhookPath) =>
-      f.server.app.request(path, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          entry: [
-            {
-              changes: [
-                {
-                  field: "messages",
-                  value: {
-                    metadata: { phone_number_id: "12345678", display_phone_number: "+55 (11) 3333-4444" },
-                    ...value,
-                  },
+    const tells = (value: object, path = made.webhookPath) => {
+      const body = JSON.stringify({
+        entry: [
+          {
+            changes: [
+              {
+                field: "messages",
+                value: {
+                  metadata: { phone_number_id: "12345678", display_phone_number: "+55 (11) 3333-4444" },
+                  ...value,
                 },
-              ],
-            },
-          ],
-        }),
+              },
+            ],
+          },
+        ],
       });
+      return f.server.app.request(path, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-hub-signature-256": `sha256=${createHmac("sha256", "s").update(body).digest("hex")}`,
+        },
+        body,
+      });
+    };
     const hears = (id: string, text: string) =>
       tells({
         messages: [

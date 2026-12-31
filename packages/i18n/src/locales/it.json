@@ -20555,6 +20555,7 @@
     "whatsapp": {
       "aiFailed": "L'IA del numero non ha risposto. Riprova.",
       "metaUnsupported": "Un numero sull'API ufficiale di Meta non può farlo.",
+      "metaKeys": "Meta non ha accettato quelle chiavi. Controlla il Phone Number ID, il token e il segreto dell'app.",
       "noPix": "Aggiungi prima una chiave Pix nelle impostazioni del numero.",
       "shortcutTaken": "Un'altra risposta rapida usa già questa scorciatoia.",
       "voiceUnavailable": "La voce non è disponibile in questo momento. Riprova tra poco.",

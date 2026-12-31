@@ -19318,6 +19318,7 @@
     "whatsapp": {
       "aiFailed": "AI nomor ini tidak menjawab. Coba lagi.",
       "metaUnsupported": "Nomor dengan API resmi Meta tidak dapat melakukan ini.",
+      "metaKeys": "Meta tidak menerima kunci itu. Periksa Phone Number ID, token, dan rahasia aplikasi.",
       "noPix": "Tambahkan kunci Pix di pengaturan nomor terlebih dahulu.",
       "shortcutTaken": "Balasan cepat lain sudah menggunakan pintasan ini.",
       "voiceUnavailable": "Suara tidak tersedia saat ini. Coba lagi sebentar lagi.",

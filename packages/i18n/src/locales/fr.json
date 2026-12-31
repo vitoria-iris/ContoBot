@@ -20539,6 +20539,7 @@
     "whatsapp": {
       "aiFailed": "L'IA du numéro n'a pas répondu. Réessayez.",
       "metaUnsupported": "Un numéro sur l'API officielle de Meta ne peut pas faire cela.",
+      "metaKeys": "Meta n'a pas accepté ces clés. Vérifiez le Phone Number ID, le jeton et le secret de l'app.",
       "noPix": "Ajoutez d'abord une clé Pix dans les paramètres du numéro.",
       "shortcutTaken": "Une autre réponse rapide utilise déjà ce raccourci.",
       "voiceUnavailable": "La voix n'est pas disponible pour le moment. Réessayez dans un instant.",

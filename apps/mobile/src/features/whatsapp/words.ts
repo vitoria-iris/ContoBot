@@ -213,6 +213,9 @@ const en = {
     title: "Number settings",
     open: (name: string) => `Settings of ${name}`,
     notManager: "Only someone who manages connectors changes this number.",
+    about: "What it is for",
+    aboutHint: "The agent that answers this number reads this.",
+    aboutPlaceholder: "e.g. Support for customers and families",
     whoAnswers: "Who answers",
     doug: "Talk with ContoBot on this number",
     dougHint:
@@ -520,6 +523,9 @@ const ptBR: WhatsAppWords = {
     title: "Ajustes do número",
     open: (name: string) => `Ajustes de ${name}`,
     notManager: "Só quem cuida dos apps conectados muda este número.",
+    about: "Para que serve",
+    aboutHint: "O agente que responde este número lê isto.",
+    aboutPlaceholder: "Ex.: Atendimento a clientes e às famílias",
     whoAnswers: "Quem responde",
     doug: "Falar com o ContoBot por este número",
     dougHint:

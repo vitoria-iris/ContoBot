@@ -48422,6 +48422,9 @@
   "errors.whatsapp.metaUnsupported": {
     "value": "A number on Meta's official API can't do this."
   },
+  "errors.whatsapp.metaKeys": {
+    "value": "Meta didn't accept those keys. Check the Phone Number ID, the token and the app secret."
+  },
   "errors.whatsapp.noPix": {
     "value": "Add a Pix key in the number's settings first."
   },

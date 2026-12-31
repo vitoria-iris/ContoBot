@@ -1,15 +1,23 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
   bareJid,
+  checkMetaCloudKeys,
   createFfmpegWhatsAppMedia,
   createMetaCloudGateway,
   isGroupJid,
   isVoiceOutId,
   type KeyWrapper,
+  listMetaCloudTemplates,
+  type MetaCloudCredentials,
+  type MetaCloudGraph,
   type PubSub,
+  parseMetaCloudToken,
+  readMetaCloudWebhook,
   serializeMetaCloudToken,
+  subscribeMetaCloudWebhook,
   type VoiceOut,
   type WhatsAppGateway,
+  WhatsAppGatewayError,
   type WhatsAppMediaTools,
   type WhatsAppQuote,
   whatsappQuotedFile,
@@ -39,6 +47,13 @@ export interface WhatsAppDeps {
   gateway: WhatsAppGateway | null;
   /** Meta's Cloud API, for numbers of `provider` `meta`. Absent: Meta's own address; tests pass a fake. */
   metaGateway?: WhatsAppGateway | null;
+  /** Meta's Graph API for checking keys and the webhook. Absent: the global fetch; tests pass a fake. */
+  metaFetch?: typeof fetch;
+  /**
+   * This server's address as Meta reaches it (`PUBLIC_URL`), without a trailing slash. Absent, or not https: the
+   * webhook is pasted in Meta's console by hand.
+   */
+  publicUrl?: string;
   /** The current wrapper first, then the ones that only unwrap. */
   keyWrappers: KeyWrapper[];
   pubsub?: PubSub;
@@ -73,6 +88,8 @@ export function whatsappFiles(deps: Pick<WhatsAppDeps, "files">): WhatsAppFileCa
 export type WhatsAppAccountRow = typeof schema.whatsappAccounts.$inferSelect;
 
 export const WHATSAPP_LABEL_MAX = 40;
+/** The most a number's purpose may hold: a sentence or two the agents read. */
+export const WHATSAPP_ABOUT_MAX = 280;
 export const WHATSAPP_AGENT_MODES = ["auto", "suggest"] as const;
 export type WhatsAppAgentMode = (typeof WHATSAPP_AGENT_MODES)[number];
 /**
@@ -109,6 +126,8 @@ export interface WhatsAppAgentStyle {
 export interface WhatsAppAccountView {
   id: string;
   label: string;
+  /** What the number is for, which its agent reads. */
+  about: string;
   status: WhatsAppAccountRow["status"];
   phone: string | null;
   /** The name the phone shows for itself (outside text). */
@@ -131,6 +150,11 @@ export interface WhatsAppAccountView {
   teamDoug: boolean;
   /** What carries the number: the gateway, or Meta's own Cloud API. */
   provider: WhatsAppAccountRow["provider"];
+  /**
+   * A Meta number's webhook, for whoever manages it. Null: a QR number, someone who can't manage it, or a Meta
+   * number from before this was kept.
+   */
+  metaHook: schema.WhatsAppMetaHook | null;
   /** What the number answers by rule; null: nothing. */
   autoReply: schema.WhatsAppAutoReplyConfig | null;
   /** Where its Pix charges are paid to; null: it makes none. */
@@ -289,6 +313,7 @@ function view(
   return {
     id: row.id,
     label: row.label,
+    about: row.about,
     status: row.status,
     phone: row.phone,
     pushName: row.pushName,
@@ -310,6 +335,7 @@ function view(
     ownAi: row.agentId !== null && row.brain !== null,
     teamDoug: row.teamDoug,
     provider: row.provider,
+    metaHook: manage && row.provider === "meta" ? (row.metaHook ?? null) : null,
     autoReply: row.autoReply ?? null,
     pixConfig: row.pixConfig ?? null,
     kanbanBoardId: row.kanbanBoardId ?? null,
@@ -383,6 +409,37 @@ function cleanLabel(label: string) {
   return clean;
 }
 
+function cleanAbout(about: string | undefined) {
+  const clean = (about ?? "").trim().replace(/\s+/g, " ");
+  if (clean.length > WHATSAPP_ABOUT_MAX)
+    throw new ValidationError(`What the number is for has at most ${WHATSAPP_ABOUT_MAX} characters`);
+  return clean;
+}
+
+const metaGraph = (deps: Pick<WhatsAppDeps, "metaFetch">): MetaCloudGraph =>
+  deps.metaFetch ? { fetch: deps.metaFetch } : {};
+
+/** Meta can call this server only at an https address that isn't this machine alone. */
+function metaCallbackBase(publicUrl: string | undefined): string | null {
+  if (!publicUrl) return null;
+  try {
+    const url = new URL(publicUrl);
+    if (url.protocol !== "https:") return null;
+    const host = url.hostname;
+    if (host === "localhost" || host === "127.0.0.1" || host === "::1") return null;
+    return publicUrl.replace(/\/+$/, "");
+  } catch {
+    return null;
+  }
+}
+
+function metaRefusal(error: unknown): ValidationError {
+  if (error instanceof WhatsAppGatewayError) {
+    return new ValidationError(error.message, "whatsapp.meta_keys");
+  }
+  return new ValidationError("Meta didn't accept those keys", "whatsapp.meta_keys");
+}
+
 /** Asks the gateway to start (or restart) the number's session; its QR code arrives as an event. */
 async function startSession(deps: WhatsAppDeps, row: WhatsAppAccountRow, hookSecret: string) {
   // Meta's numbers have no session to start: they answer to their token alone.
@@ -398,11 +455,12 @@ export async function createWhatsAppAccount(
   deps: WhatsAppDeps,
   userId: string,
   orgId: string,
-  input: { label: string },
+  input: { label: string; about?: string },
 ) {
   await requirePermission(deps.db, userId, orgId, "manage_connectors");
   const gateway = whatsappGateway(deps);
   const label = cleanLabel(input.label);
+  const about = cleanAbout(input.about);
   const id = Bun.randomUUIDv7();
   const token = randomBytes(24).toString("hex");
   const hookSecret = randomBytes(32).toString("hex");
@@ -415,6 +473,7 @@ export async function createWhatsAppAccount(
       id,
       orgId,
       label,
+      about,
       instanceId,
       tokenCiphertext: sealed.ciphertext,
       wrappedDataKey: sealed.wrappedDataKey,
@@ -440,50 +499,210 @@ export async function createWhatsAppAccount(
 const META_FIELD_MAX = 2000;
 
 /**
- * A number of Meta's own Cloud API: no QR code, only what Meta's console gives. `webhookPath` and `verifyToken` are
- * what to paste there, and are told only here: the secret in the path is kept as its hash, the token sealed.
+ * A number of Meta's own Cloud API: no QR code, only what Meta's console gives. The keys are checked with Meta
+ * before the number is kept. When this server has an https address Meta can reach, the webhook is pointed here;
+ * otherwise `webhookPath` and `verifyToken` are what to paste in Meta's console, and are told only here.
  */
 export async function createMetaWhatsAppAccount(
-  deps: Pick<WhatsAppDeps, "db" | "keyWrappers" | "pubsub">,
+  deps: Pick<WhatsAppDeps, "db" | "keyWrappers" | "pubsub" | "metaFetch" | "publicUrl">,
   userId: string,
   orgId: string,
-  input: { label: string; phoneNumberId: string; accessToken: string; verifyToken?: string; appSecret?: string },
+  input: {
+    label: string;
+    about?: string;
+    phoneNumberId: string;
+    wabaId: string;
+    accessToken: string;
+    appSecret: string;
+    verifyToken?: string;
+  },
 ) {
   await requirePermission(deps.db, userId, orgId, "manage_connectors");
   const label = cleanLabel(input.label);
+  const about = cleanAbout(input.about);
   const phoneNumberId = input.phoneNumberId.trim();
+  const wabaId = input.wabaId.trim();
   const accessToken = input.accessToken.trim();
-  const appSecret = input.appSecret?.trim() || undefined;
+  const appSecret = input.appSecret.trim();
   const verifyToken = input.verifyToken?.trim() || randomBytes(24).toString("hex");
   if (!/^\d{5,32}$/.test(phoneNumberId)) throw new ValidationError("Type the Phone Number ID from Meta's console");
+  if (!/^\d{5,32}$/.test(wabaId))
+    throw new ValidationError("Type the WhatsApp Business Account ID from Meta's console");
   if (!accessToken) throw new ValidationError("Paste the access token from Meta's console");
-  if ([accessToken, appSecret ?? "", verifyToken].some((value) => value.length > META_FIELD_MAX)) {
+  if (!appSecret) throw new ValidationError("Paste the app secret from Meta's console");
+  if ([accessToken, appSecret, verifyToken].some((value) => value.length > META_FIELD_MAX)) {
     throw new ValidationError("That is too long");
+  }
+  let checked: { phone: string; name: string };
+  try {
+    checked = await checkMetaCloudKeys({ phoneNumberId, accessToken, appSecret }, metaGraph(deps));
+  } catch (error) {
+    throw metaRefusal(error);
   }
   const id = Bun.randomUUIDv7();
   const hookSecret = randomBytes(32).toString("hex");
-  const token = serializeMetaCloudToken({ phoneNumberId, accessToken, appSecret, verifyToken });
-  const sealed = await sealSecret(deps.keyWrappers[0] as KeyWrapper, token, tokenAad(orgId, id));
+  const creds: MetaCloudCredentials = { phoneNumberId, wabaId, accessToken, appSecret, verifyToken, hookSecret };
+  const sealed = await sealSecret(
+    deps.keyWrappers[0] as KeyWrapper,
+    serializeMetaCloudToken(creds),
+    tokenAad(orgId, id),
+  );
+  const webhookPath = `/api/webhooks/whatsapp-meta/${hookSecret}`;
+  const metaHook = await pointMetaWebhook(deps, creds, webhookPath, verifyToken);
   const [row] = await deps.db
     .insert(schema.whatsappAccounts)
     .values({
       id,
       orgId,
       label,
+      about,
       provider: "meta",
       status: "connected",
+      phone: checked.phone,
+      pushName: checked.name,
       instanceId: phoneNumberId,
       tokenCiphertext: sealed.ciphertext,
       wrappedDataKey: sealed.wrappedDataKey,
       kekId: sealed.kekId,
       hookHash: hookHash(hookSecret),
+      metaHook,
       people: [userId],
       createdBy: userId,
     })
     .returning();
   if (!row) throw new Error("whatsapp account not inserted");
   await publishWhatsAppChanged(deps, row);
-  return { account: view(row, userId, true), webhookPath: `/api/webhooks/whatsapp-meta/${hookSecret}`, verifyToken };
+  return {
+    account: view(row, userId, true),
+    webhookPath,
+    verifyToken,
+    webhookSubscribed: metaHook.state === "ok",
+  };
+}
+
+/** Points Meta at this number's address when the server can be reached; otherwise the person pastes it. */
+async function pointMetaWebhook(
+  deps: Pick<WhatsAppDeps, "metaFetch" | "publicUrl">,
+  creds: MetaCloudCredentials,
+  webhookPath: string,
+  verifyToken: string,
+): Promise<schema.WhatsAppMetaHook> {
+  const base = metaCallbackBase(deps.publicUrl);
+  const url = base ? `${base}${webhookPath}` : "";
+  if (!base || url.length > 200) {
+    return { state: "manual", error: base ? "The address is too long for Meta" : undefined };
+  }
+  try {
+    await subscribeMetaCloudWebhook(creds, url, verifyToken, metaGraph(deps));
+    const delivers = await readMetaCloudWebhook(creds, metaGraph(deps)).catch(() => url);
+    if (delivers && delivers !== url) return { state: "elsewhere", error: delivers };
+    return { state: "ok" };
+  } catch (error) {
+    const words = error instanceof WhatsAppGatewayError ? error.message : "Meta didn't take the webhook";
+    return { state: "manual", error: words.slice(0, 300) };
+  }
+}
+
+async function metaAccount(
+  deps: Pick<WhatsAppDeps, "db" | "keyWrappers">,
+  userId: string,
+  orgId: string,
+  accountId: string,
+) {
+  await requirePermission(deps.db, userId, orgId, "manage_connectors");
+  const row = await accountRow(deps.db, orgId, accountId);
+  if (row.provider !== "meta")
+    throw new ValidationError("This number isn't on Meta's Cloud API", "whatsapp.meta_unsupported");
+  const creds = parseMetaCloudToken(await accountToken(deps, row));
+  return { row, creds };
+}
+
+/** What Meta's console needs, and the approved templates, for whoever manages the number. */
+export async function readMetaWhatsAppAccount(
+  deps: Pick<WhatsAppDeps, "db" | "keyWrappers" | "metaFetch">,
+  userId: string,
+  orgId: string,
+  accountId: string,
+) {
+  const { row, creds } = await metaAccount(deps, userId, orgId, accountId);
+  const templates = await listMetaCloudTemplates(creds, metaGraph(deps)).catch(() => []);
+  return {
+    phoneNumberId: creds.phoneNumberId,
+    wabaId: creds.wabaId ?? null,
+    webhookPath: creds.hookSecret ? `/api/webhooks/whatsapp-meta/${creds.hookSecret}` : null,
+    verifyToken: creds.verifyToken ?? null,
+    hook: row.metaHook ?? { state: "manual" as const },
+    templates,
+  };
+}
+
+/** A new access token and/or app secret, checked with Meta before they replace the saved ones. */
+export async function replaceMetaWhatsAppKeys(
+  deps: Pick<WhatsAppDeps, "db" | "keyWrappers" | "pubsub" | "metaFetch">,
+  userId: string,
+  orgId: string,
+  accountId: string,
+  input: { accessToken?: string; appSecret?: string },
+) {
+  const { row, creds } = await metaAccount(deps, userId, orgId, accountId);
+  const accessToken = input.accessToken?.trim() || creds.accessToken;
+  const appSecret = input.appSecret?.trim() || creds.appSecret || "";
+  if (!input.accessToken?.trim() && !input.appSecret?.trim()) {
+    throw new ValidationError("Write the new access token, the new app secret, or both");
+  }
+  if (!appSecret) throw new ValidationError("Paste the app secret from Meta's console");
+  if ([accessToken, appSecret].some((value) => value.length > META_FIELD_MAX))
+    throw new ValidationError("That is too long");
+  let checked: { phone: string; name: string };
+  try {
+    checked = await checkMetaCloudKeys({ phoneNumberId: creds.phoneNumberId, accessToken, appSecret }, metaGraph(deps));
+  } catch (error) {
+    throw metaRefusal(error);
+  }
+  const next = { ...creds, accessToken, appSecret };
+  const sealed = await sealSecret(
+    deps.keyWrappers[0] as KeyWrapper,
+    serializeMetaCloudToken(next),
+    tokenAad(orgId, accountId),
+  );
+  const [saved] = await deps.db
+    .update(schema.whatsappAccounts)
+    .set({
+      tokenCiphertext: sealed.ciphertext,
+      wrappedDataKey: sealed.wrappedDataKey,
+      kekId: sealed.kekId,
+      phone: checked.phone,
+      pushName: checked.name || row.pushName,
+      lastError: null,
+    })
+    .where(eq(schema.whatsappAccounts.id, accountId))
+    .returning();
+  if (!saved) throw new NotFoundError("WhatsApp number not found");
+  await publishWhatsAppChanged(deps, saved);
+  return view(saved, userId, true);
+}
+
+/** Tells Meta again where this number's webhooks go. */
+export async function subscribeMetaWhatsAppAccount(
+  deps: Pick<WhatsAppDeps, "db" | "keyWrappers" | "pubsub" | "metaFetch" | "publicUrl">,
+  userId: string,
+  orgId: string,
+  accountId: string,
+) {
+  const { creds } = await metaAccount(deps, userId, orgId, accountId);
+  if (!creds.hookSecret || !creds.verifyToken) {
+    throw new ValidationError("Connect the number again to get a webhook address");
+  }
+  const webhookPath = `/api/webhooks/whatsapp-meta/${creds.hookSecret}`;
+  const metaHook = await pointMetaWebhook(deps, creds, webhookPath, creds.verifyToken);
+  const [saved] = await deps.db
+    .update(schema.whatsappAccounts)
+    .set({ metaHook })
+    .where(eq(schema.whatsappAccounts.id, accountId))
+    .returning();
+  if (!saved) throw new NotFoundError("WhatsApp number not found");
+  await publishWhatsAppChanged(deps, saved);
+  return { account: view(saved, userId, true), webhookPath, verifyToken: creds.verifyToken };
 }
 
 /**
@@ -560,6 +779,7 @@ export async function updateWhatsAppAccount(
   accountId: string,
   input: {
     label?: string;
+    about?: string;
     people?: string[];
     agentId?: string | null;
     instructions?: string;
@@ -576,6 +796,7 @@ export async function updateWhatsAppAccount(
   const current = await accountRow(deps.db, orgId, accountId);
   const set: Partial<WhatsAppAccountRow> = {};
   if (input.label !== undefined) set.label = cleanLabel(input.label);
+  if (input.about !== undefined) set.about = cleanAbout(input.about);
   if (input.people !== undefined) {
     const people = [...new Set(input.people)];
     const members = people.length

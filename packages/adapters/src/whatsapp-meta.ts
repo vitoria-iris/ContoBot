@@ -23,6 +23,13 @@ export interface MetaCloudCredentials {
   accessToken: string;
   appSecret?: string;
   verifyToken?: string;
+  /** The WhatsApp Business Account the number belongs to: templates and the app's webhook subscription. */
+  wabaId?: string;
+  /**
+   * The secret in this number's webhook address. Kept sealed so the address can be shown again to whoever manages
+   * the number; the row itself keeps only its hash.
+   */
+  hookSecret?: string;
 }
 
 /** Serializes Meta Cloud API credentials as JSON for storage inside the encrypted token column. */
@@ -32,6 +39,8 @@ export function serializeMetaCloudToken(creds: MetaCloudCredentials): string {
     accessToken: creds.accessToken,
     ...(creds.appSecret ? { appSecret: creds.appSecret } : {}),
     ...(creds.verifyToken ? { verifyToken: creds.verifyToken } : {}),
+    ...(creds.wabaId ? { wabaId: creds.wabaId } : {}),
+    ...(creds.hookSecret ? { hookSecret: creds.hookSecret } : {}),
   });
 }
 
@@ -54,12 +63,161 @@ export function parseMetaCloudToken(token: string): MetaCloudCredentials {
   }
   const appSecret = str(raw.appSecret).trim();
   const verifyToken = str(raw.verifyToken).trim();
+  const wabaId = str(raw.wabaId).trim();
+  const hookSecret = str(raw.hookSecret).trim();
   return {
     phoneNumberId,
     accessToken,
     ...(appSecret ? { appSecret } : {}),
     ...(verifyToken ? { verifyToken } : {}),
+    ...(wabaId ? { wabaId } : {}),
+    ...(hookSecret ? { hookSecret } : {}),
   };
+}
+
+/** Graph calls for a number's keys: check them, point Meta's webhook here, read the approved templates. */
+export interface MetaCloudGraph {
+  fetch?: typeof fetch;
+  baseUrl?: string;
+  apiVersion?: string;
+}
+
+const graphOf = (options?: MetaCloudGraph) => {
+  const http = options?.fetch ?? fetch;
+  const base = (options?.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+  const version = (options?.apiVersion ?? DEFAULT_API_VERSION).replace(/^\/+|\/+$/g, "");
+  return { http, endpoint: (path: string) => `${base}/${version}${path}` };
+};
+
+/** Adds `appsecret_proof` when the number keeps the app secret, as Meta asks of apps that require it. */
+function withProof(path: string, creds: Pick<MetaCloudCredentials, "accessToken" | "appSecret">) {
+  if (!creds.appSecret) return path;
+  return `${path}${path.includes("?") ? "&" : "?"}appsecret_proof=${metaAppSecretProof(creds.accessToken, creds.appSecret)}`;
+}
+
+async function graphJson(
+  creds: Pick<MetaCloudCredentials, "accessToken" | "appSecret">,
+  method: string,
+  path: string,
+  options: MetaCloudGraph | undefined,
+  body?: unknown,
+): Promise<unknown> {
+  const { http, endpoint } = graphOf(options);
+  let res: Response;
+  try {
+    res = await http(endpoint(withProof(path, creds)), {
+      method,
+      headers: {
+        Authorization: `Bearer ${creds.accessToken}`,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw new WhatsAppGatewayError(0, `Meta Cloud API didn't answer: ${String(error)}`);
+  }
+  const parsed = await readJsonSafe(res);
+  if (!res.ok) throw new WhatsAppGatewayError(res.status, metaErrorMessage(parsed, res.status));
+  return parsed;
+}
+
+/** HMAC-SHA256 of the access token with the app secret: Meta refuses a call whose proof doesn't match the token's app. */
+export function metaAppSecretProof(accessToken: string, appSecret: string): string {
+  return createHmac("sha256", appSecret).update(accessToken).digest("hex");
+}
+
+/**
+ * The number's display phone and verified name, proving the Phone Number ID, the token and the app secret belong
+ * together. A wrong secret fails here, before any webhook is trusted.
+ */
+export async function checkMetaCloudKeys(
+  creds: Pick<MetaCloudCredentials, "phoneNumberId" | "accessToken" | "appSecret">,
+  options?: MetaCloudGraph,
+): Promise<{ phone: string; name: string }> {
+  const body = rec(
+    await graphJson(
+      creds,
+      "GET",
+      `/${encodeURIComponent(creds.phoneNumberId)}?fields=display_phone_number,verified_name`,
+      options,
+    ),
+  );
+  const phone = str(body.display_phone_number).replace(/\D/g, "");
+  if (phone.length < 8) throw new WhatsAppGatewayError(502, "Meta didn't return that number's phone");
+  return { phone, name: str(body.verified_name).trim() };
+}
+
+/**
+ * Subscribes this app to the business account, then points this phone number's webhooks at `url`. Meta checks the
+ * address with its handshake before it says yes. The phone-number override keeps each number on its own address.
+ */
+export async function subscribeMetaCloudWebhook(
+  creds: MetaCloudCredentials,
+  url: string,
+  verifyToken: string,
+  options?: MetaCloudGraph,
+): Promise<void> {
+  if (creds.wabaId) {
+    const subscribed = rec(
+      await graphJson(creds, "POST", `/${encodeURIComponent(creds.wabaId)}/subscribed_apps`, options, {}),
+    );
+    if (subscribed.success !== true)
+      throw new WhatsAppGatewayError(502, "Meta didn't confirm the webhook subscription");
+  }
+  const pointed = rec(
+    await graphJson(creds, "POST", `/${encodeURIComponent(creds.phoneNumberId)}`, options, {
+      webhook_configuration: { override_callback_uri: url, verify_token: verifyToken },
+    }),
+  );
+  if (pointed.success !== true) throw new WhatsAppGatewayError(502, "Meta didn't confirm the webhook address");
+}
+
+/** Where Meta delivers this number's webhooks now: the number's own override, then the account's, then the app's. */
+export async function readMetaCloudWebhook(
+  creds: Pick<MetaCloudCredentials, "phoneNumberId" | "accessToken" | "appSecret">,
+  options?: MetaCloudGraph,
+): Promise<string | undefined> {
+  const body = rec(
+    await graphJson(creds, "GET", `/${encodeURIComponent(creds.phoneNumberId)}?fields=webhook_configuration`, options),
+  );
+  const hook = rec(body.webhook_configuration);
+  for (const value of [hook.phone_number, hook.whatsapp_business_account, hook.application]) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return undefined;
+}
+
+/** One approved template, as the number's settings list it. */
+export interface MetaCloudTemplate {
+  name: string;
+  language: string;
+  body: string;
+}
+
+/** The approved templates of the business account. Empty when the number has no WhatsApp Business Account ID. */
+export async function listMetaCloudTemplates(
+  creds: MetaCloudCredentials,
+  options?: MetaCloudGraph,
+): Promise<MetaCloudTemplate[]> {
+  if (!creds.wabaId) return [];
+  const out: MetaCloudTemplate[] = [];
+  let path: string | undefined =
+    `/${encodeURIComponent(creds.wabaId)}/message_templates?fields=name,language,status,components&limit=100`;
+  for (let page = 0; path && page < 5; page++) {
+    const body = rec(await graphJson(creds, "GET", path, options));
+    for (const raw of Array.isArray(body.data) ? body.data : []) {
+      const row = rec(raw);
+      if (str(row.status) !== "APPROVED" || !str(row.name) || !str(row.language)) continue;
+      const parts = Array.isArray(row.components) ? row.components : [];
+      const text = parts.map(rec).find((part) => str(part.type) === "BODY");
+      out.push({ name: str(row.name), language: str(row.language), body: str(text?.text) });
+    }
+    const next = str(rec(body.paging).next);
+    const at = next.indexOf(`/${creds.wabaId}/message_templates`);
+    path = at >= 0 ? next.slice(at) : undefined;
+  }
+  return out;
 }
 
 export interface MetaCloudGatewayOptions {
@@ -344,7 +502,9 @@ export function parseMetaWebhookEvents(payload: unknown, instanceId: string): Wh
     for (const rawChange of changes) {
       const change = rec(rawChange);
       const field = str(change.field);
-      if (field && field !== "messages") continue;
+      // `messages`: what a contact wrote. `smb_message_echoes`: what the owner wrote from the WhatsApp Business app
+      // on the same number (coexistence), so a person answering there quiets the agent as on a QR number.
+      if (field && field !== "messages" && field !== "smb_message_echoes") continue;
       const value = rec(change.value);
 
       const contactNames = new Map<string, string>();
@@ -361,6 +521,11 @@ export function parseMetaWebhookEvents(payload: unknown, instanceId: string): Wh
 
       for (const rawMessage of Array.isArray(value.messages) ? value.messages : []) {
         const parsed = parseMetaMessage(rec(rawMessage), contactNames);
+        if (parsed) events.push({ kind: "message", instanceId, message: parsed });
+      }
+
+      for (const rawEcho of Array.isArray(value.message_echoes) ? value.message_echoes : []) {
+        const parsed = parseMetaMessage(rec(rawEcho), contactNames, true);
         if (parsed) events.push({ kind: "message", instanceId, message: parsed });
       }
 
@@ -484,14 +649,19 @@ function buildContactVcard(displayName: string, phones: string[]): string {
   return lines.join("\r\n");
 }
 
-function parseMetaMessage(msg: Record<string, unknown>, contactNames: Map<string, string>): WhatsAppMessage | null {
+function parseMetaMessage(
+  msg: Record<string, unknown>,
+  contactNames: Map<string, string>,
+  fromMe = false,
+): WhatsAppMessage | null {
   const id = str(msg.id);
-  const rawFrom = str(msg.from).trim();
-  const digits = rawFrom.includes("@") ? (jidPhone(rawFrom) ?? rawFrom.replace(/\D/g, "")) : rawFrom.replace(/\D/g, "");
-  const chat = rawFrom.includes("@") ? bareJid(rawFrom) : digits ? `${digits}@s.whatsapp.net` : "";
+  // An echo is the number writing to the contact: the conversation is `to`, not `from`.
+  const rawPeer = str(fromMe ? msg.to : msg.from).trim();
+  const digits = rawPeer.includes("@") ? (jidPhone(rawPeer) ?? rawPeer.replace(/\D/g, "")) : rawPeer.replace(/\D/g, "");
+  const chat = rawPeer.includes("@") ? bareJid(rawPeer) : digits ? `${digits}@s.whatsapp.net` : "";
   if (!id || !chat) return null;
 
-  const senderName = contactNames.get(rawFrom) ?? contactNames.get(digits) ?? "";
+  const senderName = fromMe ? "" : (contactNames.get(rawPeer) ?? contactNames.get(digits) ?? "");
   const at = parseMetaTimestamp(msg.timestamp);
   const context = rec(msg.context);
   const replyTo = str(context.id) || null;
@@ -502,9 +672,9 @@ function parseMetaMessage(msg: Record<string, unknown>, contactNames: Map<string
     id,
     chat,
     chatLid: null,
-    sender: chat,
+    sender: fromMe ? "" : chat,
     senderName,
-    fromMe: false,
+    fromMe,
     group: false,
     groupName: "",
     at,

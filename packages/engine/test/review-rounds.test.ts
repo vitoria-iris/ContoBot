@@ -64,7 +64,14 @@ async function world(options: { meta?: boolean } = {}) {
   const gateway = createFakeWhatsAppGateway();
   const whatsapp: WhatsAppDeps = {
     db: f.db,
-    ...(options.meta ? { gateway: null, metaGateway: gateway } : { gateway }),
+    ...(options.meta
+      ? {
+          gateway: null,
+          metaGateway: gateway,
+          metaFetch: (async () =>
+            Response.json({ display_phone_number: "+55 11 91111-2222", verified_name: "Doug" })) as typeof fetch,
+        }
+      : { gateway }),
     keyWrappers: [f.keyWrapper],
     pubsub: f.pubsub,
     hookBase: "http://agentes:3000",
@@ -109,7 +116,9 @@ async function world(options: { meta?: boolean } = {}) {
         await createMetaWhatsAppAccount(whatsapp, f.owner.id, f.org.id, {
           label: "Doug",
           phoneNumberId: "12345678",
+          wabaId: "12345679",
           accessToken: "meta-token",
+          appSecret: "app-secret",
         })
       ).account
     : await createWhatsAppAccount(whatsapp, f.owner.id, f.org.id, { label: "Doug" });

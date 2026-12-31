@@ -36,6 +36,7 @@ const CHAT_ID = id(2);
 const accountOf = (over: Partial<WhatsAppAccount> = {}): WhatsAppAccount => ({
   id: ACCOUNT_ID,
   label: "Comercial",
+  about: "",
   status: "connected",
   phone: "5511911112222",
   pushName: "Loja",
@@ -1158,11 +1159,24 @@ describe("a number's rules and settings", () => {
     const connect = () => dialog("Conectar número");
     await click(connect().getByRole("radio", { name: "API Oficial Meta" }));
     await type(connect().getByRole("textbox", { name: "Nome" }), "Oficial");
+    await type(connect().getByRole("textbox", { name: "Para que serve" }), "Atendimento da loja");
     await type(connect().getByRole("textbox", { name: "Phone Number ID" }), "123456789");
-    await type(screen().getByRole("dialog").querySelector('input[type="password"]') as HTMLElement, "EAAG-token");
+    await type(connect().getByRole("textbox", { name: "WhatsApp Business Account ID" }), "987654321");
+    const secrets = connect().getAllByLabelText(/Token de acesso|Chave secreta/);
+    await type(secrets[0] as HTMLElement, "EAAG-token");
+    await type(secrets[1] as HTMLElement, "app-secret");
     await click(connect().getByRole("button", { name: "Conectar" }));
     expect(app.of("connectMeta")).toEqual([
-      [{ label: "Oficial", phoneNumberId: "123456789", accessToken: "EAAG-token" }],
+      [
+        {
+          label: "Oficial",
+          about: "Atendimento da loja",
+          phoneNumberId: "123456789",
+          wabaId: "987654321",
+          accessToken: "EAAG-token",
+          appSecret: "app-secret",
+        },
+      ],
     ]);
     const done = dialog("Termine no painel da Meta");
     await click(done.getByRole("button", { name: "Copiar: URL de callback" }));
@@ -1180,10 +1194,21 @@ describe("a number's rules and settings", () => {
     expect(connect().queryByRole("radio", { name: "API Oficial Meta" })).toBeNull();
     await type(connect().getByRole("textbox", { name: "Nome" }), "Oficial");
     await type(connect().getByRole("textbox", { name: "Phone Number ID" }), "123456789");
-    await type(screen().getByRole("dialog").querySelector('input[type="password"]') as HTMLElement, "EAAG-token");
+    await type(connect().getByRole("textbox", { name: "WhatsApp Business Account ID" }), "987654321");
+    const secrets = connect().getAllByLabelText(/Token de acesso|Chave secreta/);
+    await type(secrets[0] as HTMLElement, "EAAG-token");
+    await type(secrets[1] as HTMLElement, "app-secret");
     await click(connect().getByRole("button", { name: "Conectar" }));
     expect(app.of("connectMeta")).toEqual([
-      [{ label: "Oficial", phoneNumberId: "123456789", accessToken: "EAAG-token" }],
+      [
+        {
+          label: "Oficial",
+          phoneNumberId: "123456789",
+          wabaId: "987654321",
+          accessToken: "EAAG-token",
+          appSecret: "app-secret",
+        },
+      ],
     ]);
   });
 
@@ -1199,6 +1224,7 @@ describe("a number's rules and settings", () => {
     await click(settings().getByRole("button", { name: "Desfazer" }));
     expect((instructions() as HTMLTextAreaElement).value).toBe("Seja breve.");
 
+    await type(settings().getByRole("textbox", { name: "Para que serve" }), "Atendimento da loja");
     await type(settings().getByRole("textbox", { name: "Chave Pix" }), "financeiro@loja.com");
     await type(settings().getByRole("textbox", { name: "Nome de quem recebe" }), "Loja");
     await type(settings().getByRole("textbox", { name: "Cidade" }), "Recife");
@@ -1207,6 +1233,7 @@ describe("a number's rules and settings", () => {
     expect(app.of("update")).toMatchObject([
       [
         {
+          about: "Atendimento da loja",
           pixConfig: { key: "financeiro@loja.com", merchantName: "Loja", city: "Recife" },
           kanbanBoardId: app.board.id,
         },
@@ -1225,6 +1252,7 @@ describe("the sidebar, and a server that knows less", () => {
 
   test("an older server and its number: the conversation reads and answers, with nothing it couldn't do", async () => {
     const old = accountOf();
+    delete old.about;
     delete old.provider;
     delete old.agentMode;
     delete old.autoReply;
@@ -1281,6 +1309,7 @@ describe("the sidebar, and a server that knows less", () => {
     expect(screen().queryByRole("menuitem", { name: "Auto-resposta e simulador" })).toBeNull();
     await click(screen().getByRole("menuitem", { name: "Configurar número" }));
     expect(dialog("Configurar número").queryByRole("textbox", { name: "Chave Pix" })).toBeNull();
+    expect(dialog("Configurar número").queryByRole("textbox", { name: "Para que serve" })).toBeNull();
     await click(dialog("Configurar número").getByRole("button", { name: "Cancelar" }));
     await menu(numberMenu(), "Conectar outro número");
     expect(dialog("Conectar número").queryByRole("radio", { name: "API Oficial Meta" })).toBeNull();

@@ -145,7 +145,10 @@ export function useConnectWhatsApp(orgId: string) {
   const api = useApi();
   const refresh = useWhatsAppRefresh(orgId);
   return useMutation({
-    mutationFn: (label: string) => whatsappOf(api).connect(orgId, label),
+    mutationFn: (input: string | { label: string; about?: string }) =>
+      typeof input === "string"
+        ? whatsappOf(api).connect(orgId, input)
+        : whatsappOf(api).connect(orgId, input.label, input.about),
     meta: { silent: true },
     onSuccess: () => void refresh(),
   });
@@ -531,11 +534,46 @@ export function useConnectMetaWhatsApp(orgId: string) {
   return useMutation({
     mutationFn: (input: {
       label: string;
+      about?: string;
       phoneNumberId: string;
+      wabaId: string;
       accessToken: string;
+      appSecret: string;
       verifyToken?: string;
-      appSecret?: string;
     }) => whatsappMethod(api, "connectMeta")(orgId, input),
+    meta: { silent: true },
+    onSuccess: () => void refresh(),
+  });
+}
+
+/** A Meta number's webhook and approved templates. */
+export function useMetaWhatsAppAccount(orgId: string, accountId: string | null | undefined, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.whatsapp(orgId), "meta", accountId],
+    queryFn: () => whatsappMethod(api, "metaAccount")(orgId, accountId ?? ""),
+    enabled: Boolean(orgId) && Boolean(accountId) && enabled && Boolean(api.whatsapp?.metaAccount),
+  });
+}
+
+/** Replaces a Meta number's access token or app secret, checked with Meta first. */
+export function useReplaceMetaWhatsAppKeys(orgId: string) {
+  const api = useApi();
+  const refresh = useWhatsAppRefresh(orgId);
+  return useMutation({
+    mutationFn: ({ accountId, ...input }: { accountId: string; accessToken?: string; appSecret?: string }) =>
+      whatsappMethod(api, "replaceMetaKeys")(orgId, accountId, input),
+    meta: { silent: true },
+    onSuccess: () => void refresh(),
+  });
+}
+
+/** Tells Meta again where a number's webhooks go. */
+export function useSubscribeMetaWhatsApp(orgId: string) {
+  const api = useApi();
+  const refresh = useWhatsAppRefresh(orgId);
+  return useMutation({
+    mutationFn: (accountId: string) => whatsappMethod(api, "subscribeMetaWebhook")(orgId, accountId),
     meta: { silent: true },
     onSuccess: () => void refresh(),
   });

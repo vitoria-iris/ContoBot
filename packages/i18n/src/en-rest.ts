@@ -17643,6 +17643,7 @@ export const enRest = {
     whatsapp: {
       aiFailed: "The number's AI didn't answer. Try again.",
       metaUnsupported: "A number on Meta's official API can't do this.",
+      metaKeys: "Meta didn't accept those keys. Check the Phone Number ID, the token and the app secret.",
       noPix: "Add a Pix key in the number's settings first.",
       shortcutTaken: "Another quick reply already uses this shortcut.",
       voiceUnavailable: "Voice isn't available right now. Try again in a moment.",
