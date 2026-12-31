@@ -100,8 +100,27 @@ grants `debugger` at installation, and every request carries the tab's address a
 and `docs/extensao-chrome-publicacao.md` now say what the code does. A change to what the extension reads or sends
 changes the three.
 
+### 7. A password stays in the browser, shown or not
+
+"Show password" turns the field into plain text, or puts another field in its place. `password-guard.ts` runs in the
+page, in the extension's isolated world, from the moment the agent has the tab and from the start of every later
+document.
+
+- **What counts**: a field that is or was `type=password`, one named so (`autocomplete`, name, label, placeholder), one
+  drawn as dots, one with a button beside it that shows or hides it, one that took a password's place or its value.
+  In doubt it is a password, so an ordinary field with an eye beside it is hidden too.
+- **What leaves the page** goes through it: the page's text, fields, addresses, marked points, console errors, requests
+  and answers. The values are compared in the page and never kept outside it. A request or an error that can't be checked
+  is left out.
+- **Pictures** have the fields, and words that repeat a password, painted over in the panel; the page is not touched. A
+  frame of another site is covered whole when it shows a password or doesn't answer. If the page keeps moving, no
+  picture is taken.
+
+It can't know a password typed in a field that never looked like one, drawn as an image, shorter than four characters
+when repeated outside its field, coded by the page before it is sent, or repeated by the server after the page changed.
+
 ## Checks
 
-`apps/extension/test/risk.test.ts` and `agents-approval.test.ts`; in a real Chrome, `bun
+`apps/extension/test/risk.test.ts`, `agents-approval.test.ts` and `password-guard.test.ts`; in a real Chrome, `bun
 apps/server/scripts/extension-chrome.ts` (a server in memory and a made-up page, nothing outside the computer): approvals, connecting, files, a
 failed send, reading above and the new session in its own tab.

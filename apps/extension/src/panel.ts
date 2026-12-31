@@ -2604,13 +2604,20 @@ async function toggleMarking() {
   const tab = await chrome.tabs.get(tabId).catch(() => undefined);
   const info = tabInfo(tab);
   if (!info) return;
-  const run = () =>
-    chrome.scripting.executeScript({
+  const run = async () => {
+    // Its passwords are known before the first mark.
+    await chrome.scripting.executeScript({
+      target: { tabId: tabId as number },
+      files: ["password-guard.js"],
+      world: "ISOLATED",
+    });
+    await chrome.scripting.executeScript({
       target: { tabId: tabId as number },
       world: "ISOLATED",
       func: installAnnotator,
       args: [{ maxPins: PAGE_MAX.maxAnnotations, labels: annotatorLabels() }],
     });
+  };
   try {
     await run();
   } catch {

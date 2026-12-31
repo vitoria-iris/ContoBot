@@ -114,11 +114,11 @@ if (!built.success) {
   for (const log of built.logs) console.error(log);
   process.exit(1);
 }
-// Content scripts: page-status.js injected into any page via `chrome.scripting.executeScript`, x-replies.js registered
+// Content scripts: page-status.js injected into any page via `chrome.scripting.executeScript`, as password-guard.js, x-replies.js registered
 // on x.com once the person allows it (docs/adr/doug-0148-x-replies.md);
 // bundled as a self-contained classic IIFE so it never depends on ESM imports inside a host page.
 const pageStatus = await Bun.build({
-  entrypoints: ["page-status.ts", "x-replies.ts"].map((f) => join(here, "src", "content", f)),
+  entrypoints: ["page-status.ts", "password-guard.ts", "x-replies.ts"].map((f) => join(here, "src", "content", f)),
   outdir: dist,
   target: "browser",
   format: "iife",

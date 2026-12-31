@@ -21,6 +21,12 @@ const shots = process.argv.includes("--shots") ? process.argv[process.argv.index
 if (shots) mkdirSync(shots, { recursive: true });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Made-up passwords: none may reach the server, in words or in a picture. */
+const SHOWN = "JaVisivel#77";
+const TYPED = "Digitada&Nova 88";
+const FRAMED = "NoQuadro#99";
+const SECRETS = [SHOWN, TYPED, FRAMED];
+
 const PAGE = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Escrita fiscal de teste</title>
 <style>body{font:15px system-ui;margin:32px;max-width:720px}label{display:block;margin:8px 0}button{margin:6px 6px 6px 0;padding:8px 12px}dialog{padding:20px}</style>
 <h1>Empresa Fictícia Ltda.</h1>
@@ -42,9 +48,29 @@ const PAGE = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Esc
 <button id="mudo" onclick="did('mudo')"><svg width="16" height="16"><circle cx="8" cy="8" r="6"/></svg></button>
 <button id="abrir" onclick="d.showModal()">Abrir aviso</button></p>
 <iframe id="fr" style="width:300px;height:70px" srcdoc="<button onclick=&quot;parent.did('iframe')&quot;>Transmitir</button>"></iframe>
+<div><input id="aberta" type="password" value="${SHOWN}"><button id="olho" aria-label="Mostrar senha" onclick="aberta.type='text'">o</button></div>
 <dialog id="d"><p id="aviso">Confirma a transmissão da declaração?</p><button id="ok" onclick="did('ok');d.close()">OK</button>
 <button id="fechar" onclick="did('fechar');d.close()">Fechar</button></dialog>
 <script>window.done=[];const did=(x)=>done.push(x);const d=document.getElementById("d")</script></html>`;
+
+/** A sign-in with every way a page shows a password; `/quadro` is the same in another site's frame. */
+const SIGN_IN = (
+  frame: string,
+) => `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Entrada de teste</title>
+<style>body{font:15px system-ui;margin:20px}div,p{margin:8px 0}input{width:220px}iframe{width:320px;height:60px}</style>
+<div><label>Usuário <input id="usuario" value="ana.ficticia"></label></div>
+<div><input id="campo" type="password" aria-label="Acesso"></div>
+<div id="lugar"><input id="antigo" type="password" aria-label="Outro acesso"></div>
+<div id="fechada"></div><p id="eco"></p><p id="livre">Texto comum da página</p>
+<iframe id="mesmo" srcdoc="<input id='x' type='password' value='${FRAMED}'>"></iframe>
+<iframe id="fora" src="${frame}"></iframe>
+<script>window.done=[];
+customElements.define("campo-fechado",class extends HTMLElement{constructor(){super();this.r=this.attachShadow({mode:"closed"});this.r.innerHTML='<input type="text" name="senha" value="${SHOWN}">'}});
+fechada.append(document.createElement("campo-fechado"));
+const mostrar=()=>{campo.type="text";const n=document.createElement("input");n.id="novo";n.setAttribute("aria-label","Outro acesso");n.value=antigo.value;antigo.replaceWith(n);
+eco.textContent="Você digitou "+campo.value;mesmo.contentDocument.getElementById("x").type="text"};
+const enviar=()=>{console.error("falhou com "+campo.value);fetch("/entrar?x="+encodeURIComponent(campo.value),{method:"POST",body:JSON.stringify({x:campo.value,quem:usuario.value})})}</script></html>`;
+const FRAME = `<!doctype html><meta charset="utf-8"><input id="q" type="password" value="${FRAMED}"><script>onmessage=()=>{q.type="text"}</script>`;
 
 // ── The server, its person and the page ──────────────────────────────────────────────────────────────────────────────
 
@@ -71,7 +97,12 @@ const server = Bun.serve<SocketData>({
 const site = Bun.serve({
   port: 0,
   hostname: "127.0.0.1",
-  fetch: () => new Response(PAGE, { headers: { "content-type": "text/html" } }),
+  fetch: (req) => {
+    const { pathname, port } = new URL(req.url);
+    const body =
+      pathname === "/senhas" ? SIGN_IN(`http://localhost:${port}/quadro`) : pathname === "/quadro" ? FRAME : PAGE;
+    return new Response(body, { headers: { "content-type": "text/html; charset=utf-8" } });
+  },
 });
 let jar = "";
 const request = async (path: string, init: { method?: string; json?: unknown } = {}) => {
@@ -296,7 +327,13 @@ try {
     }
     throw new Error("the panel never linked");
   };
-  type Reply = { ok: boolean; code?: string; error?: string; look?: { snapshot: string } };
+  type Reply = {
+    ok: boolean;
+    code?: string;
+    error?: string;
+    look?: { snapshot: string };
+    image?: { data: string; width: number };
+  };
   const call = async (c: { op: string } & Record<string, unknown>): Promise<Reply> =>
     callTab(
       { db: t.db, pubsub: t.adapters.pubsub },
@@ -389,6 +426,8 @@ try {
       say(low.length === 0, `contraste do painel, ${name}, ${theme}`, low);
     }
   };
+  // Shown before any agent came.
+  await page.js(`(()=>{olho.click();done.splice(0)})()`);
   say((await link()).mode === "approve", "sem escolha guardada, o modo é Aprovar envios");
   const entry = call({ op: "ask" });
   await asked();
@@ -396,6 +435,10 @@ try {
   await panel.press("Permitir");
   say((await entry).ok, "o agente só entra depois do Permitir");
   await read();
+  say(
+    snapshot.includes("Mostrar senha") && !snapshot.includes(SHOWN),
+    "senha: já visível quando o agente entrou, não é lida",
+  );
 
   await quiet("preencher campo", { kind: "fill", at: ref("Descrição"), text: "Honorários de teste" }, []);
   await quiet("preencher campo com nome de pagamento", { kind: "fill", at: ref("Valor a pagar"), text: "100,00" }, []);
@@ -496,6 +539,84 @@ try {
     await page.until(`location.pathname==="/menu/${path}"&&window.done`);
     await read();
   }
+  const back = await page.js<string>("location.href");
+  const leaks = (what: unknown) => {
+    const text = JSON.stringify(what);
+    return SECRETS.flatMap((x) => [x, encodeURIComponent(x), JSON.stringify(x).slice(1, -1)]).filter((x) =>
+      text.includes(x),
+    );
+  };
+  await act({ kind: "open", url: new URL("/senhas", site.url).href });
+  await page.until(
+    `location.pathname==="/senhas"&&document.readyState==="complete"&&mesmo.contentDocument.getElementById("x")`,
+  );
+  await page.js(`campo.focus()`);
+  await page.js(`document.execCommand("insertText",false,${JSON.stringify(TYPED)})`);
+  await page.js(`antigo.focus()`);
+  await page.js(`document.execCommand("insertText",false,${JSON.stringify(TYPED)})`);
+  /** The page's places in the picture an agent gets: covered (one dark color) or not. */
+  const pictured = async (name: string) => {
+    const out = await call({ op: "capture" });
+    if (!out.image) throw new Error(`no picture: ${out.error}`);
+    if (shots) await Bun.write(join(shots, `${name}.jpg`), Buffer.from(out.image.data, "base64"));
+    const boxes = await page.js<Record<string, { x: number; y: number; width: number; height: number }>>(
+      `Object.fromEntries(["campo","novo","antigo","fechada","eco","mesmo","fora","usuario","livre"].flatMap(id=>{const e=document.getElementById(id);if(!e)return[];const r=(id==="fechada"?e.firstChild:e).getBoundingClientRect();return[[id,{x:r.x,y:r.y,width:r.width,height:r.height}]]}))`,
+    );
+    return panel.js<Record<string, boolean>>(
+      `(async()=>{const b=Uint8Array.from(atob(${JSON.stringify(out.image.data)}),c=>c.charCodeAt(0));const p=await createImageBitmap(new Blob([b],{type:"image/jpeg"}));const c=new OffscreenCanvas(p.width,p.height).getContext("2d");c.drawImage(p,0,0);const k=p.width/${out.image.width};const o={};for(const [id,r] of Object.entries(${JSON.stringify(boxes)})){const d=c.getImageData((r.x+1)*k,(r.y+1)*k,Math.min(r.width,120)*k-2,r.height*k-2).data;let dark=true;for(let i=0;i<d.length;i+=4)if(d[i]>70||d[i+1]>80||d[i+2]>100)dark=false;o[id]=dark}return o})()`,
+    );
+  };
+  const hidden = await pictured("11-senha-escondida");
+  say(!hidden.fora && !hidden.usuario && !hidden.livre, "captura: o que não mostra senha aparece", hidden);
+  await page.js(`(()=>{mostrar();fora.contentWindow.postMessage(1,"*")})()`);
+  await sleep(300);
+  await read();
+  say(
+    snapshot.includes("ana.ficticia") && snapshot.includes("Você digitou ••••") && leaks(snapshot).length === 0,
+    'senha: "mostrar senha", campo trocado por outro e texto repetido não são lidos',
+    snapshot,
+  );
+  const covered = await pictured("12-senha-visivel");
+  say(
+    ["campo", "novo", "fechada", "eco", "mesmo", "fora"].every((id) => covered[id]) &&
+      !covered.usuario &&
+      !covered.livre,
+    "captura: toda senha visível sai coberta, também em quadros e partes fechadas",
+    covered,
+  );
+  await page.js("enviar()");
+  await sleep(500);
+  const tools = await call({ op: "devtools", bodies: true });
+  say(
+    JSON.stringify(tools).includes("falhou com ••••") &&
+      JSON.stringify(tools).includes("ana.ficticia") &&
+      leaks(tools).length === 0,
+    "senha: não sai nas informações de erro e de rede",
+    tools,
+  );
+  // A mark, as the person makes it from the panel.
+  await panel.js(`[...document.querySelectorAll("button.tool")].find(b=>b.textContent.includes("Marcar")).click()`);
+  await sleep(500);
+  const eco = await page.js<{ x: number; y: number }>(
+    `(()=>{const r=eco.getBoundingClientRect();return{x:r.x+20,y:r.y+r.height/2}})()`,
+  );
+  await page.clickAt(eco.x, eco.y);
+  await sleep(300);
+  await panel.js(`document.querySelector(".marks button").click()`);
+  await sleep(300);
+  await panel.js(
+    `(()=>{const i=document.querySelector(".input");i.value="Veja este ponto";i.dispatchEvent(new Event("input"));document.querySelector(".send").click()})()`,
+  );
+  await panel.until(`document.querySelector(".msg--me:not(.msg--pending)")`);
+  const [sent] = await t.db.select().from(schema.messages).where(eq(schema.messages.body, "Veja este ponto"));
+  say(
+    JSON.stringify(sent?.meta).includes("Você digitou ••••") && leaks(sent?.meta).length === 0,
+    "senha: o ponto marcado leva o texto sem ela",
+    sent?.meta,
+  );
+  await act({ kind: "open", url: back });
+  await page.until(`location.pathname!=="/senhas"&&window.done`);
+  await read();
   await quiet("Consultar outra vez", { kind: "click", at: ref("Consultar") }, ["consultar"]);
   const again = ref("Consultar");
   await asks(

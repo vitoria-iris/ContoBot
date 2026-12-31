@@ -8,6 +8,8 @@
  * (the site's side, `apps/web/src/lib/extension.ts`).
  */
 
+import { hidePasswordInUrl } from "./password-guard";
+
 export const TAG = "doug-extension";
 
 export interface PageViewport {
@@ -227,7 +229,7 @@ export function originPattern(origin: string): string {
 export function tabInfo(tab: { url?: string; title?: string } | undefined): { url: string; title: string } | null {
   const url = webUrl(tab?.url);
   if (!url) return null;
-  return { url, title: (tab?.title || new URL(url).host).slice(0, PAGE_MAX.title) };
+  return { url: hidePasswordInUrl(url), title: (tab?.title || new URL(url).host).slice(0, PAGE_MAX.title) };
 }
 
 const str = (x: unknown, max: number) => (typeof x === "string" && x.trim() ? x.trim().slice(0, max) : undefined);

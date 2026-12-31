@@ -16,6 +16,7 @@ import {
   devtools,
   forgetTab,
   type Gate,
+  guardTab,
   listen,
   look,
   onPoint,
@@ -526,6 +527,8 @@ export function createAgents(deps: Deps) {
     ensureDebuggerDetachListener();
     await workerRpc("attach", { tabId, agent: { id: agent.id, name: agent.name }, session: deps.session() });
     attached.add(tabId);
+    // From here on every document of the tab knows which of its fields are passwords.
+    await guardTab(tabId);
   }
 
   ensureDebuggerDetachListener();

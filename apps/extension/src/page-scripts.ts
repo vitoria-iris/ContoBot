@@ -5,9 +5,10 @@
  *
  * The page is written in the screen layer's form (`packages/engine/src/screen/observation.ts`): one node per line,
  * indented by nesting, an element the agent can act on with its ref (`- button "Save" [ref=e3]`), a field with its
- * value after a colon, a password's value never.
+ * value after a colon, a password's value never (`password-guard.ts`, there before any of these runs).
  */
 
+import type { PasswordGuard } from "./password-guard";
 import type { ControlFacts } from "./risk";
 
 export interface Snapshot {
@@ -25,7 +26,16 @@ export function snapshotPage(maxLines: number): Snapshot {
   w[KEY] = refs;
   refs.map.clear();
   const lines: string[] = [];
-  const clean = (s: string | null | undefined, n = 200) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const guard = (window as unknown as Record<symbol, PasswordGuard | undefined>)[Symbol.for("contobot.passwords")];
+  if (!guard) throw new Error("the page's passwords couldn't be looked for");
+  guard.scan(true);
+  // Before the cut: half a password would no longer be known as one.
+  const clean = (s: string | null | undefined, n = 200) =>
+    guard
+      .hide(s ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, n);
   const quote = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
   const INTERACTIVE =
     'a[href],button,input:not([type=hidden]),select,textarea,summary,[contenteditable=""],[contenteditable=true],[role=button],[role=link],[role=checkbox],[role=radio],[role=tab],[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio],[role=option],[role=switch],[role=combobox],[role=textbox],[role=searchbox],[role=slider],[role=spinbutton]';
@@ -169,6 +179,8 @@ export function snapshotPage(maxLines: number): Snapshot {
         attrs.push("protected");
       }
     }
+    const password = guard.isPassword(el);
+    if (password && !attrs.includes("protected")) attrs.push("protected");
     if (document.activeElement === el) attrs.push("focused");
     attrs.push(`ref=${refFor(el)}`);
     let value = "";
@@ -178,7 +190,7 @@ export function snapshotPage(maxLines: number): Snapshot {
       const options = [...s.options].map((o) => clean(o.textContent, 60)).filter(Boolean);
       if (options.length) value += ` (options: ${options.slice(0, 30).join(" | ")}${options.length > 30 ? " …" : ""})`;
     } else if (role === "textbox" || role === "searchbox" || role === "spinbutton" || role === "combobox") {
-      if (input.type === "password") value = input.value ? "••••" : "";
+      if (password) value = (input.value ?? (el as HTMLElement).innerText ?? "").trim() ? "••••" : "";
       else if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") value = clean(input.value, 300);
       else if ((el as HTMLElement).isContentEditable) value = clean((el as HTMLElement).innerText, 300);
     }

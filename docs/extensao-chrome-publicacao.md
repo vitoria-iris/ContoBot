@@ -106,7 +106,7 @@ ContoBot.
 | Comunicações pessoais | Sim | As mensagens, os áudios e os arquivos enviados ao agente. |
 | Informações de identificação pessoal | Sim | Podem aparecer na página ou no pedido. |
 | Informações financeiras | Sim | Podem aparecer na página, comum em contabilidade. |
-| Informações de autenticação | Não | O valor de um campo de senha não é lido enquanto a página o mantém escondido. A entrada é feita na página do servidor. |
+| Informações de autenticação | Não | O valor dos campos que a extensão reconhece como de senha não vai para o agente nem para o servidor, mesmo quando a página mostra a senha. A entrada é feita na página do servidor. |
 | Saúde | Não | A extensão não procura esse dado. Marque se a sua equipe for usar em sistemas de saúde. |
 | Localização | Não | Não é usada. |
 
