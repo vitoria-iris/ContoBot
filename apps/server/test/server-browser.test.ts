@@ -3,7 +3,8 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { connect } from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { createFakeUpstreamProxy } from "@contobot/adapters";
+import { createFakeUpstreamProxy, STREAM_CLOSE } from "@contobot/adapters";
+import type { StreamSocket } from "@contobot/engine";
 import {
   agentBrowserEnv,
   createServerBrowser,
@@ -472,4 +473,136 @@ test("the Chrome found at boot is the one agent-browser starts", async () => {
   await browser.link("person").act({ command: "snapshot", args: [], timeoutSeconds: 5 });
   expect(envs[0]?.AGENT_BROWSER_EXECUTABLE_PATH).toBe("/opt/chrome/chrome");
   expect(envs[0]?.HOME).toBe(path.join(dir, "home"));
+});
+
+test("a workspace's session leaves through a lending computer before its fixed IP, for CONNECT and plain HTTP (doug-0073)", async () => {
+  const fixed = createFakeUpstreamProxy("socks5");
+  cleanup.push(() => void fixed.close());
+  const fixedIp = await fixed.upstream();
+  const orgId = "11111111-2222-3333-4444-555555555555";
+  const otherOrg = "99999999-2222-3333-4444-555555555555";
+  const dialed: { orgId: string; host: string; port: number }[] = [];
+  const sentToLender: string[] = [];
+  const direct: string[] = [];
+
+  const lent = {
+    lending: async (id: string) => id === orgId,
+    connect(id: string, target: { host: string; port: number }, socket: StreamSocket) {
+      dialed.push({ orgId: id, ...target });
+      queueMicrotask(() => socket.send(JSON.stringify({ type: "stream.ready" })));
+      return {
+        data(chunk: string | Uint8Array) {
+          const text = typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("latin1");
+          sentToLender.push(text);
+          if (target.port === 443) {
+            socket.send(new Uint8Array(Buffer.from("tls-pong")));
+            socket.close(STREAM_CLOSE.normal);
+          } else {
+            socket.send(new Uint8Array(Buffer.from("HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nlent")));
+            socket.close(STREAM_CLOSE.normal);
+          }
+        },
+        closed() {},
+      };
+    },
+  };
+
+  const proxy = await startBrowserProxy({
+    resolve: async (host) => (host === "inside.test" ? ["10.0.0.5"] : ["93.184.215.14"]),
+    connectTo: (address, port) => {
+      if (address === "127.0.0.1") return connect({ host: address, port });
+      direct.push(`${address}:${port}`);
+      return connect({ host: "127.0.0.1", port: 9 });
+    },
+    lent,
+    upstream: async (id) => (id === orgId ? fixedIp : null),
+  });
+  cleanup.push(() => proxy.close());
+  const as = (url: string) => {
+    const u = new URL(url);
+    return `Proxy-Authorization: Basic ${Buffer.from(`${u.username}:${u.password}`).toString("base64")}`;
+  };
+
+  // HTTPS CONNECT goes through the lending computer first (not fixed IP, not direct).
+  const tls = connect({ host: "127.0.0.1", port: Number(new URL(proxy.url).port) });
+  cleanup.push(() => void tls.destroy());
+  let tlsHeard = "";
+  tls.on("data", (d) => {
+    tlsHeard += d.toString("latin1");
+  });
+  tls.write(`CONNECT loja.com.br:443 HTTP/1.1\r\n${as(proxy.urlFor(orgId))}\r\n\r\n`);
+  for (let i = 0; i < 200 && !tlsHeard.includes("\r\n\r\n"); i++) await Bun.sleep(5);
+  expect(tlsHeard).toStartWith("HTTP/1.1 200 Connection Established");
+  tls.write("tls-ping");
+  for (let i = 0; i < 200 && !tlsHeard.includes("tls-pong"); i++) await Bun.sleep(5);
+  expect(tlsHeard).toContain("tls-pong");
+  expect(fixed.seen).toEqual([]);
+  expect(direct).toEqual([]);
+
+  // Plain HTTP strips proxy credentials and flushes the full answer from the lender.
+  const httpAnswer = await ask(
+    proxy,
+    `GET http://loja.com.br/ok HTTP/1.1\r\nHost: loja.com.br\r\n${as(proxy.urlFor(orgId))}\r\n\r\n`,
+  );
+  expect(httpAnswer).toContain("lent");
+  expect(sentToLender[1]).toContain("GET /ok HTTP/1.1");
+  expect(sentToLender[1]).not.toContain("Proxy-Authorization");
+  expect(dialed).toEqual([
+    { orgId, host: "loja.com.br", port: 443 },
+    { orgId, host: "loja.com.br", port: 80 },
+  ]);
+
+  // Private addresses, non-80/443 ports, the shared user and other workspaces never reach the lender.
+  expect(await ask(proxy, `CONNECT inside.test:443 HTTP/1.1\r\n${as(proxy.urlFor(orgId))}\r\n\r\n`)).toStartWith(
+    "HTTP/1.1 403",
+  );
+  await ask(proxy, `CONNECT loja.com.br:8080 HTTP/1.1\r\n${as(proxy.urlFor(orgId))}\r\n\r\n`);
+  await ask(proxy, `CONNECT loja.com.br:443 HTTP/1.1\r\n${as(proxy.url)}\r\n\r\n`);
+  await ask(proxy, `CONNECT loja.com.br:443 HTTP/1.1\r\n${as(proxy.urlFor(otherOrg))}\r\n\r\n`);
+  expect(dialed).toHaveLength(2);
+});
+
+test("a failing lending computer falls back to direct and cools down so pages stay responsive (doug-0073)", async () => {
+  const upstream = Bun.listen({
+    hostname: "127.0.0.1",
+    port: 0,
+    socket: {
+      data(socket, data) {
+        if (data.toString().startsWith("GET /ping")) socket.end("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
+      },
+    },
+  });
+  cleanup.push(() => upstream.stop(true));
+  const orgId = "11111111-2222-3333-4444-555555555555";
+  let clock = 1000;
+  let attempts = 0;
+  const proxy = await startBrowserProxy({
+    resolve: async () => ["93.184.215.14"],
+    connectTo: () => connect({ host: "127.0.0.1", port: upstream.port }),
+    now: () => clock,
+    lentQuietMs: 60_000,
+    lent: {
+      lending: async () => true,
+      connect(_id, _target, socket) {
+        attempts++;
+        queueMicrotask(() => socket.close(STREAM_CLOSE.notFound));
+        return { data() {}, closed() {} };
+      },
+    },
+  });
+  cleanup.push(() => proxy.close());
+  const as = (url: string) => {
+    const u = new URL(url);
+    return `Proxy-Authorization: Basic ${Buffer.from(`${u.username}:${u.password}`).toString("base64")}`;
+  };
+  const req = `GET http://example.com/ping HTTP/1.1\r\nHost: example.com\r\n${as(proxy.urlFor(orgId))}\r\n\r\n`;
+  expect(await ask(proxy, req)).toContain("ok");
+  expect(attempts).toBe(1);
+  // While cooling down, the next request goes straight to the fallback without asking the failing lender again.
+  expect(await ask(proxy, req)).toContain("ok");
+  expect(attempts).toBe(1);
+  // After the cooldown, it tries the lender again.
+  clock += 60_001;
+  expect(await ask(proxy, req)).toContain("ok");
+  expect(attempts).toBe(2);
 });

@@ -63,3 +63,14 @@ dial. The borrowing computer's loopback proxy (`startEgressProxy` in `apps/serve
 Mac itself was online. Now a `not_found` from the lender is tried once more this computer's own way (the fixed IP, then
 direct): if that reaches the site, the lender is the one failing and connections stay direct for `EGRESS_QUIET_MS`, as
 after "nothing lent"; if it doesn't, the connection fails as before.
+
+## Addendum 2026-12-31: the server's own browser leaves through a lending computer too
+
+The server's own browser (`apps/server/src/server-browser/proxy.ts`, docs/adr/doug-0062-doug-server-browser.md) used
+only the workspace's fixed IP or this server's direct address, even when a person's computer was lending its internet.
+Its proxy now follows the same order as `egressFetch.wayOut`: for a workspace's session (`urlFor(orgId)`), after
+`publicHostAddress` refuses private addresses and only on ports 80 and 443 (`isEgressTarget`), it tries the workspace's
+lending computer first (`egressRelay`, when `serverLending()` is on), falling back to the fixed IP and then this
+server's own checked connection. A lender that fails before `stream.ready` — or answers `not_found` for a site the
+fallback reaches — is skipped for `LENT_QUIET_MS` (60 s) for that workspace so pages stay responsive. The shared user
+and other workspaces never borrow a workspace's lending computer.
