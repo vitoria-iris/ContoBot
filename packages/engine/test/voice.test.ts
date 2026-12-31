@@ -672,6 +672,26 @@ describe("dictation", () => {
       ...over,
     });
 
+  test("dictation and clips put workspace names before distinct domain hints", async () => {
+    f = await setup();
+    await f.db.update(schema.channels).set({ name: "arco-íris" }).where(eq(schema.channels.id, f.general.id));
+    const fake = engine("oi");
+    const deps = voiceDeps([fake]);
+    await dictate(deps);
+    const { clipId } = await accept(deps);
+    await transcribeVoiceClip(deps, clipId, { finalAttempt: false });
+    const terms = fake.terms[0] ?? [];
+    expect(fake.terms[1]).toEqual(terms);
+    const names = terms.slice(0, terms.indexOf("ContoBot"));
+    expect(names).toContain(f.agent.name);
+    expect(names).toContain(f.owner.name);
+    expect(names).toContain("arco íris");
+    expect(terms).toContain("ContoBot");
+    expect(terms).toContain("e-CAC");
+    expect(terms).toContain("Cadeado");
+    expect(new Set(terms.map((term) => term.toLowerCase().replaceAll("-", " "))).size).toBe(terms.length);
+  });
+
   test("hands the words back, knowing the workspace's names, and posts nothing", async () => {
     f = await setup();
     const fake = engine("  Ada, puxa as vendas  ");
