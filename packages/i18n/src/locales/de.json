@@ -9104,6 +9104,27 @@
     "adminsOnly": "Nur Eigentümer und Administratoren können das ändern.",
     "failed": "Datenschutz konnte nicht gespeichert werden. Versuch es noch einmal."
   },
+  "captcha": {
+    "title": "Captchas",
+    "help": "Ein von dir gewählter Agent darf ein Captcha in seinem eigenen Browser mit seiner eigenen KI beantworten. Beim ersten Mal auf jeder Website bittet er um Freigabe. Nach drei falschen Antworten oder wenn die Website ablehnt, ruft er eine Person. Seiten von Behörden und Banken sowie Anmelde- und Zahlungsseiten übernimmt immer eine Person.",
+    "switch": "Agenten Captchas beantworten lassen",
+    "risk": "Manche Websites verbieten das und können das Konto sperren.",
+    "none": "Noch kein Agent ausgewählt. Bis dahin rufen sie weiter eine Person.",
+    "choose": "Agent auswählen",
+    "removeAgent": "{{name}} entfernen",
+    "history": "Verlauf",
+    "result": {
+      "open": "Läuft",
+      "passed": "Bestanden",
+      "person": "Person gerufen",
+      "refused": "Von der Website abgelehnt",
+      "stopped": "Mittendrin ausgeschaltet"
+    },
+    "on": "Ein",
+    "off": "Aus",
+    "sub": "Welche Agenten sie beantworten dürfen",
+    "failed": "Das konnte nicht gespeichert werden. Versuch es noch einmal."
+  },
   "instinct": {
     "title": "Instinkt-Modus",
     "help": "Die Agenten lösen, statt um Erlaubnis zu fragen: Was sich rückgängig machen lässt, entscheiden sie selbst, sie arbeiten mit dem, was sie haben, und kommen einmal am Tag auf eine offene Frage zurück. Geld ausgeben, in deinem Namen senden, löschen und veröffentlichen fragen weiterhin.",
@@ -10505,6 +10526,7 @@
         "send": "Eine Nachricht nach außen senden",
         "draft": "Einen Entwurf speichern"
       },
+      "browser_captcha": "Captchas auf {{site}} beantworten",
       "vault_make_password": "Ein Passwort erstellen",
       "pg_query": "{{target}} abfragen",
       "request_approval": {
@@ -10553,7 +10575,9 @@
       "client": "Kunde",
       "caption": "Bildunterschrift",
       "date": "Datum",
-      "channel": "Gruppe"
+      "channel": "Gruppe",
+      "site": "Webseite",
+      "handover": "Falls eine Person nötig ist"
     },
     "summary_one": "{{count}} Anfrage wartet auf dich",
     "summary_other": "{{count}} Anfragen warten auf dich",
@@ -18638,6 +18662,7 @@
       "browser_network_requests": "Netzwerkanfragen lesen",
       "browser_evaluate": "Skript auf der Seite ausführen",
       "browser_do": "Browser nutzen",
+      "browser_captcha": "Captcha beantworten",
       "browser_ask_person": "Jemanden bitten, den Browser zu übernehmen",
       "browser_make_password": "Passwort erstellen",
       "desktop_do": "Computer nutzen",
@@ -22553,6 +22578,10 @@
       "label": "Screenshot machen",
       "description": "Speichert ein Bild der Seite im Ordner des Agenten."
     },
+    "browser_captcha": {
+      "label": "Captcha beantworten",
+      "description": "Beantwortet ein Captcha im eigenen Browser des Agenten. Nur ein von dir gewählter Agent, auf einer freigegebenen Website."
+    },
     "browser_ask_person": {
       "label": "Im Browser um Hilfe bitten",
       "description": "Bittet eine Person, etwas auf der Seite zu tun (etwa sich anzumelden), und wartet, bis sie fertig ist."
@@ -22919,6 +22948,7 @@
         "browser_make_password": "Ein Passwort erstellt",
         "browser_wait": "Auf die Seite gewartet",
         "browser_screenshot": "Einen Screenshot gemacht",
+        "browser_captcha": "Hat ein Captcha beantwortet",
         "browser_ask_person": "Um Hilfe gebeten",
         "browser_close": "Den Browser geschlossen",
         "browser_profile": "Zum Profil {{detail}} gewechselt",

@@ -30,6 +30,7 @@ import type {
   BrandView,
   BugDeskPeer,
   BugReportDesk,
+  CaptchaSettings,
   CarrySource,
   Channel,
   ChannelCategory,
@@ -385,6 +386,7 @@ export interface FakeState {
   agentTwins?: Record<string, AgentTwins>;
   /** Whether the workspace is a separate operation (ADR doug-0035); absent: off, the owner may change it. */
   separateOperation?: SeparateOperation;
+  captcha?: CaptchaSettings | null;
   instinct?: { on: boolean; canEdit: boolean; purchaseLimitCents?: number | null };
   /** The workspace's AI route and decision model switch (docs/adr/doug-0198-ai-route-privacy.md); absent: as before. */
   aiPrivacy?: { route: "anywhere" | "europe" | "usa"; decisionModelReads: boolean; canEdit: boolean };
@@ -2689,6 +2691,18 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const now = { on: true, canEdit: true, purchaseLimitCents: null, ...state.instinct };
         state.instinct = { ...now, ...input };
         return structuredClone({ purchaseLimitCents: null, ...state.instinct });
+      },
+      captcha: async () => structuredClone(state.captcha ?? null),
+      setCaptcha: async (orgId, enabled) => {
+        log("orgs.setCaptcha", orgId, enabled);
+        state.captcha = { agents: [], history: [], ...state.captcha, enabled };
+        return structuredClone(state.captcha);
+      },
+      setCaptchaAgent: async (orgId, agentId, allowed) => {
+        log("orgs.setCaptchaAgent", orgId, agentId, allowed);
+        const now = state.captcha ?? { enabled: true, agents: [], history: [] };
+        state.captcha = { ...now, agents: now.agents.map((a) => (a.id === agentId ? { ...a, allowed } : a)) };
+        return structuredClone(state.captcha);
       },
       xReplies: async () => structuredClone(state.xReplies ?? { agent: null, handles: ["dougbotapp"], canSetUp: true }),
       setUpXReplies: async (orgId, machineId) => {

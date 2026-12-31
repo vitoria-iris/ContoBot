@@ -8713,6 +8713,27 @@
     "adminsOnly": "変更できるのはオーナーと管理者だけです。",
     "failed": "プライバシー設定を保存できませんでした。もう一度お試しください。"
   },
+  "captcha": {
+    "title": "CAPTCHA",
+    "help": "選んだエージェントは、自分のブラウザで自分のAIを使ってCAPTCHAに回答できます。サイトごとに初回は承認を求めます。3回間違えるか、サイトに拒否されると人を呼びます。行政機関や銀行のサイト、ログインや支払いのページは、いつも人が対応します。",
+    "switch": "エージェントにCAPTCHAへの回答を許可",
+    "risk": "これを禁止し、アカウントを停止するサイトもあります。",
+    "none": "まだエージェントが選ばれていません。それまでは、これまでどおり人を呼びます。",
+    "choose": "エージェントを選ぶ",
+    "removeAgent": "{{name}}を外す",
+    "history": "履歴",
+    "result": {
+      "open": "進行中",
+      "passed": "通過",
+      "person": "人を呼びました",
+      "refused": "サイトが拒否",
+      "stopped": "途中でオフ"
+    },
+    "on": "オン",
+    "off": "オフ",
+    "sub": "回答できるエージェント",
+    "failed": "保存できませんでした。もう一度お試しください。"
+  },
   "instinct": {
     "title": "インスティンクトモード",
     "help": "エージェントは許可を求める代わりに解決します。取り消せることは自分で決め、手元にあるもので進め、未回答の質問には1日に1回だけフォローします。お金を使う、あなたの名前で送る、削除する、公開するときは引き続き確認します。",
@@ -10078,6 +10099,7 @@
         "send": "外部にメッセージを送信",
         "draft": "下書きを保存"
       },
+      "browser_captcha": "{{site}}のCAPTCHAに回答",
       "vault_make_password": "パスワードを作成",
       "pg_query": "{{target}}を照会",
       "request_approval": {
@@ -10125,7 +10147,9 @@
       "client": "クライアント",
       "caption": "キャプション",
       "date": "日付",
-      "channel": "グループ"
+      "channel": "グループ",
+      "site": "サイト",
+      "handover": "人が必要な場合"
     },
     "summary_other": "あなたの対応待ちのリクエスト {{count}}件",
     "nothing": "今あなたの対応待ちのものはありません。",
@@ -18005,6 +18029,7 @@
       "browser_network_requests": "ネットワークリクエストを読み取り",
       "browser_evaluate": "ページでスクリプトを実行",
       "browser_do": "ブラウザを操作",
+      "browser_captcha": "CAPTCHAに回答",
       "browser_ask_person": "ブラウザの操作を依頼",
       "browser_make_password": "パスワードを作成",
       "desktop_do": "コンピューターを操作",
@@ -21871,6 +21896,10 @@
       "label": "スクリーンショットを撮る",
       "description": "ページの画像をエージェントのフォルダに保存します。"
     },
+    "browser_captcha": {
+      "label": "CAPTCHAに回答",
+      "description": "エージェント自身のブラウザでCAPTCHAに回答します。あなたが選んだエージェントだけが、承認されたサイトで使えます。"
+    },
     "browser_ask_person": {
       "label": "ブラウザで助けを求める",
       "description": "ページ上での操作（ログインなど）を人に依頼し、終わるまで待ちます。"
@@ -22233,6 +22262,7 @@
         "browser_make_password": "パスワードを作成しました",
         "browser_wait": "ページを待ちました",
         "browser_screenshot": "スクリーンショットを撮りました",
+        "browser_captcha": "CAPTCHAに回答しました",
         "browser_ask_person": "助けを求めました",
         "browser_close": "ブラウザを閉じました",
         "browser_profile": "プロファイル{{detail}}に切り替えました",

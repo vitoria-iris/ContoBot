@@ -8774,6 +8774,27 @@
     "adminsOnly": "只有所有者和管理员可以更改此设置。",
     "failed": "无法保存隐私设置。请重试。"
   },
+  "captcha": {
+    "title": "验证码",
+    "help": "你选择的智能体可以在自己的浏览器中用自己的 AI 回答验证码。在每个网站第一次遇到时，它会请求批准。答错三次或网站拒绝时，它会叫人来处理。政府和银行网站以及登录和付款页面始终由人处理。",
+    "switch": "允许智能体回答验证码",
+    "risk": "有些网站禁止这样做，可能会封禁账号。",
+    "none": "尚未选择智能体。在此之前，它们仍会叫人来处理。",
+    "choose": "选择智能体",
+    "removeAgent": "移除 {{name}}",
+    "history": "历史记录",
+    "result": {
+      "open": "进行中",
+      "passed": "已通过",
+      "person": "已叫人处理",
+      "refused": "网站拒绝",
+      "stopped": "中途关闭"
+    },
+    "on": "已开启",
+    "off": "已关闭",
+    "sub": "哪些智能体可以回答",
+    "failed": "无法保存。请重试。"
+  },
   "instinct": {
     "title": "直觉模式",
     "help": "智能体直接解决问题，而不是先征求许可：可撤销的事自己决定，用手头已有的工具完成，并在一天内对你留下的未答问题跟进一次。花钱、以你的名义发送、删除和发布仍会先询问。",
@@ -10137,6 +10158,7 @@
         "send": "向外部发送消息",
         "draft": "保存草稿"
       },
+      "browser_captcha": "在 {{site}} 上回答验证码",
       "vault_make_password": "创建密码",
       "pg_query": "查询 {{target}}",
       "request_approval": {
@@ -10184,7 +10206,9 @@
       "client": "客户",
       "caption": "说明文字",
       "date": "日期",
-      "channel": "群组"
+      "channel": "群组",
+      "site": "网站",
+      "handover": "如需人工处理"
     },
     "summary_other": "{{count}} 个请求等你处理",
     "nothing": "目前没有需要你处理的事项。",
@@ -18117,6 +18141,7 @@
       "browser_network_requests": "读取网络请求",
       "browser_evaluate": "在页面上运行脚本",
       "browser_do": "使用浏览器",
+      "browser_captcha": "回答验证码",
       "browser_ask_person": "请人接管浏览器",
       "browser_make_password": "生成密码",
       "desktop_do": "使用电脑",
@@ -21977,6 +22002,10 @@
       "label": "截图",
       "description": "把页面截图保存到智能体的文件夹中。"
     },
+    "browser_captcha": {
+      "label": "回答验证码",
+      "description": "在智能体自己的浏览器中回答验证码。仅限你选择的智能体，且网站已获批准。"
+    },
     "browser_ask_person": {
       "label": "在浏览器中求助",
       "description": "请成员在页面上完成某件事（例如登录），并等待完成。"
@@ -22386,6 +22415,7 @@
         "browser_make_password": "生成了密码",
         "browser_wait": "等待页面加载",
         "browser_screenshot": "截取了屏幕",
+        "browser_captcha": "回答了验证码",
         "browser_ask_person": "请求了帮助",
         "browser_close": "关闭了浏览器",
         "browser_profile": "切换到配置文件 {{detail}}",

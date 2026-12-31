@@ -149,6 +149,7 @@ const STEP_ICON = {
   browser_make_password: "key",
   browser_wait: "clock",
   browser_screenshot: "image",
+  browser_captcha: "check",
   browser_ask_person: "person",
   browser_close: "close",
 } satisfies Record<string, IconName>;

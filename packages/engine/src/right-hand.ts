@@ -91,6 +91,8 @@ export const RIGHT_HAND_GRANTS: readonly string[] = [
  */
 export const RIGHT_HAND_NOT_OFFERED: ReadonlySet<string> = new Set([
   "browser_ask_person",
+  // It ends in that hand-off (docs/adr/doug-0252-agents-answer-captchas.md).
+  "browser_captcha",
   "propose_mission",
   "keep_running",
 ]);

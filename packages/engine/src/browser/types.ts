@@ -28,6 +28,7 @@ export const BROWSER_TOOLS = [
   "browser_make_password",
   "browser_wait",
   "browser_screenshot",
+  "browser_captcha",
   "browser_ask_person",
   "browser_close",
   "browser_profile",
@@ -66,6 +67,11 @@ export const BROWSER_TOOL_INFO: Record<BrowserToolName, { label: string; descrip
   },
   browser_wait: { label: "Wait for the page", description: "Waits until a text, address or element shows up." },
   browser_screenshot: { label: "Take a screenshot", description: "Saves an image of the page in the agent's folder." },
+  browser_captcha: {
+    label: "Answer a captcha",
+    description:
+      "Answers a captcha in the agent's own browser, only when a person chose this agent and approved the site.",
+  },
   browser_ask_person: {
     label: "Ask for help in the browser",
     description: "Asks a person to do something on the page (like signing in) and waits until they're done.",

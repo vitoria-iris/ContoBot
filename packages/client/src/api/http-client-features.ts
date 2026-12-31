@@ -76,7 +76,7 @@ import type {
 } from "../whatsapp/types";
 import { createWorkspaceFoldersApi } from "../workspace-folders/api";
 import type { HttpApi, OpenedWorkspace } from "./client";
-import { createRequester, enc } from "./http";
+import { ApiError, createRequester, enc } from "./http";
 import type {
   AccountDeletionPlan,
   AccountLoginStart,
@@ -153,6 +153,7 @@ import type {
   BusyMessageMode,
   CalendarEvent,
   CalendarRange,
+  CaptchaSettings,
   CarryResult,
   CarrySource,
   Channel,
@@ -632,6 +633,16 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
       setAiPrivacy: (orgId, input) => request<AiPrivacy>(`${org(orgId)}/ai-privacy`, { method: "PUT", json: input }),
       instinct: (orgId) => request<InstinctMode>(`${org(orgId)}/instinct`),
       setInstinct: (orgId, input) => request<InstinctMode>(`${org(orgId)}/instinct`, { method: "PUT", json: input }),
+      captcha: (orgId) =>
+        request<CaptchaSettings>(`${org(orgId)}/captcha`).catch((e: unknown) => {
+          // A server from before it: the setting isn't there to show.
+          if (e instanceof ApiError && e.status === 404) return null;
+          throw e;
+        }),
+      setCaptcha: (orgId, enabled) =>
+        request<CaptchaSettings>(`${org(orgId)}/captcha`, { method: "PUT", json: { enabled } }),
+      setCaptchaAgent: (orgId, agentId, allowed) =>
+        request<CaptchaSettings>(`${org(orgId)}/captcha/agents/${agentId}`, { method: "PUT", json: { allowed } }),
       xReplies: (orgId) => request<XReplies>(`${org(orgId)}/x-replies`),
       setUpXReplies: (orgId, machineId) => request<XReplies>(`${org(orgId)}/x-replies`, { json: { machineId } }),
       turnOffXReplies: (orgId) => request<XReplies>(`${org(orgId)}/x-replies`, { method: "DELETE" }),
