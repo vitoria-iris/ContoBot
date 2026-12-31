@@ -309,6 +309,12 @@ export const envVars = {
       "Where the source archive `SOURCE_ARCHIVE` serves is, with its `source-offer.json`. The Docker image sets it.",
     section: "Server",
   },
+  IOS_APP_STORE_URL: {
+    schema: z.union([z.literal("off"), z.url()]).default("https://apps.apple.com/us/app/dougbot/id6834280635"),
+    description:
+      "The iPhone app's page on the App Store (docs/adr/doug-0055-plug-and-play-install.md): Settings › ContoBot apps and the public `/download` page link to it. Default: the original project's app. `off` hides it, for a server with no iPhone app to offer. With `IOS_TESTFLIGHT_URL` and `ANDROID_APK_URL` off too, those screens say the phone app isn't available yet and how to use the phone's browser, with its notifications.",
+    section: "Server",
+  },
   IOS_TESTFLIGHT_URL: {
     schema: z.union([z.literal("off"), z.url()]).default("https://testflight.apple.com/join/AEMk4kub"),
     description:

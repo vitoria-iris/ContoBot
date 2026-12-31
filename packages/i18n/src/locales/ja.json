@@ -848,6 +848,7 @@
   "home": {
     "apps": {
       "title": "ContoBot を Mac、Windows PC、iPhone で使う",
+      "titleComputers": "ContoBot を Mac と Windows PC で使う",
       "action": "アプリを見る"
     },
     "greeting": {
@@ -7982,12 +7983,17 @@
     "android": "Android",
     "androidText": "APK ファイルから直接インストールします。",
     "downloadApk": "APK をダウンロード",
-    "apkLink": "Android 版をダウンロード (APK)"
+    "apkLink": "Android 版をダウンロード (APK)",
+    "phoneSoon": "スマートフォンのアプリはまだ利用できません。当面はスマートフォンのブラウザで ContoBot をお使いください。",
+    "browserOpen": "スマートフォンで <0>{{host}}</0> を開いてログインしてください。",
+    "browserIphone": "iPhone で通知を受け取るにはショートカットが必要です。Safari で「共有」、「ホーム画面に追加」の順にタップし、そこから ContoBot を開いてください。",
+    "browserNotices": "通知を受け取るには、{{settings}} › {{notifications}} を開いて「{{browser}}」をオンにしてください。"
   },
   "openOnPhone": {
     "qr": "agentesアプリにログインするためのQRコード",
     "making": "コードを作成中…",
     "stepApp": "スマートフォンにagentesアプリをインストールしてください。",
+    "stepNoApp": "スマートフォンのアプリはまだダウンロードできません。すでに入っている場合は次の手順へ進んでください。ない場合は、スマートフォンのブラウザで <0>{{host}}</0> を開いてください。",
     "stepAppTestflight": "iPhone では TestFlight から ContoBot をインストールします（コード {{code}}）。",
     "stepAndroidApk": "Androidでは、スマートフォンのブラウザで<0>{{page}}</0>を開き、APKファイルをインストールします。",
     "stepIphoneSoon": "iPhoneでは、アプリはまだ利用できません。",
@@ -27483,6 +27489,7 @@
     "phone": "スマートフォン",
     "phoneOn": "スマートフォンのアプリで。ロック中でも届きます",
     "phoneOff": "スマートフォンのアプリでオンにしてください",
+    "phoneSoon": "スマートフォンのアプリはまだ利用できません。スマートフォンのブラウザでオンにしてください",
     "mac": "Macアプリ",
     "macHelp": "アプリが開いている間。バックグラウンドでも届きます",
     "sound": "新しい通知のサウンド",

@@ -929,6 +929,7 @@
   "home": {
     "apps": {
       "title": "Używaj ContoBota na Macu, komputerze z Windows i iPhonie",
+      "titleComputers": "Używaj ContoBota na Macu i komputerze z Windows",
       "action": "Zobacz aplikacje"
     },
     "greeting": {
@@ -9027,12 +9028,17 @@
     "android": "Android",
     "androidText": "Instalowana bezpośrednio z pliku APK.",
     "downloadApk": "Pobierz APK",
-    "apkLink": "Pobierz na Androida (APK)"
+    "apkLink": "Pobierz na Androida (APK)",
+    "phoneSoon": "Aplikacja na telefon nie jest jeszcze dostępna. Na razie używaj ContoBota w przeglądarce telefonu.",
+    "browserOpen": "Na telefonie otwórz <0>{{host}}</0> i zaloguj się.",
+    "browserIphone": "Na iPhonie powiadomienia wymagają skrótu: w Safari stuknij Udostępnij, potem Do ekranu początkowego, i otwórz ContoBota stamtąd.",
+    "browserNotices": "Aby dostawać powiadomienia, otwórz {{settings}} › {{notifications}} i włącz „{{browser}}”."
   },
   "openOnPhone": {
     "qr": "Kod QR do logowania w aplikacji ContoBot",
     "making": "Tworzę kod…",
     "stepApp": "Zainstaluj aplikację ContoBot na telefonie.",
+    "stepNoApp": "Aplikacji na telefon nie można jeszcze pobrać. Jeśli masz ją już na telefonie, przejdź do następnego kroku. Jeśli nie, otwórz <0>{{host}}</0> w przeglądarce telefonu.",
     "stepAppTestflight": "Na iPhonie zainstaluj ContoBota przez TestFlight (kod {{code}}).",
     "stepAndroidApk": "Na Androidzie otwórz <0>{{page}}</0> w przeglądarce telefonu i zainstaluj plik APK.",
     "stepIphoneSoon": "Na iPhonie aplikacja nie jest jeszcze dostępna.",
@@ -29854,6 +29860,7 @@
     "phone": "Telefon",
     "phoneOn": "W aplikacji na telefon, nawet przy zablokowanym ekranie",
     "phoneOff": "Włącz je w aplikacji na telefon",
+    "phoneSoon": "Aplikacja na telefon nie jest jeszcze dostępna. Na telefonie włącz je w przeglądarce.",
     "mac": "Aplikacja na Maca",
     "macHelp": "Gdy aplikacja jest otwarta, nawet w tle",
     "sound": "Dźwięk nowych powiadomień",

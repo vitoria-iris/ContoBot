@@ -56,3 +56,17 @@ report holds does not change (ADR 0060).
   Docker 29). A machine that has the images is never stopped.
 - On a Mac the installer checks for Compose too: with Colima it offers Homebrew's plugin; else it says what Docker
   Desktop, OrbStack and Colima each need.
+
+## Addendum, 2026-12-30: the App Store's link is a setting too
+
+The App Store lists the iPhone app since 6 December, and its link was fixed in the web app (`PHONE_STORES`), so a server
+could turn off TestFlight and the APK and still send people to the original project's app.
+
+- `IOS_APP_STORE_URL` (default that same page, `off` hides it) reaches the apps in `GET /api/instance` as `appStore`.
+  Null is "none"; a field that isn't there (an older server) keeps the page the web app always linked. Screens read all
+  of it through `phoneAppsOf` (`packages/client/src/lib/phone-stores.ts`).
+- With `IOS_APP_STORE_URL`, `IOS_TESTFLIGHT_URL` and `ANDROID_APK_URL` all `off`, no screen of the web app offers a phone
+  app. Settings › ContoBot apps, `/download` on a phone and Settings › Notifications say it isn't available yet and how
+  to use the phone's browser, with Web Push (on an iPhone, only from the Home Screen: ADR 0071). "Parear celular" keeps
+  its code, for a phone that already has the app.
+- Nothing is turned off for a phone that has the app: this is about what is offered, not about what connects.

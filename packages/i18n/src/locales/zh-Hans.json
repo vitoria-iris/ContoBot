@@ -851,6 +851,7 @@
   "home": {
     "apps": {
       "title": "在 Mac、Windows 电脑和 iPhone 上使用 ContoBot",
+      "titleComputers": "在 Mac 和 Windows 电脑上使用 ContoBot",
       "action": "查看应用"
     },
     "greeting": {
@@ -8040,12 +8041,17 @@
     "android": "Android",
     "androidText": "直接通过 APK 文件安装。",
     "downloadApk": "下载 APK",
-    "apkLink": "下载 Android 版 (APK)"
+    "apkLink": "下载 Android 版 (APK)",
+    "phoneSoon": "手机应用暂未提供。目前请在手机浏览器中使用 ContoBot。",
+    "browserOpen": "在手机上打开 <0>{{host}}</0> 并登录。",
+    "browserIphone": "在 iPhone 上，通知需要一个快捷方式：在 Safari 中轻点“共享”，再轻点“添加到主屏幕”，然后从那里打开 ContoBot。",
+    "browserNotices": "要接收通知，请打开 {{settings}} › {{notifications}}，然后开启“{{browser}}”。"
   },
   "openOnPhone": {
     "qr": "用于登录 ContoBot 应用的二维码",
     "making": "正在生成二维码…",
     "stepApp": "在手机上安装 ContoBot 应用。",
+    "stepNoApp": "手机应用暂时无法下载。如果手机上已经有了，请继续下一步。如果没有，请在手机浏览器中打开 <0>{{host}}</0>。",
     "stepAppTestflight": "在 iPhone 上通过 TestFlight 安装 ContoBot（代码 {{code}}）。",
     "stepAndroidApk": "在 Android 手机上，用手机浏览器打开 <0>{{page}}</0>，然后安装 APK 文件。",
     "stepIphoneSoon": "iPhone 版应用暂未提供。",
@@ -27661,6 +27667,7 @@
     "phone": "手机",
     "phoneOn": "在手机应用中，锁屏时也会收到",
     "phoneOff": "请在手机应用中开启",
+    "phoneSoon": "手机应用暂未提供。请在手机的浏览器中开启。",
     "mac": "Mac 应用",
     "macHelp": "应用打开时，即使在后台也会收到",
     "sound": "新通知提示音",

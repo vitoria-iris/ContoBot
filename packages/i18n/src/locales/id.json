@@ -848,6 +848,7 @@
   "home": {
     "apps": {
       "title": "Pakai ContoBot di Mac, PC Windows, dan iPhone",
+      "titleComputers": "Pakai ContoBot di Mac dan PC Windows",
       "action": "Lihat aplikasinya"
     },
     "greeting": {
@@ -8053,12 +8054,17 @@
     "android": "Android",
     "androidText": "Dipasang langsung dari file APK.",
     "downloadApk": "Unduh APK",
-    "apkLink": "Unduh untuk Android (APK)"
+    "apkLink": "Unduh untuk Android (APK)",
+    "phoneSoon": "Aplikasi ponsel belum tersedia. Untuk saat ini, pakai ContoBot di browser ponselmu.",
+    "browserOpen": "Di ponsel, buka <0>{{host}}</0> lalu masuk.",
+    "browserIphone": "Di iPhone, notifikasi memerlukan pintasan: di Safari, ketuk Bagikan, lalu Tambah ke Layar Utama, dan buka ContoBot dari sana.",
+    "browserNotices": "Untuk menerima notifikasi, buka {{settings}} › {{notifications}} dan nyalakan “{{browser}}”."
   },
   "openOnPhone": {
     "qr": "Kode QR untuk masuk ke aplikasi ContoBot",
     "making": "Membuat kode…",
     "stepApp": "Pasang aplikasi ContoBot di ponselmu.",
+    "stepNoApp": "Aplikasi ponsel belum bisa diunduh. Jika sudah ada di ponselmu, lanjut ke langkah berikutnya. Jika belum, buka <0>{{host}}</0> di browser ponselmu.",
     "stepAppTestflight": "Di iPhone, pasang ContoBot lewat TestFlight (kode {{code}}).",
     "stepAndroidApk": "Di Android, buka <0>{{page}}</0> di browser ponsel lalu pasang file APK.",
     "stepIphoneSoon": "Di iPhone, aplikasinya belum tersedia.",
@@ -27583,6 +27589,7 @@
     "phone": "Ponsel",
     "phoneOn": "Di aplikasi ponsel, bahkan saat ponsel terkunci",
     "phoneOff": "Nyalakan di aplikasi ponsel",
+    "phoneSoon": "Aplikasi ponsel belum tersedia. Di ponsel, nyalakan lewat browsernya.",
     "mac": "Aplikasi Mac",
     "macHelp": "Selama aplikasi terbuka, bahkan di latar belakang",
     "sound": "Suara notifikasi baru",

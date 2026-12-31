@@ -46,6 +46,7 @@ import { useAuth } from "@/auth/context";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AuthShell } from "@/components/AuthLayout";
 import { OwnerPasswordCommand } from "@/components/OwnerPasswordCommand";
+import { usePhoneApps } from "@/components/PhoneApps";
 import { OrgMark } from "@/components/ProfilePhoto";
 import { prepareBurst } from "@/components/Sky";
 import { rememberSignIn, SocialButtons, useSocialProviders } from "@/components/SocialButtons";
@@ -168,6 +169,7 @@ function InviteScreen({
       )}
     </>
   );
+  const noApp = usePhoneApps().none;
   const phone = typeof navigator !== "undefined" && phoneOf(navigator.userAgent, navigator.maxTouchPoints) !== null;
   return (
     <AuthShell>
@@ -181,8 +183,9 @@ function InviteScreen({
         ) : (
           <div className="auth__form">{inner}</div>
         )}
-        {/* On a phone, the way to the app: `/download` offers the one this device takes and what to type in it. */}
-        {phone && (
+        {/* On a phone, the way to the app: `/download` offers the one this device takes and what to type in it. None on a
+            server that offers no phone app: this browser is the way in. */}
+        {phone && !noApp && (
           <Link className="ac-link invite__app" to="/download" target="_blank" rel="noopener">
             {t("invite.getApp")}
           </Link>

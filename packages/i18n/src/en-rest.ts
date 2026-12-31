@@ -3978,12 +3978,23 @@ export const enRest = {
     androidText: "Installed straight from the APK file.",
     downloadApk: "Download the APK",
     apkLink: "Download for Android (APK)",
+    /** A server that offers no phone app (`IOS_APP_STORE_URL=off`): the phone's browser, with its notifications. */
+    phoneSoon: "The phone app isn't available yet. For now, use ContoBot in your phone's browser.",
+    browserOpen: "On your phone, open <0>{{host}}</0> and sign in.",
+    /** "Share" and "Add to Home Screen" are Safari's own words on an iPhone in this language. */
+    browserIphone:
+      "On an iPhone, notifications need a shortcut: in Safari, tap Share, then Add to Home Screen, and open ContoBot from there.",
+    /** `settings`, `notifications` and `browser` are the names those have on screen. */
+    browserNotices: "For notifications, open {{settings}} › {{notifications}} and turn on “{{browser}}”.",
   },
   openOnPhone: {
     qr: "QR code to sign in to the ContoBot app",
     making: "Making the code…",
     /** Followed by the App Store and Google Play, each marked Soon until the app is in it. */
     stepApp: "Install the ContoBot app on your phone.",
+    /** Every phone app turned off on this server; the code still signs in a phone that already has the app. */
+    stepNoApp:
+      "The phone app can't be downloaded yet. If it's already on your phone, go to the next step. If not, open <0>{{host}}</0> in your phone's browser.",
     /** The iPhone app through TestFlight (doug-0055): its invitation's code beside the link that opens it. */
     stepAppTestflight: "On an iPhone, install ContoBot through TestFlight (code {{code}}).",
     /** The Android app as an APK file: the page the phone's browser opens to get it (the server's /download). */
@@ -27691,6 +27702,7 @@ export const enRest = {
     phone: "Phone",
     phoneOn: "In the phone app, even with the phone locked",
     phoneOff: "Turn them on in the phone app",
+    phoneSoon: "The phone app isn't available yet. On your phone, turn them on in its browser.",
     mac: "Mac app",
     macHelp: "While the app is open, even in the background",
     sound: "Sound for new notifications",
