@@ -4,6 +4,7 @@ import { can } from "@contobot/client/lib/permissions";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { requireUserIn } from "@/app/guards";
 import { conversationReady, KeptChannels } from "@/chat/channel-keep-alive";
 import { usePageTextSize } from "@/chat/page-text-size";
@@ -18,7 +19,6 @@ import { MemberAccessProvider } from "@/components/MemberAccess";
 import { NavDrawerProvider, NavScrim, ShellBar, useNavDrawer } from "@/components/NavDrawer";
 import { NewAgentProvider } from "@/components/new-agent/NewAgentDialog";
 import { OrgProvider } from "@/components/org-context";
-import { PlacesTabBar } from "@/components/PlacesTabBar";
 import { RemoveMemberProvider } from "@/components/RemoveMember";
 import { ghostOnScreen, ShellGhost } from "@/components/ShellGhost";
 import { SidebarResizer } from "@/components/SidebarResizer";
@@ -47,6 +47,7 @@ const PRESENTING = /[?&]present=(true|1)(&|$)/;
 const LazySidebar = lazy(() => import("@/components/Sidebar").then((m) => ({ default: m.Sidebar })));
 const LazyLabSidebar = readyLazy(() => import("@/components/lab/LabShell").then((m) => ({ default: m.LabSidebar })));
 const LazyPageRail = readyLazy(() => import("@/components/lab/LabShell").then((m) => ({ default: m.PageRail })));
+const LazyInbox = readyLazy(() => import("@/components/inbox/Inbox").then((m) => ({ default: m.Inbox })));
 const LazyCommandMenu = lazy(() => import("@/components/CommandMenu").then((m) => ({ default: m.CommandMenu })));
 const LazyTabLinkBridge = lazy(() => import("@/components/PageBits").then((m) => ({ default: m.TabLinkBridge })));
 const LazyLeaveChannelDialog = lazy(() =>
@@ -69,6 +70,18 @@ const LazyShellWorkOverlays = lazy(() =>
   import("@/components/ShellDeferredBanners").then((m) => ({ default: m.ShellWorkOverlays })),
 );
 
+/** A tablet's conversations, beside every page (docs/adr/doug-0248-one-list-browser.md); null where the sidebar is. */
+function OrgInboxSlot() {
+  const { t } = useTranslation();
+  return (
+    <nav className="inbox-side" aria-label={t("places.conversations")}>
+      <Suspense fallback={null}>
+        <LazyInbox />
+      </Suspense>
+    </nav>
+  );
+}
+
 /** Mounts LabSidebar immediately on desktop and only once the mobile drawer opens on compact viewports. */
 function OrgLabSidebarSlot() {
   const drawer = useNavDrawer();
@@ -88,6 +101,28 @@ function OrgLabRailSlot() {
     <Suspense fallback={<nav className="lab-rail" aria-hidden="true" />}>
       <LazyPageRail />
     </Suspense>
+  );
+}
+
+/** What stands left of the page: a tablet's list of conversations, or the rail of pages with the sidebar. */
+function OrgSides({ lab }: { lab: boolean }) {
+  const drawer = useNavDrawer();
+  if (drawer?.oneList === "side") return <OrgInboxSlot />;
+  return (
+    <>
+      {/* ContoBot (design/contobot.pen, "Telas"): the rail of pages on the window's left edge, before the
+          conversations, in reading and tab order too. */}
+      {lab && <OrgLabRailSlot />}
+      {lab ? (
+        <OrgLabSidebarSlot />
+      ) : (
+        <Suspense fallback={null}>
+          <LazySidebar />
+        </Suspense>
+      )}
+      {/* Its edge: dragged, the sidebar's width (the owner, 28 November 2026). */}
+      <SidebarResizer shape={lab ? "lab" : "classic"} />
+    </>
   );
 }
 
@@ -316,20 +351,8 @@ function OrgLayout() {
                           {!focused && (
                             <>
                               <NavScrim />
-                              {/* ContoBot (design/contobot.pen, "Telas"): the rail of pages on the window's left edge,
-                                  before the conversations, in reading and tab order too. */}
-                              {lab && <OrgLabRailSlot />}
-                              {lab ? (
-                                <OrgLabSidebarSlot />
-                              ) : (
-                                <Suspense fallback={null}>
-                                  <LazySidebar />
-                                </Suspense>
-                              )}
-                              {/* Its edge: dragged, the sidebar's width (the owner, 28 November 2026). */}
-                              <SidebarResizer shape={lab ? "lab" : "classic"} />
+                              <OrgSides lab={lab} />
                               <ShellBar />
-                              <PlacesTabBar />
                             </>
                           )}
                           {/* The work area: notices on top (agents paused, the workspace's computer on its way, a computer
