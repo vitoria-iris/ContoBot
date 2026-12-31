@@ -43,6 +43,7 @@ import {
   wordOf,
 } from "./operator-paging";
 import { rightHandReaches } from "./right-hand";
+import { ROUTED_AGAIN } from "./reply-policy";
 import { ADMIN_LEAD, DEFAULT_CAP, UNDER_NEED_GATE } from "./router";
 import { RELEASE_REASONS } from "./run-inbox";
 import {
@@ -933,6 +934,7 @@ const messageColumns = {
  * holds what a model said about the message, which is never returned.
  */
 const ROUTING_MARKERS: ReadonlySet<string> = new Set([
+  ROUTED_AGAIN,
   "follow-up",
   "alone",
   "default",

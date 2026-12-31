@@ -11,6 +11,7 @@ import {
   isNull,
   lte,
   ne,
+  or,
   schema,
   sql,
 } from "@contobot/db";
@@ -43,8 +44,10 @@ import { agentMachines, machineWords, type TeamMachine } from "./machine-channel
 import type { MachineCaller } from "./machine-hub";
 import { AGENT_CHIME_IN_MAX_HOP, getMessage, type Message, type ReplyRef } from "./messages";
 import { maySql } from "./permissions";
+import { agentOnlyNoticeSql } from "./notices";
+import { REQUEST_NEED, ROUTED_AGAIN } from "./reply-policy";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
-import { type AgentRun, KEPT_ON_HOLD, NO_AI } from "./runs";
+import { actedSql, type AgentRun, KEPT_ON_HOLD, NO_AI, passedSql } from "./runs";
 import { billingHold, OrgDeletingError, standingRefusal } from "./standing";
 import { isPersonalWorkspace } from "./workspace-mode";
 
@@ -101,6 +104,8 @@ export interface RoutingInput {
   thread: RoutingLine[];
   /** A person's message after a pause longer than the slice's: what was said before the pause (`EARLIER`), oldest first. */
   earlier?: RoutingLine[];
+  /** Agents that read this message first and passed, each with its own reason (`PASSED`). */
+  passed?: { handle: string; reason: string }[];
   candidates: RoutingCandidate[];
   /** Handle of the agent this person was just talking to (conversation continuity), if any. */
   continuityHandle?: string | null;
@@ -385,6 +390,10 @@ export const SPOKEN_TO =
 export const EARLIER =
   "is what was said here before a long pause. It is over, but it shows which agent does what: a request like one an agent took there is for that agent.";
 
+/** What the agents that passed first (`RoutingInput.passed`) tell, in every step's words. */
+export const PASSED =
+  "holds the agents that read the message first and stayed quiet, each with why. When a why says whose job it is, that agent should reply. When it says that the message asks for nothing, is only news, is for a person or was already answered, no agent should.";
+
 /** The router's rules; `personal`: a personal workspace's (ADR 0159), where people mostly talk to their agents. */
 const routerSystem = (personal: boolean) =>
   [
@@ -480,6 +489,9 @@ export function routerPrompt(input: RoutingInput) {
     `Channel #${input.channel.name}${input.channel.topic ? ` (topic: ${input.channel.topic})` : ""}.`,
     `Agents:\n${agentsText}`,
     input.earlier ? `The <earlier> block ${EARLIER}\n<earlier>\n${input.earlier.map(line).join("\n")}\n</earlier>` : "",
+    input.passed
+      ? `The <passed> block ${PASSED}\n<passed>\n${input.passed.map((p) => `[@${p.handle}]: ${p.reason || "no reason"}`).join("\n")}\n</passed>`
+      : "",
     history ? `<history>\n${history}\n</history>` : "",
     continuity,
     alone,
@@ -842,6 +854,8 @@ export interface RouteResult {
   reason?: string;
   /** With `no_ai`: the workspace waits for its first plan, so nothing reads the message. */
   held?: true;
+  /** Read again after every agent passed, it does ask them for something. */
+  request?: true;
   /** The step that picked (receipts). */
   decidedBy?: DecidedBy;
   /** A person's social message (a greeting, thanks, an ok) nobody answers: one agent's reaction instead. */
@@ -902,9 +916,14 @@ export async function routeMessage(
    * `forSomeoneElse`: only an agent the message speaks to answers it (the step's `addressee`, or an agent it names),
    * never one placed best to answer nor one a rule supplies (the one agent here, a follow-up, a step's failure, R5's "a
    * message for the agents always gets one"): it is for someone else, maybe another agent ("Bruno, vê isso").
+   * `passed`: the agents that read it and passed, out of the running too. Only an agent the step itself picks for a
+   * message that needs one answers now, never one a rule supplies.
    */
-  options: { except?: readonly string[]; forSomeoneElse?: boolean } = {},
+  options: { except?: readonly string[]; forSomeoneElse?: boolean; passed?: readonly PassedOn[] } = {},
 ): Promise<RouteResult> {
+  const { passed } = options;
+  const stepOnly = options.forSomeoneElse === true || passed !== undefined;
+  const except = [...(options.except ?? []), ...(passed ?? []).map((p) => p.agentId)];
   const { db } = deps;
   // A workspace on hold, suspended or being deleted asks no strategy (Jev bills the server): nobody answers there now.
   const refusal = await standingRefusal(db, input.orgId);
@@ -936,14 +955,23 @@ export async function routeMessage(
         continuityMinScore: undefined,
         singleAgentMinScore: undefined,
       }
-    : deps.policy;
+    : passed
+      ? {
+          ...deps.policy,
+          maxAgents: 1,
+          clearPickScore: undefined,
+          continuityMinScore: undefined,
+          singleAgentMinScore: undefined,
+        }
+      : deps.policy;
   // The person behind it (`authority.ts`): the author, or for an agent's message the person behind its run.
   const personId = byAgent ? await requesterOf(db, message) : app ? null : message.authorUserId;
   const [already] = await db
-    .select({ id: routingDecisions.id })
+    .select({ reason: routingDecisions.reason })
     .from(routingDecisions)
     .where(eq(routingDecisions.messageId, message.id));
-  if (already) return { runs: [], skipped: "already_routed" };
+  if (passed ? !already || already.reason?.startsWith(ROUTED_AGAIN) : already)
+    return { runs: [], skipped: "already_routed" };
 
   const rows = await db
     .select({
@@ -975,7 +1003,7 @@ export async function routeMessage(
     // Oldest first: the last tie-break of a default pick.
     .orderBy(asc(agents.createdAt));
   let candidates: RoutingCandidate[] = rows
-    .filter((r) => !options.except?.includes(r.agentId))
+    .filter((r) => !except.includes(r.agentId))
     .map((r) => ({
       agentId: r.agentId,
       handle: r.handle,
@@ -1000,7 +1028,7 @@ export async function routeMessage(
   // - Suppressed completely on `forSomeoneElse` (released from a run, ADR 0112).
   // - On an agent's own message (`byAgent`), an active lead suppresses spontaneous agent chime-ins.
   let leadAgentId: string | null = null;
-  if (!options.forSomeoneElse) {
+  if (!stepOnly) {
     leadAgentId = await resolveChannelLead(db, {
       orgId: message.orgId,
       channelId: message.channelId,
@@ -1395,7 +1423,7 @@ export async function routeMessage(
   }
   // R2: a person alone in the channel with its one agent.
   const onlyAgentId =
-    !byAgent && !options.forSomeoneElse && candidates.length === 1 && (await aloneHere())
+    !byAgent && !stepOnly && candidates.length === 1 && (await aloneHere())
       ? (candidates[0]?.agentId ?? null)
       : null;
 
@@ -1575,6 +1603,7 @@ export async function routeMessage(
       },
       thread: sliced(root ? lineOf(root) : null, before.filter(isLive).reverse().map(lineOf)),
       ...(afterPause ? { earlier: sliced(null, [...before].reverse().map(lineOf)) } : {}),
+      ...(passed ? { passed: passed.map(({ handle, reason }) => ({ handle, reason })) } : {}),
       candidates,
       continuityHandle,
       aloneWith: onlyAgentId ? (candidates[0]?.handle ?? null) : null,
@@ -1594,13 +1623,14 @@ export async function routeMessage(
   }
   // Nothing could read it: rules in code, for a person's message only.
   if (!result && !byAgent) {
-    const rule: { rule: Extract<DecidedBy, { step: "rule" }>["rule"]; agentId: string } | null = repliedAgentId
-      ? { rule: "reply", agentId: repliedAgentId }
-      : onlyAgentId
-        ? { rule: "only_agent", agentId: onlyAgentId }
-        : fromOwn && leansOnTalk && !namesPerson && !options.forSomeoneElse
-          ? { rule: "follow_up", agentId: fromOwn }
-          : null;
+    const rule: { rule: Extract<DecidedBy, { step: "rule" }>["rule"]; agentId: string } | null =
+      repliedAgentId && !passed
+        ? { rule: "reply", agentId: repliedAgentId }
+        : onlyAgentId
+          ? { rule: "only_agent", agentId: onlyAgentId }
+          : fromOwn && leansOnTalk && !namesPerson && !stepOnly
+            ? { rule: "follow_up", agentId: fromOwn }
+            : null;
     if (rule) {
       result = {
         agents: [{ agentId: rule.agentId, score: 1 }],
@@ -1610,7 +1640,7 @@ export async function routeMessage(
       };
     } else if (
       failures.length > 0 &&
-      !options.forSomeoneElse &&
+      !stepOnly &&
       !peopleTalking &&
       !isAck(0) &&
       !(await defaultCapReached())
@@ -1635,6 +1665,8 @@ export async function routeMessage(
     }
   }
   const error = failures.length > 0 ? failures.join("; ").slice(0, 500) : null;
+  // Nothing read it again: the decision it has stands.
+  if (!result && passed) return { runs: [], skipped: "already_routed" };
   if (!result) {
     // Stored with every candidate, so the receipt and its reason survive a reload.
     const stored = await db
@@ -1679,7 +1711,7 @@ export async function routeMessage(
   const lead =
     byPolicy.length === 0 &&
     !byAgent &&
-    !options.forSomeoneElse &&
+    !stepOnly &&
     !peopleTalking &&
     !otherPerson(root?.authorUserId) &&
     !forPeople &&
@@ -1736,7 +1768,7 @@ export async function routeMessage(
   const followUp =
     fallback === null &&
     !adminLed &&
-    !options.forSomeoneElse &&
+    !stepOnly &&
     talkingTo !== null &&
     (repliedAgentId !== null ||
       (talkingTo === addressee && picked.includes(talkingTo)) ||
@@ -1794,7 +1826,7 @@ export async function routeMessage(
   // the lead so it can decompose, delegate and consolidate.
   if (
     !byAgent &&
-    !options.forSomeoneElse &&
+    !stepOnly &&
     !forPeople &&
     !heldBack &&
     !duplicate &&
@@ -1814,7 +1846,7 @@ export async function routeMessage(
     chosen.length === 0 &&
     !byAgent &&
     !onlyAgentId &&
-    !options.forSomeoneElse &&
+    !stepOnly &&
     selected.length === 0 &&
     !duplicate &&
     !toPerson &&
@@ -1855,7 +1887,7 @@ export async function routeMessage(
     chosen.length === 0 &&
     !byAgent &&
     !onlyAgentId &&
-    !options.forSomeoneElse &&
+    !stepOnly &&
     !duplicate &&
     !peopleTalking &&
     !otherPerson(root?.authorUserId) &&
@@ -1888,64 +1920,141 @@ export async function routeMessage(
   // Code's markers first: `reply-policy.ts` reads a leading "follow-up" as "addressed", and a step's own
   // words come only after its name, so no model can write a marker.
   const words = decided.reason ? `${decided.decidedBy?.step ?? stepName}: ${decided.reason}` : null;
+  // A mention or an answer while it was read: that one has it.
+  if (passed && (await wentOn(db, message))) return { runs: [], skipped: "already_routed" };
   const runs = await db.transaction(async (tx) => {
-    const [decision] = await tx
-      .insert(routingDecisions)
-      .values({
-        orgId: message.orgId,
-        channelId: message.channelId,
-        messageId: message.id,
-        strategy,
-        candidates: candidates.map((c) => ({
-          agentId: c.agentId,
-          score: decided.agents.find((a) => a.agentId === c.agentId)?.score ?? 0,
-        })),
-        needsAgentScore: decided.needsAgent ?? null,
-        selectedAgentIds: chosen,
-        reason:
-          [
-            leadReason ? `lead; ${leadReason}` : null,
-            !leadReason && ((followUp && selected.length > 0) || (fallback === "talk" && !mayPass)) ? FOLLOW_UP : null,
-            !leadReason && fallback === "alone" ? "alone" : !leadReason && fallback ? "default" : null,
-            !leadReason && fallback === "talk" ? "talking to" : !leadReason && fallback ? "best" : null,
-            !leadReason && followUp && resumes && selected.length > 0 ? "last talked to" : null,
-            adminLed && chosen.includes(lead ?? "") ? ADMIN_LEAD : null,
-            duplicate ? "already answered by another agent" : null,
-            forPeople && chosen.length === 0 ? "for people" : heldBack ? "held back" : null,
-            // Why nobody got it when no marker above says: the need score decided, or the hour's cap did.
-            chosen.length === 0 &&
-            !duplicate &&
-            !forPeople &&
-            !heldBack &&
-            decided.needsAgent !== undefined &&
-            decided.needsAgent < needGateOf(policy, candidates.length === 1)
-              ? UNDER_NEED_GATE
-              : null,
-            chosen.length === 0 && capped ? DEFAULT_CAP : null,
-            words,
-          ]
-            .filter(Boolean)
-            .join("; ")
-            .slice(0, 1000) || null,
-        usageRecordId: decided.usageRecordId ?? null,
-        error,
-      })
-      .onConflictDoNothing()
-      .returning({ id: routingDecisions.id });
+    const values = {
+      orgId: message.orgId,
+      channelId: message.channelId,
+      messageId: message.id,
+      strategy,
+      candidates: candidates.map((c) => ({
+        agentId: c.agentId,
+        score: decided.agents.find((a) => a.agentId === c.agentId)?.score ?? 0,
+      })),
+      needsAgentScore: decided.needsAgent ?? null,
+      selectedAgentIds: chosen,
+      reason:
+        [
+          passed ? ROUTED_AGAIN : null,
+          leadReason ? `lead; ${leadReason}` : null,
+          !leadReason && ((followUp && selected.length > 0) || (fallback === "talk" && !mayPass)) ? FOLLOW_UP : null,
+          !leadReason && fallback === "alone" ? "alone" : !leadReason && fallback ? "default" : null,
+          !leadReason && fallback === "talk" ? "talking to" : !leadReason && fallback ? "best" : null,
+          !leadReason && followUp && resumes && selected.length > 0 ? "last talked to" : null,
+          adminLed && chosen.includes(lead ?? "") ? ADMIN_LEAD : null,
+          duplicate ? "already answered by another agent" : null,
+          forPeople && chosen.length === 0 ? "for people" : heldBack ? "held back" : null,
+          // Why nobody got it when no marker above says: the need score decided, or the hour's cap did.
+          chosen.length === 0 &&
+          !duplicate &&
+          !forPeople &&
+          !heldBack &&
+          decided.needsAgent !== undefined &&
+          decided.needsAgent < needGateOf(policy, candidates.length === 1)
+            ? UNDER_NEED_GATE
+            : null,
+          chosen.length === 0 && capped ? DEFAULT_CAP : null,
+          words,
+        ]
+          .filter(Boolean)
+          .join("; ")
+          .slice(0, 1000) || null,
+      usageRecordId: decided.usageRecordId ?? null,
+      error,
+    };
+    const [decision] = passed
+      ? // The agents that passed stay on its receipt as those that read it.
+        await tx
+          .update(routingDecisions)
+          .set({
+            ...values,
+            candidates: [...passed.map((p) => ({ agentId: p.agentId, score: 0 })), ...values.candidates],
+          })
+          .where(
+            and(
+              eq(routingDecisions.messageId, message.id),
+              sql`coalesce(${routingDecisions.reason}, '') not like ${`${ROUTED_AGAIN}%`}`,
+            ),
+          )
+          .returning({ id: routingDecisions.id })
+      : await tx.insert(routingDecisions).values(values).onConflictDoNothing().returning({ id: routingDecisions.id });
     if (!decision) return null; // another worker routed it first
     return createAgentRuns(tx, message, chosen, "router", { joinChannelRun: message.authorType === "person" });
   });
   if (!runs) return { runs: [], skipped: "already_routed" };
-  const reacted = chosen.length === 0 ? await reactToSocial(decided, heldBack ? (only ?? null) : null) : undefined;
+  const reacted =
+    chosen.length === 0 && !passed ? await reactToSocial(decided, heldBack ? (only ?? null) : null) : undefined;
   return {
     runs,
     selected: chosen,
     ...(reacted ? { reacted } : {}),
+    ...(passed && needs >= REQUEST_NEED ? { request: true as const } : {}),
     seenBy: candidates.map((c) => c.agentId),
     continuityAgentId: talkingTo,
     ...(decidedBy ? { decidedBy } : {}),
   };
 }
+
+/** An agent that read a person's message and passed on it, and why, in its own words: for the router, never shown. */
+export interface PassedOn {
+  agentId: string;
+  handle: string;
+  reason: string;
+}
+
+/**
+ * Who passed on a person's message that nobody answered, when the router should read it once more (`ROUTE_AGAIN_JOB`):
+ * every run it started ended with nothing said. Null when it needs no second reading: a run of it is still at work or
+ * did something, a hand-off to another agent too (`actedSql`), the talk went on without it (`wentOn`), or it is older
+ * than what the router reads as one conversation.
+ */
+export async function passesOn(db: Database, message: Message): Promise<PassedOn[] | null> {
+  if (Date.now() - message.createdAt.getTime() > ROUTER_SLICE.maxAgeMs || (await wentOn(db, message))) return null;
+  const asked = await db
+    .select({
+      agentId: agentRuns.agentId,
+      handle: agents.handle,
+      status: agentRuns.status,
+      passed: passedSql,
+      acted: actedSql,
+      reason: sql<string | null>`(select s.data->'passed'->>'reason' from agent_run_steps s
+        where s.run_id = agent_runs.id and s.kind = 'context' and s.data ? 'passed' limit 1)`,
+    })
+    .from(agentRuns)
+    .innerJoin(agents, eq(agents.id, agentRuns.agentId))
+    .where(and(eq(agentRuns.orgId, message.orgId), eq(agentRuns.triggerMessageId, message.id)));
+  if (asked.length === 0 || asked.some((r) => r.status !== "done" || !r.passed || r.acted)) return null;
+  return asked.map((r) => ({ agentId: r.agentId, handle: r.handle, reason: cutText(r.reason ?? "", PASS_CHARS) }));
+}
+
+/** Anyone wrote where the message is, or under it, since: besides what its author added to a run of it. */
+async function wentOn(db: Database, message: Pick<Message, "id" | "orgId" | "channelId" | "threadId" | "createdAt">) {
+  const [since] = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, message.orgId),
+        eq(messages.channelId, message.channelId),
+        message.threadId
+          ? eq(messages.threadId, message.threadId)
+          : or(isNull(messages.threadId), eq(messages.threadId, message.id)),
+        isNull(messages.deletedAt),
+        // Postgres keeps microseconds and `createdAt` is cut to milliseconds: the message itself is "after" it.
+        ne(messages.id, message.id),
+        gt(messages.createdAt, message.createdAt),
+        sql`not ${agentOnlyNoticeSql(sql`${messages.meta}`)}`,
+        sql`not exists (select 1 from ${agentRuns} r where r.org_id = ${messages.orgId}
+          and r.trigger_message_id = ${message.id} and ${messages.meta}->'steeredRunIds' ? r.id::text)`,
+      ),
+    )
+    .limit(1);
+  return since !== undefined;
+}
+
+/** How much of an agent's reason to pass the router reads. */
+const PASS_CHARS = 300;
 
 /** The marker a decision's `reason` starts with when the router kept the person with the agent they talk to. */
 export const FOLLOW_UP = "follow-up";

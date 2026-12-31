@@ -531,6 +531,8 @@ export type ChannelEvent =
       kept?: true;
       /** The router's step that picked (ADR 0074). */
       decidedBy?: DecidedBy;
+      /** Read again after every agent passed, it does ask them for something. */
+      request?: true;
       /** With `no_ai`: the Connect step the message asks for (`aiConnectIntent`). */
       intent?: ConnectIntent["intent"];
       provider?: string;
@@ -871,10 +873,11 @@ export async function publishRouted(
     reason?: string;
     kept?: true;
     decidedBy?: DecidedBy;
+    request?: true;
     referenced?: string[];
   } & Partial<ConnectIntent>,
 ) {
-  const { strategy, seenBy, runs, reason, kept, decidedBy, referenced, ...intent } = routed;
+  const { strategy, seenBy, runs, reason, kept, decidedBy, request, referenced, ...intent } = routed;
   await publishChannelEvent(pubsub, {
     type: "message.routed",
     channelId: message.channelId,
@@ -887,6 +890,7 @@ export async function publishRouted(
     ...(reason ? { reason } : {}),
     ...(kept ? { kept } : {}),
     ...(decidedBy ? { decidedBy } : {}),
+    ...(request ? { request } : {}),
     ...intent,
   });
   // Loaded on call: imported at the top, runs.ts closes a cycle back to this module that breaks the engine's start-up.

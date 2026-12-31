@@ -79,6 +79,18 @@ export const answersForEveryone = (
 export const WHY_ANSWER_FOR_EVERYONE =
   '# Why you were called\nA person mentioned everyone in this conversation (@everyone). One answer serves all of you, so you answer for all the agents here: the others read it and stay quiet. Answer once, for the team. A rule or anything to keep from it is the whole team\'s: save it once with `remember` and for: "team", and never ask the other agents to save copies.';
 
+/** An agent the router gave a person's message to passed on it: maybe the router reads it once more (`passesOn`). */
+export const ROUTE_AGAIN_JOB = "message.route_again";
+
+/**
+ * The marker a routing decision's `reason` starts with when it was made again, every agent of the first one having
+ * passed (`passesOn`): there is no third reading, and who it picks may pass too.
+ */
+export const ROUTED_AGAIN = "routed again";
+
+/** From this need-any-agent score, the second reading heard a request: its receipt says that no agent took it. */
+export const REQUEST_NEED = 0.5;
+
 export interface ReplyPolicy {
   /** Nobody called it by name: it may end without a message (`pass`, an empty or sentinel-only answer). */
   mayPass: boolean;
