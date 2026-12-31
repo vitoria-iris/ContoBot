@@ -54,7 +54,7 @@ function capabilities(entry: Pick<ConnectorListingEntry, "id" | "label">): strin
  */
 export function unavailableWhy(label: string, viaComposio: boolean): string {
   if (viaComposio) {
-    return `${label} connects through ContoBot's connector relay, which this installation turned off (COMPOSIO_RELAY_URL=off), and it has no Composio key of its own (COMPOSIO_API_KEY). Whoever runs this server turns either back on (SELF_HOSTING.md, "Apps through Composio"); nobody in the workspace can do it from the app. Meanwhile use ${label}'s web version in your browser, the person signing in.`;
+    return `${label} connects through Composio, and this installation has no Composio key of its own (COMPOSIO_API_KEY) nor a connector relay (COMPOSIO_RELAY_URL). Whoever runs this server sets one of them up (SELF_HOSTING.md, "Apps through Composio"); nobody in the workspace can do it from the app. Meanwhile use ${label}'s web version in your browser, the person signing in.`;
   }
   if (IMAP_MAILBOXES.has(slug(label))) {
     return `${label} mailboxes are turned off on this server (MAIL_IMAP_ENABLED=false): whoever runs it turns them back on.`;
@@ -143,7 +143,7 @@ export function catalogSummary(apps: CatalogApp[]): string {
     const rest = off.filter((a) => !a.viaComposio);
     if (composio.length > 0) {
       parts.push(
-        `Unavailable on this installation: ${composio.map((a) => a.label).join(", ")}. They connect through ContoBot's connector relay, which this installation turned off (COMPOSIO_RELAY_URL=off), and it has no Composio key of its own (COMPOSIO_API_KEY): whoever runs the server turns either back on (SELF_HOSTING.md); nobody can from the app.`,
+        `Unavailable on this installation: ${composio.map((a) => a.label).join(", ")}. They connect through Composio, and this installation has no Composio key of its own (COMPOSIO_API_KEY) nor a connector relay (COMPOSIO_RELAY_URL): whoever runs the server sets one of them up (SELF_HOSTING.md); nobody can from the app.`,
       );
     }
     for (const a of rest) parts.push(`Unavailable: ${unavailableWhy(a.label, false)}`);

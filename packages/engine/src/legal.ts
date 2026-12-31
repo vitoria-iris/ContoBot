@@ -96,7 +96,7 @@ export interface LegalSettings {
   SMTP_URL?: string;
   ZIM_MEDIA_URL?: string;
   ZIM_MEDIA_SECRET?: string;
-  /** ContoBot Wallet through ContoBot's wallet relay (docs/adr/doug-0135-doug-wallet.md): the paid services through dougbot.app. */
+  /** ContoBot Wallet through ContoBot's wallet relay (docs/adr/doug-0135-doug-wallet.md): the paid services through a relay. */
   WALLET_RELAY_URL?: string;
   EMPIRIO_API_KEY?: string;
   ASSEMBLYAI_API_KEY?: string;
@@ -106,10 +106,12 @@ export interface LegalSettings {
   OPENAI_SPEECH_API_KEY?: string;
   DEEPINFRA_API_KEY?: string;
   PUSH_SENDER: "auto" | "direct" | "relay" | "off";
+  /** The push relay phone pushes would go through; `off` or unset: none. */
+  PUSH_RELAY_URL?: string;
   FIREBASE_SERVICE_ACCOUNT?: unknown;
   APNS_KEY?: unknown;
   COMPOSIO_API_KEY?: string;
-  /** ContoBot's connector relay (docs/adr/doug-0072-connectors-via-dougbot.md): Composio through dougbot.app. */
+  /** ContoBot's connector relay (docs/adr/doug-0072-connectors-via-dougbot.md): Composio through a relay. */
   COMPOSIO_RELAY_URL?: string;
   EMBEDDINGS_PROVIDER: "none" | "voyage" | "openai";
   VOYAGE_API_KEY?: string;
@@ -142,6 +144,11 @@ export function legalFacts(config: LegalSettings): LegalFacts {
   const s3 = set(config.S3_ENDPOINT, config.S3_BUCKET, config.S3_ACCESS_KEY_ID, config.S3_SECRET_ACCESS_KEY);
   const sender = config.PUSH_SENDER;
   const direct = { android: set(config.FIREBASE_SERVICE_ACCOUNT), ios: set(config.APNS_KEY) };
+  const pushDirect = sender === "direct" || (sender === "auto" && (direct.android || direct.ios));
+  // With no relay named (`PUSH_RELAY_URL=off`, the default) nothing passes through one, whatever the sender says.
+  const pushRelay =
+    (config.PUSH_RELAY_URL ?? "off") !== "off" &&
+    (sender === "relay" || (sender === "auto" && !(direct.android && direct.ios)));
   const walletRelay = reachesWalletRelay(config);
   const composioRelayHost = composioRelayHostOf(config);
   return {
@@ -173,11 +180,11 @@ export function legalFacts(config: LegalSettings): LegalFacts {
         config.OPENAI_SPEECH_API_KEY,
         config.DEEPINFRA_API_KEY,
       ].some((key) => set(key)),
-      push: sender !== "off",
+      push: pushRelay || pushDirect,
       // Straight to Firebase and Apple, with the server's own credentials for each.
-      pushDirect: sender === "direct" || (sender === "auto" && (direct.android || direct.ios)),
+      pushDirect,
       // The relay carries a phone's push wherever the server has no credentials of its own for that platform.
-      pushRelay: sender === "relay" || (sender === "auto" && !(direct.android && direct.ios)),
+      pushRelay,
       // Its own key, or ContoBot's connector relay, which reaches the same Composio for it.
       composio: Boolean(config.COMPOSIO_API_KEY) || composioRelayHost !== null,
       composioRelay: composioRelayHost !== null,

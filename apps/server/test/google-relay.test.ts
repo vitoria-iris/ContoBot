@@ -233,7 +233,7 @@ describe("a server signing in through the relay", () => {
       redeemed.push(url);
       return app.request("/redeem", init);
     }) as typeof fetch;
-    t = await createTestServer({ env: { PUBLIC_URL: SERVER, ...env }, googleRelayFetch: relayFetch });
+    t = await createTestServer({ env: { PUBLIC_URL: SERVER, GOOGLE_RELAY_URL: BROKER, ...env }, googleRelayFetch: relayFetch });
     const closeServer = t.close;
     t.close = async () => {
       await closeServer();
@@ -272,14 +272,14 @@ describe("a server signing in through the relay", () => {
     expect(await (await t.app.request("/api/app/auth-config")).json()).toMatchObject({ googleRelay: false });
     expect((await t.app.request("/api/auth/google-relay/start")).status).toBe(404);
     await t.close();
-    t = await createTestServer({ env: { PUBLIC_URL: SERVER, GOOGLE_CLIENT_ID: "own", GOOGLE_CLIENT_SECRET: "own" } });
+    t = await createTestServer({ env: { PUBLIC_URL: SERVER, GOOGLE_RELAY_URL: BROKER, GOOGLE_CLIENT_ID: "own", GOOGLE_CLIENT_SECRET: "own" } });
     expect(await (await t.app.request("/api/app/auth-config")).json()).toMatchObject({
       googleRelay: false,
       socialProviders: { google: true },
     });
     await t.close();
     // The relay can only send people back to an https address.
-    t = await createTestServer({ env: { PUBLIC_URL: "http://localhost:3000" } });
+    t = await createTestServer({ env: { PUBLIC_URL: "http://localhost:3000", GOOGLE_RELAY_URL: BROKER } });
     expect(await (await t.app.request("/api/app/auth-config")).json()).toMatchObject({ googleRelay: false });
   });
 
@@ -365,7 +365,7 @@ describe("a server signing in through the relay", () => {
         emailVerified: false,
         name: "Ana",
       })) as unknown as typeof fetch;
-    t = await createTestServer({ env: { PUBLIC_URL: SERVER }, googleRelayFetch: lying });
+    t = await createTestServer({ env: { PUBLIC_URL: SERVER, GOOGLE_RELAY_URL: BROKER }, googleRelayFetch: lying });
     const web = browser(t);
     const start = await web("/api/auth/google-relay/start?redirect=/");
     const state = new URL(start.headers.get("location") ?? "").searchParams.get("state") ?? "";
@@ -396,7 +396,7 @@ describe("the phone app signing in through the relay", () => {
     const app = broker(relayDb.db, fakeGoogle(who).google);
     const relayFetch = (async (_input: string | URL | Request, init?: RequestInit) =>
       app.request("/redeem", init)) as typeof fetch;
-    t = await createTestServer({ env: { PUBLIC_URL: SERVER }, googleRelayFetch: relayFetch });
+    t = await createTestServer({ env: { PUBLIC_URL: SERVER, GOOGLE_RELAY_URL: BROKER }, googleRelayFetch: relayFetch });
     const closeServer = t.close;
     t.close = async () => {
       await closeServer();

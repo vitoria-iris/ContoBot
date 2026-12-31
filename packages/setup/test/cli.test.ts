@@ -590,7 +590,7 @@ const endWith = async (answer: string) => {
 
 test("the end says the ContoBot team didn't open yet, what to check, and that the rest works", async () => {
   const out = await endWith(',"dougTeam":"relay_unreachable","house":"waiting"');
-  expect(out).toContain("ContoBot team: not open yet. Check the access to https://dougbot.app (port 443).");
+  expect(out).toContain("ContoBot team: not open yet. Check the access to the relay in WALLET_RELAY_URL.");
   expect(out).toContain("Everything else works.");
 }, 60_000);
 
@@ -903,7 +903,7 @@ test("Ctrl-C while waiting for the sign-in takes the sign-in away and says how t
     });
     expect(run.code).toBe(130);
     expect(flat(run.out)).toContain(said);
-    expect(run.out).toMatch(/\$?curl -fsSL https:\/\/dougbot\.app\/install \| sh -s -- --dir \S+ --network local/);
+    expect(run.out).toMatch(/\$?curl -fsSL https:\/\/app\.contobot\.com\.br\/install \| sh -s -- --dir \S+ --network local/);
     // Gone after the sign-in started, not only before.
     const started = run.calls.findIndex((call) => call.startsWith("compose run -d"));
     expect(run.calls.slice(started)).toContain("rm -f dougbot-tailscale-login");
@@ -947,7 +947,7 @@ test("with no terminal and no key, the setup says how to install without Tailsca
     const run = await runAgain("", ["--network", "tailscale"], { lang });
     expect(run.code).toBe(1);
     expect(flat(run.out)).toContain(said);
-    expect(run.out).toMatch(/\$ curl -fsSL https:\/\/dougbot\.app\/install \| sh -s -- --dir \S+ --network local/);
+    expect(run.out).toMatch(/\$ curl -fsSL https:\/\/app\.contobot\.com\.br\/install \| sh -s -- --dir \S+ --network local/);
     expect(flat(run.out)).toContain("--tailscale-key");
     expect(flat(run.out)).not.toContain(never);
     // On a terminal that can't offer a link (--no-start), the key is still pasted there.

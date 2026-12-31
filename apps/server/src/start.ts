@@ -706,8 +706,9 @@ async function boot(
   }
   const unsent = (["android", "ios"] as const).filter((platform) => pushModes[platform] === "off");
   if (config.PUSH_SENDER === "auto" && unsent.length > 0) {
-    // This server is the push relay and holds no credentials for these: there is nowhere to send them (ADR 0178).
-    log.info("phone push: none sent where this server, the push relay itself, has no credentials", {
+    // No credentials for these, and no push relay named (or this server is the relay): nowhere to send them (ADR 0178,
+    // docs/adr/doug-0258-self-hosted-stands-alone.md).
+    log.info("phone push: none sent where this server has no credentials of its own and no other push relay to use", {
       platforms: unsent,
       needs: unsent.map((platform) => (platform === "ios" ? "APNS_KEY" : "FIREBASE_SERVICE_ACCOUNT")),
     });

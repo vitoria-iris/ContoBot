@@ -54,7 +54,7 @@ export const en = {
     requirements: string,
   ) => `ContoBot setup: a self-hosted ContoBot with Docker, in the current directory.
 
-Usage: curl -fsSL https://dougbot.app/install | sh -s -- [options]
+Usage: curl -fsSL https://app.contobot.com.br/install | sh -s -- [options]
 
 It asks only for what it needs and fills in only what's missing, so running it again is safe.
 
@@ -761,10 +761,10 @@ Guide: ${guide}`,
     ready: "ContoBot team: ready",
     withAccount: "ContoBot team: ready to open. It comes in as soon as you create the account",
     unreachable:
-      "ContoBot team: not open yet. Check the access to https://dougbot.app (port 443). Everything else works. It keeps trying by itself. Details: docker compose logs dougbot",
+      "ContoBot team: not open yet. Check the access to the relay in WALLET_RELAY_URL. Everything else works. It keeps trying by itself. Details: docker compose logs dougbot",
     refused:
-      "ContoBot team: not open yet, because dougbot.app didn't release it to this server. Everything else works. The reason is in: docker compose logs dougbot",
-    off: "The ContoBot team needs dougbot.app, and that connection is off here (WALLET_RELAY_URL in .env). Take that line out, or set DOUG_TEAM_TEXTS_KEY, and run the setup again.",
+      "ContoBot team: not open yet, because the relay didn't release it to this server. Everything else works. The reason is in: docker compose logs dougbot",
+    off: "ContoBot team: not offered on this server, which has no texts for it (CONTOBOT_TEAM_TEXTS in .env). Everything else works, and you can create your own agents.",
   },
 
   /** Why a domain's certificate didn't come, and what to do (`certificateProblem`). */

@@ -181,24 +181,26 @@ function containerEnv(file: string, service: string, dotenv: Record<string, stri
   return env;
 }
 
-/** Every ContoBot relay the server would use with nothing set, read from its config. */
+/** The relays the server would use, read from its config: none with nothing set (doug-0258). */
 function relaysOn(config: Config) {
   return {
     agentMail: agentMailModeOf(config),
     wallet: walletModeOf(config),
     composio: composioRelayOn(config),
-    push: config.PUSH_RELAY_URL.startsWith(DOUGBOT),
-    marketplace: config.MARKETPLACE_FEED_URL === "https://dougbot.app",
-    jev: config.JEV_RELAY_URL === "https://dougbot.app",
+    push: config.PUSH_RELAY_URL !== "off",
+    marketplace: config.MARKETPLACE_FEED_URL !== "off",
+    jev: config.JEV_RELAY_URL !== "off",
+    google: config.GOOGLE_RELAY_URL !== "off",
   };
 }
-const ALL_RELAYS: ReturnType<typeof relaysOn> = {
+const NO_RELAYS: ReturnType<typeof relaysOn> = {
   agentMail: "off",
-  wallet: "relay",
-  composio: true,
-  push: true,
-  marketplace: true,
-  jev: true,
+  wallet: "off",
+  composio: false,
+  push: false,
+  marketplace: false,
+  jev: false,
+  google: false,
 };
 
 /**
@@ -211,7 +213,7 @@ function assertDockerParity(file: string, app: string, dotenv: Record<string, st
   const env = containerEnv(file, app, dotenv);
   const config = loadConfig(env);
   expect([file, config.NODE_ENV]).toEqual([file, "production"]);
-  expect([file, relaysOn(config)]).toEqual([file, ALL_RELAYS]);
+  expect([file, relaysOn(config)]).toEqual([file, NO_RELAYS]);
   expect([file, config.FIRECRAWL_LOCAL]).toEqual([file, "on"]);
 
   // WhatsApp: the app reaches the gateway at its own port, with the key the gateway checks, and gets its events back.
@@ -426,7 +428,7 @@ describe("the Docker install on a VPS (docker-compose.yml, packages/setup, insta
   /** The .env the setup writes on a first run for this machine only. */
   const firstRun = () => ({ ...secretEntries(null), ...wayIn(null, "local", null).entries });
 
-  test("the image runs in production, so every ContoBot relay is on by default", () => {
+  test("the image runs in production, and so does every way to install it", () => {
     expect(text("Dockerfile")).toMatch(/^ENV NODE_ENV=production\b/m);
     for (const file of [
       "docker-compose.yml",
@@ -438,7 +440,7 @@ describe("the Docker install on a VPS (docker-compose.yml, packages/setup, insta
     }
   });
 
-  test("the setup's first .env gives WhatsApp, the meeting bot, Firecrawl Local and every relay", () => {
+  test("the setup's first .env gives WhatsApp, the meeting bot, Firecrawl Local and no relay", () => {
     const dotenv = firstRun();
     expect(Object.keys(dotenv).sort()).toEqual(["CONTOBOT_SECRET", "POSTGRES_PASSWORD", "PUBLIC_URL"]);
     const { compose: c } = assertDockerParity("docker-compose.yml", "dougbot", dotenv);
@@ -460,17 +462,17 @@ describe("the Docker install on a VPS (docker-compose.yml, packages/setup, insta
     ).toEqual({});
   });
 
-  test("neither the installer nor the setup turns a relay, Firecrawl Local or production off", () => {
+  test("the installer names no relay, and turns neither Firecrawl Local nor production off", () => {
     const installer = text("install.sh");
     const setupSource = ["lib.ts", "cli.ts"].map((file) => text(`packages/setup/src/${file}`)).join("\n");
     for (const source of [installer, setupSource]) {
-      expect(source).not.toMatch(/\b(AGENT_MAIL|WALLET|COMPOSIO|PUSH)_RELAY_URL\s*[:=]\s*["']?off/);
-      expect(source).not.toMatch(/\bMARKETPLACE_FEED_URL\s*[:=]\s*["']?off/);
+      expect(source).not.toMatch(/\b(AGENT_MAIL|WALLET|COMPOSIO|PUSH|GOOGLE|JEV)_RELAY_URL\s*[:=]\s*["']?https/);
+      expect(source).not.toMatch(/\bMARKETPLACE_FEED_URL\s*[:=]\s*["']?https/);
       expect(source).not.toMatch(/\bFIRECRAWL_LOCAL\s*[:=]\s*["']?off/);
       expect(source).not.toMatch(/\bNODE_ENV\s*[:=]\s*["']?(development|test)/);
     }
     // The installer runs the setup its own server serves (`/install/setup.js`, built from this package).
-    expect(installer).toMatch(/^\s*INSTALL_URL=https:\/\/dougbot\.app\/install$/m);
+    expect(installer).toMatch(/^\s*INSTALL_URL=https:\/\/app\.contobot\.com\.br\/install$/m);
     expect(installer).toContain('fetch "$INSTALL_URL/setup.js"');
     expect(text("Dockerfile")).toMatch(
       /bun build packages\/setup\/src\/index\.ts .*--outfile apps\/web\/dist\/install\/setup\.js/,
@@ -503,11 +505,11 @@ describe("SWAS, the clients the team runs (deploy/swas)", () => {
     return Object.fromEntries(envEntries(filled));
   };
 
-  test("the client's .env keeps production and leaves every relay and Firecrawl Local on", () => {
+  test("the client's .env keeps production and names no relay, with Firecrawl Local on", () => {
     const example = text("deploy/swas/cliente.env.example");
     expect(example).toMatch(/^NODE_ENV=production$/m);
-    expect(example).not.toMatch(/^[A-Z_]*_RELAY_URL=off/m);
-    expect(example).not.toMatch(/^MARKETPLACE_FEED_URL=off/m);
+    expect(example).not.toMatch(/^[A-Z_]*_RELAY_URL=https/m);
+    expect(example).not.toMatch(/^MARKETPLACE_FEED_URL=https/m);
     expect(example).not.toMatch(/^FIRECRAWL_LOCAL=off/m);
   });
 
@@ -587,7 +589,7 @@ async function desktopServer(platform: NodeJS.Platform, source: NodeJS.ProcessEn
 }
 
 describe("the desktop app's server on a Mac (native.ts + launchEnv)", () => {
-  test("production with every relay, Firecrawl Local, the app's programs named and Homebrew on the PATH", async () => {
+  test("production with no relay, Firecrawl Local, the app's programs named and Homebrew on the PATH", async () => {
     const { bin, launched, env, config } = await desktopServer(
       "darwin",
       { PATH: "/usr/bin:/bin", HOME: "/Users/ana", DOUGBOT_SECRET: "the-app-s-own", ANTHROPIC_API_KEY: "sk-leak" },
@@ -600,7 +602,7 @@ describe("the desktop app's server on a Mac (native.ts + launchEnv)", () => {
     expect(launched.DOUGBOT_SECRET).toBeUndefined();
     expect(config.NODE_ENV).toBe("production");
     expect(config.HOST).toBe("127.0.0.1");
-    expect(relaysOn(config)).toEqual(ALL_RELAYS);
+    expect(relaysOn(config)).toEqual(NO_RELAYS);
     expect(config.FIRECRAWL_LOCAL).toBe("on");
     // ffmpeg, which the app doesn't name, is found beside the server's own program.
     expect(env.FFMPEG_PATH).toBe(join(bin, "ffmpeg"));
@@ -670,7 +672,7 @@ describe("the desktop app's server on Windows (native.ts + launchEnv)", () => {
     expect(() => loadConfig({ ...base, FILES_DIR: "relative\\files" })).toThrow("FILES_DIR");
   });
 
-  test("production with every relay, Firecrawl Local and the browser's profiles in Windows' own temporary folder", async () => {
+  test("production with no relay, Firecrawl Local and the browser's profiles in Windows' own temporary folder", async () => {
     const { launched, config } = await desktopServer(
       "win32",
       { Path: "C:\\Windows\\system32", SystemRoot: "C:\\Windows", DOUGBOT_SECRET: "the-app-s-own" },
@@ -680,7 +682,7 @@ describe("the desktop app's server on Windows (native.ts + launchEnv)", () => {
     expect(launched.SystemRoot).toBe("C:\\Windows");
     expect(launched.DOUGBOT_SECRET).toBeUndefined();
     expect(config.NODE_ENV).toBe("production");
-    expect(relaysOn(config)).toEqual(ALL_RELAYS);
+    expect(relaysOn(config)).toEqual(NO_RELAYS);
     expect(config.FIRECRAWL_LOCAL).toBe("on");
   });
 
@@ -784,7 +786,7 @@ describe("the desktop app's server on Windows (native.ts + launchEnv)", () => {
 // ─── the terminal's native package ────────────────────────────────────────
 
 describe("the terminal's native package (native.ts + scripts/native-package.ts)", () => {
-  test("production, Firecrawl Local and every relay on; the package's bin/ first and searched", async () => {
+  test("production, Firecrawl Local and no relay; the package's bin/ first and searched", async () => {
     const pkg = tempDir("pkg");
     mkdirSync(join(pkg, "bin"));
     for (const name of ["agent-browser", "firecrawl-local", "ffmpeg"]) writeFileSync(join(pkg, "bin", name), "");
@@ -798,7 +800,7 @@ describe("the terminal's native package (native.ts + scripts/native-package.ts)"
     expect(config).toMatchObject({ NODE_ENV: "production", HOST: "127.0.0.1", FIRECRAWL_LOCAL: "on" });
     expect(config.PUBLIC_URL).toBe(publicUrl);
     expect(config.DATABASE_URL.startsWith("pglite:///")).toBe(true);
-    expect(relaysOn(config)).toEqual(ALL_RELAYS);
+    expect(relaysOn(config)).toEqual(NO_RELAYS);
     expect(env.PATH?.split(":")[0]).toBe(join(pkg, "bin"));
     expect(config.SERVER_BROWSER_BIN).toBe(join(pkg, "bin", "agent-browser"));
     expect(config.FIRECRAWL_LOCAL_BIN).toBe(join(pkg, "bin", "firecrawl-local"));
@@ -933,11 +935,13 @@ describe("precedence: what a server or a workspace has of its own always wins ov
       WALLET_RELAY_URL: "https://dougbot.app/api/wallet-relay/v1",
     });
     expect(agentMailModeOf(both)).toBe("direct");
-    expect(walletModeOf(loadConfig(base))).toBe("relay");
+    expect(walletModeOf(loadConfig(base))).toBe("off");
     expect(walletModeOf(both)).toBe("direct");
     // And a Composio key of its own over the connector relay.
-    expect(composioRelayOn(loadConfig(base))).toBe(true);
-    expect(composioRelayOn(loadConfig({ ...base, COMPOSIO_API_KEY: "ck_self" }))).toBe(false);
+    expect(composioRelayOn(loadConfig(base))).toBe(false);
+    const connectors = { ...base, COMPOSIO_RELAY_URL: "https://dougbot.app/api/composio-relay/v1" };
+    expect(composioRelayOn(loadConfig(connectors))).toBe(true);
+    expect(composioRelayOn(loadConfig({ ...connectors, COMPOSIO_API_KEY: "ck_self" }))).toBe(false);
   });
 
   test("its own GIPHY key (the environment's or the one saved in Settings) over the relay's GIFs", async () => {

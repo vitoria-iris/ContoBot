@@ -97,7 +97,7 @@ If it answers "permission denied" (an install made with sudo keeps `.env` to the
 each `docker compose`.
 
 Your settings stay in `.env` and the database in its volume, so nothing is lost. With `SERVER_UPDATE_CHECK=on` (off by default), once a day the server asks
-`https://dougbot.app/api/server/latest` which version is the newest (the request carries only this server's commit,
+`https://app.contobot.com.br/api/server/latest` which version is the newest (the request carries only this server's commit,
 so the answer lists what changed since). While yours is older, every workspace owner and administrator sees a line at
 the top of the app, with **How to update**, and a row in **You** on the phone. Closing the line hides it until the page
 loads again: it comes back until the server is updated. `SERVER_UPDATE_CHECK=off` in `.env` turns the check and the
@@ -800,7 +800,7 @@ ones a self-hosted instance usually touches:
 | `TRUSTED_PROXIES` | | Proxies in front of your proxy (see nginx above). |
 | `TRUSTED_PROXIES_STRICT` | `off` | `on`: only `TRUSTED_PROXIES` may name the client, loopback and private addresses no longer by themselves. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | "Sign in with Google", redirect URI `{PUBLIC_URL}/api/auth/callback/google`. `GITHUB_*` and `APPLE_*` work the same way. |
-| `GOOGLE_RELAY_URL` | `https://dougbot.app` | Without a Google client of your own and with an https `PUBLIC_URL`, the web's "Continue with Google" goes through the original project's site, which then learns which Google account signs in to this server's address and keeps it a few minutes at most (docs/adr/doug-0061-google-relay.md). `off` turns it off. |
+| `GOOGLE_RELAY_URL` | `off` | "Continue with Google" with no Google client of your own, through a server that runs `GOOGLE_RELAY_SERVE` (its address goes here; it learns which Google account signs in to this server and keeps it a few minutes at most, docs/adr/doug-0061-google-relay.md). `off`: set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, or people sign in with email and password. |
 | `APPLE_TEAM_ID` + `APPLE_APP_BUNDLE_ID`, `ANDROID_APP_PACKAGE` + `ANDROID_APP_CERT_SHA256` | | For a phone app you build yourself with `EXPO_PUBLIC_API_URL` set to this server: links to its pages (a conversation, a message, a thread, an agent, a task, a routine, an approval, the inbox, settings, invitations, password resets) open in the app instead of the browser. The server then publishes `/.well-known/apple-app-site-association` (also at `/apple-app-site-association`) and `/.well-known/assetlinks.json`; your proxy must pass them through as they are, with no redirect. Several bundle ids or packages are comma-separated. The fingerprints are the SHA-256 of Google Play's app signing key and of your upload key. Without them, links open the website, as before. |
 | `TERMS_URL`, `PRIVACY_URL` | | Your terms and privacy policy, linked on the sign-in and sign-up screens when both are set. `/terms` and `/privacy` on this server go to them, or say it has none. |
 | `LANDING_URL` | | The landing page's address, which turns on its waiting list. Leave it unset. |
@@ -816,10 +816,10 @@ ones a self-hosted instance usually touches:
 | `TELEMETRY` | `off` | `on` enables the anonymous usage report (Optional services and what they receive). |
 | `FEEDBACK_RELAY` | `true` | The apps' feedback form sends what a person writes to the original project's team. `false`: no form (Optional services and what they receive). |
 | `TYPESAFE_API_KEY` | | Your TypeSafe key for Jev, or an OpenRouter key (`sk-or-…`) to call the same Jev through OpenRouter (AI: plans and keys). Wins over the key added in Settings → AI and usage. |
-| `JEV_RELAY_URL` | `https://dougbot.app` | Jev's courtesy week: 7 days of the original project's Jev, once per DougBot account, while the owner connects their own key. `off` hides the offer. |
-| `COMPOSIO_API_KEY`, `COMPOSIO_WEBHOOK_SECRET` | | Your Composio project: Gmail and Outlook mailboxes and the services connected through Composio (below). Without it they go through the original project's connector relay. |
-| `COMPOSIO_RELAY_URL` | `https://dougbot.app/api/composio-relay/v1` | the original project's connector relay, used when `COMPOSIO_API_KEY` is unset; `off` turns it off. |
-| `WALLET_RELAY_URL` | `https://dougbot.app/api/wallet-relay/v1` | the original project's wallet relay: ContoBot Wallet and the paid services that aren't an agent's brain (below), used when `ZIM_MEDIA_URL` and `ZIM_MEDIA_SECRET` are unset; `off` turns it off. |
+| `JEV_RELAY_URL` | `off` | Jev's courtesy week through a server that runs `JEV_RELAY_SERVE` (its address goes here). `off` hides the offer. |
+| `COMPOSIO_API_KEY`, `COMPOSIO_WEBHOOK_SECRET` | | Your Composio project: Gmail and Outlook mailboxes and the services connected through Composio (below). Without it those services are unavailable; any mailbox still connects by IMAP. |
+| `COMPOSIO_RELAY_URL` | `off` | A connector relay used when `COMPOSIO_API_KEY` is unset: the address of a server that runs `COMPOSIO_RELAY_SERVE`, ending in `/api/composio-relay/v1`. |
+| `WALLET_RELAY_URL` | `off` | ContoBot Wallet and the paid services that aren't an agent's brain (below), used when `ZIM_MEDIA_URL` and `ZIM_MEDIA_SECRET` are unset: the address of a server that runs `WALLET_RELAY_SERVE`, ending in `/api/wallet-relay/v1`. |
 | `WALLET_TOPUPS` | `on` | `off` closes new top-ups of ContoBot Wallet on this server: balances, history and what credits pay for stay the same, and the apps say top-ups are closed. |
 | `AGENT_MAIL_RELAY_URL` | `off` | Agents have no mailboxes of their own by default. `https://dougbot.app/api/agent-mail-relay/v1` gives them addresses at the original project's mail domain, used when `AGENT_MAIL_DOMAIN` and `AGENT_MAIL_SECRET` are unset (works behind NAT: the server only calls out). |
 | `COMPOSIO_AUTH_CONFIGS`, `COMPOSIO_CALLS_PER_MONTH` | `0` for the cap (none) | Auth configs of your own per toolkit (`googledrive=ac_…`), and the Composio calls a workspace may make per month. |
@@ -954,27 +954,29 @@ organization can also keep its files in a bucket of its own (**Settings → Stor
 app you register with the vendor, their variables set as `docs/social-apps-checklist.md` says, step by step; without
 them the service doesn't show as connectable.
 
-**Apps through Composio: on out of the box, through the original project's relay.** Google Drive, Google Calendar, Sheets
+**Apps through Composio: with a key of your own.** Google Drive, Google Calendar, Sheets
 and Docs, Slack, Microsoft Teams, OneDrive, HubSpot, Salesforce, Zendesk, Instagram, Facebook Pages,
 LinkedIn, YouTube, Pinterest, Reddit and WhatsApp Business have no server that connects to us directly;
 Asana, Figma, Intercom, Dropbox and Square have one that doesn't let us in yet; Gmail and Outlook
-mailboxes for agents go the same way. They all connect through Composio, and with nothing set up your
-server reaches them through the original project's connector relay on dougbot.app
-(docs/adr/doug-0072-connectors-via-dougbot.md): it registers there on first use, no account needed,
-and the original project's Composio project pays for the calls. People sign in on Composio's page with Composio's own
-app (in English, and the service's consent screen says "Composio"), with no key to paste, and come back
-to your server. **Privacy:** through the relay, those apps' sign-ins (their OAuth tokens) are held in
-the original project's Composio project, and each tool call's arguments and answer pass through dougbot.app and
-Composio; the relay keeps only counts. Each installation may make up to 20,000 calls a month through
-it (2,000 an hour, 60 new connections an hour). Composio's events for your accounts (new mail for
-routines, an expired account) are forwarded to `{PUBLIC_URL}/api/webhooks/composio`, signed, when your
-server is reachable from the internet. `COMPOSIO_RELAY_URL=off` turns the relay off (these apps are then
-unavailable, and the agents say so and why).
+mailboxes for agents go the same way. They all connect through Composio, with a project of yours: until
+`COMPOSIO_API_KEY` is set they are unavailable, and nothing goes to another ContoBot server
+(docs/adr/doug-0258-self-hosted-stands-alone.md). Any mailbox still connects by IMAP.
 
-**Your own Composio project (optional).** With `COMPOSIO_API_KEY` set to the key of a project of yours
-at https://composio.dev, the same apps connect through your project instead of the original project's relay, with no
-monthly limit of ours and nothing passing through dougbot.app. Accounts connected through the relay
-don't move to your project: reconnect them once. Composio bills your project per tool call; `COMPOSIO_CALLS_PER_MONTH` caps
+1. Create an account at https://composio.dev and open **Platform** (not **For You**).
+2. Create a project, for example `ContoBot`.
+3. In **API Keys**, create a key with every Read, plus Write on **Connected accounts**, **Auth configs**, **Triggers**
+   and **Tool execution**. A key's permissions can't be changed later.
+4. In the project's **Webhooks**, add `{PUBLIC_URL}/api/webhooks/composio`, version V3, with the events
+   `composio.trigger.message`, `composio.connected_account.expired` and `composio.trigger.disabled`. Composio must
+   reach that address; without the webhook the apps work, but new mail doesn't start a routine.
+5. Put both in `.env` and start the server again: `COMPOSIO_API_KEY=…` and `COMPOSIO_WEBHOOK_SECRET=…`.
+
+People sign in on Composio's page with Composio's own app (in English, and the service's consent screen says
+"Composio"), and come back to your server. **Privacy:** those apps' sign-ins (their OAuth tokens) are held in your
+Composio project, and each tool call's arguments and answer pass through Composio.
+
+**Coming from an earlier version.** Apps connected through the relay earlier versions used by default don't move to
+your project: reconnect them once. Composio bills your project per tool call; `COMPOSIO_CALLS_PER_MONTH` caps
 each workspace (0, the default, for none), and **Settings → Usage** shows each workspace its calls this
 month. To use an OAuth app of your own instead of Composio's, add it to your Composio project as an auth
 config for its toolkit and set `COMPOSIO_AUTH_CONFIGS=googledrive=ac_…` (several pairs separated by
@@ -985,7 +987,7 @@ creator accounts only, and WhatsApp a WhatsApp Business account, whose id Compos
 Composio's own LinkedIn and YouTube apps share their rate limits and daily quota with all of Composio's
 customers: with heavy use, give them OAuth apps of your own in `COMPOSIO_AUTH_CONFIGS`.
 
-**ContoBot Wallet: on out of the box, through the original project's relay.** The only AI you plug in is your agents' brains
+**ContoBot Wallet: off unless you name a relay.** The only AI you plug in is your agents' brains
 (docs/adr/doug-0135-doug-wallet.md). Everything else is paid from ContoBot Wallet, a prepaid wallet of credits per
 workspace: calls, voice rooms, Ouvir and voice samples, on the house voice or on GPT-Live; Jev, which picks who
 answers, judges and reads agents' screens; voice messages, dictation, audio and video files, meetings and WhatsApp
@@ -993,7 +995,9 @@ voice notes turned into text, and the WhatsApp agent's own voice notes; web and 
 read can't open and `web_map`/`web_crawl` on Firecrawl, and place search on Google; the reserve AI the right hand and the
 WhatsApp agent answer with when every AI of the workspace fails (once the workspace turns it on); the planner of the
 the right hand's `web_task`; images and videos (the Mídia page, `generate_image`, `generate_video`); and the fixed Brazilian IP
-(above). With nothing set up, your server reaches all of it through the original project's wallet relay on dougbot.app: it
+(above). It is off by default: each service then uses a key of your own or its free way, and the ContoBot team is
+offered only with texts of its own (`CONTOBOT_TEAM_TEXTS`). With `WALLET_RELAY_URL` naming a relay, your server
+reaches all of it there: it
 registers there on first use, no account needed, and the original project's own keys answer. A workspace pays in credits (what the
 provider charged plus 15%; 1,000 credits are US$ 1), which whoever manages its billing buys in **ContoBot Wallet**
 through Mercado Pago's checkout. Two things the relay doesn't serve for now: the house voice (the original project's site keeps it
@@ -1019,7 +1023,7 @@ workspace: a generation's request, references and finished file, and the top-up'
 GPT-Live the agent's instructions and the session's setup; Jev's questions; recordings to transcribe and the text of
 the agent's voice notes; search terms, page addresses and place searches; the reserve AI's and the navigator's
 prompts. The table of what leaves the server says exactly what, and the server says so in its log at every start.
-`WALLET_RELAY_URL=off` turns the relay off: no ContoBot Wallet, and each service goes back to a key of your own or its
+`WALLET_RELAY_URL=off` (the default) turns the relay off: no ContoBot Wallet, and each service goes back to a key of your own or its
 free way.
 
 **Your wallet's identity: back it up.** A workspace's credits belong to the identity your server registered at
@@ -1219,7 +1223,7 @@ either way:
 agent can send one when a person asks it to or agrees to its offer. Each one
 goes to the original project's team, who make the app, and the form says so before the person sends it.
 Nothing goes by itself: only when someone presses **Send**, and only that message, as JSON in a POST to
-`FEEDBACK_URL` (`https://dougbot.app/api/feedback/inbox`), through Cloudflare like the usage
+`FEEDBACK_URL` (`https://app.contobot.com.br/api/feedback/inbox`), through Cloudflare like the usage
 report. It holds what the person wrote; their name and email address, to answer them; the workspace's
 name and their role in it; the thing they reported and its words, when they right-clicked one and left
 it in; the screen they were on (its path, with its ids), the agent open and what it thinks with, the
@@ -1233,8 +1237,8 @@ server again: the apps show no form and agents can't send any.
 those requests carry nothing about the instance beyond what any download does. The desktop app checks for its own
 updates at start and every 6 hours (`https://app.contobot.com.br/api/desktop/latest`, naming its system and
 processor). The page that offers the app asks for its newest version from the browser (Connect a computer, above,
-says what that request carries). With `SERVER_UPDATE_CHECK` on (off by default) the instance asks the original
-project's site once a day which server version is the newest (`https://dougbot.app/api/server/latest?from=<its
+says what that request carries). With `SERVER_UPDATE_CHECK` on (off by default) the instance asks
+ContoBot's site once a day which server version is the newest (`https://app.contobot.com.br/api/server/latest?from=<its
 commit>`), carrying nothing else about it; `SERVER_UPDATE_URL` points it elsewhere. With `UPDATES` on (the default)
 it reads, at most every 3 hours while the owner has the app open, the newest image's description from its registry
 (`UPDATE_IMAGE`, without an account) and, when the owner opens the update, the list of changes from GitHub's public
@@ -1780,7 +1784,7 @@ Jev, called and billed through OpenRouter at the same price, and the open worksp
 can turn it on with one press. Without it, a workspace with ContoBot Wallet credits gets Jev from the wallet (ContoBot Wallet,
 above); else see https://app.contobot.com.br/docs/jev#without.
 
-**Jev's courtesy week.** With no Jev key yet, the owner can press **Use 7 days free** on Jev's card:
+**Jev's courtesy week.** Off by default (`JEV_RELAY_URL=off`). With a relay named there and no Jev key yet, the owner can press **Use 7 days free** on Jev's card:
 the browser goes to dougbot.app, where they sign in with a DougBot account (its email confirmed) and
 consent, and the server then calls Jev through the original project's relay, on its key, for 7 days counted
 from that moment. Once per ContoBot account and email address, never again after it ends. A line on
@@ -1789,7 +1793,7 @@ until they do, except for a workspace whose ContoBot Wallet pays it (routing goe
 plan, the rules). A key of your
 own always wins over the week. **Privacy:** during the week, what Jev reads (see the table of what
 leaves the server) passes through dougbot.app to TypeSafe, and dougbot.app keeps only a count of
-calls. `JEV_RELAY_URL=off` hides the offer (docs/adr/doug-0105-jev-courtesy-relay.md).
+calls. `JEV_RELAY_URL=off`, the default, hides the offer (docs/adr/doug-0105-jev-courtesy-relay.md).
 
 **Plans.** An agent can think with a Claude or ChatGPT subscription instead of a key, on a connected
 computer: Claude Code or Codex signs in there with the provider's own flow. Each account is a folder

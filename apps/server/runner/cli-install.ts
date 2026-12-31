@@ -114,7 +114,7 @@ export function systemCliInstaller(
   // The address is only where the installer would fetch the runner, which `--requirements` never does.
   return {
     file: "/bin/sh",
-    args: ["-c", installScript("https://dougbot.app"), "install.sh", "--requirements", tool],
+    args: ["-c", installScript("https://app.contobot.com.br"), "install.sh", "--requirements", tool],
   };
 }
 

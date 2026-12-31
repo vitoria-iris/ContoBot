@@ -447,13 +447,13 @@ describe("the catalog ContoBot reads", () => {
     const [request, catalogTool] = await createConnectionRequestToolSource({ catalog }).tools(ctx);
     const one = await catalogTool?.execute({ app: "Instagram" }, ctx);
     expect(one?.content).toContain("Not available on this installation");
-    expect(one?.content).toContain("COMPOSIO_RELAY_URL=off");
+    expect(one?.content).toContain("COMPOSIO_RELAY_URL");
     expect(one?.content).toContain("COMPOSIO_API_KEY");
     const asked = await request?.execute(
       { service: "Instagram", why: "Para publicar.", next: "publish the post" },
       { ...ctx },
     );
     expect(asked?.isError).toBe(true);
-    expect(asked?.content).toContain("Whoever runs this server turns either back on");
+    expect(asked?.content).toContain("Whoever runs this server sets one of them up");
   });
 });

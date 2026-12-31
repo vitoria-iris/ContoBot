@@ -24,13 +24,13 @@ const installed = (env: Record<string, string> = {}) =>
 
 describe("walletModeOf", () => {
   const config = installed;
-  test("direct with the wallet service, relay by default, off when turned off or when the relay is itself", () => {
+  test("direct with the wallet service, off by default, relay when one is named and it isn't itself", () => {
     expect(walletModeOf(config({ ZIM_MEDIA_URL: "https://w.example", ZIM_MEDIA_SECRET: "s".repeat(32) }))).toBe(
       "direct",
     );
-    expect(walletModeOf(config({}))).toBe("relay");
+    expect(walletModeOf(config({}))).toBe("off");
     expect(walletModeOf(config({ WALLET_RELAY_URL: "off" }))).toBe("off");
-    expect(walletModeOf(config({ PUBLIC_URL: "https://dougbot.app" }))).toBe("off");
+    expect(walletModeOf(config({ PUBLIC_URL: "https://dougbot.app", WALLET_RELAY_URL: "https://dougbot.app/api/wallet-relay/v1" }))).toBe("off");
     expect(walletModeOf(config({ WALLET_RELAY_URL: "https://relay.example/api/wallet-relay/v1" }))).toBe("relay");
   });
 });
@@ -63,11 +63,11 @@ describe("the relay's default by mode", () => {
       expect(walletModeOf(config)).toBe("relay");
   });
 
-  test("a real installation reaches ContoBot's relay without a word, one for this machine only too", () => {
+  test("a real installation reaches no relay it wasn't told of, one for this machine only too (doug-0258)", () => {
     for (const PUBLIC_URL of ["https://chat.acme.com", "http://localhost:3000"]) {
       const config = loadConfig({ ...env, NODE_ENV: "production", PUBLIC_URL });
-      expect(config.WALLET_RELAY_URL).toBe(RELAY);
-      expect(walletModeOf(config)).toBe("relay");
+      expect(config.WALLET_RELAY_URL).toBe("off");
+      expect(walletModeOf(config)).toBe("off");
     }
   });
 });

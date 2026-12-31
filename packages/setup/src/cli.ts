@@ -1,5 +1,5 @@
 /**
- * `curl -fsSL https://dougbot.app/install | sh`: from an empty directory to a running ContoBot, on this machine only
+ * `curl -fsSL https://app.contobot.com.br/install | sh`: from an empty directory to a running ContoBot, on this machine only
  * unless Tailscale or a public domain is chosen (docs/adr/doug-0044, addendum 2026-12-05).
  * Inside the app image (`docker run … <image> setup`) there is no Docker to drive, so it prepares the
  * directory and prints the commands that finish the job.

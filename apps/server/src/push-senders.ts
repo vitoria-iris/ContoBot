@@ -81,10 +81,13 @@ export function relayIsThisServer(config: Pick<PushConfig, "PUSH_RELAY_URL" | "P
 /**
  * How this server sends one platform's pushes: `PUSH_SENDER`, with `auto` resolved by its own credentials. The
  * server that is the relay has nowhere to pass on a platform it holds no credentials for: `auto` sends none there
- * rather than calling itself for each push to hear that it sends none (ADR 0178).
+ * rather than calling itself for each push to hear that it sends none (ADR 0178). With no relay named
+ * (`PUSH_RELAY_URL=off`, the default: docs/adr/doug-0258-self-hosted-stands-alone.md) there is none to pass it on to.
  */
 export function phonePushMode(config: PushConfig, own: PushSender | null): "direct" | "relay" | "off" {
-  if (config.PUSH_SENDER !== "auto") return config.PUSH_SENDER;
-  if (own) return "direct";
+  if (config.PUSH_SENDER === "direct" || config.PUSH_SENDER === "off") return config.PUSH_SENDER;
+  if (own && config.PUSH_SENDER === "auto") return "direct";
+  if (config.PUSH_RELAY_URL === "off") return "off";
+  if (config.PUSH_SENDER === "relay") return "relay";
   return relayIsThisServer(config) ? "off" : "relay";
 }

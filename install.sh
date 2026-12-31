@@ -1,15 +1,15 @@
 #!/bin/sh
 # ContoBot installer: a self-hosted ContoBot on this computer, in one command.
 #
-#   curl -fsSL https://dougbot.app/install | sh
-#   curl -fsSL https://dougbot.app/install | sh -s -- --plan      prints what it would do, does nothing
+#   curl -fsSL https://app.contobot.com.br/install | sh
+#   curl -fsSL https://app.contobot.com.br/install | sh -s -- --plan      prints what it would do, does nothing
 #
 # --plan (--dry-run too) is this installer's own plan: it runs nothing, the setup included. The setup
 # writes and starts nothing until its last question is answered: for its plan, stop it at its first
 # question (Ctrl-C), then run the setup command this printed again with --dry-run (with sudo if this
 # ran itself again with sudo).
 #
-# To read it before it runs: curl -fsSLo install.sh https://dougbot.app/install, then sh install.sh.
+# To read it before it runs: curl -fsSLo install.sh https://app.contobot.com.br/install, then sh install.sh.
 #
 # It and the setup speak Brazilian Portuguese or English (docs/adr/doug-0044-dougbot-official-repo.md, addendum
 # 2026-12-04): --lang pt|en, else DOUGBOT_LANG, else this computer's locale, Portuguese when the locale names none.
@@ -33,7 +33,7 @@ main() {
   BUN_VERSION=1.4.4
   COMPOSE_VERSION=5.5.1
   MIN_COMPOSE=2.23.1
-  INSTALL_URL=https://dougbot.app/install
+  INSTALL_URL=https://app.contobot.com.br/install
   # The original project's image is public (since 2026-11-23; the repository stays by invitation, docs/adr/doug-0044-dougbot-official-repo.md):
   # nobody signs in to pull it. 1 asks for a GitHub token first, as when the image was private; --github still signs in.
   REGISTRY=ghcr.io
@@ -381,7 +381,7 @@ registry_login() {
 usage() {
   printf '%s\n' "$(pick "ContoBot installer: a self-hosted ContoBot on this computer, in one command.
 
-Usage: curl -fsSL https://dougbot.app/install | sh -s -- [options] [setup options]
+Usage: curl -fsSL https://app.contobot.com.br/install | sh -s -- [options] [setup options]
        sh install.sh [options] [setup options]
 
   --dir <folder>      Where ContoBot lives: /opt/dougbot as root, ~/dougbot otherwise.
@@ -407,7 +407,7 @@ without it, this runs itself again with sudo. The guide: $GUIDE
 DOUGBOT_INSTALL_SETUP=<file> runs that build of the setup instead of the published one." \
     "Instalador do ContoBot: o seu próprio ContoBot neste computador, com um comando só.
 
-Uso: curl -fsSL https://dougbot.app/install | sh -s -- [opções] [opções do assistente]
+Uso: curl -fsSL https://app.contobot.com.br/install | sh -s -- [opções] [opções do assistente]
      sh install.sh [opções] [opções do assistente]
 
   --dir <pasta>       Onde o ContoBot fica: /opt/dougbot como root, ~/dougbot nos outros casos.
@@ -479,8 +479,8 @@ verify() {
     rm -f "$1"
     die "$(pick "The download of ${1##*/} isn't the file this installer expects (its SHA-256 differs), so it was deleted, not run." \
       "O arquivo baixado ${1##*/} não é o que este instalador esperava (o SHA-256 é diferente), então foi apagado sem rodar.")" \
-      "$(pick "Run this again. If it happens again, open an issue: https://github.com/DougBotAPP/dougbot/issues" \
-        "Rode de novo. Se acontecer outra vez, abra um chamado: https://github.com/DougBotAPP/dougbot/issues")"
+      "$(pick "Run this again. If it happens again, open an issue: https://github.com/vitoria-iris/ContoBot/issues" \
+        "Rode de novo. Se acontecer outra vez, abra um chamado: https://github.com/vitoria-iris/ContoBot/issues")"
   fi
 }
 

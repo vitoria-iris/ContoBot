@@ -15,12 +15,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/DougBotAPP/dougbot.git",
+    "url": "git+https://github.com/vitoria-iris/ContoBot.git",
     "directory": "packages/setup"
   },
   "homepage": "https://app.contobot.com.br/docs/install-on-a-server",
   "bugs": {
-    "url": "https://github.com/DougBotAPP/dougbot/issues"
+    "url": "https://github.com/vitoria-iris/ContoBot/issues"
   },
   "engines": {
     "node": ">=18.3"

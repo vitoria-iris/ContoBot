@@ -27,7 +27,7 @@ const NO_SERVICES = {
 
 describe("GET /api/app/legal", () => {
   test("public, with nothing signed in: a fresh installation has no company details, and its retention numbers", async () => {
-    // An installation runs in production, where ContoBot's wallet relay is the default (doug-0135, addendum 2026-12-05).
+    // An installation runs in production, and reaches no relay it wasn't told of (doug-0258).
     const t = await createTestServer({ env: { NODE_ENV: "production" } });
     const res = await browser(t)("/api/app/legal");
     expect(res.status).toBe(200);
@@ -48,18 +48,10 @@ describe("GET /api/app/legal", () => {
       storage: "database",
       telemetryForced: false,
       companyRequestsRetentionDays: 365,
-      composioRelayHost: "dougbot.app",
-      // Composio too: with no key of its own, apps go through ContoBot's connector relay (doug-0072). And ContoBot Wallet
-      // through ContoBot's wallet relay (doug-0135), which brings images and videos with it.
+      composioRelayHost: null,
       services: {
         ...NO_SERVICES,
-        push: true,
-        pushRelay: true,
         telemetry: false,
-        composio: true,
-        composioRelay: true,
-        walletRelay: true,
-        media: true,
       },
     });
     await t.close();
@@ -95,16 +87,12 @@ describe("GET /api/app/legal", () => {
       storage: "database",
       telemetryForced: false,
       companyRequestsRetentionDays: 365,
-      composioRelayHost: "dougbot.app",
+      composioRelayHost: null,
       services: {
         ...NO_SERVICES,
         push: true,
         pushRelay: true,
         telemetry: false,
-        composio: true,
-        composioRelay: true,
-        walletRelay: true,
-        media: true,
       },
     });
     await t.close();
@@ -234,8 +222,8 @@ describe("GET /api/app/legal", () => {
       await t.close();
       return [facts.services.composio, facts.services.composioRelay, facts.composioRelayHost];
     };
-    // Nothing set: through the relay, at its default address.
-    expect(await factsOf()).toEqual([true, true, "dougbot.app"]);
+    // Nothing set: no Composio at all, and no relay.
+    expect(await factsOf()).toEqual([false, false, null]);
     // A relay somewhere else is named as it is, host only.
     expect(await factsOf({ COMPOSIO_RELAY_URL: "https://apps.example.com/api/composio-relay/v1" })).toEqual([
       true,

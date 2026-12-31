@@ -13,15 +13,15 @@ import { askedLang, type Lang, parseLang, t } from "./lang";
 import { en } from "./text/en";
 
 /**
- * The one-line installer (install.sh at the repository's root, which calls it INSTALL_URL too). The original project's: served by
- * dougbot.app, which runs that project's official repository's main (docs/adr/doug-0044-dougbot-official-repo.md).
+ * The one-line installer (install.sh at the repository's root, which calls it INSTALL_URL too). Served by
+ * ContoBot's own site, from the build it runs (docs/adr/doug-0258-self-hosted-stands-alone.md).
  */
-export const INSTALL_URL = "https://dougbot.app/install";
-/** Every instance serves its own build's compose file there; the original project's follows main, so it can be ahead of `:latest`. */
+export const INSTALL_URL = "https://app.contobot.com.br/install";
+/** Every instance serves its own build's compose file there; ContoBot's site follows the stable version. */
 export const COMPOSE_URL = `${INSTALL_URL}/docker-compose.yml`;
 /** `INSTALL_DOCS_URL` in @contobot/i18n, as text: this MIT package bundles none of the AGPL workspace. */
 export const GUIDE_URL = "https://app.contobot.com.br/docs/install-on-a-server";
-export const ISSUES_URL = "https://github.com/DougBotAPP/dougbot/issues";
+export const ISSUES_URL = "https://github.com/vitoria-iris/ContoBot/issues";
 /** The desktop app for Mac and Windows, and the iPhone app's public TestFlight link (doug-0055). */
 export const DOWNLOAD_URL = "https://app.contobot.com.br/download";
 export const TESTFLIGHT_URL = "https://testflight.apple.com/join/AEMk4kub";
