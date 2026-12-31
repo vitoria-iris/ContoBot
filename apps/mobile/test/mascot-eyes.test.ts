@@ -7,7 +7,6 @@ import { mascotAllPaths, mascotArt, mascotColor, mascotTier } from "../src/agent
 const webPublic = path.join(import.meta.dir, "../../../apps/web/public");
 const assetsSource = readFileSync(path.join(import.meta.dir, "../src/agent/mascot-assets.ts"), "utf8");
 const mascotComponent = readFileSync(path.join(import.meta.dir, "../src/agent/Mascote.tsx"), "utf8");
-const previewComponent = readFileSync(path.join(import.meta.dir, "../src/agent/MascotPreview.tsx"), "utf8");
 
 test("on the phone too, the color picks every form's eyes", () => {
   for (const shape of MASCOT_SHAPES) {
@@ -58,16 +57,12 @@ test("every 192 and 384 WebP path exists on disk and is bundled in mascot-assets
   }
 });
 
-test("mobile Mascote uses bundled assets, instant cache props, and colored preview", () => {
+test("mobile Mascote uses only official bundled felt assets and instant cache props", () => {
   expect(mascotComponent).toContain('cachePolicy="memory-disk"');
   expect(mascotComponent).toContain("transition={0}");
   expect(mascotComponent).toContain('priority="high"');
   expect(mascotComponent).toContain("allowDownscaling={false}");
   expect(mascotComponent).toContain("recyclingKey=");
-  expect(mascotComponent).toContain("<MascotPreview");
-  expect(previewComponent).toContain("mascotEyes(color)");
-  for (const shape of MASCOT_SHAPES) {
-    if (shape === "arco-iris") expect(previewComponent).toContain(`shape === "arco-iris"`);
-    else expect(previewComponent).toContain(`case "${shape}":`);
-  }
+  expect(mascotComponent).toContain("mascotAsset(");
+  expect(mascotComponent).not.toContain("MascotPreview");
 });

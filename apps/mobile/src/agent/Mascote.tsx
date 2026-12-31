@@ -3,7 +3,6 @@ import { Image } from "expo-image";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { serverUrl } from "@/lib/server";
-import { MascotPreview } from "./MascotPreview";
 import { mascotArt, mascotColor, mascotTier } from "./mascot";
 import { isMascotReady, markMascotReady, mascotAsset } from "./mascot-assets";
 
@@ -15,11 +14,11 @@ function sourceFor(path: string, server: string) {
 }
 
 /**
- * ContoBot's felt mascot on the phone, the web's `Mascote` (packages/ui) drawn with native views. Uses bundled
- * 192/384 px WebP assets (`mascot-assets.ts`, single source in `apps/web/public/mascotes`) so mascots appear without
- * network waits on launch or on every return to the home screen. While an uncached layer decodes, a lightweight
- * colored silhouette (`MascotPreview`) holds the exact shape and color, and the untinted light-gray `multiply` felt
- * texture stays hidden until its tinted base layer is ready — preventing the white/gray shapeless flash.
+ * ContoBot's felt mascot on the phone, the web's `Mascote` (packages/ui) drawn with native views. Uses the official
+ * bundled 192/384 px WebP felt assets (`mascot-assets.ts`, single source in `apps/web/public/mascotes`) so mascots
+ * appear without network waits on launch or on every return to the home screen — never an invented stand-in shape.
+ * For custom colors, the untinted light-gray `multiply` felt texture stays hidden until its tinted base layer is
+ * ready, preventing the white/gray shapeless flash.
  * In the form's default color it is the finished render; in any other color each felt piece is its texture tinted to
  * the color, the texture again over it in `multiply` for the felt's light and fibers, brightened by 1.15 as on the web,
  * and the eyes on top (`mascotEyes`, black or white by the color's contrast).
@@ -33,14 +32,25 @@ export function Mascote({ forma, cor, size }: { forma: MascotShape; cor?: string
 
   if (art.plain) {
     const path = size < MINI_BELOW ? art.mini : art.plain;
-    return <PlainMascote shape={shape} color={color} size={size} path={path} server={server} />;
+    return (
+      <Image
+        source={sourceFor(path, server)}
+        recyclingKey={path}
+        transition={0}
+        priority="high"
+        allowDownscaling={false}
+        style={box}
+        contentFit="contain"
+        cachePolicy="memory-disk"
+        accessible={false}
+      />
+    );
   }
 
   return (
     <TintedMascote
       shape={shape}
       color={color}
-      size={size}
       box={box}
       pieces={art.pieces}
       details={art.details ?? ""}
@@ -49,55 +59,9 @@ export function Mascote({ forma, cor, size }: { forma: MascotShape; cor?: string
   );
 }
 
-function PlainMascote({
-  shape,
-  color,
-  size,
-  path,
-  server,
-}: {
-  shape: MascotShape;
-  color: string;
-  size: number;
-  path: string;
-  server: string;
-}) {
-  const [ready, setReady] = useState(() => isMascotReady(path));
-  useEffect(() => {
-    setReady(isMascotReady(path));
-  }, [path]);
-  const onLoad = useCallback(() => {
-    markMascotReady(path);
-    setReady(true);
-  }, [path]);
-
-  return (
-    <View style={{ width: size, height: size }} accessible={false}>
-      {ready ? null : (
-        <View style={StyleSheet.absoluteFill}>
-          <MascotPreview shape={shape} color={color} size={size} />
-        </View>
-      )}
-      <Image
-        source={sourceFor(path, server)}
-        recyclingKey={path}
-        transition={0}
-        priority="high"
-        allowDownscaling={false}
-        style={[StyleSheet.absoluteFill, !ready && styles.hidden]}
-        contentFit="contain"
-        cachePolicy="memory-disk"
-        onLoad={onLoad}
-        accessible={false}
-      />
-    </View>
-  );
-}
-
 function TintedMascote({
   shape,
   color,
-  size,
   box,
   pieces,
   details,
@@ -105,7 +69,6 @@ function TintedMascote({
 }: {
   shape: MascotShape;
   color: string;
-  size: number;
   box: { width: number; height: number };
   pieces: { texture: string; color: string }[];
   details: string;
@@ -132,11 +95,6 @@ function TintedMascote({
   // (~RGB 217) brightened by 1.15 renders as a nearly white, shapeless blob (~#fafafa).
   return (
     <View style={[box, styles.stage]} accessible={false}>
-      {ready ? null : (
-        <View style={StyleSheet.absoluteFill}>
-          <MascotPreview shape={shape} color={color} size={size} />
-        </View>
-      )}
       {pieces.map((p) => {
         const pieceReady = ready || Boolean(loaded[p.texture]) || isMascotReady(p.texture);
         return (
