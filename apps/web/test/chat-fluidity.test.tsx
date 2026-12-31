@@ -7,6 +7,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { MessageBody } from "@/chat/MessageBody";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
+import { runLines } from "./run-lines";
 
 afterEach(() => cleanup());
 
@@ -40,7 +41,9 @@ describe("a reply shows whole, once", () => {
     await ev({ type: "agent.typing", ...ids });
     await ev({ type: "agent.delta", ...ids, seq: 0, text: body });
     await settle(3);
-    expect(document.querySelector('[data-run-id="r-live"]')).toBeNull();
+    // Its row is in the conversation while it works (docs/adr/doug-0256-steps-in-the-conversation.md); none of its words.
+    expect(document.querySelector('[data-run-id="r-live"]')).not.toBeNull();
+    expect(runLines()[0]).toMatch(/Ada · Escrevendo/);
     expect(document.body.textContent).not.toContain("cache do relatório");
     await ev({
       type: "message.created",

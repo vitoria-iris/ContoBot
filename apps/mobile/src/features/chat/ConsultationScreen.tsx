@@ -33,7 +33,7 @@ import { SheetTitle } from "../shared/PromptForm";
 import { FocusLive, goBack } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { usePresenceOf } from "../status/hooks";
-import { consultLineLabel } from "./ConsultGroup";
+import { consultLineLabel, ExchangeWork } from "./ConsultGroup";
 import { requestComposerText } from "./composer-request";
 import { questionOf } from "./logic";
 import { RowLookContext, useConversationLook } from "./look";
@@ -231,6 +231,7 @@ function Consultation({
             </Text>
           </View>
         ) : null}
+        {q ? <ExchangeWork key={q.id} item={q} /> : null}
         <RowLookContext.Provider value={look}>
           {list.map((m, i) => (
             <MessageRow

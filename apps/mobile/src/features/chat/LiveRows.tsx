@@ -66,6 +66,7 @@ import {
   turnPhrase,
   workingEntries,
 } from "./logic";
+import { RunProgress } from "./RunProgress";
 import { StepsSheet } from "./StepsSheet";
 import type { PlanStep } from "./steps-timeline";
 import { WaitMark } from "./WaitMark";
@@ -173,6 +174,27 @@ export function WorkingLine({
   const botId = lead?.id ?? busyAgentId ?? null;
   // The long work at it here, whoever the dots stand for.
   const task = busyWork;
+  const active = runs.filter(
+    (r) =>
+      ["thinking", "queued", "running"].includes(r.status) &&
+      !consults.some((x) => x.runId === r.runId && x.status === "asking" && !x.woke),
+  );
+  if (inline && active.length)
+    return (
+      <View>
+        {active.map((r) => (
+          <RunProgress
+            key={r.runId}
+            run={r}
+            name={agentName(r.agentId)}
+            steer={onIdea}
+            stop={stop?.runs.some((s) => s.runId === r.runId) ? () => stop.onStop(r) : undefined}
+          />
+        ))}
+        {task && <CalmWorkTask work={task} />}
+        {held.length > 0 && <CalmWorkAsk held={held} />}
+      </View>
+    );
   if (org && calmChat(org) && (agents.length > 0 || busy))
     return (
       <View style={inline ? styles.inline : styles.dock}>

@@ -15,12 +15,12 @@ describe("a card holds its task, never the conversation (docs/adr/doug-0152-task
 
   test("the bar says a waiting card and the work beside it, never one in place of the other", () => {
     const page = source("pages/ChannelPage.tsx");
-    const bar = page.slice(page.indexOf("function ActivityBar("), page.indexOf("function InlineWorkLine("));
+    const bar = page.slice(page.indexOf("function ActivityBar("), page.indexOf("export const TimelineMessage"));
     // Both the waiting card's segment and the "what waits here" one count the agents at work.
     expect(bar.match(/t\("ask\.bar\.working", \{ count: working\.length \}\)/g)?.length).toBe(2);
-    // Under the last message, the ask line and the work line are drawn side by side.
+    // Under the last message, the ask line and the work with no row of its own are drawn side by side.
     expect(bar).toContain("askHere &&");
-    expect(bar).toContain("(working.length > 0 || (calm && (helped || longWorking))) &&");
+    expect(bar).toContain("(working.length === 0 && (helped || longWorking))");
   });
 
   test("calm chat's question is answered on the card in words, and the hint says only a quote answers it", () => {

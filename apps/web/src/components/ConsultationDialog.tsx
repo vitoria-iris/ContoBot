@@ -19,7 +19,7 @@ import { Fragment, type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MessageBody } from "@/chat/MessageBody";
 import { AgentAvatar } from "@/components/AgentAvatar";
-import { consultLineLabel } from "@/components/ConsultGroup";
+import { consultLineLabel, ExchangeWork } from "@/components/ConsultGroup";
 import { type ChannelActions, ChannelActionsContext } from "@/components/channel-actions";
 import { DeliveryCheck } from "@/components/DeliveryCheck";
 import { ErrorState, LoadingConversation } from "@/components/Loading";
@@ -236,6 +236,7 @@ export function ConsultationDialog({
               </span>
             </p>
           )}
+          {c && <ExchangeWork key={c.id} item={c} />}
           {rows}
           {c?.status === "answered" && c.answer && !said && (
             <div className="ac-consult__body ac-consult__body--inline consult-answer">
