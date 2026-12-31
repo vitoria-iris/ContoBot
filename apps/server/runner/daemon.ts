@@ -720,6 +720,7 @@ export class RunnerDaemon implements RequestObserver {
         file: path.join(opts.home, "executors.json"),
         ...(opts.executorRun ? { run: opts.executorRun } : {}),
         onChange: () => this.executorsChanged(),
+        log: opts.log,
         ...(process.platform === "win32"
           ? { before: () => this.refreshPath?.(), gitMissing: () => gitBashPath() === null }
           : {}),
