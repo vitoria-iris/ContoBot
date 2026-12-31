@@ -216,7 +216,12 @@ describe("a phone's browser", () => {
 
   test("the pinned stay on top, and a folder opens and closes over the other conversations", async () => {
     onPhone();
-    const { api } = busy();
+    const { api, state } = busy();
+    state.sidebarView = {
+      agentSort: "recent",
+      showAllAgents: false,
+      pins: { agents: [ADA_ID], channels: [], people: [] },
+    };
     const qg = await api.workspaceFolders.create(ORG_ID, { name: "QG Fiscal", parentId: null });
     await api.workspaceFolders.place(ORG_ID, {
       kind: "channel",
@@ -226,7 +231,8 @@ describe("a phone's browser", () => {
     });
     await renderApp(`/org/${ORG_ID}/home`, { api });
     await settle(10);
-    expect(document.querySelectorAll(".inbox__strip .inbox__pin").length).toBeGreaterThan(0);
+    expect(document.querySelector(".inbox__strip")?.textContent).toContain("Ada");
+    expect(names()).not.toContain("Ada");
     const head = () => screen().getByRole("button", { name: /QG Fiscal/ });
     const inside = () => names(document.querySelector(".inbox__folder") as HTMLElement);
     expect(head().getAttribute("aria-expanded")).toBe("true");
