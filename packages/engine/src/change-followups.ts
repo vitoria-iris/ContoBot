@@ -224,12 +224,17 @@ export async function expireChangeFollowups(db: Database, now = new Date()): Pro
 function buildTriggerNoticeText(row: typeof changeFollowups.$inferSelect, event: string, summary: string): string {
   const lines = [
     `A workspace change matched a waiting follow-up (${row.id}).`,
-    `Who was waiting: ${row.recipientName} (${row.recipientKind}: ${row.recipientRef})`,
-    `Waiting for: ${row.waitingFor}`,
-    ...(row.draftTemplate ? [`Suggested draft hint: ${row.draftTemplate}`] : []),
+    untrustedBlock(
+      "follow-up details",
+      [
+        `Who was waiting: ${row.recipientName} (${row.recipientKind}: ${row.recipientRef})`,
+        `Waiting for: ${row.waitingFor}`,
+        ...(row.draftTemplate ? [`Suggested draft hint: ${row.draftTemplate}`] : []),
+      ].join("\n"),
+    ),
     `Matched event (${event}):`,
     untrustedBlock(`workspace event ${event}`, cutText(summary, 1500)),
-    `Prepare the ready message for ${row.recipientName} and ask a person to approve it before sending (use whatsapp_send, mail_send, or request_approval). Never send outbound messages without human approval. If this event is a false match, do not message the recipient and explain why briefly.`,
+    `Prepare a draft for the recipient above and use request_approval to show it to a person. Do not call any sending tool in this run. Never send outbound messages without human approval. If this event is a false match, do not message the recipient and explain why briefly.`,
   ];
   return lines.join("\n");
 }
@@ -285,7 +290,8 @@ export async function matchChangeFollowups(
 
   for (const candidate of matching) {
     if (remaining <= 0) break;
-    if (options.visibleTo && candidate.createdByUserId) {
+    if (options.visibleTo) {
+      if (!candidate.createdByUserId) continue;
       const visible = await options.visibleTo(candidate.createdByUserId).catch(() => false);
       if (!visible) continue;
     }

@@ -23,16 +23,14 @@ for which change so the agent wakes up and brings a ready-to-approve message whe
    `match_terms` (diacritic-folded, lowercase, all required to match), optional `events` filter, optional
    `draft_template`, and an `expires_at` deadline (default 14 days, max 90).
 4. **Safe event matching and approval-only delivery:** `fireRoutineEvent` calls `matchChangeFollowups` after routine
-   dispatch. Matching is deterministic in code before any model call, checks `options.visibleTo` when `created_by_user_id`
-   is set, enforces a daily cap (`FOLLOWUP_DAILY_CAP`), claims each row atomically (`waiting` → `triggered`) so it fires
+   dispatch. Matching is deterministic in code before any model call, skips routine-specific payloads and requires an authorized creator for restricted events, enforces a daily cap (`FOLLOWUP_DAILY_CAP`), claims each row atomically (`waiting` → `triggered`) so it fires
    at most once, wraps the event summary in `untrustedBlock`, and wakes the responsible agent via `deliverNotice`
    (`kind: "wait_result"`, `readOutside: true`) instructing it to prepare an approval-gated outbound message
-   (`whatsapp_send`, `mail_send`, `request_approval`) and never send automatically.
+   (`request_approval`) and never send automatically.
 
 ## Consequences
 
 - Zero impact on existing installations until `PROACTIVE_FOLLOWUPS=true` is enabled.
-- No automatic outbound sending: every ready message passes through the existing approval flow where a person can edit
-  or decline it before anything leaves the company.
+- The matcher sends no outbound message. It instructs the agent to request approval for a draft. The agent’s existing tool permissions still apply.
 - Deterministic keyword filtering avoids LLM calls on unrelated events; false positives can still wake the agent for a
   draft, mitigated by `events` filtering, requiring all `match_terms`, expiration, and the daily cap.

@@ -91,6 +91,15 @@ test("matching workspace event wakes the agent once with untrustedBlock and appr
     }),
   ).toBe(0);
 
+  await fireRoutineEvent(
+    { db: f.db },
+    f.org.id,
+    "kanban.card_moved",
+    { summary: "Card Café Especial movido para Estoque disponível" },
+    { payloadFor: async () => ({ summary: "Restricted" }) },
+  );
+  expect(await listChangeFollowups(f.db, f.org.id, { statuses: ["triggered"] })).toHaveLength(0);
+
   // Matching event via fireRoutineEvent wakes the agent once with untrustedBlock + readOutside.
   await fireRoutineEvent({ db: f.db }, f.org.id, "kanban.card_moved", {
     summary: "Card Café Especial movido para Estoque disponível",
@@ -154,6 +163,27 @@ test("visibleTo privacy guard, expiration, and daily cap protect against leaks a
       "issue.updated",
       { summary: "Relatório fechado" },
       { now, visibleTo: async () => false },
+    ),
+  ).toBe(0);
+
+  await createChangeFollowup(f.db, {
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    channelId: ctx.channelId,
+    recipientKind: "channel",
+    recipientRef: ctx.channelId,
+    recipientName: "Equipe",
+    waitingFor: "Documento",
+    matchTerms: ["documento"],
+    now,
+  });
+  expect(
+    await matchChangeFollowups(
+      { db: f.db },
+      f.org.id,
+      "issue.updated",
+      { summary: "Documento pronto" },
+      { now, visibleTo: async () => true },
     ),
   ).toBe(0);
 

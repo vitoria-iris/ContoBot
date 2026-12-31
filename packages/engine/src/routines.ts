@@ -2909,7 +2909,10 @@ export async function fireRoutineEvent(
     });
     if (outcome !== "duplicate" && outcome !== "capped") fired++;
   }
-  await matchChangeFollowups(deps, orgId, event, payload, { visibleTo: options.visibleTo }).catch(() => 0);
+  // A routine-specific payload cannot be shared with a workspace-wide matcher.
+  if (!options.payloadFor) {
+    await matchChangeFollowups(deps, orgId, event, payload, { visibleTo: options.visibleTo }).catch(() => 0);
+  }
   return fired;
 }
 
