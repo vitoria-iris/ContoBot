@@ -445,7 +445,7 @@ describe.skipIf(!ffmpeg)("Meta Cloud API real ffmpeg media, voice notes, and Dri
         }
         downloads++;
         return new Response("unexpected", { status: 500 });
-      }) as typeof fetch,
+      }) as unknown as typeof fetch,
     });
 
     const mp3 = await made("tts.mp3", sound, ["-c:a", "libmp3lame"]);
@@ -465,7 +465,7 @@ describe.skipIf(!ffmpeg)("Meta Cloud API real ffmpeg media, voice notes, and Dri
       gateway: null,
       metaGateway,
       metaFetch: (async () =>
-        Response.json({ display_phone_number: "+55 11 91111-2222", verified_name: "Loja" })) as typeof fetch,
+        Response.json({ display_phone_number: "+55 11 91111-2222", verified_name: "Loja" })) as unknown as typeof fetch,
       keyWrappers: [f.keyWrapper],
       pubsub: f.pubsub,
       hookBase: "http://agentes:3000",

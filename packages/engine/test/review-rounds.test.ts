@@ -69,7 +69,10 @@ async function world(options: { meta?: boolean } = {}) {
           gateway: null,
           metaGateway: gateway,
           metaFetch: (async () =>
-            Response.json({ display_phone_number: "+55 11 91111-2222", verified_name: "Doug" })) as typeof fetch,
+            Response.json({
+              display_phone_number: "+55 11 91111-2222",
+              verified_name: "Doug",
+            })) as unknown as typeof fetch,
         }
       : { gateway }),
     keyWrappers: [f.keyWrapper],
