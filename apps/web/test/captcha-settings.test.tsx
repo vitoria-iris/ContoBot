@@ -3,7 +3,7 @@ import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
 
-import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { createFakeApi, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -14,7 +14,14 @@ afterEach(() => cleanup());
 const RISK = "Alguns sites proíbem isso e podem bloquear a conta.";
 const open = async (state: ReturnType<typeof seedState>) => {
   await renderApp(`/org/${ORG_ID}/settings/general`, { api: createFakeApi(state) });
+  // The page itself, not a number of turns: a busy machine is still opening it by then.
+  await waitFor(() => screen().getByRole("heading", { name: "Geral" }), { timeout: 10_000 });
   await settle(6);
+};
+/** The same, on a server and for a person that have the card. */
+const openCard = async (state: ReturnType<typeof seedState>) => {
+  await open(state);
+  await waitFor(() => screen().getByRole("heading", { name: "Captchas" }), { timeout: 10_000 });
 };
 const card = () => {
   const section = screen().getByRole("heading", { name: "Captchas" }).closest(".ac-card, [aria-labelledby]");
@@ -38,7 +45,7 @@ const calls = (state: ReturnType<typeof seedState>, method: string) =>
 describe("captchas", () => {
   test("off by default, with the risk in sight; on, it asks which agents", async () => {
     const { state, agents } = seeded(false);
-    await open(state);
+    await openCard(state);
     const toggle = card().getByRole("switch", { name: "Deixar agentes responderem captchas" });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(card().getByText(RISK)).toBeTruthy();
@@ -68,7 +75,7 @@ describe("captchas", () => {
       result,
       at: "2026-12-29T14:05:00.000Z",
     }));
-    await open(state);
+    await openCard(state);
     await press(card().getByRole("button", { name: /Histórico/ }));
     const dialog = within(screen().getByRole("dialog"));
     for (const words of ["Passou", "Chamou uma pessoa", "O site recusou", "Desligado no meio", "Em andamento"])
