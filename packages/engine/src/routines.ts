@@ -3163,7 +3163,6 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
   // Its agent has no room for one more task: the run waits in the queue, before anything below reads or posts.
   if (await atTaskLimit(db, routine.orgId, agent.id)) throw new AgentBusyError();
   // A ronda (ADR 9004): what changed, in code, then the judge; nothing worth it passes the slot without a model run.
-  let opening = false;
   if (isRondaTarget(routine.target)) {
     const ronda = await rondaGate(
       {
@@ -3195,7 +3194,6 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
           })
         : [];
     if ("skip" in ronda) return skip(ronda.skip);
-    opening = ronda.opening;
     if (shown.length > 0) {
       await db
         .update(routineRuns)
@@ -3205,13 +3203,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
   }
   const ownBrain = routineBrainOf(routine.brain);
   const rondaModel = rondaModelOf(routine.target);
-  const effectiveBrain = opening
-    ? brainOf(agent.brain)
-    : ownBrain
-      ? ownBrain.brain
-      : rondaModel.model
-        ? "model"
-        : brainOf(agent.brain);
+  const effectiveBrain = ownBrain ? ownBrain.brain : rondaModel.model ? "model" : brainOf(agent.brain);
   const ownReport = routineReportOf(routine.report);
   // A widget speaks only through `update_widget`: a report asked of it would be a stray message.
   const report = run.trigger === "manual" && !widget ? "always" : ownReport;
@@ -3229,8 +3221,9 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     dueAt: run.at.toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),
-    // The day's opening thinks with the agent's own AI, not the ronda's or routine's lighter model (ADR 9005 §4, doug-0085).
-    ...(opening ? {} : ownBrain ? { brain: ownBrain } : rondaModel),
+    // The AI a person picked holds for the day's opening too. On the agent's own plan, a spent plan held the opening,
+    // each later slot became the opening again, and nothing was said all day (ADR 9005 §4, doug-0085).
+    ...(ownBrain ? { brain: ownBrain } : rondaModel),
   };
   // Never where this firing must speak and the routine's own needn't: its proved script knows the routine's own rule.
   if (
