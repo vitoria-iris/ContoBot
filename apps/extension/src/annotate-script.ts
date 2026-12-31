@@ -4,8 +4,11 @@
  *
  * Completely self-contained (no outer runtime references) so Chrome can serialize `installAnnotator.toString()`
  * directly. Renders everything inside a Shadow DOM (`#__contobot_annotate_root__`) with `all: initial` to avoid
- * colliding with the host page's CSS. Never collects `.value` of password or sensitive inputs.
+ * colliding with the host page's CSS. Never collects `.value` of password or sensitive inputs, nor a password the page
+ * shows elsewhere (`password-guard.ts`, installed right before this).
  */
+import type { PasswordGuard } from "./password-guard";
+
 export interface AnnotatorLabels {
   banner: string;
   done: string;
@@ -52,7 +55,11 @@ export function installAnnotator(opts: AnnotatorOptions): { ok: true } {
   const maxPins = Math.min(10, Math.max(1, opts.maxPins || 10));
   const labels = opts.labels;
 
+  const guard = (window as unknown as Record<symbol, PasswordGuard | undefined>)[Symbol.for("contobot.passwords")];
+  if (!guard) throw new Error("the page's passwords couldn't be looked for");
+
   const isSensitiveInput = (el: Element): boolean => {
+    if (guard.isPassword(el)) return true;
     const tag = el.localName;
     if (tag !== "input" && tag !== "textarea") return false;
     const type = (el.getAttribute("type") || "").toLowerCase();
@@ -183,10 +190,14 @@ export function installAnnotator(opts: AnnotatorOptions): { ok: true } {
         }
       }
       if (!isSensitiveInput(el) && el.localName !== "input" && el.localName !== "textarea") {
-        const inner = (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 180);
+        const inner = guard
+          .hide(el.textContent || "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 180);
         if (inner) clone.textContent = inner;
       }
-      return clone.outerHTML.slice(0, 1200);
+      return guard.hide(clone.outerHTML).slice(0, 1200);
     } catch {
       return undefined;
     }
@@ -232,6 +243,10 @@ export function installAnnotator(opts: AnnotatorOptions): { ok: true } {
   };
 
   const extractPin = (el: Element, index: number): RawAnnotationPin => {
+    guard.scan(true);
+    return guard.scrub(pinOf(el, index));
+  };
+  const pinOf = (el: Element, index: number): RawAnnotationPin => {
     const tag = el.localName.toLowerCase().slice(0, 64);
     const id = el.getAttribute("id")?.trim().slice(0, 200) || undefined;
     const classes = Array.from(el.classList)
@@ -248,7 +263,10 @@ export function installAnnotator(opts: AnnotatorOptions): { ok: true } {
     const ancestorChain = buildAncestors(el);
     let text: string | undefined;
     if (!isSensitiveInput(el) && tag !== "input" && tag !== "textarea") {
-      const raw = ((el as HTMLElement).innerText ?? el.textContent ?? "").replace(/\s+/g, " ").trim();
+      const raw = guard
+        .hide((el as HTMLElement).innerText ?? el.textContent ?? "")
+        .replace(/\s+/g, " ")
+        .trim();
       if (raw) text = raw.slice(0, 500);
     }
     const outerHtmlSnippet = sanitizeHtml(el);
