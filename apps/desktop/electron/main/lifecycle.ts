@@ -6,6 +6,7 @@
 import { api } from "./api";
 import { hooks } from "./hooks";
 import { shutdown as shutdownServer } from "./local-server";
+import { installPrebuiltOnQuit } from "./prebuilt-update";
 import { runners } from "./runners";
 import { setReopenAfterFailedUpdate, setStopChildrenBeforeUpdate } from "./updater";
 
@@ -50,11 +51,17 @@ export interface AppExit {
 }
 
 /** Quitting, or (`again`) reopening: once, the windows go at once, the children stop, then the app exits or opens anew. */
-export async function leave(app: AppExit, again: boolean): Promise<void> {
+export async function leave(
+  app: AppExit,
+  again: boolean,
+  onQuitUpdate: () => Promise<boolean> = installPrebuiltOnQuit,
+): Promise<void> {
   if (leaving || runners.isQuitting()) return;
   leaving = true;
+  // A verified prebuilt Mac update installs on quit when no agent is working (docs/adr/doug-0255-prebuilt-mac-updates.md).
+  const swapped = !again ? await onQuitUpdate().catch(() => false) : false;
   hooks.prepareToLeave();
-  await stopChildren(!again);
+  await stopChildren(!again && !swapped);
   if (again) return reopenAsWas(app);
   app.exit(0);
 }

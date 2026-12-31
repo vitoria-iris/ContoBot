@@ -356,10 +356,14 @@ export const thisMac = {
     ),
   /** Starts ContoBot's update from GitHub's main: the app's own dialog asks first. */
   installContobotUpdate: () => invoke<unknown>({ kind: "contobotUpdate", install: true }),
-  /** The app's own newer version, if its check found one (apps/desktop `app-update.ts`). */
-  appUpdate: () => invoke<{ update: { version: string; notes: string } | null }>({ kind: "appUpdate" }),
-  /** Downloads the app's newer version and reopens on it; `installing` false when there was nothing newer. */
-  installAppUpdate: () => invoke<{ installing: boolean }>({ kind: "installAppUpdate" }),
+  /** The app's own newer version, if its check or prebuilt staging found one (apps/desktop `app-update.ts`). */
+  appUpdate: () =>
+    invoke<{ update: { version: string; notes: string; ready?: boolean } | null }>({ kind: "appUpdate" }),
+  /** Downloads/installs or swaps a ready Mac update and reopens; may report `agentsWorking` before forcing a restart. */
+  installAppUpdate: (force = false) =>
+    invoke<{ installing: boolean; agentsWorking?: "yes" | "unknown" }>(
+      force ? { kind: "installAppUpdate", force: true } : { kind: "installAppUpdate" },
+    ),
   /** The other servers' workspaces, as the app read them with each one's session (ADR 0154). */
   workspaces: () =>
     readWithin(invoke<{ servers: DesktopServerWorkspaces[] }>({ kind: "workspaces" })).then((r) => r.servers),

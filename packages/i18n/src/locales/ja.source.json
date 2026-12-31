@@ -113,6 +113,24 @@
   "common.appUpdateBody": {
     "value": "Updates in seconds and reopens right where you were."
   },
+  "common.appUpdateReadyTitle": {
+    "value": "ContoBot {{version}} is ready"
+  },
+  "common.appUpdateReadyBody": {
+    "value": "Restart now or it installs when you close the app."
+  },
+  "common.appUpdateReadyRestart": {
+    "value": "Ready, restart"
+  },
+  "common.appUpdateAgentsWorking": {
+    "value": "An agent is still working. Restart once it finishes."
+  },
+  "common.appUpdateAgentsUnknown": {
+    "value": "Could not confirm if an agent is working. Wait if a task is running."
+  },
+  "common.appUpdateRestartAnyway": {
+    "value": "Restart anyway"
+  },
   "common.appUpdateNow": {
     "value": "Update now"
   },

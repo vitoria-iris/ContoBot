@@ -15,6 +15,8 @@ export function AppUpdateCard({ store = appUpdate }: { store?: AppUpdateStore })
   const { stage } = card;
   const busy = stage.kind === "downloading" || stage.kind === "reopening";
   const installFailed = stage.kind === "failed" && !stage.offline;
+  const isReady = stage.kind === "ready";
+  const isAgents = stage.kind === "agents";
   const progress = stage.kind === "downloading" ? progressOf(stage.got, stage.total) : null;
   /** How full the meter is, when that is known: the percent, or all of it while the app reopens. */
   const known = stage.kind === "reopening" ? 100 : (progress?.percent ?? null);
@@ -24,6 +26,18 @@ export function AppUpdateCard({ store = appUpdate }: { store?: AppUpdateStore })
       : progress?.percent !== null && progress?.percent !== undefined
         ? t("common.appUpdateProgress", { percent: progress.percent })
         : t("common.appUpdateProgressSize", { size: progress?.size ?? 0 });
+  const titleText =
+    isReady || isAgents
+      ? t("common.appUpdateReadyTitle", { version: card.version })
+      : t("common.appUpdateTitle", { version: card.version });
+  const lineText =
+    stage.kind === "failed"
+      ? t(stage.offline ? "common.appUpdateFailed" : "common.appUpdateInstallFailed")
+      : isReady
+        ? t("common.appUpdateReadyBody")
+        : isAgents
+          ? t(stage.working === "yes" ? "common.appUpdateAgentsWorking" : "common.appUpdateAgentsUnknown")
+          : t("common.appUpdateBody");
   return (
     <section
       className="ac-toast ac-appup"
@@ -38,15 +52,13 @@ export function AppUpdateCard({ store = appUpdate }: { store?: AppUpdateStore })
       <div className="ac-appup__body">
         <div className="ac-appup__head">
           <b className="ac-toast__title ac-appup__title" id="ac-appup-title">
-            {t("common.appUpdateTitle", { version: card.version })}
+            {titleText}
           </b>
-          <span className="ac-appup__line">
-            {stage.kind === "failed"
-              ? t(stage.offline ? "common.appUpdateFailed" : "common.appUpdateInstallFailed")
-              : t("common.appUpdateBody")}
-          </span>
+          <span className="ac-appup__line">{lineText}</span>
         </div>
-        {card.notes.length > 0 && stage.kind !== "failed" && <UpdateNotes key={card.version} notes={card.notes} />}
+        {card.notes.length > 0 && stage.kind !== "failed" && !isAgents && (
+          <UpdateNotes key={card.version} notes={card.notes} />
+        )}
         {busy ? (
           <div className="ac-appup__progress">
             <div
@@ -62,6 +74,15 @@ export function AppUpdateCard({ store = appUpdate }: { store?: AppUpdateStore })
             </div>
             <small className="ac-appup__step">{progressText}</small>
           </div>
+        ) : isAgents ? (
+          <div className="ac-acts">
+            <Button size="sm" variant="primary" onClick={() => store.later()}>
+              {t("common.updateLater")}
+            </Button>
+            <Button size="sm" onClick={() => void store.install(undefined, true)}>
+              {t("common.appUpdateRestartAnyway")}
+            </Button>
+          </div>
         ) : (
           <div className="ac-acts">
             {/* The install failed with the internet fine: trying again in the app fails the same way where its updater is
@@ -74,7 +95,11 @@ export function AppUpdateCard({ store = appUpdate }: { store?: AppUpdateStore })
               </Button>
             ) : (
               <Button size="sm" variant="primary" onClick={() => void store.install()}>
-                {stage.kind === "failed" ? t("common.retry") : t("common.appUpdateNow")}
+                {stage.kind === "failed"
+                  ? t("common.retry")
+                  : isReady
+                    ? t("common.appUpdateReadyRestart")
+                    : t("common.appUpdateNow")}
               </Button>
             )}
             <Button size="sm" onClick={() => store.later()}>

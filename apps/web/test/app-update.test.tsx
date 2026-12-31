@@ -186,6 +186,61 @@ describe("the card", () => {
     reloaded.found("0.8.35", "");
     expect(reloaded.get()?.version).toBe("0.8.35");
   });
+
+  test("prebuilt Mac update shows 'Pronto, reiniciar', warns when an agent is working, and defaults to Later", async () => {
+    const store = createAppUpdateStore();
+    act(() => store.found("1.0.0.14102", "- Aviso de versão nova", true));
+    const { container } = show(store);
+    const card = within(container);
+    expect(card.getByText("ContoBot 1.0.0.14102 pronto")).toBeTruthy();
+    expect(card.getByText("Reinicie agora ou ela entra quando você fechar o app.")).toBeTruthy();
+    expect(card.getByText("Aviso de versão nova")).toBeTruthy();
+    expect(card.getByRole("button", { name: "Pronto, reiniciar" })).toBeTruthy();
+
+    // Pressing restart while an agent is working warns and keeps Later as the primary action.
+    const seenForce: Array<boolean | undefined> = [];
+    await act(() =>
+      store.install(async (force) => {
+        seenForce.push(force);
+        return force ? { installing: true } : { installing: false, agentsWorking: "yes" };
+      }),
+    );
+    expect(seenForce).toEqual([false]);
+    expect(card.getByText("Um agente ainda está trabalhando. Reinicie quando ele terminar.")).toBeTruthy();
+    expect(card.getByRole("button", { name: "Depois" })).toBeTruthy();
+    expect(card.getByRole("button", { name: "Reiniciar mesmo assim" })).toBeTruthy();
+
+    // Confirming with force=true proceeds to reopening.
+    await act(() =>
+      store.install(async (force) => {
+        seenForce.push(force);
+        return { installing: true };
+      }, true),
+    );
+    expect(seenForce).toEqual([false, true]);
+    expect(card.getByText("Reabrindo o ContoBot…")).toBeTruthy();
+  });
+
+  test("a ready update upgrades an existing offer in place and supports ready=true from the desktop bridge", async () => {
+    const store = createAppUpdateStore();
+    act(() => store.found("1.0.0.14102", "- Antes"));
+    expect(store.get()?.stage).toEqual({ kind: "offer" });
+    act(() => store.found("1.0.0.14102", "- Pronto", true));
+    expect(store.get()?.stage).toEqual({ kind: "ready" });
+
+    (window as Desk).__agentesDesktop = { platform: "macos" };
+    (window as Desk).__TAURI_INTERNALS__ = {
+      invoke: async () => ({ update: { version: "1.0.0.14103", notes: "- Novo", ready: true } }),
+    };
+    const bridgeStore = createAppUpdateStore();
+    listenForAppUpdates(bridgeStore);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(bridgeStore.get()).toMatchObject({ version: "1.0.0.14103", stage: { kind: "ready" } });
+    const call = (window as Desk).__agentesAppUpdate as (...args: unknown[]) => boolean;
+    expect(call("1.0.0.14104", "- Outro", true)).toBe(true);
+    expect(bridgeStore.get()).toMatchObject({ version: "1.0.0.14104", stage: { kind: "ready" } });
+  });
 });
 
 describe("in the desktop app", () => {

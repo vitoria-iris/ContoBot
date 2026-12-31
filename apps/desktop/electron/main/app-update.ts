@@ -8,10 +8,11 @@
  * A page names nothing back but the request: the version and the download are the app's to know.
  */
 
-/** What the card says of the release: the version and its notes, short. */
+/** What the card says of the release: the version, its notes, and whether a prebuilt Mac bundle is already verified on disk. */
 export interface AppUpdate {
   version: string;
   notes: string;
+  ready?: boolean;
 }
 
 /** The notes the card carries at most (the release's own text; the full list is in Preferences › Updates). */
@@ -32,16 +33,18 @@ export function updateOf(version: unknown, notes: unknown): AppUpdate | null {
 /** The update to show now, if any. */
 export const pending = (): AppUpdate | null => kept;
 
-/** The popover's check found `update` (or nothing newer): kept; true when it is a version not said before. */
+/** The popover's check found `update` (or nothing newer): kept; true when it is a version not said before or just became ready. */
 export function setFound(update: AppUpdate | null): boolean {
-  const fresh = !!update && kept?.version !== update.version;
+  const fresh = !!update && (kept?.version !== update.version || Boolean(kept?.ready) !== Boolean(update.ready));
   kept = update;
   return fresh;
 }
 
 /** The page's card for `update`: a fixed name with JSON-quoted words, true only where the page showed it. */
 export const cardScript = (update: AppUpdate): string =>
-  `window.__agentesAppUpdate?.(${JSON.stringify(update.version)},${JSON.stringify(update.notes)}) === true`;
+  update.ready
+    ? `window.__agentesAppUpdate?.(${JSON.stringify(update.version)},${JSON.stringify(update.notes)},true) === true`
+    : `window.__agentesAppUpdate?.(${JSON.stringify(update.version)},${JSON.stringify(update.notes)}) === true`;
 
 /** The page's progress line: bytes so far and the size (null when unknown), or the word for the end. */
 export const progressScript = (step: number | "reopening", total: number | null = null): string =>
@@ -84,6 +87,15 @@ export const callServerPages =
 export async function found(version: unknown, notes: unknown, pages: PageCaller): Promise<boolean> {
   const update = updateOf(version, notes);
   if (!setFound(update) || !update) return false;
+  return !(await pages(cardScript(update)));
+}
+
+/** A verified prebuilt Mac update is staged on disk and ready to restart into (`prebuilt-update.ts`). */
+export async function foundReady(version: unknown, notes: unknown, pages: PageCaller): Promise<boolean> {
+  const parsed = updateOf(version, notes);
+  if (!parsed) return false;
+  const update: AppUpdate = { ...parsed, ready: true };
+  if (!setFound(update)) return false;
   return !(await pages(cardScript(update)));
 }
 

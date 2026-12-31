@@ -16,15 +16,16 @@ if (process.platform !== "darwin" || process.arch !== "arm64") throw new Error("
 const desktop = resolve(import.meta.dir, "..");
 const root = resolve(desktop, "../..");
 process.chdir(desktop);
-const run = (cmd: string[], cwd = desktop) => {
+const run = (cmd: string[], cwd = desktop, extraEnv: Record<string, string> = {}) => {
   const result = Bun.spawnSync(cmd, {
     cwd,
     stdout: "inherit",
     stderr: "inherit",
-    env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: "false" },
+    env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: "false", ...extraEnv },
   });
   if (result.exitCode !== 0) throw new Error(`${cmd[0]} falhou`);
 };
+const appOnly = process.argv.includes("--app-only");
 const bun = [process.execPath, "--no-env-file"];
 // Read first, so a build that would end unnumbered stops before the long part.
 const revision = buildRevision(process.argv, root);
@@ -33,7 +34,10 @@ const bins = join(desktop, "resources/binaries");
 mkdirSync(bins, { recursive: true });
 if (!process.argv.includes("--reuse-resources")) {
   const stage = join(desktop, "resources/native-stage");
-  run([...bun, "scripts/native-package.ts", "folders", "--out", stage, "--version", "local"], root);
+  // The embedded local server serves plain web files directly, so skip Vite precompression in desktop builds.
+  run([...bun, "scripts/native-package.ts", "folders", "--out", stage, "--version", "local"], root, {
+    CONTOBOT_SKIP_PRECOMPRESS: "1",
+  });
   rmSync("resources/native", { recursive: true, force: true });
   renameSync(join(stage, "agentes/local"), "resources/native");
   run(
@@ -125,7 +129,8 @@ Object.assign(config.mac, {
   ...(signIdentity === "-" ? {} : { timestamp: "none" }),
   hardenedRuntime: false,
   notarize: false,
-  target: [{ target: "dmg", arch: ["arm64"] }],
+  // `--app-only` builds only ContoBot.app without packing a .dmg (used by updates and prebuilt archives).
+  target: [{ target: appOnly ? "dir" : "dmg", arch: ["arm64"] }],
 });
 config.dmg.sign = false;
 config.mac.extendInfo.ContoBotRevision = revision;
@@ -138,7 +143,7 @@ run([
   "--config",
   "release/local.json",
   "--mac",
-  "dmg",
+  appOnly ? "dir" : "dmg",
   "--arm64",
   "--publish",
   "never",

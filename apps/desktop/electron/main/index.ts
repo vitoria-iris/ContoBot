@@ -96,6 +96,14 @@ export async function bootLate(): Promise<void> {
   // The hidden `.contobot-update-*` folders earlier updates left in Applications (github-update.ts), each a whole old
   // bundle: swept at start, keeping the fresh ones a helper may still be switching.
   void import("./github-update").then((m) => m.sweepStaleStages()).catch(() => {});
+  // Background check & download of signed prebuilt Mac updates (docs/adr/doug-0255-prebuilt-mac-updates.md).
+  if (process.platform === "darwin") {
+    const checkPrebuilt = () => void import("./prebuilt-update").then((m) => m.checkAndStagePrebuilt()).catch(() => {});
+    const initialPrebuilt = setTimeout(checkPrebuilt, 20_000);
+    initialPrebuilt.unref();
+    const periodicPrebuilt = setInterval(checkPrebuilt, 4 * 60 * 60_000);
+    periodicPrebuilt.unref();
+  }
   // The daily update at the owner's hour, on Brasília's clock (docs/adr/doug-0174-contobot-daily-update.md).
   void Promise.all([import("./daily-update"), import("./github-update")])
     .then(([daily, updater]) =>

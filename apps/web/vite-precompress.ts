@@ -38,6 +38,8 @@ export function precompress(): Plugin {
       outDir = join(config.root, config.build.outDir);
     },
     async closeBundle() {
+      // Desktop packages exclude precompressed copies and serve plain files locally (docs/adr/doug-0255-prebuilt-mac-updates.md).
+      if (process.env.CONTOBOT_SKIP_PRECOMPRESS === "1") return;
       const files = (await filesUnder(outDir)).filter((file) => COMPRESSED.test(file));
       let nextIndex = 0;
       const worker = async () => {

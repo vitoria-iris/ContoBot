@@ -12,6 +12,10 @@ import { inDesktopApp, thisMac } from "./desktop-env";
 /** What the card shows now. */
 export type AppUpdateStage =
   | { kind: "offer" }
+  /** Prebuilt Mac bundle is already downloaded, verified and staged on disk: ready to restart. */
+  | { kind: "ready" }
+  /** User pressed restart while an agent is working on this computer: "Later" is the default. */
+  | { kind: "agents"; working: "yes" | "unknown" }
   | { kind: "downloading"; got: number; total: number | null }
   | { kind: "reopening" }
   /** `offline`: the download didn't reach the internet, and the card says so; anything else is said as such. */
@@ -130,7 +134,8 @@ export function createAppUpdateStore(now: () => number = Date.now) {
   /** The card when it shows: put away by "Depois" until its day is over (a download under way always shows). */
   const shown = (): AppUpdateCard | null => {
     if (!card) return null;
-    const away = later && later.version === card.version && later.until > now() && card.stage.kind === "offer";
+    const dismissible = card.stage.kind === "offer" || card.stage.kind === "ready" || card.stage.kind === "agents";
+    const away = later && later.version === card.version && later.until > now() && dismissible;
     return away ? null : card;
   };
   return {
@@ -140,32 +145,49 @@ export function createAppUpdateStore(now: () => number = Date.now) {
     },
     /** Stable between changes, for `useSyncExternalStore`. */
     get: shown,
-    /** The app found `version`: the card offers it (a download of it under way keeps its stage). */
-    found(version: string, notes: string): void {
-      if (card?.version === version) return;
-      put({ version, notes: noteLines(notes), stage: { kind: "offer" } });
+    /** The app found `version`: the card offers it, or marks it ready to restart when prebuilt on disk. */
+    found(version: string, notes: string, ready = false): void {
+      if (card?.version === version) {
+        if (ready && card.stage.kind === "offer") put({ ...card, notes: noteLines(notes), stage: { kind: "ready" } });
+        return;
+      }
+      put({ version, notes: noteLines(notes), stage: ready ? { kind: "ready" } : { kind: "offer" } });
     },
     progress(step: unknown, total: unknown): void {
       if (step === "reopening") setStage({ kind: "reopening" });
       else if (typeof step === "number" && Number.isFinite(step))
         setStage({ kind: "downloading", got: step, total: typeof total === "number" && total > 0 ? total : null });
     },
-    /** "Atualizar agora": the app downloads, installs and reopens; a failure offers it again. */
-    async install(run: () => Promise<{ installing: boolean }> = () => thisMac.installAppUpdate()): Promise<void> {
+    /** "Atualizar agora" / "Pronto, reiniciar": downloads or swaps and reopens, warning first if an agent is working. */
+    async install(
+      run: (force?: boolean) => Promise<{ installing: boolean; agentsWorking?: "yes" | "unknown" }> = (force) =>
+        thisMac.installAppUpdate(force),
+      force = false,
+    ): Promise<void> {
       if (!card || card.stage.kind === "downloading" || card.stage.kind === "reopening") return;
-      setStage({ kind: "downloading", got: 0, total: null });
+      const wasReady = card.stage.kind === "ready" || card.stage.kind === "agents";
+      if (!wasReady) setStage({ kind: "downloading", got: 0, total: null });
       try {
-        const { installing } = await run();
+        const answer = await run(force);
+        if (answer.agentsWorking) {
+          setStage({ kind: "agents", working: answer.agentsWorking });
+          return;
+        }
         // Nothing newer after all (the feed was a step behind the check): the card goes.
-        if (installing) setStage({ kind: "reopening" });
+        if (answer.installing) setStage({ kind: "reopening" });
         else put(null);
       } catch (error) {
-        setStage(error === "cancelled" ? { kind: "offer" } : { kind: "failed", offline: isOfflineError(error) });
+        setStage(
+          error === "cancelled"
+            ? { kind: wasReady ? "ready" : "offer" }
+            : { kind: "failed", offline: isOfflineError(error) },
+        );
       }
     },
     /** "Depois": away for a day, then back. */
     later(): void {
       if (!card) return;
+      if (card.stage.kind === "agents") card = { ...card, stage: { kind: "ready" } };
       later = { version: card.version, until: now() + LATER_MS };
       writeLater(later);
       emit();
@@ -185,9 +207,9 @@ export const useAppUpdate = (store: AppUpdateStore = appUpdate) =>
 export function listenForAppUpdates(store: AppUpdateStore = appUpdate): void {
   if (!inDesktopApp()) return;
   const page = window as unknown as Record<string, unknown>;
-  page[CALL] = (version: unknown, notes: unknown) => {
+  page[CALL] = (version: unknown, notes: unknown, ready?: unknown) => {
     if (typeof version !== "string" || version === "") return false;
-    store.found(version, typeof notes === "string" ? notes : "");
+    store.found(version, typeof notes === "string" ? notes : "", ready === true);
     return true;
   };
   page[PROGRESS] = (step: unknown, total: unknown) => store.progress(step, total);
@@ -195,7 +217,7 @@ export function listenForAppUpdates(store: AppUpdateStore = appUpdate): void {
   void thisMac
     .appUpdate()
     .then((answer) => {
-      if (answer.update) store.found(answer.update.version, answer.update.notes);
+      if (answer.update) store.found(answer.update.version, answer.update.notes, answer.update.ready === true);
     })
     .catch(() => {});
 }

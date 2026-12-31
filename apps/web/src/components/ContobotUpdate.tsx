@@ -1,6 +1,7 @@
 import { useAutoUpdate } from "@contobot/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { useAppUpdate } from "@/lib/app-update";
 import { inDesktopApp, thisMac } from "@/lib/desktop-env";
 import { ServerUpdateButton, UpdateFootButton } from "./ServerUpdate";
 
@@ -15,11 +16,13 @@ const KEY = ["desktop", "contobotUpdate"] as const;
 /**
  * At the sidebar's foot: the desktop app's own update when GitHub's main has a newer ContoBot it can update to (a press
  * starts it, its dialog says what changes and asks first), else the server's (ServerUpdate.tsx). Never both: they say
- * the same words, and the app's update brings its server along.
+ * the same words, and the app's update brings its server along. Also steps aside while `AppUpdateCard` shows a ready
+ * prebuilt update so the person never sees two update notices at once.
  */
 export function SidebarUpdateButton({ className, iconOnly = false }: { className?: string; iconOnly?: boolean }) {
   const { t } = useTranslation();
   const queries = useQueryClient();
+  const readyCard = useAppUpdate();
   // The server's daily update, handed to the app so it updates itself at the same hour (doug-0174).
   const schedule = useAutoUpdate().data;
   const daily = schedule ? { on: schedule.on, at: schedule.at } : undefined;
@@ -30,6 +33,7 @@ export function SidebarUpdateButton({ className, iconOnly = false }: { className
     refetchInterval: (q) => (q.state.data?.busy ? ASK_WHILE_BUILDING_MS : ASK_EVERY_MS),
     retry: false,
   }).data;
+  if (readyCard) return null;
   const version = answer?.update?.version;
   if (!version) return <ServerUpdateButton className={className} iconOnly={iconOnly} />;
   return (

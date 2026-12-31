@@ -11,6 +11,7 @@ import {
   cardScript,
   followInstalls,
   found,
+  foundReady,
   NOTES_MAX,
   pending,
   progressScript,
@@ -59,6 +60,9 @@ describe("every window is told", () => {
     expect(cardScript({ version: "0.8.34", notes: 'a");alert(1);("' })).toBe(
       `window.__agentesAppUpdate?.("0.8.34","a\\");alert(1);(\\"") === true`,
     );
+    expect(cardScript({ version: "1.0.0.14102", notes: "- Pronto", ready: true })).toBe(
+      `window.__agentesAppUpdate?.("1.0.0.14102","- Pronto",true) === true`,
+    );
     expect(progressScript(10, 100)).toBe("window.__agentesAppUpdateProgress?.(10,100)");
     expect(progressScript("reopening")).toBe(`window.__agentesAppUpdateProgress?.("reopening",null)`);
   });
@@ -80,6 +84,10 @@ describe("every window is told", () => {
     // Nothing newer any more (installed elsewhere, or pulled): the pages asking later get nothing.
     expect(await found(null, "", pages)).toBe(false);
     expect(pending()).toBeNull();
+    // A prebuilt Mac update staged on disk announces ready=true.
+    showing = true;
+    expect(await foundReady("1.0.0.14102", "- Pronto", pages)).toBe(false);
+    expect(pending()).toEqual({ version: "1.0.0.14102", notes: "- Pronto", ready: true });
   });
 
   test("the open server windows' pages, a closed one or one that throws counting as not shown", async () => {
@@ -100,6 +108,10 @@ describe("Update now, from a window", () => {
     expect(checked({ kind: "appUpdate", version: "9.9.9" })).toEqual({ kind: "appUpdate" });
     expect(checked({ kind: "installAppUpdate", url: "https://evil.example/x.exe" })).toEqual({
       kind: "installAppUpdate",
+    });
+    expect(checked({ kind: "installAppUpdate", force: true, url: "https://evil.example/x.exe" })).toEqual({
+      kind: "installAppUpdate",
+      force: true,
     });
   });
 

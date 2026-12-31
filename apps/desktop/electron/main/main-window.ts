@@ -59,6 +59,7 @@ import {
 import * as menus from "./menus";
 import { takeNoticeClick } from "./notify";
 import { appRoot, homeDir, inspectorBuild, isLinux, isMac } from "./paths";
+import { applyPrebuiltUpdate, loadStagedPrebuilt, type WorkingState } from "./prebuilt-update";
 import * as servers from "./servers";
 import * as sessions from "./sessions";
 import * as ui from "./ui-windows";
@@ -407,10 +408,11 @@ export function checked(raw: unknown): Request {
       if (!DOWNLOAD_TOKEN.test(id)) throw "bad download";
       return { kind: "revealDownload", id };
     }
-    // The app's new version (`app-update.ts`): what it is, and "Update now". The page names nothing else.
+    // The app's new version (`app-update.ts`): what it is, and "Update now" / "Ready, restart".
     case "appUpdate":
+      return { kind: "appUpdate" };
     case "installAppUpdate":
-      return { kind: text("kind") as string };
+      return raw.force === true ? { kind: "installAppUpdate", force: true } : { kind: "installAppUpdate" };
     // A workspace switch's words for the cover over the next load: two short lines of text, never markup.
     case "coverNote": {
       const title = displayName(raw.title);
@@ -1455,10 +1457,10 @@ export interface BridgeActions {
   openServer(server: string, newWindow: boolean): Promise<void>;
   newWindow(origin: string): Promise<void>;
   revealDownload(token: string): Promise<void>;
-  /** The newer version the popover found, if any. */
+  /** The newer version the popover or background prebuilt check found, if any. */
   appUpdate(): appUpdate.AppUpdate | null;
-  /** Downloads and installs it, then reopens: false when there is nothing newer after all. */
-  installAppUpdate(): Promise<boolean>;
+  /** Installs the update, then reopens: may report `agentsWorking` when a ready Mac update waits for confirmation. */
+  installAppUpdate(force?: boolean): Promise<boolean | { installing: boolean; agentsWorking?: WorkingState }>;
   localApp?(request: Request, origin: string): Promise<unknown>;
   homeWidget?(request: Request, origin: string): Promise<unknown>;
 }
@@ -1543,8 +1545,22 @@ const realActions: BridgeActions = {
   },
   newWindow: (origin) => openNewWindow(origin),
   revealDownload: (token) => revealDownload(token),
-  appUpdate: () => appUpdate.pending(),
-  installAppUpdate: () => updater.installUpdate(),
+  appUpdate: () => {
+    const found = appUpdate.pending();
+    if (found) return found;
+    const staged = loadStagedPrebuilt();
+    return staged ? { version: staged.version, notes: staged.notes, ready: true } : null;
+  },
+  installAppUpdate: async (force = false) => {
+    const staged = loadStagedPrebuilt();
+    if (staged) {
+      const result = await applyPrebuiltUpdate({ reopen: true, force });
+      return result.blockedByAgents
+        ? { installing: false, agentsWorking: result.blockedByAgents }
+        : { installing: result.applied };
+    }
+    return updater.installUpdate();
+  },
   localApp: async (request, origin) => {
     const orgId = String(request.orgId ?? "");
     const appId = String(request.appId ?? "");
@@ -1746,8 +1762,10 @@ export async function thisMac(caller: Caller, raw: unknown, env: BridgeEnv = rea
       return {};
     case "appUpdate":
       return { update: env.actions.appUpdate() };
-    case "installAppUpdate":
-      return { installing: await env.actions.installAppUpdate() };
+    case "installAppUpdate": {
+      const result = await env.actions.installAppUpdate(request.force === true);
+      return typeof result === "boolean" ? { installing: result } : result;
+    }
     case "localAppOpenWindow":
     case "localAppInstall":
     case "localAppUninstall":

@@ -29,6 +29,13 @@ import {
 import { backupFromWindow, folder } from "./local-server";
 import { systemNotify } from "./notify";
 import { appDataDir } from "./paths";
+import {
+  applyPrebuiltUpdate,
+  checkAndStagePrebuilt,
+  loadStagedPrebuilt,
+  prebuiltSwitchScript,
+  recordUpdateTiming,
+} from "./prebuilt-update";
 import { CHANNEL_BRANCH, type UpdateChannel, updateChannel } from "./update-channel";
 import { stopChildrenBeforeUpdate } from "./updater";
 
@@ -234,16 +241,8 @@ const enter = (step: BuildStep) => {
  * it holds the previous app, so leaving it behind left a hidden `.contobot-update-*` (and a whole old bundle) in
  * Applications at every update. The arguments are `$1` this process, `$2` the installed app.
  */
-export function switchScript(): string {
-  return `while kill -0 "$1" 2>/dev/null; do sleep 1; done
-mv "$2" "$3" || exit 1
-if mv "$4" "$2"; then
-  if open "$2"; then rm -rf "$5"; exit 0; fi
-  mv "$2" "$4" || exit 1
-fi
-mv "$3" "$2" || exit 1
-rm -rf "$5"
-open "$2"`;
+export function switchScript(options: { reopen?: boolean } = {}): string {
+  return prebuiltSwitchScript(options);
 }
 
 /** How old a leftover staging folder must be before it is swept: a live update's helper may still need a fresh one. */
@@ -296,6 +295,17 @@ export async function githubUpdate(options: { unattended?: boolean } = {}): Prom
   try {
     const current = await runningRevision();
     const from = readableVersion(app.getVersion());
+    // Prefer a verified prebuilt bundle when available (docs/adr/doug-0255-prebuilt-mac-updates.md): zero compilation.
+    if (process.platform === "darwin" && process.execPath === `${installed}/Contents/MacOS/ContoBot`) {
+      const stagedNow = loadStagedPrebuilt({ revision: current, build: 0 });
+      if (!stagedNow) await checkAndStagePrebuilt().catch(() => null);
+      const ready = loadStagedPrebuilt({ revision: current, build: 0 });
+      if (ready && ready.revision !== current) {
+        const swapped = await applyPrebuiltUpdate({ reopen: true, force: !unattended });
+        if (swapped.applied) return true;
+        if (swapped.blockedByAgents) return false;
+      }
+    }
     const source = await latestMain(current);
     const language = noticeLanguage();
     if (!source) {
@@ -334,6 +344,7 @@ export async function githubUpdate(options: { unattended?: boolean } = {}): Prom
       "Montando a atualização do ContoBot",
       `Versão ${to}. Leva alguns minutos: deixe o ContoBot aberto, ele fecha e reabre sozinho quando terminar.`,
     );
+    const buildStartedAt = Date.now();
     failure = "Não foi possível preparar os arquivos da atualização. Confira a conexão e o espaço livre no Mac.";
     enter("snapshot");
     scratch = mkdtempSync(join(tmpdir(), "contobot-update-"));
@@ -343,9 +354,10 @@ export async function githubUpdate(options: { unattended?: boolean } = {}): Prom
     enter("install");
     await command("bun", ["--no-env-file", "install", "--frozen-lockfile"], scratch);
     enter("package");
+    // In-app updates swap ContoBot.app directly: skip building a .dmg (docs/adr/doug-0255-prebuilt-mac-updates.md).
     await command(
       "bun",
-      ["--no-env-file", "scripts/package-mac-local.ts", "--revision", sha, "--build", String(build)],
+      ["--no-env-file", "scripts/package-mac-local.ts", "--app-only", "--revision", sha, "--build", String(build)],
       join(scratch, "apps/desktop"),
     );
     const built = join(scratch, "apps/desktop/release/mac-arm64/ContoBot.app");
@@ -378,7 +390,9 @@ export async function githubUpdate(options: { unattended?: boolean } = {}): Prom
       throw new Error();
     failure = "O backup não foi concluído. A versão instalada foi mantida.";
     enter("backup");
+    const backupStartedAt = Date.now();
     if (existsSync(folder().db())) await backupFromWindow();
+    const backupMs = Math.max(0, Date.now() - backupStartedAt);
     rmSync(scratch, { recursive: true, force: true });
     scratch = undefined;
     const previous = join(stage, "Anterior.app");
@@ -396,6 +410,13 @@ export async function githubUpdate(options: { unattended?: boolean } = {}): Prom
     });
     helper.unref();
     stage = undefined;
+    recordUpdateTiming({
+      at: new Date().toISOString(),
+      mode: "source",
+      version: to,
+      backupMs,
+      totalBeforeExitMs: Math.max(0, Date.now() - buildStartedAt),
+    });
     // Read by the next start (github-update-notice.ts): "ContoBot atualizado para a versão …".
     leaveUpdateNote({
       from: current,

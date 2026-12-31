@@ -55,8 +55,16 @@ extraResources:
     to: server/node_modules
     filter:
       - "**/*"
+  # The embedded local server serves the plain web files directly when sidecars are absent
+  # (apps/server/src/http/static-assets.ts), so skip precompressed copies in the desktop package
+  # (docs/adr/doug-0255-prebuilt-mac-updates.md).
   - from: resources/native/web
     to: web
+    filter:
+      - "**/*"
+      - "!**/*.zst"
+      - "!**/*.br"
+      - "!**/*.gz"
   - from: resources/native/licenses/npm
     to: licenses/npm
   # A test build's marker (the Desktop workflow's `inspector` input adds it): its pages open Chromium's developer tools.
