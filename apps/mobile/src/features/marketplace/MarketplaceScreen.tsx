@@ -11,11 +11,13 @@ import {
   useMarketplaceCatalog,
 } from "@contobot/client";
 import { categoryName } from "@contobot/client/lib/marketplace-words";
+import { makesAgents } from "@contobot/client/lib/permissions";
 import { missingDougAgents } from "@contobot/client/lib/team-plan";
 import { marketplaceLabels } from "@contobot/i18n/marketplace";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, StyleSheet, View } from "react-native";
+import { useOrg } from "@/providers/org";
 import {
   AgentAvatar,
   Button,
@@ -32,7 +34,9 @@ import {
   weights,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { useTheme } from "@/ui/theme";
 import { fullLook } from "../agents/edit";
+import { useCreateAgent } from "../agents/elsewhere";
 import { chooseComputer } from "../computer/NewAgentComputer";
 import { useOpenDm } from "../new/useOpenDm";
 import { ContoUnavailable } from "../onboarding/ContoUnavailable";
@@ -69,6 +73,10 @@ function MarketplaceBody() {
   const [tab, setTab] = useState<MarketplaceTab>("all");
   const data = catalog.data;
   const shown = marketplaceShown(data, tab, query);
+  const { org } = useOrg();
+  const create = useCreateAgent();
+  const home = tab === "all" && !query.trim();
+  const featured = home ? shown.bots.find((b) => b.source === "builtin") : undefined;
   return (
     <PushedLargeTitle
       title={w.title}
@@ -79,6 +87,7 @@ function MarketplaceBody() {
         <Text variant="subhead" tone="muted">
           {w.subtitle}
         </Text>
+        {featured ? <BotCard bot={featured} featured canImport={data?.permissions.canImportBots ?? false} /> : null}
         <SearchField value={query} onChangeText={setQuery} placeholder={w.search} accessibilityLabel={w.search} />
         <Segmented
           wide
@@ -108,6 +117,9 @@ function MarketplaceBody() {
           />
         ) : null}
         {data ? <Lists data={data} shown={shown} /> : null}
+        {home && data && makesAgents(org) ? (
+          <Button label={marketplaceLabels(i18n.language).own} variant="secondary" onPress={() => create()} />
+        ) : null}
       </View>
     </PushedLargeTitle>
   );
@@ -355,7 +367,16 @@ function BotSheet({
   );
 }
 
-function BotCard({ bot, canImport }: { bot: MarketplaceBotView; canImport: boolean }) {
+function BotCard({
+  bot,
+  canImport,
+  featured = false,
+}: {
+  bot: MarketplaceBotView;
+  canImport: boolean;
+  featured?: boolean;
+}) {
+  const { colors } = useTheme();
   const { i18n } = useTranslation();
   const sheet = useSheet();
   const orgId = useOrgId();
@@ -374,6 +395,36 @@ function BotCard({ bot, canImport }: { bot: MarketplaceBotView; canImport: boole
   };
   const show = (confirm: boolean) =>
     sheet.open(<BotSheet bot={bot} confirm={confirm} canImport={canImport} go={() => void go()} />);
+  if (featured)
+    return (
+      <View style={[styles.card, { backgroundColor: colors.green, borderRadius: 18 }]}>
+        <View style={styles.who}>
+          <View style={styles.grow}>
+            <Text variant="title" style={{ color: colors.greenInk }}>
+              {bot.summary || bot.name}
+            </Text>
+            <Text variant="body" style={{ color: colors.greenInk }}>
+              {bot.name} · {bot.role}
+            </Text>
+          </View>
+          <AgentAvatar
+            agent={{ ...fullLook(bot.appearance), id: bot.id, name: bot.name, handle: bot.handle, role: bot.role }}
+            size={64}
+            live={false}
+          />
+        </View>
+        {bot.authorName ? (
+          <Text variant="footnote" style={{ color: colors.greenInk }}>
+            {w.by(bot.authorName)}
+          </Text>
+        ) : null}
+        <Button
+          label={marketplaceLabels(i18n.language).view(bot.name)}
+          variant="secondary"
+          onPress={() => show(false)}
+        />
+      </View>
+    );
   const installedId = bot.installed ? bot.installedAgentId : null;
   return (
     <Item>
