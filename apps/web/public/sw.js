@@ -7,6 +7,7 @@ const OPEN_MESSAGE = "agentes.push.open";
 const ICON = "/email/doug-mark-2.png";
 const BADGE = "/push-badge.png";
 const ASSETS_CACHE = "contobot-assets-v1";
+const MASCOTS_CACHE = "contobot-mascotes-v1";
 const PAGE_CACHE = "contobot-page-v1";
 /** One page for every address of a workspace: the server sends the same file to each. */
 const PAGE = "/index.html";
@@ -18,6 +19,7 @@ const NEW_BUILD_MESSAGE = "contobot.page.new";
 /** A build's files not asked again for this long are from versions nobody opens any more. */
 const ASSET_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 const IMMUTABLE_ASSET = /^\/assets\/.+-[A-Za-z0-9_-]{6,}\.(js|css|woff2|woff|svg|png|webp)$/;
+const MASCOT_ASSET = /^\/mascotes\/[a-z-]+\/[a-z0-9-]+\.(?:webp|png)$/;
 
 // A new version takes over at once and clears superseded asset caches.
 self.addEventListener("install", () => {
@@ -30,7 +32,11 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => (k.startsWith("contobot-assets-") || k.startsWith("dougbot-assets-")) && k !== ASSETS_CACHE)
+            .filter(
+              (k) =>
+                ((k.startsWith("contobot-assets-") || k.startsWith("dougbot-assets-")) && k !== ASSETS_CACHE) ||
+                (k.startsWith("contobot-mascotes-") && k !== MASCOTS_CACHE),
+            )
             .map((k) => caches.delete(k)),
         ),
       )
@@ -163,6 +169,28 @@ self.addEventListener("fetch", (event) => {
   }
   if (url.pathname === PAGE) {
     event.respondWith(askedPage(event));
+    return;
+  }
+  if (MASCOT_ASSET.test(url.pathname)) {
+    event.respondWith(
+      caches.open(MASCOTS_CACHE).then(async (cache) => {
+        const hit = await cache.match(request);
+        const refresh = () =>
+          fetch(request)
+            .then((response) => {
+              if (response?.ok && response.type === "basic") {
+                return cache.put(request, response.clone()).then(() => response);
+              }
+              return response;
+            })
+            .catch(() => null);
+        if (hit) {
+          event.waitUntil(refresh());
+          return hit;
+        }
+        return (await refresh()) ?? new Response("Not found", { status: 404 });
+      }),
+    );
     return;
   }
   if (!IMMUTABLE_ASSET.test(url.pathname)) return;

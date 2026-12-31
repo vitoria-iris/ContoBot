@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Avatar } from "../src/components/Avatar";
@@ -55,4 +55,17 @@ test("no agent's avatar in a list or a chat asks for a 1024 px picture", () => {
       expect(files.length).toBeGreaterThan(0);
       for (const file of files) expect(file, size).toEndWith(".webp");
     }
+});
+
+test("mascot images decode synchronously and hide pending texture layers to prevent white flashes", () => {
+  const plainHtml = renderToStaticMarkup(<Mascote forma="nuvem" tamanho={56} />);
+  const tintedHtml = renderToStaticMarkup(<Mascote forma="nuvem" cor="#14213d" tamanho={56} />);
+  for (const html of [plainHtml, tintedHtml]) {
+    const imgs = html.match(/<img\b[^>]*>/g) ?? [];
+    expect(imgs.length).toBeGreaterThan(0);
+    for (const img of imgs) expect(img).toContain('decoding="sync"');
+  }
+  const css = readFileSync(path.join(import.meta.dir, "../src/styles/contobot-flat.css"), "utf8");
+  expect(css).toContain('.cb-mascote__camada[data-loading="1"]');
+  expect(css).toContain("opacity: 0;");
 });
