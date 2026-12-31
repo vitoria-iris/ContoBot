@@ -10112,6 +10112,8 @@
       "production": "会上线到生产环境",
       "leaves": "会发到公司外部 · 无法撤销",
       "leavesPersonal": "会发给其他人 · 无法撤销",
+      "outside": "会发到公司外部",
+      "outsidePersonal": "会发到你的工作区外部",
       "noUndo": "无法撤销",
       "revert": "可以用 revert 撤销",
       "unsent": "留在草稿中：不会发送任何内容"

@@ -25809,6 +25809,12 @@
   "approval.warning.leavesPersonal": {
     "value": "Goes to someone else · can't be undone"
   },
+  "approval.warning.outside": {
+    "value": "Leaves the company"
+  },
+  "approval.warning.outsidePersonal": {
+    "value": "Leaves your workspace"
+  },
   "approval.warning.noUndo": {
     "value": "Can't be undone"
   },
