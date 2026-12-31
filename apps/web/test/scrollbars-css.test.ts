@@ -135,6 +135,8 @@ const SIDEWAYS: Record<string, "strip" | "content"> = {
   ".kb-table-wrap": "content",
   ".cp-chips": "strip",
   ".ig-strip": "strip",
+  ".inbox__chips": "strip",
+  ".inbox__strip": "strip",
   // The video studio's tracks, wider than their box once zoomed in (docs/adr/doug-0136-sony-video-studio-and-encrypted-craft.md).
   ".vr-tl-scroll": "content",
   // The picture viewer's thumbnails, swiped or stepped through with its arrows.
