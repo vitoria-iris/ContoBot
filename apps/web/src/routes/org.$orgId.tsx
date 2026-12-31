@@ -19,6 +19,7 @@ import { MemberAccessProvider } from "@/components/MemberAccess";
 import { NavDrawerProvider, NavScrim, ShellBar, useNavDrawer } from "@/components/NavDrawer";
 import { NewAgentProvider } from "@/components/new-agent/NewAgentDialog";
 import { OrgProvider } from "@/components/org-context";
+import { PageBoundary } from "@/components/PageBoundary";
 import { RemoveMemberProvider } from "@/components/RemoveMember";
 import { ghostOnScreen, ShellGhost } from "@/components/ShellGhost";
 import { SidebarResizer } from "@/components/SidebarResizer";
@@ -380,9 +381,11 @@ function OrgLayout() {
                                       </Suspense>
                                     )}
                                     {/* The last conversations stay mounted beside the page, hidden (chat/channel-keep-alive.tsx). */}
-                                    <KeptChannels orgId={membership.id}>
-                                      <Outlet />
-                                    </KeptChannels>
+                                    <PageBoundary>
+                                      <KeptChannels orgId={membership.id}>
+                                        <Outlet />
+                                      </KeptChannels>
+                                    </PageBoundary>
                                   </DetailsHost>
                                 </ComputerDialogProvider>
                               </DeferredLiveVoiceProvider>
