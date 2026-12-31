@@ -14,6 +14,7 @@ import { notifyWidgetAlert, resolveRoutinePaused, resolveWidgetFailed } from "..
 import { can, getMembership, type Membership } from "../organizations";
 import { type EventMerge, queueEventRun, routineInFlight } from "../routine-events";
 import { haltRoutineRuns } from "../routine-firing";
+import { dropKeptSlot } from "../routine-state";
 import { queueRoutineRun } from "../routines";
 import { assertMayContinuePause, overrideUsagePause } from "../usage-pause";
 import { dashboardRights, requireWidget, viewerOf } from "./access";
@@ -215,6 +216,7 @@ export async function syncWidgetRoutine(
       .update(routines)
       .set({ ...fields, nextRunAt, updatedAt: now })
       .where(eq(routines.id, existing.id));
+    if (moved) await dropKeptSlot(db, existing.id, "previous_running");
     routineId = existing.id;
   } else {
     const [made] = await db

@@ -199,6 +199,18 @@ export function classifyByRules(
 }
 
 /**
+ * Whether what the server says of a tool, or the tool's own name, shows that it only reads. For callers that refuse
+ * when in doubt: an admin's level alone isn't enough, a word that changes something anywhere in the name counts
+ * against it (`get_or_create_client`), and so does a server that says it isn't read-only.
+ */
+export function knownToRead(tool: ToolToClassify): boolean {
+  if (tool.readOnlyHint === false || tool.destructiveHint === true || openEnded(tool.name)) return false;
+  const words = nameWords(tool.name);
+  if (words.some((w) => WRITE_VERBS.has(w) || SENSITIVE_VERBS.has(w))) return false;
+  return tool.readOnlyHint === true || (words.some((w) => READ_VERBS.has(w)) && !words.some((w) => OTHER_VERBS.has(w)));
+}
+
+/**
  * Composio actions that publish a person's own post, as writes: posting doesn't ask (product decision), and admins
  * can still make them ask like any write. Every other action whose words publish or share stays sensitive.
  */

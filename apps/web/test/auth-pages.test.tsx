@@ -631,7 +631,7 @@ describe("Criar conta (e-mail novo)", () => {
   });
 
   test("sign-in offers the server's source, one link, only where the server offers it", async () => {
-    const source = "https://doug.example.com/source/dougbot-source-abc.tar.gz";
+    const source = "https://doug.example.com/source/contobot-source-abc.tar.gz";
     await renderApp("/login", { api: createFakeApi(seedState({ me: null, authConfig: { sourceDownload: source } })) });
     const link = document.querySelector(`a[href="${source}"]`);
     expect(link?.textContent).toMatch(/Código-fonte|Source code/);

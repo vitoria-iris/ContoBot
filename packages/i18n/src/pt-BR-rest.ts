@@ -4,6 +4,97 @@ import type { LocaleStrings } from "./plurals";
 
 export const ptBRRest = {
   /** The system's highlight color, each person's choice (packages/client/src/lib/accent.ts). */
+  news: {
+    title: "Novidades do ContoBot",
+    version: "Versão {{version}}",
+    kinds: {
+      new: "Novo",
+      better: "Melhorado",
+      fixed: "Corrigido",
+    },
+    page: "{{page}} de {{total}}",
+    newer: "Versão mais nova",
+    older: "Versão mais antiga",
+    next: "Próxima",
+    done: "Entendi",
+    all: "Ver as notas completas",
+    allTitle: "Notas completas",
+    open: "Abrir",
+    changes: {
+      dontUnderstand: {
+        title: 'Botão "Não entendi" nas perguntas',
+        body: "O agente explica em palavras simples e pergunta de novo.",
+      },
+      accessLevel: {
+        title: "Só leitura ou ler e escrever",
+        body: "Ao liberar um app para um agente, você escolhe até onde ele vai.",
+      },
+      quickSearch: {
+        title: "Busca rápida encontra mensagens",
+        body: "Ela abre nas conversas recentes e leva você até a mensagem.",
+      },
+      oneList: {
+        title: "Conversas em uma lista só",
+        body: "As fixadas ficam no topo e as mais recentes vêm logo depois.",
+      },
+      choiceNotes: {
+        title: "Perguntas explicam cada opção",
+        body: "Você vê o que acontece em cada escolha e qual é a recomendada.",
+      },
+      monthlyPace: {
+        title: "Limite mensal com previsão",
+        body: "Ele diz se, no ritmo atual, dá até o fim do mês.",
+      },
+      noAi: {
+        title: "Ajuda para quem não assina nenhuma IA",
+        body: "Mostra por onde começar, com opções grátis e pagas.",
+      },
+      slowForms: {
+        title: "Formulários com internet lenta",
+        body: "Eles esperam os dados salvos antes de deixar você mudar algo.",
+      },
+      callMic: {
+        title: "Microfone nas ligações",
+        body: "Se você silenciar enquanto conecta, já entra mudo.",
+      },
+      macSidebar: {
+        title: "Barra lateral no Mac com zoom",
+        body: "O botão de abrir e fechar não fica mais sob os botões da janela.",
+      },
+      accent: {
+        title: "Escolha a cor de destaque",
+        body: "Seis cores para botões, links e seleção, só para você.",
+      },
+      workPlace: {
+        title: "Escolha onde cada agente trabalha",
+        body: "No seu computador, no servidor ou onde ele achar melhor.",
+      },
+      muteAgent: {
+        title: "Silencie um agente por vez",
+        body: "As mensagens e as autorizações dele são silenciadas separadamente.",
+      },
+      imagePins: {
+        title: "Aponte direto na imagem",
+        body: "Marque pontos numerados e escreva uma nota em cada um.",
+      },
+      longWork: {
+        title: "Acompanhe trabalhos longos",
+        body: "Um cartão mostra a etapa atual, o tempo e o que falta.",
+      },
+      quote: {
+        title: "Cite um trecho da mensagem",
+        body: 'Selecione o texto e escolha "Citar trecho" para responder a ele.',
+      },
+      dropFile: {
+        title: "Solte arquivos em qualquer conversa",
+        body: "O arquivo vai para o rascunho dela, e nada é enviado sozinho.",
+      },
+      exportChoice: {
+        title: "Escolha o que exportar",
+        body: "Você marca cada parte, e os arquivos do Drive podem ir junto.",
+      },
+    },
+  },
   accent: {
     title: "Cor de destaque",
     verde: "Verde ContoBot",
@@ -4720,6 +4811,27 @@ export const ptBRRest = {
     adminsOnly: "Só donos e administradores mudam isso.",
     failed: "Não deu para salvar a privacidade. Tente de novo.",
   },
+  captcha: {
+    title: "Captchas",
+    help: "Um agente que você escolher pode responder a um captcha no navegador dele, com a IA dele. Na primeira vez em cada site, ele pede aprovação. Depois de três erros, ou se o site recusar, ele chama uma pessoa. Sites de governo, bancos e páginas de login ou pagamento ficam sempre com uma pessoa.",
+    switch: "Deixar agentes responderem captchas",
+    risk: "Alguns sites proíbem isso e podem bloquear a conta.",
+    none: "Nenhum agente escolhido ainda. Até lá, eles continuam chamando uma pessoa.",
+    choose: "Escolher agente",
+    removeAgent: "Tirar {{name}}",
+    history: "Histórico",
+    result: {
+      open: "Em andamento",
+      passed: "Passou",
+      person: "Chamou uma pessoa",
+      refused: "O site recusou",
+      stopped: "Desligado no meio",
+    },
+    on: "Ligado",
+    off: "Desligado",
+    sub: "Quais agentes podem responder",
+    failed: "Não deu para salvar. Tente de novo.",
+  },
   instinct: {
     title: "Modo Instinto",
     help: "Os agentes resolvem em vez de pedir licença: decidem sozinhos o que dá para desfazer, fazem com o que têm e voltam uma vez no dia a uma pergunta que você deixou aberta. Gastar dinheiro, enviar em seu nome, apagar e publicar continuam pedindo autorização.",
@@ -6227,6 +6339,7 @@ export const ptBRRest = {
         send: "Enviar uma mensagem para fora",
         draft: "Salvar um rascunho",
       },
+      browser_captcha: "Responder captchas em {{site}}",
       vault_make_password: "Criar uma senha",
       pg_query: "Consultar {{target}}",
       request_approval: {
@@ -6598,6 +6711,8 @@ export const ptBRRest = {
       caption: "Legenda",
       date: "Data",
       channel: "Grupo",
+      site: "Site",
+      handover: "Se precisar de uma pessoa",
     },
     summary_one: "{{count}} pedido esperando você",
     summary_other: "{{count}} pedidos esperando você",
@@ -16343,6 +16458,7 @@ export const ptBRRest = {
       browser_network_requests: "Ler as requisições de rede",
       browser_evaluate: "Rodar script na página",
       browser_do: "Usar o navegador",
+      browser_captcha: "Responder a um captcha",
       browser_ask_person: "Pedir para alguém assumir o navegador",
       browser_make_password: "Criar senha",
       desktop_do: "Usar o computador",
@@ -17696,6 +17812,8 @@ export const ptBRRest = {
     localApp: {
       usesNotDeclared:
         "Só o agente que fez esta página pode acrescentar ferramentas conectadas a ela. Peça para ele acrescentar e salve de novo.",
+      readOnly: "Mini-apps só leem os serviços conectados. Para mudar algo lá, peça a um agente no chat.",
+      readsOnly: "As credenciais ficam no servidor. Este app só lê, nunca muda nada nesses serviços.",
     },
     artifact: {
       fileTooLarge: "O arquivo passa de {{max}} MB, o limite por arquivo.",
@@ -20734,6 +20852,11 @@ export const ptBRRest = {
       label: "Tirar um print",
       description: "Salva uma imagem da página na pasta do agente.",
     },
+    browser_captcha: {
+      label: "Responder a um captcha",
+      description:
+        "Responde a um captcha no navegador do próprio agente. Só um agente que você escolheu, em um site que alguém aprovou.",
+    },
     browser_ask_person: {
       label: "Pedir ajuda no navegador",
       description: "Pede para uma pessoa fazer algo na página (como entrar numa conta) e espera ela terminar.",
@@ -21155,6 +21278,7 @@ export const ptBRRest = {
         browser_make_password: "Criou uma senha",
         browser_wait: "Esperou a página",
         browser_screenshot: "Tirou um print",
+        browser_captcha: "Respondeu a um captcha",
         browser_ask_person: "Pediu ajuda",
         browser_close: "Fechou o navegador",
         browser_profile: "Trocou para o perfil {{detail}}",

@@ -284,6 +284,7 @@
     },
     "unshown": "Gösterilemedi",
     "more": "Daha fazla",
+    "news": "Yenilikler",
     "moreWhat": {
       "waiting": "Yanıtınızı bekleyen her şey",
       "portal": "Müşterilerinizin onayladıkları ve geri gönderdikleri",
@@ -4979,6 +4980,97 @@
       }
     }
   },
+  "news": {
+    "title": "ContoBot yenilikleri",
+    "version": "Sürüm {{version}}",
+    "kinds": {
+      "new": "Yeni",
+      "better": "İyileştirildi",
+      "fixed": "Düzeltildi"
+    },
+    "page": "{{page}} / {{total}}",
+    "newer": "Daha yeni sürüm",
+    "older": "Daha eski sürüm",
+    "next": "Sonraki",
+    "done": "Anladım",
+    "all": "Tüm notları gör",
+    "allTitle": "Tüm notlar",
+    "open": "Aç",
+    "changes": {
+      "dontUnderstand": {
+        "title": "Sorularda \"Anlamadım\" düğmesi",
+        "body": "Ajan sade bir dille açıklar ve yeniden sorar."
+      },
+      "accessLevel": {
+        "title": "Salt okunur ya da okuma ve yazma",
+        "body": "Bir ajana uygulama verirken ne kadar ileri gideceğini seçersiniz."
+      },
+      "quickSearch": {
+        "title": "Hızlı arama mesajları bulur",
+        "body": "Son konuşmalarla açılır ve sizi bulunan mesaja götürür."
+      },
+      "oneList": {
+        "title": "Konuşmalar tek listede",
+        "body": "Sabitlenenler üstte, ardından en yeniler."
+      },
+      "choiceNotes": {
+        "title": "Sorular her seçeneği açıklar",
+        "body": "Her seçimin sonucunu ve hangisinin önerildiğini görürsünüz."
+      },
+      "monthlyPace": {
+        "title": "Tahminli aylık sınır",
+        "body": "Bu hızla ay sonuna kadar yetip yetmeyeceğini söyler."
+      },
+      "noAi": {
+        "title": "Yapay zekâ aboneliği olmayanlara yardım",
+        "body": "Ücretsiz ve ücretli seçeneklerle nereden başlanacağını gösterir."
+      },
+      "slowForms": {
+        "title": "Yavaş internette formlar",
+        "body": "Bir şey değiştirmeden önce kayıtlı verilerinizi bekler."
+      },
+      "callMic": {
+        "title": "Aramalarda mikrofon",
+        "body": "Bağlanırken sessize alırsanız sessiz katılırsınız."
+      },
+      "macSidebar": {
+        "title": "Mac'te yakınlaştırılmış kenar çubuğu",
+        "body": "Açma kapama düğmesi artık pencere düğmelerinin altında kalmaz."
+      },
+      "accent": {
+        "title": "Vurgu renginizi seçin",
+        "body": "Düğmeler, bağlantılar ve seçim için altı renk, yalnızca size özel."
+      },
+      "workPlace": {
+        "title": "Her ajanın nerede çalışacağını seçin",
+        "body": "Bilgisayarınızda, sunucuda ya da kendi uygun gördüğü yerde."
+      },
+      "muteAgent": {
+        "title": "Ajanları tek tek sessize alın",
+        "body": "Mesajları ve onay istekleri ayrı ayrı sessize alınır."
+      },
+      "imagePins": {
+        "title": "Doğrudan resmin üzerinde gösterin",
+        "body": "Numaralı işaretler koyun ve her birine not yazın."
+      },
+      "longWork": {
+        "title": "Uzun işleri takip edin",
+        "body": "Bir kart geçerli adımı, süreyi ve kalanı gösterir."
+      },
+      "quote": {
+        "title": "Mesajın bir bölümünü alıntılayın",
+        "body": "Metni seçin ve alıntılayarak yanıtlayın."
+      },
+      "dropFile": {
+        "title": "Dosyaları istediğiniz konuşmaya bırakın",
+        "body": "Dosya o konuşmanın taslağına gider, kendiliğinden gönderilmez."
+      },
+      "exportChoice": {
+        "title": "Neyin dışa aktarılacağını seçin",
+        "body": "Her bölümü siz seçersiniz, Drive dosyaları da eklenebilir."
+      }
+    }
+  },
   "accent": {
     "title": "Vurgu rengi",
     "verde": "ContoBot yeşili",
@@ -9083,6 +9175,27 @@
     "adminsOnly": "Bunu yalnızca sahipler ve yöneticiler değiştirebilir.",
     "failed": "Gizlilik ayarları kaydedilemedi. Tekrar deneyin."
   },
+  "captcha": {
+    "title": "Captcha’lar",
+    "help": "Seçtiğiniz bir ajan, kendi tarayıcısında kendi yapay zekâsıyla captcha yanıtlayabilir. Her sitede ilk seferinde onay ister. Üç yanlış yanıttan sonra veya site reddederse bir kişiyi çağırır. Devlet ve banka siteleri ile giriş ve ödeme sayfaları her zaman bir kişiye bırakılır.",
+    "switch": "Ajanların captcha yanıtlamasına izin ver",
+    "risk": "Bazı siteler bunu yasaklar ve hesabı engelleyebilir.",
+    "none": "Henüz ajan seçilmedi. O zamana kadar bir kişiyi çağırmaya devam ederler.",
+    "choose": "Ajan seç",
+    "removeAgent": "{{name}} adlı ajanı kaldır",
+    "history": "Geçmiş",
+    "result": {
+      "open": "Sürüyor",
+      "passed": "Geçti",
+      "person": "Bir kişiyi çağırdı",
+      "refused": "Site reddetti",
+      "stopped": "Yarıda kapatıldı"
+    },
+    "on": "Açık",
+    "off": "Kapalı",
+    "sub": "Hangi ajanlar yanıtlayabilir",
+    "failed": "Kaydedilemedi. Tekrar deneyin."
+  },
   "instinct": {
     "title": "İçgüdü modu",
     "help": "Ajanlar izin istemek yerine çözer: geri alınabilecek şeylere kendileri karar verir, ellerindekiyle yapar ve açık kalan bir soruya günde bir kez geri döner. Para harcamak, senin adına göndermek, silmek ve yayınlamak hâlâ sorar.",
@@ -10482,6 +10595,7 @@
         "send": "Dışarıya mesaj gönderme",
         "draft": "Taslak kaydetme"
       },
+      "browser_captcha": "{{site}} sitesinde captcha yanıtla",
       "vault_make_password": "Parola oluştur",
       "pg_query": "{{target}} sorgula",
       "request_approval": {
@@ -10530,7 +10644,9 @@
       "client": "Müşteri",
       "caption": "Altyazı",
       "date": "Tarih",
-      "channel": "Grup"
+      "channel": "Grup",
+      "site": "Web sitesi",
+      "handover": "Bir kişi gerekirse"
     },
     "summary_one": "Sizi bekleyen {{count}} istek",
     "summary_other": "Sizi bekleyen {{count}} istek",
@@ -18584,6 +18700,7 @@
       "browser_network_requests": "Ağ isteklerini oku",
       "browser_evaluate": "Sayfada betik çalıştır",
       "browser_do": "Tarayıcıyı kullan",
+      "browser_captcha": "Captcha yanıtla",
       "browser_ask_person": "Birinden tarayıcıyı devralmasını iste",
       "browser_make_password": "Şifre oluştur",
       "desktop_do": "Bilgisayarı kullan",
@@ -19914,7 +20031,9 @@
       "stopReasonForbidden": "Nedenini yalnızca durduran kişi söyleyebilir."
     },
     "localApp": {
-      "usesNotDeclared": "Bu sayfaya bağlı araçları yalnızca onu oluşturan ajan ekleyebilir. Eklemesini iste, sonra yeniden kaydet."
+      "usesNotDeclared": "Bu sayfaya bağlı araçları yalnızca onu oluşturan ajan ekleyebilir. Eklemesini iste, sonra yeniden kaydet.",
+      "readOnly": "Mini uygulamalar bağlı hizmetleri yalnızca okur. Orada bir şey değiştirmek için sohbette bir ajandan isteyin.",
+      "readsOnly": "Kimlik bilgileri sunucuda kalır. Bu uygulama yalnızca okur, bu hizmetlerde hiçbir şeyi değiştirmez."
     },
     "artifact": {
       "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} MB'ı aşıyor.",
@@ -22501,6 +22620,10 @@
       "label": "Ekran görüntüsü al",
       "description": "Sayfanın görüntüsünü ajanın klasörüne kaydeder."
     },
+    "browser_captcha": {
+      "label": "Captcha yanıtla",
+      "description": "Ajanın kendi tarayıcısında captcha yanıtlar. Yalnızca seçtiğiniz bir ajan, birinin onayladığı bir sitede."
+    },
     "browser_ask_person": {
       "label": "Tarayıcıda yardım iste",
       "description": "Bir kişiden sayfada bir şey yapmasını (örneğin giriş yapmasını) ister ve bitirene kadar bekler."
@@ -22867,6 +22990,7 @@
         "browser_make_password": "Bir şifre oluşturdu",
         "browser_wait": "Sayfayı bekledi",
         "browser_screenshot": "Ekran görüntüsü aldı",
+        "browser_captcha": "Captcha yanıtladı",
         "browser_ask_person": "Yardım istedi",
         "browser_close": "Tarayıcıyı kapattı",
         "browser_profile": "{{detail}} profiline geçti",

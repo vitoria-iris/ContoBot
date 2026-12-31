@@ -14,7 +14,7 @@ import type { Logger } from "./logger";
  */
 export interface SourceOffer {
   commit: string;
-  /** The archive's name, `dougbot-source-<commit>.tar.gz`. */
+  /** The archive's name, `contobot-source-<commit>.tar.gz`. */
   file: string;
   /** Where it is on this machine. */
   path: string;
@@ -47,7 +47,7 @@ export function loadSourceOffer(config: OfferConfig, log: Logger): SourceOffer |
     const said = JSON.parse(readFileSync(join(dir, "source-offer.json"), "utf8")) as Record<string, unknown>;
     if (said.commit !== commit) return refuse("the archive is of another commit than DOUG_COMMIT");
     // The name is made here, never taken from the file: the path read can only be inside the folder.
-    const file = `dougbot-source-${commit.slice(0, 12)}.tar.gz`;
+    const file = `contobot-source-${commit.slice(0, 12)}.tar.gz`;
     const path = join(dir, file);
     const bytes = statSync(path).size;
     const sha256 = createHash("sha256").update(readFileSync(path)).digest("hex");

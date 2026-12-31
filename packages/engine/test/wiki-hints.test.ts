@@ -221,3 +221,25 @@ test("a search with matches, a page that is there and one hidden here read as be
   expect(hidden).toStartWith(WIKI_PAGE_NOT_FOUND);
   expect(hidden).not.toContain("infra");
 });
+
+test("a page longer than one read is read to its end, in parts that say where to go on", async () => {
+  const body = Array.from({ length: 2500 }, (_, i) => `Passo ${i}: conferir o lançamento.`).join("\n");
+  await page("Manual longo", body);
+  const ctx = await askedBy(ana.id);
+  const first = await read(ctx, "Manual longo");
+  expect(first).toContain("Passo 0:");
+  expect(first).not.toContain("Passo 2499:");
+  // Before the text too: said only after it, the part passes for the whole page.
+  expect(first.indexOf("Not the whole text")).toBeLessThan(first.indexOf("Passo 0:"));
+  let text = "";
+  let offset: number | undefined = 0;
+  for (let reads = 0; offset !== undefined && reads < 10; reads++) {
+    const { content } = await call(ctx, "read_wiki_page", { page: "Manual longo", ...(offset ? { offset } : {}) });
+    // Past the title, and past the note a part opens with.
+    const part = content.slice(content.indexOf("\n\n") + 2).replace(/^\[Not the whole text[^\n]*\n/, "");
+    const next = /\n\[\d+ more characters: call this again with offset (\d+)\]/.exec(part);
+    text += next ? part.slice(0, next.index) : part;
+    offset = next ? Number(next[1]) : undefined;
+  }
+  expect(text).toBe(body);
+});

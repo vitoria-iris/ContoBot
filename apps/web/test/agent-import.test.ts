@@ -3,7 +3,14 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { MigrationBundle } from "@contobot/client";
-import { cronOf, everyMinutes, sha256, splitNote } from "@contobot/client/lib/import/shared";
+import {
+  cronOf,
+  everyMinutes,
+  IMPORT_TEXT_MAX_BYTES,
+  importFileCap,
+  sha256,
+  splitNote,
+} from "@contobot/client/lib/import/shared";
 import {
   detectSource,
   EXPORT_PROMPT,
@@ -933,6 +940,22 @@ const ourBundle = {
 };
 
 describe("dougbot bundle", () => {
+  test("an export saved under the old name and one under the new name import the same", () => {
+    const text = JSON.stringify(ourBundle);
+    const read = (name: string) => {
+      const { source, ...rest } = parseImport([{ name, text }], { models: MODELS });
+      expect(source.files).toEqual([name]);
+      return { ...rest, source: { ...source, files: [] } };
+    };
+    const old = read("dougbot-2026-12-30.json");
+    expect(old.agents.map((x) => x.key)).toEqual(["writer"]);
+    expect(read("contobot-2026-12-30.json")).toEqual(old);
+    // What the prompt asks another product for: both names may hold a whole team, past one file's usual cap.
+    expect(EXPORT_PROMPT).toContain("named contobot-export.json");
+    expect(importFileCap("contobot-export.json")).toBe(IMPORT_TEXT_MAX_BYTES);
+    expect(importFileCap("dougbot-export.json")).toBe(IMPORT_TEXT_MAX_BYTES);
+  });
+
   test("our own shape is read like any other source: nothing in it is trusted", () => {
     const b = parseImport([{ name: "dougbot-export.json", text: JSON.stringify(ourBundle) }], { models: MODELS });
     expect(b.source).toEqual({

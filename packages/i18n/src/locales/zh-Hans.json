@@ -281,6 +281,7 @@
     },
     "unshown": "无法显示",
     "more": "更多",
+    "news": "新功能",
     "moreWhat": {
       "waiting": "所有等你答复的事",
       "portal": "客户要审批的内容，以及被退回的内容",
@@ -4771,6 +4772,97 @@
       }
     }
   },
+  "news": {
+    "title": "ContoBot 新功能",
+    "version": "版本 {{version}}",
+    "kinds": {
+      "new": "新增",
+      "better": "改进",
+      "fixed": "修复"
+    },
+    "page": "第 {{page}} 个，共 {{total}} 个",
+    "newer": "较新版本",
+    "older": "较早版本",
+    "next": "下一个",
+    "done": "知道了",
+    "all": "查看完整说明",
+    "allTitle": "完整说明",
+    "open": "打开",
+    "changes": {
+      "dontUnderstand": {
+        "title": "提问卡片新增“我没看懂”按钮",
+        "body": "智能体会用简单的话解释，然后重新提问。"
+      },
+      "accessLevel": {
+        "title": "只读，或可读可写",
+        "body": "把应用交给智能体时，由你决定它能做到哪一步。"
+      },
+      "quickSearch": {
+        "title": "快速搜索能找到消息",
+        "body": "打开就是最近的对话，并可直接跳到找到的消息。"
+      },
+      "oneList": {
+        "title": "所有对话在一个列表里",
+        "body": "置顶的在最上面，然后按最新排列。"
+      },
+      "choiceNotes": {
+        "title": "提问会说明每个选项",
+        "body": "你能看到每个选择的结果，以及推荐哪一个。"
+      },
+      "monthlyPace": {
+        "title": "每月上限有了预测",
+        "body": "告诉你按当前速度能否用到月底。"
+      },
+      "noAi": {
+        "title": "没有订阅任何 AI 时的帮助",
+        "body": "告诉你从哪里开始，有免费和付费的选择。"
+      },
+      "slowForms": {
+        "title": "网络较慢时的表单",
+        "body": "先加载已保存的数据，再让你修改。"
+      },
+      "callMic": {
+        "title": "通话中的麦克风",
+        "body": "连接时静音，进入后也保持静音。"
+      },
+      "macSidebar": {
+        "title": "Mac 放大显示时的侧边栏",
+        "body": "展开和收起按钮不再被窗口按钮挡住。"
+      },
+      "accent": {
+        "title": "选择你的强调色",
+        "body": "按钮、链接和选中状态有六种颜色，只对你生效。"
+      },
+      "workPlace": {
+        "title": "选择每个智能体在哪里工作",
+        "body": "在你的电脑、服务器，或由它自己决定。"
+      },
+      "muteAgent": {
+        "title": "单独静音某个智能体",
+        "body": "它的消息和授权请求可以分别静音。"
+      },
+      "imagePins": {
+        "title": "直接在图片上标注",
+        "body": "放上带编号的标记，并为每个写一条备注。"
+      },
+      "longWork": {
+        "title": "跟进耗时较长的工作",
+        "body": "卡片显示当前步骤、用时和剩余部分。"
+      },
+      "quote": {
+        "title": "引用消息中的一段",
+        "body": "选中文字，引用后即可回复。"
+      },
+      "dropFile": {
+        "title": "把文件拖到任意对话",
+        "body": "文件会进入该对话的草稿，不会自动发送。"
+      },
+      "exportChoice": {
+        "title": "选择要导出的内容",
+        "body": "逐项勾选，也可以包含 Drive 里的文件。"
+      }
+    }
+  },
   "accent": {
     "title": "强调色",
     "verde": "ContoBot 绿",
@@ -8780,6 +8872,27 @@
     "adminsOnly": "只有所有者和管理员可以更改此设置。",
     "failed": "无法保存隐私设置。请重试。"
   },
+  "captcha": {
+    "title": "验证码",
+    "help": "你选择的智能体可以在自己的浏览器中用自己的 AI 回答验证码。在每个网站第一次遇到时，它会请求批准。答错三次或网站拒绝时，它会叫人来处理。政府和银行网站以及登录和付款页面始终由人处理。",
+    "switch": "允许智能体回答验证码",
+    "risk": "有些网站禁止这样做，可能会封禁账号。",
+    "none": "尚未选择智能体。在此之前，它们仍会叫人来处理。",
+    "choose": "选择智能体",
+    "removeAgent": "移除 {{name}}",
+    "history": "历史记录",
+    "result": {
+      "open": "进行中",
+      "passed": "已通过",
+      "person": "已叫人处理",
+      "refused": "网站拒绝",
+      "stopped": "中途关闭"
+    },
+    "on": "已开启",
+    "off": "已关闭",
+    "sub": "哪些智能体可以回答",
+    "failed": "无法保存。请重试。"
+  },
   "instinct": {
     "title": "直觉模式",
     "help": "智能体直接解决问题，而不是先征求许可：可撤销的事自己决定，用手头已有的工具完成，并在一天内对你留下的未答问题跟进一次。花钱、以你的名义发送、删除和发布仍会先询问。",
@@ -10145,6 +10258,7 @@
         "send": "向外部发送消息",
         "draft": "保存草稿"
       },
+      "browser_captcha": "在 {{site}} 上回答验证码",
       "vault_make_password": "创建密码",
       "pg_query": "查询 {{target}}",
       "request_approval": {
@@ -10192,7 +10306,9 @@
       "client": "客户",
       "caption": "说明文字",
       "date": "日期",
-      "channel": "群组"
+      "channel": "群组",
+      "site": "网站",
+      "handover": "如需人工处理"
     },
     "summary_other": "{{count}} 个请求等你处理",
     "nothing": "目前没有需要你处理的事项。",
@@ -18125,6 +18241,7 @@
       "browser_network_requests": "读取网络请求",
       "browser_evaluate": "在页面上运行脚本",
       "browser_do": "使用浏览器",
+      "browser_captcha": "回答验证码",
       "browser_ask_person": "请人接管浏览器",
       "browser_make_password": "生成密码",
       "desktop_do": "使用电脑",
@@ -19424,7 +19541,9 @@
       "stopReasonForbidden": "只有停止它的人可以说明原因。"
     },
     "localApp": {
-      "usesNotDeclared": "只有创建此页面的智能体才能为它添加已连接的工具。请让它添加，然后重新保存。"
+      "usesNotDeclared": "只有创建此页面的智能体才能为它添加已连接的工具。请让它添加，然后重新保存。",
+      "readOnly": "小应用只读取已连接的服务。如需修改其中的内容，请在聊天中让智能体处理。",
+      "readsOnly": "凭据保留在服务器上。此应用只读取，绝不会更改这些服务中的任何内容。"
     },
     "artifact": {
       "fileTooLarge": "文件超过 {{max}} MB，这是单个文件的上限。",
@@ -21993,6 +22112,10 @@
       "label": "截图",
       "description": "把页面截图保存到智能体的文件夹中。"
     },
+    "browser_captcha": {
+      "label": "回答验证码",
+      "description": "在智能体自己的浏览器中回答验证码。仅限你选择的智能体，且网站已获批准。"
+    },
     "browser_ask_person": {
       "label": "在浏览器中求助",
       "description": "请成员在页面上完成某件事（例如登录），并等待完成。"
@@ -22402,6 +22525,7 @@
         "browser_make_password": "生成了密码",
         "browser_wait": "等待页面加载",
         "browser_screenshot": "截取了屏幕",
+        "browser_captcha": "回答了验证码",
         "browser_ask_person": "请求了帮助",
         "browser_close": "关闭了浏览器",
         "browser_profile": "切换到配置文件 {{detail}}",
