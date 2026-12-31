@@ -69,6 +69,8 @@ export interface ChatPrefs {
   groupsName?: string;
   /** The system's highlight color (`accent.ts`); absent: ContoBot's green. */
   accent?: Accent;
+  /** The newest version whose Novidades I saw (`changelog.ts`); absent: none yet. */
+  updatesSeen?: string;
 }
 
 export const DEFAULT_CHAT_TONE: ChatTone = "light";

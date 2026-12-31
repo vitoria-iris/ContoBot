@@ -91,7 +91,6 @@ const call = (
   runLocalAppRpc(deps, userId, f.org.id, appId, {
     method: "dougbot/connectors/call",
     params: { connector, tool, args },
-    engaged: true,
   });
 
 const refusal = (code: string) => ({ ok: false, error: { code } });
@@ -169,7 +168,7 @@ describe("a mini-app's connector calls pass the agents' gate", () => {
     });
     server.calls.length = 0;
     expect(await call(rpc, f, bob.id, app.id, id, "list_tickets")).toMatchObject({ ok: true });
-    expect(await call(rpc, f, bob.id, app.id, id, "update_ticket")).toMatchObject({ ok: true });
+    expect(await call(rpc, f, bob.id, app.id, id, "update_ticket")).toMatchObject(refusal("local_app.read_only"));
     expect(await call(rpc, f, bob.id, app.id, id, "get_report")).toMatchObject(refusal("tool_unavailable"));
     expect(await call(rpc, f, bob.id, app.id, id, "create_note")).toMatchObject(refusal("sensitive_tool_refused"));
 
@@ -182,7 +181,7 @@ describe("a mini-app's connector calls pass the agents' gate", () => {
       .set({ removedAt: new Date() })
       .where(and(eq(schema.customTools.connectionId, id), eq(schema.customTools.name, "list_tickets")));
     expect(await call(rpc, f, bob.id, app.id, id, "list_tickets")).toMatchObject(refusal("tool_unavailable"));
-    expect(server.calls).toEqual(["list_tickets", "update_ticket"]);
+    expect(server.calls).toEqual(["list_tickets"]);
   });
 
   test("a catalog connector's tool outside our catalog never runs, whatever its name says", async () => {
@@ -220,7 +219,6 @@ describe("a mini-app's connector calls pass the agents' gate", () => {
         await runLocalAppRpc(deps, bob.id, f.org.id, app.id, {
           method: "dougbot/connectors/call",
           params: { connector: "x", tool, args },
-          engaged: true,
         }),
       ).toMatchObject(refusal("sensitive_tool_refused"));
     }
@@ -526,14 +524,14 @@ describe("a mini-app's connector calls pass the agents' gate", () => {
     const app = await appOf(f, { userId: f.owner.id, agent: true }, ["github:list_issues", "github:issue_write"]);
     const server = fakeServer([]);
     const run = (tool: string) => call(depsOf(f, { connect: server.connect }), f, f.owner.id, app.id, "github", tool);
-    expect(await run("issue_write")).toMatchObject({ ok: true });
+    expect(await run("issue_write")).toMatchObject(refusal("local_app.read_only"));
     await f.db.update(schema.agents).set({ approvalsLevel: "always" }).where(eq(schema.agents.id, f.agent.id));
     expect(await run("issue_write")).toMatchObject(refusal("sensitive_tool_refused"));
     expect(await run("list_issues")).toMatchObject({ ok: true });
-    expect(server.calls).toEqual(["issue_write", "list_issues"]);
+    expect(server.calls).toEqual(["list_issues"]);
   });
 
-  test("a page never sends out a Drive file its author can't open, whoever clicks", async () => {
+  test("a page never sends out a Drive file, whoever opens it", async () => {
     const f = await setup();
     const bob = await addMember(f.db, f.org.id, "member", "Bob");
     const ana = await addMember(f.db, f.org.id, "member", "Ana");
@@ -560,9 +558,8 @@ describe("a mini-app's connector calls pass the agents' gate", () => {
       call(deps, f, userId, app.id, "google-workspace", "drive_create_file", { name: "x", artifact_id });
     const hers = await createChannel(f.db, f.owner.id, f.org.id, { name: "payroll", visibility: "private" });
     await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: hers.id, userId: ana.id });
-    expect(await send(ana.id, await fileOf(ana.id, hers.id))).toMatchObject(refusal("upstream_error"));
+    expect(await send(ana.id, await fileOf(ana.id, hers.id))).toMatchObject(refusal("local_app.read_only"));
+    expect(await send(bob.id, await fileOf(bob.id, f.general.id))).toMatchObject(refusal("local_app.read_only"));
     expect(google.calls).toEqual([]);
-    await send(bob.id, await fileOf(bob.id, f.general.id));
-    expect(google.calls.length).toBeGreaterThan(0);
   });
 });

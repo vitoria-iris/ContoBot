@@ -56,6 +56,7 @@ import { OrgAvatar } from "../shared/OrgAvatar";
 import { errorHaptic, goBack, MONO, successHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { overLimit, TextArea } from "../shared/TextArea";
+import { CaptchaSection } from "./CaptchaSection";
 import { DevModeSwitch } from "./DevModeSwitch";
 import { InstinctModeSection } from "./InstinctModeSection";
 import { missingIdeas, nameOnLeave, withIdea, zoneLabel } from "./logic";
@@ -485,6 +486,7 @@ export function GeneralScreen() {
 
       <CommonInstructionsSection />
       <InstinctModeSection />
+      <CaptchaSection />
       <TeamMemory />
       <UsageStatistics />
       {/* Modo Dev lives in Geral (rule 4): each person's own, so it shows whoever opens the page. */}

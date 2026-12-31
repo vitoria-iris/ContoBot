@@ -668,6 +668,25 @@ export function useSetInstinctMode(orgId: string) {
   });
 }
 
+/** Agents that may answer captchas (docs/adr/doug-0252-agents-answer-captchas.md). Null: an older server. */
+export function useCaptchaSettings(orgId: string, enabled = true) {
+  const api = useApi();
+  return useQuery({ queryKey: keys.captcha(orgId), queryFn: () => api.orgs.captcha(orgId), enabled });
+}
+
+/** Turns it on or off for the workspace (`enabled`), or lets one agent and takes it back (`agentId`, `allowed`). */
+export function useSetCaptcha(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { enabled: boolean } | { agentId: string; allowed: boolean }) =>
+      "enabled" in input
+        ? api.orgs.setCaptcha(orgId, input.enabled)
+        : api.orgs.setCaptchaAgent(orgId, input.agentId, input.allowed),
+    onSuccess: (view) => qc.setQueryData(keys.captcha(orgId), view),
+  });
+}
+
 /** Replies on X that call ContoBot (docs/adr/doug-0148-x-replies.md): the workspace's X agent. */
 export function useXReplies(orgId: string, enabled = true) {
   const api = useApi();
@@ -2087,7 +2106,7 @@ export function useHostComputerOn(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.machines.hostOn(orgId),
+    mutationFn: (password: string) => api.machines.hostOn(orgId, password),
     meta: { silent: true },
     onSuccess: (state) => {
       qc.setQueryData(keys.hostComputer(orgId), state);

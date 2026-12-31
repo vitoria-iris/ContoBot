@@ -827,9 +827,9 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "computers",
         heading: "Die Computer deiner Agenten",
         blocks: [
-          "Dieser Server kann auch der Computer deiner Agenten sein, auf dem sie Befehle ausführen, einen Browser nutzen und ihre Dateien ablegen. Unter Debian 13, wo jeder Agent einen eigenen Benutzer mit Bildschirm bekommt, lass die Registrierung geschlossen und führe als Administrator im Installationsordner diese Befehle aus. Unter einem anderen Linux verbindest du ihn wie jeden anderen Computer, siehe unten.",
+          "Dieser Server kann auch der Computer deiner Agenten sein, auf dem sie Befehle ausführen, einen Browser nutzen und ihre Dateien ablegen, auf derselben Maschine wie die Daten von ContoBot. Das Installationsprogramm fragt am Ende danach. Bei einer bestehenden Installation lass die Registrierung geschlossen und führe den Befehl unten in ihrem Ordner aus. Unter Debian 13 bekommt jeder Agent einen eigenen Benutzer mit Bildschirm. Unter Ubuntu teilen sie sich einen Benutzer ohne Administratorrechte, abgeschirmt vom Rest des Servers: Jeder sieht die Dateien der anderen. Wo sich die Agenten nicht abschirmen lassen, wird der Server nicht eingerichtet und das Terminal sagt, was fehlt.",
           {
-            code: "(umask 077 && openssl rand -base64 48 | tr -d '\\n' | sudo tee /root/host-computer-token >/dev/null)\necho \"HOST_COMPUTER_TOKEN=$(sudo cat /root/host-computer-token)\" | sudo tee -a .env >/dev/null\nsudo docker compose up -d\ncurl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sudo sh -s -- --system --desktop --server http://127.0.0.1:3000 --host-token-file /root/host-computer-token",
+            code: "git pull && sudo sh deploy/update/doug-update.sh computer",
           },
           "Weitere Computer, etwa ein Mac mit der agentes.chat-App oder ein anderer Server, verbindest du unter **Einstellungen\u00a0›\u00a0Geräte**, wie in [Deine Computer und Handys](/help/computers). Bei Tailscale treten sie vorher deinem Tailnet bei.",
         ],

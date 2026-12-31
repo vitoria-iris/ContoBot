@@ -125,7 +125,11 @@ Além dos provedores de modelo, a instalação pode usar serviços externos. Cad
 {{/if}}
 - **Notificações no navegador** (Web Push), cifradas e entregues pelo serviço de notificações do próprio navegador (Google, Mozilla ou Apple), com a chave que o servidor gera.
 {{#if svc.composio}}
+{{#if svc.composioRelay}}
+- **Integrador de serviços (Composio), por um serviço intermediário**, para conectar caixas de e-mail e outros aplicativos. Esta instalação não tem chave própria da Composio. Por isso, cada pedido que um conector faz por esse caminho, e a resposta dele, passam primeiro por um serviço intermediário, em {{composioRelayHost}}, e depois pela Composio. O conteúdo que o conector lê ou envia (por exemplo, e-mails) passa pelos dois, e os avisos de e-mail novo também. No primeiro uso, para registrar esta instalação, o intermediário recebe o endereço e a versão dela. Depois, em cada pedido, recebe o endereço da instalação e o que aquele pedido precisa, como o identificador do workspace ou da pessoa, o da conta conectada, a ação pedida e os dados dela. As autorizações de acesso às contas conectadas assim ficam no projeto da Composio que o intermediário usa, e não nesta instalação.
+{{else}}
 - **Integrador de serviços (Composio)**, para conectar caixas de e-mail e outros aplicativos. Recebe o que a chamada do conector precisa, e o conteúdo que o conector lê ou envia (por exemplo, e-mails) passa por ele.
+{{/if}}
 {{/if}}
 - **Conectores e integrações** escolhidos pela empresa cliente, como servidores MCP, GitHub, Google, Microsoft, caixas de e-mail e bancos de dados. Cada um recebe só o que a chamada daquele conector precisa e segue os termos do serviço conectado.
 {{#if svc.embeddings}}
@@ -307,6 +311,7 @@ A tabela mostra, para cada serviço, se ele está ligado nesta instalação, con
 | Relay de notificações do DougBot | Entregar o aviso no aparelho | O texto do aviso e o token do aparelho | {{on:svc.pushRelay}} |
 | Notificações no navegador | Entregar o aviso no navegador | O aviso, cifrado | Sempre |
 | Integrador de serviços (Composio) | Conectar e-mail e outros aplicativos | O que a chamada do conector precisa | {{on:svc.composio}} |
+| Intermediário do integrador (entre esta instalação e a Composio) | Conectar e-mail e outros aplicativos quando a instalação não tem chave própria da Composio | O endereço e a versão da instalação, e o que a chamada do conector pede e responde | {{on:svc.composioRelay}} |
 | Busca por significado | Encontrar textos por sentido | Os trechos indexados | {{on:svc.embeddings}} |
 | Relatórios de erro (Sentry) | Diagnosticar falhas | O erro, a pilha e a versão | {{on:svc.errors}} |
 | Relatório de uso anônimo | Medir o funcionamento do projeto | Contagens e tamanhos, nunca conteúdo | {{on:svc.telemetry}} |

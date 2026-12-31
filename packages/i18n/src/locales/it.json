@@ -294,6 +294,7 @@
     },
     "unshown": "Impossibile mostrarlo",
     "more": "Altro",
+    "news": "Novità",
     "moreWhat": {
       "waiting": "Tutto ciò che aspetta una tua risposta",
       "portal": "Ciò che i tuoi clienti approvano e ciò che hanno rimandato indietro",
@@ -5214,6 +5215,97 @@
       }
     }
   },
+  "news": {
+    "title": "Novità di ContoBot",
+    "version": "Versione {{version}}",
+    "kinds": {
+      "new": "Nuovo",
+      "better": "Migliorato",
+      "fixed": "Corretto"
+    },
+    "page": "{{page}} di {{total}}",
+    "newer": "Versione più recente",
+    "older": "Versione precedente",
+    "next": "Avanti",
+    "done": "Ho capito",
+    "all": "Vedi le note complete",
+    "allTitle": "Note complete",
+    "open": "Apri",
+    "changes": {
+      "dontUnderstand": {
+        "title": "\"Non ho capito\" nelle domande",
+        "body": "L'agente spiega con parole semplici e chiede di nuovo."
+      },
+      "accessLevel": {
+        "title": "Sola lettura o lettura e scrittura",
+        "body": "Quando dai un'app a un agente, scegli fin dove può arrivare."
+      },
+      "quickSearch": {
+        "title": "La ricerca rapida trova i messaggi",
+        "body": "Si apre sulle conversazioni recenti e ti porta al messaggio."
+      },
+      "oneList": {
+        "title": "Conversazioni in un solo elenco",
+        "body": "In alto quelle fissate, poi le più recenti."
+      },
+      "choiceNotes": {
+        "title": "Le domande spiegano ogni opzione",
+        "body": "Vedi cosa succede con ogni scelta e qual è quella consigliata."
+      },
+      "monthlyPace": {
+        "title": "Limite mensile con previsione",
+        "body": "Dice se, a questo ritmo, basta fino a fine mese."
+      },
+      "noAi": {
+        "title": "Aiuto se non paghi nessuna IA",
+        "body": "Mostra da dove iniziare, con opzioni gratuite e a pagamento."
+      },
+      "slowForms": {
+        "title": "Moduli con connessione lenta",
+        "body": "Aspettano i dati salvati prima di farti cambiare qualcosa."
+      },
+      "callMic": {
+        "title": "Microfono nelle chiamate",
+        "body": "Se lo disattivi durante la connessione, entri in silenzio."
+      },
+      "macSidebar": {
+        "title": "Barra laterale su Mac con lo zoom",
+        "body": "Il suo pulsante non finisce più sotto quelli della finestra."
+      },
+      "accent": {
+        "title": "Scegli il colore in evidenza",
+        "body": "Sei colori per pulsanti, link e selezione, solo per te."
+      },
+      "workPlace": {
+        "title": "Scegli dove lavora ogni agente",
+        "body": "Sul tuo computer, sul server o dove ritiene meglio."
+      },
+      "muteAgent": {
+        "title": "Silenzia un agente alla volta",
+        "body": "I suoi messaggi e le sue autorizzazioni si silenziano a parte."
+      },
+      "imagePins": {
+        "title": "Indica direttamente sull'immagine",
+        "body": "Metti punti numerati e scrivi una nota su ognuno."
+      },
+      "longWork": {
+        "title": "Segui i lavori lunghi",
+        "body": "Una scheda mostra il passo attuale, il tempo e cosa manca."
+      },
+      "quote": {
+        "title": "Cita una parte di un messaggio",
+        "body": "Seleziona il testo e scegli di citarlo per rispondere."
+      },
+      "dropFile": {
+        "title": "Rilascia file su qualsiasi conversazione",
+        "body": "Il file va nella sua bozza e nulla viene inviato da solo."
+      },
+      "exportChoice": {
+        "title": "Scegli cosa esportare",
+        "body": "Selezioni ogni parte, e possono venire anche i file di Drive."
+      }
+    }
+  },
   "accent": {
     "title": "Colore in evidenza",
     "verde": "Verde ContoBot",
@@ -9513,6 +9605,27 @@
     "adminsOnly": "Solo i proprietari e gli amministratori possono cambiarlo.",
     "failed": "Impossibile salvare la privacy. Riprova."
   },
+  "captcha": {
+    "title": "Captcha",
+    "help": "Un agente scelto da te può rispondere a un captcha nel proprio browser, con la propria IA. La prima volta su ogni sito chiede l’approvazione. Chiama una persona dopo tre risposte sbagliate o se il sito rifiuta. I siti pubblici, le banche e le pagine di accesso o pagamento spettano sempre a una persona.",
+    "switch": "Lascia che gli agenti rispondano ai captcha",
+    "risk": "Alcuni siti lo vietano e possono bloccare l’account.",
+    "none": "Nessun agente scelto. Fino ad allora continuano a chiamare una persona.",
+    "choose": "Scegli agente",
+    "removeAgent": "Rimuovi {{name}}",
+    "history": "Cronologia",
+    "result": {
+      "open": "In corso",
+      "passed": "Superato",
+      "person": "Ha chiamato una persona",
+      "refused": "Il sito ha rifiutato",
+      "stopped": "Disattivato a metà"
+    },
+    "on": "Attivo",
+    "off": "Disattivato",
+    "sub": "Quali agenti possono rispondere",
+    "failed": "Impossibile salvare. Riprova."
+  },
   "instinct": {
     "title": "Modalità Istinto",
     "help": "Gli agenti risolvono invece di chiedere il permesso: decidono da soli ciò che si può annullare, fanno con ciò che hanno e tornano una volta al giorno su una domanda rimasta aperta. Spendere denaro, inviare a tuo nome, eliminare e pubblicare chiedono ancora.",
@@ -10929,6 +11042,7 @@
         "send": "Inviare un messaggio all'esterno",
         "draft": "Salvare una bozza"
       },
+      "browser_captcha": "Rispondere ai captcha su {{site}}",
       "vault_make_password": "Crea una password",
       "pg_query": "Interroga {{target}}",
       "request_approval": {
@@ -10978,7 +11092,9 @@
       "client": "Cliente",
       "caption": "Didascalia",
       "date": "Data",
-      "channel": "Gruppo"
+      "channel": "Gruppo",
+      "site": "Sito web",
+      "handover": "Se serve una persona"
     },
     "summary_one": "{{count}} richiesta ti aspetta",
     "summary_many": "{{count}} richieste ti aspettano",
@@ -19295,6 +19411,7 @@
       "browser_network_requests": "Leggi le richieste di rete",
       "browser_evaluate": "Esegui script sulla pagina",
       "browser_do": "Usa il browser",
+      "browser_captcha": "Rispondi a un captcha",
       "browser_ask_person": "Chiedi a qualcuno di prendere il controllo del browser",
       "browser_make_password": "Crea password",
       "desktop_do": "Usa il computer",
@@ -20654,7 +20771,9 @@
       "stopReasonForbidden": "Solo chi l'ha fermato può dire perché."
     },
     "localApp": {
-      "usesNotDeclared": "Solo l'agente che ha creato questa pagina può aggiungervi strumenti collegati. Chiedigli di aggiungerli, poi salva di nuovo."
+      "usesNotDeclared": "Solo l'agente che ha creato questa pagina può aggiungervi strumenti collegati. Chiedigli di aggiungerli, poi salva di nuovo.",
+      "readOnly": "Le mini-app leggono soltanto i servizi collegati. Per modificare qualcosa, chiedi a un agente in chat.",
+      "readsOnly": "Le credenziali restano sul server. Questa app legge soltanto, non modifica mai nulla in questi servizi."
     },
     "artifact": {
       "fileTooLarge": "Il file supera {{max}} MB, il limite per file.",
@@ -20736,6 +20855,7 @@
     },
     "machine": {
       "forbidden": "Solo un admin, o chi ha collegato il computer, può farlo.",
+      "hostNotYours": "Il computer di questo server è solo per le persone scelte dal proprietario. Chiedigli di farti usare il computer.",
       "notFound": "Questo computer non è più collegato.",
       "nameRequired": "Dai un nome al computer.",
       "pairingInvalid": "Codice non valido, già usato o scaduto. Generane un altro.",
@@ -21008,6 +21128,13 @@
       "stopText": "Gli agenti di questo spazio di lavoro smettono subito di usare questo computer. Puoi riusarlo quando vuoi.",
       "stopped": "Questo spazio di lavoro non usa più il computer di questo server.",
       "offText": "Questo spazio di lavoro non usa il computer di questo server.",
+      "onText": "Gli agenti lavorano sulla stessa macchina in cui è installato ContoBot.",
+      "who": "Scegli chi può usarlo",
+      "onlyOwner": "Solo chi ha installato questo server può attivarlo.",
+      "useTitle": "Attivare il computer di questo server?",
+      "turnOn": "Attiva",
+      "useText": "Gli agenti eseguiranno comandi sulla stessa macchina che contiene i dati di ContoBot. Scrivi la tua password per confermare.",
+      "addPassword": "Il tuo account non ha ancora una password. Aggiungine una per confermare che sei tu.",
       "use": "Usa il computer di questo server",
       "used": "Fatto. Si collega entro un minuto."
     },
@@ -23251,6 +23378,10 @@
       "label": "Fai uno screenshot",
       "description": "Salva un'immagine della pagina nella cartella dell'agente."
     },
+    "browser_captcha": {
+      "label": "Rispondi a un captcha",
+      "description": "Risponde a un captcha nel browser dell’agente. Solo un agente scelto da te, su un sito approvato da qualcuno."
+    },
     "browser_ask_person": {
       "label": "Chiedi aiuto nel browser",
       "description": "Chiede a una persona di fare qualcosa nella pagina (come accedere) e aspetta che abbia finito."
@@ -23668,6 +23799,7 @@
         "browser_make_password": "Ha creato una password",
         "browser_wait": "Ha aspettato la pagina",
         "browser_screenshot": "Ha fatto uno screenshot",
+        "browser_captcha": "Ha risposto a un captcha",
         "browser_ask_person": "Ha chiesto aiuto",
         "browser_close": "Ha chiuso il browser",
         "browser_profile": "È passato al profilo {{detail}}",

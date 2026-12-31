@@ -612,6 +612,8 @@ export interface LegalFacts {
   telemetryForced: boolean;
   /** Days a company's waiting-list request is kept; null: this server has no such form. */
   companyRequestsRetentionDays: number | null;
+  /** The host the connectors' intermediary is at, while they go through it (`services.composioRelay`); null: they don't. */
+  composioRelayHost: string | null;
   /** Each optional outside service, on or off by its setting. Never a key or an address. */
   services: Record<LegalService, boolean>;
 }
@@ -628,6 +630,7 @@ export type LegalService =
   | "pushDirect"
   | "pushRelay"
   | "composio"
+  | "composioRelay"
   | "embeddings"
   | "whatsapp"
   | "errors"
@@ -676,6 +679,8 @@ export interface User {
   workArea?: string | null;
   /** The plan picked before the account existed (`/signup?plan=`), offered by the onboarding; null with none. */
   pickedPlan?: string | null;
+  /** When their account was made (absent from an older server): what came out before it is no news to them. */
+  createdAt?: string;
   /** A new workspace waits for them to confirm their address (`org.create_unconfirmed`). */
   confirmEmailFirst?: boolean;
 }
@@ -3340,6 +3345,18 @@ export interface InstinctMode {
   purchaseLimitCents: number | null;
   /** Whether the person may change it (owners and administrators). */
   canEdit: boolean;
+}
+
+/** How a captcha an agent met ended: `open` is still going, `person` was handed to one, `refused` by the site. */
+export type CaptchaResult = "open" | "passed" | "person" | "refused" | "stopped";
+
+/** Agents that may answer captchas (docs/adr/doug-0252-agents-answer-captchas.md): owners and administrators only. */
+export interface CaptchaSettings {
+  enabled: boolean;
+  /** The agents the person may choose, and whether each is chosen. */
+  agents: { id: string; name: string; allowed: boolean }[];
+  /** The latest first. */
+  history: { id: string; agentId: string; agentName: string; site: string; result: CaptchaResult; at: string }[];
 }
 
 /** Replies on X that call ContoBot (docs/adr/doug-0148-x-replies.md): the workspace's X agent. */
@@ -6618,6 +6635,8 @@ export type MachineOfflineCause = "unresponsive" | "stopped" | "dropped";
 
 export interface Machine {
   id: string;
+  /** false: this server's own computer, and its owner didn't choose me. Absent on older servers. */
+  mayUse?: boolean;
   /** The runner's machine protocol; 1 until a runner said it. */
   protocol?: number;
   /** The public address measured through an agent process, absent on older runners. */
@@ -6715,6 +6734,8 @@ export interface HostComputer {
   machineId: string;
   /** false: an admin stopped it in this organization. */
   on: boolean;
+  /** I installed this server: only I turn it on, with my password. */
+  canTurnOn: boolean;
 }
 
 /** The provisioner's steps while the workspace's own computer is being prepared (ADR 0056 §10), in order. */

@@ -213,6 +213,7 @@ import type {
   CalendarEventInput,
   CalendarEventPatch,
   CalendarRange,
+  CaptchaSettings,
   CarryResult,
   CarrySource,
   Channel,
@@ -1389,6 +1390,11 @@ export interface ApiClient {
     instinct(orgId: string): Promise<InstinctMode>;
     /** Owners and administrators: turns instinct mode on or off. */
     setInstinct(orgId: string, input: { on?: boolean; purchaseLimitCents?: number | null }): Promise<InstinctMode>;
+    /** Agents that may answer captchas (docs/adr/doug-0252-agents-answer-captchas.md). Null: the server is older. */
+    captcha(orgId: string): Promise<CaptchaSettings | null>;
+    setCaptcha(orgId: string, enabled: boolean): Promise<CaptchaSettings>;
+    /** Lets one agent answer captchas, or takes it back. */
+    setCaptchaAgent(orgId: string, agentId: string, allowed: boolean): Promise<CaptchaSettings>;
     /** Replies on X that call ContoBot (docs/adr/doug-0148-x-replies.md): the workspace's X agent. */
     xReplies(orgId: string): Promise<XReplies>;
     /** Makes the X agent (or keeps the one there is): `create_agents`. */
@@ -2227,8 +2233,8 @@ export interface ApiClient {
     remove(orgId: string, machineId: string): Promise<void>;
     /** The server's own computer in this organization; null when the server has none or doesn't serve it. */
     host(orgId: string): Promise<HostComputer | null>;
-    /** Uses the server's computer again (admins); `remove` is how it stops. */
-    hostOn(orgId: string): Promise<HostComputer>;
+    /** Turns the server's computer on (who installed the server, with their password); `remove` is how it stops. */
+    hostOn(orgId: string, password: string): Promise<HostComputer>;
     /** ADR 0056 §10: whether the workspace gets its own computer, and how far it is (every member). */
     computerSetup(orgId: string): Promise<ComputerSetup>;
     /**
