@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { AppUpdateCard } from "@/components/AppUpdateCard";
+import { COMPACT_QUERY } from "@/components/NavDrawer";
 import { createI18n } from "@/i18n";
 import {
   type AppUpdateChoices,
@@ -18,12 +19,12 @@ import {
   noteLines,
 } from "@/lib/app-update";
 import type { ContobotUpdateAnswer } from "@/lib/desktop-env";
-import { createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
+import { createFakeApi, ENG_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
 import { renderApp, settle } from "./render";
 
 /**
- * The desktop app's new version, said in the window (apps/desktop `github-update.ts`): the card, and the button at the
- * sidebar's foot that stands in for it while it is put away. Never both.
+ * The desktop app's new version, said in the window (apps/desktop `github-update.ts`): the note at the sidebar's foot,
+ * and the button that stands in for it while it is put away. Never both.
  */
 
 type Desk = { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown; __contobotUpdateChanged?: () => boolean };
@@ -234,7 +235,7 @@ describe("one notice at a time", () => {
     answer = offered({ busy: true, progress: 42 });
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
     await settle(8);
-    await waitFor(() => expect(shown()).toBeTruthy());
+    await waitFor(() => expect(document.querySelector("#app-nav .ac-appup--side")).toBeTruthy());
     fireEvent.click(within(shown() as HTMLElement).getByRole("button", { name: "Esconder" }));
     await waitFor(() => expect(button()?.textContent).toContain("42%"));
     expect(button()?.hasAttribute("disabled")).toBe(false);
@@ -246,7 +247,9 @@ describe("one notice at a time", () => {
   test("the card, then the sidebar's button once it is put away, which brings the card back", async () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
     await settle(8);
-    await waitFor(() => expect(shown()).toBeTruthy());
+    await waitFor(() => expect(document.querySelector("#app-nav .ac-appup--side")).toBeTruthy());
+    expect(shown()?.closest("#app-nav")).toBeTruthy();
+    expect(shown()?.classList.contains("ac-appup--side")).toBe(true);
     expect(button()).toBeNull();
     fireEvent.click(within(shown() as HTMLElement).getByRole("button", { name: "Depois" }));
     await waitFor(() => expect(button()?.textContent).toBe("Atualizar ContoBot"));
@@ -256,6 +259,38 @@ describe("one notice at a time", () => {
     expect(button()).toBeNull();
     // The button never starts the update by itself.
     expect(asked.some((request) => request.install)).toBe(false);
+  });
+
+  test("the lab list, which everyone sees, holds the same note at its foot", async () => {
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(withChatPrefs(seedState())) });
+    await settle(8);
+    await waitFor(() => expect(document.querySelector(".lab-side .ac-appup--side")).toBeTruthy());
+    expect(shown()?.closest(".lab-side")).toBeTruthy();
+    expect(document.querySelectorAll(".ac-appup")).toHaveLength(1);
+  });
+
+  test("a closed drawer keeps the toast; opening it puts the note in the list", async () => {
+    const media = spyOn(window, "matchMedia").mockImplementation(
+      (q: string) =>
+        ({
+          matches: q === COMPACT_QUERY,
+          media: q,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    try {
+      await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(withChatPrefs(seedState())) });
+      await settle(8);
+      await waitFor(() => expect(document.querySelector(".ac-toast.ac-appup")).toBeTruthy());
+      expect(document.querySelector(".ac-appup--side")).toBeNull();
+      const open = document.querySelector<HTMLElement>("[aria-label='Abrir menu'], [data-sidebar-toggle]");
+      if (open) fireEvent.click(open);
+      await waitFor(() => expect(document.querySelector(".lab-side .ac-appup--side")).toBeTruthy());
+      expect(document.querySelector(".ac-toast.ac-appup")).toBeNull();
+    } finally {
+      media.mockRestore();
+    }
   });
 });
 
