@@ -165,6 +165,7 @@ test("version gate and the app-server command line: our overrides, our bridge pe
   expect(codexAtLeast(undefined)).toBe(false);
   const args = codexAppServerArgs({
     processId: "proc-0001",
+    cwd: "/w/dev",
     mcp: { command: ["/usr/bin/bun", "/r/runner.js"] },
     writableRoots: ["/w/shared"],
   });
@@ -178,7 +179,7 @@ test("version gate and the app-server command line: our overrides, our bridge pe
   expect(args).toContain(`mcp_servers.${CODEX_MCP_SERVER}.default_tools_approval_mode="approve"`);
   expect(args.some((a) => a.startsWith("model_auto_compact_token_limit"))).toBe(false);
   // Protocol 28: the agent's context limit is the process's own.
-  const limited = codexAppServerArgs({ processId: "proc-0001", contextTokens: 200_000 });
+  const limited = codexAppServerArgs({ processId: "proc-0001", cwd: "/w/dev", contextTokens: 200_000 });
   expect(limited[limited.indexOf("model_auto_compact_token_limit=200000") - 1]).toBe("-c");
   // No folder but the agent's, whatever the Codex home's config says.
   expect(limited[limited.indexOf("sandbox_workspace_write.writable_roots=[]") - 1]).toBe("-c");
@@ -886,9 +887,9 @@ test("an approval's line is judged as its shell runs it: a comment hides no line
 test("Windows: the app-server names MXC and nothing asks (the command policy doesn't read PowerShell)", () => {
   expect(codexThreadPolicy("work", true)).toEqual({ sandbox: "workspace-write", approvalPolicy: "never" });
   expect(codexThreadPolicy("plan", true)).toEqual({ sandbox: "read-only", approvalPolicy: "never" });
-  const args = codexAppServerArgs({ processId: "p", windows: true });
+  const args = codexAppServerArgs({ processId: "p", cwd: "/w/dev", windows: true });
   for (const c of CODEX_WINDOWS_CONFIG) expect(args).toContain(c);
-  expect(codexAppServerArgs({ processId: "p" }).join(" ")).not.toContain("windows.sandbox");
+  expect(codexAppServerArgs({ processId: "p", cwd: "/w/dev" }).join(" ")).not.toContain("windows.sandbox");
 });
 
 test("an approval is judged on its script exactly: a second line is a second command", async () => {
@@ -1515,11 +1516,11 @@ test.skipIf(!posix)(
 );
 
 test("docs/adr/doug-0152-cli-mcps.md: the app-server process turns the computer's servers off by `-c`", () => {
-  const args = codexAppServerArgs({ processId: "p", mcpDisabled: ["web"] });
+  const args = codexAppServerArgs({ processId: "p", cwd: "/w/dev", mcpDisabled: ["web"] });
   expect(args[args.indexOf("mcp_servers.web.enabled=false") - 1]).toBe("-c");
-  expect(codexAppServerArgs({ processId: "p" }).join(" ")).not.toContain("enabled=false");
+  expect(codexAppServerArgs({ processId: "p", cwd: "/w/dev" }).join(" ")).not.toContain("enabled=false");
   // A dotted name's whole-table override comes before our bridge's own, which it would otherwise replace.
-  const bridged = codexAppServerArgs({ processId: "p", mcp: {}, mcpDisabled: ["a.b", "web"] });
+  const bridged = codexAppServerArgs({ processId: "p", cwd: "/w/dev", mcp: {}, mcpDisabled: ["a.b", "web"] });
   const table = bridged.indexOf('mcp_servers={"a.b"={enabled=false}}');
   expect(table).toBeGreaterThan(0);
   expect(bridged.findIndex((a) => a.startsWith("mcp_servers.agentes"))).toBeGreaterThan(table);

@@ -632,7 +632,7 @@ them unreadable.
 | `agentes-server service install` | Starts it with this computer: at login on macOS (launchd), from boot on Linux (a systemd user unit, kept after you log out). `uninstall` and `status` too. |
 | `agentes-server migrate` | Updates the database to this version, then exits (every start does it too). |
 | `agentes-server db dump --out agentes.sql` | The whole database as SQL. |
-| `agentes-server db restore --in agentes.sql` | A dump into a folder with no database yet (or the upgrade, below). If it fails, the folder stays as it was. |
+| `agentes-server db restore --in agentes.sql` | A dump into a folder with no database yet (or the upgrade, below). It also takes a Postgres server's plain `pg_dump` in UTF-8, whose owners and grants are left out, but not an archive (`-Fc`, `-Ft`). If it fails, the folder stays as it was. |
 | `agentes-server db check` | Opens the database and prints what wrote it. |
 | `agentes-server telemetry` | Prints the next usage report, exactly, and sends nothing. |
 | `agentes-server version` | Its version, and its PGlite's and Postgres's. |
@@ -1889,8 +1889,10 @@ migration in a way the migration waits for too, so neither ends. Stop `migrate` 
 
 Any other migration needs its table to itself for a moment, and a running dump holds every table until
 it ends. The migration asks for 5 seconds at a time, for about 5 minutes, and logs `a migration waited
-too long for a lock` with what holds it. If the dump takes longer, the upgrade stops with a
-`lock timeout` error. Nothing is lost, and there is nothing to restore:
+too long for a lock` with what holds it. When a query and the migration each wait for the other,
+Postgres may end the migration at once: it logs `a migration lost a deadlock` and is tried again the
+same way. If the dump takes longer, the upgrade stops with a `lock timeout` or `deadlock detected`
+error. Nothing is lost, and there is nothing to restore:
 
 - After `docker compose up -d`, the app restarts and tries again by itself. It is down until the dump
   ends, then it comes up.
@@ -2298,9 +2300,10 @@ than the database, after a rollback; run that version or a newer one, or restore
 before the upgrade. "Migration … was changed after it was applied": the image was built from edited
 migrations, and committed migrations never change.
 
-**`a migration waited too long for a lock`.** Something reads the database while the upgrade wants to
-change it, usually a dump; the line names it. It is tried again for about 5 minutes. After that nothing is
-lost and there is nothing to restore: *Upgrades*, above, says what to do.
+**`a migration waited too long for a lock`, or `a migration lost a deadlock`.** Something uses the
+database while the upgrade wants to change it, usually a dump. The first line names it; for a deadlock,
+Postgres' own log has both queries. It is tried again for about 5 minutes. After that nothing is lost
+and there is nothing to restore: *Upgrades*, above, says what to do.
 
 **`Invalid configuration`, then restarts.** A required value is missing or malformed in `.env`; the
 log lists each one.

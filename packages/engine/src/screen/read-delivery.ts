@@ -1,3 +1,4 @@
+import { withoutTrailingSlashes } from "../url-text";
 import { diffObservations, type ScreenObservation } from "./observation";
 
 /**
@@ -51,19 +52,37 @@ export function sameDocument(a: string | null, b: string | null): boolean {
     try {
       const u = new URL(url);
       u.hash = "";
-      const path = u.pathname.length > 1 ? u.pathname.replace(/\/+$/, "") : u.pathname;
+      const path = u.pathname.length > 1 ? withoutTrailingSlashes(u.pathname) : u.pathname;
       return `${u.protocol}//${u.host.toLowerCase()}${path}${u.search}`;
     } catch {
-      return url.replace(/#.*$/, "").replace(/\/+$/, "");
+      const hash = url.indexOf("#");
+      return withoutTrailingSlashes(hash === -1 ? url : url.slice(0, hash));
     }
   };
   const x = norm(a);
   return x !== null && x === norm(b);
 }
 
-const REF = /\s*\[ref=e\d+\]/g;
-/** A line without its element number: the same element read again whose number moved. */
-const withoutRef = (line: string) => line.replace(REF, "").trim();
+const REF_TAG = /\[ref=e\d+\]/g;
+/**
+ * A line without its element number: the same element read again whose number moved.
+ * Scans `[ref=e\d+]` and trims preceding whitespace linearly so long runs of spaces never backtrack.
+ */
+function withoutRef(line: string): string {
+  if (!line.includes("[ref=e")) return line.trim();
+  REF_TAG.lastIndex = 0;
+  let out = "";
+  let last = 0;
+  let m = REF_TAG.exec(line);
+  while (m !== null) {
+    let cut = m.index;
+    while (cut > last && /\s/.test(line.charAt(cut - 1))) cut--;
+    out += line.slice(last, cut);
+    last = m.index + m[0].length;
+    m = REF_TAG.exec(line);
+  }
+  return (last === 0 ? line : out + line.slice(last)).trim();
+}
 
 export interface PageDelta {
   /** Lines new on the page. */

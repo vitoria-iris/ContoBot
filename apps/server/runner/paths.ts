@@ -1,4 +1,4 @@
-import { lstatSync } from "node:fs";
+import { lstatSync, realpathSync } from "node:fs";
 import { lstat, mkdir, readdir, readlink, realpath, rename } from "node:fs/promises";
 import path from "node:path";
 import { isSecretRead } from "@contobot/adapters/command-policy";
@@ -8,6 +8,15 @@ import { errnoCode, RunnerError } from "./errors";
 
 /** Agents see their computer's root as `/workspace`; on the machine it is the workspace folder. */
 const AGENT_ROOT = "/workspace";
+
+/** A folder's real path, or its own when it can't be read. */
+export function realFolder(dir: string): string {
+  try {
+    return realpathSync.native(dir);
+  } catch {
+    return path.resolve(dir);
+  }
+}
 
 /**
  * Turns a request path into a clean relative one (`a/b/c`, `""` for the

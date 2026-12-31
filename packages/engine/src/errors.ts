@@ -167,6 +167,9 @@ export function isUniqueViolation(error: unknown): boolean {
   return false;
 }
 
+/** Ended by Postgres to break a deadlock (SQLSTATE 40P01), with postgres.js and PGlite. */
+export const isDeadlock = (error: unknown) => codedError(error)?.code === "40P01";
+
 /** The first error in `error`'s cause chain with a string `code` (the driver's, under Drizzle's wrapper), or null. */
 function codedError(error: unknown): { code: string; message?: string } | null {
   let e: unknown = error;

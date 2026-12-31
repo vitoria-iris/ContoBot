@@ -62,6 +62,7 @@ import { SliceFull } from "./full-slice";
 import { localCloneSlot } from "./git";
 import type { RequestScope } from "./handlers";
 import { readJson, writeJson } from "./json-file";
+import { inOwnFolder } from "./launch";
 import { readLines } from "./lines";
 import { type NetworkConfig, networkConfig, networkKey } from "./network-state";
 import { PULL_TIMEOUT_MS } from "./pull";
@@ -2489,7 +2490,7 @@ export function workerCommand(
 ) {
   const l = systemLauncher(user, systemd, oomPolicy, containers);
   return {
-    argv: [...l.prefix, ...runner, "worker", "--agent", user.id, "--dir", l.home, "--home", home],
+    argv: [...l.prefix, ...inOwnFolder(runner), "worker", "--agent", user.id, "--dir", l.home, "--home", home],
     cwd: l.home,
     env: l.env,
   };

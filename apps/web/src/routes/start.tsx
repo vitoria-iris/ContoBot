@@ -1,4 +1,4 @@
-import { meQuery, useMe } from "@contobot/client/boot";
+import { meQuery } from "@contobot/client/boot";
 import { planKey } from "@contobot/client/lib/billing";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useServerLocale } from "@/i18n";
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/start")({
     if (to) throw redirect({ to });
   },
   component: function Start() {
-    useServerLocale(useMe().data?.user);
+    useServerLocale();
     return <StartPage />;
   },
 });

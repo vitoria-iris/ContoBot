@@ -65,6 +65,7 @@ import { maySql } from "./permissions";
 import { takeOpenedSession } from "./person-browser/sessions";
 import { afterReplyAnswered } from "./questions";
 import { isQuickAck } from "./quick-ack";
+import { REQUEST_NEED, ROUTED_AGAIN } from "./reply-policy";
 import { rightHandReaches } from "./right-hand";
 import { staleDeliveries } from "./run-delivery";
 import {
@@ -284,6 +285,8 @@ export interface Receipts {
   decidedBy?: DecidedBy;
   /** No step could read it and no rule fit: only a mention reaches an agent. */
   reason?: typeof MENTION_NEEDED;
+  /** Read again after every agent passed, it does ask them for something (`ROUTED_AGAIN`). */
+  request?: true;
 }
 
 /** `meta.referencedAgentIds`: agents a person's message only references (no run; see `classifyAddressees`). */
@@ -328,6 +331,8 @@ export async function receiptsFor(db: Database, orgId: string, list: Message[]):
         error: schema.routingDecisions.error,
         strategy: schema.routingDecisions.strategy,
         selected: schema.routingDecisions.selectedAgentIds,
+        request: sql<boolean>`(${schema.routingDecisions.reason} like ${`${ROUTED_AGAIN}%`}
+          and ${schema.routingDecisions.needsAgentScore} >= ${REQUEST_NEED})`,
       })
       .from(schema.routingDecisions)
       .where(and(eq(schema.routingDecisions.orgId, orgId), inArray(schema.routingDecisions.messageId, ids))),
@@ -352,6 +357,7 @@ export async function receiptsFor(db: Database, orgId: string, list: Message[]):
   const seen = new Map(decisions.map((d) => [d.messageId, d.candidates.map((c) => c.agentId)]));
   const noAi = new Set(decisions.filter((d) => d.error === NO_AI).map((d) => d.messageId));
   const capped = new Set(decisions.filter((d) => d.error === PLATFORM_CAP).map((d) => d.messageId));
+  const requests = new Set(decisions.filter((d) => d.request).map((d) => d.messageId));
   const strategyOf = new Map(decisions.map((d) => [d.messageId, d.strategy]));
   // An agent's mentions the judge was sure need nothing (`delegatedAgents`); the ones it woke that a stretch's limit
   // held are its pause card's to explain.
@@ -402,6 +408,7 @@ export async function receiptsFor(db: Database, orgId: string, list: Message[]):
       ...(noAi.has(m.id) ? { noAi: true as const } : {}),
       ...(strategyOf.get(m.id) === KEPT_ON_HOLD ? { kept: true as const } : {}),
       ...(capped.has(m.id) ? { platformCap: true as const } : {}),
+      ...(requests.has(m.id) ? { request: true as const } : {}),
       ...decisionOf(strategyOf.get(m.id), m.authorUserId),
     });
   }
