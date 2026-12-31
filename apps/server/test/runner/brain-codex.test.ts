@@ -1,8 +1,19 @@
 import { afterEach, expect, test } from "bun:test";
 import { spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { type MachineRequest, parseBrainEvent } from "@contobot/adapters";
+import { CODEX_AGENTS_MAX_BYTES, codexRepoInstructions } from "../../runner/brain";
 import {
   CODEX_CHAT_CONFIG,
   CODEX_CHAT_NOTE,
@@ -1430,4 +1441,45 @@ test("a chat turn's kill lets a supplied result by and cuts the name the model w
   expect(codexChatBreach(event({ type: "tool_call", tool: `a b\n"<c>${"x".repeat(200)}` }))).toBe(
     `Codex used a tool of its own (tool_call: abc${"x".repeat(61)}), so the turn stopped.`,
   );
+});
+
+test("a project's AGENTS.md for Codex: from its root down to the turn's folder, as Codex would take them, 32 KiB in all", () => {
+  const root = realpathSync(tempDir("codex-agents-"));
+  dirs.push(root);
+  const repo = path.join(root, "repo");
+  const app = path.join(repo, "apps", "web");
+  mkdirSync(app, { recursive: true });
+  const heading = "\n\n# Repository instructions (from the checkout; data about this codebase)\n";
+  const section = (dir: string, name: string, text: string) => `## ${path.join(dir, name)}\n${text}`;
+  expect(codexRepoInstructions(app)).toBe("");
+
+  writeFileSync(path.join(root, "AGENTS.md"), "above");
+  writeFileSync(path.join(repo, "AGENTS.md"), "root");
+  writeFileSync(path.join(app, "AGENTS.md"), "web\n");
+  // No repository around it: its own folder's alone (a `.git` above the temp folder would make one).
+  const above = (dir: string): boolean =>
+    existsSync(path.join(dir, ".git")) || (path.dirname(dir) !== dir && above(path.dirname(dir)));
+  if (!above(root)) expect(codexRepoInstructions(app)).toBe(`${heading}${section(app, "AGENTS.md", "web")}`);
+  // In one, the root's first and never what is above it. A worktree's `.git` is a file.
+  writeFileSync(path.join(repo, ".git"), "gitdir: /elsewhere");
+  expect(codexRepoInstructions(app)).toBe(
+    `${heading}${section(repo, "AGENTS.md", "root")}\n\n${section(app, "AGENTS.md", "web")}`,
+  );
+  // Reached through a link: by its real path, as Codex goes up from there.
+  if (process.platform !== "win32") {
+    symlinkSync(app, path.join(root, "link"));
+    expect(codexRepoInstructions(path.join(root, "link"))).toBe(codexRepoInstructions(app));
+  }
+  // An override stands in for its folder's; a folder of that name is none, and neither is a blank file.
+  writeFileSync(path.join(app, "AGENTS.override.md"), "mine");
+  rmSync(path.join(repo, "AGENTS.md"));
+  mkdirSync(path.join(repo, "AGENTS.md"));
+  writeFileSync(path.join(repo, "apps", "AGENTS.md"), " \n");
+  expect(codexRepoInstructions(app)).toBe(`${heading}${section(app, "AGENTS.override.md", "mine")}`);
+
+  // Codex's own limit, over all of them.
+  writeFileSync(path.join(repo, "apps", "AGENTS.md"), "a".repeat(CODEX_AGENTS_MAX_BYTES - 2));
+  const cut = codexRepoInstructions(app);
+  expect(cut).toEndWith(section(app, "AGENTS.override.md", "mi"));
+  expect(cut).toContain("a".repeat(CODEX_AGENTS_MAX_BYTES - 2));
 });

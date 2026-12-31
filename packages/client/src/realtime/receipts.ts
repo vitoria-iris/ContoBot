@@ -97,6 +97,8 @@ export interface MessageReceipt {
   decidedBy?: DecidedBy;
   /** Nobody could read it (no Jev, small model, plan or rule): only a mention reaches an agent. */
   mentionNeeded?: true;
+  /** It asks the agents for something, and every one it went to so far passed. */
+  request?: true;
   /** The author's own plan is picking who answers, until the decision. */
   picking?: true;
   /** Agent id → the spent quota its `outage` waits on; absent for a provider that is down. */
@@ -373,6 +375,7 @@ export function seedReceipt(state: ReceiptsState, message: Message, fresh = fals
         ...(r.platformCap ? { platformCap: true as const } : {}),
         ...(r.decidedBy ? { decidedBy: r.decidedBy } : {}),
         ...(r.reason === MENTION_NEEDED ? { mentionNeeded: true as const } : {}),
+        ...(r.request ? { request: true as const } : {}),
         server: r,
       },
     });
@@ -466,6 +469,7 @@ function applyPhase(
         picking: _picking,
         decidedBy: _decidedBy,
         mentionNeeded: _mentionNeeded,
+        request: _request,
         ...current
       } = next[event.messageId] ?? { routed: false, agents: [] };
       // Mentioned agents that got nothing: said explicitly, or the whole decision was "nobody".
@@ -485,6 +489,7 @@ function applyPhase(
           ...(event.reason === PLATFORM_CAP ? { platformCap: true as const } : {}),
           ...(event.decidedBy ? { decidedBy: event.decidedBy } : {}),
           ...(event.reason === MENTION_NEEDED ? { mentionNeeded: true as const } : {}),
+          ...(event.request ? { request: true as const } : {}),
         },
       };
     }
@@ -622,7 +627,7 @@ export interface ReceiptView {
     /** Parked on its provider: `quota` when every one of them waits on a spent quota rather than an outage. */
     | { kind: "outage"; agents: string[]; quota?: QuotaWait }
     /** Every agent it was for ended without answering: "No one replied", and a person can call one. */
-    | { kind: "passed"; agents: string[] }
+    | { kind: "passed"; agents: string[]; request?: true }
     /** `mentionNeeded`: no step could read it and no rule fit, so only a mention reaches an agent. */
     | { kind: "nobody"; mentionNeeded?: true }
     /** Nobody will answer for want of an AI (`agents`: those that couldn't think; empty: nobody was asked). */
@@ -688,7 +693,10 @@ export function receiptView(receipt: MessageReceipt | undefined): ReceiptView {
   if (canceled.length)
     return { seen, status: { kind: "canceled", agents: canceled }, done: true, referenced, ...decided };
   const passed = with_("passed");
-  if (passed.length) return { seen, status: { kind: "passed", agents: passed }, done: true, referenced, ...decided };
+  if (passed.length) {
+    const request = receipt.request ? { request: true as const } : {};
+    return { seen, status: { kind: "passed", agents: passed, ...request }, done: true, referenced, ...decided };
+  }
   if (receipt.platformCap) return { seen, status: { kind: "platform_cap" }, done: false, referenced };
   // A mention always gets an answer unless the server said that agent can't, or that the message only
   // references it (never "nobody" on a guess).

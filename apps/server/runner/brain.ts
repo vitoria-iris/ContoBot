@@ -105,7 +105,7 @@ import {
   redactDeep,
   turnAsks,
 } from "./mcp";
-import { isInside, resolveForAgent } from "./paths";
+import { isInside, realFolder, resolveForAgent } from "./paths";
 import { resetIso } from "./plan-usage";
 import { endProcessGroupOnExit, PROVIDER_PROCESS_GROUP } from "./process-group";
 import type { Spawn } from "./scope-gate";
@@ -314,6 +314,13 @@ const NETWORK_TEXT =
 /** How Claude Code words a provider's answer in an error text: "API Error: 403 {…}". */
 const API_ERROR_STATUS = /\bAPI Error: (\d{3})\b/;
 
+/**
+ * A 403 that ends the sign-in itself: its token was revoked or lacks a scope ("OAuth token has been revoked", "OAuth
+ * token does not meet scope requirement user:inference"), or an older Claude Code's own words for a revoked one.
+ */
+const SIGN_IN_OVER_TEXT =
+  /\btoken\b.{0,80}\b(?:revoked|scopes?)\b|\b(?:missing|insufficient|lacks?)\b.{0,40}\bscopes?\b|account does not have access to Claude\b/i;
+
 /** Why the provider refused or failed a call (protocol 50), and its HTTP status when the CLI said one. */
 export interface ProviderFailure {
   cause?: ProviderFailureCause;
@@ -322,13 +329,18 @@ export interface ProviderFailure {
 
 /**
  * A provider failure from what Claude Code said of it: its `error` word (`api_retry`, an `assistant` error frame),
- * the HTTP status, and the error's own text (never the model's prose). A 403 alone is a refused sign-in: only the
- * provider's words say an account is disabled. `noResponse`: no HTTP answer came at all.
+ * the HTTP status, and the error's own text (never the model's prose). Only the provider's words say an account is
+ * disabled. A 403 is a refused sign-in only by its words too (`SIGN_IN_OVER_TEXT`): Claude Code also says
+ * `authentication_failed` of a block page of the network in front of the provider, which comes in any language or with
+ * no body, and that may pass. With no `text` at all (`api_retry`) it stays a refused sign-in: on a token, Claude Code
+ * retries a 403 only when it was revoked. `planKey`: a coding plan's key, whose 403 is the plan's own refusal and never passes by itself.
+ * `noResponse`: no HTTP answer came at all.
  */
 export function providerFailure(f: {
   error?: unknown;
   status?: unknown;
   text?: string;
+  planKey?: boolean;
   noResponse?: boolean;
 }): ProviderFailure {
   const text = f.text ?? "";
@@ -337,11 +349,20 @@ export function providerFailure(f: {
   const http = httpStatus ? { httpStatus } : {};
   const error = typeof f.error === "string" ? f.error : "";
   if (DISABLED_TEXT.test(text)) return { cause: "account_disabled", ...http };
-  if (error === "authentication_failed" || error === "oauth_org_not_allowed" || status === 401 || status === 403)
+  const blocked =
+    status === 403 &&
+    f.text !== undefined &&
+    !f.planKey &&
+    error !== "oauth_org_not_allowed" &&
+    !SIGN_IN_OVER_TEXT.test(text);
+  if (
+    !blocked &&
+    (error === "authentication_failed" || error === "oauth_org_not_allowed" || status === 401 || status === 403)
+  )
     return { cause: "auth_rejected", ...http };
   if (error === "billing_error" || BILLING_TEXT.test(text)) return { cause: "billing", ...http };
   if (error === "rate_limit" || status === 429) return { cause: "quota", ...http };
-  if (error === "server_error" || error === "overloaded" || (httpStatus ?? 0) >= 500)
+  if (blocked || error === "server_error" || error === "overloaded" || (httpStatus ?? 0) >= 500)
     return { cause: "provider_transient", ...http };
   if (NETWORK_TEXT.test(text) || (f.noResponse && !httpStatus)) return { cause: "network", ...http };
   return http;
@@ -478,6 +499,8 @@ export class ClaudeStreamParser {
   private authFailed = false;
   /** What the turn's provider errors said last (`api_retry`, an error frame, a refused plan): `cause` on its error. */
   failure: ProviderFailure = {};
+  /** The turn's last error frame said its organization doesn't allow the sign-in: the result has no word for it. */
+  private orgRefused = false;
   /** Uncached input of each API call of the turn, by message id (Claude Code repeats a message per content block). */
   private uncached = new Map<string, number>();
   /** Each API call's whole input (cache included), by message id: the largest is the turn's biggest step. */
@@ -509,6 +532,7 @@ export class ClaudeStreamParser {
     this.resetsAt = undefined;
     this.authFailed = false;
     this.failure = {};
+    this.orgRefused = false;
   }
 
   push(raw: string): ParsedBrainLine {
@@ -587,7 +611,9 @@ export class ClaudeStreamParser {
       }
       case "assistant": {
         if (!main) return { events: [] };
-        if (ev.error === "authentication_failed") this.authFailed = true;
+        // An answer from the model: the sign-in worked, whatever a retry before it said.
+        this.authFailed = ev.error === "authentication_failed";
+        this.orgRefused = ev.error === "oauth_org_not_allowed";
         if (ev.error === "rate_limit") this.limited = true;
         const content = isObj(ev.message) && Array.isArray(ev.message.content) ? ev.message.content : [];
         // Claude Code's own frame for a provider's error (its `error` word set): its text is the provider's answer, or
@@ -596,7 +622,12 @@ export class ClaudeStreamParser {
         const errorFrame = typeof ev.error === "string";
         if (errorFrame) {
           const said = content.map((b) => (isObj(b) && b.type === "text" ? str(b.text) : "")).join("\n");
-          const failure = providerFailure({ error: ev.error, text: said });
+          const failure = providerFailure({
+            error: ev.error,
+            status: ev.api_error_status,
+            text: said,
+            planKey: this.planKey,
+          });
           if (failure.cause || failure.httpStatus) this.failure = failure;
         } else {
           // A reply came through: an earlier retry's cause is not why the turn may fail later.
@@ -760,7 +791,12 @@ export class ClaudeStreamParser {
     const session = str(ev.session_id) || this.session;
     const text = str(ev.result) || (Array.isArray(ev.errors) ? ev.errors.map(str).join("\n") : "");
     if (ev.is_error === true || (typeof ev.subtype === "string" && ev.subtype !== "success")) {
-      const said = providerFailure({ status: ev.api_error_status, text });
+      const said = providerFailure({
+        ...(this.orgRefused ? { error: "oauth_org_not_allowed" } : {}),
+        status: ev.api_error_status,
+        text,
+        planKey: this.planKey,
+      });
       const httpStatus = said.httpStatus ?? this.failure.httpStatus;
       const http = httpStatus ? { httpStatus } : {};
       if (this.rejected || ((this.limited || LIMIT_TEXT.test(text)) && !NOT_LIMIT_TEXT.test(text))) {
@@ -784,7 +820,10 @@ export class ClaudeStreamParser {
         };
       }
       const planRefusal = this.planKey && (PLAN_FORBIDDEN_TEXT.test(text) || PLAN_INACTIVE_TEXT.test(text));
-      if ((this.authFailed || AUTH_TEXT.test(text)) && !planRefusal) {
+      // A 403 whose words don't end the sign-in (`providerFailure`) leaves the account alone, whatever Claude Code calls it.
+      const why = said.cause ? said : this.failure;
+      const passing = why.httpStatus === 403 && why.cause !== "auth_rejected" && why.cause !== "account_disabled";
+      if ((this.authFailed || AUTH_TEXT.test(text)) && !planRefusal && !passing) {
         return {
           events,
           final: {
@@ -1080,6 +1119,42 @@ export function repoInstructions(cwd: string): string {
   });
   if (files.length === 0) return "";
   return `\n\n${REPO_HEADING}\n${files.join("\n\n").slice(0, REPO_INSTRUCTIONS_MAX)}`;
+}
+
+/** Most of a project's AGENTS.md a Codex thread starts with, in bytes: Codex's own `project_doc_max_bytes`. */
+export const CODEX_AGENTS_MAX_BYTES = 32 * 1024;
+
+/**
+ * A project's AGENTS.md for a new Codex thread: Codex reads none in a project named untrusted, as ours always are
+ * (`codexOwnSettings`). The same files it would take, by the folder's real path: from the one with `.git` down to
+ * `cwd`, or `cwd` alone, each one's AGENTS.override.md or else its AGENTS.md. "" with none.
+ */
+export function codexRepoInstructions(cwd: string): string {
+  const own = realFolder(cwd);
+  const folders = [own];
+  while (!existsSync(path.join(folders[0] as string, ".git"))) {
+    const up = path.dirname(folders[0] as string);
+    if (up === folders[0]) {
+      folders.splice(0, folders.length, own);
+      break;
+    }
+    folders.unshift(up);
+  }
+  let left = CODEX_AGENTS_MAX_BYTES;
+  const files = folders.flatMap((dir) => {
+    try {
+      const file = ["AGENTS.override.md", "AGENTS.md"]
+        .map((name) => path.join(dir, name))
+        .find((f) => statSync(f, { throwIfNoEntry: false })?.isFile());
+      const bytes = file && left > 0 ? readFileSync(file).subarray(0, left) : undefined;
+      left -= bytes?.length ?? 0;
+      const text = bytes?.toString("utf8").trim();
+      return text ? [`## ${file}\n${text}`] : [];
+    } catch {
+      return [];
+    }
+  });
+  return files.length === 0 ? "" : `\n\n${REPO_HEADING}\n${files.join("\n\n")}`;
 }
 
 /**

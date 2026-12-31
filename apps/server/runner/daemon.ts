@@ -142,7 +142,7 @@ import { lockedCache, systemGitCache } from "./git";
 import type { HandlerContext, RequestObserver, RequestOutcome } from "./handlers";
 import { Holds } from "./holds";
 import { IphoneSetup, type IphoneSetupOptions } from "./iphone-setup";
-import { currentProcess, isCompiled, selfCommand } from "./launch";
+import { currentProcess, inOwnFolder, isCompiled, selfCommand } from "./launch";
 import { goneServers, pruneGitCache } from "./leftovers";
 import { tailLines } from "./logfile";
 import { adoptLoginPath } from "./login-path";
@@ -1511,7 +1511,7 @@ export class RunnerDaemon implements RequestObserver {
     // Site passwords live in memory now (ADR 0144): one an older runner kept on disk goes.
     void dropStoredSiteSecrets(secretsDir);
     const socketPath = mcpSocketPath(home);
-    const mcpCommand = { socketPath, command: this.self.command };
+    const mcpCommand = { socketPath, command: inOwnFolder(this.self.command) };
     const tasks = new TaskManager({
       mcp: mcpCommand,
       root: path.join(home, "tasks"),
@@ -1851,7 +1851,7 @@ export class RunnerDaemon implements RequestObserver {
           users: this.accountUsers,
           workers: supervisor,
           grants: (agentId) => realFoldersFor(this.access(), agentId),
-          relay: this.self.command,
+          relay: inOwnFolder(this.self.command),
           shared: () => this.stored?.claudeSharedLogin,
           ...(initialIdleMs !== undefined ? { idleMs: initialIdleMs } : {}),
           maxProcesses: config.brainMaxProcesses ?? DEFAULT_LIMITS.brainMaxProcesses,

@@ -1116,6 +1116,10 @@ const MessageBase = z.object({
       platformCap: z.literal(true).optional().openapi({
         description: "Routed to nobody: the workspace used up its platform AI for the month; @mentions still answer.",
       }),
+      request: z
+        .literal(true)
+        .optional()
+        .openapi({ description: "Every agent it went to passed, and it does ask them for something." }),
       decidedBy: z
         .union([
           z.object({ step: z.literal("jev") }),

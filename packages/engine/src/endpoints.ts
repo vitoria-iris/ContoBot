@@ -179,11 +179,15 @@ const CHECK_TOOL: ToolSpec = {
   inputSchema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] },
 };
 const CHECK_TIMEOUT_MS = 60_000;
+/** What "Automático" sends when nothing says how hard to think: a test without it passes a model whose turns fail. */
+const CHECK_EFFORT = "medium";
+/** Default output cap of an agent turn (`AGENT_MAX_OUTPUT_TOKENS` default); the gateway caps it to the model's own. */
+const CHECK_MAX_TOKENS = 16_000;
 
 /**
  * One small call per model of an endpoint (admins), through the Model Gateway (recorded as a `summary` call with its
- * tokens and cost): `ok` when it called the tool it was asked to, `no_tools` when it answered without, `failed` with
- * the server's words. Each model keeps its last result.
+ * tokens and cost), with the effort and the output cap an agent's turn sends: `ok` when it called the tool it was asked
+ * to, `no_tools` when it answered without, `failed` with the server's words. Each model keeps its last result.
  */
 export async function checkEndpoint(
   db: Database,
@@ -211,7 +215,8 @@ export async function checkEndpoint(
           model: customModelId(credentialId, m.id),
           system: "You are checking that a connection works.",
           messages: [{ role: "user", content: "Call the report_status tool with ok set to true." }],
-          maxTokens: 1024,
+          effort: CHECK_EFFORT,
+          maxTokens: CHECK_MAX_TOKENS,
           tools: [CHECK_TOOL],
           signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
         });

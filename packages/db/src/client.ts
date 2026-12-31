@@ -50,9 +50,10 @@ export interface DatabaseHandle {
    * exactly this build's (`assertMigrationsMatch`). Processes booting
    * together (the app and its workers) take turns on an advisory lock
    * (`MIGRATIONS_LOCK`): drizzle's migrator takes none, and two of them
-   * would both apply, and both record, a migration with no DDL. `onLocked` hears of each try that gave up on a lock.
+   * would both apply, and both record, a migration with no DDL. `onLocked` hears of each try that gave up on a lock or
+   * lost a deadlock (`deadlock` is true for the second, and `blockedBy` is empty then).
    */
-  migrate: (onLocked?: (blockedBy: object[]) => void) => Promise<void>;
+  migrate: (onLocked?: (blockedBy: object[], deadlock: boolean) => void) => Promise<void>;
   /** Cheap connectivity check for health endpoints. */
   ping: () => Promise<void>;
   close: () => Promise<void>;
@@ -87,9 +88,14 @@ const LOCKED_RETRY_MS = 5 * 60_000;
  * a concurrent build waits by design, and holds nobody meanwhile.
  *
  * Any other step that waited past the connection's `lock_timeout`, or lost a deadlock, is rolled back whole and tried
- * again (`LOCKED_RETRY_MS`), after `onLocked`.
+ * again (`LOCKED_RETRY_MS`), after `onLocked` (told `true` for a deadlock, `false` for a lock timeout).
  */
-export async function migrateInSteps(db: unknown, folder: string, upTo?: number, onLocked?: () => void) {
+export async function migrateInSteps(
+  db: unknown,
+  folder: string,
+  upTo?: number,
+  onLocked?: (deadlock: boolean) => void,
+) {
   // Both of Drizzle's Postgres migrators are `dialect.migrate(readMigrationFiles(config), session, config)`.
   const { dialect, session } = db as { dialect: PgDialect; session: PgSession };
   const all = readMigrationFiles({ migrationsFolder: folder }).slice(0, upTo);
@@ -115,7 +121,7 @@ export async function migrateInSteps(db: unknown, folder: string, upTo?: number,
       } catch (error) {
         until ||= Date.now() + LOCKED_RETRY_MS;
         if (!lockNotAvailable(error) || Date.now() >= until) throw error;
-        onLocked?.();
+        onLocked?.(deadlockDetected(error));
         await Bun.sleep(LOCKED_PAUSE_MS);
       }
     }
@@ -181,6 +187,14 @@ export async function applyExtraSchema(
   await db.execute(sql`delete from drizzle.__extra_schema`);
   for (const statement of statements) await run(statement);
   await db.execute(sql`insert into drizzle.__extra_schema (hash) values (${hash})`);
+}
+
+function deadlockDetected(error: unknown): boolean {
+  for (let e = error; e instanceof Error; e = e.cause) {
+    const { code } = e as { code?: unknown };
+    if (code === "40P01") return true;
+  }
+  return false;
 }
 
 /**
@@ -3336,8 +3350,8 @@ export function createDatabase(options: DatabaseOptions): DatabaseHandle {
             () => {},
           );
         if (onLocked) watch = setInterval(look, 2_000);
-        await migrateInSteps(drizzle(lock, { casing: "snake_case" }), migrationsFolder, undefined, () => {
-          onLocked?.(blockedBy);
+        await migrateInSteps(drizzle(lock, { casing: "snake_case" }), migrationsFolder, undefined, (deadlock) => {
+          onLocked?.(blockedBy, deadlock);
           blockedBy = [];
         });
         const [unlocked] = await lock`select pg_advisory_unlock(${MIGRATIONS_LOCK}::bigint) as ok`;

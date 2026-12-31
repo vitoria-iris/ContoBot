@@ -261,9 +261,9 @@ test("the env: the turn's folder as PWD, gh where it was (AppData on Windows), n
     OPENCODE_PERMISSION: '{"bash":"allow"}',
     ANTHROPIC_API_KEY: "sk-ant-x",
   };
-  const env = opencodeTurnEnv({ inherited: base, cwd: "/w/dev", configDir: "/r/cfg", config: "{}", platform: "linux" });
+  const env = opencodeTurnEnv({ inherited: base, configDir: "/r/cfg", config: "{}", platform: "linux" });
   expect(env).toMatchObject({
-    PWD: "/w/dev",
+    PWD: "/r/cfg",
     XDG_CONFIG_HOME: "/r/cfg",
     OPENCODE_CONFIG_DIR: "/r/cfg",
     OPENCODE_CONFIG_CONTENT: "{}",
@@ -278,7 +278,6 @@ test("the env: the turn's folder as PWD, gh where it was (AppData on Windows), n
   expect(env.OPENCODE_DISABLE_CLAUDE_CODE).toBeUndefined();
   const free = opencodeTurnEnv({
     inherited: base,
-    cwd: "/w",
     configDir: "/c",
     config: "{}",
     freeTier: true,
@@ -288,7 +287,6 @@ test("the env: the turn's folder as PWD, gh where it was (AppData on Windows), n
   expect(free.OPENCODE_DISABLE_CLAUDE_CODE).toBe("1");
   const account = opencodeTurnEnv({
     inherited: { ...base, OPENCODE_API_KEY: "machine" },
-    cwd: "/w",
     configDir: "/c",
     config: "{}",
     account: { home: "/acc", key: KEY },
@@ -1018,8 +1016,12 @@ test.skipIf(!posix)(
     const ok = await chat(1, "hello");
     expect(ok.final).toMatchObject({ type: "done" });
     const start = logOf(log).find((l) => l.start);
-    // Whatever folder the request names: the agent's own.
-    expect(path.basename(start?.cwd ?? "")).toBe(`dev-${AGENT.id.slice(0, 8)}`);
+    const created = logOf(log).find((l) => l.method === "session/new");
+    // Program starts in our config folder; the session works in the agent's own folder, whatever the request names.
+    expect(path.basename(start?.cwd ?? "")).toBe("opencode-config");
+    expect(path.basename((created?.params as { cwd?: string } | undefined)?.cwd ?? "")).toBe(
+      `dev-${AGENT.id.slice(0, 8)}`,
+    );
     expect(JSON.parse(start?.config ?? "{}").permission).toEqual(OPENCODE_CHAT_PERMISSION);
     expect(start?.claudeCode).toBe("1");
 
@@ -1052,7 +1054,7 @@ test.skipIf(!posix)(
     expect(start).toMatchObject({
       configHome: configDir,
       configDir,
-      configEntries: ["node_modules"],
+      configEntries: ["node_modules", "tsconfig.json"],
       permission: null,
       lspDownload: "1",
     });

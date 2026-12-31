@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { isBunfsPath, isCompiled, selfCommand } from "../../runner/launch";
+import { inOwnFolder, isBunfsPath, isCompiled, selfCommand } from "../../runner/launch";
 import { acquireLock, bootId, LOCK_FILE, pidNamespace, processStartedAt, readLock, stillHeld } from "../../runner/lock";
 import {
   launchdPlist,
@@ -45,6 +45,12 @@ test("bundled: the runtime plus the script (real path)", () => {
     "/home/me/.bun/bin/bun",
     script,
   ]);
+  expect(inOwnFolder(["/opt/bun/bin/bun", script], true)).toEqual([
+    "/opt/bun/bin/bun",
+    `--cwd=${path.dirname(script)}`,
+    script,
+  ]);
+  expect(inOwnFolder([node, script], false)).toEqual([node, script]);
 });
 
 test("service files for a compiled runner name the executable alone", () => {

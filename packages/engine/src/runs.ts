@@ -1,5 +1,5 @@
 import { providerAppealUrl } from "@contobot/adapters";
-import { and, type Executor, eq, notInArray, type SQL, schema, sql } from "@contobot/db";
+import { and, type Executor, eq, inArray, notInArray, or, type SQL, schema, sql } from "@contobot/db";
 import { serverText } from "@contobot/i18n";
 import type { AppLocale } from "@contobot/i18n/locale";
 import { PROVIDERS, type ProviderCause, ProviderError, providerCause, withoutModelNames } from "@contobot/providers";
@@ -50,6 +50,32 @@ export const passedSql = sql<boolean>`((${agentRuns.status} = 'done' and ${agent
   and exists (select 1 from ${agentRunSteps} where ${agentRunSteps.runId} = agent_runs.id
   and ${agentRunSteps.kind} = 'context' and ${agentRunSteps.data}->'passed'->>'silent' = 'true'))
   or (${agentRuns.status} = 'canceled' and ${agentRuns.startedAt} is null))`;
+
+const WORK_STEPS = ["tool_call", "message", "approval"] as const;
+/**
+ * A tool call that only looked: a tool directory's search, or one of our own read tools. Anything else (a connected
+ * app's tool, a write, a hand-off) may have changed something.
+ */
+const LOOKED_ONLY = sql`coalesce(${agentRunSteps.data}->>'name' like '%find_tools' or (${agentRunSteps.data}->'builtIn' = 'true'::jsonb
+  and ${agentRunSteps.data}->>'name' ~ ${"^(web_search|web_fetch|read_\\w+|list_\\w+|search_\\w+|notebook_read|load_skill|set_status|say_now)$"}), false)`;
+
+/** SQL: a step that did something. `lookedCounts`: so does a call that only looked. */
+export const workStep = (lookedCounts: boolean) =>
+  lookedCounts
+    ? inArray(agentRunSteps.kind, [...WORK_STEPS])
+    : or(
+        inArray(agentRunSteps.kind, ["message", "approval"]),
+        and(eq(agentRunSteps.kind, "tool_call"), sql`not ${LOOKED_ONLY}`),
+      );
+
+/**
+ * For a select over `agent_runs`: it did more than look, so what it read may be done or under way (a write, a follow-up,
+ * work handed to another agent) though it said nothing. Its own notes, passing and news to an agent (`heads_up`) start
+ * nothing.
+ */
+export const actedSql = sql<boolean>`exists (select 1 from ${agentRunSteps} where ${agentRunSteps.runId} = agent_runs.id
+  and ${workStep(false)} and not coalesce(${agentRunSteps.data}->>'name' in ('pass', 'notebook_write')
+    or ${agentRunSteps.data}->'input'->>'heads_up' = 'true', false))`;
 
 /**
  * For a select over `agent_runs`: waiting for its computer, in line for room (`queued`) or for it to be back (`away`),

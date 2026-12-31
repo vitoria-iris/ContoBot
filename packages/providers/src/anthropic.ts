@@ -6,7 +6,7 @@ import type {
   BetaTextBlockParam,
   BetaTool,
 } from "@anthropic-ai/sdk/resources/beta/messages/messages";
-import { MODEL_CATALOG } from "./catalog";
+import { MODEL_CATALOG, refusesReasoning } from "./catalog";
 import {
   type ContentBlock,
   deniedError,
@@ -128,7 +128,8 @@ export function createAnthropicProvider(
       // while the model thinks, so that answer goes without thinking, or unforced on a model that always thinks.
       const thinkingOff = (request.effort === "none" || forced) && info?.leastThinking === "off";
       const asked = thinkingOff && compat ? undefined : request.effort === "none" ? "low" : request.effort;
-      const effort = compat && asked === "medium" ? "high" : asked;
+      const effortKey = `${options.baseURL}|${request.model}`;
+      let effort = compat && effortless.has(effortKey) ? undefined : compat && asked === "medium" ? "high" : asked;
       const partial: PartialUsage = {
         inputTokens: null,
         cacheReadTokens: 0,
@@ -269,6 +270,18 @@ export function createAnthropicProvider(
           ...(leftOut ? { imagesLeftOut: true as const } : {}),
         };
       };
+      /** `call`, and once more with no effort where a compatible endpoint's model takes none. */
+      const answered = async (withThinking: boolean): Promise<ModelResult> => {
+        try {
+          return await call(withThinking);
+        } catch (error) {
+          if (!compat || !effort || !refusesReasoning(error)) throw error;
+          effort = undefined;
+          const result = await call(withThinking);
+          effortless.add(effortKey);
+          return result;
+        }
+      };
       const failure = (error: unknown) => {
         const mapped = toProviderError(error);
         if (partial.inputTokens !== null || partial.outputChars > 0) mapped.partial = partial;
@@ -276,13 +289,13 @@ export function createAnthropicProvider(
       };
       let refused: string;
       try {
-        return await call(true);
+        return await answered(true);
       } catch (error) {
         if (!refusesThinking(error)) throw failure(error);
         refused = toProviderError(error).message;
       }
       try {
-        return { ...(await call(false)), thinking: { refused } };
+        return { ...(await answered(false)), thinking: { refused } };
       } catch (error) {
         const last = failure(error);
         const told = new ProviderError(
@@ -460,6 +473,9 @@ function fromContentBlock(block: BetaContentBlock, provider: string): ContentBlo
     return { type: "tool_use", id: block.id, name: block.name, input: (block.input ?? {}) as Record<string, unknown> };
   return { type: "opaque", provider, data: block as unknown as Record<string, unknown> };
 }
+
+/** Compatible endpoints' models that answered only once no effort was sent, per `${baseURL}|${model}`: asked for none since. */
+const effortless = new Set<string>();
 
 /** A 400 about the thinking sent back (a signature it can't verify, a block out of place): worth a call without it. */
 const refusesThinking = (error: unknown) =>

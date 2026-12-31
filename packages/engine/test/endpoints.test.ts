@@ -376,6 +376,19 @@ describe("the test call", () => {
     await expect(checkEndpoint(f.db, f.gateway, member.id, f.org.id, cred.id)).rejects.toThrow();
   });
 
+  test("goes as an agent's turn does: a model that fails with an effort is never said to work", async () => {
+    f = await setup({
+      reply: (request) =>
+        request.effort
+          ? new ProviderError("provider rejected the request (400): no effort here", false, 400)
+          : { chunks: [], toolUses: [{ name: "report_status", input: { ok: true } }] },
+    });
+    const cred = await addEndpoint(f, [{ id: "small" }]);
+    const [result] = await checkEndpoint(f.db, f.gateway, f.owner.id, f.org.id, cred.id);
+    expect(result).toMatchObject({ model: "small", check: "failed" });
+    expect(f.provider.calls[0]?.request).toMatchObject({ effort: "medium", maxTokens: 16_000 });
+  });
+
   test("a new key for an endpoint clears its models' tests: the old key's answers don't vouch for it", async () => {
     f = await setup({ reply: () => ({ chunks: [], toolUses: [{ name: "report_status", input: { ok: true } }] }) });
     const cred = await addEndpoint(f, [{ id: "tools" }]);

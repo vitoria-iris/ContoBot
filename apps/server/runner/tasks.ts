@@ -58,6 +58,7 @@ import {
   withSignIn,
   yieldRoute,
 } from "./accounts";
+import { codexRepoInstructions } from "./brain";
 import { codexThreadKey, unwrapShell } from "./brain-codex";
 import { CODEX_EXEC_NEVER_ASKS, CODEX_EXEC_NO_ANALYTICS } from "./brain-route";
 import { coAuthorLines } from "./co-authors";
@@ -71,6 +72,7 @@ import {
   CODEX_MCP_ENV,
   claudeMcpConfig,
   claudePermissionSettings,
+  codexOwnSettings,
   codexWritableRoots,
   MCP_TOKEN_FILE,
   type McpTaskInfo,
@@ -592,7 +594,7 @@ export function executorCommand(
       q(CODEX_EXEC_NO_ANALYTICS),
       "-c",
       q(CODEX_EXEC_NEVER_ASKS),
-      ...(c ? ["-C", q(c.cwd), "--sandbox", c.sandbox] : []),
+      ...(c ? ["-C", q(c.cwd), "--sandbox", c.sandbox, "-c", q(codexOwnSettings(c.cwd, options.platform))] : []),
       ...(c?.sandbox === "workspace-write"
         ? ["-c", q("sandbox_workspace_write.network_access=true"), "-c", q(codexWritableRoots(addDirs))]
         : []),
@@ -1245,7 +1247,9 @@ export class TaskManager {
     const agentTools = !missionId && !hosted && Boolean(serverToken && this.opts.mcp);
     let extra: string[] = [];
     let mcpToken: string | undefined;
-    const input = [where, agentTools ? AGENT_TOOLS_LINE : "", prompt].filter(Boolean).join("\n\n");
+    // Codex reads its project's AGENTS.md here, on a resumed thread too: it may have begun without it.
+    const project = executor === "codex" ? codexRepoInstructions(cwd).trim() : "";
+    const input = [project, where, agentTools ? AGENT_TOOLS_LINE : "", prompt].filter(Boolean).join("\n\n");
     // On an account, Claude Code's endpoint and proxies are pinned in its own `--settings`, as a turn's: a project's
     // settings never send its sign-in elsewhere.
     const accountSettings = executor === "claude" && signIn ? { env: accountSettingsEnv(plan, planModel) } : {};
