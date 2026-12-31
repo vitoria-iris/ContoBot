@@ -403,6 +403,7 @@ export function agentComputerPick(input: {
   const choices = input.machines.filter((machine) => {
     if (machine.id === value) return true;
     if (!editable) return false;
+    if (machine.mayUse === false) return false;
     if (machine.kind === "managed") return !setupPending(setup);
     if (machine.kind === "host" || machine.pairedBy?.id === meId) return true;
     return managesAgent(agent) && (input.edition === "selfhost" || administrator);

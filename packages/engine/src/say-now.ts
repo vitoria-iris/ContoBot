@@ -1,5 +1,6 @@
 import type { PubSub } from "@contobot/adapters";
 import { and, type Executor, eq, gte, schema, sql } from "@contobot/db";
+import { runWithKeys } from "./authority";
 import { publishMessageCreated } from "./events";
 import { insertMessage, messageView } from "./messages";
 import { runReadOutside } from "./outside";
@@ -82,11 +83,14 @@ const REFUSED = {
 
 const refused = (content: string, isError = true): ToolOutput => ({ content, isError });
 
+/** What the line reads of the run's transcript: who wrote into it, and whether it read from outside. */
+const LINE_KEYS = ["steeredBy", "steeredRelayed", "harnessTried"];
+
 /** The run the call comes from, as it is now (never a mission's task: those report to their mission). */
 async function runOf(ctx: ToolContext) {
   if (!ctx.runId || ctx.background || ctx.bridge?.taskId) return null;
   const [run] = await ctx.db
-    .select()
+    .select(runWithKeys(...LINE_KEYS))
     .from(agentRuns)
     .where(and(eq(agentRuns.id, ctx.runId), eq(agentRuns.orgId, ctx.orgId), eq(agentRuns.agentId, ctx.agentId)));
   return run ?? null;
@@ -152,7 +156,11 @@ export function createSayNowToolSource(deps: { pubsub?: PubSub }): ToolSource {
       if (!(await sayNowApplies(ctx.db, run))) return refused(REFUSED.nobody);
       const outcome = await ctx.db.transaction(async (tx) => {
         // Under the run's lock: two calls at once post one line.
-        const [locked] = await tx.select().from(agentRuns).where(eq(agentRuns.id, run.id)).for("update");
+        const [locked] = await tx
+          .select(runWithKeys(...LINE_KEYS))
+          .from(agentRuns)
+          .where(eq(agentRuns.id, run.id))
+          .for("update");
         if (!locked || isTerminal(locked.status)) return { kind: "ended" } as const;
         const [before] = await linesSaid(tx, locked, 1);
         if (before) return { kind: "already", body: before.text } as const;

@@ -120,3 +120,15 @@ with another company's contract, its controller and its governing law. What chan
    fields reading `[a preencher]` / `[to be filled]` and the draft notice on.
 5. **Nothing else about self-hosting changes**: the defaults for a server that names its company are still `/termos` and
    `/privacidade`, and a server that sets nothing still has no page.
+
+## Addendum 2026-12-30: the connectors' intermediary is named
+
+The Policy said the connectors' content passes through Composio, and nothing of the relay it passes through first on a
+server with no Composio key of its own (docs/adr/doug-0072-connectors-via-dougbot.md §3 already said it for whoever
+installs). `GET /api/app/legal` now tells the two apart: `services.composio` (the apps are reachable, either way) and
+`services.composioRelay` (through the relay, by the same rule as `composioRelayOn`), with a paragraph for each in §5
+and a row of its own for the intermediary in Annex II. With a key of its own, the paragraph is the one it was.
+
+One exception to "never a key or an address": `composioRelayHost`, the relay's host. `COMPOSIO_RELAY_URL` may point at
+any relay, so the Policy names the one this installation uses and assumes no default. Only the host leaves, never the
+path.

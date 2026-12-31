@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+host-computer-token
+.host-computer-token.*
 **/node_modules
 **/dist
 .data
