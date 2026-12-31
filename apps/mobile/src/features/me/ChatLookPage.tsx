@@ -25,7 +25,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { AgentAvatar } from "@/agent/AgentAvatar";
 import { useOrg } from "@/providers/org";
 import { GroupedHeader, GroupedList, GroupedRow, haptics, Text, useTheme, useToast } from "@/ui";
-import { bubbleGlass } from "../chat/bubble-glass";
+import { bubbleGlass, ownMessage } from "../chat/bubble-glass";
 import {
   BUBBLES_FACE,
   CHAT_TEXT,
@@ -78,8 +78,8 @@ function PreviewRow({ line, first, dm }: { line: Line; first: boolean; dm: boole
   // As the conversation draws it: a DM whose sides say who spoke has no face.
   const faced = !right && facesShown(style, dm);
   const top = first ? 0 : rhythm.turn;
-  const solid = line.mine ? (look.ink ?? undefined) : undefined;
-  const myGlass = bubbleGlass(scheme, true);
+  const myGlass = ownMessage(scheme);
+  const solid = line.mine ? (look.ink ?? (bubbled && right ? myGlass.ink : null) ?? undefined) : undefined;
   const theirsGlass = bubbleGlass(scheme, false);
   // As in the conversation: the time over the corner of the last line, on the room the words leave for it.
   const words = (

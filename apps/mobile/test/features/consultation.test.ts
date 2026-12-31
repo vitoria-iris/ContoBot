@@ -60,7 +60,7 @@ test("the two agents' line is always one line: the subject gives way first, the 
 test("on a phone's width the line leaves the subject out, as the web's under 420 (no '· …' between two dots)", () => {
   const group = readFileSync(join(import.meta.dir, "../../src/features/chat/ConsultGroup.tsx"), "utf8");
   expect(group).toContain("const SUBJECT_ROOM = 420;");
-  expect(group).toContain("const roomy = useWindowDimensions().width >= SUBJECT_ROOM;");
+  expect(group).toContain("const roomy = usePaneDimensions().width >= SUBJECT_ROOM;");
   expect(group).toContain("const subject = roomy ? consultSubject(opened?.question) : null;");
   const css = readFileSync(join(import.meta.dir, "../../../web/src/layout.css"), "utf8");
   expect(css).toContain("@container (max-width: 420px) {\n  .consult-pair__subject {\n    display: none;");
