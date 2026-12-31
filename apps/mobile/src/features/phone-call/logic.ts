@@ -67,8 +67,9 @@ export function callProblemOf(error: unknown): string {
       return "noLine";
     case "phone.engine":
     case "phone.no_wallet":
-    case "phone.no_credits":
       return "noCredits";
+    case "phone.no_credits":
+      return error instanceof ApiError && error.params?.topUps === "closed" ? "noCreditsClosed" : "noCredits";
     case "phone.takeover_unsupported":
       return "takeoverUnsupported";
     case "phone.call_ended":

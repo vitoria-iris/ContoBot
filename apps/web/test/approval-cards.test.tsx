@@ -27,6 +27,9 @@ describe("Aprovações: requests sharing a card", () => {
       ...merge,
       id,
       tool: "goal_upsert",
+      scope: "panel:write",
+      connector: null,
+      leavesCompany: false,
       title: `Meta de ${month}`,
       detail: `panel.goal_upsert · month=${month}`,
       params: { month },
@@ -69,6 +72,8 @@ describe("Aprovações: requests sharing a card", () => {
       ...merge,
       id,
       tool: "supabase_execute_sql",
+      // Proved read-only when it asked: the server says it stays in.
+      leavesCompany: false,
       title: "Supabase: Execute sql",
       detail: `execute_sql · query=${query}`,
       params: { query },
@@ -120,6 +125,7 @@ describe("Aprovações: requests sharing a card", () => {
     await settle(4);
     const run = document.querySelector(".ap-run") as HTMLElement;
     expect(run.textContent).toContain("Sai da empresa");
+    expect(run.querySelector(".ap-run__acts .ac-btn--primary")).toBeNull();
     expect([...run.querySelectorAll(".ap-run__acts button")].map((b) => b.textContent)).toEqual(["Recusar todos"]);
     await click(within(run).getByRole("button", { name: "Ver cada um" }));
     await click(row("ap-p1"));

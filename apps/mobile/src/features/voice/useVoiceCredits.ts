@@ -1,7 +1,7 @@
 import { useSettings, useWallet } from "@contobot/client";
 import { useTranslation } from "react-i18next";
 import { useOrgId } from "../shared/hooks";
-import { useOpenCredits, useWalletOn } from "../wallet/hooks";
+import { useOpenCredits, useTopUpsClosedLine, useWalletOn } from "../wallet/hooks";
 import { voiceCreditsBody } from "./credits-words";
 
 /**
@@ -16,10 +16,11 @@ export function useVoiceCredits() {
   const on = useWalletOn();
   const view = useWallet(orgId, on && needs).data;
   const open = useOpenCredits();
+  const closed = useTopUpsClosedLine(true);
   if (!needs) return null;
   return {
     title: t("voice.settings.noCreditsTitle"),
-    body: voiceCreditsBody(t, i18n.language, view?.balance ?? null),
+    body: [voiceCreditsBody(t, i18n.language, view?.balance ?? null), closed].filter(Boolean).join(" "),
     add: view?.canTopUp ? open : null,
   };
 }

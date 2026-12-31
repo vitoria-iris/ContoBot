@@ -899,6 +899,7 @@
   "home": {
     "apps": {
       "title": "Usa ContoBot en tu Mac, PC con Windows y iPhone",
+      "titleComputers": "Usa ContoBot en tu Mac y tu PC con Windows",
       "action": "Ver las apps"
     },
     "greeting": {
@@ -5664,6 +5665,10 @@
       "fixedIp": "una IP fija brasileña"
     },
     "readOnly": "Quien se encarga de la facturación aquí añade los créditos.",
+    "closed": {
+      "short": "Las recargas están cerradas.",
+      "text": "Las recargas están cerradas. El saldo que queda aún se puede usar."
+    },
     "unavailable": "La cartera no respondió ahora. Inténtalo de nuevo en un momento.",
     "month": {
       "title": "Lo que pagó la cartera en {{month}}",
@@ -8685,12 +8690,17 @@
     "android": "Android",
     "androidText": "Se instala directo desde el archivo APK.",
     "downloadApk": "Descargar el APK",
-    "apkLink": "Descargar para Android (APK)"
+    "apkLink": "Descargar para Android (APK)",
+    "phoneSoon": "La app del teléfono aún no está disponible. Por ahora, usa ContoBot en el navegador del teléfono.",
+    "browserOpen": "En el teléfono, abre <0>{{host}}</0> e inicia sesión.",
+    "browserIphone": "En un iPhone, los avisos necesitan un acceso directo: en Safari, toca Compartir, luego Añadir a pantalla de inicio, y abre ContoBot desde ahí.",
+    "browserNotices": "Para recibir avisos, abre {{settings}} › {{notifications}} y activa «{{browser}}»."
   },
   "openOnPhone": {
     "qr": "Código QR para iniciar sesión en la app ContoBot",
     "making": "Generando el código…",
     "stepApp": "Instala la app ContoBot en tu teléfono.",
+    "stepNoApp": "La app del teléfono aún no se puede descargar. Si ya está en tu teléfono, ve al paso siguiente. Si no, abre <0>{{host}}</0> en el navegador del teléfono.",
     "stepAppTestflight": "En un iPhone, instala ContoBot con TestFlight (código {{code}}).",
     "stepAndroidApk": "En Android, abre <0>{{page}}</0> en el navegador del teléfono e instala el archivo APK.",
     "stepIphoneSoon": "En un iPhone, la app aún no está disponible.",
@@ -10826,6 +10836,8 @@
       "production": "Va a producción",
       "leaves": "Sale de la empresa · no se puede deshacer",
       "leavesPersonal": "Va a otra persona · no se puede deshacer",
+      "outside": "Sale de la empresa",
+      "outsidePersonal": "Sale de tu espacio de trabajo",
       "noUndo": "No se puede deshacer",
       "revert": "Se puede deshacer con un revert",
       "unsent": "Queda en borradores: no se envía nada"
@@ -20198,7 +20210,9 @@
       "headerAndKey": "La clave de API ya se envía como Authorization. Borra la clave o quita este encabezado.",
       "headersTooMany": "Un servidor admite como máximo {{max}} encabezados. Quita uno para agregar otro.",
       "headersWithSignIn": "Este servidor pide iniciar sesión, y un inicio de sesión todavía no puede llevar encabezados. Quita los encabezados para iniciar sesión, o conéctalo con una clave de API.",
-      "headersUnreadable": "No se pudieron leer los encabezados guardados. Escríbelos de nuevo o quítalos."
+      "headersUnreadable": "No se pudieron leer los encabezados guardados. Escríbelos de nuevo o quítalos.",
+      "keyRefused": "Esta clave no fue aceptada. Cópiala de nuevo o crea otra.",
+      "keyUnchecked": "El servicio no respondió, así que no se pudo comprobar la clave. Vuelve a intentarlo en un momento."
     },
     "wiki": {
       "githubNoNotes": "No hay notas en Markdown en este enlace.",
@@ -20223,6 +20237,7 @@
       "off": "ContoBot Wallet no está disponible aquí. Las claves propias, donde las haya, siguen funcionando.",
       "unavailable": "ContoBot Wallet no respondió ahora. Inténtalo de nuevo en un momento.",
       "noCredits": "No hay créditos suficientes para esto. Añade créditos en ContoBot Wallet e inténtalo de nuevo.",
+      "noCreditsClosed": "No hay créditos suficientes para esto, y las recargas están cerradas.",
       "refused": "El servicio rechazó la solicitud. Revisa lo que se pidió e inténtalo de nuevo.",
       "serviceUnavailable": "El servicio de créditos no respondió ahora. Inténtalo de nuevo en un momento.",
       "unknownService": "Ese no es un servicio que pague la billetera."
@@ -28975,6 +28990,7 @@
     "phone": "Teléfono",
     "phoneOn": "En la app del teléfono, incluso con el teléfono bloqueado",
     "phoneOff": "Actívalas en la app del teléfono",
+    "phoneSoon": "La app del teléfono aún no está disponible. En el teléfono, actívalas en su navegador.",
     "mac": "App de Mac",
     "macHelp": "Mientras la app está abierta, incluso en segundo plano",
     "sound": "Sonido de las notificaciones nuevas",

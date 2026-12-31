@@ -1,5 +1,6 @@
 import { ApiError, instanceQuery, keys } from "@contobot/client";
 import { formatTimeLeft } from "@contobot/client/lib/actions";
+import { phoneAppsOf } from "@contobot/client/lib/phone-stores";
 import { appPairsWith, connectLink, isLoopback, isTailnet, serverHost } from "@contobot/client/lib/server";
 import { Alert, Button, Chip, Dialog, DialogBody, PixelSpinner, ProviderLogo, QrCode } from "@contobot/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -60,8 +61,7 @@ function PhoneCode() {
   });
   const now = useNow(code.isSuccess);
   const instance = useQuery(instanceQuery(api)).data;
-  const testflight = instance?.testflight ?? null;
-  const androidApk = instance?.androidApk ?? null;
+  const { testflight, androidApk, none } = phoneAppsOf(instance);
 
   // A server only its own computer answers at (the desktop app's, with access from other devices off): no code
   // would open on the phone, so the way to turn that access on instead. An older server still mints one: its
@@ -141,8 +141,17 @@ function PhoneCode() {
         {tailscaleFirst && tailscale}
         <li>
           {/* The phone app is in neither store yet: the iPhone's TestFlight invitation (doug-0055) and the Android
-              APK where the server offers them, each saying its system, else each store disabled, with "Em breve". */}
-          {testflight || androidApk ? (
+              APK where the server offers them, each saying its system, else each store disabled, with "Em breve". A
+              server that turned every phone app off offers none: the code still signs in a phone that has it. */}
+          {none ? (
+            <span>
+              <Trans
+                i18nKey="openOnPhone.stepNoApp"
+                values={{ host: serverHost(server || instance?.url || window.location.origin) }}
+                components={[<b key="host" />]}
+              />
+            </span>
+          ) : testflight || androidApk ? (
             <span className="phone-code__systems">
               <span className="phone-code__step">
                 {testflight ? (

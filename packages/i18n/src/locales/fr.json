@@ -902,6 +902,7 @@
   "home": {
     "apps": {
       "title": "Utilisez ContoBot sur votre Mac, votre PC Windows et votre iPhone",
+      "titleComputers": "Utilisez ContoBot sur votre Mac et votre PC Windows",
       "action": "Voir les apps"
     },
     "greeting": {
@@ -5674,6 +5675,10 @@
       "fixedIp": "une IP fixe brésilienne"
     },
     "readOnly": "La personne qui gère la facturation ici ajoute les crédits.",
+    "closed": {
+      "short": "Les recharges sont fermées.",
+      "text": "Les recharges sont fermées. Le solde restant peut encore être utilisé."
+    },
     "unavailable": "Le portefeuille n'a pas répondu pour l'instant. Réessayez dans un moment.",
     "month": {
       "title": "Ce que le portefeuille a payé en {{month}}",
@@ -8696,12 +8701,17 @@
     "android": "Android",
     "androidText": "Installée directement depuis le fichier APK.",
     "downloadApk": "Télécharger l'APK",
-    "apkLink": "Télécharger pour Android (APK)"
+    "apkLink": "Télécharger pour Android (APK)",
+    "phoneSoon": "L'app mobile n'est pas encore disponible. Pour l'instant, utilisez ContoBot dans le navigateur de votre téléphone.",
+    "browserOpen": "Sur votre téléphone, ouvrez <0>{{host}}</0> et connectez-vous.",
+    "browserIphone": "Sur un iPhone, les notifications demandent un raccourci : dans Safari, touchez Partager, puis Sur l'écran d'accueil, et ouvrez ContoBot depuis celui-ci.",
+    "browserNotices": "Pour recevoir des notifications, ouvrez {{settings}} › {{notifications}} et activez « {{browser}} »."
   },
   "openOnPhone": {
     "qr": "QR code pour vous connecter à l'app ContoBot",
     "making": "Création du code…",
     "stepApp": "Installez l'app ContoBot sur votre téléphone.",
+    "stepNoApp": "L'app mobile ne peut pas encore être téléchargée. Si elle est déjà sur votre téléphone, passez à l'étape suivante. Sinon, ouvrez <0>{{host}}</0> dans le navigateur de votre téléphone.",
     "stepAppTestflight": "Sur un iPhone, installez ContoBot avec TestFlight (code {{code}}).",
     "stepAndroidApk": "Sur Android, ouvrez <0>{{page}}</0> dans le navigateur du téléphone et installez le fichier APK.",
     "stepIphoneSoon": "Sur un iPhone, l’application n’est pas encore disponible.",
@@ -10839,6 +10849,8 @@
       "production": "Part en production",
       "leaves": "Sort de l'entreprise · irréversible",
       "leavesPersonal": "Part chez quelqu'un d'autre · irréversible",
+      "outside": "Sort de l'entreprise",
+      "outsidePersonal": "Sort de votre espace de travail",
       "noUndo": "Irréversible",
       "revert": "Annulable avec un revert",
       "unsent": "Reste dans les brouillons : rien n'est envoyé"
@@ -20269,7 +20281,9 @@
       "headerAndKey": "La clé API est déjà envoyée dans Authorization. Effacez la clé, ou retirez cet en-tête.",
       "headersTooMany": "Un serveur accepte {{max}} en-têtes au plus. Retirez-en un pour en ajouter un autre.",
       "headersWithSignIn": "Ce serveur demande une connexion à un compte, et celle-ci ne peut pas encore transmettre d'en-têtes. Retirez les en-têtes pour vous connecter, ou connectez-le avec une clé API.",
-      "headersUnreadable": "Les en-têtes enregistrés n'ont pas pu être lus. Saisissez-les à nouveau ou retirez-les."
+      "headersUnreadable": "Les en-têtes enregistrés n'ont pas pu être lus. Saisissez-les à nouveau ou retirez-les.",
+      "keyRefused": "Cette clé n'a pas été acceptée. Copiez-la à nouveau ou créez-en une autre.",
+      "keyUnchecked": "Le service n'a pas répondu, la clé n'a donc pas pu être vérifiée. Réessayez dans un instant."
     },
     "wiki": {
       "githubNoNotes": "Aucune note Markdown dans ce lien.",
@@ -20294,6 +20308,7 @@
       "off": "ContoBot Wallet n'est pas disponible ici. Les clés propres, là où il y en a, fonctionnent toujours.",
       "unavailable": "ContoBot Wallet n'a pas répondu pour l'instant. Réessayez dans un moment.",
       "noCredits": "Il n'y a pas assez de crédits pour cela. Ajoutez des crédits dans ContoBot Wallet et réessayez.",
+      "noCreditsClosed": "Il n'y a pas assez de crédits pour cela, et les recharges sont fermées.",
       "refused": "Le service a refusé la demande. Vérifiez ce qui a été demandé et réessayez.",
       "serviceUnavailable": "Le service de crédits n'a pas répondu pour l'instant. Réessayez dans un moment.",
       "unknownService": "Ce n'est pas un service que le portefeuille paie."
@@ -29119,6 +29134,7 @@
     "phone": "Téléphone",
     "phoneOn": "Dans l'app mobile, même téléphone verrouillé",
     "phoneOff": "Activez-les dans l'app mobile",
+    "phoneSoon": "L'app mobile n'est pas encore disponible. Sur votre téléphone, activez-les dans son navigateur.",
     "mac": "App Mac",
     "macHelp": "Tant que l'app est ouverte, même en arrière-plan",
     "sound": "Son des nouvelles notifications",

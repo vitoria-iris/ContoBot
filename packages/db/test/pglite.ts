@@ -12,6 +12,7 @@ import postgres from "postgres";
 import { applyExtraSchema, type Database, EXTRA_COLUMNS, migrateInSteps, migrationsFolder } from "../src/client";
 import { StatementCachePGlite } from "../src/pglite-statements";
 import * as schema from "../src/schema";
+import { storeAnyText } from "../src/storable";
 import { tracingLogger } from "../src/trace";
 import { CapturingFs, readTemplate, type Template, TemplateFs } from "./template-fs";
 
@@ -178,6 +179,7 @@ async function createOnServer(serverUrl: string) {
   url.pathname = `/${name}`;
   const client = postgres(url.toString(), { max: 5, onnotice: () => {} });
   const db = drizzlePostgres(client, { schema, casing: "snake_case", logger: testLogger });
+  storeAnyText(client.options.serializers);
   await migrateInSteps(db, migrationsFolder);
 
   return {

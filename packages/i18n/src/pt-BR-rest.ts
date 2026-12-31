@@ -635,6 +635,11 @@ export const ptBRRest = {
       fixedIp: "IP fixo brasileiro",
     },
     readOnly: "Quem cuida da cobrança aqui adiciona os créditos.",
+    /** Where this server takes no new top-up (`WALLET_TOPUPS=off`): in the place of each "add credits". */
+    closed: {
+      short: "As recargas foram encerradas.",
+      text: "As recargas foram encerradas. O saldo que resta ainda pode ser usado.",
+    },
     unavailable: "A carteira não respondeu agora. Tente de novo em instantes.",
     month: {
       title: "O que a carteira pagou em {{month}}",
@@ -3898,11 +3903,18 @@ export const ptBRRest = {
     androidText: "Instalado direto pelo arquivo APK.",
     downloadApk: "Baixar o APK",
     apkLink: "Baixar para Android (APK)",
+    phoneSoon: "O app do celular ainda não está disponível. Por enquanto, use o ContoBot no navegador do celular.",
+    browserOpen: "No celular, abra <0>{{host}}</0> e entre na sua conta.",
+    browserIphone:
+      "No iPhone, os avisos precisam de um atalho: no Safari, toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o ContoBot por ele.",
+    browserNotices: "Para receber avisos, abra {{settings}} › {{notifications}} e ligue “{{browser}}”.",
   },
   openOnPhone: {
     qr: "QR code para entrar no app ContoBot",
     making: "Gerando o código…",
     stepApp: "Instale o app ContoBot no celular.",
+    stepNoApp:
+      "O app do celular ainda não está disponível para baixar. Se ele já está no seu celular, siga para o próximo passo. Se não, abra <0>{{host}}</0> no navegador do celular.",
     stepAppTestflight: "No iPhone, instale o ContoBot pelo TestFlight (código {{code}}).",
     stepAndroidApk: "No Android, abra <0>{{page}}</0> no navegador do celular e instale o arquivo APK.",
     stepIphoneSoon: "No iPhone, o app ainda não está disponível.",
@@ -6164,6 +6176,8 @@ export const ptBRRest = {
       production: "Vai para produção",
       leaves: "Sai da empresa · não dá para desfazer",
       leavesPersonal: "Sai para outra pessoa · não dá para desfazer",
+      outside: "Sai da empresa",
+      outsidePersonal: "Sai do seu workspace",
       noUndo: "Não dá para desfazer",
       revert: "Dá para desfazer com um revert",
       unsent: "Fica nos rascunhos: nada é enviado",
@@ -17306,6 +17320,8 @@ export const ptBRRest = {
       headersWithSignIn:
         "Este servidor pede login, e o login ainda não leva cabeçalhos. Remova os cabeçalhos para entrar, ou conecte com uma chave de API.",
       headersUnreadable: "Não deu para ler os cabeçalhos salvos. Digite de novo, ou remova.",
+      keyRefused: "Esta chave não foi aceita. Copie de novo ou crie outra.",
+      keyUnchecked: "O serviço não respondeu, então não deu para conferir a chave. Tente de novo daqui a pouco.",
     },
     /** Restricted wiki pages (ADR 0023). */
     wiki: {
@@ -17332,6 +17348,7 @@ export const ptBRRest = {
       off: "A ContoBot Wallet não está disponível aqui. As chaves próprias, onde houver, continuam valendo.",
       unavailable: "A ContoBot Wallet não respondeu agora. Tente de novo em instantes.",
       noCredits: "Faltam créditos para isso. Adicione créditos na ContoBot Wallet e tente de novo.",
+      noCreditsClosed: "Faltam créditos para isso, e as recargas foram encerradas.",
       refused: "O serviço recusou o pedido. Confira o que foi pedido e tente de novo.",
       serviceUnavailable: "O serviço de créditos não respondeu agora. Tente de novo em instantes.",
       unknownService: "Esse não é um serviço que a carteira paga.",
@@ -27394,6 +27411,7 @@ export const ptBRRest = {
     phone: "Celular",
     phoneOn: "No app do celular, com o aparelho bloqueado também",
     phoneOff: "Ative no app do celular",
+    phoneSoon: "O app do celular ainda não está disponível. No celular, ative pelo navegador dele.",
     mac: "App do Mac",
     macHelp: "Enquanto o app estiver aberto, mesmo em segundo plano",
     sound: "Som de novas notificações",

@@ -48,6 +48,7 @@ import {
 import { can, lockOrgMembers, requireActiveMembership, requirePermission } from "./organizations";
 import { isRightHand } from "./right-hand";
 import { hiddenToolsOf, WORKSPACE_TOOLS, type WorkspaceTool } from "./sidebar-items";
+import { withoutCredentials } from "./tool-detail";
 import { type ApprovalsLevel, DEFAULT_APPROVALS_LEVEL } from "./tools/run-policy";
 import {
   agentBudgetsThisMonth,
@@ -952,7 +953,7 @@ export async function listRuns(
   });
 }
 
-/** One run with its steps (audit trail). */
+/** One run with its steps (audit trail), without the credentials they may hold (`withoutCredentials`). */
 export async function getRun(db: Database, actorId: string, orgId: string, runId: string) {
   const [run] = await db
     .select()
@@ -962,7 +963,7 @@ export async function getRun(db: Database, actorId: string, orgId: string, runId
   await requireUsageAccess(db, actorId, orgId, run.agentId);
   const [summary] = await listRuns(db, actorId, orgId, { agentId: run.agentId, runId });
   if (!summary || summary.private) return { run: summary, steps: [] };
-  const steps = await db
+  const rows = await db
     .select({
       seq: agentRunSteps.seq,
       kind: agentRunSteps.kind,
@@ -972,6 +973,7 @@ export async function getRun(db: Database, actorId: string, orgId: string, runId
     .from(agentRunSteps)
     .where(eq(agentRunSteps.runId, runId))
     .orderBy(asc(agentRunSteps.seq));
+  const steps = rows.map((s) => ({ ...s, data: withoutCredentials(s.data) }));
   const hidden = await othersPersonalTools(db, orgId, runId, actorId);
   // A call still running has no audit row yet: its step says whose connection it goes through.
   const running = new Set(

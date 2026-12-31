@@ -758,6 +758,7 @@ export class RunnerDaemon implements RequestObserver {
           }
         : {}),
       orgId: () => this.config?.orgId,
+      ...(system ? { accountsOrg: () => (this.stored?.managedBy === "host" ? this.stored.orgId : undefined) } : {}),
       log: opts.log,
       ...(opts.accountCommands ? { commands: opts.accountCommands } : {}),
       onModels: () => this.executorsChanged(),
