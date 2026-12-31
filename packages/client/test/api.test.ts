@@ -496,17 +496,17 @@ describe("HTTP client: drive, storage, issues, routines, calendar, custom MCP, i
   });
 
   test("the server's own computer: whether it works here (404: null), and turning it back on", async () => {
-    const state = { machineId: "m9", on: false };
+    const state = { machineId: "m9", on: false, canTurnOn: true };
     const { fetch, calls } = fakeFetch({
       [`GET ${org}/machines/host`]: { status: 200, body: state },
       [`POST ${org}/machines/host`]: { status: 200, body: { ...state, on: true } },
     });
     const api = createHttpApi({ fetch });
     expect(await api.machines.host("o1")).toEqual(state);
-    expect(await api.machines.hostOn("o1")).toEqual({ machineId: "m9", on: true });
+    expect(await api.machines.hostOn("o1", "a-password")).toEqual({ ...state, on: true });
     expect(calls.map((c) => `${c.init.method} ${c.url} ${c.init.body ?? ""}`)).toEqual([
       `GET ${org}/machines/host `,
-      `POST ${org}/machines/host {}`,
+      `POST ${org}/machines/host {"password":"a-password"}`,
     ]);
     const none = fakeFetch({
       [`GET ${org}/machines/host`]: { status: 404, body: { error: { code: "machine.host_none", message: "no" } } },

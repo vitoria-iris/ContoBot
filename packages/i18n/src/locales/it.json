@@ -20731,6 +20731,7 @@
     },
     "machine": {
       "forbidden": "Solo un admin, o chi ha collegato il computer, può farlo.",
+      "hostNotYours": "Il computer di questo server è solo per le persone scelte dal proprietario. Chiedigli di farti usare il computer.",
       "notFound": "Questo computer non è più collegato.",
       "nameRequired": "Dai un nome al computer.",
       "pairingInvalid": "Codice non valido, già usato o scaduto. Generane un altro.",
@@ -21003,6 +21004,13 @@
       "stopText": "Gli agenti di questo spazio di lavoro smettono subito di usare questo computer. Puoi riusarlo quando vuoi.",
       "stopped": "Questo spazio di lavoro non usa più il computer di questo server.",
       "offText": "Questo spazio di lavoro non usa il computer di questo server.",
+      "onText": "Gli agenti lavorano sulla stessa macchina in cui è installato ContoBot.",
+      "who": "Scegli chi può usarlo",
+      "onlyOwner": "Solo chi ha installato questo server può attivarlo.",
+      "useTitle": "Attivare il computer di questo server?",
+      "turnOn": "Attiva",
+      "useText": "Gli agenti eseguiranno comandi sulla stessa macchina che contiene i dati di ContoBot. Scrivi la tua password per confermare.",
+      "addPassword": "Il tuo account non ha ancora una password. Aggiungine una per confermare che sei tu.",
       "use": "Usa il computer di questo server",
       "used": "Fatto. Si collega entro un minuto."
     },

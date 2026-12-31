@@ -827,9 +827,9 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "computers",
         heading: "Las computadoras de tus agentes",
         blocks: [
-          "Este servidor también puede ser el computador de tus agentes, donde ejecutan comandos, usan un navegador y guardan sus archivos. En Debian 13, donde cada agente recibe un usuario propio con pantalla, mantén el registro cerrado y ejecuta como administrador, en la carpeta de instalación, estos comandos. En otro Linux, conéctalo como cualquier otra computadora, como se indica abajo.",
+          "Este servidor también puede ser la computadora de tus agentes, donde ejecutan comandos, usan un navegador y guardan sus archivos, en la misma máquina que los datos de ContoBot. El instalador lo pregunta al final. En una instalación que ya existe, mantén el registro cerrado y ejecuta el comando de abajo en su carpeta. En Debian 13, cada agente recibe un usuario propio con pantalla. En Ubuntu comparten un usuario sin permisos de administrador, aislado del resto del servidor: cada uno ve los archivos de los demás. Donde no se puede aislar a los agentes, el servidor no se configura y la terminal dice qué falta.",
           {
-            code: "(umask 077 && openssl rand -base64 48 | tr -d '\\n' | sudo tee /root/host-computer-token >/dev/null)\necho \"HOST_COMPUTER_TOKEN=$(sudo cat /root/host-computer-token)\" | sudo tee -a .env >/dev/null\nsudo docker compose up -d\ncurl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sudo sh -s -- --system --desktop --server http://127.0.0.1:3000 --host-token-file /root/host-computer-token",
+            code: "git pull && sudo sh deploy/update/doug-update.sh computer",
           },
           "Otras computadoras, como una Mac con la app de agentes.chat u otro servidor, se conectan desde **Configuración\u00a0›\u00a0Dispositivos**, como en [Tus computadoras y teléfonos](/help/computers). En Tailscale, antes entran en tu tailnet.",
         ],

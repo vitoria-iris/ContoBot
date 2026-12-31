@@ -3,8 +3,10 @@ import { and, type Database, desc, type Executor, eq, isNotNull, isNull, schema,
 import { getAgentCached, workspaceHomeId } from "./agents";
 import { fedByRoutine, runAuthorityById, UUID } from "./authority";
 import { BROWSER_SCOPE, DESKTOP_SCOPE } from "./browser/types";
-import { machineRule, mayUseDevice } from "./devices";
+import { deviceRequester } from "./device-resolve";
+import { machineRule, mayUseDevice, mayUseHost } from "./devices";
 import type { MachineCaller } from "./machine-hub";
+import type { MachineRow } from "./machines";
 import { personBehindCall } from "./requester";
 import { isRightHand, isRightHandId, RIGHT_HAND, soleReader } from "./right-hand";
 import { SANDBOX_SCOPE } from "./sandbox-scope";
@@ -238,9 +240,10 @@ type SeatMachine = { id: string; orgId: string; name: string; system: boolean; k
 
 /**
  * Why the right hand has no seat: the workspace has no computer of its own (`no_home`), this one isn't it
- * (`not_home`), it runs every agent as one user (`not_system`), or the person isn't a member (`no_seat`).
+ * (`not_home`), it runs every agent as one user (`not_system`), the person isn't a member (`no_seat`), or it is this
+ * server's own and its owner didn't choose them (`not_yours`).
  */
-export type SeatRefusal = "no_home" | "not_home" | "not_system" | "no_seat";
+export type SeatRefusal = "no_home" | "not_home" | "not_system" | "no_seat" | "not_yours";
 
 /**
  * `userId`'s seat (or with `SHARED_SEAT` the shared one) on `machine` as a request's agent, or why there is none. The
@@ -293,6 +296,23 @@ async function seatOn(
   const [person] =
     userId === SHARED_SEAT ? [] : await db.select({ name: users.name }).from(users).where(eq(users.id, userId));
   return { ok: true, scope: seatScope(seat.id, agent, { userId, person: person?.name ?? null }) };
+}
+
+/** Why the right hand can't use this server's own computer for someone its owner didn't choose. */
+const hostOnlyMessage = (name: string) =>
+  `${name || "This server's computer"} is only for the people its owner chose, and the person you work for isn't one of them. Say so: whoever installed this server lets them use it under Settings › Devices.${WEB_INSTEAD}`;
+
+/** Whom a run of the right hand works for may use this server's own computer (any other computer: true). */
+async function hostServes(db: Database, machine: MachineRow, run: ScopeContext): Promise<boolean> {
+  if (machine.kind !== "host" || machine.audienceMode === "everyone") return true;
+  const id = (v: string | null | undefined) => (v && UUID.test(v) ? v : "");
+  const requester = await deviceRequester({
+    ...run,
+    channelId: id(run.channelId),
+    runId: id(run.runId),
+    triggerMessageId: id(run.triggerMessageId),
+  } as ToolContext);
+  return mayUseHost(db, machine, requester);
 }
 
 /** A run of the right hand as its seat is chosen from it. */
@@ -378,7 +398,7 @@ export async function seatState(
 ): Promise<SeatState> {
   const home = await workspaceHomeId(db, run.orgId);
   const machine = home ? await (await machines()).getMachine(db, run.orgId, home) : null;
-  if (!machine) return "none";
+  if (!machine || !(await hostServes(db, machine, { db, ...run, runId: run.id }))) return "none";
   const keys = await grantedScopeKeys(db, run.orgId, run.agentId);
   const has = (scope: string) => keys.has(grantKey(null, scope));
   const commands = has(SANDBOX_SCOPE) && (await (await sandbox()).getSandboxSettings(db, run.orgId)).enabled;
@@ -468,6 +488,11 @@ export async function machineScope(
   // On a connected personal computer, only a verified person behind the call may act (never SHARED_SEAT or unasked runs).
   const owner = agent && run ? (connected ? await personBehindCall(run) : await runSeat(run)) : null;
   if (!agent || !owner) throw new (await sandbox()).SandboxUnavailableError(noSeatMessage(agent ? ctx : {}));
+  if (status?.kind === "host") {
+    const row = await (await machines()).getMachine(ctx.db, ctx.orgId, machineId);
+    if (row && !(await hostServes(ctx.db, row, ctx)))
+      throw new (await sandbox()).SandboxUnavailableError(hostOnlyMessage(row.name));
+  }
   const seat = await seatOn(
     ctx.db,
     agent,
@@ -541,6 +566,8 @@ export async function viewerScope(
   }
   const machineId = await workspaceHomeId(db, orgId);
   const machine = machineId ? await (await machines()).getMachine(db, orgId, machineId) : null;
+  if (machine && !(await mayUseHost(db, machine, viewerId)))
+    return { reason: "not_yours", message: hostOnlyMessage(machine.name) };
   const seat = await seatOn(
     db,
     agent,

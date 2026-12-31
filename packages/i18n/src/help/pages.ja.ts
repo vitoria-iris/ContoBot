@@ -822,9 +822,9 @@ export const helpJa: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "computers",
         heading: "エージェントのコンピューター",
         blocks: [
-          "このサーバーはエージェントのコンピューターにもできます。そこでコマンドを実行し、ブラウザーを使い、ファイルを保管します。エージェントごとに画面付きの専用ユーザーができる Debian 13 では、登録を閉じたまま、インストールフォルダで管理者として次のコマンドを実行します。ほかの Linux では、下記のようにほかのコンピューターと同じように接続します。",
+          "このサーバーをエージェントのコンピューターにすることもできます。エージェントは ContoBot のデータと同じマシンで、コマンドの実行、ブラウザの利用、ファイルの保存を行います。インストーラーが最後に確認します。すでにあるインストールでは、登録を閉じたまま、そのフォルダーで下のコマンドを実行してください。Debian 13 では、エージェントごとに画面付きの専用ユーザーが用意されます。Ubuntu では、管理者権限のない 1 つのユーザーを共有し、サーバーのほかの部分から隔離されますが、互いのファイルは見えます。エージェントを隔離できない環境では設定されず、足りないものがターミナルに表示されます。",
           {
-            code: "(umask 077 && openssl rand -base64 48 | tr -d '\\n' | sudo tee /root/host-computer-token >/dev/null)\necho \"HOST_COMPUTER_TOKEN=$(sudo cat /root/host-computer-token)\" | sudo tee -a .env >/dev/null\nsudo docker compose up -d\ncurl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sudo sh -s -- --system --desktop --server http://127.0.0.1:3000 --host-token-file /root/host-computer-token",
+            code: "git pull && sudo sh deploy/update/doug-update.sh computer",
           },
           "agentes.chat アプリを入れた Mac や別のサーバーなど、ほかのコンピューターは **設定\u00a0›\u00a0デバイス** からつなぎます ([あなたのコンピューターとスマートフォン](/help/computers) を参照)。Tailscale の場合は、先にあなたの tailnet に入れます。",
         ],
