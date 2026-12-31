@@ -30,6 +30,33 @@ describe("the phone's browser", () => {
     );
   });
 
+  test("the page, the body and the strip iOS reads at the top of the installed app share one colour", () => {
+    const lab = read("apps/web/src/lab.css");
+    const phone = lab.slice(lab.indexOf("One ground from edge to edge"));
+    expect(phone).toMatch(/--edge: var\(--cb-fundo\);\s*background: var\(--edge\);/);
+    expect(phone).toMatch(/:is\(body, \.shell\) \{\s*background: var\(--edge\);/);
+    const html = read("apps/web/index.html");
+    expect(html).toContain('if (navigator.standalone) document.documentElement.setAttribute("data-installed", "");');
+    // Fixed, over 10 tall and solid, with no blur of its own: what makes iOS drop its blur under the clock.
+    const strip = html.split("html[data-installed] .edge-top {")[1]?.split("}")[0] ?? "";
+    for (const rule of [
+      "position: fixed",
+      "top: 0",
+      "max(12px, env(safe-area-inset-top, 0px))",
+      "background-color: var(--edge",
+    ])
+      expect(strip).toContain(rule);
+    expect(strip).not.toContain("backdrop-filter");
+    expect(html).toMatch(/<div class="edge-top" aria-hidden="true"><\/div>\s*<div id="root">/);
+    expect(html).toContain('name="apple-mobile-web-app-status-bar-style" content="default"');
+  });
+
+  test("the conversations scroll the page itself, so they go on under the browser's bar", () => {
+    expect(read("apps/web/src/responsive.css")).toMatch(
+      /\.shell:has\(:is\(\.shell__main \.inbox, \.inbox-menu\)\) \{\s*height: auto;\s*min-height: 100dvh;\s*overflow: visible;/,
+    );
+  });
+
   test("phone tabs center the icon and label together and use the button palette at AA contrast", () => {
     const vidro = read("packages/ui/src/styles/vidro.css");
     expect(vidro).toMatch(/\.ac-tabbar__label \{[^}]*flex: none;/);

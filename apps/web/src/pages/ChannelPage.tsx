@@ -4560,20 +4560,33 @@ const ChannelComposerDock = memo(function ChannelComposerDock({
   ) : (
     (pageBar ?? undefined)
   );
+  // A phone's composer keeps to writing and talking: scheduling is in its "+".
+  const phone = useMediaQuery(COMPACT_QUERY);
+  const [scheduling, setScheduling] = useState(false);
   const whole = quotes.length > 0 ? withQuotes(quotes, draft) : draft;
   const tooLong = tooLongToSend(whole);
-  return (
+  const schedule = {
+    orgId,
+    channelId,
+    threadId,
+    draft,
+    disabled: locked || Boolean(composerProps.disabled),
+  };
+  const box = (
     <Composer
       {...composerProps}
-      tool={
-        <ScheduledMessagesButton
-          orgId={orgId}
-          channelId={channelId}
-          threadId={threadId}
-          draft={draft}
-          disabled={locked || Boolean(composerProps.disabled)}
-        />
-      }
+      {...(phone
+        ? {
+            plusItems: (
+              <>
+                {composerProps.plusItems}
+                <MenuItem icon="calendar" disabled={schedule.disabled} onSelect={() => setScheduling(true)}>
+                  {t("channel.schedule.open")}
+                </MenuItem>
+              </>
+            ),
+          }
+        : { tool: <ScheduledMessagesButton {...schedule} /> })}
       header={header}
       pills={pills}
       sendBlocked={uploading || failedFiles || tooLong}
@@ -4593,6 +4606,14 @@ const ChannelComposerDock = memo(function ChannelComposerDock({
         if (v.trim()) sendTyping(v);
       }}
     />
+  );
+  return phone ? (
+    <>
+      {box}
+      <ScheduledMessagesButton {...schedule} opened={{ open: scheduling, onOpenChange: setScheduling }} />
+    </>
+  ) : (
+    box
   );
 });
 

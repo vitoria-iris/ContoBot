@@ -39,28 +39,17 @@ export function EditMessageSheet({ message }: { message: Message }) {
   );
 }
 
-/** Under my own message: the pencil on the last one, and the arrows where it has other versions. */
-export function MessageVersionsRow({ message, editable, end }: { message: Message; editable: boolean; end: boolean }) {
+/**
+ * Under my own message, the arrows where it has other versions. The pencil is the message's menu's ("Editar e reenviar",
+ * a long press): a button under every last message was one more thing on a quiet screen.
+ */
+export function MessageVersionsRow({ message, end }: { message: Message; end: boolean }) {
   const versions = versionsOfMessage(message.meta);
-  if (message.local || (!editable && !versions)) return null;
+  if (message.local || !versions) return null;
   return (
     <View style={[styles.row, end && styles.end]}>
-      {editable ? <Pencil message={message} /> : null}
-      {versions ? <Arrows message={message} number={versions.number} count={versions.count} /> : null}
+      <Arrows message={message} number={versions.number} count={versions.count} />
     </View>
-  );
-}
-
-function Pencil({ message }: { message: Message }) {
-  const { t } = useTranslation();
-  const sheet = useSheet();
-  return (
-    <IconButton
-      icon="pen"
-      small
-      label={t("contextMenu.editResend")}
-      onPress={() => sheet.open(<EditMessageSheet message={message} />)}
-    />
   );
 }
 

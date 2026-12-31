@@ -295,8 +295,6 @@ interface RowProps {
   readOnly?: boolean;
   /** On its thread's own screen: a long message between agents is read whole there. */
   inThread?: boolean;
-  /** My last message here, while nobody else wrote after it: it has the pencil (doug-0225). */
-  editable?: boolean;
   /** True while the run that posted this message is still open/waiting (never show "✓ Feito" on a paused turn). */
   runOpen?: boolean;
   /**
@@ -322,7 +320,6 @@ function RowBody({
   inThread = false,
   runOpen = false,
   answers: liveAnswers,
-  editable = false,
   run: runAt = "solo",
   above,
   aboveThread = false,
@@ -682,7 +679,7 @@ function RowBody({
           <ThreadReplyingLink channelId={m.channelId} threadId={m.id} agentIds={replying.split(",")} />
         </View>
       ) : null}
-      {readOnly || !mine ? null : <MessageVersionsRow message={m} editable={editable} end={onRight} />}
+      {readOnly || !mine ? null : <MessageVersionsRow message={m} end={onRight} />}
       {readOnly ? null : <Reactions message={m} meId={meId} end={onRight} />}
       {m.local === "pending" && meta?.voiceAccepted === true ? null : m.local === "pending" ||
         (m.local === "failed" && offline) ? (
