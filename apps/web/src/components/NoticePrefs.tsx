@@ -21,6 +21,7 @@ import { AgentPickerDialog } from "@/components/agents/AgentPickerDialog";
 import { LoadingLine } from "@/components/Loading";
 import { OpenOnPhoneDialog } from "@/components/OpenOnPhone";
 import { useOrg } from "@/components/org-context";
+import { usePhoneApps } from "@/components/PhoneApps";
 import { useBrowserNotices } from "@/components/WebPush";
 import { inDesktopApp } from "@/lib/desktop";
 import { noticeSound, onSoundChoiceChange, setNoticeSound, soundChoice } from "@/lib/sounds";
@@ -50,6 +51,8 @@ export function NoticePrefsSection() {
   const set = useSetNoticePref(org.id);
   const browser = useBrowserNotices();
   const phones = prefs.data?.phones ?? 0;
+  // A server that offers no phone app says so here, in place of a way to one.
+  const noApp = usePhoneApps().none;
   const [phoneCode, setPhoneCode] = useState(false);
   const sound = useSyncExternalStore(onSoundChoiceChange, noticeSound);
   // Sua conta › Sons on "Sem som": nothing plays, so the switch reads off and says where to change it.
@@ -82,14 +85,14 @@ export function NoticePrefsSection() {
             icon="phone"
             label={t("noticePrefs.phone")}
             hint={phones > 0 ? t("noticePrefs.phoneOn") : undefined}
-            status={phones > 0 ? undefined : t("noticePrefs.phoneOff")}
+            status={phones > 0 ? undefined : t(noApp ? "noticePrefs.phoneSoon" : "noticePrefs.phoneOff")}
             control={
               prefs.data &&
               (phones > 0 ? (
                 <Chip icon="check" tone="done">
                   {t("noticePrefs.on")}
                 </Chip>
-              ) : (
+              ) : noApp ? undefined : (
                 <Button size="sm" icon="phone" onClick={() => setPhoneCode(true)}>
                   {t("shell.openOnPhone")}
                 </Button>

@@ -126,4 +126,8 @@ export const strings: Partial<PushStrings> = {
   liveStep: (n, total) => `${n}/${total}`,
   liveQuote: (text) => `“${text}”`,
   liveStale: "앱을 열어 진행 상황 보기",
+  walletLowTitleClosed: (n) => `ContoBot Wallet 크레딧이 얼마 남지 않았습니다 (${n} 남음)`,
+  walletEmptyTitleClosed: "ContoBot Wallet 크레딧이 모두 소진되었습니다",
+  walletLowBodyClosed: "잔액이 있는 동안 통화, 이미지 등은 계속 작동합니다. 충전은 종료되었습니다.",
+  walletEmptyBodyClosed: "통화, 이미지 등이 멈췄습니다. 충전은 종료되었습니다.",
 };

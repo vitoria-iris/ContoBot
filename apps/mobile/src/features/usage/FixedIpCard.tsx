@@ -6,7 +6,7 @@ import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, Text, Toggle } from "@/ui";
 import { useErrorToast } from "../shared/hooks";
-import { useOpenCredits } from "../wallet/hooks";
+import { useOpenCredits, useTopUpsClosedLine } from "../wallet/hooks";
 import { UsageCard } from "./parts";
 
 /**
@@ -21,6 +21,7 @@ export function FixedIpCard() {
   const set = useSetFixedIp(orgId);
   const failed = useErrorToast();
   const openCredits = useOpenCredits();
+  const closed = useTopUpsClosedLine();
   const view = fixed.data;
   if (!view?.available) return null;
   const on = (set.isPending ? set.variables : undefined) ?? view.on;
@@ -43,6 +44,11 @@ export function FixedIpCard() {
         <Text variant="small" tone="muted">
           {t("fixedIp.price")}
         </Text>
+        {closed ? (
+          <Text variant="small" tone="muted">
+            {closed}
+          </Text>
+        ) : null}
         {openCredits || (stuck && view.editable) ? (
           <View style={styles.actions}>
             {openCredits ? (

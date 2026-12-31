@@ -162,6 +162,7 @@ const KNOWN = {
   "artifact.version_not_found": "errors.artifact.versionNotFound",
   "artifact.format_unavailable": "errors.artifact.formatUnavailable",
   "artifact.sharing_open": "errors.artifact.sharingOpen",
+  "local_app.uses_not_declared": "errors.localApp.usesNotDeclared",
   "artifact.sharing_forbidden": "errors.artifact.sharingForbidden",
   "artifact.sharing_empty": "errors.artifact.sharingEmpty",
   "artifact.time_zone": "errors.artifact.timeZone",
@@ -369,6 +370,7 @@ const KNOWN = {
   "connector.headers_too_many": "errors.connector.headersTooMany",
   "connector.headers_with_sign_in": "errors.connector.headersWithSignIn",
   "connector.headers_unreadable": "errors.connector.headersUnreadable",
+  "connector.key_refused": "errors.connector.keyRefused",
   // Facts only (the phone shows this one): the web's onboarding says `standing.createUnpaid` beside the way to pay.
   "org.create_unpaid": "standing.createInactive",
   "credentials.plan_hold": "connectAi.key.closed",
@@ -511,6 +513,7 @@ const KNOWN = {
   "wallet.off": "errors.wallet.off",
   "wallet.unavailable": "errors.wallet.unavailable",
   "media.no_credits": "errors.wallet.noCredits",
+  "media.topups_closed": "wallet.closed.text",
   "media.refused": "errors.wallet.refused",
   "media.unavailable": "errors.wallet.serviceUnavailable",
   // A reference for media generation (ADR doug-0011): too large, or not a picture, a video or an audio file.
@@ -1123,6 +1126,12 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
     const name = typeof error.params?.agentName === "string" ? error.params.agentName : "";
     return wait ? widgetWaitText(t, locale, wait, name) : t("widgets.wait.planUnknown", { name });
   }
+  // Out of credits where the server takes no new top-up (`WALLET_TOPUPS=off`): never "add credits".
+  if (
+    (error.code === "media.no_credits" || error.code === "live_voice.no_credits") &&
+    error.params?.topUps === "closed"
+  )
+    return t("errors.wallet.noCreditsClosed");
   // Own keys only: a code from an address (`/login?error=toString`) names no line of Object's.
   const key = Object.hasOwn(KNOWN, error.code) ? KNOWN[error.code as keyof typeof KNOWN] : undefined;
   // Never leak raw `{{name}}` when a computer error arrives without its name (e.g. an older server or runner refusal).

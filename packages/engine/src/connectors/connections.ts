@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { KeyWrapper } from "@contobot/adapters";
 import { and, asc, type Database, type Executor, eq, inArray, isNull, lt, ne, or, schema, sql } from "@contobot/db";
+import { McpError } from "@modelcontextprotocol/sdk/types.js";
 import { reachableFromInternet } from "../apps/urls";
 import { type AuditEntry, recordAudit } from "../audit";
 import { actingFor, withAuditOperation } from "../audit-chain";
@@ -24,7 +25,7 @@ import {
 import { beginMcpOAuth, isCustom, storeCustomConnection } from "./custom";
 import { offersCatalog } from "./listing";
 import type { McpConnect } from "./mcp";
-import { mcpFailure } from "./mcp-recovery";
+import { mcpFailure, onFreshSession, relists } from "./mcp-recovery";
 import { NATIVE_SERVICES } from "./native/services";
 import { NativeError } from "./native/types";
 import { clientAuth, getOAuthClient, type McpOAuthDeps, probeMcpServer } from "./oauth-mcp";
@@ -39,6 +40,7 @@ import {
   seenBy,
 } from "./personal";
 import { presetForServer } from "./presets";
+import { isHeaderValue } from "./request-headers";
 
 const {
   connectorConnections,
@@ -246,6 +248,7 @@ export interface ConnectorDeps {
   connect?: McpConnect;
   /** Services through Composio (ADR 0107): null without `COMPOSIO_API_KEY`. */
   composio?: ComposioConnectors | null;
+  log?: { warn(message: string, data?: Record<string, unknown>): void };
   /** Between reads of a Composio account still finishing its sign-in (tests: 0). */
   composioPollMs?: number;
 }
@@ -502,9 +505,63 @@ async function storeConnection(
   });
 }
 
+const keyRefused = () => new ValidationError("The server refused this key", "connector.key_refused");
+
+/**
+ * Refuses a key that can't go in a request header: one copied as its page shortens it ("pat…9f3e"), or with a curly
+ * quote, a line break or an invisible character in it. The request would fail before it leaves, which reads as a
+ * server that doesn't answer.
+ */
+export function checkKey(apiKey: string): void {
+  if (!isHeaderValue(apiKey)) throw keyRefused();
+}
+
+/** How a server that answers a wrong key with a 400, or with a JSON-RPC error of its own, says that is what it is. */
+const SAYS_KEY = /api[ _-]?key|token|credential|authori[sz]|authenticat|access denied|forbidden/i;
+
+/**
+ * Asks an MCP server for its tools with a key (or headers) not stored yet, so one that doesn't work connects nothing
+ * and replaces nothing. A refusal is `connector.key_refused`. A server that couldn't say is `connector.busy`, or at an
+ * address a person typed (`typed`), which may be what is wrong, what `probeMcpServer` says there. At a service we know
+ * any 400 is a refusal: the key is all the request has that others there don't. The server's own words stay out of the
+ * error and the log: they may repeat the key.
+ */
+export async function tryKey(
+  deps: Pick<ConnectorDeps, "connect" | "log">,
+  to: Parameters<McpConnect>[0] & { orgId: string },
+  secret: ConnectionSecret,
+  typed: boolean,
+): Promise<void> {
+  const { connect } = deps;
+  if (!connect) return;
+  try {
+    await onFreshSession(
+      () => connect(to, secretHeaders(secret, to.serverUrl)),
+      (session) => session.listTools(),
+      { again: relists },
+    );
+  } catch (error) {
+    const { kind, status } = mcpFailure(error, "open");
+    const says = error instanceof Error && SAYS_KEY.test(error.message);
+    if (kind === "auth" || (status === 400 && (!typed || says)) || (error instanceof McpError && says)) {
+      throw keyRefused();
+    }
+    const answered = status !== undefined && status > 0 ? status : undefined;
+    deps.log?.warn("connector key not checked", {
+      orgId: to.orgId,
+      host: new URL(to.serverUrl).host,
+      reason: answered ?? kind,
+    });
+    if (!typed) throw new ValidationError("The service isn't responding, try again in a moment", "connector.busy");
+    throw answered
+      ? new ValidationError(`The MCP server answered ${answered}`, "connector.mcp_status", { status: answered })
+      : new ValidationError("Couldn't connect to the MCP server", "connector.mcp_unreachable");
+  }
+}
+
 /**
  * Connects with an API key (or a server that needs no auth): the team's (who manages connectors), or with `personal`
- * the actor's own, which any member adds.
+ * the actor's own, which any member adds. The key is tried first: one that doesn't work connects nothing.
  */
 export async function createApiKeyConnection(
   deps: ConnectorDeps,
@@ -517,8 +574,12 @@ export async function createApiKeyConnection(
   const serverUrl = checkServerUrl(def.serverUrl);
   const apiKey = input.apiKey?.trim();
   if (apiKey !== undefined && apiKey.length < 8) throw new ValidationError("apiKey looks too short");
+  if (apiKey) checkKey(apiKey);
   const secret = apiKey ? { apiKey } : null;
   const account = secret ? await nativeAccount(deps, input.connector, secret) : null;
+  if (secret && !def.native) {
+    await tryKey(deps, { orgId, serverUrl, ownerUserId: input.personal ? actorId : null }, secret, false);
+  }
   const { connection } = await storeConnection(deps, {
     orgId,
     actorId,

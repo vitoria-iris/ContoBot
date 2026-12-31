@@ -4,6 +4,7 @@ import {
   errorLineOf,
   KEY_SHAPES,
   keyShapes,
+  maskSecretFields,
   normalizedCommand,
   PERMISSION_TOOL,
   PRIVATE_KEY,
@@ -308,6 +309,13 @@ const SECRET_OPTION =
  */
 export const redactCredentials = (text: string) =>
   redactCommon(maskCredentials(text).replace(USERINFO, "$1***@")).replace(SECRET_OPTION, "$1***");
+
+/**
+ * What a run's recorded steps hold (a tool's input and answer, narration, an error's words), as a person reads it: the
+ * credentials masked, by their shape and by the name of their field. For reading only: the record stays as it was.
+ */
+export const withoutCredentials = <T extends Record<string, unknown>>(data: T) =>
+  maskSecretFields(data, redactCredentials) as T;
 
 /** An absolute path two parts deep or more (`/home/ada/x.jsonl`, `~/x/y`, `C:\Users\x`), never a URL's. */
 const ABSOLUTE_PATH = /(?<![\w:/.~\\-])(?:~|[A-Za-z]:)?(?:[\\/][^\s\\/:"'()<>,;]+){2,}[\\/]?/g;

@@ -7,7 +7,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { PrefRow } from "@/components/NoticePrefs";
 import { useOrg } from "@/components/org-context";
-import { CreditsLink } from "@/components/wallet/wallet-links";
+import { BuyCredits } from "@/components/wallet/wallet-links";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -45,7 +45,7 @@ export function FixedIpCard() {
         />
       </List>
       <CardFooter>
-        {t("fixedIp.price")} <CreditsLink>{t("fixedIp.buy")}</CreditsLink>
+        {t("fixedIp.price")} <BuyCredits>{t("fixedIp.buy")}</BuyCredits>
         {stuck && view.editable && (
           <>
             {" · "}
