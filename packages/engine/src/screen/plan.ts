@@ -1,5 +1,6 @@
 import { hasSecretLabel, type ScreenKind } from "@contobot/adapters";
 import type { Judge } from "../judge";
+import { withoutTrailingSlashes } from "../url-text";
 import type { PlanContact } from "../vault/contact-fill";
 import {
   type ContactEntry,
@@ -461,7 +462,7 @@ export function landedElsewhere(asked: string, landed: string): boolean {
   const place = (u: string) => {
     try {
       const url = new URL(u);
-      return { host: url.host.replace(/^www\./, ""), path: url.pathname.replace(/\/+$/, "") };
+      return { host: url.host.replace(/^www\./, ""), path: withoutTrailingSlashes(url.pathname) };
     } catch {
       return null;
     }
