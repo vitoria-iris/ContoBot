@@ -36,6 +36,29 @@ Var BridgeExe
   ${EndIf}
 !macroend
 
+; The app this one updates went by another name (docs/adr/doug-0222-contobot-name.md): v1.0.0 is ContBot.exe, in the
+; same folder. The template closes whatever runs from that folder when PowerShell is there; without it, it looks only for
+; this app's own exe, so the old one is closed here: asked first, then ended.
+; The template brings what its own check needs only when an app has none of these.
+!include "getProcessInfo.nsh"
+Var pid
+!macro customCheckAppRunning
+  !insertmacro IS_POWERSHELL_AVAILABLE
+  !insertmacro _CHECK_APP_RUNNING
+  !ifndef BUILD_UNINSTALLER
+    ${If} $IsPowerShellAvailable != 0
+      Push $R0
+      nsExec::Exec `"$CmdPath" /C taskkill /IM "ContBot.exe" /FI "USERNAME eq %USERNAME%"`
+      Pop $R0
+      Sleep 2000
+      nsExec::Exec `"$CmdPath" /C taskkill /F /IM "ContBot.exe" /FI "USERNAME eq %USERNAME%"`
+      Pop $R0
+      Sleep 500
+      Pop $R0
+    ${EndIf}
+  !endif
+!macroend
+
 !macro customInit
   Call SanitizeInstDir
   StrCpy $BridgeUpdate "0"
@@ -153,6 +176,39 @@ FunctionEnd
   WriteRegStr HKCU "Software\Classes\${SCHEME}\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"'
 !macroend
 
+; Open at login, from v1.0.0: Windows keeps it under the old identifier, naming the exe that is gone. It becomes this
+; app's, in the words Electron writes (electron/main/autostart.ts), and what the person chose in Task Manager
+; (`StartupApproved`, which only the system calls can read) goes with it first, so a turned off one stays off. No entry,
+; nothing to do: it was off. An entry this app already has wins.
+!define LOGIN_RUN "Software\Microsoft\Windows\CurrentVersion\Run"
+!define LOGIN_APPROVED "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+!macro contbotLoginItem
+  Push $0
+  Push $1
+  Push $2
+  Push $3
+  ReadRegStr $0 HKCU "${LOGIN_RUN}" "app.contbot.desktop"
+  ReadRegStr $1 HKCU "${LOGIN_RUN}" "${APP_ID}"
+  ${If} $0 != ""
+  ${AndIf} $1 == ""
+    System::Alloc 64
+    Pop $2
+    System::Call 'shlwapi::SHGetValueW(p 0x80000001, w "${LOGIN_APPROVED}", w "app.contbot.desktop", p 0, p r2, *i 64 r3) i .r1'
+    ${If} $1 == 0
+      System::Call 'shlwapi::SHSetValueW(p 0x80000001, w "${LOGIN_APPROVED}", w "${APP_ID}", i 3, p r2, i r3) i .r1'
+    ${EndIf}
+    System::Free $2
+    WriteRegStr HKCU "${LOGIN_RUN}" "${APP_ID}" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --autostart'
+  ${EndIf}
+  DeleteRegValue HKCU "${LOGIN_RUN}" "app.contbot.desktop"
+  DeleteRegValue HKCU "${LOGIN_APPROVED}" "app.contbot.desktop"
+  ClearErrors
+  Pop $3
+  Pop $2
+  Pop $1
+  Pop $0
+!macroend
+
 ; On uninstall, only keys that still open this copy go (another copy may have taken the scheme since).
 !macro dougbotSchemeOff SCHEME
   Push $R0
@@ -168,6 +224,8 @@ FunctionEnd
   ${IfNot} ${isUpdated}
     !insertmacro dougbotSchemeOff "dougbot"
     !insertmacro dougbotSchemeOff "agenteschat"
+    !insertmacro dougbotSchemeOff "contbot"
+    !insertmacro dougbotSchemeOff "contobot"
   ${EndIf}
 !macroend
 
@@ -189,6 +247,10 @@ FunctionEnd
   StrCpy $launchLink "$BridgeExe"
   !insertmacro dougbotSchemeOn "dougbot"
   !insertmacro dougbotSchemeOn "agenteschat"
+  ; v1.0.0's links (its mini-apps' shortcuts are `contbot://`), which named the exe this update removed, and today's.
+  !insertmacro dougbotSchemeOn "contbot"
+  !insertmacro dougbotSchemeOn "contobot"
+  !insertmacro contbotLoginItem
   ${If} $BridgeUpdate == "1"
   ${OrIf} ${isUpdated}
     SetAutoClose true
