@@ -74,7 +74,14 @@ export interface ChatPrefs {
   groupsName?: string;
   /** The system's highlight color; kept here for the same reason (theirs alone, per workspace, every device). */
   accent?: Accent;
+  /**
+   * The newest version whose Novidades this person saw (docs/adr/doug-0166-novidades.md); kept here for the same reason.
+   */
+  updatesSeen?: string;
 }
+
+/** A version as Novidades names it: its day, and a number for a second one on that day. */
+export const NEWS_VERSION = /^\d{4}\.\d{2}\.\d{2}(-\d{1,2})?$/;
 
 /** A groups name at most this long: a section's heading, one line in the sidebar. */
 export const GROUPS_NAME_MAX = 32;
@@ -95,6 +102,7 @@ export function chatPrefsOf(stored: unknown): ChatPrefs {
     feedbackAuto: typeof o.feedbackAuto === "boolean" ? o.feedbackAuto : undefined,
     advanced: typeof o.advanced === "boolean" ? o.advanced : undefined,
     accent: oneOf(ACCENTS, o.accent),
+    updatesSeen: typeof o.updatesSeen === "string" && NEWS_VERSION.test(o.updatesSeen) ? o.updatesSeen : undefined,
     groupsName:
       typeof o.groupsName === "string" && o.groupsName.trim()
         ? o.groupsName.trim().slice(0, GROUPS_NAME_MAX)

@@ -284,6 +284,7 @@
     },
     "unshown": "Kon niet worden getoond",
     "more": "Meer",
+    "news": "Nieuw",
     "moreWhat": {
       "waiting": "Alles wat op jouw antwoord wacht",
       "portal": "Wat je klanten goedkeuren en wat ze hebben teruggestuurd",
@@ -5011,6 +5012,97 @@
         },
         "jev": "Agents sturen alleen zelf stickers met Jev.",
         "jevLink": "Jev instellen"
+      }
+    }
+  },
+  "news": {
+    "title": "Nieuw in ContoBot",
+    "version": "Versie {{version}}",
+    "kinds": {
+      "new": "Nieuw",
+      "better": "Verbeterd",
+      "fixed": "Opgelost"
+    },
+    "page": "{{page}} van {{total}}",
+    "newer": "Nieuwere versie",
+    "older": "Oudere versie",
+    "next": "Volgende",
+    "done": "Begrepen",
+    "all": "Volledige notities bekijken",
+    "allTitle": "Volledige notities",
+    "open": "Openen",
+    "changes": {
+      "dontUnderstand": {
+        "title": "\"Ik snap het niet\" bij vragen",
+        "body": "De agent legt het in gewone woorden uit en vraagt het opnieuw."
+      },
+      "accessLevel": {
+        "title": "Alleen lezen, of lezen en schrijven",
+        "body": "Geef je een agent een app, dan kies je hoe ver hij gaat."
+      },
+      "quickSearch": {
+        "title": "Snel zoeken vindt berichten",
+        "body": "Het opent bij je recente gesprekken en brengt je naar het bericht."
+      },
+      "oneList": {
+        "title": "Gesprekken in één lijst",
+        "body": "Vastgezette bovenaan, daarna de nieuwste."
+      },
+      "choiceNotes": {
+        "title": "Vragen leggen elke optie uit",
+        "body": "Je ziet wat elke keuze doet en welke wordt aangeraden."
+      },
+      "monthlyPace": {
+        "title": "Maandlimiet met voorspelling",
+        "body": "Je ziet of het in dit tempo tot het eind van de maand genoeg is."
+      },
+      "noAi": {
+        "title": "Hulp als je geen AI-abonnement hebt",
+        "body": "Je ziet waar je begint, met gratis en betaalde opties."
+      },
+      "slowForms": {
+        "title": "Formulieren bij traag internet",
+        "body": "Ze wachten op je opgeslagen gegevens voordat je iets wijzigt."
+      },
+      "callMic": {
+        "title": "Microfoon in gesprekken",
+        "body": "Zet je hem uit tijdens het verbinden, dan begin je gedempt."
+      },
+      "macSidebar": {
+        "title": "Zijbalk op de Mac met zoom",
+        "body": "De knop zit niet meer onder de knoppen van het venster."
+      },
+      "accent": {
+        "title": "Kies je accentkleur",
+        "body": "Zes kleuren voor knoppen, links en selectie, alleen voor jou."
+      },
+      "workPlace": {
+        "title": "Kies waar elke agent werkt",
+        "body": "Op je computer, op de server of waar hij het beste vindt."
+      },
+      "muteAgent": {
+        "title": "Demp één agent tegelijk",
+        "body": "Zijn berichten en goedkeuringen demp je apart."
+      },
+      "imagePins": {
+        "title": "Wijs direct aan in de afbeelding",
+        "body": "Zet genummerde punten en schrijf bij elk een notitie."
+      },
+      "longWork": {
+        "title": "Volg lang werk",
+        "body": "Een kaart toont de huidige stap, de tijd en wat er nog komt."
+      },
+      "quote": {
+        "title": "Citeer een deel van een bericht",
+        "body": "Selecteer de tekst en citeer die in je antwoord."
+      },
+      "dropFile": {
+        "title": "Sleep bestanden naar elk gesprek",
+        "body": "Het bestand komt in het concept en er wordt niets vanzelf verstuurd."
+      },
+      "exportChoice": {
+        "title": "Kies wat je exporteert",
+        "body": "Je kiest elk onderdeel, en de bestanden van Drive kunnen mee."
       }
     }
   },

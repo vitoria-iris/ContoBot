@@ -679,6 +679,8 @@ export interface User {
   workArea?: string | null;
   /** The plan picked before the account existed (`/signup?plan=`), offered by the onboarding; null with none. */
   pickedPlan?: string | null;
+  /** When their account was made (absent from an older server): what came out before it is no news to them. */
+  createdAt?: string;
   /** A new workspace waits for them to confirm their address (`org.create_unconfirmed`). */
   confirmEmailFirst?: boolean;
 }

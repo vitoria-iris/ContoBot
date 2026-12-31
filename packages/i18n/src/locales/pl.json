@@ -290,6 +290,7 @@
     },
     "unshown": "Nie udało się wyświetlić",
     "more": "Więcej",
+    "news": "Nowości",
     "moreWhat": {
       "waiting": "Wszystko, co czeka na twoją odpowiedź",
       "portal": "Co zatwierdzają twoi klienci i co odesłali",
@@ -5432,6 +5433,97 @@
         },
         "jev": "Agenci wysyłają naklejki sami tylko z Jev.",
         "jevLink": "Skonfiguruj Jev"
+      }
+    }
+  },
+  "news": {
+    "title": "Nowości w ContoBot",
+    "version": "Wersja {{version}}",
+    "kinds": {
+      "new": "Nowe",
+      "better": "Ulepszone",
+      "fixed": "Naprawione"
+    },
+    "page": "{{page}} z {{total}}",
+    "newer": "Nowsza wersja",
+    "older": "Starsza wersja",
+    "next": "Dalej",
+    "done": "Rozumiem",
+    "all": "Zobacz pełne informacje",
+    "allTitle": "Pełne informacje",
+    "open": "Otwórz",
+    "changes": {
+      "dontUnderstand": {
+        "title": "Przycisk „Nie rozumiem” przy pytaniach",
+        "body": "Agent wyjaśnia prostymi słowami i pyta jeszcze raz."
+      },
+      "accessLevel": {
+        "title": "Tylko odczyt albo odczyt i zapis",
+        "body": "Dając agentowi aplikację, wybierasz, jak daleko może się posunąć."
+      },
+      "quickSearch": {
+        "title": "Szybkie wyszukiwanie znajduje wiadomości",
+        "body": "Zaczyna od ostatnich rozmów i prowadzi prosto do wiadomości."
+      },
+      "oneList": {
+        "title": "Rozmowy na jednej liście",
+        "body": "Przypięte na górze, potem najnowsze."
+      },
+      "choiceNotes": {
+        "title": "Pytania objaśniają każdą opcję",
+        "body": "Widzisz skutek każdego wyboru i to, co jest zalecane."
+      },
+      "monthlyPace": {
+        "title": "Miesięczny limit z prognozą",
+        "body": "Pokazuje, czy w tym tempie wystarczy do końca miesiąca."
+      },
+      "noAi": {
+        "title": "Pomoc, gdy nie opłacasz żadnej AI",
+        "body": "Pokazuje, od czego zacząć, z opcjami darmowymi i płatnymi."
+      },
+      "slowForms": {
+        "title": "Formularze przy wolnym internecie",
+        "body": "Czekają na zapisane dane, zanim pozwolą coś zmienić."
+      },
+      "callMic": {
+        "title": "Mikrofon w rozmowach głosowych",
+        "body": "Jeśli wyciszysz go podczas łączenia, dołączysz z wyciszonym."
+      },
+      "macSidebar": {
+        "title": "Pasek boczny na Macu z powiększeniem",
+        "body": "Jego przycisk nie chowa się już pod przyciskami okna."
+      },
+      "accent": {
+        "title": "Wybierz kolor wyróżnienia",
+        "body": "Sześć kolorów przycisków, linków i zaznaczenia, tylko dla ciebie."
+      },
+      "workPlace": {
+        "title": "Wybierz, gdzie pracuje każdy agent",
+        "body": "Na twoim komputerze, na serwerze albo tam, gdzie sam uzna."
+      },
+      "muteAgent": {
+        "title": "Wycisz jednego agenta",
+        "body": "Jego wiadomości i zatwierdzenia wyciszasz osobno."
+      },
+      "imagePins": {
+        "title": "Wskaż miejsce prosto na obrazie",
+        "body": "Postaw numerowane punkty i dopisz notatkę do każdego."
+      },
+      "longWork": {
+        "title": "Śledź długie zadania",
+        "body": "Karta pokazuje bieżący krok, czas i to, co zostało."
+      },
+      "quote": {
+        "title": "Cytuj fragment wiadomości",
+        "body": "Zaznacz tekst i zacytuj go w odpowiedzi."
+      },
+      "dropFile": {
+        "title": "Upuść plik na dowolną rozmowę",
+        "body": "Plik trafia do jej wersji roboczej i nic nie wysyła się samo."
+      },
+      "exportChoice": {
+        "title": "Wybierz, co wyeksportować",
+        "body": "Zaznaczasz każdą część, a pliki z Drive mogą iść razem."
       }
     }
   },

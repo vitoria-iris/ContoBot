@@ -749,6 +749,9 @@
   "shell.more": {
     "value": "More"
   },
+  "shell.news": {
+    "value": "What's new"
+  },
   "shell.moreWhat.waiting": {
     "value": "Everything waiting for your answer"
   },
@@ -12693,6 +12696,153 @@
   },
   "settings.media.giphy.jevLink": {
     "value": "Set up Jev"
+  },
+  "news.title": {
+    "value": "What's new in ContoBot"
+  },
+  "news.version": {
+    "value": "Version {{version}}"
+  },
+  "news.kinds.new": {
+    "value": "New"
+  },
+  "news.kinds.better": {
+    "value": "Improved"
+  },
+  "news.kinds.fixed": {
+    "value": "Fixed"
+  },
+  "news.page": {
+    "value": "{{page}} of {{total}}"
+  },
+  "news.newer": {
+    "value": "Newer version"
+  },
+  "news.older": {
+    "value": "Older version"
+  },
+  "news.next": {
+    "value": "Next"
+  },
+  "news.done": {
+    "value": "Got it"
+  },
+  "news.all": {
+    "value": "See the full notes"
+  },
+  "news.allTitle": {
+    "value": "Full notes"
+  },
+  "news.open": {
+    "value": "Open"
+  },
+  "news.changes.dontUnderstand.title": {
+    "value": "\"I don't understand\" on questions"
+  },
+  "news.changes.dontUnderstand.body": {
+    "value": "The agent explains it in plain words and asks again."
+  },
+  "news.changes.accessLevel.title": {
+    "value": "Read only, or read and write"
+  },
+  "news.changes.accessLevel.body": {
+    "value": "When you give an agent an app, you choose how far it goes."
+  },
+  "news.changes.quickSearch.title": {
+    "value": "Quick search finds messages"
+  },
+  "news.changes.quickSearch.body": {
+    "value": "It opens on your recent conversations and takes you to the message."
+  },
+  "news.changes.oneList.title": {
+    "value": "Conversations in a single list"
+  },
+  "news.changes.oneList.body": {
+    "value": "Pinned ones on top, then the most recent."
+  },
+  "news.changes.choiceNotes.title": {
+    "value": "Questions explain each option"
+  },
+  "news.changes.choiceNotes.body": {
+    "value": "You see what happens with each choice and which one is recommended."
+  },
+  "news.changes.monthlyPace.title": {
+    "value": "Monthly limit with a forecast"
+  },
+  "news.changes.monthlyPace.body": {
+    "value": "It says whether, at this pace, it lasts until the end of the month."
+  },
+  "news.changes.noAi.title": {
+    "value": "Help if you don't pay for any AI"
+  },
+  "news.changes.noAi.body": {
+    "value": "It shows where to start, with free and paid options."
+  },
+  "news.changes.slowForms.title": {
+    "value": "Forms on a slow connection"
+  },
+  "news.changes.slowForms.body": {
+    "value": "They wait for your saved data before letting you change anything."
+  },
+  "news.changes.callMic.title": {
+    "value": "Microphone in calls"
+  },
+  "news.changes.callMic.body": {
+    "value": "If you mute while it connects, you join muted."
+  },
+  "news.changes.macSidebar.title": {
+    "value": "Sidebar on the Mac with zoom"
+  },
+  "news.changes.macSidebar.body": {
+    "value": "Its open and close button no longer sits under the window's buttons."
+  },
+  "news.changes.accent.title": {
+    "value": "Choose your highlight color"
+  },
+  "news.changes.accent.body": {
+    "value": "Six colors for buttons, links and selection, just for you."
+  },
+  "news.changes.workPlace.title": {
+    "value": "Choose where each agent works"
+  },
+  "news.changes.workPlace.body": {
+    "value": "On your computer, on the server, or wherever it thinks best."
+  },
+  "news.changes.muteAgent.title": {
+    "value": "Mute one agent at a time"
+  },
+  "news.changes.muteAgent.body": {
+    "value": "Its messages and its approvals are muted separately."
+  },
+  "news.changes.imagePins.title": {
+    "value": "Point right at the picture"
+  },
+  "news.changes.imagePins.body": {
+    "value": "Drop numbered pins and write a note on each one."
+  },
+  "news.changes.longWork.title": {
+    "value": "Follow long work"
+  },
+  "news.changes.longWork.body": {
+    "value": "A card shows the current step, the time and what is left."
+  },
+  "news.changes.quote.title": {
+    "value": "Quote part of a message"
+  },
+  "news.changes.quote.body": {
+    "value": "Select the text and choose \"Quote selection\" to reply to it."
+  },
+  "news.changes.dropFile.title": {
+    "value": "Drop files on any conversation"
+  },
+  "news.changes.dropFile.body": {
+    "value": "The file goes to that conversation's draft, and nothing is sent on its own."
+  },
+  "news.changes.exportChoice.title": {
+    "value": "Choose what to export"
+  },
+  "news.changes.exportChoice.body": {
+    "value": "You pick each part, and the Drive's files can come along."
   },
   "accent.title": {
     "value": "Highlight color"

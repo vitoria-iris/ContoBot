@@ -18,6 +18,7 @@ import {
   GROUPS_NAME_MAX,
   HOME_SECTIONS,
   HOME_WIDGETS,
+  NEWS_VERSION,
   ONBOARDING_STEPS,
   STANDING_STATES,
   START_PAGES,
@@ -230,6 +231,10 @@ export const ChatPrefs = z
     }),
     accent: z.enum(ACCENTS).optional().openapi({
       description: "The system's highlight color; absent: ContoBot's green.",
+    }),
+    updatesSeen: z.string().regex(NEWS_VERSION).optional().openapi({
+      description:
+        "The newest version whose Novidades this person saw (docs/adr/doug-0166-novidades.md); absent: none.",
     }),
   })
   .openapi("ChatPrefs");
