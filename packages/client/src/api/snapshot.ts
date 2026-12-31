@@ -77,6 +77,22 @@ function whenIdle(run: () => void): () => void {
   return () => clearTimeout(timer);
 }
 
+/**
+ * For each client whose `me` came from a saved snapshot, that copy's timestamp and write count: until the server
+ * answers in this visit (or `me` leaves the cache), `me` is only the previous visit's copy.
+ */
+const snapshotMe = new WeakMap<QueryClient, { dataUpdatedAt: number; dataUpdateCount: number }>();
+
+/** Whether `me` in `qc` is still the copy restored from a previous visit's snapshot (not yet answered this visit). */
+export function isMeFromSnapshot(qc: QueryClient): boolean {
+  const saved = snapshotMe.get(qc);
+  if (!saved) return false;
+  const state = qc.getQueryCache().get(ME_HASH)?.state;
+  return Boolean(
+    state && state.dataUpdatedAt === saved.dataUpdatedAt && state.dataUpdateCount === saved.dataUpdateCount,
+  );
+}
+
 /** Validated snapshot parsed from persisted storage (`readSnapshot`). */
 export interface SavedSnapshot {
   v: number;
@@ -294,23 +310,32 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
 
   const put = (snapshot: SavedSnapshot) => {
     owner = snapshot.owner;
+    const savedMe = snapshot.state.queries.find((q) => q.queryHash === ME_HASH);
+    const meBefore = savedMe ? qc.getQueryCache().get(ME_HASH)?.state : undefined;
+    const hadNewerMe = Boolean(savedMe && meBefore && meBefore.dataUpdatedAt >= savedMe.state.dataUpdatedAt);
     if (keepAges) {
       hydrate(qc, snapshot.state, { defaultOptions: { queries: { gcTime: CHAT_KEPT_MS } } });
       for (const q of snapshot.state.queries) restored.add(q.queryHash);
-      return;
+    } else {
+      // Show what was saved right away, then revalidate every restored query against the server on mount regardless of
+      // its `staleTime` (a change saved right before a reload, or elsewhere, must never sit behind a fresh snapshot).
+      // Kept as long as a read of it would be: by default they went five minutes after the app opened, so a chat opened
+      // later had nothing to show, and the next save wrote the snapshot without it.
+      hydrate(
+        qc,
+        {
+          ...snapshot.state,
+          queries: snapshot.state.queries.map((q) => ({ ...q, state: { ...q.state, isInvalidated: true } })),
+        },
+        { defaultOptions: { queries: { gcTime: CHAT_KEPT_MS } } },
+      );
     }
-    // Show what was saved right away, then revalidate every restored query against the server on mount regardless of
-    // its `staleTime` (a change saved right before a reload, or elsewhere, must never sit behind a fresh snapshot).
-    // Kept as long as a read of it would be: by default they went five minutes after the app opened, so a chat opened
-    // later had nothing to show, and the next save wrote the snapshot without it.
-    hydrate(
-      qc,
-      {
-        ...snapshot.state,
-        queries: snapshot.state.queries.map((q) => ({ ...q, state: { ...q.state, isInvalidated: true } })),
-      },
-      { defaultOptions: { queries: { gcTime: CHAT_KEPT_MS } } },
-    );
+    if (savedMe && !hadNewerMe) {
+      const meAfter = qc.getQueryCache().get(ME_HASH)?.state;
+      if (meAfter && meAfter.status === "success") {
+        snapshotMe.set(qc, { dataUpdatedAt: meAfter.dataUpdatedAt, dataUpdateCount: meAfter.dataUpdateCount });
+      }
+    }
   };
 
   return {
@@ -348,7 +373,13 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
       const off = qc.getQueryCache().subscribe((event) => {
         const q = event.query;
         if (q.queryHash === ME_HASH) {
-          if (event.type === "removed") return void wipe();
+          if (event.type === "removed") {
+            snapshotMe.delete(qc);
+            return void wipe();
+          }
+          if (event.type === "updated" && event.action.type === "success" && !event.action.manual) {
+            snapshotMe.delete(qc);
+          }
           const who = currentOwner();
           if (event.type === "updated" && q.state.status === "success" && owner !== null && who !== owner) {
             // Signed out, or someone else on this device: nothing of the previous person stays.

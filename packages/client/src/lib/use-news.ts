@@ -1,9 +1,8 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { useMe, useSetChatPrefs } from "../api/queries";
+import { isMeFromSnapshot } from "../api/snapshot";
 import { laterSeen, type NewsPlace, type NewsRelease, newsFor, releasesFor } from "./changelog";
-
-/** Since this page or app started: an answer older than that came from the device's own copy of the last visit. */
-const STARTED_AT = Date.now();
 
 export interface News {
   releases: NewsRelease[];
@@ -23,6 +22,7 @@ export function useNews(
   place: NewsPlace,
   local: { read: () => string | null; write: (version: string) => void },
 ): News {
+  const qc = useQueryClient();
   const me = useMe();
   const { mutate } = useSetChatPrefs(orgId);
   const [here, setHere] = useState(local.read);
@@ -37,5 +37,6 @@ export function useNews(
     setHere(newest);
     if (!kept || kept < newest) mutate({ updatesSeen: newest });
   }, [newest, kept, write, mutate]);
-  return { releases, unseen: news.unseen, opens: news.opens && me.dataUpdatedAt >= STARTED_AT, markSeen };
+  const fresh = me.dataUpdatedAt > 0 && !isMeFromSnapshot(qc);
+  return { releases, unseen: news.unseen, opens: news.opens && fresh, markSeen };
 }

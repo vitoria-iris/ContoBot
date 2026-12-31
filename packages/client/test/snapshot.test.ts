@@ -3,6 +3,7 @@ import { MutationObserver, onlineManager, QueryClient, QueryObserver } from "@ta
 import type { Me, Message, SnapshotStorage } from "../src/index";
 import {
   createSnapshot,
+  isMeFromSnapshot,
   keys,
   MISSIONS_WAITING_COUNT,
   readSnapshot,
@@ -355,4 +356,53 @@ test("readSnapshot, restoreSaved, revalidateRestored, and dirty flush gating", a
 
   await nextSnap.revalidateRestored();
   expect(next.getQueryState(keys.channels("o1"))?.isInvalidated).toBe(true);
+});
+
+test("isMeFromSnapshot stays true only while me is the copy restored from a snapshot", async () => {
+  const store = memory();
+  const saved = new QueryClient();
+  saved.setQueryData(keys.me, me("u1"));
+  const stopSaved = createSnapshot(saved, store).start();
+  await createSnapshot(saved, store).flush();
+  stopSaved();
+
+  // A fresh client with no snapshot never reports me as restored.
+  const fresh = new QueryClient();
+  expect(isMeFromSnapshot(fresh)).toBe(false);
+  fresh.setQueryData(keys.me, me("u1"));
+  expect(isMeFromSnapshot(fresh)).toBe(false);
+
+  // Restoring from snapshot (both revalidate modes) marks me as restored until a real fetch succeeds.
+  for (const revalidate of ["all", "stale"] as const) {
+    const restored = new QueryClient();
+    const snap = createSnapshot(restored, store, { revalidate });
+    const stop = snap.start();
+    expect(await snap.restore()).toBe(true);
+    expect(isMeFromSnapshot(restored)).toBe(true);
+
+    // Even deeply equal data fetched in the same millisecond clears the snapshot mark.
+    await restored.fetchQuery({ queryKey: keys.me, queryFn: async () => me("u1"), staleTime: 0 });
+    expect(isMeFromSnapshot(restored)).toBe(false);
+    stop();
+  }
+
+  // Clearing the cache drops the snapshot mark too.
+  const cleared = new QueryClient();
+  const clearSnap = createSnapshot(cleared, store);
+  const stopClear = clearSnap.start();
+  expect(await clearSnap.restore()).toBe(true);
+  expect(isMeFromSnapshot(cleared)).toBe(true);
+  cleared.clear();
+  expect(isMeFromSnapshot(cleared)).toBe(false);
+  stopClear();
+
+  // Restoring an older snapshot never marks an already-newer me in cache as stale.
+  const store2 = memory();
+  const saved2 = new QueryClient();
+  saved2.setQueryData(keys.me, me("u1"));
+  await createSnapshot(saved2, store2).flush();
+  const newer = new QueryClient();
+  newer.setQueryData(keys.me, me("u1"), { updatedAt: Date.now() + 60_000 });
+  expect(await createSnapshot(newer, store2).restore()).toBe(true);
+  expect(isMeFromSnapshot(newer)).toBe(false);
 });
