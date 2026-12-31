@@ -42,7 +42,8 @@ const SENT_MAX = 1000;
 /** Requests that carry data an app's code asked for, the ones whose answers are worth reading. */
 export const DATA_TYPES = new Set(["XHR", "Fetch", "Document", "EventSource", "WebSocket"]);
 
-const SECRET_KEY = /pass(word)?|senha|token|secret|authori[sz]ation|cookie|session|api[-_]?key|card|cvv|cvc|cpf/i;
+const SECRET_KEY =
+  /pass(word)?|senha|pwd|contrase|kennwort|wachtwoord|parola|token|secret|authori[sz]ation|cookie|session|api[-_]?key|card|cvv|cvc|cpf/i;
 
 /** Masks secrets in a URL's query and in JSON or form text: a key that names one keeps its name, never its value. */
 export function maskSecrets(text: string): string {
@@ -75,6 +76,8 @@ export interface DevtoolsLog {
   event(tabId: number, method: string, params: unknown, now: number): void;
   read(tabId: number, filter?: string): DevtoolsRead;
   setBody(tabId: number, requestId: string, body: string): void;
+  /** What a request sent and its address, once the page's passwords are out of them (`tab-driver.ts`). */
+  setSent(tabId: number, requestId: string, url: string, sent?: string): void;
   watched(tabId: number, now: number): void;
   forget(tabId: number): void;
 }
@@ -174,6 +177,12 @@ export function createDevtoolsLog(): DevtoolsLog {
     setBody(tabId, requestId, body) {
       const r = tabs.get(tabId)?.requests.get(requestId);
       if (r) r.body = clip(maskSecrets(body), BODY_MAX);
+    },
+    setSent(tabId, requestId, url, sent) {
+      const r = tabs.get(tabId)?.requests.get(requestId);
+      if (!r) return;
+      r.url = clip(maskSecrets(url), 500);
+      if (sent) r.sent = clip(maskSecrets(sent), SENT_MAX);
     },
     read(tabId, filter) {
       const t = tabs.get(tabId);
