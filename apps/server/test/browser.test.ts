@@ -543,7 +543,7 @@ describe("handoff routes", () => {
     const executors = { desktop: { available: true }, terminal: { available: true }, mode: "system" as const };
     await t.db
       .update(schema.machines)
-      .set({ kind: "host", executors })
+      .set({ kind: "host", audienceMode: "everyone", executors })
       .where(eq(schema.machines.id, machine.machineId));
     const [lodi] = await t.db
       .select({ id: schema.agents.id })
@@ -580,7 +580,7 @@ describe("handoff routes", () => {
     const executors = { desktop: { available: true }, terminal: { available: true }, mode: "system" as const };
     await t.db
       .update(schema.machines)
-      .set({ kind: "host", executors })
+      .set({ kind: "host", audienceMode: "everyone", executors })
       .where(eq(schema.machines.id, machine.machineId));
     const [lodi] = await t.db
       .select({ id: schema.agents.id })

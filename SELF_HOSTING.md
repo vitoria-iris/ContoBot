@@ -54,8 +54,9 @@ sudo sh deploy/update/doug-update.sh install
 The third command creates `.env`, readable by you alone, with the master secret and the database
 password. Change `PUBLIC_URL` to the exact address people will open before the last one, or later,
 followed by `sudo docker compose up -d`. The last one pulls the published image
-(`ghcr.io/vitoria-iris/contobot:latest`), starts the app and the database, and turns on the timer
-that updates the server (Updating, below).
+(`ghcr.io/vitoria-iris/contobot:latest`), starts the app and the database, turns on the timer
+that updates the server (Updating, below), and asks whether this server is also the computer agents work on (This
+server as the agents' computer, below). It has no default answer, and no changes nothing.
 
 Then open the address and sign up: the first account becomes the owner, and after it sign-up is closed
 and people join by invitation.
@@ -1669,8 +1670,28 @@ disk across restarts. The runner checks the sign-in and keeps the credentials th
 does not move agents. Assign the account to agents working on that computer.
 
 **This server as the agents' computer.** The machine ContoBot runs on can be a computer too, for
-the organizations the installation's first account made and is an owner or an admin of. The setup
-does it by default, after asking: on Linux each agent gets a user of its own with a screen (as root,
+the organizations the installation's first account made and is an owner or an admin of. With ContoBot,
+`deploy/update/doug-update.sh install` asks at its end, and on an install that exists this asks the same, in its folder:
+
+```sh
+git pull && sudo sh deploy/update/doug-update.sh computer
+```
+
+Agents then run on the machine that holds ContoBot's data, never as an administrator. On Debian 13 each agent gets a
+user of its own. On Ubuntu 24.04 they share the user `dougbot`, in the box above, which is required: they see each
+other's files, not the server's. Where that isolation doesn't work the server is refused, saying what is missing. A yes
+makes the token (`HOST_COMPUTER_TOKEN` in `.env`, and `host-computer-token` beside it, readable by root only), installs
+the program with Claude Code, Codex and a browser, starts the app again with the token, and waits for the program to
+answer. A failure on the way leaves ContoBot as it was. Running it again duplicates nothing, and the updater's timer
+keeps the program at the app's version, when no agent is working
+(docs/adr/doug-0248-this-server-as-the-agents-computer.md). It is refused while sign-up is open, with
+`MACHINE_PROVISIONING`, and on a machine that hosts several clients. To take it back, remove the `HOST_COMPUTER_TOKEN`
+line from `.env`, run `sudo docker compose up -d`, and remove the service: `sudo dougbot-runner service uninstall --host`
+on Debian 13, and on Ubuntu
+`sudo runuser -u dougbot -- env HOME=/home/dougbot XDG_RUNTIME_DIR=/run/user/$(id -u dougbot) /home/dougbot/.dougbot-runner/bin/dougbot-runner service uninstall`.
+The agents' files stay.
+
+The original project's setup does it by default, after asking: on Linux each agent gets a user of its own with a screen (as root,
 with systemd built with `BPF_FRAMEWORK`: yes by default with apt-get and 4 GB of memory or more, no by
 default otherwise, saying why; where systemd lacks `BPF_FRAMEWORK`, as on Ubuntu, it offers **simple
 mode** instead: every agent works as one user, `dougbot` (`agentes` on a server set up before the
@@ -1705,7 +1726,7 @@ setup again installs nothing that's there; Claude Code and Codex update themselv
 with that command. A Codex an earlier setup installed as its lone binary can't run code mode (its
 agents fail on a missing `codex-code-mode-host`): `--requirements codex` installs it again, whole.
 
-By hand on Linux (a server set up before, say): set a token in `.env` and give the same one to the
+By hand on Debian 13, without the command above: set a token in `.env` and give the same one to the
 agents' computer, as root, in the folder with `.env` (3000 is the app's port, `HOST_PORT` if you
 changed it):
 

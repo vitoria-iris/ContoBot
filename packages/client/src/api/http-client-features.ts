@@ -2143,7 +2143,7 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
         }),
       remove: (orgId, machineId) => request<void>(`${org(orgId)}/machines/${enc(machineId)}`, { method: "DELETE" }),
       host: (orgId) => nullOn(404, () => request<HostComputer>(`${org(orgId)}/machines/host`)),
-      hostOn: (orgId) => request<HostComputer>(`${org(orgId)}/machines/host`, { json: {} }),
+      hostOn: (orgId, password) => request<HostComputer>(`${org(orgId)}/machines/host`, { json: { password } }),
       computerSetup: (orgId) => request<ComputerSetup>(`${org(orgId)}/computer-setup`),
       device: (userCode) => request<DeviceRequest>(`/api/app/machines/device/${enc(userCode)}`),
       confirmDevice: (orgId, userCode, input) =>

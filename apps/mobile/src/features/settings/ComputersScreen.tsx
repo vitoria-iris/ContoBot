@@ -5,7 +5,7 @@ import {
   useAuthConfig,
   useComputerSetup,
   useHostComputer,
-  useHostComputerOn,
+  useMachineAction,
   useMachines,
   useSetComputerTarget,
 } from "@contobot/client";
@@ -60,10 +60,10 @@ function choiceName(t: TFunction, org: OrgSummary | null, pick: AgentComputerPic
 }
 
 /**
- * This server's computer (`HOST_COMPUTER_TOKEN`) when it isn't in the devices list: an admin who stopped it here can
- * use it again; with none, admins read how to make it one, but only while sign-up is closed.
+ * This server's computer (`HOST_COMPUTER_TOKEN`), on or off here (docs/adr/doug-0247-server-computer-switch.md):
+ * whoever installed the server turns it on, on a screen that asks their password; an admin may turn it off. With none, admins read how to make it one, but only while sign-up is closed.
  */
-export function HostComputerOff() {
+export function ServerComputerSwitch() {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const { orgId, org } = useOrg();
@@ -71,38 +71,59 @@ export function HostComputerOff() {
   const machines = useMachines(orgId);
   const host = useHostComputer(orgId);
   const auth = useAuthConfig();
-  const turnOn = useHostComputerOn(orgId);
+  const action = useMachineAction(orgId);
   const label = t("machines.host.label");
   const m = machines.data?.find((x) => x.kind === "host");
-  const off = host.data?.on === false;
+  const state = host.data;
+  const on = state?.on === true;
+  const mayTurn = on ? m?.canManage === true : state?.canTurnOn === true;
   const missing = host.isSuccess && host.data === null && admin && auth.data?.signupOpen === false;
-  if (m || (!off && !missing)) return null;
+  // On, the list already shows it to whoever can't change it.
+  if (state ? on && !mayTurn : !missing) return null;
+  const turnOff = () => {
+    if (!m) return;
+    confirmAction({
+      title: t("machines.host.stopTitle"),
+      text: t("machines.host.stopText"),
+      action: t("machines.host.stop"),
+      cancel: t("common.cancel"),
+      onConfirm: () =>
+        action.mutate(
+          { machineId: m.id, action: "remove" },
+          {
+            onSuccess: () => toast({ title: t("machines.host.stopped"), icon: "check" }),
+            onError: (err) => toast({ title: errorText(t, err), icon: "x" }),
+          },
+        ),
+    });
+  };
   return (
     <>
-      <GroupedHeader>{label}</GroupedHeader>
-      {off ? (
+      {state ? <Gap /> : <GroupedHeader>{label}</GroupedHeader>}
+      {state ? (
         <GroupedList>
           <GroupedRow
-            leading={<ComputerPortrait kind="linux" state="offline" />}
+            leading={<ComputerPortrait kind="linux" state={on && m?.online ? "online" : "offline"} />}
             label={label}
-            sub={t("machines.host.offText")}
-            subLines={2}
+            sub={
+              on
+                ? t("machines.host.onText")
+                : [t("machines.host.offText"), mayTurn ? "" : t("machines.host.onlyOwner")].filter(Boolean).join(" ")
+            }
+            subLines={4}
             media
+            toggle={on}
+            disabled={!mayTurn || action.isPending}
+            onPress={on ? turnOff : () => router.push("/settings/server-computer")}
           />
-          {admin ? (
+          {on && state.canTurnOn ? (
             <GroupedRow
-              icon="play"
-              label={t("machines.host.use")}
+              icon="members"
+              label={t("machines.host.who")}
               labelLines={2}
-              disabled={turnOn.isPending}
+              chevron
               onPress={() =>
-                turnOn.mutate(undefined, {
-                  onSuccess: () => {
-                    successHaptic();
-                    toast({ title: t("machines.host.used"), icon: "check" });
-                  },
-                  onError: (err) => toast({ title: errorText(t, err), icon: "x" }),
-                })
+                router.push({ pathname: "/settings/devices/[machineId]", params: { machineId: state.machineId } })
               }
             />
           ) : null}

@@ -824,9 +824,9 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "computers",
         heading: "Ajanlarınızın bilgisayarları",
         blocks: [
-          "Bu sunucu ajanlarınızın bilgisayarı da olabilir; komut çalıştırır, tarayıcı kullanır ve dosyalarını burada tutarlar. Her ajanın ekranlı kendi kullanıcısı olduğu Debian 13'te kaydı kapalı tutun ve kurulum klasöründe yönetici olarak şu komutları çalıştırın. Başka bir Linux'ta onu aşağıdaki gibi diğer bilgisayarlar gibi bağlayın.",
+          "Bu sunucu ajanlarınızın bilgisayarı da olabilir; ajanlar burada, ContoBot verileriyle aynı makinede komut çalıştırır, tarayıcı kullanır ve dosyalarını saklar. Kurulum programı bunu en sonda sorar. Var olan bir kurulumda kayıtları kapalı tutun ve aşağıdaki komutu kurulum klasöründe çalıştırın. Debian 13'te her ajan, ekranı olan kendi kullanıcısını alır. Ubuntu'da yönetici yetkisi olmayan ve sunucunun geri kalanından ayrılmış tek bir kullanıcıyı paylaşırlar: her biri diğerlerinin dosyalarını görür. Ajanlar ayrılamıyorsa sunucu ayarlanmaz ve terminal neyin eksik olduğunu söyler.",
           {
-            code: "(umask 077 && openssl rand -base64 48 | tr -d '\\n' | sudo tee /root/host-computer-token >/dev/null)\necho \"HOST_COMPUTER_TOKEN=$(sudo cat /root/host-computer-token)\" | sudo tee -a .env >/dev/null\nsudo docker compose up -d\ncurl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sudo sh -s -- --system --desktop --server http://127.0.0.1:3000 --host-token-file /root/host-computer-token",
+            code: "git pull && sudo sh deploy/update/doug-update.sh computer",
           },
           "agentes.chat uygulamalı bir Mac ya da başka bir sunucu gibi diğer bilgisayarlar **Ayarlar\u00a0›\u00a0Cihazlar** üzerinden bağlanır, [Bilgisayarlarınız ve telefonlarınız](/help/computers) sayfasındaki gibi. Tailscale'de önce tailnet'inize katılırlar.",
         ],

@@ -106,6 +106,7 @@ import {
 } from "./brains/types";
 import { caches } from "./cache";
 import { defaultCredentials, modelInfoFor, providerKeyOf, usableCredentialRow } from "./credentials";
+import { mayUseHost } from "./devices";
 import { loadEndpointModels } from "./endpoints";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import {
@@ -125,6 +126,7 @@ import {
 } from "./machine-accounts";
 import {
   getMachine,
+  hostRefused,
   type MachineRow,
   machineOnline,
   machinePause,
@@ -758,9 +760,12 @@ export async function candidateMachines(
     .select()
     .from(schema.machines)
     .where(and(eq(schema.machines.orgId, orgId), isNull(schema.machines.deletedAt)));
+  const hostRow = rows.find((m) => m.kind === "host");
+  const hostOk = !hostRow || (await mayUseHost(db, hostRow, userId));
   return rows
     .filter(
       (m) =>
+        (m.kind !== "host" || hostOk || m.id === current) &&
         (admin || m.kind !== "connected" || m.pairedByUserId === userId || m.id === current) &&
         // Where workspaces have their own computer, a brought one only for whoever paired it (`mayBeHomeFor`).
         (mayBeHomeFor(m, userId, false) || m.id === current),
@@ -1403,6 +1408,7 @@ async function validateAndNormalizeFallbacks(
         "brain.fallback_system_mode",
       );
     }
+    if (!(await mayUseHost(db, comp, userId))) throw hostRefused();
     if (
       !primaryContext.admin &&
       comp.kind === "connected" &&
@@ -2205,7 +2211,7 @@ async function homeOnAccount(
   if (home.kind !== "host" && home.kind !== "managed") return;
   const { agents } = schema;
   const others = await deps.db
-    .select({ id: agents.id })
+    .select({ id: agents.id, ownerUserId: agents.ownerUserId })
     .from(agents)
     .where(
       and(
@@ -2216,7 +2222,9 @@ async function homeOnAccount(
         ne(agents.id, agentId),
       ),
     );
+  const machine = await getMachine(deps.db, orgId, home.id);
   for (const other of others) {
+    if (!machine || !(await mayUseHost(deps.db, machine, other.ownerUserId))) continue;
     await setAgentComputerTarget(deps, userId, orgId, other.id, home.id).catch((error: unknown) => {
       if (!(error instanceof ForbiddenError)) throw error;
     });

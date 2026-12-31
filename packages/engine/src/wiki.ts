@@ -329,6 +329,9 @@ const visibleTo = (actor: WikiActor) =>
         channelId: actor.channelId ?? null,
       });
 
+/** Whether some people or agents don't read this page: every other one is open to all (`wikiPageRunVisibleSql`). */
+const readersLimited = (page: Pick<PageRow, "restricted" | "agentsLimited">) => page.restricted || page.agentsLimited;
+
 /** Of these page ids, the ones `actor` sees. */
 async function visibleIds(db: Executor, actor: WikiActor, ids: string[]) {
   if (ids.length === 0) return new Set<string>();
@@ -2687,32 +2690,42 @@ export async function searchWiki(deps: WikiDeps, actor: WikiActor, orgId: string
 }
 
 /**
- * With `minTextRank` (a run's context) only pages that pass it: the index's answer stands even when empty or failed.
- * Otherwise the word match below answers when the index can't.
+ * The pages the index finds for a run's context, by id, the best first: only those that pass `WIKI_MIN_RANK`, and none
+ * when the index is off or fails, rather than any page with a word. Who may read them is asked by the caller: waiting
+ * for it here would be one wait more on the database before every model call.
  */
+async function contextMatches(deps: WikiDeps, orgId: string, text: string): Promise<string[]> {
+  const q = text.trim();
+  if (!q || !deps.search) return [];
+  const hits = await searchVisible(deps.search, {
+    orgId,
+    text: q.slice(0, 500),
+    visibleChannelIds: [],
+    kinds: ["wiki"],
+    limit: 5,
+    match: "any",
+    minTextRank: WIKI_MIN_RANK,
+  }).catch(() => null);
+  return [...new Set((hits ?? []).map((h) => h.sourceId))];
+}
+
+/** The index's matches this reader sees; the word match below answers when the index can't. */
 async function searchPages(
   deps: WikiDeps,
   actor: WikiActor,
   orgId: string,
   text: string,
   limit: number,
-  minTextRank?: number,
 ): Promise<PageRow[]> {
   const q = text.trim();
   if (!q) return [];
   if (deps.search) {
     // Hidden pages, and trashed ones the index still has, stay out of the search itself: dropped only afterwards, they
-    // would take a visible one's place. A run's context (`minTextRank`) does without: it would be one wait more on the
-    // database before every model call.
-    const hidden =
-      minTextRank === undefined
-        ? await deps.db
-            .select({ id: wikiPages.id })
-            .from(wikiPages)
-            .where(
-              and(eq(wikiPages.orgId, orgId), sql`(${wikiPages.deletedAt} is not null or not (${visibleTo(actor)}))`),
-            )
-        : [];
+    // would take a visible one's place. A run's context does without (`contextMatches`).
+    const hidden = await deps.db
+      .select({ id: wikiPages.id })
+      .from(wikiPages)
+      .where(and(eq(wikiPages.orgId, orgId), sql`(${wikiPages.deletedAt} is not null or not (${visibleTo(actor)}))`));
     const hits = await searchVisible(deps.search, {
       orgId,
       text: q.slice(0, 500),
@@ -2721,9 +2734,7 @@ async function searchPages(
       kinds: ["wiki"],
       limit,
       match: "any",
-      minTextRank,
     }).catch(() => null);
-    if (minTextRank !== undefined && !hits?.length) return [];
     if (hits && hits.length > 0) {
       const rows = await deps.db
         .select()
@@ -2743,8 +2754,6 @@ async function searchPages(
       return rows.sort((a, b) => (rank.get(a.id) ?? 99) - (rank.get(b.id) ?? 99));
     }
   }
-  // Without the index nothing measures relevance: a run's context gets no page rather than any page with a word.
-  if (minTextRank !== undefined) return [];
   const words = contentWords(q, 8);
   if (words.length === 0) return [];
   const match = or(
@@ -2869,35 +2878,50 @@ export async function retrieveWikiForRun(
   const channelLinks = parseWikiLinks(input.channelText ?? "");
   if (!known.any || (!input.text.trim() && channelLinks.length === 0 && known.always.length === 0))
     return { text: "", pageIds: [], held: false };
-  const actor = await input.reader();
-  const wide = withoutConversation(actor);
   const linked = parseWikiLinks(input.text);
-  const resolved = await pagesBySlug(
-    db,
-    input.orgId,
-    [...linked, ...channelLinks].map((l) => l.slug),
-  );
+  // Neither depends on who reads.
+  const [resolved, matches] = await Promise.all([
+    pagesBySlug(
+      db,
+      input.orgId,
+      [...linked, ...channelLinks].map((l) => l.slug),
+    ),
+    contextMatches(deps, input.orgId, input.text),
+  ]);
   const namedLinks = linked.flatMap((l) => resolved.get(l.slug)?.id ?? []);
   const channelNamed = channelLinks.flatMap((l) => resolved.get(l.slug)?.id ?? []);
   // The message, then the topic, then "Sempre no contexto": one budget, each page only once.
   const named = [...new Set([...namedLinks, ...channelNamed, ...known.always])];
-  const namedRows = named.length
-    ? await db
-        .select()
-        .from(wikiPages)
-        .where(and(inArray(wikiPages.id, named), isNull(wikiPages.deletedAt), visibleTo(wide)))
-    : [];
-  const hits = await searchPages(deps, wide, input.orgId, input.text, 5, WIKI_MIN_RANK).catch(() => [] as PageRow[]);
-  const seen = await visibleIds(db, actor, [...new Set([...namedRows, ...hits].map((p) => p.id))]);
+  const wanted = [...new Set([...named, ...matches])];
+  if (wanted.length === 0) return { text: "", pageIds: [], held: false };
+  const rows = await db
+    .select()
+    .from(wikiPages)
+    .where(and(eq(wikiPages.orgId, input.orgId), inArray(wikiPages.id, wanted), isNull(wikiPages.deletedAt)));
+  // Pages open to everyone need no reader: who reads is worked out only when one of these is limited.
+  const limited = rows.filter(readersLimited).map((p) => p.id);
+  const seen = new Set(rows.filter((p) => !readersLimited(p)).map((p) => p.id));
+  /** Seen by the agent and the person away from this conversation. */
+  const wide = new Set(seen);
+  if (limited.length > 0) {
+    const actor = await input.reader();
+    const [away, here] = await Promise.all([
+      visibleIds(db, withoutConversation(actor), limited),
+      visibleIds(db, actor, limited),
+    ]);
+    for (const id of away) wide.add(id);
+    // Never more than `wide`, whatever changed between the two reads.
+    for (const id of here) if (away.has(id)) seen.add(id);
+  }
+  const byId = new Map(rows.filter((p) => wide.has(p.id)).map((p) => [p.id, p]));
+  const namedRows = named.flatMap((id) => byId.get(id) ?? []);
+  const hits = matches.flatMap((id) => byId.get(id) ?? []);
   // What the message names, or the best match, kept from this conversation only: it goes to the person's DM. A page
   // named only by the topic or always in context that this conversation may not read just stays out.
   const held = [...namedRows.filter((p) => namedLinks.includes(p.id)), ...hits.slice(0, 1)].some(
     (p) => !seen.has(p.id),
   );
-  const order = new Map(named.map((id, i) => [id, i]));
-  const namedSeen = namedRows
-    .filter((p) => seen.has(p.id))
-    .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  const namedSeen = namedRows.filter((p) => seen.has(p.id));
   const found = hits.filter((p) => seen.has(p.id));
   const budget = input.budgetChars ?? 6000;
   const lines: string[] = [];
@@ -2942,16 +2966,15 @@ export async function wikiPageHeld(db: Database, actor: WikiActor, orgId: string
 /** `searchWiki` for a run: what it may read, and whether the best match is kept from this conversation only. */
 export async function searchWikiForRun(deps: WikiDeps, actor: WikiActor, orgId: string, text: string, limit = 8) {
   const hits = await searchWiki(deps, withoutConversation(actor), orgId, text, limit);
-  const seen = await visibleIds(
-    deps.db,
-    actor,
-    hits.map((p) => p.id),
-  );
+  // Only limited pages can be kept from it; with none among them there is nothing to ask.
+  const limited = hits.filter(readersLimited).map((p) => p.id);
+  const readable = await visibleIds(deps.db, actor, limited);
+  const kept = new Set(limited.filter((id) => !readable.has(id)));
   const best = hits[0];
   // Pages only this conversation keeps from the run were ranked above, to know whether the answer goes by DM: with any
   // among them, the pages are searched again without them, so they take no readable page's place.
-  const pages = seen.size === hits.length ? hits : await searchWiki(deps, actor, orgId, text, limit);
-  return { pages, held: Boolean(best && !seen.has(best.id)) };
+  const pages = kept.size === 0 ? hits : await searchWiki(deps, actor, orgId, text, limit);
+  return { pages, held: Boolean(best && kept.has(best.id)) };
 }
 
 /** How alike two titles are for one to be suggested for the other (pg_trgm's own default), and at most how many are. */
