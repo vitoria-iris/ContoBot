@@ -1016,6 +1016,9 @@ async function browserUrl(hub: MachineCaller, machineId: string, agent: { id: st
   }
 }
 
+/** Asks a person for a step in the agent's browser, as `browser_ask_person` does. */
+export type AskPersonInBrowser = (ctx: ToolContext, instructions: string) => Promise<ToolOutput | null>;
+
 export function createBrowserHandoffToolSource(
   deps: {
     pubsub?: PubSub;
@@ -1026,7 +1029,7 @@ export function createBrowserHandoffToolSource(
     /** Whether the external meeting bot is configured on this server (tunes the meeting-browser refusal wording). */
     meetingBot?: boolean;
   } = {},
-): ToolSource {
+): ToolSource & { askPerson: AskPersonInBrowser } {
   const hub = deps.machines?.hub;
   /** The computer a request goes to, or why it can't be asked there. */
   type Place = { machineId: string; name: string; online: boolean } | { unavailable: string };
@@ -1319,6 +1322,12 @@ export function createBrowserHandoffToolSource(
   };
   return {
     name: "browser-handoff",
+    /** The same request, made by the server for another browser tool; null when this agent may not ask. */
+    async askPerson(ctx, instructions) {
+      const granted = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
+      if (!hub || !isAllowed(toolAccess(granted, tools.browser))) return null;
+      return ask("browser", { instructions }, ctx);
+    },
     // Offered with the screen's other tools: only when the agent may use it and its computer serves it.
     async tools(ctx, run) {
       if (!hub) return [];

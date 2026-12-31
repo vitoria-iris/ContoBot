@@ -5,7 +5,7 @@ setupDom();
 
 import { type AgentQuestion, ApiError, type AppNotification } from "@contobot/client";
 import { playSound, type SoundName, setSoundPlayer } from "@contobot/client/lib/sounds";
-import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { dispatchPushOpen, pushOpenPath } from "../src/lib/push-open";
 import { setNoticeSound } from "../src/lib/sounds";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, type FakeState, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
@@ -904,6 +904,32 @@ describe("someone else's plan left an agent and only its owner talks to it now (
     await settle(8);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/agents/${ADA_ID}`);
     expect(router.state.location.search).toMatchObject({ sec: "audience" });
+  });
+});
+
+describe("an agent that no longer reads an account's mailbox (doug-0099)", () => {
+  test("says which account and why, and Abrir opens what the agent may use", async () => {
+    const ended = notification({
+      id: "n-ended",
+      kind: "app_access_ended",
+      actors: [{ type: "agent", id: ADA_ID }],
+      source: { agentId: ADA_ID, label: "Ada" },
+      latest: { title: "contato@acme.com" },
+      updatedAt: ago(3),
+    });
+    const { router } = await go(seedState({ notifications: [ended] }));
+    // Alone in its process, the page's first load can outlast `settle` on a busy machine.
+    const row = await waitFor(() => {
+      const found = document.querySelector('[data-n="n-ended"]');
+      if (!(found instanceof HTMLElement)) throw new Error("the notice isn't on the page yet");
+      return found;
+    });
+    expect(row.textContent).toContain(
+      "Ada não lê mais o Gmail da conta contato@acme.com. Esse acesso não tinha sido escolhido. Se precisar dele, ligue na página do agente.",
+    );
+    await click(within(row).getByRole("button", { name: "Abrir" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/agents/${ADA_ID}`));
+    expect(router.state.location.search).toMatchObject({ tab: "access" });
   });
 });
 

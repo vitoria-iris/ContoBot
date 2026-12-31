@@ -101,3 +101,17 @@ test("the highlight color is each person's own in each workspace, and only a kno
   expect((await put("verde")).status).toBe(200);
   expect(await accentOfPerson(owner)).toBe("verde");
 });
+
+test("what they saw of Novidades is the person's, by version, beside when their account was made (doug-0166)", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId } = await seedOrg(owner);
+  const put = (updatesSeen: string) =>
+    owner(`/api/app/organizations/${orgId}/me/chat`, { method: "PUT", json: { updatesSeen } });
+  expect((await put("soon")).status).toBe(400);
+  expect((await put("2026.12.30")).status).toBe(200);
+  expect((await put("2026.12.30-2")).status).toBe(200);
+  const me = (await (await owner("/api/app/me")).json()) as Me & { user: { createdAt?: string } };
+  expect(me.organizations.find((o) => o.id === orgId)?.chatPrefs?.updatesSeen).toBe("2026.12.30-2");
+  expect(Math.abs(Date.parse(me.user.createdAt ?? "") - Date.now())).toBeLessThan(5 * 60_000);
+});

@@ -13,6 +13,7 @@ import { lodiFor, lodiSwitches, saidKey, saidOnce } from "./right-hand-proactive
 import { startGatheredRun, startGatheredRuns } from "./routine-events";
 import {
   endedItsRoutine,
+  hasKeptSlot,
   pauseRoutine,
   ROUTINE_FATIGUE_LIMIT,
   retireSpentOnce,
@@ -157,6 +158,8 @@ async function retryOutsideFailure(
   const r = row?.routine;
   if (!r?.active || r.deletedAt || r.triggerType !== "schedule" || !r.nextRunAt) return false;
   if (r.nextRunAt.getTime() - Date.now() < ROUTINE_RETRY_ROOM_MS) return false;
+  // A slot kept while this run worked starts now: it is the second try.
+  if (await hasKeptSlot(db, r.id)) return false;
   if (!outsideRoutineFailure(ended.code, row?.error)) return false;
   if (!(await lodiSwitches(db, ended.orgId)).teamWatch || !(await lodiFor(db, ended.orgId))) return false;
   const at = new Date(Date.now() + ROUTINE_RETRY_AFTER_MS);

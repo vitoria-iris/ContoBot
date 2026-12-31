@@ -114,8 +114,11 @@ import {
   vaultPlaceName,
 } from "../vault";
 import type { BrowserPageReader } from "../web-tools";
+import { CAPTCHA_MAX_WRONG, mayAnswerCaptchas } from "./captcha";
+import { CAPTCHA_SCHEMA, createCaptchaTool } from "./captcha-tool";
 import {
   ASK_PERSON_TOOL,
+  type AskPersonInBrowser,
   agentUsesScreen,
   browserOnDesktop,
   endHandoffForRestart,
@@ -354,6 +357,10 @@ export interface BrowserToolDeps {
   onUseBrowser?: (ctx: ToolContext) => void | Promise<void>;
   /** Whether the external meeting bot is configured on this server (tunes the meeting-browser refusal wording). */
   meetingBot?: boolean;
+  /** `browser_captcha` calls a person with it (docs/adr/doug-0252-agents-answer-captchas.md); without it, it only says so. */
+  askPerson?: AskPersonInBrowser;
+  /** Tests: how often a captcha is looked at while it is waited on. */
+  captchaPollMs?: number;
 }
 
 /** One report per computer and kind of Chrome failure this often, at most: an agent may try again and again. */
@@ -1459,6 +1466,7 @@ export function createBrowserToolSource(
       secretSite: (name) => sites.get(name) ?? null,
       vaultLogin: (login, field, url) => vaultLogin(ctx, linked.status, linked.profile, login, field, url),
       bursts: linked.status.protocol >= BROWSER_BURST_PROTOCOL,
+      last: knownPage,
       onLook: (o) => {
         seen.remember(key, o);
         screened.look(o);
@@ -1690,7 +1698,7 @@ export function createBrowserToolSource(
     description: string,
     inputSchema: JsonSchema,
     execute: (input: Record<string, unknown>, ctx: ToolContext) => Promise<ToolOutput>,
-    extra: Partial<Pick<ToolDefinition, "checkCall" | "describe">> & {
+    extra: Partial<Pick<ToolDefinition, "checkCall" | "describe" | "sensitive" | "standingRule">> & {
       onThePage?: boolean;
       seesThePage?: boolean;
       /** Restarts the browser: a person's turn in it ends first, when it is this run's to end. */
@@ -1747,6 +1755,30 @@ export function createBrowserToolSource(
 
   const changes =
     "It waits for the page to settle and answers with what changed (or, on a new page, what you can act on), so you rarely need to read the page again.";
+
+  const captcha = createCaptchaTool({
+    judge: deps.judge,
+    now,
+    pollMs: deps.captchaPollMs,
+    // Never a shared, signed-in profile, nor another computer's browser.
+    async ownLink(ctx) {
+      if (await runBrowserProfile(ctx.db, ctx))
+        return { ok: false, text: "in a shared browser profile a captcha is always a person's" };
+      return linkFor(ctx);
+    },
+    askPerson: async (ctx, instructions) => (await deps.askPerson?.(ctx, instructions)) ?? null,
+    imageOf: previewImageOf,
+    addressOf: urlOf,
+    forget: async (ctx) => forgetPage(ctx, await seenKey(ctx)),
+  });
+  /** Listed only for an agent a person chose, while the workspace has it on. */
+  const captchaDefinition = tool(
+    "browser_captcha",
+    `${BROWSER_TOOL_INFO.browser_captcha.description} Call it when a captcha stands between you and the task's page: it waits for the check, ticks its box once and, when a puzzle is left, gives you its picture to answer. The first one on each site asks a person. It calls a person itself whenever the captcha is theirs (a public body, a bank, a sign-in, a payment, a new account, a site that refuses you, ${CAPTCHA_MAX_WRONG} wrong answers): then end your turn. A person turned it on for you, so in your own browser it comes before any advice that sends a captcha to a person. Never use it to make accounts, or to repeat what one visit already did.`,
+    CAPTCHA_SCHEMA,
+    captcha.execute,
+    { ...captcha.extra, onThePage: true },
+  );
 
   /** `request_secret` for an agent that may only use the browser: a password bound to one site, made on the browser's computer. */
   const requestBrowserSecret = requestSecretTool({
@@ -2571,7 +2603,10 @@ export function createBrowserToolSource(
       }
       if (!status.available && profiles.length === 0 && !hasBrowserDevice) return [];
       const defs = devices ? buildDefinitions(true) : baseDefinitions;
-      const offered = profiles.length > 0 ? [...defs, profileTool(profiles)] : defs;
+      const listed = profiles.length > 0 ? [...defs, profileTool(profiles)] : defs;
+      // Listed for a call too once an approval waits on it: turned off meanwhile, the tool itself calls a person.
+      const answers = status.available && ((await mayAnswerCaptchas(ctx.db, ctx)) || run?.calling === true);
+      const offered = answers ? [...listed, captchaDefinition] : listed;
       // A browser password needs `request_secret`: the computer's tools offer it when the agent may run code
       // there; otherwise this source does, bound to one site (one tool by that name either way).
       const sandboxOffers =

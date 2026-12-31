@@ -5,9 +5,9 @@ import { stopRun } from "./cancel";
 import { widgetRoutineHeld } from "./dashboards/refresh-ledger";
 import { notifyRoutineStalled, notifyRoutineWaitingPlan } from "./notification-producers";
 import { settleRoutinePlanWaits } from "./notifications";
-import { deferEventRun } from "./routine-events";
+import { deferEventRun, keepSlotForLater, lockRoutine } from "./routine-events";
 import { endRoutineRun } from "./routine-ledger";
-import { endOpenRoutineRun, pauseRoutine, ROUTINE_CATCH_UP_MS, routineJobAlive } from "./routine-state";
+import { dropKeptSlot, endOpenRoutineRun, pauseRoutine, ROUTINE_CATCH_UP_MS, routineJobAlive } from "./routine-state";
 import { type AgentRun, outageParkedOf, STALLED_ERROR } from "./runs";
 
 const { routines, routineRuns, agentRuns, agentRunSteps, machines } = schema;
@@ -225,8 +225,34 @@ export async function routineRunWaitingForComputer(deps: FiringDeps, run: Backgr
 }
 
 /**
+ * Whether one of these waiting runs started since they were read (`startGatheredRun`, under the same lock). A slot
+ * about to start takes the place of an older one still kept.
+ */
+const startedMeanwhile = (deps: FiringDeps, run: RunRow, waiting: string[]) =>
+  deps.db.transaction(async (tx) => {
+    await lockRoutine(tx, run.routineId);
+    const [started] = await tx
+      .select({ id: routineRuns.id })
+      .from(routineRuns)
+      .where(
+        and(
+          inArray(routineRuns.id, waiting),
+          isNull(routineRuns.finishedAt),
+          sql`coalesce(${routineRuns.event}->>'gathered', '') <> 'true'`,
+          sql`coalesce(${routineRuns.event}->>'held', '') <> 'true'`,
+        ),
+      )
+      .limit(1);
+    if (started) return true;
+    if (run.trigger === "schedule") await dropKeptSlot(tx, run.routineId, "previous_running");
+    return false;
+  });
+
+/**
  * One run at a time per routine (§6.3, §6.4), checked when a slot starts. Earlier runs still open:
- * - queued with a live job, or being started, or working: the slot is `skipped` (`previous_running`);
+ * - queued with a live job: the slot is `skipped` (`previous_running`), that run is about to do its work;
+ * - being started or working: a schedule's slot is kept and runs once when it ends (`keepSlotForLater`), any other
+ *   is `skipped` (`previous_running`);
  * - waiting for the agent's computer: it gives way (`superseded`, `waiting_computer`), the freshest
  *   slot is the one that runs when the computer is back, and the routine's people hear it once;
  * - waiting for a person (an approval, an answer) since before the previous slot: it gives way
@@ -268,6 +294,12 @@ export async function makeWayForRun(
     await deferEventRun(deps, run);
     return "gathered";
   };
+  const working = async () => {
+    const slot = run.trigger === "schedule" && routine.triggerType === "schedule";
+    return slot && (await keepSlotForLater(deps, run)) ? "gathered" : blocked("previous_running");
+  };
+  // Runs with no job yet: they wait for the one at work to end, and may be starting right now.
+  const waiting: string[] = [];
   // The waiting runs that give way, ended only once nothing in line blocks this slot: ended for a slot that is then
   // skipped, a run by hand would take its answer with it.
   const leaving: { rr: RunRow; ar: AgentRunRow; code: string; stalledOn?: string }[] = [];
@@ -287,10 +319,11 @@ export async function makeWayForRun(
   for (const { rr, ar, alive, work } of earlier) {
     if (rr.status === "queued") {
       // Waiting to start has no job on purpose; a queued run whose job died is the reaper's.
-      if (!waitingToStart(rr.event) && alive) return blocked("previous_running");
+      if (waitingToStart(rr.event)) waiting.push(rr.id);
+      else if (alive) return blocked("previous_running");
       continue;
     }
-    if (rr.status === "starting") return blocked("previous_running");
+    if (rr.status === "starting") return working();
     // It already handed off: its report is out, and the turn left of it (its own record) is not the
     // routine's work. Holding the slot on it is how one stuck turn stopped a whole routine.
     if (rr.status === "reported") continue;
@@ -302,7 +335,7 @@ export async function makeWayForRun(
       await reportStalledRoutineIncident(deps, routine, rr, ar);
       continue;
     }
-    if (ar.status === "queued" || ar.status === "running") return blocked("previous_running");
+    if (ar.status === "queued" || ar.status === "running") return working();
     if (event) return blocked("previous_running");
     // Waiting for its plan's limit or its budget: the freshest slot runs once there's room again.
     const usageWait = (ar.transcript as { waitingForBrain?: { code?: string; source?: string } } | null)
@@ -335,6 +368,7 @@ export async function makeWayForRun(
     // Parked on an outage it waits for no one, so the slot it skips doesn't say a person is asked.
     return blocked(outageParkedOf(ar) ? "previous_outage" : "previous_waiting");
   }
+  if (waiting.length > 0 && (await startedMeanwhile(deps, run, waiting))) return blocked("previous_running");
   for (const { rr, ar, code, stalledOn } of leaving) {
     await giveWay(rr, ar, code);
     if (stalledOn) await stalled(deps, routine.id, routine.orgId, stalledOn);

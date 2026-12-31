@@ -284,6 +284,7 @@
     },
     "unshown": "Konnte nicht angezeigt werden",
     "more": "Mehr",
+    "news": "Neuigkeiten",
     "moreWhat": {
       "waiting": "Alles, was auf deine Antwort wartet",
       "portal": "Was deine Kunden freigeben und was sie zurückgeschickt haben",
@@ -4469,6 +4470,7 @@
       "planServes": "Dein {{plan}} dient jetzt dem ganzen Workspace",
       "planModelDropped": "{{model}} ist nicht mehr bei {{plan}}. <b>{{name}}</b> nutzt {{runs}}, bis du ein anderes Modell wählst.",
       "audienceNarrowed": "Nur du kannst jetzt mit <b>{{name}}</b> sprechen: Der Tarif einer anderen Person ist weg, und dein eigener antwortet nur dir.",
+      "appAccessEnded": "<b>{{name}}</b> liest das Gmail von {{account}} nicht mehr. Niemand hatte diesen Zugriff ausgewählt. Wenn du ihn brauchst, schalte ihn auf der Seite des Agenten ein.",
       "routineWaitingPlan": "<b>{{name}}</b> wartet, bis sein Abo zurückgesetzt wird, um eine Routine auszuführen",
       "routineWaitingPlanAt_one": "{{count}} Routine wartet, bis {{plan}} {{when}} wieder verfügbar ist",
       "routineWaitingPlanAt_other": "{{count}} Routinen warten, bis {{plan}} {{when}} wieder verfügbar ist",
@@ -4998,6 +5000,97 @@
         },
         "jev": "Agenten senden nur mit Jev von selbst Sticker.",
         "jevLink": "Jev einrichten"
+      }
+    }
+  },
+  "news": {
+    "title": "Neues in ContoBot",
+    "version": "Version {{version}}",
+    "kinds": {
+      "new": "Neu",
+      "better": "Verbessert",
+      "fixed": "Behoben"
+    },
+    "page": "{{page}} von {{total}}",
+    "newer": "Neuere Version",
+    "older": "Ältere Version",
+    "next": "Weiter",
+    "done": "Verstanden",
+    "all": "Vollständige Hinweise ansehen",
+    "allTitle": "Vollständige Hinweise",
+    "open": "Öffnen",
+    "changes": {
+      "dontUnderstand": {
+        "title": "„Verstehe ich nicht“ bei Fragen",
+        "body": "Der Agent erklärt es in einfachen Worten und fragt noch einmal."
+      },
+      "accessLevel": {
+        "title": "Nur lesen oder lesen und schreiben",
+        "body": "Gibst du einem Agenten eine App, bestimmst du, wie weit er geht."
+      },
+      "quickSearch": {
+        "title": "Die Schnellsuche findet Nachrichten",
+        "body": "Sie öffnet mit deinen letzten Unterhaltungen und führt zur Nachricht."
+      },
+      "oneList": {
+        "title": "Unterhaltungen in einer einzigen Liste",
+        "body": "Angeheftete oben, danach die neuesten."
+      },
+      "choiceNotes": {
+        "title": "Fragen erklären jede Option",
+        "body": "Du siehst, was jede Wahl bewirkt und welche empfohlen ist."
+      },
+      "monthlyPace": {
+        "title": "Monatslimit mit Prognose",
+        "body": "Es zeigt, ob es bei diesem Tempo bis zum Monatsende reicht."
+      },
+      "noAi": {
+        "title": "Hilfe, wenn du keine KI abonniert hast",
+        "body": "Sie zeigt den Einstieg, mit kostenlosen und bezahlten Optionen."
+      },
+      "slowForms": {
+        "title": "Formulare bei langsamer Verbindung",
+        "body": "Sie warten auf deine gespeicherten Daten, bevor du etwas änderst."
+      },
+      "callMic": {
+        "title": "Mikrofon in Anrufen",
+        "body": "Schaltest du es beim Verbinden stumm, kommst du stumm dazu."
+      },
+      "macSidebar": {
+        "title": "Seitenleiste am Mac mit Zoom",
+        "body": "Ihr Knopf liegt nicht mehr unter den Knöpfen des Fensters."
+      },
+      "accent": {
+        "title": "Wähle deine Akzentfarbe",
+        "body": "Sechs Farben für Knöpfe, Links und Auswahl, nur für dich."
+      },
+      "workPlace": {
+        "title": "Wähle, wo jeder Agent arbeitet",
+        "body": "Auf deinem Computer, auf dem Server oder wo er es für besser hält."
+      },
+      "muteAgent": {
+        "title": "Schalte einzelne Agenten stumm",
+        "body": "Nachrichten und Freigaben lassen sich getrennt stummschalten."
+      },
+      "imagePins": {
+        "title": "Zeig direkt auf das Bild",
+        "body": "Setze nummerierte Punkte und schreib zu jedem eine Notiz."
+      },
+      "longWork": {
+        "title": "Verfolge lange Arbeiten",
+        "body": "Eine Karte zeigt den aktuellen Schritt, die Zeit und den Rest."
+      },
+      "quote": {
+        "title": "Zitiere einen Teil einer Nachricht",
+        "body": "Markiere den Text und zitiere ihn in deiner Antwort."
+      },
+      "dropFile": {
+        "title": "Zieh Dateien auf jede Unterhaltung",
+        "body": "Die Datei landet in ihrem Entwurf, und nichts wird von selbst gesendet."
+      },
+      "exportChoice": {
+        "title": "Wähle, was exportiert wird",
+        "body": "Du wählst jeden Teil, und die Dateien aus Drive können mit."
       }
     }
   },
@@ -9110,6 +9203,27 @@
     "adminsOnly": "Nur Eigentümer und Administratoren können das ändern.",
     "failed": "Datenschutz konnte nicht gespeichert werden. Versuch es noch einmal."
   },
+  "captcha": {
+    "title": "Captchas",
+    "help": "Ein von dir gewählter Agent darf ein Captcha in seinem eigenen Browser mit seiner eigenen KI beantworten. Beim ersten Mal auf jeder Website bittet er um Freigabe. Nach drei falschen Antworten oder wenn die Website ablehnt, ruft er eine Person. Seiten von Behörden und Banken sowie Anmelde- und Zahlungsseiten übernimmt immer eine Person.",
+    "switch": "Agenten Captchas beantworten lassen",
+    "risk": "Manche Websites verbieten das und können das Konto sperren.",
+    "none": "Noch kein Agent ausgewählt. Bis dahin rufen sie weiter eine Person.",
+    "choose": "Agent auswählen",
+    "removeAgent": "{{name}} entfernen",
+    "history": "Verlauf",
+    "result": {
+      "open": "Läuft",
+      "passed": "Bestanden",
+      "person": "Person gerufen",
+      "refused": "Von der Website abgelehnt",
+      "stopped": "Mittendrin ausgeschaltet"
+    },
+    "on": "Ein",
+    "off": "Aus",
+    "sub": "Welche Agenten sie beantworten dürfen",
+    "failed": "Das konnte nicht gespeichert werden. Versuch es noch einmal."
+  },
   "instinct": {
     "title": "Instinkt-Modus",
     "help": "Die Agenten lösen, statt um Erlaubnis zu fragen: Was sich rückgängig machen lässt, entscheiden sie selbst, sie arbeiten mit dem, was sie haben, und kommen einmal am Tag auf eine offene Frage zurück. Geld ausgeben, in deinem Namen senden, löschen und veröffentlichen fragen weiterhin.",
@@ -10513,6 +10627,7 @@
         "send": "Eine Nachricht nach außen senden",
         "draft": "Einen Entwurf speichern"
       },
+      "browser_captcha": "Captchas auf {{site}} beantworten",
       "vault_make_password": "Ein Passwort erstellen",
       "pg_query": "{{target}} abfragen",
       "request_approval": {
@@ -10561,7 +10676,9 @@
       "client": "Kunde",
       "caption": "Bildunterschrift",
       "date": "Datum",
-      "channel": "Gruppe"
+      "channel": "Gruppe",
+      "site": "Webseite",
+      "handover": "Falls eine Person nötig ist"
     },
     "summary_one": "{{count}} Anfrage wartet auf dich",
     "summary_other": "{{count}} Anfragen warten auf dich",
@@ -18646,6 +18763,7 @@
       "browser_network_requests": "Netzwerkanfragen lesen",
       "browser_evaluate": "Skript auf der Seite ausführen",
       "browser_do": "Browser nutzen",
+      "browser_captcha": "Captcha beantworten",
       "browser_ask_person": "Jemanden bitten, den Browser zu übernehmen",
       "browser_make_password": "Passwort erstellen",
       "desktop_do": "Computer nutzen",
@@ -22571,6 +22689,10 @@
       "label": "Screenshot machen",
       "description": "Speichert ein Bild der Seite im Ordner des Agenten."
     },
+    "browser_captcha": {
+      "label": "Captcha beantworten",
+      "description": "Beantwortet ein Captcha im eigenen Browser des Agenten. Nur ein von dir gewählter Agent, auf einer freigegebenen Website."
+    },
     "browser_ask_person": {
       "label": "Im Browser um Hilfe bitten",
       "description": "Bittet eine Person, etwas auf der Seite zu tun (etwa sich anzumelden), und wartet, bis sie fertig ist."
@@ -22937,6 +23059,7 @@
         "browser_make_password": "Ein Passwort erstellt",
         "browser_wait": "Auf die Seite gewartet",
         "browser_screenshot": "Einen Screenshot gemacht",
+        "browser_captcha": "Hat ein Captcha beantwortet",
         "browser_ask_person": "Um Hilfe gebeten",
         "browser_close": "Den Browser geschlossen",
         "browser_profile": "Zum Profil {{detail}} gewechselt",

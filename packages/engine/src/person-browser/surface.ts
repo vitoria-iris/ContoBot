@@ -1,3 +1,5 @@
+import { CAPTCHA_IS_THEIRS } from "../browser/captcha-page";
+import { captchaAction } from "../browser/surface";
 import { observeSnapshot, type ScreenActOutcome, type ScreenObservation, type ScreenSurface } from "../screen";
 import type { TabLook, TabReply } from "./link";
 
@@ -34,10 +36,14 @@ function refusal(action: Parameters<ScreenSurface["perform"]>[0]): string | null
 
 export function personTabSurface(options: {
   link: PersonTabLink;
+  /** The page as last seen before this surface (`BrowserSurfaceOptions.last`). */
+  last?: ScreenObservation | null;
   onLook?: (o: ScreenObservation) => void;
 }): ScreenSurface {
   const { link } = options;
+  let page = options.last ?? null;
   const seen = (o: ScreenObservation) => {
+    page = o;
     options.onLook?.(o);
     return o;
   };
@@ -50,6 +56,8 @@ export function personTabSurface(options: {
     async perform(action, { settle }): Promise<ScreenActOutcome> {
       const refused = refusal(action);
       if (refused) return { ok: false, error: refused };
+      // Answering captchas is for an agent's own browser alone (docs/adr/doug-0252-agents-answer-captchas.md).
+      if (captchaAction(page, action)) return { ok: false, error: CAPTCHA_IS_THEIRS };
       try {
         const r = await link.act(action, settle);
         return { ok: true, observation: r.look ? seen(observationOfTab(r.look)) : null };

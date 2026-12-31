@@ -100,6 +100,8 @@ export function useNoticeTitle(n: AppNotification) {
                           // `plan_model_dropped`: the model that left the plan's list and what runs now.
                           model: n.latest.title ?? "",
                           runs: n.latest.nowModel ?? "",
+                          // `app_access_ended`: the account whose mailbox it read.
+                          account: n.latest.title ?? "",
                           // `whatsapp_needs_person`: the WhatsApp conversation.
                           chat: n.source.label ?? "WhatsApp",
                           // `catch_up_closed_asker`: who was credited.

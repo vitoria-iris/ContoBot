@@ -21,12 +21,12 @@ const note: UpdateNote = {
   changes: "Aviso de atualização\nNúmeros de versão",
 };
 
-test("the app opened on the new version says so, with what changed", () => {
+test("the app opened on the new version says so, and leaves what changed to its own window", () => {
   expect(updateNotice(note, note.to)).toEqual({
     message: "ContoBot atualizado para a versão 0.8.26.13570",
-    detail: "Versão anterior · 0.8.26.13566\n\n• Aviso de atualização\n• Números de versão",
+    detail: "Versão anterior · 0.8.26.13566",
   });
-  expect(updateNotice({ ...note, changes: "" }, note.to)?.detail).toBe("Versão anterior · 0.8.26.13566");
+  expect(updateNotice({ ...note, signing: "Senha das Chaves" }, note.to)?.detail).toEndWith("\n\nSenha das Chaves");
 });
 
 test("put back on the old version, it says the update didn't finish", () => {
@@ -43,7 +43,7 @@ test("only a whole note is read", () => {
   expect(readUpdateNote("not json")).toBeNull();
 });
 
-test("the manual check and next launch show identical highlights for every length and locale", () => {
+test("the offer lists a few highlights for every length and locale, the next launch none", () => {
   const bullets = (text?: string) => text?.split("\n").filter((line) => line.startsWith("• "));
   for (const language of ["pt-BR", "en", "es"]) {
     for (const changes of [
@@ -65,7 +65,7 @@ test("the manual check and next launch show identical highlights for every lengt
       const installed = saved && updateNotice(saved, note.to);
       expect(installed?.message).toContain(note.toLabel);
       expect(offer.detail).toContain(note.toLabel);
-      expect(bullets(offer.detail)).toEqual(bullets(installed?.detail));
+      expect(bullets(installed?.detail)).toEqual([]);
       expect(bullets(offer.detail)).toHaveLength(changes ? (changes.includes("\n") ? 3 : 1) : 0);
       expect(offer.detail).not.toMatch(/runner|feat:|ci:|fix:/);
     }
