@@ -156,6 +156,23 @@ describe("operations", () => {
     });
     expect(screen().queryByRole("dialog")).toBeNull();
   });
+
+  test("an operation shows its required services and lets an admin start connecting one", async () => {
+    const { state } = await open({
+      path: "?tab=operations",
+      set: (f) => {
+        f.operations = [{ ...PILOT, connectors: ["github", "sentry"] }];
+      },
+    });
+    await screen().findByRole("article", { name: "Piloto Automático" });
+    await press(inCard("Piloto Automático"), "Instalar Piloto Automático");
+    expect(inDialog().getByText("Pra funcionar")).toBeTruthy();
+    expect(inDialog().getByText("GitHub")).toBeTruthy();
+    expect(inDialog().getByText("Conectado")).toBeTruthy();
+    expect(inDialog().getByText("Sentry")).toBeTruthy();
+    expect(inDialog().getByRole("button", { name: "Conectar Sentry" })).toBeTruthy();
+    expect(calls(state, "marketplace.installOperation")).toHaveLength(0);
+  });
 });
 
 describe("the page", () => {

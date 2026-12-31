@@ -362,8 +362,18 @@
 .mp-op__apps > li:last-child {
   border-bottom: 0;
 }
+.mp-op__apps > li > .connector-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+}
 .mp-op__apps > li > :is(.ac-chip, .ac-btn) {
   margin-inline-start: auto;
+}
+.mp-op__apps > li > .ac-chip--done {
+  background: var(--agent-soft);
+  color: var(--accent-text);
 }
 .mp-op__member {
   display: inline-flex;

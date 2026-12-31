@@ -156,7 +156,7 @@ export function OperationDialog({
             <GroupHeading id={`${id}-apps`} title={l.needs} level={3} />
             <ul className="mp-op__apps">
               {apps.map(({ app, connected, canAdd }) => (
-                <li key={app.id} className="ac-iconline">
+                <li key={app.id}>
                   <ConnectorIcon def={app} label={app.label} />
                   <span>{app.label}</span>
                   {connected ? (
