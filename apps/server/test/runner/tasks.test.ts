@@ -12,6 +12,7 @@ import {
   TASKS_PROTOCOL,
 } from "@contobot/adapters/machine-protocol";
 import { ACCOUNT_MISSING_MESSAGE, ACCOUNT_SIGNED_OUT } from "../../runner/accounts";
+import { isTaskWrapper } from "../../runner/full-slice";
 import { handleRequest } from "../../runner/handlers";
 import { agentWorkspace } from "../../runner/paths";
 import {
@@ -230,6 +231,30 @@ test.skipIf(!posix)(
     expect(frames.filter((f) => f.type === "task.done")).toHaveLength(2);
     expect(tasks.list()).toEqual([]);
     expect(tasks.status(AGENT).tasks).toMatchObject([{ taskId: id(1), status: "done", exitCode: 3 }]);
+  },
+  15_000,
+);
+
+test.skipIf(process.platform !== "linux")(
+  "a running task's wrapper is known by its command line, so a full slice is never freed of it",
+  async () => {
+    const { tasks, home } = setup();
+    await tasks.init();
+    await tasks.start(AGENT, { taskId: id(2), executor: "shell", command: "sleep 30" });
+    const wrappers = () =>
+      readdirSync("/proc")
+        .filter((pid) => /^\d+$/.test(pid))
+        .flatMap((pid) => {
+          try {
+            return [readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").slice(0, -1)];
+          } catch {
+            return [];
+          }
+        })
+        .filter((argv) => argv.at(-1) === path.join(home, "tasks", id(2)));
+    await waitFor(() => wrappers().length > 0);
+    expect(wrappers().every(isTaskWrapper)).toBe(true);
+    tasks.cancel(AGENT, id(2));
   },
   15_000,
 );

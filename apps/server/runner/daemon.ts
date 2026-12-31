@@ -137,6 +137,7 @@ import {
 import { EgressShare } from "./egress-share";
 import { NetworkChangingError, RUNNER_VERSION, RunnerError } from "./errors";
 import { cachedExecutors, EXECUTORS_TTL_MS, type ExecutorRun, withAccountModels } from "./executors";
+import { freeSlice, type SliceFull } from "./full-slice";
 import { lockedCache, systemGitCache } from "./git";
 import type { HandlerContext, RequestObserver, RequestOutcome } from "./handlers";
 import { Holds } from "./holds";
@@ -1787,6 +1788,16 @@ export class RunnerDaemon implements RequestObserver {
                 makeUser(user);
                 await prepareInBackground(user, signal);
               },
+            }),
+        ...(this.opts.workers
+          ? {}
+          : {
+              freeSlice: (agentId: string, full: SliceFull, idle: () => boolean) =>
+                freeSlice(full, {
+                  kept: () => ({ desktop: this.desktops.processes(agentId), held: this.holds?.keeps(agentId) }),
+                  idle,
+                  log,
+                }),
             }),
         stopAccountScopes: (uid) => this.accountUsers?.stopScopes(uid),
         toolNotice: (agentId, notice) => accountBrains?.toolNotice(agentId, notice),
