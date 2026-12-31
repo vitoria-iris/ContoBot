@@ -14,6 +14,12 @@ const words = {
     restored: (version: string) =>
       `A nova versão não abriu. O ${BRAND_NAME} voltou para a versão ${version} e manteve seus dados.`,
     restart: "Conclua as tarefas abertas. O app fará backup e reiniciará em alguns minutos.",
+    working:
+      "Há agente trabalhando neste computador. O app faz backup e reinicia em alguns minutos, e atualizar agora interrompe o trabalho.",
+    maybeWorking:
+      "Não deu para saber se há agente trabalhando neste computador. O app faz backup e reinicia em alguns minutos, e atualizar agora pode interromper o trabalho.",
+    ready: `Atualização do ${BRAND_NAME} pronta`,
+    waiting: "O app reinicia quando os agentes terminarem.",
     cancel: "Cancelar",
     update: "Atualizar",
     anyway: "Atualizar assim mesmo",
@@ -49,6 +55,12 @@ const words = {
     restored: (version: string) =>
       `The new version didn’t open. ${BRAND_NAME} went back to version ${version} and kept your data.`,
     restart: "Finish any open tasks. The app will back up your data and restart in a few minutes.",
+    working:
+      "An agent is working on this computer. The app backs up your data and restarts in a few minutes, and updating now interrupts the work.",
+    maybeWorking:
+      "Couldn’t tell whether an agent is working on this computer. The app backs up your data and restarts in a few minutes, and updating now may interrupt the work.",
+    ready: `${BRAND_NAME} update ready`,
+    waiting: "The app restarts once the agents finish.",
     cancel: "Cancel",
     update: "Update",
     anyway: "Update anyway",
@@ -84,6 +96,12 @@ const words = {
     restored: (version: string) =>
       `La nueva versión no se abrió. ${BRAND_NAME} volvió a la versión ${version} y conservó tus datos.`,
     restart: "Termina las tareas abiertas. La app hará una copia de seguridad y se reiniciará en unos minutos.",
+    working:
+      "Hay un agente trabajando en esta computadora. La app hace una copia de seguridad y se reinicia en unos minutos, y actualizar ahora interrumpe el trabajo.",
+    maybeWorking:
+      "No se pudo saber si hay un agente trabajando en esta computadora. La app hace una copia de seguridad y se reinicia en unos minutos, y actualizar ahora puede interrumpir el trabajo.",
+    ready: `Actualización de ${BRAND_NAME} lista`,
+    waiting: "La app se reinicia cuando los agentes terminen.",
     cancel: "Cancelar",
     update: "Actualizar",
     anyway: "Actualizar de todos modos",

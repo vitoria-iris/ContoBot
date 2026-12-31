@@ -79,7 +79,7 @@ const me = () =>
 /**
  * The person's sidebar view (pins and their own categories, `SidebarView`), kept in memory so a category made on a
  * screen is there when the screen reads it back (`GET`/`PUT …/me/sidebar/view`). `HARNESS_FOLDERS=1` starts it with
- * two categories of the sample workspace (the clients' groups, and two of the team's agents). Unset and never saved:
+ * two categories of the sample workspace (the clients' groups, and two of the team's agents) and three pins. Unset and never saved:
  * the empty view of the defaults.
  */
 const SIDEBAR_VIEW = /^\/api\/app\/organizations\/[^/]+\/me\/sidebar\/view$/;
@@ -88,11 +88,29 @@ let sidebarView: Record<string, unknown> | null =
     ? {
         agentSort: "recent",
         showAllAgents: false,
-        pins: null,
+        pins: { agents: ["a-sony", "a-rosa"], people: [], channels: [IPE] },
         hiddenAgents: [],
         folders: [
           { id: "f-clientes", name: "Clientes", items: [`c:${AURORA}`, `c:${VENTO}`, `c:${IPE}`] },
           { id: "f-criacao", name: "Criação", items: ["a:a-sony", "a:a-rosa"] },
+        ],
+      }
+    : null;
+
+/** The workspace's folders (QGs, `GET …/folders`), one inside another, with `HARNESS_FOLDERS=1`. */
+const WORKSPACE_FOLDERS = /^\/api\/app\/organizations\/[^/]+\/folders$/;
+const workspaceFolders =
+  process.env.HARNESS_FOLDERS === "1"
+    ? {
+        folders: [
+          { id: "qg-clientes", parentId: null, name: "QG Clientes", color: "#0f7f7a", position: 0 },
+          { id: "qg-imoveis", parentId: "qg-clientes", name: "Imóveis", color: "#d9822b", position: 0 },
+          { id: "qg-criacao", parentId: null, name: "QG Criação", color: "#c2407a", position: 1 },
+        ],
+        items: [
+          { kind: "channel", itemId: AURORA, folderId: "qg-clientes", position: 0 },
+          { kind: "channel", itemId: VENTO, folderId: "qg-imoveis", position: 0 },
+          { kind: "agent", itemId: "a-rosa", folderId: "qg-criacao", position: 0 },
         ],
       }
     : null;
@@ -189,6 +207,7 @@ Bun.serve({
     if (path === "/api/health") return json(req, { ok: true });
     // A write's JSON body, for the fixtures that answer from it (a new session, a call's number).
     const sent = req.method === "GET" ? null : await req.json().catch(() => null);
+    if (workspaceFolders && req.method === "GET" && WORKSPACE_FOLDERS.test(path)) return json(req, workspaceFolders);
     if (SIDEBAR_VIEW.test(path)) {
       if (req.method === "PUT" && sent && typeof sent === "object" && "view" in sent)
         sidebarView = (sent as { view: Record<string, unknown> }).view;
