@@ -510,3 +510,20 @@ test("the audit log says when it was the shared seat that was opened", async () 
   expect(seatOfRow(lodi.id).sort()).toEqual([SHARED_SEAT, undefined].sort());
   expect(seatOfRow(f.agent.id)).toEqual([undefined]);
 });
+
+test("on a one-user workspace computer, listMachines exposes sharedSeatOf to admins/owner without listing a personal seat", async () => {
+  const { lodi, machineId } = await home();
+  const bia = await addMember(f.db, f.org.id, "member", "Bia");
+  await f.db
+    .update(schema.machines)
+    .set({ executors: { desktop: { available: true }, terminal: { available: true } } })
+    .where(eq(schema.machines.id, machineId));
+
+  const ownerView = (await listMachines(f.db, f.owner.id, f.org.id))[0];
+  expect(ownerView?.sharedSeatOf).toBe(lodi.id);
+  expect(ownerView?.agents.some((a) => a.id === lodi.id)).toBe(false);
+
+  const memberView = (await listMachines(f.db, bia.id, f.org.id))[0];
+  expect(memberView?.sharedSeatOf).toBeNull();
+  expect(memberView?.agents.some((a) => a.id === lodi.id)).toBe(false);
+});

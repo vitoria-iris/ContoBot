@@ -606,17 +606,19 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
         .orderBy(agents.createdAt)
     : [];
   // The right hand uses the workspace's own computer, as each person's own seat there and a shared one (ADR 0175):
-  // listed on it where seats can be kept apart, so the apps show whoever looks their own.
+  // its own seat is listed only where seats can be kept apart (`system`), while the shared seat also runs on one-user
+  // servers (doug-0103).
   const home = await workspaceHomeId(db, orgId);
   const homeRow = rows.find((r) => r.machine.id === home)?.machine;
-  const [rightHand] =
-    homeRow?.executors?.mode === "system"
-      ? await db
-          .select({ id: agents.id, name: agents.name, handle: agents.handle, owner: agents.ownerUserId })
-          .from(agents)
-          .where(and(eq(agents.orgId, orgId), eq(agents.builtin, RIGHT_HAND), isNull(agents.archivedAt)))
-      : [];
-  if (rightHand && homeRow) using.push({ ...rightHand, machineId: homeRow.id, listed: true });
+  const [rightHand] = homeRow
+    ? await db
+        .select({ id: agents.id, name: agents.name, handle: agents.handle, owner: agents.ownerUserId })
+        .from(agents)
+        .where(and(eq(agents.orgId, orgId), eq(agents.builtin, RIGHT_HAND), isNull(agents.archivedAt)))
+    : [];
+  if (rightHand && homeRow?.executors?.mode === "system") {
+    using.push({ ...rightHand, machineId: homeRow.id, listed: true });
+  }
   // Its shared seat there is opened like any agent's computer, by the admins of computers and its owner
   // (`computerDriving` with `shared`): only they are shown it.
   const sharedSeat =

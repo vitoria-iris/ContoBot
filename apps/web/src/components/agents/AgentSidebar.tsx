@@ -7,6 +7,7 @@ import {
   useBrowserHandoffMutations,
   useDesktopPicture,
   useIssues,
+  useMachines,
   useRoutines,
   useTaskManager,
   useUsage,
@@ -27,9 +28,11 @@ import { ErrorBoundary } from "@contobot/client/lib/error-boundary";
 import { formatPercent, formatUsd, relativeTime } from "@contobot/client/lib/format";
 import { agentGrammar } from "@contobot/client/lib/grammar";
 import { isAssignee, STATUS_ICON } from "@contobot/client/lib/issues";
+import { can } from "@contobot/client/lib/permissions";
 import { usageShown } from "@contobot/client/lib/plan-usage";
 import { agentFaceWord } from "@contobot/client/lib/presence";
-import { isRightHand } from "@contobot/client/lib/right-hand";
+import { isRightHand, rightHandNoComputer } from "@contobot/client/lib/right-hand";
+import { SHARED_SEAT } from "@contobot/client/lib/seat";
 import { siteHost } from "@contobot/client/lib/secret-requests";
 import { shownName } from "@contobot/client/lib/shown-name";
 import { taskWaitWords, waitsFor } from "@contobot/client/lib/task-manager";
@@ -119,15 +122,27 @@ export function AgentSidebar({
     // Another tab while Ajustes shows: the page closes first, asking over unsaved edits, and the pane stays.
     if (settings.open) settings.onLeave();
   };
+  const openSettingsAt = (tab: AgentTab) => {
+    if (!settings) return;
+    setPicked("settings");
+    settings.onTab(tab);
+  };
   const body = (
     <ErrorBoundary resetKey={agent} fallback={() => null}>
       <AgentHead agent={agent} />
       {channelId && <AgentNow agent={agent} />}
       {isRightHand(agent) ? (
-        // No computer of its own, and each person's DM thinks with their own plan (ADR 0137 §11).
-        <Section title={t("agentSide.thinks")} hint={mineHint}>
-          <RightHandMineRow agent={agent} />
-        </Section>
+        // Each person's DM thinks with their own plan (ADR 0137 §11), and uses their seat (or the shared one) on the
+        // workspace's computer (ADR 0175, doug-0103).
+        <>
+          <RightHandComputerSection
+            agent={agent}
+            onAccess={settings && seesDetails(agent) ? () => openSettingsAt("access") : undefined}
+          />
+          <Section title={t("agentSide.thinks")} hint={mineHint}>
+            <RightHandMineRow agent={agent} />
+          </Section>
+        </>
       ) : (
         seesDetails(agent) && (
           <>
@@ -170,7 +185,12 @@ export function AgentSidebar({
           }
         : {})}
       screen={
-        isRightHand(agent) || !seesDetails(agent) ? (
+        isRightHand(agent) ? (
+          <RightHandComputerSection
+            agent={agent}
+            onAccess={settings && seesDetails(agent) ? () => openSettingsAt("access") : undefined}
+          />
+        ) : !seesDetails(agent) ? (
           <p className="vd-muted">{t("places.run.noScreen")}</p>
         ) : (
           <ComputerSection agent={agent} />
@@ -444,6 +464,144 @@ function ComputerSection({ agent }: { agent: Agent }) {
           )
         )}
       </div>
+    </Section>
+  );
+}
+
+/**
+ * The right hand's computer in the DM's right sidebar (Agora and Tela): the viewer's own seat when the workspace's
+ * computer keeps people apart (ADR 0175), the shared seat for admins/owner (including on one-user servers, doug-0103),
+ * and quick links to its permissions and Dispositivos.
+ */
+function RightHandComputerSection({ agent, onAccess }: { agent: Agent; onAccess?: () => void }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const machines = useMachines(org.id);
+  const openComputer = useOpenComputer();
+  const active = useWindowActive();
+  const view = useAgentComputer(agent, { poll: active ? STATUS_POLL_MS : false, runs: true });
+  const f = view.facts;
+  const running = asksPicture(true, view.desktop);
+  const shot = useDesktopPicture(org.id, agent.id, { enabled: active && running, working: Boolean(f?.working) });
+  const nowMs = useNow(15_000);
+  if (view.forbidden) return null;
+  if (!view.ready || !f) {
+    return (
+      <Section title={t("agentComputer.button")}>
+        <div className="dm-side__noscreen" />
+      </Section>
+    );
+  }
+  const now = new Date(nowMs);
+  const g = agentGrammar(agent.name);
+  const state = entryState(f, nowMs);
+  const none = rightHandNoComputer(view.desktop?.reason);
+  const sharedMachine = machines.data?.find((m) => m.sharedSeatOf === agent.id) ?? null;
+  const picture = !none && running ? shot.data?.picture : null;
+  const canAddComputer = none === "rightHand.computerNoHome" && can(org, "pair_computers");
+  const canOpenDevices = !canAddComputer && (can(org, "pair_computers") || can(org, "control_computers"));
+  const hasLinks = Boolean(sharedMachine || onAccess || canOpenDevices);
+  return (
+    <Section title={t("agentComputer.button")}>
+      {!none ? (
+        <>
+          {picture ? (
+            <button
+              type="button"
+              className="dm-side__screen"
+              aria-label={t("agentComputer.openOf", g)}
+              title={t("agentComputer.openOf", g)}
+              onClick={() => openComputer(agent.id)}
+            >
+              <img src={`data:image/jpeg;base64,${picture.data}`} alt="" />
+              <span className="dm-side__when">{pictureWhen(t, i18n.language, picture.capturedAt, now)}</span>
+              <span className="dm-side__open">
+                <Icon name="fullscreen" size={14} />
+              </span>
+            </button>
+          ) : (
+            <div className="dm-side__noscreen">
+              <ComputerPortrait kind={entryKind(f.edition, view.machine)} state={entryPortrait(state, f.setup)} />
+            </div>
+          )}
+          <p className="dm-side__using">
+            <b>{t("rightHand.computerYoursShort")}</b>
+            <span>{view.machine ? view.machine.name : t("rightHand.computerYours")}</span>
+          </p>
+          <div className="dm-side__acts">
+            <Button size="sm" icon="computer" onClick={() => openComputer(agent.id)}>
+              {t("agentComputer.open")}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="dm-side__using">
+            <b>{t("rightHand.computerNoneShort")}</b>
+            <span>{t(none)}</span>
+          </p>
+          {canAddComputer && (
+            <div className="dm-side__acts">
+              <Button asChild size="sm" icon="plus">
+                <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "devices" }} search={{}}>
+                  {t("rightHand.addComputer")}
+                </Link>
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+      {hasLinks && (
+        <ul className="dm-side__rows">
+          {sharedMachine && (
+            <li>
+              <button
+                type="button"
+                className="dm-side__row dm-side__row--link dm-side__row--btn"
+                title={t("rightHand.sharedPlace")}
+                onClick={() => openComputer(agent.id, SHARED_SEAT)}
+              >
+                <span className="dm-side__stage">
+                  <Icon name="computer" size={16} />
+                </span>
+                <span className="dm-side__text">
+                  <b>{t("rightHand.sharedName", { name: agent.name })}</b>
+                  <span>{sharedMachine.name}</span>
+                </span>
+              </button>
+            </li>
+          )}
+          {onAccess && (
+            <li>
+              <button type="button" className="dm-side__row dm-side__row--link dm-side__row--btn" onClick={onAccess}>
+                <span className="dm-side__stage">
+                  <Icon name="plug" size={16} />
+                </span>
+                <span className="dm-side__text">
+                  <b>{t("agentFront.canUse")}</b>
+                </span>
+              </button>
+            </li>
+          )}
+          {canOpenDevices && (
+            <li>
+              <Link
+                to="/org/$orgId/settings/$section"
+                params={{ orgId: org.id, section: "devices" }}
+                search={{}}
+                className="dm-side__row dm-side__row--link"
+              >
+                <span className="dm-side__stage">
+                  <Icon name="settings" size={16} />
+                </span>
+                <span className="dm-side__text">
+                  <b>{t("settings.section.devices")}</b>
+                </span>
+              </Link>
+            </li>
+          )}
+        </ul>
+      )}
     </Section>
   );
 }

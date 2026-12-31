@@ -203,6 +203,14 @@ html:not([data-pointer]) .dm-side__screen:focus-visible {
 .dm-side__row--link {
   align-items: flex-start;
 }
+.dm-side__row--btn {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
 .dm-side__row--link:hover {
   background: var(--side-hover);
 }
