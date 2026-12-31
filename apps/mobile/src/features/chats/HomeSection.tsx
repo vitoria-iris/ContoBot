@@ -6,6 +6,7 @@ import { DB_FONTES } from "@/brand/tokens";
 import { readValueSync, STORED, writeValue } from "@/lib/storage";
 import { Count, Icon, IconButton, LIST_INSET, SCREEN_X, Text, useReducedMotion, useTheme, weights } from "@/ui";
 import { glassInk } from "@/ui/glass-look";
+import { PLACE_X } from "@/ui/rhythm";
 import { useColors } from "../shared/hooks";
 import {
   HOME_SECTIONS,
@@ -68,6 +69,7 @@ export function CollapsibleSection({
   summary,
   kept,
   panel = false,
+  airy = false,
   children,
 }: {
   title: string;
@@ -89,6 +91,8 @@ export function CollapsibleSection({
   kept?: ReactNode;
   /** Its rows in the site's panel (Início): a rounded card one step above the stage, inset from the sides. */
   panel?: boolean;
+  /** On the conversations: the header at that page's sides (`PLACE_X`), as its rows are. */
+  airy?: boolean;
   children: ReactNode;
 }) {
   const c = useColors();
@@ -116,7 +120,12 @@ export function CollapsibleSection({
         accessibilityRole="button"
         accessibilityLabel={collapsed && summary ? `${title}, ${summary.label}` : title}
         accessibilityState={{ expanded: !collapsed }}
-        style={({ pressed }) => [styles.head, panel ? styles.panelHead : null, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.head,
+          panel ? styles.panelHead : null,
+          airy ? styles.airyHead : null,
+          pressed && styles.pressed,
+        ]}
       >
         {mark}
         <Text
@@ -184,6 +193,7 @@ const styles = StyleSheet.create({
   },
   // The redesign's label (`.sec`): 22 from the side like every label, 14 above and 4 below.
   panelHead: { paddingTop: 14, paddingHorizontal: 22, paddingBottom: 4 },
+  airyHead: { paddingTop: 16, paddingHorizontal: PLACE_X },
   pressed: { opacity: 0.6 },
   panel: { overflow: "hidden" },
   panelTitle: { fontFamily: DB_FONTES.texto500, fontWeight: "500", fontSize: 10.5, letterSpacing: 1.5 },
