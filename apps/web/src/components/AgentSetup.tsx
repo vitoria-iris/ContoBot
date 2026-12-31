@@ -95,6 +95,7 @@ import { usePlanHold } from "@/components/ai/plan-hold";
 import { useConnectAi } from "@/components/ConnectAi";
 import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/connector-icon";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { SetupBand } from "@/components/new-agent/SetupBand";
 import { PersonalChip } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
@@ -702,6 +703,7 @@ function AppsDialog({
   const { t } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
+  const access = useAgentAccess(org.id, agent.id);
   const items = useConnectedById();
   const setLevels = useSetLevels();
   const g = agentGrammar(agent.name);
@@ -709,17 +711,15 @@ function AppsDialog({
   const suggestionOf = (r: AccessResource) => (r.connector ? suggested[r.connector] : undefined);
   // The role's apps first, each at its suggestion while it has none yet; the rest as they are.
   const ordered = [...connectors.filter(suggestionOf), ...connectors.filter((r) => !suggestionOf(r))];
-  const [levels, setLevelsDraft] = useState<Record<string, LevelState>>(() =>
-    Object.fromEntries(
-      connectors.map((r) => {
-        const now = levelOf(r);
-        const wish = suggestionOf(r);
-        return [r.id, now === "none" && wish && r.levels.includes(wish) ? wish : now];
-      }),
-    ),
-  );
+  // Only what was picked here: an app that comes while this is open (its list on its way, connected from here) starts
+  // from the level it has, never from none.
+  const [draft, setDraft] = useState<Record<string, LevelState>>({});
   const { busy, run } = useStepSave(agent, "apps", onSaved);
-  const level = (r: AccessResource) => levels[r.id] ?? "none";
+  const level = (r: AccessResource): LevelState => {
+    const now = levelOf(r);
+    const wish = suggestionOf(r);
+    return draft[r.id] ?? (now === "none" && wish && r.levels.includes(wish) ? wish : now);
+  };
   const count = connectors.filter((r) => level(r) !== "none").length;
   const save = () =>
     run(async () => {
@@ -749,6 +749,7 @@ function AppsDialog({
         wide
         ok={count ? t("agentSetup.apps.ok", { count }) : t("agentSetup.apps.okNone")}
         busy={busy}
+        okDisabled={!access.data}
         onOk={() => void save()}
         onClose={onClose}
       >
@@ -766,7 +767,13 @@ function AppsDialog({
             ))}
           </ul>
         )}
-        {ordered.length === 0 ? (
+        {!access.data ? (
+          access.isError ? (
+            <ErrorState error={access.error} onRetry={() => void access.refetch()} />
+          ) : (
+            <LoadingList count={3} trailing />
+          )
+        ) : ordered.length === 0 ? (
           toConnect.length === 0 && (
             <p className="small muted">{t(modeKey(org, "agentSetup.apps.empty"), { org: org.name })}</p>
           )
@@ -791,7 +798,7 @@ function AppsDialog({
                   asks={asksAt(r, level(r)).map((x) => toolLabel(t, r, x))}
                   levels={r.levels}
                   value={level(r)}
-                  onChange={(l) => setLevelsDraft((d) => ({ ...d, [r.id]: l }))}
+                  onChange={(l) => setDraft((d) => ({ ...d, [r.id]: l }))}
                   tag={
                     personal ? (
                       <PersonalChip />
@@ -833,7 +840,10 @@ function WhereDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () =>
   const placeableIds = new Set(placeable.map((c) => c.id));
   const current = (detail.data?.channels ?? []).filter((c) => placeableIds.has(c.id)).map((c) => c.id);
   const suggested = new Set(suggestedChannels(role, placeable));
-  const [picked, setPicked] = useState<Set<string>>(() => new Set(current.length ? current : suggested));
+  const [draft, setDraft] = useState<ReadonlySet<string> | null>(null);
+  const picked = draft ?? new Set(current.length ? current : suggested);
+  const ready = detail.data !== undefined && visible.ready;
+  const lost = [detail, visible.channels].filter((q) => q.isError && !q.data);
   const { busy, run } = useStepSave(agent, "where", onSaved);
   const save = () =>
     run(async () => {
@@ -858,11 +868,22 @@ function WhereDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () =>
       description={t("agentSetup.where.desc")}
       ok={ok}
       busy={busy}
-      okDisabled={!detail.isSuccess}
+      okDisabled={!ready}
       onOk={() => void save()}
       onClose={onClose}
     >
-      {order.length === 0 ? (
+      {!ready ? (
+        lost.length > 0 ? (
+          <ErrorState
+            error={lost[0]?.error}
+            onRetry={() => {
+              for (const q of lost) void q.refetch();
+            }}
+          />
+        ) : (
+          <LoadingList count={3} avatar={false} />
+        )
+      ) : order.length === 0 ? (
         <p className="small muted">{t("newAgent.noChannels")}</p>
       ) : (
         // biome-ignore lint/a11y/useSemanticElements: checkboxes that read their group's name, not a fieldset
@@ -874,14 +895,12 @@ function WhereDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () =>
                 <Checkbox
                   id={id}
                   checked={picked.has(c.id)}
-                  onCheckedChange={(on) =>
-                    setPicked((p) => {
-                      const next = new Set(p);
-                      if (on) next.add(c.id);
-                      else next.delete(c.id);
-                      return next;
-                    })
-                  }
+                  onCheckedChange={(on) => {
+                    const next = new Set(picked);
+                    if (on) next.add(c.id);
+                    else next.delete(c.id);
+                    setDraft(next);
+                  }}
                 />
                 <span className="setup-check__text">
                   <b>

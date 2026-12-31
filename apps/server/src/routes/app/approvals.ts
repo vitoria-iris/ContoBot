@@ -231,6 +231,10 @@ export const Approval = z
       description:
         "Still waiting, and plain enough to approve along with others in one tap: a connected app's named action that is no merge, deploy, send, delete or payment and runs nothing its input says. The server alone decides it (`…/approvals/decide` with `only`).",
     }),
+    leavesCompany: z.boolean().nullable().openapi({
+      description:
+        "What it does leaves the company, by where its tool comes from (a connection or the app's own) and the level it is classified at. The apps approve it only on its open card. Null: it can't be told, and is seen first the same.",
+    }),
     editableDraft: ApprovalDraft.nullable().openapi({
       description:
         "What you may edit before approving: an outbound message's words, with their whole current values. Null: nothing, or not yours to decide.",

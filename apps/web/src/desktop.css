@@ -332,6 +332,12 @@ html:not([data-pointer]) .winbtns__btn:focus-visible {
   html[data-desktop="windows"] .titlebar {
     padding-right: 0;
   }
+  /* The Mac's buttons stay over the left end however narrow the page gets (⌘+ narrows it): the sidebar toggle keeps
+     clear of them, or a closed drawer could not be opened again. */
+  html[data-desktop="mac"]:not([data-fullscreen]) .titlebar {
+    --titlebar-lights: calc(78px / var(--app-zoom, 1));
+    padding-left: var(--titlebar-lights);
+  }
   .titlebar__start {
     gap: 4px;
   }

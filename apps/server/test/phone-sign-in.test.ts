@@ -126,6 +126,8 @@ describe("GET /api/instance", () => {
       minApi: 1,
       url: ORIGIN,
       sourceUrl: "https://github.com/vitoria-iris/ContoBot",
+      // The iPhone app's App Store page (`IOS_APP_STORE_URL`): its default.
+      appStore: "https://apps.apple.com/us/app/dougbot/id6834280635",
       // The iPhone app's public beta (`IOS_TESTFLIGHT_URL`, docs/adr/doug-0055-plug-and-play-install.md): its default.
       testflight: { code: "AEMk4kub", url: "https://testflight.apple.com/join/AEMk4kub" },
       // The Android APK before Google Play lists it (`ANDROID_APK_URL`): its default.

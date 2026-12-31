@@ -29,7 +29,7 @@ import {
   callRouteMissing,
   phoneNumberOf,
 } from "../../src/features/phone-call/logic";
-import { PLACES, placeItems } from "../../src/features/shell/places";
+import { PLACES, resolvedPlaces } from "../../src/features/shell/places";
 import { devSectionShown, sheetSections } from "../../src/features/shell/settings-sheet";
 import { TOOLS_FIRST, toolLiveLine, toolTiles } from "../../src/features/shell/tools";
 import { glassBox, glassInk, glassLook, stageLook } from "../../src/ui/glass-look";
@@ -38,25 +38,23 @@ import { translator } from "./fixtures";
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 
 describe("the places (rule 3)", () => {
-  test("Início, Conversas, Gestão, Revisão and Ferramentas, in that order: what waits is the top bar's bell", () => {
-    expect(PLACES.map((p) => p.place)).toEqual(["home", "chats", "portal", "review", "tools"]);
-    // Links that already open Revisão keep working; Notificações (`/activity`) is pushed from the top bar.
-    expect(PLACES.map((p) => p.route)).toEqual(["(home)", "chats", "portal", "reviews", "tools"]);
+  test("the menu opens Resumo, Gestão, Revisão and Ferramentas; the conversations are the home, not a place", () => {
+    expect(PLACES.map((p) => p.place)).toEqual(["today", "portal", "review", "tools"]);
+    // Links that already open Revisão keep working; Notificações (`/activity`) is pushed from every place's bell.
+    expect(PLACES.map((p) => p.href)).toEqual(["/today", "/portal", "/reviews", "/tools"]);
   });
 
-  test("a badge where something waits; Portal in every workspace, with none where the portal isn't this one's", async () => {
+  test("a count where something waits; Gestão in every workspace, with none where the portal isn't this one's", async () => {
     const t = await translator("pt-BR");
-    const items = placeItems(t, { home: 0, chats: 0, portal: 2, review: 3, tools: 0 }, true);
-    expect(items.map((i) => i.badge)).toEqual([undefined, undefined, "2", "3", undefined]);
-    expect(items.map((i) => i.label)).toEqual(["Início", "Conversas", "Gestão", "Revisão", "Ferramentas"]);
-    expect(items[3]?.a11y).toBe("3 esperando");
-    // Without the portal the tab stays (it says "Em breve"), never with a dot or a count, whatever was counted.
-    const off = placeItems(t, { home: 0, chats: 0, portal: 2, review: 0, tools: 0 }, false);
-    expect(off.map((i) => i.key)).toEqual(["(home)", "chats", "portal", "reviews", "tools"]);
-    expect(off[2]).toEqual({ key: "portal", label: "Gestão" });
-    // A server with no approval portal at all has no such tab (doug-0031, off by default).
-    const none = placeItems(t, { home: 0, chats: 0, portal: 2, review: 0, tools: 0 }, false, false);
-    expect(none.map((i) => i.key)).toEqual(["(home)", "chats", "reviews", "tools"]);
+    const items = resolvedPlaces(t, { today: 0, portal: 2, review: 120, tools: 0 }, true);
+    expect(items.map((i) => i.badge)).toEqual([undefined, "2", "99+", undefined]);
+    expect(items.map((i) => i.label)).toEqual(["Resumo", "Gestão", "Revisão", "Ferramentas"]);
+    // Without the portal the place stays (it says "Em breve"), never with a count, whatever was counted.
+    const off = resolvedPlaces(t, { today: 0, portal: 2, review: 0, tools: 0 }, false);
+    expect(off[1]).toEqual({ place: "portal", href: "/portal", icon: "home", label: "Gestão" });
+    // A server with no approval portal at all has no such place (doug-0031, off by default).
+    const none = resolvedPlaces(t, { today: 0, portal: 2, review: 0, tools: 0 }, false, false);
+    expect(none.map((i) => i.place)).toEqual(["today", "review", "tools"]);
   });
 
   test("Portal without the approval portal: 'Em breve' in one glass card, no data, nothing to press", async () => {
@@ -348,13 +346,14 @@ describe("the glass costs nothing per frame", () => {
 describe("search in place (Procurar grows over the title)", () => {
   test("each place filters itself as the words come, never a page of its own; Notificações too, pushed", () => {
     for (const file of [
-      "features/chats/ChatsScreen.tsx",
       "features/portal/PortalScreen.tsx",
       "features/review/ReviewsScreen.tsx",
       "features/shell/ToolsScreen.tsx",
     ]) {
       expect(src(file)).toContain("find={");
     }
+    // The conversations' own search is the app's search page (doug-0247).
+    expect(src("features/shell/TabScreen.tsx")).toContain('router.push("/search")');
     expect(src("features/activity/ActivityScreen.tsx")).toContain(
       "<SmallSearchField value={query} onChangeText={setQuery}",
     );

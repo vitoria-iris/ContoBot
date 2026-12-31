@@ -190,9 +190,9 @@ export const isWalletServiceId = (id: string): id is WalletServiceId => Object.h
 export const sayablePrice = (price: WalletServiceView["price"]): price is { unit: WalletPriceUnit; credits: number } =>
   price !== null && (WALLET_PRICE_UNITS as readonly string[]).includes(price.unit);
 
-import { hasWallet, walletUnreached } from "./flags";
+import { hasWallet, topUpsClosed, walletUnreached } from "./flags";
 
-export { hasWallet, walletUnreached };
+export { hasWallet, topUpsClosed, walletUnreached };
 
 /** How often the wallet's page asks again while the server hasn't reached the wallet. */
 export const WALLET_UNREACHED_ASK_MS = 30_000;

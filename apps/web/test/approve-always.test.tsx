@@ -170,6 +170,8 @@ describe("Aprovar sempre on a request", () => {
     const [first] = state.approvals;
     if (!first) throw new Error("no approval");
     const at = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    // They stay in the company: what leaves it is approved, for good too, only on its open card.
+    first.leavesCompany = false;
     state.approvals.splice(
       0,
       1,

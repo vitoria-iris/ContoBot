@@ -12,8 +12,7 @@ import {
   RUNNING_FOR_MS,
   runKeys,
 } from "@contobot/client/lib/approval-card";
-import { approvalLeaves } from "@contobot/client/lib/approval-in-list";
-import { aheadPhase, approveAlwaysOffered } from "@contobot/client/lib/approval-kind";
+import { aheadPhase, approvalLeaves, approveAlwaysOffered } from "@contobot/client/lib/approval-kind";
 import { approvalLead, approvalLeadRest } from "@contobot/client/lib/approval-lead";
 import { approvalOriginShort } from "@contobot/client/lib/approval-origin";
 import {

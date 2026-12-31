@@ -165,6 +165,16 @@ export const envVars = {
     section: "Server",
     example: "abcdefghijklmnopabcdefghijklmnop",
   },
+  CONTENT_POLICY_REPORTS: {
+    schema: z
+      .stringbool()
+      .transform((on) => (on ? "on" : "off") as "on" | "off")
+      .default("on"),
+    description:
+      "Whether browsers tell this server what a stricter content policy would stop on the app's pages (docs/adr/doug-0249-content-policy-report-only.md). Nothing is blocked by it. The server's log gets one line an hour with the directive, the origin cut down to its registered domain and how many times, never an address. `off`: the pages leave without the header and reports that still arrive are ignored.",
+    section: "Server",
+    example: "off",
+  },
   LANDING_URL: {
     schema: z.url().optional(),
     description:
@@ -297,6 +307,12 @@ export const envVars = {
     schema: z.string().default("./source-offer"),
     description:
       "Where the source archive `SOURCE_ARCHIVE` serves is, with its `source-offer.json`. The Docker image sets it.",
+    section: "Server",
+  },
+  IOS_APP_STORE_URL: {
+    schema: z.union([z.literal("off"), z.url()]).default("https://apps.apple.com/us/app/dougbot/id6834280635"),
+    description:
+      "The iPhone app's page on the App Store (docs/adr/doug-0055-plug-and-play-install.md): Settings › ContoBot apps and the public `/download` page link to it. Default: the original project's app. `off` hides it, for a server with no iPhone app to offer. With `IOS_TESTFLIGHT_URL` and `ANDROID_APK_URL` off too, those screens say the phone app isn't available yet and how to use the phone's browser, with its notifications.",
     section: "Server",
   },
   IOS_TESTFLIGHT_URL: {
@@ -1080,6 +1096,12 @@ export const envVars = {
       .default("https://dougbot.app/api/wallet-relay/v1"),
     description:
       "ContoBot Wallet through ContoBot (docs/adr/doug-0135-doug-wallet.md): a server without `ZIM_MEDIA_URL` and `ZIM_MEDIA_SECRET` reaches the credit wallet and the paid services that aren't an agent's brain (images and videos, the fixed IP, and the house services as ContoBot adds them) through ContoBot's wallet relay, paid by each workspace in credits. The server registers there on first use, no account needed, sending its `PUBLIC_URL` and version; what a wallet-paid service needs then passes through ContoBot's site to its provider, which keeps only what each call cost. Default: `https://dougbot.app/api/wallet-relay/v1` with `NODE_ENV=production` (the image, the installer's compose file, the desktop app); `off` otherwise, so a test or a development server registers nowhere unless this is set. `off` turns it off (no wallet, as before).",
+    section: "Connectors",
+  },
+  WALLET_TOPUPS: {
+    schema: z.enum(["on", "off"]).default("on"),
+    description:
+      "Whether the workspaces of this server may add credits to ContoBot Wallet (docs/adr/doug-0135-doug-wallet.md, addendum 2026-12-30). `on` (default): as always. `off`: no new top-up starts here (the server refuses it before it asks the payment service) and the apps say top-ups are closed. Balances, history, what credits pay for and the check of a top-up already started stay the same. An installation that reaches its wallet through this server's relay follows its own setting.",
     section: "Connectors",
   },
   MARKETPLACE_FEED_URL: {

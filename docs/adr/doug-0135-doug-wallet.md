@@ -931,3 +931,24 @@ changes on a `direct` server: each router's slot is filled only there (`walletRe
 
 The take over's tickets live in the relay's memory, as GPT-Live's sideband does (§8.3): on more than one replica, a
 ticket works only where it was issued.
+
+## Addendum 2026-12-30: a server may stop taking top-ups
+
+Whoever runs a server may need to stop selling credits without taking anything from who already has them (a change of
+payment service, a wallet being retired). `WALLET_TOPUPS` says it: `on`, the default, is the wallet as described above;
+`off` closes new top-ups for the workspaces of this server.
+
+- **What closes.** `canTopUp` is false for everyone in `GET …/wallet` and `GET …/media`, and `POST …/media/topups`
+  answers 409 `media.topups_closed` after the permission check and before anything is asked of the payment service.
+- **What stays.** Balances, the history, every service credits pay for, the monthly prices, and
+  `GET …/media/topups/{id}`: a top-up started before is still checked and its credits still enter.
+- **What the apps say.** `AuthConfig.walletTopUps` (absent on an older server: open) is the one flag the web and the
+  phone read. Where they offered credits they say top-ups are closed and the balance can still be used; with no balance,
+  only that they are closed. The iPhone app, which never offered credits, keeps saying nothing.
+- **What refusals and notices say.** A refusal for lack of credits carries `params.topUps: "closed"`, so no app answers
+  "add credits". The low and empty notices are still told, with `latest.reason: "topups_closed"`, and their push says
+  top-ups are closed. Agents' tools tell the agent the same.
+- **What it doesn't reach.** An installation that reaches its wallet through this server's relay has its own setting:
+  the relay passes its top-ups as before.
+
+No table changes. Setting the variable back to `on` (or removing it) reopens top-ups.

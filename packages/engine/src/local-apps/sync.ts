@@ -1,8 +1,8 @@
 import type { PubSub } from "@contobot/adapters";
 import { and, desc, eq, inArray, schema } from "@contobot/db";
-import type { ArtifactContent, ArtifactDeps } from "../artifacts";
+import type { ArtifactActor, ArtifactContent, ArtifactDeps } from "../artifacts";
 import { publishListChanged } from "../events";
-import { LOCAL_APP_HTML_MAX_BYTES, LOCAL_APP_VERSIONS, validateUses } from "./types";
+import { addedConnectorUses, LOCAL_APP_HTML_MAX_BYTES, LOCAL_APP_VERSIONS, validateUses } from "./types";
 
 const { localApps, localAppVersions } = schema;
 
@@ -59,11 +59,14 @@ export function extractArtifactPage(content: ArtifactContent): { html: string; u
 
 /**
  * Automatically snapshots a new Mini-App version when an agent or user updates the linked artifact/Live Block.
- * Retains up to `LOCAL_APP_VERSIONS` recent versions plus any `pinnedRev`.
+ * Retains up to `LOCAL_APP_VERSIONS` recent versions plus any `pinnedRev`. The app calls connected tools on its
+ * author's access (its agent's grants, or its owner's), so only its author adds them: anyone else's edit keeps the
+ * tools the app already had.
  */
 export async function syncLocalAppFromArtifact(
   db: ArtifactDeps["db"],
   pubsub: PubSub | undefined,
+  actor: ArtifactActor,
   orgId: string,
   artifactId: string,
   sourceVersion: number,
@@ -77,6 +80,9 @@ export async function syncLocalAppFromArtifact(
     .from(localApps)
     .where(and(eq(localApps.orgId, orgId), eq(localApps.artifactId, artifactId)));
   if (!app) return false;
+  const byItsAuthor = app.agentId
+    ? actor.type === "agent" && actor.agentId === app.agentId
+    : actor.type === "person" && actor.userId === app.ownerUserId;
 
   const updated = await db.transaction(async (tx) => {
     const versions = await tx
@@ -85,11 +91,9 @@ export async function syncLocalAppFromArtifact(
       .where(and(eq(localAppVersions.orgId, orgId), eq(localAppVersions.appId, app.id)))
       .orderBy(desc(localAppVersions.rev));
     const latest = versions[0];
-    if (
-      latest &&
-      latest.html === extracted.html &&
-      JSON.stringify(latest.uses ?? []) === JSON.stringify(extracted.uses)
-    ) {
+    const added = byItsAuthor ? [] : addedConnectorUses(extracted.uses, latest?.uses ?? []);
+    const uses = extracted.uses.filter((use) => !added.includes(use));
+    if (latest && latest.html === extracted.html && JSON.stringify(latest.uses ?? []) === JSON.stringify(uses)) {
       return false;
     }
 
@@ -101,14 +105,14 @@ export async function syncLocalAppFromArtifact(
       rev: nextRev,
       html: extracted.html,
       sourceVersion,
-      uses: extracted.uses,
+      uses,
       createdAt: now,
     });
     await tx
       .update(localApps)
       .set({
         updatedAt: now,
-        manifest: { ...(app.manifest ?? {}), uses: extracted.uses },
+        manifest: { ...(app.manifest ?? {}), uses },
       })
       .where(and(eq(localApps.orgId, orgId), eq(localApps.id, app.id)));
 
