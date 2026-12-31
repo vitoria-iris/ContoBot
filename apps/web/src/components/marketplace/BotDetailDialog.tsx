@@ -1,5 +1,6 @@
 import type { MarketplaceBotView } from "@contobot/client";
 import { useImportMarketplaceBot, usePublishMarketplaceVersion, useSyncMarketplaceAgent } from "@contobot/client";
+import { marketplaceLabels } from "@contobot/i18n/marketplace";
 import {
   Alert,
   Button,
@@ -24,6 +25,7 @@ import { useChooseComputer } from "@/components/ChooseComputer";
 import { useOrg } from "@/components/org-context";
 import { Markdown } from "@/lib/markdown";
 import { useToast } from "@/lib/toast";
+import { AddBotDialog } from "./AddBotDialog";
 import { useBotImported } from "./hooks";
 import { DeleteListingButton, Facts, FeedSend, faceOf } from "./parts";
 import { ShareLinkActions } from "./ShareLink";
@@ -55,6 +57,9 @@ export function BotDetailDialog({
   const publishVersion = usePublishMarketplaceVersion(org.id);
   const imported = useBotImported();
   const id = useId();
+  const l = marketplaceLabels(i18n.language);
+  const [review, setReview] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [tab, setTab] = useState<Tab>("instructions");
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
@@ -117,6 +122,21 @@ export function BotDetailDialog({
       },
     );
   };
+  if (review && canImport)
+    return (
+      <AddBotDialog
+        bot={{ ...bot, name: name.trim() || bot.name, handle: handle.trim().replace(/^@/, "") || bot.handle }}
+        onCancel={() => {
+          importBot.reset();
+          setReview(false);
+        }}
+        onAdd={submit}
+        busy={busy}
+        skills={includeSkills}
+        knowledge={includeKnowledge}
+        error={importBot.isError ? say(importBot.error) : undefined}
+      />
+    );
   return (
     <Dialog
       open
@@ -125,103 +145,140 @@ export function BotDetailDialog({
       subtitle={`@${bot.handle}`}
       leading={<AgentAvatar agent={faceOf(bot)} size="md" name={bot.name} />}
       closeLabel={w.close}
-      width={680}
+      width={960}
       unsaved={Boolean(name.trim() || handle.trim())}
     >
       <DialogBody className="mp-detail">
-        <Facts item={bot} />
-        {canSendToFeed && bot.canDelete && bot.source === "listing" && <FeedSend item={bot} />}
-        {bot.canDelete && bot.source === "listing" && (
-          <ShareLinkActions listingId={bot.id.replace(/^listing-/, "")} shareId={bot.shareId ?? null} />
-        )}
-        <Tabs<Tab>
-          value={tab}
-          onValueChange={setTab}
-          label={w.bot.sections}
-          items={[
-            { value: "instructions", label: w.bot.instructions },
-            { value: "knowledge", label: w.bot.knowledge, count: bot.knowledge.length },
-            { value: "skills", label: w.bot.skills, count: bot.skills.length },
-          ]}
-        >
-          <TabPanel value="instructions">
-            {bot.instructions.trim() ? (
-              <Markdown source={bot.instructions} />
-            ) : (
-              <p className="mp-card__meta">{w.bot.noInstructions}</p>
+        <div className="mp-profile">
+          <AgentAvatar agent={faceOf(bot)} size="xl" name={bot.name} />
+          <Facts item={bot} />
+          {canImport && (
+            <Button variant="primary" disabled={busy} onClick={() => setReview(true)}>
+              {bot.installed ? w.importAnother : l.add(bot.name)}
+            </Button>
+          )}
+        </div>
+        <div className="mp-columns">
+          <div className="mp-main">
+            {canSendToFeed && bot.canDelete && bot.source === "listing" && <FeedSend item={bot} />}
+            {bot.canDelete && bot.source === "listing" && (
+              <ShareLinkActions listingId={bot.id.replace(/^listing-/, "")} shareId={bot.shareId ?? null} />
             )}
-          </TabPanel>
-          <TabPanel value="knowledge">
-            {bot.knowledge.length === 0 && <p className="mp-card__meta">{w.bot.noKnowledge}</p>}
-            {bot.knowledge.map((item, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a listing's items never move, and two may share a title
-              <div key={i} className="mp-know">
-                <span className="mp-chips">
-                  <Chip>{w.bot.kind[item.kind]}</Chip>
-                  {item.pinned && <Chip icon="pin">{w.bot.pinned}</Chip>}
-                </span>
-                {item.title && <b className="mp-card__name">{item.title}</b>}
-                <Markdown source={item.content} />
-              </div>
-            ))}
-          </TabPanel>
-          <TabPanel value="skills">
-            {bot.skills.length === 0 && <p className="mp-card__meta">{w.bot.noSkills}</p>}
-            {bot.skills.length > 0 && (
-              <List aria-label={w.bot.skills}>
-                {bot.skills.map((skill) => (
-                  <FoldRow key={skill.slug} title={<b>{skill.name}</b>} face={<Icon name="bulb" size={16} />}>
-                    <p className="mp-card__meta">{[skill.slug, skill.description].filter(Boolean).join(" · ")}</p>
-                    <Markdown source={skill.body} />
-                  </FoldRow>
+            <Tabs<Tab>
+              value={tab}
+              onValueChange={setTab}
+              label={w.bot.sections}
+              items={[
+                { value: "instructions", label: w.bot.instructions },
+                { value: "knowledge", label: w.bot.knowledge, count: bot.knowledge.length },
+                { value: "skills", label: w.bot.skills, count: bot.skills.length },
+              ]}
+            >
+              <TabPanel value="instructions">
+                {bot.instructions.trim() ? (
+                  <>
+                    <Markdown
+                      source={
+                        expanded || bot.instructions.length <= 420
+                          ? bot.instructions
+                          : bot.instructions.slice(0, 420) + "…"
+                      }
+                    />
+                    {!expanded && bot.instructions.length > 420 && (
+                      <Button variant="link" onClick={() => setExpanded(true)}>
+                        {l.all}
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <p className="mp-card__meta">{w.bot.noInstructions}</p>
+                )}
+              </TabPanel>
+              <TabPanel value="knowledge">
+                {bot.knowledge.length === 0 && <p className="mp-card__meta">{w.bot.noKnowledge}</p>}
+                {bot.knowledge.map((item, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: a listing's items never move, and two may share a title
+                  <div key={i} className="mp-know">
+                    <span className="mp-chips">
+                      <Chip>{w.bot.kind[item.kind]}</Chip>
+                      {item.pinned && <Chip icon="pin">{w.bot.pinned}</Chip>}
+                    </span>
+                    {item.title && <b className="mp-card__name">{item.title}</b>}
+                    <Markdown source={item.content} />
+                  </div>
                 ))}
-              </List>
+              </TabPanel>
+              <TabPanel value="skills">
+                {bot.skills.length === 0 && <p className="mp-card__meta">{w.bot.noSkills}</p>}
+                {bot.skills.length > 0 && (
+                  <List aria-label={w.bot.skills}>
+                    {bot.skills.map((skill) => (
+                      <FoldRow key={skill.slug} title={<b>{skill.name}</b>} face={<Icon name="bulb" size={16} />}>
+                        <p className="mp-card__meta">{[skill.slug, skill.description].filter(Boolean).join(" · ")}</p>
+                        <Markdown source={skill.body} />
+                      </FoldRow>
+                    ))}
+                  </List>
+                )}
+              </TabPanel>
+            </Tabs>
+          </div>
+          <aside className="mp-summary">
+            <GroupHeading title={l.included} level={3} />
+            <p className="mp-card__meta">
+              {[w.bot.instructions, w.count.skills(bot.skills.length), w.count.knowledge(bot.knowledge.length)]
+                .filter((x) => x !== w.bot.instructions || bot.instructions.trim())
+                .join(" · ")}
+            </p>
+            {canImport ? (
+              <section className="mp-custom" aria-labelledby={`${id}-custom`}>
+                <GroupHeading id={`${id}-custom`} title={w.bot.customize} level={3} />
+                <div className="mp-custom__fields">
+                  <Field label={w.bot.name}>
+                    <Input
+                      value={name}
+                      maxLength={120}
+                      placeholder={bot.name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </Field>
+                  <Field label={w.bot.handle}>
+                    <Input
+                      value={handle}
+                      maxLength={40}
+                      placeholder={bot.handle}
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      onChange={(e) => setHandle(e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <span className="mp-check">
+                  <Checkbox id={`${id}-skills`} checked={includeSkills} onCheckedChange={setIncludeSkills} />
+                  <label htmlFor={`${id}-skills`}>{w.bot.includeSkills}</label>
+                </span>
+                <span className="mp-check">
+                  <Checkbox id={`${id}-knowledge`} checked={includeKnowledge} onCheckedChange={setIncludeKnowledge} />
+                  <label htmlFor={`${id}-knowledge`}>{w.bot.includeKnowledge}</label>
+                </span>
+                <span className="mp-check">
+                  <Checkbox id={`${id}-auto`} checked={autoUpdate} onCheckedChange={setAutoUpdate} />
+                  <label htmlFor={`${id}-auto`}>{w.bot.autoUpdate}</label>
+                </span>
+              </section>
+            ) : (
+              <Alert tone="neutral" icon="info">
+                {w.noImport}
+              </Alert>
             )}
-          </TabPanel>
-        </Tabs>
-        {canImport ? (
-          <section className="mp-custom" aria-labelledby={`${id}-custom`}>
-            <GroupHeading id={`${id}-custom`} title={w.bot.customize} level={3} />
-            <div className="mp-custom__fields">
-              <Field label={w.bot.name}>
-                <Input value={name} maxLength={120} placeholder={bot.name} onChange={(e) => setName(e.target.value)} />
-              </Field>
-              <Field label={w.bot.handle}>
-                <Input
-                  value={handle}
-                  maxLength={40}
-                  placeholder={bot.handle}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  onChange={(e) => setHandle(e.target.value)}
-                />
-              </Field>
-            </div>
-            <span className="mp-check">
-              <Checkbox id={`${id}-skills`} checked={includeSkills} onCheckedChange={setIncludeSkills} />
-              <label htmlFor={`${id}-skills`}>{w.bot.includeSkills}</label>
-            </span>
-            <span className="mp-check">
-              <Checkbox id={`${id}-knowledge`} checked={includeKnowledge} onCheckedChange={setIncludeKnowledge} />
-              <label htmlFor={`${id}-knowledge`}>{w.bot.includeKnowledge}</label>
-            </span>
-            <span className="mp-check">
-              <Checkbox id={`${id}-auto`} checked={autoUpdate} onCheckedChange={setAutoUpdate} />
-              <label htmlFor={`${id}-auto`}>{w.bot.autoUpdate}</label>
-            </span>
-          </section>
-        ) : (
-          <Alert tone="neutral" icon="info">
-            {w.noImport}
-          </Alert>
-        )}
-        {importBot.isError && <Alert>{say(importBot.error)}</Alert>}
+          </aside>
+        </div>
         {syncBot.isError && <Alert>{say(syncBot.error)}</Alert>}
         {publishVersion.isError && <Alert>{say(publishVersion.error)}</Alert>}
       </DialogBody>
       <DialogFooter bar note={bot.canDelete ? <DeleteListingButton item={bot} onDeleted={onClose} /> : undefined}>
         <Button disabled={busy} onClick={close}>
-          {w.close}
+          {w.explore.back}
         </Button>
         {bot.canPublishVersion && bot.source === "listing" && (
           <Button icon="upload" loading={publishVersion.isPending} disabled={busy} onClick={publishNext}>
@@ -233,7 +290,12 @@ export function BotDetailDialog({
             {w.origin.syncSafe(bot.version)}
           </Button>
         )}
-        <Button variant="primary" loading={importBot.isPending} disabled={!canImport || busy} onClick={submit}>
+        <Button
+          variant="primary"
+          loading={importBot.isPending}
+          disabled={!canImport || busy}
+          onClick={() => setReview(true)}
+        >
           {bot.installed ? w.importAnother : w.importFull}
         </Button>
       </DialogFooter>

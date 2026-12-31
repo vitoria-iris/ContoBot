@@ -314,6 +314,7 @@ describe("importing a bot", () => {
     await type(inDialog(), "Identificador", "@maia-dois");
     await press(inDialog(), "Importar conhecimento", "checkbox");
     await press(inDialog(), "Importar bot completo");
+    await press(inDialog(), /Adicionar Maia/);
     expect(calls(state, "marketplace.importBot")).toEqual([
       [
         ORG_ID,
@@ -337,6 +338,7 @@ describe("importing a bot", () => {
     await press(inCard("Maia"), "Ver detalhes de Maia");
     fake.failNext = new ApiError(400, "marketplace.contains_secret", "secret");
     await press(inDialog(), "Importar bot completo");
+    await press(inDialog(), /Adicionar Maia/);
     expect(inDialog().getByRole("alert").textContent).toContain("senha ou chave");
   });
 });

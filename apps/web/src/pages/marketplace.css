@@ -366,3 +366,51 @@
 .mp-op__handle {
   white-space: nowrap;
 }
+
+.mp-review,
+.mp-profile,
+.mp-columns {
+  overflow-wrap: anywhere;
+}
+.mp-profile,
+.mp-columns {
+  display: grid;
+  align-items: start;
+  gap: var(--space-4);
+}
+.mp-profile {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  background: var(--bg2);
+  padding: var(--card-pad);
+  border-radius: var(--radius-xl);
+}
+.mp-columns {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.mp-main,
+.mp-summary {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.mp-summary {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: var(--space-4);
+}
+.mp-summary p {
+  margin: 0;
+}
+.mp-summary .mp-custom__fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 760px) {
+  .mp-profile,
+  .mp-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mp-summary {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+}
