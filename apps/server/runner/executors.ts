@@ -403,6 +403,9 @@ export function probeEnv(command: string, launcher: NodeJS.ProcessEnv | undefine
   return launcher || own ? { ...base, ...launcher, ...own } : base;
 }
 
+/** A folder of no project. */
+export const NO_PROJECT_FOLDER = process.platform === "win32" ? homedir() : "/";
+
 const defaultRun: Run = (command, args) =>
   new Promise((resolve) => {
     const run = cliSpawn([command], args);
@@ -419,6 +422,7 @@ const defaultRun: Run = (command, args) =>
       run.file,
       run.args,
       {
+        cwd: NO_PROJECT_FOLDER,
         encoding: "utf8",
         timeout: 8000,
         maxBuffer: 1024 * 1024,

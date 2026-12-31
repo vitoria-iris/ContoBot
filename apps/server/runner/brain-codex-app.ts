@@ -45,6 +45,7 @@ import { killTree } from "./exec";
 import { envValue } from "./executors";
 import {
   CODEX_MCP_ENV,
+  codexOwnSettings,
   codexWritableRoots,
   type IpcReply,
   ipcCall,
@@ -205,6 +206,8 @@ export function codexAtLeast(version: string | undefined, min = CODEX_APP_MIN_VE
 export function codexAppServerArgs(input: {
   /** The process id: our MCP bridge is `mcp --run <id>` (`McpTaskInfo` in the bridge's registry). */
   processId: string;
+  /** The folder its threads work in. */
+  cwd: string;
   mcp?: { command?: string[] };
   writableRoots?: string[];
   /** Protocol 28: the agent's context limit (a process serves one). */
@@ -222,6 +225,8 @@ export function codexAppServerArgs(input: {
     CODEX_NO_NETWORK,
     "-c",
     codexWritableRoots(input.writableRoots ?? []),
+    "-c",
+    codexOwnSettings(input.cwd, input.windows ? "win32" : undefined),
     ...(input.windows ? CODEX_WINDOWS_CONFIG.flatMap((c) => ["-c", c]) : []),
     ...codexContextOverride(input.contextTokens),
     ...codexDisabledOverrides(input.mcpDisabled ?? []).flatMap((c) => ["-c", c]),
@@ -1180,6 +1185,7 @@ export class CodexAppServers implements CodexAppRunner {
     const platform = opts.platform ?? process.platform;
     const args = codexAppServerArgs({
       processId: id,
+      cwd: input.cwd,
       mcp: { ...(opts.mcpCommand ? { command: opts.mcpCommand } : {}) },
       ...(input.writableRoots?.length ? { writableRoots: input.writableRoots } : {}),
       ...(input.contextTokens ? { contextTokens: input.contextTokens } : {}),

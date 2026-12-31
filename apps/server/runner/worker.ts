@@ -30,7 +30,7 @@ import { setEgressProxy } from "./egress-relay";
 import { RUNNER_VERSION, RunnerError, toMachineError } from "./errors";
 import type { CacheFill, CloneSlots } from "./git";
 import { type HandlerContext, handleRequest } from "./handlers";
-import { currentProcess, isCompiled, selfCommand } from "./launch";
+import { currentProcess, inOwnFolder, isCompiled, selfCommand } from "./launch";
 import { readLines } from "./lines";
 import { McpBridge, type McpTaskInfo, mcpSocketPath } from "./mcp";
 import { RUNNER_COMMAND } from "./names";
@@ -586,7 +586,7 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
   // Site passwords live in memory now (ADR 0144): one an older runner kept on disk goes.
   void dropStoredSiteSecrets(secretsDir);
   const socketPath = mcpSocketPath(home);
-  const mcpCommand = { socketPath, command: self.command };
+  const mcpCommand = { socketPath, command: inOwnFolder(self.command) };
   let state = NOTHING_ALLOWED;
   const link = new WorkerLink(o.input, o.output);
   link.onSecretInstall = (installId, agent, secret) => {

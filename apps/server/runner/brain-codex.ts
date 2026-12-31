@@ -1,4 +1,5 @@
 import type { EventEmitter } from "node:events";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -31,6 +32,7 @@ import {
   withoutContainers,
   withoutSignIns,
 } from "./accounts";
+import { codexRepoInstructions } from "./brain";
 import { CODEX_EXEC_NEVER_ASKS, CODEX_EXEC_NO_ANALYTICS, CODEX_ROUTE_OFF } from "./brain-route";
 import { codexDisabledOverrides, codexServerNames } from "./cli-mcp";
 import { codexRefused, endedBareCall, ourBareCalls } from "./codex-refused";
@@ -47,7 +49,7 @@ import { runnerContained } from "./contained";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
 import { cachedCodexVersion, envValue } from "./executors";
-import { CLI_TOOL_TIMEOUT_MS, CODEX_MCP_ENV, CODEX_MCP_SERVER, codexWritableRoots } from "./mcp";
+import { CLI_TOOL_TIMEOUT_MS, CODEX_MCP_ENV, CODEX_MCP_SERVER, codexOwnSettings, codexWritableRoots } from "./mcp";
 import { isInside, resolveForAgent } from "./paths";
 import { endProcessGroupOnExit } from "./process-group";
 import type { Spawn } from "./scope-gate";
@@ -679,6 +681,8 @@ export function codexTurnArgs(input: {
     "--sandbox",
     sandbox,
     "-c",
+    codexOwnSettings(input.cwd, input.windows ? "win32" : undefined),
+    "-c",
     CODEX_EXEC_NO_ANALYTICS,
     ...(input.chat ? [] : ["-c", CODEX_EXEC_NEVER_ASKS]),
     ...(sandbox === "workspace-write"
@@ -1181,6 +1185,28 @@ export async function runCodexTurn(input: CodexTurnInput, opts: CodexTurnOptions
   if (!version) return fail("codex_missing", "Codex is not installed on this computer.");
   // ADR 0053 §3 on Windows: a plan or work turn runs only inside MXC, Windows' own isolation (`codex-windows.ts`).
   const windows = (opts.platform ?? process.platform) === "win32";
+  // A new thread's instructions end with its project's AGENTS.md. One that began without it, or with other words of it,
+  // reads it ahead of its next message, as Codex itself would tell it. A `chat` turn reads nothing of the folder.
+  const project = input.chat ? "" : codexRepoInstructions(input.cwd);
+  const threadKey = codexThreadKey(input.sessionId, input.account?.id);
+  const told = createHash("sha256").update(project).digest("hex").slice(0, 16);
+  let turnInput = input;
+  if (project) {
+    const knows = !opts.threads.get(threadKey) || opts.threads.get(`${threadKey} AGENTS.md`) === told;
+    turnInput = {
+      ...input,
+      system: `${input.system}${project}`.trim(),
+      ...(knows ? {} : { prompt: `${project.trim()}\n\n${input.prompt}` }),
+    };
+    const { emit } = opts;
+    opts = {
+      ...opts,
+      emit: (event) => {
+        if (event.type === "done") opts.threads.set(`${threadKey} AGENTS.md`, told);
+        emit(event);
+      },
+    };
+  }
   if (windows && !input.chat) {
     const check =
       opts.windowsSandbox ??
@@ -1202,11 +1228,11 @@ export async function runCodexTurn(input: CodexTurnInput, opts: CodexTurnOptions
     turnOpts.app && !turn.chat && appServer
       ? turnOpts.app.turn({ ...turn, version }, turnOpts, () => runCodexExec(turn, turnOpts, version))
       : runCodexExec(turn, turnOpts, version);
-  const { speed: _speed, ...standard } = input;
-  if (input.speed !== "fast" || (!input.account && !(await ownChatGptSignIn(opts)))) return run(standard, opts);
+  const { speed: _speed, ...standard } = turnInput;
+  if (turnInput.speed !== "fast" || (!turnInput.account && !(await ownChatGptSignIn(opts)))) return run(standard, opts);
   // Fast never costs a reply: failed before anything happened, the same turn goes again at standard speed.
   const first: { started?: boolean; refused?: string } = {};
-  await run(input, {
+  await run(turnInput, {
     ...opts,
     emit: (event) => {
       if (event.type === "error" && !first.started && fastMayHaveFailed(event)) first.refused = event.message;

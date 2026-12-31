@@ -261,9 +261,9 @@ test("the env: the turn's folder as PWD, gh where it was (AppData on Windows), n
     OPENCODE_PERMISSION: '{"bash":"allow"}',
     ANTHROPIC_API_KEY: "sk-ant-x",
   };
-  const env = opencodeTurnEnv({ inherited: base, cwd: "/w/dev", configDir: "/r/cfg", config: "{}", platform: "linux" });
+  const env = opencodeTurnEnv({ inherited: base, configDir: "/r/cfg", config: "{}", platform: "linux" });
   expect(env).toMatchObject({
-    PWD: "/w/dev",
+    PWD: "/r/cfg",
     XDG_CONFIG_HOME: "/r/cfg",
     OPENCODE_CONFIG_DIR: "/r/cfg",
     OPENCODE_CONFIG_CONTENT: "{}",
@@ -278,7 +278,6 @@ test("the env: the turn's folder as PWD, gh where it was (AppData on Windows), n
   expect(env.OPENCODE_DISABLE_CLAUDE_CODE).toBeUndefined();
   const free = opencodeTurnEnv({
     inherited: base,
-    cwd: "/w",
     configDir: "/c",
     config: "{}",
     freeTier: true,
@@ -288,7 +287,6 @@ test("the env: the turn's folder as PWD, gh where it was (AppData on Windows), n
   expect(free.OPENCODE_DISABLE_CLAUDE_CODE).toBe("1");
   const account = opencodeTurnEnv({
     inherited: { ...base, OPENCODE_API_KEY: "machine" },
-    cwd: "/w",
     configDir: "/c",
     config: "{}",
     account: { home: "/acc", key: KEY },
