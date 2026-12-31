@@ -191,19 +191,19 @@ describe("LocalAppsPage catalog", () => {
 
     expect(screen().getByRole("heading", { name: "Mini-apps" })).toBeTruthy();
     expect(screen().getByText("Radar Semanal")).toBeTruthy();
-    expect(screen().getByText("Ledger")).toBeTruthy();
-    expect(screen().getByText("Cohort Studio")).toBeTruthy();
-    expect(screen().getByText("Fleet Telemetry")).toBeTruthy();
-    expect(screen().getByText("BigTable")).toBeTruthy();
+    expect(screen().getByText("Fluxo de caixa")).toBeTruthy();
+    expect(screen().getByText("Rentabilidade por cliente")).toBeTruthy();
+    expect(screen().getByText("Painel de obrigações")).toBeTruthy();
+    expect(screen().getByText("Carteira de clientes")).toBeTruthy();
 
     // Filter to saved only.
     await click(screen().getByRole("radio", { name: "Salvos" }));
     expect(screen().getByText("Radar Semanal")).toBeTruthy();
-    expect(screen().queryByText("Ledger")).toBeNull();
+    expect(screen().queryByText("Fluxo de caixa")).toBeNull();
 
     // Filter to samples only.
     await click(screen().getByRole("radio", { name: "Exemplos" }));
-    expect(screen().getByText("Ledger")).toBeTruthy();
+    expect(screen().getByText("Fluxo de caixa")).toBeTruthy();
     expect(screen().queryByText("Radar Semanal")).toBeNull();
 
     // All + search.
@@ -211,7 +211,7 @@ describe("LocalAppsPage catalog", () => {
     fireEvent.change(screen().getByLabelText("Buscar mini-apps"), { target: { value: "Radar" } });
     await settle(4);
     expect(screen().getByText("Radar Semanal")).toBeTruthy();
-    expect(screen().queryByText("Ledger")).toBeNull();
+    expect(screen().queryByText("Fluxo de caixa")).toBeNull();
 
     // Open in window from saved card.
     const savedCard = screen().getByTestId(`local-app-card-${saved.id}`);

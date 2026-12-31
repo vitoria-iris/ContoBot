@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Carteira de clientes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;color:var(--ink);background:transparent;font:400 15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{display:grid;gap:16px;max-width:1080px;margin:0 auto}
+h1{margin:0;font-size:20px;line-height:1.3}
+p{margin:0;color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+label{display:grid;gap:4px;flex:1 1 160px;min-width:0;font-size:13px;color:var(--muted)}
+input,select,button{height:40px;min-width:0;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--raised);color:var(--ink);font:inherit;font-size:15px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
+button{width:auto;cursor:pointer;font-weight:600}
+:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.stat{padding:12px 16px;border-radius:12px;background:var(--raised);border:1px solid var(--line)}
+.stat span{display:block;font-size:13px;color:var(--muted)}
+.stat b{font-size:20px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600}
+th button{height:32px;padding:0;border:0;background:none;color:inherit;font-size:14px}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th.n button{width:100%;text-align:right}
+.bad{color:#b42a20}
+.good{color:#1f7a45}
+[data-theme=dark] .bad{color:#f08a80}
+[data-theme=dark] .good{color:#5fc48a}
+@media (max-width:600px){
+thead{display:none}
+tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}
+td{display:flex;justify-content:space-between;gap:16px;padding:2px 0;border:0;text-align:right}
+td::before{content:attr(data-l);color:var(--muted);text-align:left}
+td:first-child{font-weight:600}
+td:first-child::before{content:none}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Carteira de clientes</h1>
+<p>Dados fictícios. Clique em um título da tabela para ordenar.</p>
+</header>
+<div class="bar">
+<label>Buscar<input id="busca" type="search" placeholder="Nome ou cidade"></label>
+<label>Regime<select id="regime"></select></label>
+</div>
+<section class="stats" id="stats" aria-live="polite"></section>
+<table>
+<thead><tr id="cab"></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c])
+const stat=(l,v,c="")=>`<div class="stat"><span>${l}</span><b class="${c}">${v}</b></div>`
+const opts=(id,all,list)=>{$(id).innerHTML=`<option value="">${all}</option>`+list.map(v=>`<option>${v}</option>`).join("")}
+const COLS=[["nome","Cliente"],["cidade","Cidade"],["regime","Regime"],["func","Funcionários",1],["honorario","Honorário",1]]
+const clientes=[["Ateliê Girassol","Olinda","MEI",0,180],["Auto Peças Três Irmãos","Campinas","Lucro Presumido",14,2100],["Clínica Horizonte","Curitiba","Lucro Presumido",12,2400],["Construtora Pedra Alta","Goiânia","Lucro Real",46,6800],["Escola Pequeno Passo","Belém","Simples Nacional",18,1900],["Floricultura Jardim Vivo","Recife","Simples Nacional",3,620],["Mercado Boa Praça","Salvador","Simples Nacional",22,1750],["Oficina do Bairro","Manaus","Simples Nacional",4,620],["Padaria Aurora","Belo Horizonte","Simples Nacional",7,890],["Pousada Mar Calmo","Natal","Simples Nacional",9,1350],["Studio Pixel","São Paulo","Simples Nacional",2,980],["Transportes Vale Azul","Joinville","Lucro Real",38,5200]].map(([nome,cidade,regime,func,honorario])=>({nome,cidade,regime,func,honorario}))
+let ordem="nome",desc=false
+const limpo=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()
+opts("regime","Todos os regimes",[...new Set(clientes.map(c=>c.regime))].sort())
+function draw(){
+  const q=limpo($("busca").value.trim())
+  const vistos=clientes.filter(c=>(!$("regime").value||c.regime===$("regime").value)&&(!q||limpo(c.nome+" "+c.cidade).includes(q)))
+  vistos.sort((a,b)=>(typeof a[ordem]==="number"?a[ordem]-b[ordem]:a[ordem].localeCompare(b[ordem],"pt-BR"))*(desc?-1:1))
+  const total=vistos.reduce((t,c)=>t+c.honorario,0)
+  $("cab").innerHTML=COLS.map(([k,l,n])=>`<th class="${n?"n":""}" aria-sort="${k===ordem?(desc?"descending":"ascending"):"none"}"><button type="button" data-k="${k}">${l}${k===ordem?(desc?" ↓":" ↑"):""}</button></th>`).join("")
+  $("stats").innerHTML=stat("Clientes",vistos.length)+stat("Honorários por mês",brl(total))+stat("Honorário médio",brl(vistos.length?total/vistos.length:0))
+  $("rows").innerHTML=vistos.map(c=>`<tr><td>${c.nome}</td><td data-l="Cidade">${c.cidade}</td><td data-l="Regime">${c.regime}</td><td class="n" data-l="Funcionários">${c.func}</td><td class="n" data-l="Honorário">${brl(c.honorario)}</td></tr>`).join("")||`<tr><td colspan="5">Nenhum cliente encontrado.</td></tr>`
+}
+$("cab").onclick=e=>{const k=e.target.closest("[data-k]")?.dataset.k;if(!k)return;desc=k===ordem?!desc:false;ordem=k;draw();document.querySelector(`[data-k="${k}"]`)?.focus()}
+$("busca").oninput=$("regime").onchange=draw
+draw()
+</script>
+</body>
+</html>

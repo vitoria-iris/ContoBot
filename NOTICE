@@ -84,8 +84,8 @@ Third-party software keeps its own license. The license texts are next to what t
   - PR #8427 same-turn task-rule skill patching, duplicate task detection, review-note preservation,
     memory deduplication, and reply-format scoring (packages/engine/src/context/skill-rules.ts and
     packages/engine/eval/learned-skill-scorer.ts).
-  - Installable Mini-Apps: packages/engine/src/local-apps/ (types, service, starters and
-    ledger/cohorts/fleet/bigtable HTML apps, RPC gate), apps/server/src/routes/app/local-apps.ts,
+  - Installable Mini-Apps: packages/engine/src/local-apps/ (types, service, the seeding of
+    starters, RPC gate), apps/server/src/routes/app/local-apps.ts,
     packages/client/src/local-apps/, packages/client/src/lib/local-app-page.ts,
     apps/web/src/components/local-apps/, apps/web/src/pages/LocalApp*.tsx,
     apps/web/src/pages/LocalAppsPage.tsx, apps/web/src/routes/local-app.$orgId.$appId.tsx,
