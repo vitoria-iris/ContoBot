@@ -27,6 +27,7 @@ const OWN_TITLES = new Set([
   "delete_branches",
   BRANCH_PUSH,
   "vault_make_password",
+  "browser_captcha",
 ]);
 
 /** GitHub's actions whose server title says what they touch (engine `connectors/catalog.ts`), by their own name. */
@@ -215,6 +216,7 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
       channel: say(p.channel).replace(/^#/, ""),
       permission: permissionLabel(t, say(p.permission), approval.title),
       repo: say(p.repo),
+      site: say(p.site),
       branch: say(p.branch),
       ...(Array.isArray(p.branches) ? { count: p.branches.length } : {}),
       defaultValue: approval.title,
@@ -409,7 +411,7 @@ export function approvalCode(approval: Pick<Approval, "params">): [string, strin
 }
 
 /** The fields a request's values are labelled by in the reader's words (`approvals.fields`). */
-const FIELDS = ["type", "title", "client", "caption", "date", "channel"] as const;
+const FIELDS = ["type", "title", "client", "caption", "date", "channel", "site", "handover"] as const;
 const isField = (key: string): key is (typeof FIELDS)[number] => (FIELDS as readonly string[]).includes(key);
 
 /** `approvalValues`' `label`: a field's name in the reader's words, when the app has one. */

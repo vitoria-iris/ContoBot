@@ -10,7 +10,7 @@ import { browser, createTestServer, ORIGIN, seedOrg, signUp, type TestServer } f
 /** The source of this server's commit, offered only with `SOURCE_ARCHIVE=on` (docs/adr/doug-0125-source-offer.md). */
 
 const commit = "a".repeat(40);
-const file = `dougbot-source-${commit.slice(0, 12)}.tar.gz`;
+const file = `contobot-source-${commit.slice(0, 12)}.tar.gz`;
 const body = Buffer.from("the archive's bytes");
 const sha256 = createHash("sha256").update(body).digest("hex");
 

@@ -241,13 +241,13 @@ declare namespace chrome {
     function executeScript<A extends unknown[], T>(
       p:
         | {
-            target: { tabId: number };
+            target: { tabId: number; allFrames?: boolean };
             func: (...args: A) => T;
             args?: A;
             world?: "ISOLATED" | "MAIN";
           }
         | {
-            target: { tabId: number };
+            target: { tabId: number; allFrames?: boolean };
             files: string[];
             world?: "ISOLATED" | "MAIN";
           },

@@ -1,14 +1,16 @@
 import { and, type Database, eq, inArray, schema } from "@contobot/db";
-import bigtableHtml from "./starters/bigtable.html" with { type: "text" };
-import cohortsHtml from "./starters/cohorts.html" with { type: "text" };
-import fleetHtml from "./starters/fleet.html" with { type: "text" };
-import ledgerHtml from "./starters/ledger.html" with { type: "text" };
+import cashFlowHtml from "./starters/cash-flow.html" with { type: "text" };
+import clientListHtml from "./starters/client-list.html" with { type: "text" };
+import clientMarginHtml from "./starters/client-margin.html" with { type: "text" };
+import obligationsHtml from "./starters/obligations.html" with { type: "text" };
 
 const { localApps, localAppVersions, localAppRemovedStarters } = schema;
 
 /**
- * Built-in starter sample Mini-Apps seeded once per workspace and remembered permanently if removed.
- * Adapted from OpenMausBot (`server/local-apps/starters.ts`, Copyright 2026 Milind Soni and OpenMausBot contributors,
+ * Built-in starter sample Mini-Apps seeded once per workspace and remembered permanently if removed: pages in
+ * Portuguese for an accounting office, with made-up data. The ids are the first samples' own, so a workspace that
+ * removed one keeps it removed, and one that still has it gets today's page in its place (`refreshStarters`).
+ * The seeding is adapted from OpenMausBot (`server/local-apps/starters.ts`, Copyright 2026 Milind Soni and OpenMausBot contributors,
  * Apache-2.0).
  */
 
@@ -25,33 +27,61 @@ const htmlText = (mod: unknown) => String(mod);
 export const STARTER_APPS: readonly StarterAppDef[] = [
   {
     id: "la_starter_ledger__",
-    name: "Ledger",
-    description: "Interactive financial ledger with filters and balance views",
-    html: htmlText(ledgerHtml),
+    name: "Fluxo de caixa",
+    description: "Entradas, saídas e saldo por mês, com dados fictícios",
+    html: htmlText(cashFlowHtml),
   },
   {
     id: "la_starter_cohorts_",
-    name: "Cohort Studio",
-    description: "Interactive retention cohorts and funnel analysis",
-    html: htmlText(cohortsHtml),
+    name: "Rentabilidade por cliente",
+    description: "Honorário, horas e margem de cada cliente, com dados fictícios",
+    html: htmlText(clientMarginHtml),
   },
   {
     id: "la_starter_fleet___",
-    name: "Fleet Telemetry",
-    description: "Live fleet metrics and status dashboard",
-    html: htmlText(fleetHtml),
+    name: "Painel de obrigações",
+    description: "Obrigações do mês por cliente, responsável e situação, com dados fictícios",
+    html: htmlText(obligationsHtml),
   },
   {
     id: "la_starter_bigtable",
-    name: "BigTable",
-    description: "High-density filterable and sortable data grid",
-    html: htmlText(bigtableHtml),
+    name: "Carteira de clientes",
+    description: "Clientes com busca, filtro e ordenação, com dados fictícios",
+    html: htmlText(clientListHtml),
   },
 ];
+
+/** The names the samples had before: a sample still under one takes its new name, a renamed one keeps the person's. */
+const FORMER_NAMES = ["Ledger", "Cohort Studio", "Fleet Telemetry", "BigTable"];
 
 const STARTER_IDS = new Set(STARTER_APPS.map((s) => s.id));
 
 export const isStarterAppId = (id: string) => STARTER_IDS.has(id);
+
+/** Gives a sample seeded by an earlier version today's page. Its description says which page it holds. */
+async function refreshStarters(
+  db: Database,
+  orgId: string,
+  rows: Pick<typeof localApps.$inferSelect, "id" | "name" | "manifest">[],
+) {
+  for (const starter of STARTER_APPS) {
+    const row = rows.find((r) => r.id === starter.id);
+    if (!row || row.manifest?.description === starter.description) continue;
+    await db.transaction(async (tx) => {
+      await tx
+        .update(localApps)
+        .set({
+          name: FORMER_NAMES.includes(row.name) ? starter.name : row.name,
+          manifest: { description: starter.description, uses: [] },
+        })
+        .where(and(eq(localApps.orgId, orgId), eq(localApps.id, starter.id)));
+      await tx
+        .update(localAppVersions)
+        .set({ html: starter.html })
+        .where(and(eq(localAppVersions.orgId, orgId), eq(localAppVersions.appId, starter.id)));
+    });
+  }
+}
 
 /**
  * Ensures any starter apps not previously removed by `orgId` exist in the workspace.
@@ -65,10 +95,11 @@ export async function ensureStarterApps(db: Database, orgId: string): Promise<vo
       .from(localAppRemovedStarters)
       .where(and(eq(localAppRemovedStarters.orgId, orgId), inArray(localAppRemovedStarters.starterId, starterIds))),
     db
-      .select({ id: localApps.id })
+      .select({ id: localApps.id, name: localApps.name, manifest: localApps.manifest })
       .from(localApps)
       .where(and(eq(localApps.orgId, orgId), inArray(localApps.id, starterIds))),
   ]);
+  await refreshStarters(db, orgId, existingRows);
 
   const removed = new Set(removedRows.map((r) => r.starterId));
   const existing = new Set(existingRows.map((r) => r.id));

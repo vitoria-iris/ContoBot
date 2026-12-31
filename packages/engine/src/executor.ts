@@ -444,7 +444,7 @@ import { type PromptCacheTtlSetting, promptCacheTtl } from "./prompt-cache-ttl";
 import { promptCacheOf } from "./prompt-cache-usage";
 import { isPrefixHashes, type PrefixHashes, prefixCheck } from "./prompt-prefix";
 import { observePrompt } from "./proven-script";
-import { ASK_USER_TOOL, QUESTION_MAX_CHARS, questionResult } from "./questions";
+import { ASK_USER_TOOL, answeredWithAnother, QUESTION_MAX_CHARS, questionResult } from "./questions";
 import {
   acceptedProposal,
   ackLanguage,
@@ -4130,21 +4130,25 @@ async function executeRunInner(
         const [question] = await db.select().from(agentQuestions).where(eq(agentQuestions.id, call.questionId));
         // Not a decision (`addDecider`): nothing was chosen, the run explains and asks again.
         const unclear = question?.status === "unclear";
+        // Answered on another card that asked the same: whoever asked here is still the one it replies to.
+        const withAnother = await answeredWithAnother(db, question);
         const asker =
-          unclear && question.answeredByUserId ? await deciderName(db, question.answeredByUserId, null) : undefined;
+          (unclear || withAnother) && question?.answeredByUserId
+            ? await deciderName(db, question.answeredByUserId, null)
+            : undefined;
         if (unclear) {
           byPerson = true;
           transcript.explainOwed = true;
         }
         if (question?.status === "answered" || question?.status === "dismissed") {
           byPerson = true;
-          if (question.answeredByUserId)
+          if (question.answeredByUserId && !withAnother)
             addDecider(question.answeredByUserId, await deciderName(db, question.answeredByUserId, null));
         }
         result =
           question?.status === "canceled" && mootText
             ? { isError: false, content: mootText }
-            : { isError: false, ...questionResult(question, asker) };
+            : { isError: false, ...questionResult(question, asker, withAnother) };
         await addRunStep(db, run, "tool_result", {
           toolUseId: call.toolUseId,
           name: call.name,

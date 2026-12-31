@@ -14,6 +14,7 @@ import { goBack, router } from "@/ui/navigation";
 import { PressScale } from "@/ui/PressScale";
 import { PLACE_X } from "@/ui/rhythm";
 import { planLimitBars } from "../chats/clean-list";
+import { usePhoneNews } from "../news/usePhoneNews";
 import { useOrgId } from "../shared/hooks";
 import { SectionErrorBoundary } from "../shared/SectionErrorBoundary";
 import { useMyFace } from "../shared/tabHeader";
@@ -47,6 +48,7 @@ export function MenuScreen() {
   const usage = usePlanUsage(useOrgId());
   const places = useMenuPlaces();
   const notices = useNoticesButton();
+  const news = usePhoneNews();
   const left = planLimitBars(usage.data ? groupUsageAccounts(usage.data.accounts, undefined) : [])
     .flatMap((b) => (b.remaining === null ? [] : [b.remaining]))
     .sort((a, b) => a - b)[0];
@@ -122,6 +124,13 @@ export function MenuScreen() {
             icon="sliders"
             label={t("shell.settings")}
             onPress={() => open("/settings-sheet")}
+          />
+          <GlassMenuRow
+            key="news"
+            icon="spark"
+            label={t("shell.news")}
+            {...(news.unseen > 0 ? { value: String(news.unseen) } : {})}
+            onPress={() => open("/news")}
           />
         </GlassMenu>
       </ScrollView>
