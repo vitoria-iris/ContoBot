@@ -10,6 +10,11 @@ import { useTranslation } from "react-i18next";
 export const PHONE_QUERY = "(max-width: 640px)";
 export const COMPACT_QUERY = "(max-width: 760px)";
 export const DESKTOP_QUERY = "(min-width: 1200px)";
+/**
+ * A tablet's browser: wide enough for two panes, and worked with a finger. A computer's window of the same width keeps
+ * its sidebar and its rail (docs/adr/doug-0248-one-list-browser.md).
+ */
+export const TOUCH_TABLET_QUERY = "(min-width: 761px) and (max-width: 1400px) and (pointer: coarse)";
 /** The sidebar's id: the menu buttons control it. */
 export const NAV_ID = "app-nav";
 
@@ -34,8 +39,13 @@ export function useMediaQuery(query: string) {
 export interface NavDrawer {
   /** The sidebar is a drawer (narrow screen). */
   compact: boolean;
-  /** Phone browser layout: single bottom tab bar + account sheet, no sidebar drawer toggle. */
+  /** A phone's browser: the conversations are the home and the rest is behind the person's face, no drawer. */
   mobileWeb: boolean;
+  /**
+   * The conversations as one list (docs/adr/doug-0248-one-list-browser.md): `page` on a phone's browser, where they are
+   * the home, `side` on a tablet's, where they stand beside the page. Null keeps the sidebar.
+   */
+  oneList: "page" | "side" | null;
   open: boolean;
   show: () => void;
   /** `restoreFocus`: back to the button that opened it (Esc, the scrim), not after navigating. */
@@ -57,7 +67,7 @@ export const NavDrawerContext = createContext<NavDrawer | null>(null);
 /** The drawer state, or null outside the workspace shell. */
 export const useNavDrawer = () => useContext(NavDrawerContext);
 
-/** "Abrir menu": only in a narrow desktop window (phone browsers use the single bottom tab bar). */
+/** "Abrir menu": only in a narrow desktop window (a phone's browser has the menu behind the face). */
 export function NavToggle({ className }: { className?: string }) {
   const { t } = useTranslation();
   const drawer = useNavDrawer();

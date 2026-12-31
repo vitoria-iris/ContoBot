@@ -129,12 +129,11 @@ describe("the sidebar's toggle stays in one place at every width", () => {
     const expanded = place();
     cleanup();
     media?.mockRestore();
-    // A phone's browser goes by its bottom tab bar: no button opens the drawer there.
+    // A phone's browser has the menu behind the person's face: no button opens the drawer there.
     widthIs(COMPACT_QUERY);
     await open(personal());
     expect(screen().queryByRole("button", { name: "Abrir menu" })).toBeNull();
-    expect(nav().dataset.open).toBe("false");
-    expect(document.querySelector(".vd-tabbar.ac-tabbar")).not.toBeNull();
+    expect(document.querySelector(".vd-tabbar")).toBeNull();
     cleanup();
     media?.mockRestore();
     // The app's window that narrow keeps the drawer.

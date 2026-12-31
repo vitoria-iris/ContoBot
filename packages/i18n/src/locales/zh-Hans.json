@@ -1213,6 +1213,11 @@
     "reviewWaiting_other": "{{count}} 个视频待审核",
     "search": "搜索或提问",
     "searchShort": "搜索",
+    "inbox": {
+      "decisions_other": "{{count}} 项决定在等你",
+      "pick": "选择一个对话",
+      "summary": "摘要"
+    },
     "clean": {
       "favorites": "收藏",
       "newChat": "新对话",

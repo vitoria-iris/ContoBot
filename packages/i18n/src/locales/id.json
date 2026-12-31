@@ -1210,6 +1210,11 @@
     "reviewWaiting_other": "{{count}} video untuk ditinjau",
     "search": "Cari atau minta",
     "searchShort": "Cari",
+    "inbox": {
+      "decisions_other": "{{count}} keputusan menunggumu",
+      "pick": "Pilih percakapan",
+      "summary": "Ringkasan"
+    },
     "clean": {
       "favorites": "Favorit",
       "newChat": "Percakapan baru",

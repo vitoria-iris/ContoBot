@@ -1243,6 +1243,12 @@
     "reviewWaiting_other": "İncelenecek {{count}} video",
     "search": "Ara veya iste",
     "searchShort": "Ara",
+    "inbox": {
+      "decisions_one": "Sizi bekleyen {{count}} karar var",
+      "decisions_other": "Sizi bekleyen {{count}} karar var",
+      "pick": "Bir sohbet seçin",
+      "summary": "Özet"
+    },
     "clean": {
       "favorites": "Favoriler",
       "newChat": "Yeni sohbet",

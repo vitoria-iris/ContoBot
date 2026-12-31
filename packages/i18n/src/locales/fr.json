@@ -1282,6 +1282,13 @@
     "reviewWaiting_other": "{{count}} vidéos à revoir",
     "search": "Chercher ou demander",
     "searchShort": "Rechercher",
+    "inbox": {
+      "decisions_one": "{{count}} décision vous attend",
+      "decisions_many": "{{count}} décisions vous attendent",
+      "decisions_other": "{{count}} décisions vous attendent",
+      "pick": "Choisissez une conversation",
+      "summary": "Résumé"
+    },
     "clean": {
       "favorites": "Favoris",
       "newChat": "Nouvelle conversation",
