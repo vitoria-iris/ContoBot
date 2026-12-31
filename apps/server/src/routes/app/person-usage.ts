@@ -12,6 +12,7 @@ import {
 } from "@contobot/engine";
 import { nanoUsdToUsd, usdToNanoUsd } from "@contobot/providers";
 import { createRoute, z } from "@hono/zod-openapi";
+import { DownloadZone, downloadDay } from "../../http/download-day";
 import {
   type AppDeps,
   body,
@@ -200,17 +201,14 @@ export function personUsageRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "One row per person per day: requests, tokens, cost, a plan's API estimate, agents (view_usage)",
-      request: { params: OrgParams, query: Period },
+      request: { params: OrgParams, query: Period.extend(DownloadZone.shape) },
       responses: { 200: { description: "CSV", content: { "text/csv": { schema: z.string() } } }, ...errors },
     }),
     async (c) => {
-      const csv = await peopleUsageCsv(
-        db,
-        c.get("user").id,
-        c.req.valid("param").orgId,
-        periodOf(c.req.valid("query")),
-      );
-      const day = new Date().toISOString().slice(0, 10);
+      const { orgId } = c.req.valid("param");
+      const query = c.req.valid("query");
+      const csv = await peopleUsageCsv(db, c.get("user").id, orgId, periodOf(query));
+      const day = await downloadDay(db, c.get("user").id, orgId, query.tz);
       return c.body(csv, 200, {
         "content-type": "text/csv; charset=utf-8",
         "content-disposition": attachmentDisposition(`usage-per-person-${day}.csv`),

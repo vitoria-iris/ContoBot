@@ -17768,6 +17768,8 @@ export const enRest = {
     localApp: {
       usesNotDeclared:
         "Only the agent that made this page can add connected tools to it. Ask it to add them, then save again.",
+      readOnly: "Mini-apps only read connected services. To change something there, ask an agent in the chat.",
+      readsOnly: "Credentials stay on the server. This app only reads, it never changes anything in these services.",
     },
     artifact: {
       fileTooLarge: "The file is over {{max}} MB, the limit per file.",
@@ -17855,6 +17857,7 @@ export const enRest = {
     },
     machine: {
       forbidden: "Only an admin, or whoever connected the computer, can do that.",
+      hostNotYours: "This server's computer is only for the people its owner chose. Ask them to let you use it.",
       notFound: "This computer is no longer connected.",
       nameRequired: "Give the computer a name.",
       pairingInvalid: "Invalid, used or expired code. Generate another one.",
@@ -18143,6 +18146,14 @@ export const enRest = {
       stopText: "This workspace's agents stop using this computer now. You can use it again whenever you want.",
       stopped: "This workspace no longer uses this server's computer.",
       offText: "This workspace doesn't use this server's computer.",
+      onText: "Agents work on the same machine ContoBot is installed on.",
+      who: "Choose who can use it",
+      onlyOwner: "Only whoever installed this server can turn it on.",
+      useTitle: "Turn on this server's computer?",
+      turnOn: "Turn on",
+      useText:
+        "Agents will run commands on the same machine that holds ContoBot's data. Type your password to confirm.",
+      addPassword: "Your account has no password yet. Add one to confirm it's you.",
       use: "Use this server's computer",
       used: "Done. It connects within a minute.",
     },

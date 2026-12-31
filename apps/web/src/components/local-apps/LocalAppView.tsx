@@ -20,6 +20,7 @@ import {
 } from "@contobot/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/components/Loading";
 import { desktopHasLocalApps, inLocalAppWindow, type LocalAppInstalledEntry, localAppDesktop } from "@/lib/desktop";
 import { useToast } from "@/lib/toast";
@@ -74,6 +75,7 @@ export function LocalAppView({
 function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; appId: string; standalone?: boolean }) {
   const navigate = useNavigate();
   const toast = useToast();
+  const { t } = useTranslation();
   const w = useLocalAppsWords();
   const say = useLocalAppError();
 
@@ -364,7 +366,7 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
                     </li>
                   ))}
                 </ul>
-                <p className="la-connectors-pop__note">{w.connectors.note}</p>
+                <p className="la-connectors-pop__note">{t("errors.localApp.readsOnly")}</p>
               </div>
             </Popover>
           )}

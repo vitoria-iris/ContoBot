@@ -48722,6 +48722,12 @@
   "errors.localApp.usesNotDeclared": {
     "value": "Only the agent that made this page can add connected tools to it. Ask it to add them, then save again."
   },
+  "errors.localApp.readOnly": {
+    "value": "Mini-apps only read connected services. To change something there, ask an agent in the chat."
+  },
+  "errors.localApp.readsOnly": {
+    "value": "Credentials stay on the server. This app only reads, it never changes anything in these services."
+  },
   "errors.artifact.fileTooLarge": {
     "value": "The file is over {{max}} MB, the limit per file."
   },
@@ -48910,6 +48916,9 @@
   },
   "errors.machine.forbidden": {
     "value": "Only an admin, or whoever connected the computer, can do that."
+  },
+  "errors.machine.hostNotYours": {
+    "value": "This server's computer is only for the people its owner chose. Ask them to let you use it."
   },
   "errors.machine.notFound": {
     "value": "This computer is no longer connected."
@@ -49585,6 +49594,27 @@
   },
   "machines.host.offText": {
     "value": "This workspace doesn't use this server's computer."
+  },
+  "machines.host.onText": {
+    "value": "Agents work on the same machine ContoBot is installed on."
+  },
+  "machines.host.who": {
+    "value": "Choose who can use it"
+  },
+  "machines.host.onlyOwner": {
+    "value": "Only whoever installed this server can turn it on."
+  },
+  "machines.host.useTitle": {
+    "value": "Turn on this server's computer?"
+  },
+  "machines.host.turnOn": {
+    "value": "Turn on"
+  },
+  "machines.host.useText": {
+    "value": "Agents will run commands on the same machine that holds ContoBot's data. Type your password to confirm."
+  },
+  "machines.host.addPassword": {
+    "value": "Your account has no password yet. Add one to confirm it's you."
   },
   "machines.host.use": {
     "value": "Use this server's computer"

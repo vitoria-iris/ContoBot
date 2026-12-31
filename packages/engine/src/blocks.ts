@@ -23,6 +23,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { publishChannelEvent } from "./events";
 import { cutText } from "./format";
 import type { Judge } from "./judge";
+import { LOCAL_APP_HINT, LOCAL_APP_MANUAL, localAppsOn } from "./local-apps/switch";
 import { validateUses } from "./local-apps/types";
 import { MAX_MESSAGE_LENGTH, type MessageView, postPersonMessage } from "./messages";
 import { ASKS_NOTHING_REAL, asksNothingReal, TOLD_NOT_TO_ASK, toldNotToAsk } from "./no-ask";
@@ -122,8 +123,11 @@ A draw:
 
 Only when no part can show it (a game, a free drawing, an animation), send html instead of spec: short HTML with an inline script and canvas, no <html> or <body>, no network, colors only from the CSS variables --ink, --muted, --raised, --line and --s1 to --s6. agentes.set(name, value), agentes.on(s => ...) and agentes.draw(name, options) share its state like the parts do. It shows as a card that runs only when a person presses it, so a spec is always better when the parts reach.`;
 
-/** The manual without the approval portal's places and panel, on a server that has none. */
-export const blockManual = () =>
+/** The manual with what this server has: without the approval portal's places and panel where there is none, and with
+ * mini-apps where a page can be saved as one. */
+export const blockManual = () => (localAppsOn() ? `${manualHere()}\n\n${LOCAL_APP_MANUAL}` : manualHere());
+
+const manualHere = () =>
   approvalPortalOn()
     ? BLOCK_MANUAL
     : BLOCK_MANUAL.replace("review, portal (Gestão de projetos), whatsapp", "review, whatsapp")
@@ -700,10 +704,12 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
 
   return {
     name: "blocks",
-    tools: async (ctx, run) =>
-      listsEveryTool(ctx)
-        ? [showBlock, startPoll, choices]
-        : [showBlock, startPoll, ...((await someoneAnswers(ctx, run?.authority)) ? [askChoices] : [])],
+    tools: async (ctx, run) => {
+      const show = localAppsOn() ? { ...showBlock, description: showBlock.description + LOCAL_APP_HINT } : showBlock;
+      return listsEveryTool(ctx)
+        ? [show, startPoll, choices]
+        : [show, startPoll, ...((await someoneAnswers(ctx, run?.authority)) ? [askChoices] : [])];
+    },
   };
 }
 

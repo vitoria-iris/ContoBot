@@ -12,11 +12,11 @@ import {
   setupView,
 } from "@contobot/client/lib/computer";
 import { proofToSend } from "@contobot/client/lib/deletion";
+import { exportFileName } from "@contobot/client/lib/export-name";
 import { changedByText, changesSinceLink, skillPendingViews, skillUpdateWords } from "@contobot/client/lib/skills";
 import { storageUsageLine } from "@contobot/client/lib/storage";
 import {
   areaValues,
-  exportFileName,
   GROUP_LABEL,
   grantCommand,
   isGithubSkillLink,
@@ -716,7 +716,7 @@ describe("Armazenamento", () => {
 });
 
 test("the export's file name, as the web saves it", () => {
-  expect(exportFileName(new Date("2026-10-28T12:00:00.000Z"))).toBe("dougbot-2026-10-28.json");
+  expect(exportFileName(new Date("2026-10-28T12:00:00.000Z"))).toBe("contobot-2026-10-28.json");
 });
 
 test("Sobre o ContoBot in Você: on every server, old ones and the Cloud too", () => {

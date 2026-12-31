@@ -818,9 +818,9 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "computers",
         heading: "Komputery twoich agentów",
         blocks: [
-          "Ten serwer może być też komputerem twoich agentów, na którym uruchamiają polecenia, korzystają z przeglądarki i trzymają pliki. W Debianie 13, gdzie każdy agent dostaje własnego użytkownika z ekranem, zostaw rejestrację zamkniętą i uruchom jako administrator w folderze instalacji te polecenia. W innym Linuksie podłącz go jak każdy inny komputer, jak opisano niżej.",
+          "Ten serwer może być też komputerem Twoich agentów, na którym uruchamiają polecenia, używają przeglądarki i przechowują pliki, na tej samej maszynie co dane ContoBot. Instalator pyta o to na końcu. W istniejącej instalacji zostaw rejestrację zamkniętą i uruchom poniższe polecenie w jej folderze. W Debianie 13 każdy agent dostaje własnego użytkownika z ekranem. W Ubuntu dzielą jednego użytkownika bez uprawnień administratora, oddzielonego od reszty serwera: każdy widzi pliki pozostałych. Tam, gdzie agentów nie da się oddzielić, serwer nie zostanie skonfigurowany, a terminal powie, czego brakuje.",
           {
-            code: "(umask 077 && openssl rand -base64 48 | tr -d '\\n' | sudo tee /root/host-computer-token >/dev/null)\necho \"HOST_COMPUTER_TOKEN=$(sudo cat /root/host-computer-token)\" | sudo tee -a .env >/dev/null\nsudo docker compose up -d\ncurl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sudo sh -s -- --system --desktop --server http://127.0.0.1:3000 --host-token-file /root/host-computer-token",
+            code: "git pull && sudo sh deploy/update/doug-update.sh computer",
           },
           "Kolejne komputery, na przykład Mac z aplikacją agentes.chat albo inny serwer, łączysz w **Ustawienia\u00a0›\u00a0Urządzenia**, jak w [Twoje komputery i telefony](/help/computers). W Tailscale najpierw dołączają do twojego tailnetu.",
         ],

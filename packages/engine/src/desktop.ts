@@ -93,6 +93,7 @@ export async function desktopTarget(
   // Why the right hand has no seat here, for the apps to say: no computer of the workspace's own, or one that runs
   // every agent as one user.
   if ("reason" in agent) {
+    if (agent.reason === "not_yours") return refused(STREAM_CLOSE.forbidden, "not_allowed");
     return refused(STREAM_CLOSE.notFound, agent.reason === "not_system" ? "not_system" : "no_home");
   }
   if (off) {

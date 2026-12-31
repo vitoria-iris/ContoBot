@@ -14,7 +14,7 @@ import { Button, GroupedHeader, GroupedList, GroupedRow, Locked, Text } from "@/
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { SetupWait } from "../computer/SetupWait";
-import { AgentComputers, HostComputerOff } from "../settings/ComputersScreen";
+import { AgentComputers, ServerComputerSwitch } from "../settings/ComputersScreen";
 import { Gap, SettingsPage } from "../settings/parts";
 import { firstUseCopy } from "../shared/first-use";
 import { useColors } from "../shared/hooks";
@@ -101,7 +101,7 @@ export function DevicesScreen() {
             onPress={() => openThisPhone()}
           />
         </GroupedList>
-        <HostComputerOff />
+        <ServerComputerSwitch />
         <AgentComputers />
         {org && <AccountComputers org={org} />}
       </Locked>

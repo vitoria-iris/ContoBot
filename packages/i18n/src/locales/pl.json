@@ -21256,7 +21256,9 @@
       "stopReasonForbidden": "Tylko osoba, która zatrzymała, może podać powód."
     },
     "localApp": {
-      "usesNotDeclared": "Tylko agent, który utworzył tę stronę, może dodać do niej połączone narzędzia. Poproś go o ich dodanie, a potem zapisz ponownie."
+      "usesNotDeclared": "Tylko agent, który utworzył tę stronę, może dodać do niej połączone narzędzia. Poproś go o ich dodanie, a potem zapisz ponownie.",
+      "readOnly": "Miniaplikacje tylko odczytują połączone usługi. Aby coś w nich zmienić, poproś agenta na czacie.",
+      "readsOnly": "Dane logowania pozostają na serwerze. Ta aplikacja tylko odczytuje i nigdy niczego nie zmienia w tych usługach."
     },
     "artifact": {
       "fileTooLarge": "Plik przekracza {{max}} MB, czyli limit na plik.",
@@ -21338,6 +21340,7 @@
     },
     "machine": {
       "forbidden": "Może to zrobić tylko administrator albo osoba, która podłączyła komputer.",
+      "hostNotYours": "Komputer tego serwera jest tylko dla osób wybranych przez jego właściciela. Poproś go o dostęp.",
       "notFound": "Ten komputer nie jest już podłączony.",
       "nameRequired": "Nadaj komputerowi nazwę.",
       "pairingInvalid": "Kod jest nieprawidłowy, użyty lub wygasł. Wygeneruj nowy.",
@@ -21611,6 +21614,13 @@
       "stopText": "Agenci tej przestrzeni roboczej od teraz przestają używać tego komputera. Możesz do niego wrócić, kiedy zechcesz.",
       "stopped": "Ta przestrzeń robocza nie używa już komputera tego serwera.",
       "offText": "Ta przestrzeń robocza nie używa komputera tego serwera.",
+      "onText": "Agenci pracują na tej samej maszynie, na której zainstalowano ContoBot.",
+      "who": "Wybierz, kto może go używać",
+      "onlyOwner": "Włączyć go może tylko osoba, która zainstalowała ten serwer.",
+      "useTitle": "Włączyć komputer tego serwera?",
+      "turnOn": "Włącz",
+      "useText": "Agenci będą uruchamiać polecenia na maszynie, na której są dane ContoBot. Wpisz hasło, aby potwierdzić.",
+      "addPassword": "Twoje konto nie ma jeszcze hasła. Dodaj je, aby potwierdzić, że to Ty.",
       "use": "Używaj komputera tego serwera",
       "used": "Gotowe. Połączy się w ciągu minuty."
     },
