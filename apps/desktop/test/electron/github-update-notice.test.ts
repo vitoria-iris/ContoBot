@@ -96,9 +96,9 @@ test("a saved language survives restart, a newer preference wins and Keychain ad
   }
 });
 
-test("GitHub is looked at once a day, even across revisions", () => {
+test("GitHub is looked at every four hours, even across revisions", () => {
   const look: SavedLook = { at: 1_000, running: note.from, update: { version: "0.8.26.13570" } };
-  expect(LOOK_EVERY_MS).toBe(86_400_000);
+  expect(LOOK_EVERY_MS).toBe(14_400_000);
   expect(cachedUpdate(look, note.from, 1_000 + LOOK_EVERY_MS - 1)).toEqual(look.update);
   expect(cachedUpdate(look, note.from, 1_000 + LOOK_EVERY_MS)).toBeUndefined();
   expect(cachedUpdate(look, note.to, 2_000)).toBeNull();
