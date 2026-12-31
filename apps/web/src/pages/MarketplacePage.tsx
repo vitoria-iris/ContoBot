@@ -200,8 +200,10 @@ export function MarketplacePage({
           </div>
           <div className="mp-feature__person">
             <AgentAvatar agent={faceOf(featured)} size="xl" name={featured.name} />
-            <b id="mp-feature-name">{featured.name}</b>
-            <span>{featured.role}</span>
+            <div className="mp-feature__person-text">
+              <b id="mp-feature-name">{featured.name}</b>
+              <span>{featured.role}</span>
+            </div>
           </div>
         </section>
       )}

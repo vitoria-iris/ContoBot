@@ -348,12 +348,22 @@
   list-style: none;
 }
 .mp-op__apps {
-  gap: var(--space-2) var(--space-4);
+  flex-direction: column;
+  gap: 0;
 }
 .mp-op__apps > li {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.mp-op__apps > li:last-child {
+  border-bottom: 0;
+}
+.mp-op__apps > li > :is(.ac-chip, .ac-btn) {
+  margin-inline-start: auto;
 }
 .mp-op__member {
   display: inline-flex;
@@ -372,6 +382,16 @@
 .mp-columns {
   overflow-wrap: anywhere;
 }
+.mp-review {
+  gap: var(--space-4);
+}
+.mp-review > section + section {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.mp-review > section > .ac-grouphead {
+  margin: 0;
+}
 .mp-profile,
 .mp-columns {
   display: grid;
@@ -380,9 +400,18 @@
 }
 .mp-profile {
   grid-template-columns: auto minmax(0, 1fr) minmax(0, 30%);
-  background: var(--surface-sunken);
+  background: var(--plate-soft);
+  border: 1px solid var(--line);
   padding: var(--card-pad, var(--space-4));
   border-radius: var(--radius-xl);
+}
+.mp-detail .mp-chips > .ac-chip:not(.ac-chip--done, .ac-chip--waiting, .ac-chip--info),
+.marketplace .mp-card .mp-chips > .ac-chip:not(.ac-chip--done, .ac-chip--waiting, .ac-chip--info) {
+  background: var(--plate-soft);
+}
+.mp-summary > .mp-custom {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
 }
 .mp-columns {
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
@@ -442,6 +471,12 @@
   align-items: center;
   text-align: center;
 }
+.mp-feature__person-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 .mp-feature h2,
 .mp-feature p,
 .mp-feature ul {
@@ -471,7 +506,8 @@
 }
 .mp-publish {
   flex-wrap: wrap;
-  background: var(--surface-sunken);
+  background: var(--plate-soft);
+  border: 1px solid var(--line);
 }
 @media (max-width: 640px) {
   .mp-feature {
@@ -480,8 +516,10 @@
     align-items: stretch;
   }
   .mp-feature__person {
+    flex: none;
     flex-direction: row;
-    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
     text-align: start;
   }
 }
