@@ -1317,6 +1317,14 @@
     "reviewWaiting_other": "{{count}} filmu do sprawdzenia",
     "search": "Szukaj lub poproś",
     "searchShort": "Szukaj",
+    "inbox": {
+      "decisions_one": "{{count}} decyzja czeka na ciebie",
+      "decisions_few": "{{count}} decyzje czekają na ciebie",
+      "decisions_many": "{{count}} decyzji czeka na ciebie",
+      "decisions_other": "{{count}} decyzji czeka na ciebie",
+      "pick": "Wybierz rozmowę",
+      "summary": "Podsumowanie"
+    },
     "clean": {
       "favorites": "Ulubione",
       "newChat": "Nowa rozmowa",

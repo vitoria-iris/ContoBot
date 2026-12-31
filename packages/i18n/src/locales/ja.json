@@ -1209,6 +1209,11 @@
     "reviewWaiting_other": "レビュー待ちの動画 {{count}} 本",
     "search": "検索または依頼",
     "searchShort": "検索",
+    "inbox": {
+      "decisions_other": "あなたの判断待ちが{{count}}件あります",
+      "pick": "会話を選んでください",
+      "summary": "要約"
+    },
     "clean": {
       "favorites": "お気に入り",
       "newChat": "新しい会話",

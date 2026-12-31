@@ -49,7 +49,7 @@ async function phone(
   const api = createFakeApi(state);
   seed(state, fakePortalOf.get(api) as FakePortal);
   await prepare(api);
-  await renderApp(`/org/${ORG_ID}/home`, { api });
+  await renderApp(`/org/${ORG_ID}/today`, { api });
   await settle(12);
   return { state, api };
 }
@@ -94,7 +94,7 @@ describe("Conversas on a phone: the team", () => {
     portal.overview = async () => {
       throw new Error("the portal didn't answer");
     };
-    await renderApp(`/org/${ORG_ID}/home`, { api: failing });
+    await renderApp(`/org/${ORG_ID}/today`, { api: failing });
     await settle(12);
     expect(document.querySelector(".vd-roster .sidebar__label--wait")).toBeNull();
     expect(sections()).toContain("Grupos");

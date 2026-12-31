@@ -90,6 +90,37 @@ describe("wiki links in the channel topic", () => {
     expect((await ask("oi", "[[Margens]]")).text).toContain("Private commercial terms.");
   });
 
+  test("who reads is worked out only when a page found is limited, which still stays hidden", async () => {
+    f = await setup();
+    await addMember(f.db, f.org.id, "member", "bia");
+    const open = await page("Guia de deploy", "O deploy do backend roda pelo script deploy.sh.");
+    const secret = await page("Margens", "O deploy do backend custa caro: termos reservados.");
+    await drainOutbox(f.db, f.handlers);
+    let asked = 0;
+    const counted = (text: string) =>
+      retrieveWikiForRun(deps(), {
+        orgId: f.org.id,
+        text,
+        reader: () => {
+          asked++;
+          return reader();
+        },
+      });
+    const all = await counted("como faço o deploy do backend? [[Guia de deploy]]");
+    expect(all.pageIds).toEqual(expect.arrayContaining([open.id, secret.id]));
+    expect(asked).toBe(0);
+
+    await setWikiPageAudience(deps(), f.owner.id, f.org.id, secret.id, { roleIds: [], userIds: [f.owner.id] });
+    const some = await counted("como faço o deploy do backend? [[Guia de deploy]] [[Margens]]");
+    expect(asked).toBe(1);
+    expect(some).toMatchObject({ pageIds: [open.id], held: true });
+    expect(some.text).not.toContain("Margens");
+    // Limited to other agents: hidden from this one wherever it asks, and never said to exist.
+    await setWikiPageAudience(deps(), f.owner.id, f.org.id, secret.id, null);
+    await setWikiPagesAgents(deps(), f.owner.id, f.org.id, [secret.id], []);
+    expect(await counted("[[Margens]]")).toEqual({ text: "", pageIds: [], held: false });
+  });
+
   test("a topic page the requesting person or the agent cannot read stays out", async () => {
     f = await setup();
     const bia = await addMember(f.db, f.org.id, "member", "bia");

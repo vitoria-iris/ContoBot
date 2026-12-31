@@ -1,6 +1,6 @@
 import { isPersonal } from "@contobot/client/lib/workspace-mode";
-import { Button, brandName, OPEN_LAYER, subscribeBrand } from "@contobot/ui/boot";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { Button, brandName, Icon, OPEN_LAYER, subscribeBrand } from "@contobot/ui/boot";
+import { useCanGoBack, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import {
   lazy,
   type ReactNode,
@@ -22,6 +22,7 @@ import {
   NavDrawerContext,
   NavToggle,
   PHONE_QUERY,
+  TOUCH_TABLET_QUERY,
   useMediaQuery,
   useNavDrawer,
 } from "./nav-id";
@@ -45,7 +46,9 @@ const SWIPE = 48;
  */
 export function NavDrawerProvider({ children }: { children: ReactNode }) {
   const compact = useMediaQuery(COMPACT_QUERY);
+  const tablet = useMediaQuery(TOUCH_TABLET_QUERY);
   const mobileWeb = compact && !inDesktopApp();
+  const oneList = mobileWeb ? "page" : tablet && !inDesktopApp() ? "side" : null;
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -117,6 +120,7 @@ export function NavDrawerProvider({ children }: { children: ReactNode }) {
     () => ({
       compact,
       mobileWeb,
+      oneList,
       open,
       show,
       close,
@@ -143,14 +147,13 @@ export function NavDrawerProvider({ children }: { children: ReactNode }) {
         },
       },
     }),
-    [compact, mobileWeb, open, show, close, toggle],
+    [compact, mobileWeb, oneList, open, show, close, toggle],
   );
   return <NavDrawerContext.Provider value={value}>{children}</NavDrawerContext.Provider>;
 }
 
 /**
- * A conversation's way out on a phone: a back arrow to Conversas (`/home`), since the floating
- * tab bar steps aside inside an open conversation. In a narrow desktop app window with a personal
+ * A conversation's way out on a phone: a back arrow to the conversations (`/home`). In a narrow desktop app window with a personal
  * workspace, keeps the drawer toggle.
  */
 export function NavBack() {
@@ -173,6 +176,27 @@ export function NavBack() {
   );
 }
 
+/** A page's way back on a phone's browser: where the person came from, or the conversations when they landed here. */
+function PageBack() {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const router = useRouter();
+  const navigate = useNavigate();
+  const canGoBack = useCanGoBack();
+  return (
+    <button
+      type="button"
+      className="shell__bar-round shell__bar-back"
+      aria-label={t("common.back")}
+      onClick={() =>
+        canGoBack ? router.history.back() : void navigate({ to: "/org/$orgId/home", params: { orgId: org.id } })
+      }
+    >
+      <Icon name="chevronLeft" size={20} />
+    </button>
+  );
+}
+
 /** Behind the open drawer: dims the page; a tap closes the drawer. */
 export function NavScrim() {
   const { t } = useTranslation();
@@ -190,10 +214,10 @@ export function NavScrim() {
 }
 
 /**
- * The top bar on narrow screens. On a phone browser (`mobileWeb`), every workspace shares the same
- * iPhone-like top bar: workspace switcher on the left, `+` (palette/search), the bell with what waits
- * (`PhoneNotices`) and the person's avatar on the top right opening `AccountSheet` — no duplicate
- * hamburger drawer button, since navigation lives in the single floating bottom tab bar (`PlacesTabBar`).
+ * The top bar on narrow screens. On a phone's browser every page that isn't a conversation, the list or the menu has
+ * the way back on the left and the bell with what waits (`PhoneNotices`) on the right, as the phone app's pushed
+ * screens (docs/adr/doug-0248-one-list-browser.md). A narrow window of the desktop app keeps the workspace's switcher,
+ * the drawer's toggle and the person's face.
  */
 export function ShellBar() {
   const { t } = useTranslation();
@@ -203,14 +227,20 @@ export function ShellBar() {
   const [account, setAccount] = useState(false);
   const [everAccount, setEverAccount] = useState(false);
   if (!drawer?.compact) return null;
-  if (drawer.mobileWeb || !isPersonal(org))
+  if (drawer.mobileWeb)
     return (
       <header className="shell__bar shell__bar--brand">
-        {/* The phone header: the workspace's name with its chevron opens the workspace list. */}
+        <PageBack />
+        <PhoneNotices />
+      </header>
+    );
+  if (!isPersonal(org))
+    return (
+      <header className="shell__bar shell__bar--brand">
         <WorkspaceSwitcher brand={brand} phone />
-        {/* The phone's two right actions: "+" asks or finds anything (⌘K), the avatar opens the account sheet. */}
+        {/* The two right actions: "+" asks or finds anything (⌘K), the avatar opens the account sheet. */}
         <span className="shell__bar-acts">
-          {!drawer.mobileWeb && <NavToggle className="shell__bar-round" />}
+          <NavToggle className="shell__bar-round" />
           <Button
             variant="ghost"
             iconOnly
@@ -219,8 +249,6 @@ export function ShellBar() {
             aria-label={t("palette.jump")}
             onClick={openPalette}
           />
-          {/* What waits on the person, out of the phone's tab bar as in the app (the owner, 4 December 2026). */}
-          {drawer.mobileWeb ? <PhoneNotices /> : null}
           <button
             type="button"
             className="shell__bar-round shell__bar-me"

@@ -9,7 +9,7 @@
  * anything new: it draws the lists the app already loads.
  */
 
-import type { Agent, Channel, DirectMessage, Member, SidebarFolder } from "@contobot/client";
+import type { SidebarFolder } from "@contobot/client";
 import {
   RECENT_PREFETCH,
   runningAgents,
@@ -27,9 +27,7 @@ import {
   useWhatsApp,
   useWorkspaceFolders,
 } from "@contobot/client";
-import { canTalk, hiddenAgentIds } from "@contobot/client/lib/audience";
-import { channelTitle } from "@contobot/client/lib/channel-name";
-import { formatTime } from "@contobot/client/lib/format";
+import { hiddenAgentIds } from "@contobot/client/lib/audience";
 import { GROUP_MARK } from "@contobot/client/lib/group-faces";
 import {
   addFolder,
@@ -48,14 +46,10 @@ import {
   sectorTab,
   setFolderItems,
 } from "@contobot/client/lib/lab-list";
-import { previewBody } from "@contobot/client/lib/message-body";
 import { can, makesAgents } from "@contobot/client/lib/permissions";
 import { railSplit } from "@contobot/client/lib/rail-pages";
-import { sidebarPeople } from "@contobot/client/lib/recent";
-import { isRightHand } from "@contobot/client/lib/right-hand";
-import { shownName } from "@contobot/client/lib/shown-name";
 import { pinOfKey, placeAmong } from "@contobot/client/lib/sidebar-view";
-import { badgeCount, looksUnread } from "@contobot/client/lib/unread";
+import { badgeCount } from "@contobot/client/lib/unread";
 import { whatsappShown, whatsappWaiting } from "@contobot/client/lib/whatsapp-shown";
 import {
   Avatar,
@@ -135,6 +129,7 @@ import { useHiddenTools, useHomeWidgetsOn, useLocalAppsOn, useMediaOn, usePortal
 import { useReviewWords } from "../video-review/words";
 import { WhatsAppMark } from "../whatsapp/WhatsAppMark";
 import { ConversationsGhost, ConversationsLoading, GHOST_NAMES } from "./ConversationsGhost";
+import { conversationRows, type Row, rowFace, sameRowLook, when } from "./conversation-rows";
 import { useSlidingIndicator, useSpecularPointer } from "./lab-motion";
 import { QgNewFolder, QgTree } from "./QgTree";
 import { RailSetupDialog } from "./RailSetup";
@@ -145,21 +140,6 @@ import { attachSideDrag, type SideDrag, type SideDragOptions } from "./side-drag
 /** What the list shows: everything, or one kind. */
 type Kind = "all" | "agents" | "people" | "groups";
 const KINDS: readonly Kind[] = ["all", "agents", "people", "groups"];
-
-/** One conversation of the list: an agent, a person or a group, with where it opens and what it last said. */
-interface Row extends Listed {
-  kind: "agent" | "person" | "group";
-  line: string | null;
-  unread: number;
-  /** Mentions of me (a group's): the red count. A DM's unread messages are all for me. */
-  calls: boolean;
-  channelId: string | null;
-  agent?: Agent;
-  member?: Member;
-  channel?: Channel;
-  /** The Doug (the right hand, ADR 0137): alone and large on top of the list. */
-  doug?: boolean;
-}
 
 /** How far the tabs' strip fades on a side with more (`.lab-side__tablist[data-more-*]`, the same 32 px). */
 const TAB_FADE = 32;
@@ -176,14 +156,6 @@ const NO_DRAG: SideDragOptions = {
   onPin: () => {},
   onUnpin: () => {},
 };
-
-/** "14:32" today, "26 nov" before. */
-function when(language: string, iso: string) {
-  const d = new Date(iso);
-  const today = new Date();
-  if (d.toDateString() === today.toDateString()) return formatTime(language, iso);
-  return d.toLocaleDateString(language, { day: "numeric", month: "short" }).replace(".", "");
-}
 
 /** Past this many people I never talked to, they leave the list for a part of their own (as a long team's sectors). */
 const PEOPLE_IN_LIST = 12;
@@ -204,7 +176,6 @@ export function LabSidebar() {
   const dir = useDirectory(orgId);
   const dmsQuery = useDms(orgId);
   const channelsQuery = useChannels(orgId);
-  const dms = dmsQuery.data ?? [];
   const channels = channelsQuery.data ?? [];
   // The list's first load: its shapes stand in its place (never "nothing here" before anything came), and the rows
   // fade up over them when they arrive.
@@ -293,45 +264,15 @@ export function LabSidebar() {
     else if (after > 0) el.scrollLeft += after;
   }, [tab, folderNames, searching]);
 
-  const dmOf = new Map(dms.map((d) => [d.with.id, d]));
-  const dmChannels = new Set(dms.map((d) => d.channelId));
-  const rightHand = dir.agents.find((a) => isRightHand(a) && a.canTalk !== false);
-  const dmLine = (d: DirectMessage | undefined) =>
-    d?.lastMessage ? previewBody(t, d.lastMessage.body, d.lastMessage.meta ?? null, d.lastMessage.mediaKind) : null;
-
-  const agentRows: Row[] = dir.agents
-    .filter((a) => canTalk(a) && !hidden.has(a.id))
-    .map((a) => {
-      const d = dmOf.get(a.id);
-      return {
-        key: `a:${a.id}` as const,
-        kind: "agent",
-        // A team's names in capitals ("SONY") read as names here, as everywhere (`shownName`).
-        name: shownName(a.name),
-        at: d?.lastMessage?.createdAt ?? null,
-        // With nothing said yet, the line is its role (`ConversationRow`): no tag beside the name.
-        line: dmLine(d),
-        unread: d?.unread ?? 0,
-        calls: true,
-        channelId: d?.channelId ?? null,
-        agent: a,
-        doug: a === rightHand,
-      };
-    });
-  // The workspace's other people, whether or not we ever talked: someone who joins is here at once. Opened with nothing
-  // said yet, a conversation has no time: it stays among the ones by name, after everything that spoke.
-  const people = dmsQuery.data ? sidebarPeople(dir.members, dmsQuery.data, me.user.id) : [];
-  const personRows: Row[] = people.map(({ member, dm }) => ({
-    key: `p:${member.userId}` as const,
-    kind: "person",
-    name: member.name,
-    at: dm?.lastMessage?.createdAt ?? null,
-    line: dmLine(dm ?? undefined),
-    unread: dm?.unread ?? 0,
-    calls: true,
-    channelId: dm?.channelId ?? null,
-    member,
-  }));
+  const { agentRows, personRows, groupRows } = conversationRows({
+    t,
+    meId: me.user.id,
+    agents: dir.agents,
+    members: dir.members,
+    dms: dmsQuery.data,
+    channels,
+    hidden,
+  });
   const firstAgentId = agentRows[0]?.agent?.id;
   const firstPersonId = personRows.find((r) => r.channelId)?.member?.userId;
   useEffect(() => {
@@ -348,26 +289,6 @@ export function LabSidebar() {
       stop?.();
     };
   }, [orgId, router, firstAgentId, firstPersonId]);
-  const groupRows: Row[] = channels
-    .filter((c) => c.isMember && !dmChannels.has(c.id))
-    .map((c) => ({
-      key: `c:${c.id}` as const,
-      kind: "group",
-      name: channelTitle(c),
-      at: c.lastMessage?.createdAt ?? null,
-      line: c.lastMessage
-        ? [
-            c.lastMessage.authorName,
-            previewBody(t, c.lastMessage.preview, c.lastMessage.meta ?? null, c.lastMessage.mediaKind),
-          ]
-            .filter(Boolean)
-            .join(": ")
-        : c.topic || null,
-      unread: looksUnread(c) ? (c.unreadCount ?? 0) : 0,
-      calls: (c.mentionCount ?? 0) > 0,
-      channelId: c.id,
-      channel: c,
-    }));
 
   // A sector's tab and part only where the person sees one of its agents. A sector's tab gone (deleted, or its agents
   // hidden) falls back to Todas, as a category's does.
@@ -1278,27 +1199,6 @@ function FaceWithCount({ row: r, face }: { row: Row; face: ReactNode }) {
 }
 
 /**
- * Whether two rows draw the same. The list's rows are made again on every render of the sidebar (a keystroke in its
- * search, a presence, a new message elsewhere): a row whose words, counts and people are the same is not drawn again.
- */
-export function sameRowLook(a: Row, b: Row): boolean {
-  return (
-    a.key === b.key &&
-    a.kind === b.kind &&
-    a.name === b.name &&
-    a.at === b.at &&
-    a.line === b.line &&
-    a.unread === b.unread &&
-    a.calls === b.calls &&
-    a.channelId === b.channelId &&
-    a.doug === b.doug &&
-    a.agent === b.agent &&
-    a.member === b.member &&
-    a.channel === b.channel
-  );
-}
-
-/**
  * A conversation's words: its name and when it last spoke, over one line of what was said, with how much waits at
  * that line's end (in the accent only when it calls me: a DM, a mention in a group).
  */
@@ -1353,32 +1253,6 @@ function DougHeroRow({ row: r, onPrefetch }: { row: Row; onPrefetch: (channelId:
       </span>
       <RowWords row={r} line={r.line ?? (r.agent.role?.trim() || null)} nameClass="lab-side__doug-name" />
     </Link>
-  );
-}
-
-type PersonShown = NonNullable<ReturnType<typeof usePersonPresence>>["presence"];
-
-/**
- * A row's face: the agent's, the person's, or the group's photo or a round "#". A dot only where it tells what the
- * face doesn't (the owner, 8 December 2026): an agent's bot shows its own state, so it carries none, and a person's
- * shows while they are around (online, away, busy, out of office), never a hollow ring for being offline.
- */
-function rowFace(r: Row, person: PersonShown | null): ReactNode {
-  return r.agent ? (
-    <AgentAvatar agentId={r.agent.id} name={r.name} size="md" />
-  ) : r.member ? (
-    <Avatar
-      name={r.name}
-      size="md"
-      imageUrl={r.member.image}
-      presence={person === "offline" || person === "hidden" ? null : person}
-    />
-  ) : r.channel?.icon ? (
-    <ChannelPhoto icon={r.channel.icon} size={44} className="lab-side__group-face" />
-  ) : (
-    // A group with no photo of its own: a round "#", never a boxed icon nor its name's first letter, which reads as a
-    // person's (`GROUP_MARK`).
-    <Avatar name={r.name} initials={GROUP_MARK} size="md" className="lab-side__group-face" />
   );
 }
 
