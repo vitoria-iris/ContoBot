@@ -83,6 +83,116 @@
 .inbox__band .ac-icon {
   flex: none;
 }
+/* The pinned, over the list whatever chip is on. */
+.inbox__strip {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 20px calc(var(--inbox-x) - 6px) 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+.inbox__strip::-webkit-scrollbar {
+  display: none;
+}
+.inbox__strip > li {
+  flex: none;
+}
+.inbox__pin {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 72px;
+  padding: 4px 0;
+  border-radius: 16px;
+  color: inherit;
+  text-decoration: none;
+}
+.inbox__pin-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+}
+.inbox__pin-face > :first-child {
+  width: 56px;
+  height: 56px;
+}
+.inbox__pin-face .lab-side__group-face {
+  border-radius: 50%;
+}
+.inbox__pin-face .inbox__count {
+  position: absolute;
+  z-index: 1;
+  top: -4px;
+  right: -6px;
+}
+.inbox__pin-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox__folder-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 var(--inbox-x);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.inbox__folder-head > .ac-icon {
+  flex: none;
+  color: var(--vd-ink-2);
+}
+.inbox__folder-chev {
+  transition: rotate 0.2s var(--out);
+}
+.inbox__folder-head[aria-expanded="false"] .inbox__folder-chev {
+  rotate: -90deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .inbox__folder-chev {
+    transition: none;
+  }
+}
+.inbox__folder-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox__folder-total {
+  flex: none;
+  color: var(--vd-ink-2);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+/* What is in a folder stands a step in from its name. */
+.inbox__folder-list {
+  margin: 0;
+  padding: 0 0 0 16px;
+  list-style: none;
+}
+.inbox__folder-empty {
+  padding: 8px var(--inbox-x) 16px;
+  color: var(--vd-ink-2);
+  font-size: 14px;
+}
 .inbox__chips {
   display: flex;
   gap: 8px;
@@ -418,6 +528,9 @@
   padding-inline: 12px;
   border-radius: 20px;
 }
+.inbox-side .inbox__pin[aria-current="page"] {
+  background: var(--cb-primaria-suave);
+}
 .inbox-side .inbox__row[aria-current="page"] {
   background: var(--cb-primaria-suave);
 }
@@ -425,11 +538,13 @@
   background: var(--cb-primaria);
   color: var(--cb-primaria-tinta);
 }
-.inbox__face .sidebar__pair {
+.inbox__face .sidebar__pair,
+.inbox__pin-face .sidebar__pair {
   width: 48px;
   height: 48px;
 }
-.inbox__face .sidebar__pair > :first-child {
+.inbox__face .sidebar__pair > :first-child,
+.inbox__pin-face .sidebar__pair > :first-child {
   width: 42px;
   height: 42px;
 }

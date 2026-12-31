@@ -27,6 +27,7 @@ import { useTranslation } from "react-i18next";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useAgentPresence, usePersonPresence } from "@/hooks/usePresence";
 import { useSidebarPins } from "@/hooks/useSidebarPins";
+import { type SectionId, useSidebarSections } from "@/hooks/useSidebarSections";
 import { useUnreadTitle } from "@/hooks/useUnreadTitle";
 import { markOpen } from "@/lib/perf";
 import { AgentDoingLine } from "../AgentDoingLine";
@@ -37,7 +38,7 @@ import { countToSchedule, noticesTo } from "../phone-places";
 import { openPalette } from "../shell-events";
 import { ClientFaces } from "../sidebar-helpers";
 import { usePortalOn } from "../sidebar-setup-hooks";
-import { ALL_TAB, inboxChips, inboxRows, inboxTab, UNREAD_TAB } from "./scope";
+import { ALL_TAB, type InboxBranch, inboxChips, inboxRows, inboxStrip, inboxTab, inboxTree, UNREAD_TAB } from "./scope";
 import "./inbox.css";
 
 const LazyNewChannelDialog = lazy(() => import("../NewChannelDialog").then((m) => ({ default: m.NewChannelDialog })));
@@ -50,8 +51,9 @@ const NO_TREE = { folders: [], items: [] };
 
 /**
  * The conversations as one list (docs/adr/doug-0248-one-list-browser.md): a phone browser's home, and the left side of
- * a tablet's. On top the person's face (the menu), the search and "+"; then what waits on them in one band; a chip per
- * folder, sector and category; and every conversation, the ContoBot first, the pinned, then the latest message on top.
+ * a tablet's. On top the person's face (the menu), the search and "+"; then what waits on them in one band; the
+ * ContoBot and the pinned as faces; a chip per sector and category; and on Todas the workspace's folders, which open and
+ * close, over every other conversation, the latest message on top.
  */
 export function Inbox() {
   const { t } = useTranslation();
@@ -79,15 +81,24 @@ export function Inbox() {
     hidden,
   });
   const rows = [...agentRows, ...personRows, ...groupRows];
-  const parts = { tree, sectors: sectorsWith(groups, agentRows), categories: view.folders ?? [] };
+  const parts = { sectors: sectorsWith(groups, agentRows), categories: view.folders ?? [] };
   const chips = inboxChips(parts);
   const tab = inboxTab(chosen, chips);
-  const shown = inboxRows(tab, rows, parts, new Set<string>(order), byName);
+  const strip = inboxStrip(rows, order);
+  const branches = tab === ALL_TAB ? inboxTree(tree, rows) : [];
+  const apart = new Set<string>([...strip, ...branches.flatMap((b) => b.all)].map((r) => r.key));
+  const shown = inboxRows(tab, rows, parts, new Set<string>(order), byName, apart);
+  const sections = useSidebarSections(me.user.id, orgId);
   const unread = rows.filter((r) => r.unread > 0).length;
   // A client's room shows who spoke last in it; any other group is its photo or a round "#", as in the sidebar.
   const portalOn = usePortalOn();
   const clients = usePortalOverview(orgId, portalOn).data?.clients;
   const doug = agentRows.find((r) => r.doug)?.agent?.id ?? null;
+  const face = (r: Row) =>
+    clients && r.channel?.lastMessage && clientRoomOf(r.channel, clients) ? (
+      <ClientFaces last={r.channel.lastMessage} rightHandId={doug} />
+    ) : null;
+  const item = (r: Row) => <InboxItem key={r.key} row={r} face={face(r)} />;
   const loading = !agentsKnown || dms === undefined || channels === undefined;
 
   return (
@@ -110,6 +121,7 @@ export function Inbox() {
         </span>
       </div>
       <DecisionsBand />
+      <InboxStrip rows={strip} face={face} />
       <fieldset className="inbox__chips" aria-label={t("lab.show")}>
         {[
           { tab: ALL_TAB, name: t("lab.all"), count: 0 },
@@ -134,23 +146,16 @@ export function Inbox() {
             <span key={w} style={{ "--w": w } as never} />
           ))}
         </div>
-      ) : shown.length === 0 ? (
+      ) : shown.length === 0 && apart.size === 0 ? (
         <p className="inbox__empty">
           {tab === UNREAD_TAB ? t("lab.noUnread") : tab === ALL_TAB ? t("lab.noMatch") : t("lab.folders.empty")}
         </p>
       ) : (
         <ul className="inbox__list">
-          {shown.map((r) => (
-            <InboxItem
-              key={r.key}
-              row={r}
-              face={
-                clients && r.channel?.lastMessage && clientRoomOf(r.channel, clients) ? (
-                  <ClientFaces last={r.channel.lastMessage} rightHandId={doug} />
-                ) : null
-              }
-            />
+          {branches.map((b) => (
+            <InboxFolder key={b.folder.id} branch={b} sections={sections} item={item} />
           ))}
+          {shown.map(item)}
         </ul>
       )}
     </div>
@@ -183,63 +188,143 @@ function DecisionsBand() {
   );
 }
 
+/** The ContoBot and what the person pinned, as faces: they stay on top whatever chip is on. */
+function InboxStrip({ rows, face }: { rows: readonly Row[]; face: (r: Row) => ReactNode }) {
+  const { t } = useTranslation();
+  if (rows.length === 0) return null;
+  return (
+    <ul className="inbox__strip" aria-label={t("places.clean.favorites")}>
+      {rows.map((r) => (
+        <li key={r.key}>
+          <RowLink row={r} className="inbox__pin">
+            <span className="inbox__pin-face">
+              {face(r) ?? rowFace(r, null)}
+              {r.unread > 0 ? (
+                <span className="inbox__count" role="img" aria-label={t("shell.unread", { count: r.unread })}>
+                  {badgeCount(r.unread)}
+                </span>
+              ) : null}
+            </span>
+            <span className="inbox__pin-name">{r.name}</span>
+          </RowLink>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A folder of the workspace (a QG), which opens and closes, its conversations and the folders inside it under it. */
+function InboxFolder({
+  branch: { folder, rows, children, all },
+  sections,
+  item,
+}: {
+  branch: InboxBranch<Row>;
+  sections: Pick<ReturnType<typeof useSidebarSections>, "isOpen" | "toggle">;
+  item: (r: Row) => ReactNode;
+}) {
+  const { t } = useTranslation();
+  const id: SectionId = `lab:qg:${folder.id}`;
+  const open = sections.isOpen(id);
+  const bodyId = `inbox-folder-${folder.id}`;
+  const unread = all.reduce((n, r) => n + r.unread, 0);
+  return (
+    <li className="inbox__folder">
+      <button
+        type="button"
+        className="inbox__folder-head"
+        aria-expanded={open}
+        aria-controls={bodyId}
+        onClick={() => sections.toggle(id)}
+      >
+        <Icon name="chevronDown" size={16} className="inbox__folder-chev" />
+        <Icon name="folder" size={18} style={folder.color ? { color: folder.color } : undefined} />
+        <span className="inbox__folder-name">{folder.name}</span>
+        {!open && unread > 0 ? (
+          <span className="inbox__count" role="img" aria-label={t("shell.unread", { count: unread })}>
+            {badgeCount(unread)}
+          </span>
+        ) : (
+          <span className="inbox__folder-total" aria-hidden="true">
+            {all.length}
+          </span>
+        )}
+        <span className="ac-visually-hidden">{t("lab.qg.count", { count: all.length })}</span>
+      </button>
+      {open ? (
+        <ul id={bodyId} className="inbox__folder-list">
+          {rows.map(item)}
+          {children.map((b) => (
+            <InboxFolder key={b.folder.id} branch={b} sections={sections} item={item} />
+          ))}
+          {rows.length === 0 && children.length === 0 ? (
+            <li className="inbox__folder-empty">{t("lab.qg.empty")}</li>
+          ) : null}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
+/** A conversation's address, by what it is with. */
+function RowLink({ row: r, className, children }: { row: Row; className: string; children: ReactNode }) {
+  const { org } = useOrg();
+  const common = { className, onClick: () => r.channelId && markOpen(r.channelId) };
+  return r.agent ? (
+    <Link {...common} to="/org/$orgId/dm/agent/$agentId" params={{ orgId: org.id, agentId: r.agent.id }}>
+      {children}
+    </Link>
+  ) : r.member ? (
+    <Link {...common} to="/org/$orgId/dm/person/$userId" params={{ orgId: org.id, userId: r.member.userId }}>
+      {children}
+    </Link>
+  ) : (
+    <Link {...common} to="/org/$orgId/c/$channelId" params={{ orgId: org.id, channelId: r.channelId ?? "" }}>
+      {children}
+    </Link>
+  );
+}
+
 /** One conversation: its face, its name with an agent's role, when and what it last said, how much waits. */
 function InboxItem({ row: r, face }: { row: Row; face: ReactNode }) {
   const { t, i18n } = useTranslation();
-  const { org } = useOrg();
   const agent = useAgentPresence(r.agent?.id ?? null);
   const person = usePersonPresence(r.member?.userId ?? null);
   const role = r.agent?.role?.trim();
   const working = agent?.work?.state === "working";
-  const common = { className: "inbox__row", onClick: () => r.channelId && markOpen(r.channelId) };
-  const body = (
-    <>
-      <span className="inbox__face">{face ?? rowFace(r, person?.presence ?? null)}</span>
-      <span className="inbox__text">
-        <span className="inbox__line">
-          <b className="inbox__name">{r.name}</b>
-          {role ? <span className="inbox__role">{role}</span> : null}
-          {r.at ? (
-            <time className="inbox__time" dateTime={r.at}>
-              {when(i18n.language, r.at)}
-            </time>
-          ) : null}
-        </span>
-        <span className="inbox__line">
-          {working && r.agent ? (
-            <AgentDoingLine agentId={r.agent.id} className="inbox__said inbox__said--doing" askStep />
-          ) : (
-            <span className="inbox__said">{agent?.waiting ? t("shell.waiting") : (r.line ?? "")}</span>
-          )}
-          {r.unread > 0 ? (
-            <span
-              className="inbox__count"
-              role="img"
-              data-quiet={!r.calls || undefined}
-              aria-label={t("shell.unread", { count: r.unread })}
-            >
-              {badgeCount(r.unread)}
-            </span>
-          ) : null}
-        </span>
-      </span>
-    </>
-  );
   return (
     <li>
-      {r.agent ? (
-        <Link {...common} to="/org/$orgId/dm/agent/$agentId" params={{ orgId: org.id, agentId: r.agent.id }}>
-          {body}
-        </Link>
-      ) : r.member ? (
-        <Link {...common} to="/org/$orgId/dm/person/$userId" params={{ orgId: org.id, userId: r.member.userId }}>
-          {body}
-        </Link>
-      ) : (
-        <Link {...common} to="/org/$orgId/c/$channelId" params={{ orgId: org.id, channelId: r.channelId ?? "" }}>
-          {body}
-        </Link>
-      )}
+      <RowLink row={r} className="inbox__row">
+        <span className="inbox__face">{face ?? rowFace(r, person?.presence ?? null)}</span>
+        <span className="inbox__text">
+          <span className="inbox__line">
+            <b className="inbox__name">{r.name}</b>
+            {role ? <span className="inbox__role">{role}</span> : null}
+            {r.at ? (
+              <time className="inbox__time" dateTime={r.at}>
+                {when(i18n.language, r.at)}
+              </time>
+            ) : null}
+          </span>
+          <span className="inbox__line">
+            {working && r.agent ? (
+              <AgentDoingLine agentId={r.agent.id} className="inbox__said inbox__said--doing" askStep />
+            ) : (
+              <span className="inbox__said">{agent?.waiting ? t("shell.waiting") : (r.line ?? "")}</span>
+            )}
+            {r.unread > 0 ? (
+              <span
+                className="inbox__count"
+                role="img"
+                data-quiet={!r.calls || undefined}
+                aria-label={t("shell.unread", { count: r.unread })}
+              >
+                {badgeCount(r.unread)}
+              </span>
+            ) : null}
+          </span>
+        </span>
+      </RowLink>
     </li>
   );
 }

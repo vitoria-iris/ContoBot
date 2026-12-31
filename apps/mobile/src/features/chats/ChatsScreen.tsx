@@ -45,6 +45,7 @@ import {
   FILTER_MARK,
   Filters,
   GroupedRow,
+  Icon,
   PULL_TINT,
   PullOrbit,
   RoleMark,
@@ -85,13 +86,14 @@ import { useTabHeader } from "../shared/tabHeader";
 import { TabScreen } from "../shell/TabScreen";
 import { useWhatsAppShown } from "../whatsapp/logic";
 import { ConversationRowView, UnreadPill } from "./ConversationRowView";
-import { type ChatSort, moreActionIds, unreadChannelIds } from "./clean-list";
+import { type ChatSort, favoriteRows, moreActionIds, unreadChannelIds } from "./clean-list";
 import { DecisionsBand } from "./DecisionsBand";
 import { DeletingNotice } from "./DeletingNotice";
+import { FavoritesStrip } from "./FavoritesStrip";
 import { FirstAgentEmpty } from "./Greeting";
 import { CollapsibleSection, SeeAllRow, useHomeCollapsed } from "./HomeSection";
 import { HomeServerError, HomeServerNotice } from "./HomeServerError";
-import { ALL_TAB, branchRows, branchTab, inboxRows, inboxScope, UNREAD_TAB } from "./inbox";
+import { ALL_TAB, branchRows, inboxRows, inboxScope, UNREAD_TAB } from "./inbox";
 import { categoryHref, useLabMenus } from "./lab-menus";
 import {
   agentStarters,
@@ -121,9 +123,10 @@ export const openKindList = (kind: ListKind | `category-${string}`) => router.pu
 
 /**
  * `chats`, the app's home (docs/adr/doug-0247-one-list-home.md): every conversation in one list, the ContoBot first,
- * what the person pinned, then the latest message on top. Over it, what waits on them (`DecisionsBand`) and a chip per
- * folder, sector and category. An agent's row says it waits on your ok, waits for its computer, or what it is doing. A
- * row swiped left pins it, the long press's menu has the rest, and "+" starts or arranges something.
+ * what the person pinned, then the latest message on top. Over it, what waits on them (`DecisionsBand`), the pinned as
+ * faces (`FavoritesStrip`) and a chip per sector and category; on Todas the workspace's folders come first, each one
+ * opening and closing. An agent's row says it waits on your ok, waits for its computer, or what it is doing. A row
+ * swiped left pins it, the long press's menu has the rest, and "+" starts or arranges something.
  * `summary`, Resumo, from the menu: the greeting, the day, the widgets, then folders, groups and team in sections.
  * While the list loads, rows of its own shape stand in (no spinner, nothing moves when it lands). Empty, it invites the
  * first agent. When the server doesn't answer it says so (`HomeServerError`), over the kept rows as a card, and tries
@@ -197,8 +200,8 @@ function Home({ pane }: { pane: "summary" | "chats" }) {
     [dir.agents, hidden, pinnedId],
   );
   const pins = usePins();
-  // The conversations are one list in every workspace (docs/adr/doug-0247-one-list-home.md): the ContoBot first, the
-  // pins, then everything by its last message, and over it a chip per folder, sector and category.
+  // The conversations are one list in every workspace (docs/adr/doug-0247-one-list-home.md): the ContoBot and the pins
+  // as faces, the workspace's folders, then everything else by its last message.
   const lab = labShape(org);
   const labMenus = useLabMenus(pinnedId);
   const labSource = useLabSource();
@@ -214,15 +217,15 @@ function Home({ pane }: { pane: "summary" | "chats" }) {
           )
         : undefined))
     : undefined;
-  // The chips over the list: Todas and Não lidas, then a folder of the workspace (a QG), a team's sector (ADR 0083) and
-  // the person's own categories, each with only its conversations. One that went falls back to Todas.
+  // The chips over the list: Todas and Não lidas, then a team's sector (ADR 0083) and the person's own categories,
+  // each with only its conversations. One that went falls back to Todas.
   const groups = useAgentGroups(orgId).data ?? NO_GROUPS;
   const sectors = lab ? sectorsShown(groups, labSource) : NO_GROUPS;
   const layout = useWorkspaceFolders(orgId).data;
   const tree = layout?.folders.length ? workspaceTree(layout, withoutPinnedAgent(labSource, pinnedId)) : null;
   const loose = tree?.loose ?? (() => true);
   const [labTab, setLabTab] = useState<string | null>(null);
-  const scope = inboxScope(labTab, { branches: tree?.folders ?? [], sectors, categories: labMenus.folders });
+  const scope = inboxScope(labTab, { sectors, categories: labMenus.folders });
   const chosenTab = scope.tab;
   // A press answers in the chips and in the lists already drawn at once (`usePressedTab`); the rest of the screen
   // follows in a transition.
@@ -346,10 +349,16 @@ function Home({ pane }: { pane: "summary" | "chats" }) {
   };
   // A chip shows its first screen of conversations at once and the rest right after, and stays drawn once seen.
   const keptTabs = useKeptTabs(chosenTab);
-  const shownRows = [
-    ...inbox.pinned.map((r) => ({ ...r, pin: pins.chosen && r.key !== `a:${pinnedId}` })),
-    ...inbox.rest.map((r) => ({ ...r, pin: false })),
-  ].slice(0, keptTabs.includes(chosenTab) ? undefined : FIRST_ROWS);
+  // On Todas the pinned are the strip over the chips, and what is in a folder is there alone.
+  const onTodas = scope.kind === "all";
+  const inList = onTodas
+    ? inbox.rest.filter((r) => loose(r.row)).map((r) => ({ ...r, pin: false }))
+    : [
+        ...inbox.pinned.map((r) => ({ ...r, pin: pins.chosen && r.key !== `a:${pinnedId}` })),
+        ...inbox.rest.map((r) => ({ ...r, pin: false })),
+      ];
+  const strip = favoriteRows(labSource, pins.order, pinnedId);
+  const shownRows = inList.slice(0, keptTabs.includes(chosenTab) ? undefined : FIRST_ROWS);
   const listReady = !org?.deletion && !failed && !empty && !list.loading;
   const chips = listReady ? (
     <View style={styles.chips}>
@@ -358,8 +367,7 @@ function Home({ pane }: { pane: "summary" | "chats" }) {
         items={[
           { key: ALL_TAB, label: t("lab.all") },
           { key: UNREAD_TAB, label: t("lab.unread"), ...(unreadCount > 0 ? { count: unreadCount } : {}) },
-          // The workspace's folders, the team's sectors (each with its mark), then the person's own categories.
-          ...(tree?.folders ?? []).map((b) => ({ key: branchTab(b.folder.id), label: b.folder.name })),
+          // The team's sectors (each with its mark), then the person's own categories.
           ...sectors.map((g) => ({
             key: sectorTab(g.id),
             label: g.name,
@@ -412,9 +420,10 @@ function Home({ pane }: { pane: "summary" | "chats" }) {
         collapsed={closed}
         onToggle={() => toggle(key)}
         summary={unreadIn(branchRows(branch))}
+        {...(summary ? {} : { airy: true, mark: <Icon name="drive" size={18} color={folder.color ?? c.muted} /> })}
       >
         <View style={styles.folderContents}>
-          {rows.map((r, i) => rowOf(r, !closed, false, i > 0))}
+          {rows.map((r, i) => rowOf(r, !closed, false, summary && i > 0))}
           {children.map(folderView)}
           {!count && !children.length ? (
             <Text variant="small" tone="faint" style={styles.folderEmpty}>
@@ -427,18 +436,15 @@ function Home({ pane }: { pane: "summary" | "chats" }) {
   };
   const inboxView = (
     <View>
+      {onTodas ? tree?.folders.map(folderView) : null}
       {shownRows.map((r) => rowOf(r.row, true, r.pin))}
-      {inbox.pinned.length + inbox.rest.length === 0 ? (
+      {!onTodas && inList.length === 0 ? (
         <Text variant="small" tone="muted" style={styles.nothing}>
-          {scope.kind === "unread"
-            ? t("lab.noUnread")
-            : scope.kind === "folder"
-              ? t("lab.qg.empty")
-              : t("lab.folders.empty")}
+          {scope.kind === "unread" ? t("lab.noUnread") : t("lab.folders.empty")}
         </Text>
       ) : null}
       {/* An empty category's way to fill it, as the web's: the screen that made it. */}
-      {scope.kind === "category" && inbox.pinned.length + inbox.rest.length === 0 ? (
+      {scope.kind === "category" && inList.length === 0 ? (
         <SeeAllRow label={t("lab.folders.edit")} onPress={() => router.push(categoryHref({ id: scope.id }))} />
       ) : null}
     </View>
@@ -632,6 +638,14 @@ function Home({ pane }: { pane: "summary" | "chats" }) {
                 <SectionErrorBoundary component="DecisionsBand" screen="/" silent>
                   <DecisionsBand titles={waiting.items.map((i) => i.title)} />
                 </SectionErrorBoundary>
+                {listReady ? (
+                  <FavoritesStrip
+                    rows={strip}
+                    onStart={startDm}
+                    onHold={rowMenus.openRowMenu}
+                    holdLabel={t("sidebarPins.pin")}
+                  />
+                ) : null}
               </>
             )
       }

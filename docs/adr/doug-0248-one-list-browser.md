@@ -12,8 +12,9 @@ computer's layout with its small rail. The owner asked for the same layout in bo
 ## Decision
 
 1. **A phone's browser (up to 760 px) opens on the conversations.** `/home` and `/conversations` are the same list
-   (`apps/web/src/components/inbox`): the ContoBot, the pinned, then the latest message first; the band with what waits;
-   a chip per folder, sector and category. `/home?widget=<id>` still opens the widget.
+   (`apps/web/src/components/inbox`): the band with what waits; the ContoBot and the pinned as faces; a chip per
+   sector and category; the workspace's folders as a tree; then the other conversations, the latest message first
+   (doug-0247's addendum of 2026-12-31). `/home?widget=<id>` still opens the widget.
 2. **The menu is a page, `/menu`**, with what the tabs had, the notifications, the tools asked for most, the plan's
    limits and the settings. What was Início is Resumo, at `/today`; both addresses work at any width.
 3. **Every other page has a way back and the bell on top**, as the app's pushed screens.

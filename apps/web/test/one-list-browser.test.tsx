@@ -9,11 +9,12 @@ import type { AgentGroup, ApiClient, VideoReviewSummary } from "@contobot/client
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import {
   ALL_TAB,
-  branchTab,
   type InboxRow,
   inboxChips,
   inboxRows,
+  inboxStrip,
   inboxTab,
+  inboxTree,
   UNREAD_TAB,
 } from "@/components/inbox/scope";
 import { COMPACT_QUERY, TOUCH_TABLET_QUERY } from "@/components/nav-id";
@@ -138,37 +139,52 @@ describe("the list's chips and order (doug-0248)", () => {
     row("a:bento", null),
     row("c:fiscal", "2026-12-30T09:12:00Z", { unread: 1 }),
   ];
+  const tree = {
+    folders: [
+      { id: "qg", parentId: null, name: "QG Fiscal", color: null, position: 0 },
+      { id: "sub", parentId: "qg", name: "Guias", color: null, position: 0 },
+    ],
+    items: [
+      { kind: "agent" as const, itemId: "nina", folderId: "qg", position: 0 },
+      { kind: "channel" as const, itemId: "fiscal", folderId: "sub", position: 0 },
+      { kind: "agent" as const, itemId: "hidden", folderId: "sub", position: 1 },
+    ],
+  };
   const parts = {
-    tree: {
-      folders: [
-        { id: "qg", parentId: null, name: "QG Fiscal", color: null, position: 0 },
-        { id: "sub", parentId: "qg", name: "Guias", color: null, position: 0 },
-      ],
-      items: [
-        { kind: "agent" as const, itemId: "nina", folderId: "qg", position: 0 },
-        { kind: "channel" as const, itemId: "fiscal", folderId: "sub", position: 0 },
-      ],
-    },
     sectors: [{ id: "s1", name: "Contábil", agentIds: ["theo"] } as unknown as AgentGroup],
     categories: [{ id: "c1", name: "Clientes", items: ["c:fiscal" as const] }],
   };
-  const shown = (tab: string, pinned: string[] = [], byName = false) =>
-    inboxRows(tab, rows, parts, new Set(pinned), byName).map((r) => r.key);
+  const shown = (tab: string, pinned: string[] = [], byName = false, apart: string[] = []) =>
+    inboxRows(tab, rows, parts, new Set(pinned), byName, new Set(apart)).map((r) => r.key);
 
-  test("Todas: the ContoBot, what is pinned, then the latest message, and who never spoke at the end", () => {
-    expect(shown(ALL_TAB)).toEqual(["a:conto", "a:nina", "a:theo", "c:fiscal", "a:bento"]);
-    expect(shown(ALL_TAB, ["c:fiscal"])).toEqual(["a:conto", "c:fiscal", "a:nina", "a:theo", "a:bento"]);
-    expect(shown(ALL_TAB, ["c:fiscal"], true)).toEqual(["a:conto", "c:fiscal", "a:bento", "a:nina", "a:theo"]);
+  test("the strip on top: the ContoBot, then the pins in the person's order", () => {
+    expect(inboxStrip(rows, ["c:fiscal", "a:gone", "a:theo", "a:conto"]).map((r) => r.key)).toEqual([
+      "a:conto",
+      "c:fiscal",
+      "a:theo",
+    ]);
   });
 
-  test("a chip per top folder, sector and category, each with its conversations alone", () => {
+  test("the folders as a tree: each with its own conversations, and all the ones inside it for the count", () => {
+    const [qg, ...others] = inboxTree(tree, rows);
+    expect(others).toEqual([]);
+    expect(qg?.rows.map((r) => r.key)).toEqual(["a:nina"]);
+    expect(qg?.children.map((c) => [c.folder.name, c.rows.map((r) => r.key)])).toEqual([["Guias", ["c:fiscal"]]]);
+    expect(qg?.all.map((r) => r.key)).toEqual(["a:nina", "c:fiscal"]);
+  });
+
+  test("Todas: the latest message first, who never spoke at the end, without what the strip and the folders hold", () => {
+    const apart = ["a:conto", "c:fiscal"];
+    expect(shown(ALL_TAB, ["c:fiscal"], false, apart)).toEqual(["a:nina", "a:theo", "a:bento"]);
+    expect(shown(ALL_TAB, ["c:fiscal"], true, apart)).toEqual(["a:bento", "a:nina", "a:theo"]);
+  });
+
+  test("a chip per sector and category, each with its conversations alone, the pinned and foldered too", () => {
     const chips = inboxChips(parts);
-    expect(chips.map((c) => c.name)).toEqual(["QG Fiscal", "Contábil", "Clientes"]);
-    expect(shown(UNREAD_TAB)).toEqual(["a:nina", "c:fiscal"]);
-    // What is in a folder inside it counts as in it.
-    expect(shown(branchTab("qg"))).toEqual(["a:nina", "c:fiscal"]);
-    expect(shown(chips[1]?.tab ?? "")).toEqual(["a:theo"]);
-    expect(shown("c1")).toEqual(["c:fiscal"]);
+    expect(chips.map((c) => c.name)).toEqual(["Contábil", "Clientes"]);
+    expect(shown(UNREAD_TAB, [], false, ["a:nina"])).toEqual(["a:nina", "c:fiscal"]);
+    expect(shown(chips[0]?.tab ?? "")).toEqual(["a:theo"]);
+    expect(shown("c1", [], false, ["c:fiscal"])).toEqual(["c:fiscal"]);
     // A chip that went falls back to Todas.
     expect(inboxTab("gone", chips)).toBe(ALL_TAB);
     expect(inboxTab("c1", chips)).toBe("c1");
@@ -196,6 +212,32 @@ describe("a phone's browser", () => {
     await act(async () => void router.navigate({ to: "/org/$orgId/conversations", params: { orgId: ORG_ID } }));
     await settle(6);
     expect(document.querySelector(".inbox")).not.toBeNull();
+  });
+
+  test("the pinned stay on top, and a folder opens and closes over the other conversations", async () => {
+    onPhone();
+    const { api } = busy();
+    const qg = await api.workspaceFolders.create(ORG_ID, { name: "QG Fiscal", parentId: null });
+    await api.workspaceFolders.place(ORG_ID, {
+      kind: "channel",
+      itemId: GENERAL_ID,
+      folderId: qg.id,
+      position: 0,
+    });
+    await renderApp(`/org/${ORG_ID}/home`, { api });
+    await settle(10);
+    expect(document.querySelectorAll(".inbox__strip .inbox__pin").length).toBeGreaterThan(0);
+    const head = () => screen().getByRole("button", { name: /QG Fiscal/ });
+    const inside = () => names(document.querySelector(".inbox__folder") as HTMLElement);
+    expect(head().getAttribute("aria-expanded")).toBe("true");
+    expect(inside().length).toBe(1);
+    // What is in the folder isn't listed again under it.
+    const [general] = inside();
+    expect(names().filter((n) => n === general).length).toBe(1);
+    await click(head());
+    expect(head().getAttribute("aria-expanded")).toBe("false");
+    expect(inside()).toEqual([]);
+    expect(within(head()).getByRole("img", { name: /^4/ }).textContent).toBe("4");
   });
 
   test("the face opens the menu: the places with what waits in each, and each page's way back", async () => {
