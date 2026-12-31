@@ -39,6 +39,7 @@ const put = (path: string, text: string) => {
 const deps = (lines: Record<number, string> = {}): AdoptDeps => ({
   platform: "darwin",
   commandOf: (pid) => lines[pid] ?? null,
+  inUse: () => false,
   unloadAgent: (label) => unloaded.push(label),
   wait: () => {},
 });
@@ -121,6 +122,28 @@ describe("taking over what the old spelling's folders hold", () => {
       },
     ],
   ];
+  test("on Windows, moves nothing while the app holds its lock file, and moves when it is gone", () => {
+    configurePaths({ home, platform: "win32", env: {}, resources: null, appRoot: home });
+    const roaming = (...parts: string[]) => at("AppData", "Roaming", ...parts);
+    put(roaming("app.contbot.desktop", "servers.json"), '{"servers":[]}');
+    put(at("contbot", ".env"), ENV);
+    const asked: string[] = [];
+    const windows = (open: boolean): AdoptDeps => ({
+      ...deps(),
+      platform: "win32",
+      inUse: (file) => {
+        asked.push(file);
+        return open;
+      },
+    });
+    expect(adoptContbot(windows(true)).kind).toBe("running");
+    expect(asked).toEqual([roaming("app.contbot.desktop", "lockfile")]);
+    expect(lstatSync(at("contbot")).isDirectory()).toBe(true);
+    expect(adoptContbot(windows(false)).kind).toBe("moved");
+    expect(readFileSync(at("contobot", ".env"), "utf8")).toBe(ENV);
+    expect(existsSync(roaming("app.contobot.desktop", "servers.json"))).toBe(true);
+  });
+
   for (const [what, start] of running) {
     test(`moves nothing while ${what} runs`, () => {
       oldInstall();

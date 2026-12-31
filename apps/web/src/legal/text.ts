@@ -60,6 +60,8 @@ function values(facts: LegalFacts | undefined, lang: LegalLang): Record<string, 
     dpoEmailLink: mail && MAIL.test(mail) ? `[${mail}](mailto:${mail})` : or(facts?.dpoEmail),
     serverLocation: or(facts?.serverLocation),
     logRetention: or(facts?.logRetention),
+    // Where the connectors' intermediary is (`svc.composioRelay`), as this installation is set up.
+    composioRelayHost: or(facts?.composioRelayHost),
     backupRetentionDays: days(facts?.backupRetentionDays, 14),
     voiceRetentionDays: days(facts?.voiceRetentionDays, 90),
     companyRequestsRetentionDays: days(facts?.companyRequestsRetentionDays ?? undefined, 365),
