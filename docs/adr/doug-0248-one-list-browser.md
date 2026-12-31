@@ -31,3 +31,27 @@ computer's layout with its small rail. The owner asked for the same layout in bo
 - An iPad keeps the list when a trackpad is attached only if its browser still reports a coarse pointer.
 - The browser extension's side panel is a phone's width: it opens on the same list.
 - Not checked on a device: photographed in Chromium at 390, 820 and 1180 px with a phone's touch.
+
+## Addendum, 2026-12-31: the edges of the window and a clean conversation
+
+The owner opened the site in Safari and from her iPhone's home screen. In Safari the page read as a white box between two
+gray blocks (the clock and address above, the toolbar below). From the home screen, iOS 26 blurred the top 40 points,
+over her face, the search and "+". And a conversation with an agent was too full.
+
+1. **One ground.** On a phone `<html>`, `<body>`, `.shell` and the page are one colour (`--edge`), and the page has no
+   frame. Safari 26 ignores `theme-color` and paints its bars from `<body>`.
+2. **The conversations and the menu scroll the document**, not a box in it, so they go on under Safari's toolbar. A
+   conversation keeps its own scroller, since its composer stands at the bottom.
+3. **A fixed, solid strip at the top of the installed app** (`.edge-top` in `index.html`, only with
+   `navigator.standalone`). iOS drops its blur where a fixed box at the edge is over 10 points tall, 90% wide and opaque
+   with no `backdrop-filter`, and takes its colour instead. The status bar style stays `default`. The strip is drawn again
+   when the theme changes, since iOS keeps the colour it read.
+4. **A conversation on a phone** has in its header the way back, who it is with and one "···" (new session, earlier
+   sessions, calls, search, details; the approvals shield stays where it is offered). No session tabs. A DM shows no face
+   beside each message, the bubbles are flat, an approval is a line around white, scheduling is in the composer's "+",
+   and the request docked over the composer waits until its card leaves the view.
+5. **The phone app** follows: the new session goes into "···", and the pencil under the last message into the message's
+   menu (it was there too), leaving only the arrows of a message with versions.
+
+Not checked on a device: iOS's blur and Safari's bars don't exist in the browser used here. The rules in 1 and 3 come from
+public reports of the WebKit code and of people who measured it.
