@@ -395,7 +395,13 @@ export function checked(raw: unknown): Request {
     // A finished download in its folder: the page names the token the app gave it (`downloads.ts`), never a path.
     // ContoBot's update from GitHub's main: whether one is there (the sidebar's notice), or start it (its own dialog asks).
     case "contobotUpdate": {
+      // From the page's card: it asked already. `anyway`: the person was told an agent works here and went on.
+      if (raw.install === true && raw.card === true)
+        return { kind: "contobotUpdate", install: true, card: true, anyway: raw.anyway === true };
       if (raw.install === true) return { kind: "contobotUpdate", install: true };
+      // The card's "Depois", and its "Reiniciar agora" while the update waits for the agents.
+      if (raw.later === true) return { kind: "contobotUpdate", later: true };
+      if (raw.restart === true) return { kind: "contobotUpdate", restart: true };
       // The server's daily update schedule (docs/adr/doug-0174-contobot-daily-update.md), checked again where it lands.
       const schedule = raw.schedule;
       return schedule && typeof schedule === "object"
@@ -1728,17 +1734,35 @@ export async function thisMac(caller: Caller, raw: unknown, env: BridgeEnv = rea
       return {};
     case "contobotUpdate": {
       const updater = await import("./github-update");
+      if (request.install === true && request.card === true) {
+        const anyway = request.anyway === true;
+        const working = anyway ? "no" : await (await import("./agents-working")).agentsWorking();
+        if (working !== "no") return { started: false, working };
+        void updater.githubUpdate({ card: true, anyway });
+        return { started: true };
+      }
       if (request.install === true) {
         void updater.githubUpdate();
+        return {};
+      }
+      if (request.later === true) {
+        updater.putUpdateAway();
+        return {};
+      }
+      if (request.restart === true) {
+        updater.restartForUpdate();
         return {};
       }
       const daily = await import("./daily-update");
       const schedule = daily.scheduleOf(request.schedule);
       if (schedule) daily.setSchedule(schedule);
+      const found = await updater.availableMainUpdate();
       return {
-        update: await updater.availableMainUpdate(),
+        update: found && { version: found.version },
         busy: updater.githubUpdateBusy(),
         progress: updater.githubUpdateProgress(),
+        // What the page's card needs besides (AppUpdateCard): a page older than it reads only the above.
+        card: { notes: found?.notes ?? "", ...updater.updateCardState() },
       };
     }
     case "revealDownload":
