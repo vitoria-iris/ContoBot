@@ -72,3 +72,30 @@ machine (`contbot:local`) still builds from Git, for a developer who wants that.
 
 A private repository creates a private GHCR package. After the first publish, make the package public so servers
 can pull without a token, or set `GHCR_TOKEN` in `.env`.
+
+## Addendum, 31 December 2026: the card, and agents at work
+
+The Mac app's update showed only as a small button at the sidebar's foot, and closing the app for it stopped whatever
+an agent was doing here.
+
+1. **One notice.** The card at the window's corner (`AppUpdateCard`) and the sidebar's button read the same answer from
+   the app (`contobotUpdate`, whose `card` holds the notes, whether it waits and why it stopped). The button shows only
+   while the card is put away, and brings it back. An app from before the card answers without `card`, and a page from
+   before it ignores that field: either pair behaves as it did, with the app's own dialog.
+2. **Words that hold.** The app is still built on the person's Mac, so the card says minutes, never seconds.
+3. **"Depois" is a day**, for that version, on the card and for the daily update alike
+   (`contobot-update-later.json`). A newer version shows at once.
+4. **No agent is cut short without a yes.** `agentsWorking` (`agents-working.ts`) asks this computer's runners for their
+   jobs and, when the server runs here, its task manager. It answers yes, no or unknown, and unknown is treated as work.
+   An agent on another server that uses no computer of this app doesn't count: it goes on without the app. The card and
+   the menu's dialog warn, with "Depois" and "Cancelar" as the default. Building stops nobody, so an update that finds
+   an agent at its end waits before the backup (which stops the server here) and again before the app closes, until the
+   agents are done or the person presses "Reiniciar agora".
+5. **At its hour** the daily update doesn't start while an agent works, and doesn't spend the day: it looks again every
+   minute until the two-hour window ends.
+6. **Each step's time stays on the computer**, in `contobot-update-timings.json` in the app's data folder: the last 30
+   updates, each with its versions, who started it, the milliseconds per step, the time closed and how it ended. It is
+   never sent, and holds no names, paths or error text.
+
+A ready-made Mac app, downloaded instead of built, is a later step. The card's states and the wait don't depend on how
+the new app got there.

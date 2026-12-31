@@ -111,28 +111,49 @@
     "value": "ContoBot {{version}} is here"
   },
   "common.appUpdateBody": {
-    "value": "Updates in seconds and reopens right where you were."
+    "value": "It takes a few minutes and restarts at the end. You can keep working meanwhile."
   },
   "common.appUpdateNow": {
     "value": "Update now"
   },
   "common.appUpdateProgress": {
-    "value": "Downloading · {{percent}}%"
+    "value": "Updating… {{percent}}%"
   },
-  "common.appUpdateProgressSize": {
-    "value": "Downloading · {{size}} MB"
+  "common.appUpdatePreparing": {
+    "value": "Preparing the update…"
   },
-  "common.appUpdateReopening": {
-    "value": "Reopening ContoBot…"
+  "common.appUpdateAgents": {
+    "value": "An agent is working on this computer. Updating now interrupts the work."
+  },
+  "common.appUpdateAgentsMaybe": {
+    "value": "Couldn't tell whether an agent is working on this computer. Updating now may interrupt the work."
+  },
+  "common.appUpdateAnyway": {
+    "value": "Update anyway"
+  },
+  "common.appUpdateWaiting": {
+    "value": "The update is ready. The app restarts once the agents finish, and restarting now interrupts the work."
+  },
+  "common.appUpdateRestart": {
+    "value": "Restart now"
+  },
+  "common.appUpdateHide": {
+    "value": "Hide"
   },
   "common.appUpdateFailed": {
     "value": "The update didn't download. Check your internet and try again."
   },
-  "common.appUpdateInstallFailed": {
-    "value": "Couldn't install the update from here. Download the new version from the site."
+  "common.appUpdateFailedBuild": {
+    "value": "Couldn't build the update. Check your internet, the free space and that this Mac has Git, Bun and Node."
   },
-  "common.appUpdateDownload": {
-    "value": "Download from the site"
+  "common.appUpdateFailedBackup": {
+    "value": "The backup didn't finish, so nothing was changed. Try again."
+  },
+  "common.appUpdateFailedApplications": {
+    "value": "Move ContoBot to the Applications folder and open it from there to update."
+  },
+  "common.appUpdateFailedOther": {
+    "value": "The update didn't finish. ContoBot stays on the version you already use."
   },
   "common.copy": {
     "value": "Copy"

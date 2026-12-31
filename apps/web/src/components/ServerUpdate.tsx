@@ -220,6 +220,7 @@ export function useServerUpdateFlow(options: { reload?: () => void } = {}) {
 export function UpdateFootButton({
   iconOnly = false,
   busy = false,
+  canReopen = false,
   percent = null,
   hint,
   className,
@@ -228,6 +229,8 @@ export function UpdateFootButton({
 }: {
   iconOnly?: boolean;
   busy?: boolean;
+  /** During an app update this button can reopen the hidden card. */
+  canReopen?: boolean;
   /** How far the busy update is, 0 to 100, when the app can tell: said after "Atualizando…". */
   percent?: number | null;
   /** The tooltip, when it says more than the label (the version). */
@@ -249,7 +252,7 @@ export function UpdateFootButton({
       icon="update"
       iconOnly={iconOnly}
       className={[className, !iconOnly && "sidebar__footbar-update--words"].filter(Boolean).join(" ")}
-      loading={busy}
+      loading={busy && !canReopen}
       data-state={state}
       aria-label={iconOnly ? label : undefined}
       title={busy ? label : (hint ?? label)}
