@@ -3,8 +3,13 @@ import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
 
+import { createSnapshot, keys, type Me, meQuery, readSnapshot, SNAPSHOT_VERSION } from "@contobot/client/boot";
 import { RELEASES } from "@contobot/client/lib/changelog";
-import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { useNews } from "@contobot/client/lib/use-news";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
+import { ApiProvider } from "@/api/context";
+import { createQueryClient } from "@/app/query-client";
 import { NEWS_OPENS_AFTER_MS, openNews } from "@/components/news/open-news";
 import { createFakeApi, ORG_ID, seedState, withChatPrefs } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
@@ -81,6 +86,80 @@ describe("by itself", () => {
     } finally {
       over.remove();
     }
+  });
+
+  test("opens when me finished fetching before the news module loaded, and waits while me is only a snapshot", async () => {
+    const state = person("2026-01-05T10:00:00.000Z");
+    const api = createFakeApi(state);
+    const makeClient = () =>
+      createQueryClient({
+        onUnauthorized: () => {},
+        onMutationError: () => {},
+        describeError: (e) => String(e),
+      });
+    const memory = () => {
+      let value: string | null = null;
+      return {
+        read: async () => value,
+        write: async (v: string) => {
+          value = v;
+        },
+        remove: async () => {
+          value = null;
+        },
+        get: () => value,
+      };
+    };
+    const Probe = () => {
+      const { opens } = useNews(ORG_ID, "web", { read: () => null, write: () => {} });
+      return <div data-testid="opens">{String(opens)}</div>;
+    };
+
+    // 1. Fresh me whose timestamp is earlier than module load (early fetch beat lazy shell chunk).
+    const earlyClient = makeClient();
+    earlyClient.setQueryData<Me | null>(keys.me, state.me as Me, { updatedAt: Date.now() - 60_000 });
+    render(
+      <QueryClientProvider client={earlyClient}>
+        <ApiProvider client={api}>
+          <Probe />
+        </ApiProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen().getByTestId("opens").textContent).toBe("true");
+    cleanup();
+
+    // 2. Snapshot-restored me waits until the server answers in this visit.
+    const store = memory();
+    const saved = makeClient();
+    saved.setQueryData<Me | null>(keys.me, state.me as Me, { updatedAt: Date.now() - 60_000 });
+    const seedSnap = createSnapshot(saved, store);
+    const stopSeed = seedSnap.start();
+    await seedSnap.flush();
+    stopSeed();
+
+    const parsed = readSnapshot(store.get());
+    if (!parsed) throw new Error("expected snapshot");
+    expect(parsed.v).toBe(SNAPSHOT_VERSION);
+
+    const restored = makeClient();
+    const snap = createSnapshot(restored, store, { revalidate: "stale" });
+    const stop = snap.start();
+    snap.restoreSaved(parsed);
+    render(
+      <QueryClientProvider client={restored}>
+        <ApiProvider client={api}>
+          <Probe />
+        </ApiProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen().getByTestId("opens").textContent).toBe("false");
+
+    await act(async () => {
+      await restored.fetchQuery({ ...meQuery(api), staleTime: 0 });
+    });
+    await settle(3);
+    expect(screen().getByTestId("opens").textContent).toBe("true");
+    stop();
   });
 });
 
