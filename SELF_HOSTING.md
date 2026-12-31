@@ -819,6 +819,7 @@ ones a self-hosted instance usually touches:
 | `COMPOSIO_API_KEY`, `COMPOSIO_WEBHOOK_SECRET` | | Your Composio project: Gmail and Outlook mailboxes and the services connected through Composio (below). Without it they go through the original project's connector relay. |
 | `COMPOSIO_RELAY_URL` | `https://dougbot.app/api/composio-relay/v1` | the original project's connector relay, used when `COMPOSIO_API_KEY` is unset; `off` turns it off. |
 | `WALLET_RELAY_URL` | `https://dougbot.app/api/wallet-relay/v1` | the original project's wallet relay: ContoBot Wallet and the paid services that aren't an agent's brain (below), used when `ZIM_MEDIA_URL` and `ZIM_MEDIA_SECRET` are unset; `off` turns it off. |
+| `WALLET_TOPUPS` | `on` | `off` closes new top-ups of ContoBot Wallet on this server: balances, history and what credits pay for stay the same, and the apps say top-ups are closed. |
 | `AGENT_MAIL_RELAY_URL` | `off` | Agents have no mailboxes of their own by default. `https://dougbot.app/api/agent-mail-relay/v1` gives them addresses at the original project's mail domain, used when `AGENT_MAIL_DOMAIN` and `AGENT_MAIL_SECRET` are unset (works behind NAT: the server only calls out). |
 | `COMPOSIO_AUTH_CONFIGS`, `COMPOSIO_CALLS_PER_MONTH` | `0` for the cap (none) | Auth configs of your own per toolkit (`googledrive=ac_…`), and the Composio calls a workspace may make per month. |
 | `CONNECTOR_GOOGLE_CLIENT_ID`, `CONNECTOR_GOOGLE_CLIENT_SECRET` | | Direct Google Workspace OAuth app (Gmail, Google Calendar and Google Drive), redirect URI `{PUBLIC_URL}/api/app/connectors/oauth/callback`. Works without Composio or `GOOGLE_RELAY`. |
@@ -1717,8 +1718,15 @@ curl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sh -s -- --system --d
 ```
 
 Within a minute it shows as "This server's computer" in each of those organizations, and agents
-without a computer start using it; admins stop it per organization there. `HOST_COMPUTER_TOKEN` can't
-be set with `ALLOW_SIGNUP=true`, and a new token retires the old one's connections when the server
+without a computer start using it; admins stop it per organization there. On Linux as root, an AI account
+works only in the organization it was connected in, so connect it in each one that needs it. One connected
+with an older version, which didn't keep that, still works and still shows in all of them: nobody has to
+connect again. It goes from all of them when any one of them removes it or is deleted, or when the person
+it belongs to there leaves. To keep it to one organization, remove it first, then connect it in each
+organization that needs it and give it to its agents again: connecting it while the old one is still there
+can be refused as a duplicate.
+
+`HOST_COMPUTER_TOKEN` can't be set with `ALLOW_SIGNUP=true`, and a new token retires the old one's connections when the server
 restarts. Its agents reach the app at the address the runner connects to and the ports Docker publishes
 on public addresses (Caddy's 80 and 443), never Postgres or the containers' network; a service you run
 natively on this machine for them takes `sudo dougbot-runner services allow tcp/<port>` (`tcp/443` for
@@ -1857,6 +1865,19 @@ transaction to end; cut short, it runs whole again at the next start. If `migrat
 the app is down, the app restarted while it ran: on 0.1.1 or older, a starting app waits for the
 migration in a way the migration waits for too, so neither ends. Stop `migrate` with Ctrl-C and run
 `docker compose up -d`: the new version finishes the migration as it starts.
+
+Any other migration needs its table to itself for a moment, and a running dump holds every table until
+it ends. The migration asks for 5 seconds at a time, for about 5 minutes, and logs `a migration waited
+too long for a lock` with what holds it. If the dump takes longer, the upgrade stops with a
+`lock timeout` error. Nothing is lost, and there is nothing to restore:
+
+- After `docker compose up -d`, the app restarts and tries again by itself. It is down until the dump
+  ends, then it comes up.
+- `docker compose run --rm dougbot migrate` doesn't try again, and the running version keeps serving. Run
+  it again once the dump has ended, and only then run `docker compose up -d`.
+
+ContoBot's own columns and tables, applied after the migrations, wait the same 5 seconds at a time, for as
+long as the dump takes, and log `waiting for another session's lock`.
 
 Migrations only go forward, and a version refuses to start on a database that a newer one migrated.
 Take a dump before a big jump (Backups below): rolling back is the previous pin plus that dump.
@@ -2001,8 +2022,8 @@ with `BACKUP_HOURS`, a list of UTC times of day: `BACKUP_HOURS=3,15` dumps at 03
 at those times. It wins over `BACKUP_INTERVAL_HOURS`; a list with something that isn't a time (`25`, `3pm`) is
 refused in the log and the schedule goes on as it was. With neither set, it is still one dump a day at 03:00 UTC. Each dump is
 the whole database, so with hourly dumps a shorter `BACKUP_RETENTION_DAYS` keeps the bucket small. While
-a dump runs, an upgrade's migration that changes a table waits for it to end, and the app's requests to
-that table wait behind the migration: once a dump takes minutes, upgrade between dumps.
+a dump runs, an upgrade can't change a table: it tries for about 5 minutes, then stops with an error
+(*Upgrades* says what to do). Once a dump takes minutes, upgrade between dumps.
 Create a private bucket for the dumps alone, since they hold every message, and a key that can read,
 write and delete in it. Then add to `.env`:
 
@@ -2255,6 +2276,10 @@ pgvector for its Postgres version (15 or newer).
 than the database, after a rollback; run that version or a newer one, or restore the dump taken
 before the upgrade. "Migration … was changed after it was applied": the image was built from edited
 migrations, and committed migrations never change.
+
+**`a migration waited too long for a lock`.** Something reads the database while the upgrade wants to
+change it, usually a dump; the line names it. It is tried again for about 5 minutes. After that nothing is
+lost and there is nothing to restore: *Upgrades*, above, says what to do.
 
 **`Invalid configuration`, then restarts.** A required value is missing or malformed in `.env`; the
 log lists each one.

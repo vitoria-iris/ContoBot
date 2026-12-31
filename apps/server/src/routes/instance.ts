@@ -48,6 +48,11 @@ const InstanceResponse = z
       description:
         "One of ContoBot's own servers (`PUBLIC_URL` on ContoBot): `/terms` and `/privacy` (English) and `/termos` and `/privacidade` (Portuguese) are ContoBot's own documents there by default. Any other server serves ContoBot's own at the same addresses when it names its company, or sends them to its `TERMS_URL` and `PRIVACY_URL`. No server shows another project's contract.",
     }),
+    appStore: z.string().nullable().openapi({
+      example: "https://apps.apple.com/us/app/dougbot/id6834280635",
+      description:
+        "The iPhone app's page on the App Store (`IOS_APP_STORE_URL`, docs/adr/doug-0055-plug-and-play-install.md). Null: none to offer.",
+    }),
     testflight: z
       .object({
         url: z.string().openapi({ example: "https://testflight.apple.com/join/AEMk4kub" }),
@@ -156,6 +161,7 @@ export function registerInstance(api: OpenAPIHono, deps: AppDeps, version: strin
         signup: open ? ("open" as const) : ("invite" as const),
         ownerClaim: users === 0 && Boolean(config.OWNER_CLAIM_SHA256),
         cloud: isAgentesCloud(config.PUBLIC_URL),
+        appStore: config.IOS_APP_STORE_URL === "off" ? null : config.IOS_APP_STORE_URL,
         testflight: testflightOf(config.IOS_TESTFLIGHT_URL),
         androidApk: config.ANDROID_APK_URL === "off" ? null : config.ANDROID_APK_URL,
         ...(dougAway ? { dougTeamUnavailable: dougAway } : {}),

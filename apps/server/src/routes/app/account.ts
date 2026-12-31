@@ -559,6 +559,10 @@ export function accountRoutes(deps: AppDeps) {
               description:
                 "How this server reaches ContoBot Wallet (docs/adr/doug-0135-doug-wallet.md §2): `direct`, `relay` (through ContoBot's wallet relay, once this server reached it) or null (no wallet, or a relay never reached).",
             }),
+            walletTopUps: z.boolean().openapi({
+              description:
+                "This server takes new top-ups (WALLET_TOPUPS, docs/adr/doug-0135-doug-wallet.md, addendum 2026-12-30). false: the apps say top-ups are closed instead of offering credits; the balance is still used.",
+            }),
             walletUnreached: z.boolean().openapi({
               description:
                 "The wallet goes through ContoBot's wallet relay and this server never reached it (`wallet` is null meanwhile): the wallet's page says so, and nothing offers credits.",
@@ -643,6 +647,7 @@ export function accountRoutes(deps: AppDeps) {
           // rather than a page saying it didn't answer). One that did keeps its page, which says when the relay is away.
           zimMedia: Boolean(deps.adapters.zimMedia) && (deps.adapters.zimMedia?.available?.() ?? true),
           wallet: (deps.adapters.zimMedia?.known?.() ?? true) ? (deps.adapters.zimMedia?.mode ?? null) : null,
+          walletTopUps: config.WALLET_TOPUPS !== "off",
           walletUnreached: deps.adapters.zimMedia?.known?.() === false,
           localApps: config.LOCAL_APPS,
           homeWidgets: config.HOME_WIDGETS,

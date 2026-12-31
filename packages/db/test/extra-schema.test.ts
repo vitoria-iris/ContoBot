@@ -92,3 +92,36 @@ test.skipIf(!process.env.TEST_DATABASE_URL)(
     }
   },
 );
+
+test.skipIf(!process.env.TEST_DATABASE_URL)(
+  "a repair of rows waits its turn for a row in use, at any boot",
+  async () => {
+    const [at] = rowsOf<{ name: string }>(await db.execute(sql`select current_database() as name`));
+    const url = new URL(process.env.TEST_DATABASE_URL as string);
+    url.pathname = `/${at?.name}`;
+    const other = postgres(url.toString(), { max: 1, onnotice: () => {} });
+    const warned = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await db.execute(sql`create table ran as select 0 as ddl, 0 as repairs`);
+      await applyExtraSchema(db, "", { statements: STATEMENTS });
+      const locked = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      const holder = other.begin(async (tx) => {
+        await tx`select * from ran for update`;
+        locked.resolve();
+        await release.promise;
+      });
+      await locked.promise;
+      const boot = applyExtraSchema(db, "", { statements: STATEMENTS, lockTimeoutMs: 100 });
+      await Bun.sleep(500);
+      expect(warned).toHaveBeenCalled();
+      release.resolve();
+      await holder;
+      await boot;
+      expect(await counts()).toEqual({ ddl: 1, repairs: 2 });
+    } finally {
+      warned.mockRestore();
+      await other.end({ timeout: 5 });
+    }
+  },
+);

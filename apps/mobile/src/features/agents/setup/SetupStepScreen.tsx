@@ -61,6 +61,7 @@ import { openTemplatesAfterAbout } from "../../right-hand/FirstRun";
 import { useFailed } from "../../routines/hooks";
 import { resourceName, useConnectedById, useSetLevels } from "../../settings/hooks";
 import { SettingsPage } from "../../settings/parts";
+import { LoadFailed } from "../../shared/FirstUse";
 import { useColors, useDirectory, useMeId } from "../../shared/hooks";
 import { goBack, PushedHeader, successHaptic, tapHaptic } from "../../shared/parts";
 import { TextArea } from "../../shared/TextArea";
@@ -133,6 +134,7 @@ export function SetupStepScreen({
 function AboutYouStep({ typed }: { typed: string | null }) {
   const { t } = useTranslation();
   const { orgId } = useOrg();
+  const c = useColors();
   const settings = useSettings(orgId);
   const save = useUpdateSettings(orgId);
   const failed = useFailed();
@@ -159,7 +161,7 @@ function AboutYouStep({ typed }: { typed: string | null }) {
       locked={save.isPending}
       action={{
         label: t("common.save"),
-        disabled: !text || save.isPending || !settings.isSuccess,
+        disabled: !text || save.isPending || !settings.data,
         onPress: () =>
           save.mutate(
             { context: text },
@@ -175,37 +177,48 @@ function AboutYouStep({ typed }: { typed: string | null }) {
       }}
     >
       <GroupedFooter>{t("agentSetup.firstRun.about.descPersonal")}</GroupedFooter>
-      <GroupedList>
-        {LIFE_AREAS.map((area) => (
-          <GroupedRow
-            key={area}
-            label={t(`teamPlan.lifeArea.${area}`)}
-            checked={picked.has(area)}
-            disabled={save.isPending}
-            onPress={() => toggle(area)}
+      {/* Nothing to pick or write before what is saved is here: it would go over it unseen. */}
+      {!settings.data ? (
+        settings.isError ? (
+          <LoadFailed onRetry={() => void settings.refetch()} />
+        ) : (
+          <ActivityIndicator color={c.muted} style={styles.loading} />
+        )
+      ) : (
+        <>
+          <GroupedList>
+            {LIFE_AREAS.map((area) => (
+              <GroupedRow
+                key={area}
+                label={t(`teamPlan.lifeArea.${area}`)}
+                checked={picked.has(area)}
+                disabled={save.isPending}
+                onPress={() => toggle(area)}
+              />
+            ))}
+          </GroupedList>
+          <GroupedHeader
+            {...(other
+              ? {}
+              : {
+                  hint: {
+                    name: t("common.about", { label: t("agentSetup.firstRun.about.linePersonal") }),
+                    text: t("agentSetup.firstRun.about.optionalPersonal"),
+                  },
+                })}
+          >
+            {t("agentSetup.firstRun.about.linePersonal")}
+          </GroupedHeader>
+          <TextArea
+            value={shown}
+            onChangeText={setLine}
+            accessibilityLabel={t("agentSetup.firstRun.about.linePersonal")}
+            minHeight={88}
+            scrollEnabled={false}
+            editable={!save.isPending}
           />
-        ))}
-      </GroupedList>
-      <GroupedHeader
-        {...(other
-          ? {}
-          : {
-              hint: {
-                name: t("common.about", { label: t("agentSetup.firstRun.about.linePersonal") }),
-                text: t("agentSetup.firstRun.about.optionalPersonal"),
-              },
-            })}
-      >
-        {t("agentSetup.firstRun.about.linePersonal")}
-      </GroupedHeader>
-      <TextArea
-        value={shown}
-        onChangeText={setLine}
-        accessibilityLabel={t("agentSetup.firstRun.about.linePersonal")}
-        minHeight={88}
-        scrollEnabled={false}
-        editable={!save.isPending}
-      />
+        </>
+      )}
     </SettingsPage>
   );
 }

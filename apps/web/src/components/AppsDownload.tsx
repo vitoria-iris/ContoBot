@@ -1,15 +1,11 @@
-import { instanceQuery } from "@contobot/client";
 import { formatBytes } from "@contobot/client/lib/files";
-import { PHONE_STORES } from "@contobot/client/lib/phone-stores";
-import { appPairsWith, serverHost } from "@contobot/client/lib/server";
 import { Button, Card, ComputerPortrait, Icon, type PortraitKind, ProviderLogo } from "@contobot/ui";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { useApi } from "@/api/context";
 import { DownloadButtons, useDesktopDownloads } from "@/components/devices/parts";
 import { OpenOnPhoneDialog } from "@/components/OpenOnPhone";
+import { PhoneBrowserSteps, usePhoneApps } from "@/components/PhoneApps";
 import { useDesktopHere } from "@/hooks/useDesktopHere";
 import { inDesktopApp } from "@/lib/desktop";
 import "./apps-download.css";
@@ -17,24 +13,12 @@ import "./apps-download.css";
 /** TestFlight in the App Store: the iPhone app's beta opens there (docs/adr/doug-0055-plug-and-play-install.md). */
 const TESTFLIGHT_APP = "https://apps.apple.com/app/testflight/id899247664";
 
-/** The iPhone app's TestFlight link and code this server offers (`IOS_TESTFLIGHT_URL`), and its own address. */
-export function useIphoneBeta() {
-  const instance = useQuery(instanceQuery(useApi())).data;
-  return {
-    testflight: instance?.testflight ?? null,
-    androidApk: instance?.androidApk ?? null,
-    host: serverHost(instance?.url ?? window.location.origin),
-    // The phone apps open https servers only, never this computer's own address.
-    pairs: appPairsWith(instance?.url ?? window.location.origin),
-    cloud: instance?.cloud === true,
-  };
-}
-
 /**
  * Configurações › Apps do DougBot: the desktop app for the computer this page is open on (its build, version and
  * size, the other systems in a menu, the public `/download` page for the install steps), the iPhone app through
  * TestFlight while the server offers it (doug-0055), the Android APK while the server offers one, and the phone apps
- * once the stores list them. Inside the desktop app, the computer part says so instead of offering it again.
+ * once the stores list them (`IOS_APP_STORE_URL`), or how to use the phone's browser on a server that offers no phone
+ * app. Inside the desktop app, the computer part says so instead of offering it again.
  */
 export function AppsDownloadSection() {
   const { t, i18n } = useTranslation();
@@ -43,10 +27,10 @@ export function AppsDownloadSection() {
   const release = mine ? latest[mine.id].data : null;
   const kind: PortraitKind = here?.target === "windows" ? "windows" : here?.target === "linux" ? "linux" : "mac";
   const inApp = inDesktopApp();
-  const beta = useIphoneBeta();
+  const apps = usePhoneApps();
   const stores = [
-    { id: "appStore", href: PHONE_STORES.appStore, mark: "apple" },
-    { id: "googlePlay", href: PHONE_STORES.googlePlay, mark: "android" },
+    { id: "appStore", href: apps.ready ? apps.appStore : null, mark: "apple" },
+    { id: "googlePlay", href: apps.googlePlay, mark: "android" },
   ].filter((s): s is { id: "appStore" | "googlePlay"; href: string; mark: string } => Boolean(s.href));
   return (
     <div className="gapps">
@@ -79,20 +63,21 @@ export function AppsDownloadSection() {
           </div>
         </div>
       </Card>
-      {beta.testflight && !PHONE_STORES.appStore && (
+      {apps.testflight && !apps.appStore && (
         <IphoneBetaCard
-          testflight={beta.testflight}
-          host={beta.cloud ? null : beta.host}
-          pairs={beta.cloud || beta.pairs}
+          testflight={apps.testflight}
+          host={apps.cloud ? null : apps.host}
+          pairs={apps.cloud || apps.pairs}
         />
       )}
-      {beta.androidApk && !PHONE_STORES.googlePlay && <AndroidApkCard href={beta.androidApk} />}
+      {apps.androidApk && !apps.googlePlay && <AndroidApkCard href={apps.androidApk} />}
+      {apps.none && <PhoneBrowserCard host={apps.host} https={apps.pairs} />}
       {stores.length > 0 && (
         <Card padded aria-labelledby="gapps-phone">
           <div className="ac-faceline">
             <span className="gapps__phones" aria-hidden="true">
-              {PHONE_STORES.appStore && <ComputerPortrait kind="iphone" state="online" />}
-              {PHONE_STORES.googlePlay && <ComputerPortrait kind="android" state="online" />}
+              {apps.appStore && <ComputerPortrait kind="iphone" state="online" />}
+              {apps.googlePlay && <ComputerPortrait kind="android" state="online" />}
             </span>
             <div className="gapps__main">
               <h2 id="gapps-phone" className="gapps__title ac-captop">
@@ -226,6 +211,34 @@ function AndroidApkCard({ href }: { href: string }) {
   );
 }
 
+/** A server that offers no phone app: the phone's browser instead, and how its notifications are turned on. */
+function PhoneBrowserCard({ host, https }: { host: string; https: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <Card padded aria-labelledby="gapps-phone">
+      <div className="ac-faceline">
+        <ComputerPortrait kind="iphone" state="online" />
+        <div className="gapps__main">
+          <h2 id="gapps-phone" className="gapps__title ac-captop">
+            {t("appsDownload.phone")}
+          </h2>
+          <p className="gapps__text">{t("appsDownload.phoneSoon")}</p>
+          {https ? (
+            <PhoneBrowserSteps className="small gapps__steps" host={host} iphone />
+          ) : (
+            <p className="gapps__text">
+              {t("common.joinSentences", {
+                a: t("openOnPhone.needsHttps", { host }),
+                b: t("openOnPhone.needsHttpsHow"),
+              })}
+            </p>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 /** Per person on this browser: the Home's card about the apps, once closed or followed, never comes back. */
 const nudgeKey = (userId: string) => `contobot.appsNudge.${userId}`;
 const legacyNudgeKey = (userId: string) => `dougbot.appsNudge.${userId}`;
@@ -243,11 +256,12 @@ function nudgeSeen(userId: string): boolean {
 
 /**
  * Início's one line about the apps (docs/adr/doug-0055-plug-and-play-install.md): DougBot on the Mac, Windows and the
- * iPhone, to Configurações › Apps do DougBot. Closed or followed, it is gone on this browser for good.
+ * iPhone (the computers alone where the server offers no iPhone app), to Configurações › Apps do DougBot. Closed or followed, it is gone on this browser for good.
  */
 export function AppsNudge({ orgId, userId }: { orgId: string; userId: string }) {
   const { t } = useTranslation();
   const here = useDesktopHere();
+  const { noIphone } = usePhoneApps();
   const [seen, setSeen] = useState(() => nudgeSeen(userId));
   if (seen) return null;
   const done = () => {
@@ -265,7 +279,7 @@ export function AppsNudge({ orgId, userId }: { orgId: string; userId: string }) 
         <Icon name={icon} size={20} />
       </span>
       <span id="home-apps" className="ac-mediarow__head">
-        {t("home.apps.title")}
+        {t(noIphone ? "home.apps.titleComputers" : "home.apps.title")}
       </span>
       <span className="ac-mediarow__end ac-acts">
         <Link

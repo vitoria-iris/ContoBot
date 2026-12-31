@@ -877,6 +877,7 @@
   "home": {
     "apps": {
       "title": "Gebruik ContoBot op je Mac, Windows-pc en iPhone",
+      "titleComputers": "Gebruik ContoBot op je Mac en Windows-pc",
       "action": "Apps bekijken"
     },
     "greeting": {
@@ -5498,6 +5499,10 @@
       "fixedIp": "een vast Braziliaans IP-adres"
     },
     "readOnly": "Wie hier de facturatie beheert, voegt de credits toe.",
+    "closed": {
+      "short": "Opwaarderen kan niet meer.",
+      "text": "Opwaarderen kan niet meer. Het resterende saldo kun je nog gebruiken."
+    },
     "unavailable": "De portemonnee antwoordde nu niet. Probeer het zo opnieuw.",
     "month": {
       "title": "Wat de portemonnee in {{month}} betaalde",
@@ -8404,12 +8409,17 @@
     "android": "Android",
     "androidText": "Rechtstreeks geïnstalleerd vanuit het APK-bestand.",
     "downloadApk": "APK downloaden",
-    "apkLink": "Downloaden voor Android (APK)"
+    "apkLink": "Downloaden voor Android (APK)",
+    "phoneSoon": "De telefoonapp is nog niet beschikbaar. Gebruik ContoBot voorlopig in de browser van je telefoon.",
+    "browserOpen": "Open op je telefoon <0>{{host}}</0> en log in.",
+    "browserIphone": "Op een iPhone hebben meldingen een snelkoppeling nodig: tik in Safari op Deel, dan op Zet op beginscherm, en open ContoBot daarvandaan.",
+    "browserNotices": "Open voor meldingen {{settings}} › {{notifications}} en zet ‘{{browser}}’ aan."
   },
   "openOnPhone": {
     "qr": "QR-code om in te loggen in de agentes-app",
     "making": "Code maken…",
     "stepApp": "Installeer de agentes-app op je telefoon.",
+    "stepNoApp": "De telefoonapp kan nog niet worden gedownload. Staat hij al op je telefoon, ga dan naar de volgende stap. Zo niet, open dan <0>{{host}}</0> in de browser van je telefoon.",
     "stepAppTestflight": "Installeer ContoBot op een iPhone via TestFlight (code {{code}}).",
     "stepAndroidApk": "Open op Android <0>{{page}}</0> in de browser van de telefoon en installeer het APK-bestand.",
     "stepIphoneSoon": "Op een iPhone is de app nog niet beschikbaar.",
@@ -19726,7 +19736,9 @@
       "headerAndKey": "De API-sleutel wordt al als Authorization meegestuurd. Wis de sleutel, of verwijder deze header.",
       "headersTooMany": "Een server neemt hooguit {{max}} headers. Verwijder er één om een andere toe te voegen.",
       "headersWithSignIn": "Deze server vraagt om in te loggen, en een login kan nog geen headers meesturen. Verwijder de headers om in te loggen, of koppel met een API-sleutel.",
-      "headersUnreadable": "De opgeslagen headers konden niet worden gelezen. Vul ze opnieuw in of verwijder ze."
+      "headersUnreadable": "De opgeslagen headers konden niet worden gelezen. Vul ze opnieuw in of verwijder ze.",
+      "keyRefused": "Deze sleutel is niet geaccepteerd. Kopieer hem opnieuw of maak een nieuwe.",
+      "keyUnchecked": "De dienst reageerde niet, dus de sleutel kon niet worden gecontroleerd. Probeer het zo meteen opnieuw."
     },
     "wiki": {
       "githubNoNotes": "Geen Markdown-notities in deze link.",
@@ -19751,6 +19763,7 @@
       "off": "ContoBot Wallet is hier niet beschikbaar. Eigen sleutels, waar die er zijn, blijven werken.",
       "unavailable": "ContoBot Wallet antwoordde nu niet. Probeer het zo opnieuw.",
       "noCredits": "Er zijn niet genoeg credits hiervoor. Voeg credits toe in ContoBot Wallet en probeer het opnieuw.",
+      "noCreditsClosed": "Er zijn niet genoeg credits hiervoor en opwaarderen kan niet meer.",
       "refused": "De dienst weigerde het verzoek. Controleer wat er gevraagd werd en probeer het opnieuw.",
       "serviceUnavailable": "De creditdienst antwoordde nu niet. Probeer het zo opnieuw.",
       "unknownService": "Dat is geen dienst die de portemonnee betaalt."
@@ -20064,6 +20077,9 @@
       "cancelForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan het stoppen.",
       "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen.",
       "stopReasonForbidden": "Alleen wie het stopte, kan zeggen waarom."
+    },
+    "localApp": {
+      "usesNotDeclared": "Alleen de agent die deze pagina heeft gemaakt, kan er gekoppelde tools aan toevoegen. Vraag of die ze toevoegt en sla dan opnieuw op."
     },
     "artifact": {
       "fileTooLarge": "Het bestand is groter dan {{max}} MB, de limiet per bestand.",
@@ -28442,6 +28458,7 @@
     "phone": "Telefoon",
     "phoneOn": "In de telefoonapp, ook als je telefoon vergrendeld is",
     "phoneOff": "Zet ze aan in de telefoonapp",
+    "phoneSoon": "De telefoonapp is nog niet beschikbaar. Zet ze op je telefoon aan in de browser.",
     "mac": "Mac-app",
     "macHelp": "Zolang de app open is, ook op de achtergrond",
     "sound": "Geluid bij nieuwe meldingen",

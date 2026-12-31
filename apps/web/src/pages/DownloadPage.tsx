@@ -1,7 +1,7 @@
 import { instanceQuery, useDesktopLatest } from "@contobot/client";
 import { formatBytes } from "@contobot/client/lib/files";
 import { latestDownloadHref, phoneOf } from "@contobot/client/lib/machines";
-import { PHONE_STORES } from "@contobot/client/lib/phone-stores";
+import { phoneAppsOf } from "@contobot/client/lib/phone-stores";
 import { appPairsWith, serverHost } from "@contobot/client/lib/server";
 import { Button, DougMark, Icon, Logo, ProviderLogo, Segmented } from "@contobot/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -12,6 +12,7 @@ import { useApi } from "@/api/context";
 import { useBuildName } from "@/components/devices/parts";
 import { buildTarget, INSTALL_SYSTEMS, InstallSteps, type InstallSystem, macChecked } from "@/components/install/guide";
 import { LanguageSelect } from "@/components/LanguageSelect";
+import { PhoneBrowserSteps } from "@/components/PhoneApps";
 import { DownloadSky } from "@/components/Sky";
 import { useDesktopHere } from "@/hooks/useDesktopHere";
 import { useDocumentTitle } from "@/lib/desktop";
@@ -168,8 +169,10 @@ function DownloadBar() {
 
 /**
  * `/download` on a phone or a tablet: the app this device takes as the one button (Android: the APK this server offers;
- * iPhone: the App Store, else this server's TestFlight invitation), else why there is none, then what to type in it. The phone app opens https
- * servers only, and says so here in place of an address it would refuse.
+ * iPhone: the App Store, else this server's TestFlight invitation), else why there is none, then what to type in it.
+ * The phone app opens https servers only, and says so here in place of an address it would refuse. Where the server
+ * turned the app off (`IOS_APP_STORE_URL`), the browser is the way in: how its notifications are turned on, and its
+ * button as the main one.
  */
 function PhoneDownload({ phone }: { phone: "ios" | "android" }) {
   const { t } = useTranslation();
@@ -177,9 +180,9 @@ function PhoneDownload({ phone }: { phone: "ios" | "android" }) {
   const hero = useRef<HTMLElement>(null);
   useDocumentTitle(t("install.page.docTitle"));
   const address = instance?.url ?? (typeof window === "undefined" ? "" : window.location.origin);
-  const testflight = instance?.testflight ?? null;
-  const apk = instance?.androidApk ?? null;
-  const offered = phone === "android" ? apk !== null : PHONE_STORES.appStore !== null || testflight !== null;
+  const { appStore, testflight, androidApk: apk, noIphone, none } = phoneAppsOf(instance);
+  const offered = phone === "android" ? apk !== null : appStore !== null || testflight !== null;
+  const browserOnly = phone === "android" ? none : noIphone;
   return (
     <div className="dlp">
       <DownloadSky clear={() => [hero.current]} />
@@ -206,9 +209,9 @@ function PhoneDownload({ phone }: { phone: "ios" | "android" }) {
                 </Button>
                 <p className="dlp__get-note">{t("install.page.phoneApkHow")}</p>
               </>
-            ) : phone === "ios" && PHONE_STORES.appStore ? (
+            ) : phone === "ios" && appStore ? (
               <Button asChild size="lg" variant="primary">
-                <a href={PHONE_STORES.appStore} target="_blank" rel="noopener noreferrer">
+                <a href={appStore} target="_blank" rel="noopener noreferrer">
                   <ProviderLogo id="apple" size="xs" />
                   {t("appsDownload.appStore")}
                 </a>
@@ -241,7 +244,10 @@ function PhoneDownload({ phone }: { phone: "ios" | "android" }) {
                 )}
               </p>
             )}
-            <Button asChild variant="ghost">
+            {browserOnly && appPairsWith(address) && (
+              <PhoneBrowserSteps className="dlp__get-note dlp__browser" iphone={phone === "ios"} />
+            )}
+            <Button asChild {...(browserOnly ? { size: "lg", variant: "primary" } : { variant: "ghost" })}>
               <Link to="/">{t("install.page.phoneBrowser")}</Link>
             </Button>
           </div>

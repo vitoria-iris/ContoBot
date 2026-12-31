@@ -10,6 +10,12 @@
     "loading": "Chargement",
     "or": "ou"
   },
+  "inbox": {
+    "decisions_one": "{{count}} décision vous attend",
+    "decisions_many": "{{count}} décisions vous attendent",
+    "decisions_other": "{{count}} décisions vous attendent",
+    "pick": "Choisissez une conversation"
+  },
   "auth": {
     "skyLabel": "Ciel avec des agents",
     "social": {

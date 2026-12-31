@@ -10,6 +10,12 @@
     "loading": "Cargando",
     "or": "o"
   },
+  "inbox": {
+    "decisions_one": "{{count}} decisión te espera",
+    "decisions_many": "{{count}} decisiones te esperan",
+    "decisions_other": "{{count}} decisiones te esperan",
+    "pick": "Elige una conversación"
+  },
   "auth": {
     "skyLabel": "Cielo con agentes",
     "social": {

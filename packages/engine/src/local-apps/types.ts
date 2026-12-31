@@ -86,6 +86,14 @@ export function parseDeclaredConnectorUses(uses: readonly string[]): DeclaredCon
   return parsed;
 }
 
+/** The connected tools (`<connector>:<tool>`) in `uses` that `declared` doesn't have. */
+export function addedConnectorUses(uses: readonly string[], declared: readonly string[]): string[] {
+  const keys = (list: readonly string[]) =>
+    parseDeclaredConnectorUses(list).map((u) => `${u.connectorRef}:${u.toolName}`);
+  const known = new Set(keys(declared));
+  return keys(uses).filter((use) => !known.has(use));
+}
+
 export interface LocalAppVersionSummary {
   rev: number;
   sourceVersion: number | null;
@@ -140,6 +148,7 @@ export type LocalAppRpcErrorCode =
   | "invalid_request"
   | "rate_limited"
   | "tool_not_declared"
+  | "tool_unavailable"
   | "not_connected"
   | "agent_denied"
   | "engagement_required"

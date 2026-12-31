@@ -8,9 +8,10 @@ import {
 } from "@contobot/client/lib/chat-look";
 import { isPersonal } from "@contobot/client/lib/workspace-mode";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
-import { type LayoutChangeEvent, StyleSheet, useWindowDimensions } from "react-native";
+import { type LayoutChangeEvent, StyleSheet } from "react-native";
 import { useOrg } from "@/providers/org";
 import { useTheme } from "@/ui";
+import { usePaneDimensions } from "@/ui/pane";
 import { keepSize, keptSize } from "./kept-sizes";
 import {
   BUBBLES_EDGE,
@@ -82,7 +83,7 @@ export const useRhythm = () => CHAT_RHYTHM[useRowLook().style];
  * look (its insets and faces).
  */
 export function useLayoutKey(): string {
-  const { width, fontScale } = useWindowDimensions();
+  const { width, fontScale } = usePaneDimensions();
   const { style, faces, text } = useRowLook();
   return `${Math.round(width)}:${fontScale}:${style}:${faces ? 1 : 0}:${text?.fontSize ?? 0}`;
 }

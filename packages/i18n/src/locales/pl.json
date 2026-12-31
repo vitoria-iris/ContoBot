@@ -929,6 +929,7 @@
   "home": {
     "apps": {
       "title": "Używaj ContoBota na Macu, komputerze z Windows i iPhonie",
+      "titleComputers": "Używaj ContoBota na Macu i komputerze z Windows",
       "action": "Zobacz aplikacje"
     },
     "greeting": {
@@ -5888,6 +5889,10 @@
       "fixedIp": "stały brazylijski adres IP"
     },
     "readOnly": "Kredyty dodaje osoba, która zarządza tu rozliczeniami.",
+    "closed": {
+      "short": "Doładowania są zamknięte.",
+      "text": "Doładowania są zamknięte. Pozostałe saldo nadal można wykorzystać."
+    },
     "unavailable": "Portfel nie odpowiedział teraz. Spróbuj ponownie za chwilę.",
     "month": {
       "title": "Za co portfel zapłacił w {{month}}",
@@ -9027,12 +9032,17 @@
     "android": "Android",
     "androidText": "Instalowana bezpośrednio z pliku APK.",
     "downloadApk": "Pobierz APK",
-    "apkLink": "Pobierz na Androida (APK)"
+    "apkLink": "Pobierz na Androida (APK)",
+    "phoneSoon": "Aplikacja na telefon nie jest jeszcze dostępna. Na razie używaj ContoBota w przeglądarce telefonu.",
+    "browserOpen": "Na telefonie otwórz <0>{{host}}</0> i zaloguj się.",
+    "browserIphone": "Na iPhonie powiadomienia wymagają skrótu: w Safari stuknij Udostępnij, potem Do ekranu początkowego, i otwórz ContoBota stamtąd.",
+    "browserNotices": "Aby dostawać powiadomienia, otwórz {{settings}} › {{notifications}} i włącz „{{browser}}”."
   },
   "openOnPhone": {
     "qr": "Kod QR do logowania w aplikacji ContoBot",
     "making": "Tworzę kod…",
     "stepApp": "Zainstaluj aplikację ContoBot na telefonie.",
+    "stepNoApp": "Aplikacji na telefon nie można jeszcze pobrać. Jeśli masz ją już na telefonie, przejdź do następnego kroku. Jeśli nie, otwórz <0>{{host}}</0> w przeglądarce telefonu.",
     "stepAppTestflight": "Na iPhonie zainstaluj ContoBota przez TestFlight (kod {{code}}).",
     "stepAndroidApk": "Na Androidzie otwórz <0>{{page}}</0> w przeglądarce telefonu i zainstaluj plik APK.",
     "stepIphoneSoon": "Na iPhonie aplikacja nie jest jeszcze dostępna.",
@@ -20887,7 +20897,9 @@
       "headerAndKey": "Klucz API jest już wysyłany jako Authorization. Wyczyść klucz albo usuń ten nagłówek.",
       "headersTooMany": "Serwer przyjmuje najwyżej {{max}} nagłówków. Usuń jeden, aby dodać kolejny.",
       "headersWithSignIn": "Ten serwer wymaga logowania, a logowanie nie może jeszcze przenosić nagłówków. Usuń nagłówki, aby się zalogować, albo połącz go kluczem API.",
-      "headersUnreadable": "Nie udało się odczytać zapisanych nagłówków. Wpisz je ponownie albo usuń."
+      "headersUnreadable": "Nie udało się odczytać zapisanych nagłówków. Wpisz je ponownie albo usuń.",
+      "keyRefused": "Ten klucz nie został przyjęty. Skopiuj go ponownie albo utwórz nowy.",
+      "keyUnchecked": "Usługa nie odpowiedziała, więc nie udało się sprawdzić klucza. Spróbuj ponownie za chwilę."
     },
     "wiki": {
       "githubNoNotes": "Pod tym linkiem nie ma notatek Markdown.",
@@ -20912,6 +20924,7 @@
       "off": "ContoBot Wallet nie jest tu dostępny. Własne klucze, tam gdzie są, nadal działają.",
       "unavailable": "ContoBot Wallet nie odpowiedział teraz. Spróbuj ponownie za chwilę.",
       "noCredits": "Na to nie wystarczy kredytów. Dodaj kredyty w ContoBot Wallet i spróbuj ponownie.",
+      "noCreditsClosed": "Na to nie wystarczy kredytów, a doładowania są zamknięte.",
       "refused": "Usługa odrzuciła prośbę. Sprawdź, o co poproszono, i spróbuj ponownie.",
       "serviceUnavailable": "Usługa kredytów nie odpowiedziała teraz. Spróbuj ponownie za chwilę.",
       "unknownService": "To nie jest usługa, za którą płaci portfel."
@@ -21225,6 +21238,9 @@
       "cancelForbidden": "Zatrzymać może tylko osoba, która prosiła, właściciel agenta albo administrator.",
       "answerForbidden": "Może to zrobić tylko osoba, która prosiła, właściciel agenta albo administrator.",
       "stopReasonForbidden": "Tylko osoba, która zatrzymała, może podać powód."
+    },
+    "localApp": {
+      "usesNotDeclared": "Tylko agent, który utworzył tę stronę, może dodać do niej połączone narzędzia. Poproś go o ich dodanie, a potem zapisz ponownie."
     },
     "artifact": {
       "fileTooLarge": "Plik przekracza {{max}} MB, czyli limit na plik.",
@@ -29849,6 +29865,7 @@
     "phone": "Telefon",
     "phoneOn": "W aplikacji na telefon, nawet przy zablokowanym ekranie",
     "phoneOff": "Włącz je w aplikacji na telefon",
+    "phoneSoon": "Aplikacja na telefon nie jest jeszcze dostępna. Na telefonie włącz je w przeglądarce.",
     "mac": "Aplikacja na Maca",
     "macHelp": "Gdy aplikacja jest otwarta, nawet w tle",
     "sound": "Dźwięk nowych powiadomień",
