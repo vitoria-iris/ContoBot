@@ -181,7 +181,7 @@ export function savedStages(t: TFunction, steps: RunStep[], locale: string) {
     date && Number.isFinite(Date.parse(date))
       ? new Date(date).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" })
       : null;
-  return toolItemsSaved(workFromSteps(steps)).flatMap((item) => {
+  const rows = toolItemsSaved(workFromSteps(steps, undefined, true)).flatMap((item) => {
     if (item.kind !== "call") return [];
     const l = item.line;
     return [
@@ -190,10 +190,21 @@ export function savedStages(t: TFunction, steps: RunStep[], locale: string) {
         text: didPhrase(t, l, locale),
         state: l.state,
         count: l.count,
-        ms: l.ms,
+        ms: l.ms !== null && Number.isFinite(l.ms) ? l.ms : null,
         start: clock(calls.get(item.key)),
-        end: l.count === 1 ? clock(ends.get(item.key)) : null,
+        end: clock(ends.get(item.key)),
       },
     ];
   });
+
+  const grouped: typeof rows = [];
+  for (const row of rows) {
+    const last = grouped.at(-1);
+    if (last && last.state === row.state && last.text === row.text && row.state === "done") {
+      last.count += row.count;
+      last.end = row.end;
+      last.ms = last.ms !== null && row.ms !== null ? last.ms + row.ms : null;
+    } else grouped.push(row);
+  }
+  return grouped;
 }

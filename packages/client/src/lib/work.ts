@@ -195,7 +195,7 @@ const DRIVE: ActivityKind[] = ["readingDrive", "writingDrive", "exportingFile", 
 const time = (iso: string) => new Date(iso).getTime();
 
 /** Tool calls of a run (paired with their results), the apps it used and how long it took. */
-export function workFromSteps(steps: RunStep[], run?: Pick<Run, "createdAt" | "finishedAt">): Work {
+export function workFromSteps(steps: RunStep[], run?: Pick<Run, "createdAt" | "finishedAt">, apart = false): Work {
   const results = new Map<string, RunStep>();
   for (const s of steps) {
     const id = s.data.toolUseId;
@@ -260,6 +260,7 @@ export function workFromSteps(steps: RunStep[], run?: Pick<Run, "createdAt" | "f
     // that failed or waits stays its own line, as in the live block (a later answer can still change it).
     const prev = items[items.length - 1];
     if (
+      !apart &&
       prev &&
       source === null &&
       !prev.code &&

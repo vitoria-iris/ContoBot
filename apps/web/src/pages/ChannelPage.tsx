@@ -6609,9 +6609,9 @@ const TimelineRow = memo(function TimelineRow({
           : undefined
       }
       details={
-        workShown ? (
+        workShown && live.work?.length ? (
           <Suspense fallback={null}>
-            <LazyLiveTools work={live.work ?? []} agentName={name} color={colorOf(agent)} inDetails />
+            <LazyLiveTools work={live.work} agentName={name} color={colorOf(agent)} inDetails />
           </Suspense>
         ) : undefined
       }

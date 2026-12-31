@@ -8,6 +8,7 @@ import {
 } from "@contobot/client";
 import {
   type AgentExchange,
+  type ExchangeItem,
   type ExchangeMessage,
   exchangeCount,
   exchangeLatest,
@@ -30,13 +31,15 @@ import { consultSubject, consultTimeText, previewOf, withoutRelayLine } from "@c
 import { deliveryWord, worstDelivery } from "@contobot/client/lib/delivery";
 import { joinNames, namesText } from "@contobot/client/lib/format";
 import { agentGrammar as agentGrammarOf } from "@contobot/client/lib/grammar";
-import { TimelineExchanges } from "@contobot/client/lib/use-agent-exchanges";
+import { TimelineExchanges, useExchangeWork } from "@contobot/client/lib/use-agent-exchanges";
+import { formatDuration } from "@contobot/client/lib/work";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
-import { Icon, Text } from "@/ui";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Button, Icon, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { usePaneDimensions } from "@/ui/pane";
 import { consultationHref } from "../links/logic";
@@ -418,12 +421,18 @@ const styles = StyleSheet.create({
 
 /** The web's `ExchangeRow` on the phone: what two agents said to each other, in a DM with one of them. */
 export function ExchangeRow({ exchange, agent }: { exchange: AgentExchange; agent: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dir = useDirectory();
   const c = useColors();
   const [open, setOpen] = useState(false);
   const name = (id: string) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent");
-  const messages = exchangeMessages(exchange, Date.now());
+  const live = exchange.items.some((item) => item.status === "open");
+  const now = useTick(live);
+  const pair = consultPair(exchange.items, now, exchange.agentIds[0], null);
+  const current = exchange.items.find((item) => item.id === pair?.opens) ?? exchange.items.at(-1);
+  const subject = consultSubject(current?.question);
+  const time = pair?.seconds != null ? consultTimeText(t, i18n.language, live, pair.seconds) : null;
+  const messages = exchangeMessages(exchange, now);
   const [a, b] = exchange.agentIds;
   const summary = t("chat.agentExchange.summary", { count: exchangeCount(messages), a: name(a), b: name(b) });
   const state = (m: ExchangeMessage) =>
@@ -440,30 +449,88 @@ export function ExchangeRow({ exchange, agent }: { exchange: AgentExchange; agen
         <AgentFace agentId={a} size={20} live={false} />
         <AgentFace agentId={b} size={20} live={false} />
         <Text variant="footnote" tone="ink2" style={styles.exchangeTitle}>
-          {summary}
+          {subject ? `${subject} · ` : ""}
+          {summary} {time}
         </Text>
         <Icon name={open ? "up" : "down"} color={c.ink2} size={16} />
       </Pressable>
+      <View style={{ flexDirection: "row", gap: 3 }}>
+        {exchange.agentIds.map((id) => (
+          <View
+            key={id}
+            style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: botColor(agentLook(dir.agentById.get(id))) }}
+          />
+        ))}
+      </View>
       {!open && latest ? (
         <Text variant="caption" tone="ink2" numberOfLines={2}>
           {latest.text === null ? state(latest) : `${name(latest.from)}: ${previewOf(latest.text)}`}
         </Text>
       ) : null}
-      {open
-        ? messages.map((m) => (
-            <View key={m.key} style={styles.exchangeMessage}>
-              <Text variant="caption" tone="ink2">
-                {m.text === null
-                  ? state(m)
-                  : `${t(m.from === agent ? "chat.agentExchange.sent" : "chat.agentExchange.received")} · ${t(
-                      m.kind === "sent" ? "chat.agentExchange.sentBy" : "chat.agentExchange.replyBy",
-                      { from: name(m.from), to: name(m.to) },
-                    )}`}
+      {open ? (
+        <Modal onRequestClose={() => setOpen(false)}>
+          <SafeAreaView style={{ flex: 1, backgroundColor: c.bubbleTheirs }}>
+            <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+              <Button variant="secondary" label={t("common.close")} onPress={() => setOpen(false)} />
+              <Text>{subject ?? summary}</Text>
+              {current ? <ExchangeWork key={current.id} item={current} /> : null}
+              {messages.map((m) => (
+                <View key={m.key} style={styles.exchangeMessage}>
+                  <Text variant="caption" tone="ink2">
+                    {m.text === null
+                      ? state(m)
+                      : `${t(m.from === agent ? "chat.agentExchange.sent" : "chat.agentExchange.received")} · ${t(
+                          m.kind === "sent" ? "chat.agentExchange.sentBy" : "chat.agentExchange.replyBy",
+                          { from: name(m.from), to: name(m.to) },
+                        )}`}
+                  </Text>
+                  {m.text !== null ? <MessageText body={m.text} /> : null}
+                </View>
+              ))}
+            </ScrollView>
+          </SafeAreaView>
+        </Modal>
+      ) : null}
+    </View>
+  );
+}
+
+export function ExchangeWork({ item, showText = false }: { item: ExchangeItem; showText?: boolean }) {
+  const { t, i18n } = useTranslation();
+  const orgId = useOrgId();
+  const dir = useDirectory();
+  const [following, follow] = useState(false);
+  const { tracks, cancel, error } = useExchangeWork(orgId, item, following, t, i18n.language);
+  return (
+    <View style={{ paddingHorizontal: 16, gap: 12 }}>
+      {tracks.map((track) => {
+        const agent = dir.agentById.get(track.agentId);
+        return (
+          <View
+            key={track.agentId}
+            style={{ borderLeftWidth: 3, borderColor: botColor(agentLook(agent)), paddingLeft: 10, gap: 5 }}
+          >
+            <Text>{agent?.name ?? t("channel.unknownAgent")}</Text>
+            {showText && track.text ? <Text>{track.text}</Text> : null}
+            {track.steps.map((s) => (
+              <Text variant="caption" key={s.key}>
+                {s.state === "done" ? "✓" : s.state === "fail" ? "⚠" : "Ⅱ"} {s.text}{" "}
+                {s.count > 1 ? t("chat.work.times", { count: s.count }) : null}{" "}
+                {s.ms !== null ? formatDuration(t, s.ms) : null}
               </Text>
-              {m.text !== null ? <MessageText body={m.text} /> : null}
-            </View>
-          ))
-        : null}
+            ))}
+          </View>
+        );
+      })}
+      {item.consultedRunId ? (
+        <Button
+          variant="secondary"
+          onPress={() => follow(!following)}
+          label={following ? t("common.back") : t("chat.steps.follow")}
+        />
+      ) : null}
+      {cancel ? <Button variant="secondary" onPress={cancel} label={t("chat.steps.cancelRequest")} /> : null}
+      {error ? <Text>{t("chat.work.failed")}</Text> : null}
     </View>
   );
 }

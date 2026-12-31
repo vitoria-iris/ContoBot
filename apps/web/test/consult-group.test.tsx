@@ -661,7 +661,7 @@ describe("the working line while the row shows the questions", () => {
     await push(socket, { type: "agent.thinking", runId: RUN, agentId: ADA_ID });
     await push(socket, asking);
     await settle(2);
-    expect(row()?.closest("[data-run-id]")).toBeTruthy();
+    expect(row()?.nextElementSibling?.getAttribute("data-run-id")).toBe(RUN);
     expect(bar()).toBe("");
   });
 
@@ -756,7 +756,7 @@ for (const agent of [ADA_ID, ATLAS_ID]) {
     expect(screen().getAllByText(QUESTION)).toHaveLength(1);
     expect(screen().getAllByText(ANSWER)).toHaveLength(1);
     expect(summary.getAttribute("aria-expanded")).toBe("true");
-    expect(summary.parentElement?.textContent).toContain(agent === ADA_ID ? "Enviada" : "Recebida");
+    expect(screen().getByRole("complementary").textContent).toContain(agent === ADA_ID ? "Enviada" : "Recebida");
   });
 }
 

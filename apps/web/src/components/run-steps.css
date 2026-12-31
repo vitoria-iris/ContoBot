@@ -154,11 +154,11 @@ button.how-card {
 }
 .work-summary > button {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
   width: 100%;
-  padding: 12px;
+  padding: var(--space-3);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: inherit;
   background: transparent;
   text-align: start;
@@ -175,7 +175,7 @@ button.how-card {
 .work-summary__rail {
   display: flex;
   gap: 3px;
-  margin: 16px 0;
+  margin: var(--space-4) 0;
   overflow: hidden;
 }
 .work-summary__rail span {

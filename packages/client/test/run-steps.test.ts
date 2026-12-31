@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { resources } from "@contobot/i18n";
 import i18next, { type TFunction } from "i18next";
 import type { ActiveRun } from "../src/api/types";
-import { didKey, leavesHowCard, liveStepLines, stepsCounted } from "../src/lib/run-steps";
+import { didKey, leavesHowCard, liveStepLines, savedStages, stepsCounted } from "../src/lib/run-steps";
 import { applyChannelEvent, emptyStreams, type LiveWork, reconcileRuns } from "../src/realtime/streams";
 
 const i18n = i18next.createInstance();
@@ -121,4 +121,25 @@ describe("a computer brain's own calls", () => {
     expect(leavesHowCard({ meta: { work: { steps: 0, durationMs: 5000, calls: [] } } })).toBe(false);
     expect(leavesHowCard({ meta: {} })).toBe(false);
   });
+});
+
+test("the summary separates actions in one app and keeps the last actual end of a repeated step", () => {
+  const steps = ["search_code", "get_file_contents", "get_file_contents", "pull_request_read"].flatMap((name, i) =>
+    [false, true].map((done) => ({
+      seq: 2 * i + Number(done),
+      kind: done ? "tool_result" : "tool_call",
+      createdAt: new Date(1000 * (2 * i + Number(done))).toISOString(),
+      data: { toolUseId: String(i), name, connector: "GitHub", service: "github" },
+    })),
+  );
+  const rows = savedStages(t, steps.slice(0, -1), "pt-BR");
+  expect(rows.map((s) => [s.count, s.ms])).toEqual([
+    [1, 1000],
+    [2, 2000],
+    [1, null],
+  ]);
+  expect(rows[1]?.end).toBe(
+    new Date(5000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+  );
+  expect(rows[2]?.end).toBeNull();
 });

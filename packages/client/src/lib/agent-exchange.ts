@@ -7,7 +7,7 @@
 import { type ConsultLineState, type ConsultPairItem, consultLineState } from "./consult-group";
 import { withoutRelayLine } from "./consultations";
 
-export type ExchangeItem = ConsultPairItem & { agentId: string };
+export type ExchangeItem = ConsultPairItem & { agentId: string } & Partial<Pick<RunConsultation, "runId" | "progress">>;
 
 /** The questions and hand-offs between the same two agents, either way, oldest first. */
 export interface AgentExchange {

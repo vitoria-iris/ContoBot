@@ -1,9 +1,9 @@
 import type { TFunction } from "i18next";
 import { createContext, useMemo } from "react";
 import { useAgentExchanges, useConsultations, useStopTasks, useTaskManager, useTaskSteps } from "../api/queries";
-import type { RunConsultation, TaskSteps } from "../api/types";
+import type { TaskSteps } from "../api/types";
 import { type ConversationSession, inCurrentSession } from "../conversation/types";
-import { placeExchanges } from "./agent-exchange";
+import { type ExchangeItem, placeExchanges } from "./agent-exchange";
 import { savedStages } from "./run-steps";
 
 /** Consultations already drawn on the timeline must not also appear under the reply or notice. */
@@ -35,13 +35,13 @@ export function useTimelineExchanges(
 }
 
 /** Only mounted in an opened summary. Stop the selected request alone, with the server's task permission. */
-export function useExchangeWork(orgId: string, q: RunConsultation, following: boolean, t: TFunction, locale: string) {
+export function useExchangeWork(orgId: string, q: ExchangeItem, following: boolean, t: TFunction, locale: string) {
   const live = q.status === "open";
   const tasks = useTaskManager(orgId, { enabled: live });
   const stop = useStopTasks(orgId);
   const task = tasks.data?.tasks.find((x) => x.runId === q.consultedRunId);
-  const first = useTaskSteps(orgId, q.runId);
-  const second = useTaskSteps(orgId, q.consultedRunId, live && following ? 3000 : false);
+  const first = useTaskSteps(orgId, q.runId ?? null);
+  const second = useTaskSteps(orgId, q.consultedRunId ?? null, live && following ? 3000 : false);
   const stages = (data: TaskSteps | undefined) => (data ? savedStages(t, data.steps, locale) : []);
   const tracks = [
     { agentId: q.agentId, steps: stages(first.data), text: q.question },

@@ -1278,16 +1278,16 @@ html:not([data-pointer]) .thread-line:focus-visible {
   border-radius: 0;
 }
 .exchange-work {
-  padding: 12px;
+  padding: var(--space-3);
   overflow-wrap: anywhere;
 }
 .exchange-work section {
-  padding: 8px 12px;
-  margin-bottom: 12px;
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
   border-inline-start: 3px solid;
 }
 .exchange-work section p {
-  margin: 4px 0;
+  margin: var(--space-1) 0;
   white-space: pre-wrap;
 }
 .exchange-work section div {

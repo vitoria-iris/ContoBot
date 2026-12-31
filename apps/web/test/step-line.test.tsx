@@ -19,16 +19,17 @@ const said = () => block()?.querySelector(".run-steps__said")?.textContent ?? nu
 const steps = () => [...document.querySelectorAll(".run-steps__step")].map((s) => s.textContent);
 
 async function open() {
-  const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
-  await settle(5);
+  const state = seedState();
+  const org = state.me?.organizations[0];
+  if (org) org.showActivity = false;
+  const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+  for (let i = 0; i < 20 && !r.sockets.last(); i++) await settle(3);
   const socket = r.sockets.last();
   await act(async () => socket.open());
   await settle(2);
   const ids = { threadId: null, runId: "r-live", agentId: ADA_ID };
   return (event: Record<string, unknown>) =>
-    act(async () =>
-      socket.push({ type: "event", channelId: ENG_ID, event: { channelId: ENG_ID, ...ids, ...event } }),
-    );
+    act(async () => socket.push({ type: "event", channelId: ENG_ID, event: { channelId: ENG_ID, ...ids, ...event } }));
 }
 
 test("only the sentence the agent wrote itself is said as its own; it goes once the answer is on its way", async () => {
