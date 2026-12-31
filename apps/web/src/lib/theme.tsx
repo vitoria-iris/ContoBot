@@ -36,7 +36,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const resolved = preference === "system" ? (systemDark ? "dark" : "light") : preference;
   useEffect(() => {
+    if (document.documentElement.dataset.theme === resolved) return;
     switchTheme(resolved);
+    // iOS keeps the colour it read from the strip at the top (index.html): a new one is read again.
+    const edge = document.querySelector(".edge-top");
+    edge?.replaceWith(edge.cloneNode(true));
   }, [resolved]);
 
   const setPreference = useCallback(
