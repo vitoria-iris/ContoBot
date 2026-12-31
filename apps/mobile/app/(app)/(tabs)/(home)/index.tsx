@@ -1,6 +1,8 @@
 import { ChatsScreen } from "@/features/chats/ChatsScreen";
+import { PickConversation } from "@/features/shell/PickConversation";
+import { useSplit } from "@/ui/pane";
 
-/** Início: the summary that used to sit on Conversas (greeting, day, widgets, Fixado, folders, groups, team). */
-export default function HomeTab() {
-  return <ChatsScreen pane="summary" />;
+/** The conversations (`/`). On a wide screen they stand beside this pane, which waits for one to be chosen. */
+export default function HomeRoute() {
+  return useSplit() ? <PickConversation /> : <ChatsScreen pane="chats" />;
 }

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Platform, Pressable, type PressableProps, StyleSheet, type TextStyle, View } from "react-native";
 import { DB_FONTES } from "../brand/tokens";
 import { Icon } from "./Icon";
+import { PLACE_X } from "./rhythm";
 import { Text, textLineOf } from "./Text";
 import { useFontScale, useTextScale } from "./text-scale";
 import { useTheme } from "./theme";
@@ -70,6 +71,13 @@ export interface ListRowProps extends Omit<PressableProps, "style" | "children">
    * in the quiet tone, the time in mono at the right, what it waits on or how it goes under it, a hairline between rows.
    */
   compact?: boolean;
+  /**
+   * A compact row on the conversations' own page (docs/adr/doug-0247-one-list-home.md): the page's 24 at the sides, more
+   * air above and below, the role on a small plate, the count at the end of the preview instead of over the face.
+   */
+  airy?: boolean;
+  /** Its conversation is open beside the list (two panes): the row stays lit. */
+  selected?: boolean;
   /** The time at the compact row's size on a full row too. */
   smallTime?: boolean;
 }
@@ -124,6 +132,8 @@ export function ListRow({
   pinned = false,
   compact = false,
   smallTime = false,
+  airy = false,
+  selected = false,
   ...press
 }: ListRowProps) {
   const { colors: c } = useTheme();
@@ -149,6 +159,8 @@ export function ListRow({
       style={({ pressed }) => [
         styles.row,
         compact ? styles.compactRow : null,
+        airy ? styles.airyRow : null,
+        selected ? { backgroundColor: c.sunken } : null,
         background ? { backgroundColor: background } : null,
         pressed && { backgroundColor: c.sunken },
       ]}
@@ -177,15 +189,16 @@ export function ListRow({
               >
                 {title}
               </Text>
-              <Text
-                variant="caption"
-                tone="faint"
-                numberOfLines={1}
-                {...(compact ? { maxFontSizeMultiplier: CONVO_MAX_SCALE } : {})}
-                style={styles.roleText}
-              >
-                {titleRole}
-              </Text>
+              <View style={[styles.role, airy ? [styles.rolePlate, { backgroundColor: c.sunken }] : null]}>
+                <Text
+                  variant="caption"
+                  tone={airy ? "muted" : "faint"}
+                  numberOfLines={1}
+                  {...(compact ? { maxFontSizeMultiplier: CONVO_MAX_SCALE } : {})}
+                >
+                  {titleRole}
+                </Text>
+              </View>
             </View>
           ) : typeof title === "string" ? (
             <Text
@@ -253,6 +266,7 @@ const styles = StyleSheet.create({
   divider: { position: "absolute", top: 0, left: LIST_INSET, right: 0, height: StyleSheet.hairlineWidth },
   // 10 above and below a 54 face: 74 a row, the air that sets one conversation apart from the next.
   compactRow: { paddingVertical: 10, paddingHorizontal: COMPACT_SIDE, gap: COMPACT_GAP, minHeight: 74 },
+  airyRow: { paddingVertical: 13, paddingHorizontal: PLACE_X, gap: 14, minHeight: 82 },
   compactAvatar: { width: COMPACT_AVATAR, height: COMPACT_AVATAR },
   compactDivider: { left: COMPACT_SIDE + COMPACT_AVATAR + COMPACT_GAP },
   monoTime: { fontFamily: DB_FONTES.codigo400 },
@@ -265,7 +279,8 @@ const styles = StyleSheet.create({
   l1: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   titleWithRole: { flexDirection: "row", alignItems: "baseline", gap: 6, flexShrink: 1, minWidth: 0 },
   titleMaxRole: { flexShrink: 1 },
-  roleText: { flexShrink: 2, minWidth: 0 },
+  role: { flexShrink: 2, minWidth: 0 },
+  rolePlate: { alignSelf: "center", borderRadius: 7, paddingHorizontal: 7, paddingVertical: 1 },
   l2: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   trailing: { justifyContent: "center" },
   grow: { flex: 1, minWidth: 0 },

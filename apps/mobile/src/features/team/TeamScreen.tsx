@@ -12,10 +12,11 @@ import {
 import { modeKey } from "@contobot/client/lib/workspace-mode";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, EmptyState, Icon, IconButton, ListRow, SCREEN_X, SectionHeader, Text, weights } from "@/ui";
 import { router } from "@/ui/navigation";
+import { usePaneDimensions } from "@/ui/pane";
 import { chatHref } from "../links/logic";
 import { TeamTemplatesSheet } from "../right-hand/TeamCard";
 import { AgentFace, Face } from "../shared/Face";
@@ -219,7 +220,7 @@ function OrgChart({
   const { t } = useTranslation();
   const c = useColors();
   const dir = useDirectory();
-  const { width } = useWindowDimensions();
+  const { width } = usePaneDimensions();
   const wide = columns.length > 2;
   const column = wide ? SCROLL_COLUMN : Math.floor((width - SCREEN_X * 2 - COLUMN_GAP) / 2);
   const stem = { backgroundColor: c.line2 };
@@ -326,7 +327,7 @@ function ChannelCard({
   const { t } = useTranslation();
   const c = useColors();
   const surface = useSurface();
-  const { width } = useWindowDimensions();
+  const { width } = usePaneDimensions();
   const more = agents.length - CHANNEL_FACES;
   return (
     <Pressable

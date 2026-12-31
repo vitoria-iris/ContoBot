@@ -67,6 +67,27 @@ export function bubbleGlass(scheme: Scheme, mine: boolean): BubbleGlass {
   };
 }
 
+/** My message's petrol on the light page, and what is written on it. */
+const PETROL = { base: "#0B3B3C", ink: "#FFFFFF", stamp: "#BFE0DC" } as const;
+
+/**
+ * My own message in a conversation (docs/adr/doug-0247-one-list-home.md): the brand's petrol with white words on the
+ * light page, the glass of `bubbleGlass` on the dark one. `ink` null: the theme's words. WhatsApp's bubbles and a voice
+ * message's player keep the glass: what they hold is drawn for it.
+ */
+export function ownMessage(scheme: Scheme): BubbleGlass & { ink: string | null } {
+  const glass = bubbleGlass(scheme, true);
+  if (scheme === "dark") return { ...glass, ink: null };
+  const base = accented(PETROL.base);
+  const rim: GlassRim = {
+    borderTopColor: base,
+    borderLeftColor: base,
+    borderRightColor: base,
+    borderBottomColor: base,
+  };
+  return { base, look: { ...glass.look, rim }, stamp: PETROL.stamp, ink: PETROL.ink };
+}
+
 /** Lightweight native card, choice, keycap, and file-chip surfaces with directional per-side borders. */
 export interface CalmCardSurface {
   cardBg: string;
