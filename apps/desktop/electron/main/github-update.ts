@@ -443,7 +443,9 @@ export async function githubUpdate(
     timing?.step("wait");
     consented = await untilIdle(() => {
       const words = updateWords(noticeLanguage());
-      void tellPages().then((shown) => shown || systemNotify(words.ready, words.waiting));
+      void tellPages().then((shown) => {
+        if (!shown) return systemNotify(words.ready, words.waiting);
+      });
     });
     void tellPages();
   };
@@ -497,14 +499,14 @@ export async function githubUpdate(
     // Minutes with no window of its own: the menu item and a notification say it is under way.
     setGithubUpdateBuilding(true);
     ticker = setInterval(() => setGithubUpdatePercent(githubUpdateProgress()), MENU_PERCENT_EVERY_MS);
-    void tellPages().then(
-      (shown) =>
-        shown ||
-        systemNotify(
+    void tellPages().then((shown) => {
+      if (!shown) {
+        return systemNotify(
           "Montando a atualização do ContoBot",
           `Versão ${to}. Leva alguns minutos: deixe o ContoBot aberto, ele fecha e reabre sozinho quando terminar.`,
-        ),
-    );
+        );
+      }
+    });
     failed = "build";
     failure = "Não foi possível preparar os arquivos da atualização. Confira a conexão e o espaço livre no Mac.";
     enter("snapshot");
