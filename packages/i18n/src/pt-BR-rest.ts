@@ -6528,6 +6528,9 @@ export const ptBRRest = {
       /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
       audienceNarrowed:
         "Só você fala com <b>{{name}}</b> agora: o plano de outra pessoa saiu, e o seu só responde a você.",
+      /** An agent stopped reading an account's mailbox, which nobody had picked (`app_access_ended`): `account` its address. */
+      appAccessEnded:
+        "<b>{{name}}</b> não lê mais o Gmail da conta {{account}}. Esse acesso não tinha sido escolhido. Se precisar dele, ligue na página do agente.",
       routineWaitingPlan: "<b>{{name}}</b> espera o plano renovar para rodar uma tarefa que se repete",
       routineWaitingPlanAt_one: "{{count}} rotina espera o {{plan}} voltar {{when}}",
       routineWaitingPlanAt_other: "{{count}} rotinas esperam o {{plan}} voltar {{when}}",

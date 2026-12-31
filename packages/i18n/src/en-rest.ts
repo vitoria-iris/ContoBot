@@ -6667,6 +6667,9 @@ export const enRest = {
       /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
       audienceNarrowed:
         "Only you can talk to <b>{{name}}</b> now: someone else's plan left it, and your own answers only you.",
+      /** An agent stopped reading an account's mailbox, which nobody had picked (`app_access_ended`): `account` its address. */
+      appAccessEnded:
+        "<b>{{name}}</b> no longer reads the Gmail of {{account}}. Nobody had chosen that access. If you need it, turn it on in the agent's page.",
       routineWaitingPlan: "<b>{{name}}</b> is waiting for its plan to reset to run a recurring task",
       /** Routines waiting on one plan sign-in (`routine_waiting_plan`): `plan` its name ("Claude"), `when` its reset (`usageWhen`: "at 14:30", "Friday at 09:00", "on December 1"). */
       routineWaitingPlanAt_one: "{{count}} routine is waiting for {{plan}} to come back {{when}}",

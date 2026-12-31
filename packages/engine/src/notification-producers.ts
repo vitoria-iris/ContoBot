@@ -4,7 +4,7 @@ import type { PlanModel } from "@contobot/providers/plans";
 import { HANDLE_END } from "@contobot/tokens/handle-end";
 import { approvalActionTitle } from "./approval-action-title";
 import { approvalCardThreads, approvalOriginOf, notifiedIds } from "./approvals";
-import { agentManagerIds } from "./audience";
+import { agentManagerIds, canTalkTo, listsAgentTo, speakerOf } from "./audience";
 import { accountablePerson, runAuthorityById } from "./authority";
 import { autonomyNoteFor, proposalCardOf } from "./brakes";
 import { readableChannelIds, readsOrMayJoin } from "./channels";
@@ -30,6 +30,7 @@ import {
   retargetNotifications,
   unaskedGroup,
 } from "./notifications";
+import { getMembership } from "./organizations";
 import { maySql, type RolePermission } from "./permissions";
 import { routinePlanWaitGroup } from "./routine-plan-waits";
 import { replyThreadOf } from "./runs";
@@ -1332,6 +1333,52 @@ export async function notifyAudienceNarrowed(
     actor: agent(input.agentId),
     source: { agentId: input.agentId, label: input.agentName },
     latest: {},
+  });
+}
+
+/** The inbox note of an agent that no longer reads an account's mailbox (`app_access_ended`). */
+export const appAccessEndedGroup = (agentId: string, connectionId: string) =>
+  `app_access_ended:${agentId}:${connectionId}`;
+
+/**
+ * An agent's access to an account's mailbox, picked by nobody, ended (`settlePickedAccess`): who connected the account,
+ * who approved the agent and its owner hear it once, unless they can't see the agent.
+ */
+export async function notifyAppAccessEnded(
+  deps: NotificationDeps,
+  input: { orgId: string; agentId: string; connectionId: string; approvedBy: string[] },
+) {
+  const [[a], [connection]] = await Promise.all([
+    deps.db
+      .select()
+      .from(agents)
+      .where(and(eq(agents.orgId, input.orgId), eq(agents.id, input.agentId), isNull(agents.deletedAt))),
+    deps.db
+      .select({
+        label: schema.connectorConnections.label,
+        accountLabel: schema.connectorConnections.accountLabel,
+        createdByUserId: schema.connectorConnections.createdByUserId,
+      })
+      .from(schema.connectorConnections)
+      .where(
+        and(eq(schema.connectorConnections.orgId, input.orgId), eq(schema.connectorConnections.id, input.connectionId)),
+      ),
+  ]);
+  if (!a || !connection) return;
+  const userIds: string[] = [];
+  for (const userId of new Set([connection.createdByUserId, a.ownerUserId, ...input.approvedBy])) {
+    const membership = userId ? await getMembership(deps.db, userId, input.orgId) : null;
+    if (!userId || !membership) continue;
+    if (listsAgentTo(a, userId, membership) || canTalkTo(a, userId, speakerOf(membership))) userIds.push(userId);
+  }
+  await notify(deps, {
+    orgId: input.orgId,
+    userIds,
+    kind: "app_access_ended",
+    groupKey: appAccessEndedGroup(a.id, input.connectionId),
+    actor: agent(a.id),
+    source: { agentId: a.id, label: a.name },
+    latest: { title: connection.accountLabel ?? connection.label },
   });
 }
 

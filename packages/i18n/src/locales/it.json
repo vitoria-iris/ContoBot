@@ -4660,6 +4660,7 @@
       "planServes": "Il tuo {{plan}} ora serve tutto il workspace",
       "planModelDropped": "{{model}} è uscito da {{plan}}. <b>{{name}}</b> usa {{runs}} finché non scegli un altro modello.",
       "audienceNarrowed": "Ora solo tu puoi parlare con <b>{{name}}</b>: il piano di un'altra persona non c'è più e il tuo risponde solo a te.",
+      "appAccessEnded": "<b>{{name}}</b> non legge più il Gmail di {{account}}. Nessuno aveva scelto questo accesso. Se ti serve, attivalo nella pagina dell'agente.",
       "routineWaitingPlan": "<b>{{name}}</b> aspetta che il suo piano si azzeri per eseguire una routine",
       "routineWaitingPlanAt_one": "{{count}} routine aspetta che {{plan}} torni {{when}}",
       "routineWaitingPlanAt_many": "{{count}} routine aspettano che {{plan}} torni {{when}}",

@@ -1289,6 +1289,11 @@ export const featureKeysEn = {
       /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
       audience_narrowed_one: "Only you can talk to {{names}} now: someone else's plan left it",
       audience_narrowed_other: "Only you can talk to {{names}} now: someone else's plan left them",
+      /** An agent stopped reading an account's mailbox, which nobody had picked (`app_access_ended`): `account` its address; `names` the agent. */
+      app_access_ended_one:
+        "{{names}} no longer reads the Gmail of {{account}}. Nobody had chosen that access. If you need it, turn it on in the agent's page on the web",
+      app_access_ended_other:
+        "{{names}} no longer reads the Gmail of {{account}}. Nobody had chosen that access. If you need it, turn it on in the agent's page on the web",
       computer_disk_full_one: "A computer's disk is almost full",
       computer_disk_full_other: "A computer's disk is almost full",
       computer_no_chrome_one: "A computer needs Google Chrome. Get it at google.com/chrome",
