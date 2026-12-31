@@ -212,9 +212,13 @@ function toView(
     createdAt: v.createdAt.toISOString(),
   }));
 
+  const rawDescription = row.manifest?.description;
+  const description = typeof rawDescription === "string" && rawDescription.trim() ? rawDescription.trim() : null;
+
   return {
     id: row.id,
     name: row.name,
+    description,
     icon: row.icon ?? null,
     sample: row.sample,
     artifactId: row.artifactId ?? null,

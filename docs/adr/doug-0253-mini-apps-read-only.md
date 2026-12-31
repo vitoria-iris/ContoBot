@@ -17,6 +17,13 @@ Mini-apps (doug-0133) are about to have a first internal test: a person asks an 
 3. **Agents learn the saved app's functions only where they exist.** On a server with `LOCAL_APPS` on, `show_block`'s manual teaches `contobot.state` and `contobot.connectors` (reads only). With it off, agents read exactly what they read before.
 4. **The four samples are an accounting office's, in Portuguese**: Fluxo de caixa, Rentabilidade por cliente, Painel de obrigações and Carteira de clientes, all with made-up data. They keep the ids of the ones they replace, so a sample a workspace removed stays removed, and a workspace that has them gets the new pages, keeping any name a person gave.
 
+## Addendum (2026-12-31)
+
+- `LOCAL_APPS` is now **on by default** (`default(true)` in `packages/config/src/schema.ts`); set `LOCAL_APPS=false` to disable it.
+- Mini-apps (`localApps`) is included in `RAIL_DEFAULT` and in the primary grid of Ferramentas (`ToolsPage.tsx`).
+- `LocalAppView` exposes `manifest.description` so the catalog displays each template's description.
+- The catalog, cards, marks, open header bar and starter HTML templates use neutral monochrome tokens (no hardcoded green or rainbow palettes), with grouped sections (`Salvos pela equipe` / `Modelos prontos`), lightweight inline charts, and a single-line header menu.
+
 ## Consequences
 
 - An app that already declared a tool that changes something keeps opening, and that call is refused with words that say where to do it.

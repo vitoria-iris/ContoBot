@@ -104,6 +104,7 @@ export interface LocalAppVersionSummary {
 export interface LocalAppView {
   id: string;
   name: string;
+  description: string | null;
   icon: string | null;
   sample: boolean;
   artifactId: string | null;

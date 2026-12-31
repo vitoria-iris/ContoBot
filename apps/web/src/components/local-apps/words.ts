@@ -4,20 +4,20 @@ import { useTranslation } from "react-i18next";
 
 /**
  * Copy for Mini-apps (docs/adr/doug-0133-mini-apps.md), in Portuguese and English with English fallback.
- * All user-facing strings keep the DougBot brand and avoid semicolons.
+ * All user-facing strings keep the ContoBot brand and avoid semicolons.
  */
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 const en = {
   title: "Mini-apps",
-  subtitle: "Custom interactive apps saved from chat pages and blocks",
+  subtitle: "Interactive tools saved from chat pages and ready-made workspace templates",
   saveAsApp: "Save as app",
   saving: "Saving...",
   openApp: "Open app",
   openInWorkspace: "Open",
   openWindow: "Open in window",
   openChat: "Go to chat",
-  back: "Back",
+  back: "Mini-apps",
   rename: "Rename",
   renameHint: "Click to rename",
   saveName: "Save name",
@@ -37,6 +37,22 @@ const en = {
   search: "Search mini-apps",
   clearSearch: "Clear search",
   filterLabel: "Filter mini-apps",
+  sortLabel: "Sort mini-apps",
+  sort: {
+    recent: "Recent",
+    name: "Name A–Z",
+  },
+  sections: {
+    saved: "Saved by your team",
+    samples: "Ready-made templates",
+    samplesHint: "Sample data",
+    savedCount: (n: number) => plural(n, "app", "apps"),
+    samplesCount: (n: number) => plural(n, "template", "templates"),
+  },
+  cta: {
+    title: "Create an app from chat",
+    text: "When an agent builds a calculator or dashboard in HTML, click Save as app.",
+  },
   moreActions: "More actions",
   tabs: {
     all: "All",
@@ -49,6 +65,8 @@ const en = {
     pinned: "Pinned",
     installed: "Installed",
     desktop: "Desktop",
+    readsOnly: "Read-only",
+    savesState: "Saves data",
   },
   empty: {
     allTitle: "No mini-apps yet",
@@ -70,6 +88,13 @@ const en = {
     label: (n: number) => plural(n, "connector", "connectors"),
     title: "Connected apps available",
   },
+  preview: {
+    ledger: { kpi: "Monthly flow", tag: "Finance" },
+    cohorts: { kpi: "Client margin", tag: "Margin" },
+    fleet: { kpi: "Monthly checklist", tag: "Obligations" },
+    bigtable: { kpi: "Client directory", tag: "Directory" },
+    saved: { tag: "Saved app" },
+  },
   frame: {
     loading: "Loading mini-app...",
     failed: "Could not load this mini-app.",
@@ -81,21 +106,21 @@ const en = {
     disabledText: "This server does not have installable mini-apps enabled.",
   },
   meta: {
-    sample: "Workspace sample",
+    sample: "Workspace template",
     count: (n: number) => plural(n, "mini-app", "mini-apps"),
   },
 };
 
 const pt: typeof en = {
   title: "Mini-apps",
-  subtitle: "Aplicativos próprios salvos a partir de páginas e blocos do chat",
+  subtitle: "Ferramentas interativas salvas das conversas e modelos prontos do espaço",
   saveAsApp: "Salvar como app",
   saving: "Salvando...",
   openApp: "Abrir app",
   openInWorkspace: "Abrir",
   openWindow: "Abrir em janela",
   openChat: "Ir para o chat",
-  back: "Voltar",
+  back: "Mini-apps",
   rename: "Renomear",
   renameHint: "Clique para renomear",
   saveName: "Salvar nome",
@@ -115,6 +140,22 @@ const pt: typeof en = {
   search: "Buscar mini-apps",
   clearSearch: "Limpar busca",
   filterLabel: "Filtrar mini-apps",
+  sortLabel: "Ordenar mini-apps",
+  sort: {
+    recent: "Recentes",
+    name: "Nome A–Z",
+  },
+  sections: {
+    saved: "Salvos pela equipe",
+    samples: "Modelos prontos",
+    samplesHint: "Dados fictícios",
+    savedCount: (n: number) => plural(n, "app", "apps"),
+    samplesCount: (n: number) => plural(n, "modelo", "modelos"),
+  },
+  cta: {
+    title: "Crie um app a partir do chat",
+    text: "Quando um agente gerar uma calculadora ou painel em HTML, clique em Salvar como app.",
+  },
   moreActions: "Mais ações",
   tabs: {
     all: "Todos",
@@ -127,6 +168,8 @@ const pt: typeof en = {
     pinned: "Fixada",
     installed: "Instalado",
     desktop: "Área de Trabalho",
+    readsOnly: "Somente leitura",
+    savesState: "Salva dados",
   },
   empty: {
     allTitle: "Nenhum mini-app ainda",
@@ -146,20 +189,27 @@ const pt: typeof en = {
   },
   connectors: {
     label: (n: number) => plural(n, "conector", "conectores"),
-    title: "Apps conectados liberados",
+    title: "Apps conectados disponíveis",
+  },
+  preview: {
+    ledger: { kpi: "Fluxo mensal", tag: "Financeiro" },
+    cohorts: { kpi: "Margem por cliente", tag: "Margem" },
+    fleet: { kpi: "Checklist do mês", tag: "Obrigações" },
+    bigtable: { kpi: "Carteira ativa", tag: "Diretório" },
+    saved: { tag: "App salvo" },
   },
   frame: {
     loading: "Carregando mini-app...",
     failed: "Não foi possível carregar este mini-app.",
-    sourceDeleted: "O bloco original no chat foi apagado, mas esta cópia salva continua ativa.",
+    sourceDeleted: "O bloco original do chat foi excluído, mas esta cópia salva continua funcionando.",
     notFoundTitle: "Mini-app não encontrado",
     notFoundText: "Ele pode ter sido removido deste workspace.",
     backToApps: "Ver mini-apps",
     disabledTitle: "Mini-apps desativados",
-    disabledText: "Este servidor não está com os mini-apps instaláveis ativados.",
+    disabledText: "Este servidor não está com os mini-apps instaláveis habilitados.",
   },
   meta: {
-    sample: "Exemplo do workspace",
+    sample: "Modelo do workspace",
     count: (n: number) => plural(n, "mini-app", "mini-apps"),
   },
 };
@@ -167,18 +217,17 @@ const pt: typeof en = {
 export type LocalAppsWords = typeof en;
 
 export function localAppsWords(lang?: string): LocalAppsWords {
-  return lang?.toLowerCase().startsWith("pt") ? BRANDED.pt : BRANDED.en;
+  return brandWords(lang?.toLowerCase().startsWith("pt") ? pt : en);
 }
 
-/** The words with the product's name as this instance's (`brandWords`), made once. */
-const BRANDED = { en: brandWords(en), pt: brandWords(pt) };
-
+/** Mini-apps copy resolved from the active i18next language. */
 export function useLocalAppsWords(): LocalAppsWords {
   const { i18n } = useTranslation();
   return localAppsWords(i18n.language);
 }
 
-export function useLocalAppError() {
-  const { t, i18n } = useTranslation();
-  return (error: unknown) => errorText(t, error, i18n.language);
+/** Maps an API/RPC error to localized user-facing copy. */
+export function useLocalAppError(): (error: unknown) => string {
+  const { t } = useTranslation();
+  return (error: unknown) => errorText(t, error);
 }

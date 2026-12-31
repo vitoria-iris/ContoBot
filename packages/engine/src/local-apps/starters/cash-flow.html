@@ -5,64 +5,96 @@
 <title>Fluxo de caixa</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:16px;color:var(--ink);background:transparent;font:400 15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{display:grid;gap:16px;max-width:1080px;margin:0 auto}
-h1{margin:0;font-size:20px;line-height:1.3}
-p{margin:0;color:var(--muted)}
-.bar{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
-label{display:grid;gap:4px;flex:1 1 160px;min-width:0;font-size:13px;color:var(--muted)}
-input,select,button{height:40px;min-width:0;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--raised);color:var(--ink);font:inherit;font-size:15px}
-input[type=range]{margin:0;padding:0;border:0;background:none;accent-color:var(--ink)}
-button{width:auto;cursor:pointer;font-weight:600}
-:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
-.stat{padding:12px 16px;border-radius:12px;background:var(--raised);border:1px solid var(--line)}
-.stat span{display:block;font-size:13px;color:var(--muted)}
-.stat b{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+body{margin:0;padding:20px 16px 32px;color:var(--ink);background:transparent;font:400 14.5px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{display:grid;gap:16px;max-width:1040px;margin:0 auto}
+header{display:grid;gap:4px}
+h1{margin:0;font-size:21px;line-height:1.25;letter-spacing:-0.02em}
+p{margin:0;color:var(--muted);font-size:13.5px}
+.panel{padding:14px 16px;border-radius:14px;background:var(--raised);border:1px solid var(--line);display:grid;gap:12px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.panel-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted)}
+.legend{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+.sw-in{background:var(--ink)}
+.sw-out{background:color-mix(in srgb,var(--ink) 28%,transparent)}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:grid;gap:4px;flex:1 1 150px;min-width:0;font-size:12.5px;color:var(--muted)}
+input,select,button{height:40px;min-width:0;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--raised);color:var(--ink);font:inherit;font-size:14px}
+button{width:auto;cursor:pointer;font-weight:600;padding:0 16px;background:var(--ink);color:var(--raised);border-color:var(--ink)}
+button:hover{opacity:0.9}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.stat{padding:12px 14px;border-radius:12px;background:var(--raised);border:1px solid var(--line);display:grid;gap:2px}
+.stat span{font-size:12px;color:var(--muted)}
+.stat b{font-size:19px;letter-spacing:-0.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chart{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:14px;align-items:end;min-height:140px;padding-top:8px}
+.m-col{display:grid;gap:6px;text-align:center}
+.m-bars{display:flex;align-items:flex-end;justify-content:center;gap:6px;height:108px;border-bottom:1px solid var(--line);padding-bottom:1px}
+.m-bar{width:20px;border-radius:4px 4px 0 0;transition:height 180ms ease}
+.m-bar.in{background:var(--ink)}
+.m-bar.out{background:color-mix(in srgb,var(--ink) 28%,transparent)}
+.m-lbl{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.neg{color:#9e3229}
+[data-theme=dark] .neg{color:#e89087}
+.pos{color:var(--ink)}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);text-align:left}
-th{color:var(--muted);font-weight:600}
-th button{height:32px;padding:0;border:0;background:none;color:inherit;font-size:14px}
+th,td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);text-align:left}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.04em}
 .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-th.n button{width:100%;text-align:right}
-.bad{color:#b42a20}
-.good{color:#1f7a45}
-[data-theme=dark] .bad{color:#f08a80}
-[data-theme=dark] .good{color:#5fc48a}
+.tag-in{font-weight:600}
 @media (max-width:600px){
-.bar label{flex-basis:100%}
-.stat{padding:12px}
-.stat b{font-size:17px}
-thead{display:none}
-tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}
-td{display:flex;justify-content:space-between;gap:16px;padding:2px 0;border:0;text-align:right}
-td::before{content:attr(data-l);color:var(--muted);text-align:left}
-td:first-child{font-weight:600}
-td:first-child::before{content:none}
+  .bar label{flex-basis:100%}
+  .bar button{width:100%}
+  .stat b{font-size:17px}
+  thead{display:none}
+  tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}
+  td{display:flex;justify-content:space-between;gap:16px;padding:2px 0;border:0;text-align:right}
+  td::before{content:attr(data-l);color:var(--muted);text-align:left}
+  td:first-child{font-weight:600}
+  td:first-child::before{content:none}
 }
 </style>
 </head>
 <body>
 <main>
-<header>
-<h1>Fluxo de caixa</h1>
-<p>Dados fictícios. Os lançamentos novos somem ao fechar.</p>
-</header>
-<div class="bar">
-<label>Mês<select id="mes"></select></label>
-<label>Tipo<select id="tipo"></select></label>
-</div>
-<section class="stats" id="stats" aria-live="polite"></section>
-<form class="bar" id="novo">
-<label>Data<input id="data" type="date" required></label>
-<label>Descrição<input id="desc" maxlength="60" required></label>
-<label>Valor (saída com sinal de menos)<input id="valor" type="number" step="0.01" required></label>
-<button>Lançar</button>
-</form>
-<table>
-<thead><tr><th>Descrição</th><th>Data</th><th class="n">Valor</th><th class="n">Saldo</th></tr></thead>
-<tbody id="rows"></tbody>
-</table>
+  <header>
+    <h1>Fluxo de caixa</h1>
+    <p>Dados fictícios. Para salvar lançamentos entre sessões, peça ao agente um mini-app próprio.</p>
+  </header>
+
+  <div class="bar">
+    <label>Mês<select id="mes"></select></label>
+    <label>Tipo<select id="tipo"></select></label>
+  </div>
+
+  <section class="stats" id="stats" aria-live="polite"></section>
+
+  <section class="panel" aria-label="Comparativo mensal">
+    <div class="panel-head">
+      <span class="panel-title">Entradas vs saídas por mês</span>
+      <div class="legend">
+        <span><i class="sw sw-in"></i>Entradas</span>
+        <span><i class="sw sw-out"></i>Saídas</span>
+      </div>
+    </div>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <form class="panel bar" id="novo">
+    <label>Data<input id="data" type="date" required value="2027-03-28"></label>
+    <label>Descrição<input id="desc" maxlength="60" placeholder="Ex.: Consultoria avulsa" required></label>
+    <label>Valor (saída com sinal -)<input id="valor" type="number" step="0.01" placeholder="1500 ou -350" required></label>
+    <button type="submit">Lançar</button>
+  </form>
+
+  <div class="panel">
+    <table>
+      <thead><tr><th>Descrição</th><th>Data</th><th class="n">Valor</th><th class="n">Saldo</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
 </main>
 <script>
 const $=id=>document.getElementById(id)
@@ -72,26 +104,70 @@ const stat=(l,v,c="")=>`<div class="stat"><span>${l}</span><b class="${c}">${v}<
 const opts=(id,all,list)=>{$(id).innerHTML=`<option value="">${all}</option>`+list.map(v=>`<option>${v}</option>`).join("")}
 const ABERTURA=12000
 const itens=[
-["2027-01-05","Honorários de janeiro",18400],["2027-01-08","Aluguel da sala",-3200],["2027-01-15","Folha da equipe",-9800],["2027-01-22","Licença de sistema",-640],
-["2027-02-05","Honorários de fevereiro",18900],["2027-02-09","Aluguel da sala",-3200],["2027-02-15","Folha da equipe",-9800],["2027-02-19","Abertura de empresa",1500],
-["2027-03-05","Honorários de março",19250],["2027-03-09","Aluguel da sala",-3200],["2027-03-15","Folha da equipe",-10150],["2027-03-26","Curso da equipe",-890]
+  ["2027-01-05","Honorários de janeiro",18400],
+  ["2027-01-08","Aluguel da sala",-3200],
+  ["2027-01-15","Folha da equipe",-9800],
+  ["2027-01-22","Licença de sistema",-640],
+  ["2027-02-05","Honorários de fevereiro",18900],
+  ["2027-02-09","Aluguel da sala",-3200],
+  ["2027-02-15","Folha da equipe",-9800],
+  ["2027-02-19","Abertura de empresa",1500],
+  ["2027-03-05","Honorários de março",19250],
+  ["2027-03-09","Aluguel da sala",-3200],
+  ["2027-03-15","Folha da equipe",-10150],
+  ["2027-03-26","Curso da equipe",-890]
 ].map(([data,desc,valor])=>({data,desc,valor}))
 const mesDe=d=>d.slice(5,7)+"/"+d.slice(0,4)
 const dia=d=>d.split("-").reverse().join("/")
 opts("tipo","Entradas e saídas",["Entradas","Saídas"])
-function meses(){const atual=$("mes").value;opts("mes","Todos os meses",[...new Set(itens.map(i=>mesDe(i.data)))]);$("mes").value=atual}
+function meses(){
+  const atual=$("mes").value
+  opts("mes","Todos os meses",[...new Set(itens.map(i=>mesDe(i.data)))].sort((a,b)=>a.slice(3).localeCompare(b.slice(3))||a.slice(0,2).localeCompare(b.slice(0,2))))
+  $("mes").value=atual
+}
+function drawChart(todos){
+  const byMonth=new Map()
+  for(const i of todos){
+    const m=mesDe(i.data)
+    const cur=byMonth.get(m)||{in:0,out:0}
+    if(i.valor>0)cur.in+=i.valor
+    else cur.out+=Math.abs(i.valor)
+    byMonth.set(m,cur)
+  }
+  const entries=[...byMonth.entries()]
+  const max=Math.max(1,...entries.flatMap(([,v])=>[v.in,v.out]))
+  $("chart").innerHTML=entries.map(([m,v])=>{
+    const hi=Math.max(4,Math.round(v.in/max*100))
+    const ho=Math.max(4,Math.round(v.out/max*100))
+    return `<div class="m-col"><div class="m-bars"><div class="m-bar in" style="height:${hi}%" title="Entradas ${esc(m)}: ${esc(brl(v.in))}"></div><div class="m-bar out" style="height:${ho}%" title="Saídas ${esc(m)}: ${esc(brl(v.out))}"></div></div><span class="m-lbl">${esc(m)}</span></div>`
+  }).join("")
+}
 function draw(){
   itens.sort((a,b)=>a.data.localeCompare(b.data))
   let saldo=ABERTURA
   const todos=itens.map(i=>({...i,saldo:saldo=Math.round((saldo+i.valor)*100)/100}))
   const vistos=todos.filter(i=>(!$("mes").value||mesDe(i.data)===$("mes").value)&&(!$("tipo").value||($("tipo").value==="Entradas")===(i.valor>0)))
   const soma=f=>vistos.filter(f).reduce((t,i)=>t+i.valor,0)
-  const entra=soma(i=>i.valor>0),sai=soma(i=>i.valor<0)
-  $("stats").innerHTML=stat("Entradas",brl(entra),"good")+stat("Saídas",brl(sai),"bad")+stat("Resultado",brl(entra+sai))+stat("Saldo final",brl(saldo))
-  $("rows").innerHTML=vistos.map(i=>`<tr><td>${esc(i.desc)}</td><td data-l="Data">${dia(i.data)}</td><td class="n ${i.valor<0?"bad":"good"}" data-l="Valor">${brl(i.valor)}</td><td class="n" data-l="Saldo">${brl(i.saldo)}</td></tr>`).join("")||`<tr><td colspan="4">Nada neste filtro.</td></tr>`
+  const entra=soma(i=>i.valor>0),sai=soma(i=>i.valor<0),res=entra+sai
+  $("stats").innerHTML=
+    stat("Entradas",brl(entra),"pos")+
+    stat("Saídas",brl(sai),"neg")+
+    stat("Resultado",brl(res),res<0?"neg":"pos")+
+    stat("Saldo final",brl(saldo),saldo<0?"neg":"pos")
+  drawChart(todos)
+  $("rows").innerHTML=vistos.map(i=>`<tr><td>${esc(i.desc)}</td><td data-l="Data">${dia(i.data)}</td><td class="n ${i.valor<0?"neg":"tag-in"}" data-l="Valor">${i.valor>0?"+":""}${brl(i.valor)}</td><td class="n" data-l="Saldo">${brl(i.saldo)}</td></tr>`).join("")||`<tr><td colspan="4">Nada neste filtro.</td></tr>`
 }
 $("mes").onchange=$("tipo").onchange=draw
-$("novo").onsubmit=e=>{e.preventDefault();itens.push({data:$("data").value,desc:$("desc").value.trim(),valor:Number($("valor").value)});$("desc").value=$("valor").value="";meses();draw()}
+$("novo").onsubmit=e=>{
+  e.preventDefault()
+  const valor=Number($("valor").value)
+  if(!Number.isFinite(valor)||valor===0)return
+  itens.push({data:$("data").value,desc:$("desc").value.trim(),valor})
+  $("desc").value=""
+  $("valor").value=""
+  meses()
+  draw()
+}
 meses();draw()
 </script>
 </body>

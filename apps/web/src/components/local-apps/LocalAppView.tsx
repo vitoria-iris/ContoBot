@@ -31,7 +31,6 @@ import "./local-apps.css";
 
 /**
  * Full-bleed Mini-App runtime header + sandboxed iframe stage (workspace view or standalone Electron/web window).
- * Adapted from OpenMausBot (`src/components/published-apps/LocalAppView.tsx`, Apache-2.0).
  */
 export function LocalAppView({
   orgId,
@@ -155,6 +154,8 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
   const connectorUses = app.uses.filter((u) => u !== "state");
   const hasShortcut = Boolean(installedEntry?.desktopPath);
   const isInstalled = Boolean(installedEntry?.launcherPath || installedEntry?.installedAt);
+  const canPin = app.canChange && (app.versions.length > 1 || app.pinnedRev !== null);
+  const showMenu = hasDesktop || app.canChange || canPin || (app.chatExists && Boolean(app.channelId));
 
   const startRename = () => {
     setDraft(app.name);
@@ -266,7 +267,7 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
               </Link>
             </Button>
           )}
-          <LocalAppMark appId={app.id} name={app.name} starter={app.sample} size={28} />
+          <LocalAppMark appId={app.id} name={app.name} starter={app.sample} size={26} />
           {renaming ? (
             <form
               className="la-rename"
@@ -305,11 +306,7 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
           ) : (
             <h1 className="la-bar__title">{app.name}</h1>
           )}
-          {app.sample && (
-            <Chip icon="sparkle" tone="info">
-              {w.badges.sample}
-            </Chip>
-          )}
+          {app.sample && <Chip>{w.badges.sample}</Chip>}
           {app.pinnedRev !== null && (
             <Chip icon="pin">
               {w.badges.pinned} · v{app.pinnedRev}
@@ -332,19 +329,6 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
                     : w.versions.revision(v.rev),
               }))}
             />
-          )}
-
-          {app.canChange && (app.versions.length > 1 || app.pinnedRev !== null) && (
-            <Button
-              type="button"
-              size="sm"
-              variant={isPinnedRev ? "default" : "ghost"}
-              icon="pin"
-              disabled={update.isPending}
-              onClick={() => void togglePin()}
-            >
-              {isPinnedRev ? w.versions.unpin : w.versions.pin}
-            </Button>
           )}
 
           {connectorUses.length > 0 && (
@@ -371,6 +355,8 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
             </Popover>
           )}
 
+          {connectorUses.length === 0 && !app.sample && <Chip>{w.badges.readsOnly}</Chip>}
+
           {!standalone && (
             <Button
               type="button"
@@ -383,27 +369,7 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
             </Button>
           )}
 
-          {hasDesktop && (
-            <Button
-              type="button"
-              size="sm"
-              variant="default"
-              icon="computer"
-              loading={desktopBusy}
-              disabled={desktopBusy}
-              onClick={() => void handleDesktopToggle()}
-            >
-              {hasShortcut ? w.removeFromDesktop : w.addToDesktop}
-            </Button>
-          )}
-
-          {app.chatExists && app.channelId && (
-            <Button type="button" size="sm" variant="ghost" icon="message" onClick={handleGoToChat}>
-              {w.openChat}
-            </Button>
-          )}
-
-          {(hasDesktop || app.canChange) && (
+          {showMenu && (
             <Menu
               align="end"
               label={w.moreActions}
@@ -419,19 +385,35 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
                 />
               }
             >
+              {canPin && (
+                <MenuItem icon="pin" disabled={update.isPending} onSelect={() => void togglePin()}>
+                  {isPinnedRev ? w.versions.unpin : w.versions.pin}
+                </MenuItem>
+              )}
               {app.canChange && (
                 <MenuItem icon="edit" onSelect={startRename}>
                   {w.rename}
                 </MenuItem>
               )}
-              {hasDesktop && (
-                <MenuItem icon="layers" disabled={desktopBusy} onSelect={() => void handleInstallToggle()}>
-                  {isInstalled ? w.uninstallApp : w.installApp}
+              {app.chatExists && app.channelId && (
+                <MenuItem icon="message" onSelect={handleGoToChat}>
+                  {w.openChat}
                 </MenuItem>
+              )}
+              {hasDesktop && (
+                <>
+                  <MenuSeparator />
+                  <MenuItem icon="computer" disabled={desktopBusy} onSelect={() => void handleDesktopToggle()}>
+                    {hasShortcut ? w.removeFromDesktop : w.addToDesktop}
+                  </MenuItem>
+                  <MenuItem icon="layers" disabled={desktopBusy} onSelect={() => void handleInstallToggle()}>
+                    {isInstalled ? w.uninstallApp : w.installApp}
+                  </MenuItem>
+                </>
               )}
               {app.canChange && (
                 <>
-                  {(hasDesktop || app.canChange) && <MenuSeparator />}
+                  <MenuSeparator />
                   <MenuItem icon="trash" danger onSelect={() => void handleRemove()}>
                     {w.remove}
                   </MenuItem>
