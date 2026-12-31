@@ -7,6 +7,7 @@ import { can, getMembership } from "./organizations";
 import { chosenAudience, personBehindCall, routineCreatorOfCall, visibleToField, wikiActorOfCall } from "./requester";
 import { isRightHand } from "./right-hand";
 import { audienceOfConversation } from "./task-access";
+import { OFFSET_INPUT, textPage } from "./text-pages";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { neutralizeUntrusted } from "./untrusted";
 import {
@@ -160,7 +161,10 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
       scope: "wiki:read",
       inputSchema: {
         type: "object",
-        properties: { page: pageRef },
+        properties: {
+          page: pageRef,
+          offset: { ...OFFSET_INPUT, description: "Resume at the returned character offset." },
+        },
         required: ["page"],
         additionalProperties: false,
       },
@@ -183,11 +187,12 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
             kind: "opened",
           });
           const backlinks = p.backlinks.filter((b) => b.kind === "page").map((b) => `[[${b.title}]]`);
+          const { before, part, after } = textPage(p.body, input, ctx);
           return {
             content: [
               `# ${p.title} (slug ${p.slug}, version ${p.version}${p.folder ? `, folder ${p.folder}` : ""}${p.locked ? ", locked" : ""}${p.canEdit ? "" : ", read-only for you"})`,
               p.tags.length ? `Tags: ${p.tags.join(", ")}` : "",
-              cutText(p.body, 40_000),
+              `${before}${part}${after}`,
               backlinks.length ? `Linked from: ${backlinks.join(", ")}` : "",
             ]
               .filter(Boolean)
