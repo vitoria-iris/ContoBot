@@ -17,6 +17,7 @@ import { glassBox, glassInk, glassLook } from "@/ui/glass-look";
 import { useHeldMenu } from "@/ui/held-menu";
 import { router } from "@/ui/navigation";
 import { PressScale } from "@/ui/PressScale";
+import { useSplit } from "@/ui/pane";
 import { useTheme } from "@/ui/theme";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { workTitle } from "../agents/work";
@@ -67,11 +68,17 @@ export const ConversationRowView = memo(function ConversationRowView({
   pinned = false,
   holdActions,
   divider = false,
+  airy = false,
+  selected = false,
 }: {
   row: ConversationRow;
   live?: boolean;
   /** A thin line over it, from its words' edge: every row of a list but its first (the owner's reference). */
   divider?: boolean;
+  /** On the conversations' own page: `ListRow`'s `airy`, the count at the row's end. */
+  airy?: boolean;
+  /** Open beside the list (two panes). */
+  selected?: boolean;
   /** An agent DM: it waits on you, or what it is doing (from `agentRowState`). */
   agent?: AgentRowState;
   /** A row on the home: its menu (Fixar no topo, a channel's Mover para…), given the row. */
@@ -166,7 +173,10 @@ export const ConversationRowView = memo(function ConversationRowView({
   const badge = lines ? lines.badge : own.count;
   const mention = !lines && own.mention;
   const agentRole = agentDm ? dir.agentById.get(r.with.id)?.role?.trim() || null : null;
-  const badgeOnAvatar = badge > 0;
+  const badgeOnAvatar = badge > 0 && !airy;
+  // Beside the list (two panes) another conversation takes the open one's place, so they never pile up on the right.
+  const split = useSplit();
+  const beside = airy && split && router.canDismiss();
   const leading =
     r.kind === "dm" || r.kind === "channel" ? (
       // No presence badge while the unread count sits on the face's corner.
@@ -444,6 +454,7 @@ export const ConversationRowView = memo(function ConversationRowView({
   const open = () => {
     onOpen?.();
     if (onStart && r.kind === "dm") onStart(r.with.id);
+    else if (href && airy && split && router.canDismiss()) router.replace(href);
     else if (href) router.push(href);
   };
   // The finger down on a conversation already asks for its messages: they are on their way (or here) by the time
@@ -494,6 +505,8 @@ export const ConversationRowView = memo(function ConversationRowView({
       accessibilityLabel={a11y}
       compact
       divider={divider}
+      airy={airy}
+      selected={selected}
       unread={r.unread > 0}
       leading={leading}
       avatarBadge={badgeOnAvatar ? <UnreadPill value={badge} mention={mention} /> : null}
@@ -531,6 +544,8 @@ export const ConversationRowView = memo(function ConversationRowView({
             percent={status.percent}
             color={botColor(agentLook(orbitAgent ? dir.agentById.get(orbitAgent) : undefined))}
           />
+        ) : airy && badge > 0 ? (
+          <UnreadPill value={badge} mention={mention} />
         ) : status?.kind === "ok" ? (
           <OkMark />
         ) : null
@@ -542,7 +557,7 @@ export const ConversationRowView = memo(function ConversationRowView({
   const actions = held ? (holdActions?.(r) ?? []) : [];
   return (
     <View onTouchStart={hold}>
-      <Link href={peekHref} asChild>
+      <Link href={peekHref} replace={beside} asChild>
         <Link.Trigger>
           {/* A row that starts a conversation keeps its own press; the link only serves its preview. */}
           <RowTrigger row={row} onOpen={onOpen} own={starts ? open : undefined} />

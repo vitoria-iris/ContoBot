@@ -3,7 +3,7 @@ import * as Clipboard from "expo-clipboard";
 import { type NativeStackNavigationOptions, Stack } from "expo-router";
 import { type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { glassHeaderOptions, IOS_NAV_BAR, needsHeaderBlur, TAB_BADGE } from "@/lib/nav";
@@ -33,6 +33,7 @@ import {
 } from "@/ui";
 import { glassLook } from "@/ui/glass-look";
 import { withAlpha } from "@/ui/palette";
+import { usePaneDimensions } from "@/ui/pane";
 import { useSettledFocus } from "@/ui/settled-focus";
 import { useFontScale } from "@/ui/text-scale";
 import { leadBox } from "@/ui/type-scale";
@@ -367,7 +368,7 @@ function HeaderTitle({
   subtitle?: string | undefined;
   beside?: boolean;
 }) {
-  const { width } = useWindowDimensions();
+  const { width } = usePaneDimensions();
   return (
     <View style={[styles.headerTitle, { maxWidth: width - (beside ? 200 : 150) }]}>
       {text ? (

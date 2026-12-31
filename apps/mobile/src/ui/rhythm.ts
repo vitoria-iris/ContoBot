@@ -7,6 +7,8 @@
  */
 export const SCREEN_X = 16;
 export const PAGE_X = 20;
+/** The conversations and the menu, the app's first pages: more air at the sides than a pushed screen. */
+export const PLACE_X = 24;
 export const CARD_PAD = 16;
 export const TOOL_H = 32;
 export const TOUCH = 44;

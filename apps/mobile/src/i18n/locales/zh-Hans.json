@@ -10,6 +10,10 @@
     "loading": "正在加载",
     "or": "或"
   },
+  "inbox": {
+    "decisions_other": "{{count}} 项决定在等你",
+    "pick": "选择一个对话"
+  },
   "auth": {
     "skyLabel": "有智能体的天空",
     "social": {
