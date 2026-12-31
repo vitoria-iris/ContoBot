@@ -30,7 +30,11 @@ describe("walletModeOf", () => {
     );
     expect(walletModeOf(config({}))).toBe("off");
     expect(walletModeOf(config({ WALLET_RELAY_URL: "off" }))).toBe("off");
-    expect(walletModeOf(config({ PUBLIC_URL: "https://dougbot.app", WALLET_RELAY_URL: "https://dougbot.app/api/wallet-relay/v1" }))).toBe("off");
+    expect(
+      walletModeOf(
+        config({ PUBLIC_URL: "https://dougbot.app", WALLET_RELAY_URL: "https://dougbot.app/api/wallet-relay/v1" }),
+      ),
+    ).toBe("off");
     expect(walletModeOf(config({ WALLET_RELAY_URL: "https://relay.example/api/wallet-relay/v1" }))).toBe("relay");
   });
 });

@@ -233,7 +233,10 @@ describe("a server signing in through the relay", () => {
       redeemed.push(url);
       return app.request("/redeem", init);
     }) as typeof fetch;
-    t = await createTestServer({ env: { PUBLIC_URL: SERVER, GOOGLE_RELAY_URL: BROKER, ...env }, googleRelayFetch: relayFetch });
+    t = await createTestServer({
+      env: { PUBLIC_URL: SERVER, GOOGLE_RELAY_URL: BROKER, ...env },
+      googleRelayFetch: relayFetch,
+    });
     const closeServer = t.close;
     t.close = async () => {
       await closeServer();
@@ -272,7 +275,9 @@ describe("a server signing in through the relay", () => {
     expect(await (await t.app.request("/api/app/auth-config")).json()).toMatchObject({ googleRelay: false });
     expect((await t.app.request("/api/auth/google-relay/start")).status).toBe(404);
     await t.close();
-    t = await createTestServer({ env: { PUBLIC_URL: SERVER, GOOGLE_RELAY_URL: BROKER, GOOGLE_CLIENT_ID: "own", GOOGLE_CLIENT_SECRET: "own" } });
+    t = await createTestServer({
+      env: { PUBLIC_URL: SERVER, GOOGLE_RELAY_URL: BROKER, GOOGLE_CLIENT_ID: "own", GOOGLE_CLIENT_SECRET: "own" },
+    });
     expect(await (await t.app.request("/api/app/auth-config")).json()).toMatchObject({
       googleRelay: false,
       socialProviders: { google: true },

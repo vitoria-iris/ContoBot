@@ -894,7 +894,10 @@ test("a whole download goes to the public mirror's copy when it has the same fil
       return new Response(null, { headers: { "content-length": "7" } });
     return new Response(null, { status: 404 });
   }) as typeof globalThis.fetch;
-  t = await createTestServer({ env: { DESKTOP_RELEASES_TOKEN: "ghp_test", DESKTOP_DOWNLOADS_REPO: "DougBotAPP/dougbot" }, desktopFetch: fetch });
+  t = await createTestServer({
+    env: { DESKTOP_RELEASES_TOKEN: "ghp_test", DESKTOP_DOWNLOADS_REPO: "DougBotAPP/dougbot" },
+    desktopFetch: fetch,
+  });
 
   const dmg = await server().app.request("/api/desktop/download/0.3.0/DougBot_0.3.0_universal.dmg");
   expect(dmg.status).toBe(302);
@@ -1140,7 +1143,10 @@ test("electron-update: a whole build goes to the public mirror's copy, and sever
     if (url === `${MIRROR}DougBot_0.4.0_x64.exe`) return new Response(null, { headers: { "content-length": "9" } });
     return new Response(null, { status: 404 });
   }) as typeof globalThis.fetch;
-  t = await createTestServer({ env: { DESKTOP_RELEASES_TOKEN: "ghp_test", DESKTOP_DOWNLOADS_REPO: "DougBotAPP/dougbot" }, desktopFetch: fetch });
+  t = await createTestServer({
+    env: { DESKTOP_RELEASES_TOKEN: "ghp_test", DESKTOP_DOWNLOADS_REPO: "DougBotAPP/dougbot" },
+    desktopFetch: fetch,
+  });
   const feed = (file: string, init?: RequestInit) => server().app.request(`/api/desktop/electron-update/${file}`, init);
 
   // The whole installer: a redirect to the mirror, never 240 MB through this server.
