@@ -3247,7 +3247,7 @@ export const EXTRA_COLUMNS = [
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "picked_plan" text`,
   // When a computer's people were first asked to connect it again (docs/adr/doug-0108-contained-runner-everywhere.md).
   `ALTER TABLE "machines" ADD COLUMN IF NOT EXISTS "as_root_noticed_at" timestamp with time zone`,
-  // Waiting follow-ups triggered when a matching workspace change arrives (docs/adr/doug-0255-change-followups.md).
+  // Waiting follow-ups triggered when a matching workspace change arrives (docs/adr/doug-0256-change-followups.md).
   `CREATE TABLE IF NOT EXISTS "change_followups" (
     "id" uuid PRIMARY KEY,
     "org_id" uuid NOT NULL REFERENCES "organizations"("id") ON DELETE CASCADE,

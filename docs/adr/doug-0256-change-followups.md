@@ -1,4 +1,4 @@
-# doug-0255: Ready message when something changes (`change_followups`)
+# doug-0256: Ready message when something changes (`change_followups`)
 
 Status: accepted (2026-12-31) · This instance's own · Builds on ADR doug-0089 (proactive events), ADR doug-0091 (delivery
 notices) and ADR doug-0131 (editable outbound approval drafts)

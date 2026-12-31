@@ -5,7 +5,7 @@ import { users } from "./auth";
 import { organizations } from "./tenancy";
 
 /**
- * Waiting follow-ups for workspace changes (docs/adr/doug-0255-change-followups.md): records who is waiting for a
+ * Waiting follow-ups for workspace changes (docs/adr/doug-0256-change-followups.md): records who is waiting for a
  * change (a product arriving, a card moving, an issue closing, a webhook) so the responsible agent wakes when a
  * matching event occurs and prepares an approval-gated message instead of sending automatically.
  */

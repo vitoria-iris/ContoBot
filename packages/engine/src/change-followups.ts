@@ -10,7 +10,7 @@ import type { ToolContext, ToolDefinition, ToolSource } from "./tools/types";
 import { untrustedBlock } from "./untrusted";
 
 /**
- * Ready message when something changes (docs/adr/doug-0255-change-followups.md):
+ * Ready message when something changes (docs/adr/doug-0256-change-followups.md):
  * Off by default (`PROACTIVE_FOLLOWUPS=false`). Lets agents record who is waiting for a workspace change (product
  * back in stock, card moved, issue closed, webhook received) and, when a matching event arrives, wakes the agent once
  * with an `untrustedBlock` notice so it prepares an outbound message for human approval (never sent automatically).

@@ -2433,7 +2433,7 @@ export const envVars = {
   PROACTIVE_FOLLOWUPS: {
     schema: z.stringbool().default(false),
     description:
-      "Off by default. Lets agents register people waiting on a workspace change and prepare an approval-gated ready message when a matching event arrives (docs/adr/doug-0255-change-followups.md).",
+      "Off by default. Lets agents register people waiting on a workspace change and prepare an approval-gated ready message when a matching event arrives (docs/adr/doug-0256-change-followups.md).",
     section: "Operator",
   },
   HOME_WIDGETS: {
