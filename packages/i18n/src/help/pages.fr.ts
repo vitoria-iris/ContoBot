@@ -829,9 +829,9 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "computers",
         heading: "Les ordinateurs de vos agents",
         blocks: [
-          "Ce serveur peut aussi être l’ordinateur de vos agents, où ils lancent des commandes, utilisent un navigateur et gardent leurs fichiers. Sous Debian 13, où chaque agent a son propre utilisateur avec un écran, gardez l’inscription fermée et lancez en administrateur, dans le dossier d’installation, les commandes ci-dessous. Sur un autre Linux, connectez-le comme n’importe quel ordinateur, comme expliqué plus bas.",
+          "Ce serveur peut aussi être l'ordinateur de vos agents, où ils lancent des commandes, utilisent un navigateur et gardent leurs fichiers, sur la même machine que les données de ContoBot. L'installateur le demande à la fin. Sur une installation existante, gardez l'inscription fermée et lancez la commande ci-dessous dans son dossier. Sur Debian 13, chaque agent reçoit son propre utilisateur, avec un écran. Sur Ubuntu, ils partagent un utilisateur sans droits d'administrateur, isolé du reste du serveur : chacun voit les fichiers des autres. Là où les agents ne peuvent pas être isolés, le serveur n'est pas configuré et le terminal dit ce qui manque.",
           {
-            code: "(umask 077 && openssl rand -base64 48 | tr -d '\\n' | sudo tee /root/host-computer-token >/dev/null)\necho \"HOST_COMPUTER_TOKEN=$(sudo cat /root/host-computer-token)\" | sudo tee -a .env >/dev/null\nsudo docker compose up -d\ncurl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sudo sh -s -- --system --desktop --server http://127.0.0.1:3000 --host-token-file /root/host-computer-token",
+            code: "git pull && sudo sh deploy/update/doug-update.sh computer",
           },
           "D'autres ordinateurs, comme un Mac avec l'app agentes.chat ou un autre serveur, se connectent depuis **Paramètres\u00a0›\u00a0Appareils**, comme dans [Vos ordinateurs et téléphones](/help/computers). Sur Tailscale, ils rejoignent d'abord votre tailnet.",
         ],

@@ -17867,6 +17867,7 @@ export const ptBRRest = {
     },
     machine: {
       forbidden: "Só um admin, ou quem conectou o computador, pode fazer isso.",
+      hostNotYours: "O computador deste servidor é só para quem o dono escolheu. Peça para ele liberar você.",
       notFound: "Este computador não está mais conectado.",
       nameRequired: "Dê um nome ao computador.",
       pairingInvalid: "Código inválido, já usado ou vencido. Gere outro.",
@@ -18149,6 +18150,14 @@ export const ptBRRest = {
       stopText: "Os agentes deste workspace deixam de usar este computador agora. Dá para voltar a usar quando quiser.",
       stopped: "Este workspace não usa mais o computador deste servidor.",
       offText: "Este workspace não usa o computador deste servidor.",
+      onText: "Os agentes trabalham na mesma máquina em que o ContoBot está instalado.",
+      who: "Escolher quem pode usar",
+      onlyOwner: "Só quem instalou este servidor pode ligar.",
+      useTitle: "Ligar o computador deste servidor?",
+      turnOn: "Ligar",
+      useText:
+        "Os agentes vão rodar comandos na mesma máquina em que ficam os dados do ContoBot. Digite sua senha para confirmar.",
+      addPassword: "Sua conta ainda não tem senha. Adicione uma para confirmar que é você.",
       use: "Usar o computador deste servidor",
       used: "Pronto. Ele conecta em até um minuto.",
     },

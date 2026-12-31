@@ -16,6 +16,7 @@ import {
 import { recordAudit } from "./audit";
 import { actingFor } from "./audit-chain";
 import { caches } from "./cache";
+import { mayUseHost } from "./devices";
 import { ForbiddenError, NotFoundError } from "./errors";
 import { publishOrgEvent } from "./events";
 import {
@@ -26,7 +27,7 @@ import {
   publishMachineAgentsChanged,
   sha256Hex,
 } from "./machines";
-import { can, pinnedOwner, requirePermission } from "./organizations";
+import { pinnedOwner, requirePermission } from "./organizations";
 import { maySql } from "./permissions";
 
 const { agents, channels, machines, organizationMembers, organizations } = schema;
@@ -141,7 +142,8 @@ export async function syncHostComputer(deps: HostDeps, input: HostSyncInput): Pr
         orgId: o.id,
         kind: "host" as const,
         name,
-        audienceMode: "everyone" as const,
+        // Only its owner until they choose who else (docs/adr/doug-0247-server-computer-switch.md).
+        audienceMode: "people" as const,
         pairedByUserId: ownerId,
         hostname: (input.hostname ?? "").slice(0, 200),
         os: OSES.has(input.os ?? "") ? (input.os as string) : "other",
@@ -220,16 +222,30 @@ export async function retireHostTokens(db: Database, hostToken: string | undefin
   return retired.length;
 }
 
-/** A row's first token (new, or turned back on): the organization's agents with no computer start using it. */
+/**
+ * A row's first token (new, or turned back on): the organization's agents with no computer start using it, those of
+ * the people who may use it.
+ */
 async function joined(deps: HostDeps, row: MachineRow, now: Date) {
   const { db, pubsub } = deps;
-  const moved = await db
-    .update(agents)
-    .set({ machineId: row.id, brainAccountId: null, updatedAt: now })
+  const waiting = await db
+    .select({ id: agents.id, ownerUserId: agents.ownerUserId })
+    .from(agents)
     .where(
       and(eq(agents.orgId, row.orgId), isNull(agents.machineId), isNull(agents.archivedAt), isNull(agents.builtin)),
-    )
-    .returning({ id: agents.id });
+    );
+  const allowed = new Map<string | null, boolean>();
+  for (const { ownerUserId } of waiting)
+    if (!allowed.has(ownerUserId)) allowed.set(ownerUserId, await mayUseHost(db, row, ownerUserId));
+  const joining = waiting.filter((a) => allowed.get(a.ownerUserId)).map((a) => a.id);
+  const moved =
+    joining.length === 0
+      ? []
+      : await db
+          .update(agents)
+          .set({ machineId: row.id, brainAccountId: null, updatedAt: now })
+          .where(and(eq(agents.orgId, row.orgId), inArray(agents.id, joining), isNull(agents.machineId)))
+          .returning({ id: agents.id });
   for (const a of moved) caches.agents.delete(`${row.orgId}:${a.id}`);
   await recordAudit(db, {
     orgId: row.orgId,
@@ -279,7 +295,7 @@ export async function addHostComputer(db: Database, orgId: string) {
     .limit(1);
   await db
     .insert(machines)
-    .values({ orgId, kind: "host", name: "", ...same, pairedByUserId: ownerId, audienceMode: "everyone" })
+    .values({ orgId, kind: "host", name: "", ...same, pairedByUserId: ownerId, audienceMode: "people" })
     .onConflictDoNothing();
 }
 
@@ -298,22 +314,30 @@ async function servedRow(db: Database, orgId: string): Promise<MachineRow | null
 export async function hostComputerState(db: Database, actorId: string, orgId: string) {
   await requirePermission(db, actorId, orgId, "read");
   const row = await servedRow(db, orgId);
-  return row ? { machineId: row.id, on: row.deletedAt === null } : null;
+  if (!row) return null;
+  return { machineId: row.id, on: row.deletedAt === null, canTurnOn: (await pinnedOwner(db)) === actorId };
 }
 
 /**
  * `POST …/machines/host` ("Usar o computador deste servidor"): the removed row
- * comes back (admins, or its pairer) and gets its token at the runner's next
- * sync, when the agents with no computer start using it. Turning it off is
- * removing the row (`deleteMachine`).
+ * comes back and gets its token at the runner's next sync, when the agents
+ * with no computer start using it. Only the installation's owner, who proves
+ * it's them (`prove` throws otherwise): it is their machine. Turning it off is
+ * removing the row (`deleteMachine`), which an admin may do too.
  */
-export async function restoreHostComputer(deps: Pick<HostDeps, "db" | "pubsub">, actorId: string, orgId: string) {
-  const membership = await requirePermission(deps.db, actorId, orgId, "read");
+export async function restoreHostComputer(
+  deps: Pick<HostDeps, "db" | "pubsub">,
+  actorId: string,
+  orgId: string,
+  prove: () => Promise<void>,
+) {
+  await requirePermission(deps.db, actorId, orgId, "read");
   const row = await servedRow(deps.db, orgId);
   if (!row) throw new NotFoundError("This server's computer doesn't work for this organization", "machine.host_none");
-  if (!can(membership, "configure") && row.pairedByUserId !== actorId) {
-    throw new ForbiddenError("Only an admin can turn this server's computer back on", "machine.forbidden");
+  if ((await pinnedOwner(deps.db)) !== actorId) {
+    throw new ForbiddenError("Only who installed this server can turn its computer on", "machine.host_owner");
   }
+  await prove();
   if (row.deletedAt) {
     const now = new Date();
     await deps.db
@@ -340,5 +364,5 @@ export async function restoreHostComputer(deps: Pick<HostDeps, "db" | "pubsub">,
       event: { type: "machine.paired", machineId: row.id, name: row.name },
     });
   }
-  return { machineId: row.id, on: true };
+  return { machineId: row.id, on: true, canTurnOn: true };
 }

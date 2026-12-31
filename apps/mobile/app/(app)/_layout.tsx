@@ -368,6 +368,7 @@ function AppStack() {
       <Stack.Screen name="settings/advanced" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="settings/mode" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="settings/delete" options={{ ...pushed, ...scrollUnder }} />
+      <Stack.Screen name="settings/server-computer" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="settings/reset" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="settings/right-hand" options={{ ...pushed, ...scrollUnder }} />
       <Stack.Screen name="settings/zone" options={{ ...pushed, ...scrollUnder }} />

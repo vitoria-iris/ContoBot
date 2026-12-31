@@ -19584,6 +19584,7 @@
     },
     "machine": {
       "forbidden": "Hanya Admin, atau orang yang menghubungkan komputer, yang bisa melakukan itu.",
+      "hostNotYours": "Komputer server ini hanya untuk orang yang dipilih pemiliknya. Minta pemiliknya mengizinkanmu.",
       "notFound": "Komputer ini sudah tidak terhubung.",
       "nameRequired": "Beri nama komputernya.",
       "pairingInvalid": "Kode tidak valid, sudah dipakai, atau kedaluwarsa. Buat kode lain.",
@@ -19854,6 +19855,13 @@
       "stopText": "Agen di ruang kerja ini berhenti memakai komputer ini sekarang. Kamu bisa memakainya lagi kapan saja.",
       "stopped": "Ruang kerja ini tidak lagi memakai komputer server ini.",
       "offText": "Ruang kerja ini tidak memakai komputer server ini.",
+      "onText": "Agen bekerja di mesin yang sama tempat ContoBot dipasang.",
+      "who": "Pilih siapa yang boleh memakainya",
+      "onlyOwner": "Hanya orang yang memasang server ini yang bisa menyalakannya.",
+      "useTitle": "Nyalakan komputer server ini?",
+      "turnOn": "Nyalakan",
+      "useText": "Agen akan menjalankan perintah di mesin yang sama tempat data ContoBot disimpan. Ketik kata sandimu untuk mengonfirmasi.",
+      "addPassword": "Akunmu belum punya kata sandi. Tambahkan satu untuk memastikan ini kamu.",
       "use": "Pakai komputer server ini",
       "used": "Selesai. Komputer terhubung dalam satu menit."
     },

@@ -20261,6 +20261,7 @@
     },
     "machine": {
       "forbidden": "Alleen een beheerder, of wie de computer heeft gekoppeld, kan dat doen.",
+      "hostNotYours": "De computer van deze server is alleen voor mensen die de eigenaar heeft gekozen. Vraag de eigenaar om toegang.",
       "notFound": "Deze computer is niet meer gekoppeld.",
       "nameRequired": "Geef de computer een naam.",
       "pairingInvalid": "Ongeldige, gebruikte of verlopen code. Maak een nieuwe.",
@@ -20532,6 +20533,13 @@
       "stopText": "De agents van deze werkruimte stoppen nu met deze computer. Je kunt hem weer gebruiken wanneer je wilt.",
       "stopped": "Deze werkruimte gebruikt de computer van deze server niet meer.",
       "offText": "Deze werkruimte gebruikt de computer van deze server niet.",
+      "onText": "Agents werken op dezelfde machine waarop ContoBot is geïnstalleerd.",
+      "who": "Kiezen wie hem mag gebruiken",
+      "onlyOwner": "Alleen wie deze server heeft geïnstalleerd, kan hem aanzetten.",
+      "useTitle": "De computer van deze server aanzetten?",
+      "turnOn": "Aanzetten",
+      "useText": "Agents voeren opdrachten uit op dezelfde machine als waar de gegevens van ContoBot staan. Typ je wachtwoord om te bevestigen.",
+      "addPassword": "Je account heeft nog geen wachtwoord. Voeg er een toe om te bevestigen dat jij het bent.",
       "use": "De computer van deze server gebruiken",
       "used": "Klaar. Hij maakt binnen een minuut verbinding."
     },
