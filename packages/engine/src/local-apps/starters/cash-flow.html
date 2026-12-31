@@ -12,13 +12,13 @@ p{margin:0;color:var(--muted)}
 .bar{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
 label{display:grid;gap:4px;flex:1 1 160px;min-width:0;font-size:13px;color:var(--muted)}
 input,select,button{height:40px;min-width:0;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--raised);color:var(--ink);font:inherit;font-size:15px}
-input[type=range]{padding:0;border:0;background:none;accent-color:var(--ink)}
+input[type=range]{margin:0;padding:0;border:0;background:none;accent-color:var(--ink)}
 button{width:auto;cursor:pointer;font-weight:600}
 :focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .stat{padding:12px 16px;border-radius:12px;background:var(--raised);border:1px solid var(--line)}
 .stat span{display:block;font-size:13px;color:var(--muted)}
-.stat b{font-size:20px;font-variant-numeric:tabular-nums}
+.stat b{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);text-align:left}
 th{color:var(--muted);font-weight:600}
@@ -30,6 +30,9 @@ th.n button{width:100%;text-align:right}
 [data-theme=dark] .bad{color:#f08a80}
 [data-theme=dark] .good{color:#5fc48a}
 @media (max-width:600px){
+.bar label{flex-basis:100%}
+.stat{padding:12px}
+.stat b{font-size:17px}
 thead{display:none}
 tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}
 td{display:flex;justify-content:space-between;gap:16px;padding:2px 0;border:0;text-align:right}
