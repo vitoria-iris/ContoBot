@@ -325,6 +325,7 @@ export const ptBRBoot = {
     /** In place of a sidebar row (an agent, a person) that failed to draw. */
     unshown: "Não pôde ser exibido",
     more: "Mais",
+    news: "Novidades",
     moreWhat: {
       waiting: "Tudo o que espera uma resposta sua",
       portal: "Clientes e projetos, com cronograma, tarefas e materiais",

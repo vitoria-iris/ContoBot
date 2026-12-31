@@ -328,6 +328,7 @@ export const enBoot = {
     },
     unshown: "Couldn't be shown",
     more: "More",
+    news: "What's new",
     moreWhat: {
       waiting: "Everything waiting for your answer",
       /** The approval portal (ADR 9001), only on a server that has one. */

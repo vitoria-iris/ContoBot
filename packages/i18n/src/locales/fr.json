@@ -293,6 +293,7 @@
     },
     "unshown": "Affichage impossible",
     "more": "Plus",
+    "news": "Nouveautés",
     "moreWhat": {
       "waiting": "Tout ce qui attend votre réponse",
       "portal": "Ce que vos clients approuvent et ce qu'ils ont renvoyé",
@@ -5191,6 +5192,97 @@
       }
     }
   },
+  "news": {
+    "title": "Nouveautés de ContoBot",
+    "version": "Version {{version}}",
+    "kinds": {
+      "new": "Nouveau",
+      "better": "Amélioré",
+      "fixed": "Corrigé"
+    },
+    "page": "{{page}} sur {{total}}",
+    "newer": "Version plus récente",
+    "older": "Version plus ancienne",
+    "next": "Suivante",
+    "done": "Compris",
+    "all": "Voir les notes complètes",
+    "allTitle": "Notes complètes",
+    "open": "Ouvrir",
+    "changes": {
+      "dontUnderstand": {
+        "title": "« Je ne comprends pas » sur les questions",
+        "body": "L'agent explique avec des mots simples et repose la question."
+      },
+      "accessLevel": {
+        "title": "Lecture seule ou lecture et écriture",
+        "body": "En donnant une app à un agent, vous choisissez jusqu'où il va."
+      },
+      "quickSearch": {
+        "title": "La recherche rapide trouve les messages",
+        "body": "Elle s'ouvre sur vos conversations récentes et mène au message."
+      },
+      "oneList": {
+        "title": "Les conversations dans une seule liste",
+        "body": "Les épinglées en haut, puis les plus récentes."
+      },
+      "choiceNotes": {
+        "title": "Les questions expliquent chaque option",
+        "body": "Vous voyez l'effet de chaque choix et celui qui est recommandé."
+      },
+      "monthlyPace": {
+        "title": "Plafond mensuel avec prévision",
+        "body": "Il indique si, à ce rythme, il tient jusqu'à la fin du mois."
+      },
+      "noAi": {
+        "title": "De l'aide sans abonnement à une IA",
+        "body": "Elle montre par où commencer, avec des options gratuites et payantes."
+      },
+      "slowForms": {
+        "title": "Formulaires avec une connexion lente",
+        "body": "Ils attendent vos données enregistrées avant toute modification."
+      },
+      "callMic": {
+        "title": "Micro pendant les appels",
+        "body": "Si vous le coupez pendant la connexion, vous arrivez micro coupé."
+      },
+      "macSidebar": {
+        "title": "Barre latérale sur Mac avec zoom",
+        "body": "Son bouton n'est plus caché sous ceux de la fenêtre."
+      },
+      "accent": {
+        "title": "Choisissez votre couleur d'accent",
+        "body": "Six couleurs pour les boutons, les liens et la sélection."
+      },
+      "workPlace": {
+        "title": "Choisissez où travaille chaque agent",
+        "body": "Sur votre ordinateur, sur le serveur ou là où il préfère."
+      },
+      "muteAgent": {
+        "title": "Coupez les notifications d'un seul agent",
+        "body": "Ses messages et ses autorisations se coupent séparément."
+      },
+      "imagePins": {
+        "title": "Pointez directement sur l'image",
+        "body": "Placez des repères numérotés et écrivez une note sur chacun."
+      },
+      "longWork": {
+        "title": "Suivez les longs travaux",
+        "body": "Une carte montre l'étape en cours, le temps et ce qui reste."
+      },
+      "quote": {
+        "title": "Citez un passage d'un message",
+        "body": "Sélectionnez le texte et choisissez de le citer pour répondre."
+      },
+      "dropFile": {
+        "title": "Déposez des fichiers sur une conversation",
+        "body": "Le fichier va dans son brouillon et rien ne part tout seul."
+      },
+      "exportChoice": {
+        "title": "Choisissez quoi exporter",
+        "body": "Vous cochez chaque partie, et les fichiers de Drive peuvent suivre."
+      }
+    }
+  },
   "accent": {
     "title": "Couleur d'accent",
     "verde": "Vert ContoBot",
@@ -9494,6 +9586,27 @@
     "adminsOnly": "Seuls les propriétaires et les administrateurs peuvent le modifier.",
     "failed": "Impossible d'enregistrer la confidentialité. Réessayez."
   },
+  "captcha": {
+    "title": "Captchas",
+    "help": "Un agent que vous choisissez peut répondre à un captcha dans son propre navigateur, avec sa propre IA. La première fois sur chaque site, il demande une approbation. Il appelle une personne après trois mauvaises réponses ou si le site refuse. Les sites publics, les banques et les pages de connexion ou de paiement reviennent toujours à une personne.",
+    "switch": "Laisser les agents répondre aux captchas",
+    "risk": "Certains sites l’interdisent et peuvent bloquer le compte.",
+    "none": "Aucun agent choisi pour l’instant. D’ici là, ils continuent d’appeler une personne.",
+    "choose": "Choisir un agent",
+    "removeAgent": "Retirer {{name}}",
+    "history": "Historique",
+    "result": {
+      "open": "En cours",
+      "passed": "Réussi",
+      "person": "A appelé une personne",
+      "refused": "Le site a refusé",
+      "stopped": "Désactivé en cours de route"
+    },
+    "on": "Activé",
+    "off": "Désactivé",
+    "sub": "Quels agents peuvent y répondre",
+    "failed": "Impossible d’enregistrer. Réessayez."
+  },
   "instinct": {
     "title": "Mode Instinct",
     "help": "Les agents résolvent au lieu de demander la permission : ils décident seuls de ce qui peut être annulé, font avec ce qu'ils ont et reviennent une fois dans la journée sur une question restée ouverte. Dépenser de l'argent, envoyer en votre nom, supprimer et publier demandent toujours.",
@@ -10912,6 +11025,7 @@
         "send": "Envoyer un message à l'extérieur",
         "draft": "Enregistrer un brouillon"
       },
+      "browser_captcha": "Répondre aux captchas sur {{site}}",
       "vault_make_password": "Créer un mot de passe",
       "pg_query": "Interroger {{target}}",
       "request_approval": {
@@ -10961,7 +11075,9 @@
       "client": "Client",
       "caption": "Légende",
       "date": "Date",
-      "channel": "Groupe"
+      "channel": "Groupe",
+      "site": "Site web",
+      "handover": "S’il faut une personne"
     },
     "summary_one": "{{count}} demande vous attend",
     "summary_many": "{{count}} demandes vous attendent",
@@ -19278,6 +19394,7 @@
       "browser_network_requests": "Lire les requêtes réseau",
       "browser_evaluate": "Exécuter un script sur la page",
       "browser_do": "Utiliser le navigateur",
+      "browser_captcha": "Répondre à un captcha",
       "browser_ask_person": "Demander à quelqu'un de prendre le contrôle du navigateur",
       "browser_make_password": "Générer un mot de passe",
       "desktop_do": "Utiliser l'ordinateur",
@@ -23250,6 +23367,10 @@
       "label": "Prendre une capture d'écran",
       "description": "Enregistre une image de la page dans le dossier de l'agent."
     },
+    "browser_captcha": {
+      "label": "Répondre à un captcha",
+      "description": "Répond à un captcha dans le navigateur de l’agent. Uniquement un agent que vous avez choisi, sur un site approuvé par quelqu’un."
+    },
     "browser_ask_person": {
       "label": "Demander de l'aide dans le navigateur",
       "description": "Demande à une personne de faire quelque chose sur la page (comme se connecter) et attend qu'elle ait terminé."
@@ -23667,6 +23788,7 @@
         "browser_make_password": "A créé un mot de passe",
         "browser_wait": "A attendu la page",
         "browser_screenshot": "A pris une capture d'écran",
+        "browser_captcha": "A répondu à un captcha",
         "browser_ask_person": "A demandé de l'aide",
         "browser_close": "A fermé le navigateur",
         "browser_profile": "Est passé au profil {{detail}}",

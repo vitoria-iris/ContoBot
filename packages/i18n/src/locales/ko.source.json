@@ -767,6 +767,9 @@
   "shell.more": {
     "value": "More"
   },
+  "shell.news": {
+    "value": "What's new"
+  },
   "shell.moreWhat.waiting": {
     "value": "Everything waiting for your answer"
   },
@@ -12712,6 +12715,153 @@
   "settings.media.giphy.jevLink": {
     "value": "Set up Jev"
   },
+  "news.title": {
+    "value": "What's new in ContoBot"
+  },
+  "news.version": {
+    "value": "Version {{version}}"
+  },
+  "news.kinds.new": {
+    "value": "New"
+  },
+  "news.kinds.better": {
+    "value": "Improved"
+  },
+  "news.kinds.fixed": {
+    "value": "Fixed"
+  },
+  "news.page": {
+    "value": "{{page}} of {{total}}"
+  },
+  "news.newer": {
+    "value": "Newer version"
+  },
+  "news.older": {
+    "value": "Older version"
+  },
+  "news.next": {
+    "value": "Next"
+  },
+  "news.done": {
+    "value": "Got it"
+  },
+  "news.all": {
+    "value": "See the full notes"
+  },
+  "news.allTitle": {
+    "value": "Full notes"
+  },
+  "news.open": {
+    "value": "Open"
+  },
+  "news.changes.dontUnderstand.title": {
+    "value": "\"I don't understand\" on questions"
+  },
+  "news.changes.dontUnderstand.body": {
+    "value": "The agent explains it in plain words and asks again."
+  },
+  "news.changes.accessLevel.title": {
+    "value": "Read only, or read and write"
+  },
+  "news.changes.accessLevel.body": {
+    "value": "When you give an agent an app, you choose how far it goes."
+  },
+  "news.changes.quickSearch.title": {
+    "value": "Quick search finds messages"
+  },
+  "news.changes.quickSearch.body": {
+    "value": "It opens on your recent conversations and takes you to the message."
+  },
+  "news.changes.oneList.title": {
+    "value": "Conversations in a single list"
+  },
+  "news.changes.oneList.body": {
+    "value": "Pinned ones on top, then the most recent."
+  },
+  "news.changes.choiceNotes.title": {
+    "value": "Questions explain each option"
+  },
+  "news.changes.choiceNotes.body": {
+    "value": "You see what happens with each choice and which one is recommended."
+  },
+  "news.changes.monthlyPace.title": {
+    "value": "Monthly limit with a forecast"
+  },
+  "news.changes.monthlyPace.body": {
+    "value": "It says whether, at this pace, it lasts until the end of the month."
+  },
+  "news.changes.noAi.title": {
+    "value": "Help if you don't pay for any AI"
+  },
+  "news.changes.noAi.body": {
+    "value": "It shows where to start, with free and paid options."
+  },
+  "news.changes.slowForms.title": {
+    "value": "Forms on a slow connection"
+  },
+  "news.changes.slowForms.body": {
+    "value": "They wait for your saved data before letting you change anything."
+  },
+  "news.changes.callMic.title": {
+    "value": "Microphone in calls"
+  },
+  "news.changes.callMic.body": {
+    "value": "If you mute while it connects, you join muted."
+  },
+  "news.changes.macSidebar.title": {
+    "value": "Sidebar on the Mac with zoom"
+  },
+  "news.changes.macSidebar.body": {
+    "value": "Its open and close button no longer sits under the window's buttons."
+  },
+  "news.changes.accent.title": {
+    "value": "Choose your highlight color"
+  },
+  "news.changes.accent.body": {
+    "value": "Six colors for buttons, links and selection, just for you."
+  },
+  "news.changes.workPlace.title": {
+    "value": "Choose where each agent works"
+  },
+  "news.changes.workPlace.body": {
+    "value": "On your computer, on the server, or wherever it thinks best."
+  },
+  "news.changes.muteAgent.title": {
+    "value": "Mute one agent at a time"
+  },
+  "news.changes.muteAgent.body": {
+    "value": "Its messages and its approvals are muted separately."
+  },
+  "news.changes.imagePins.title": {
+    "value": "Point right at the picture"
+  },
+  "news.changes.imagePins.body": {
+    "value": "Drop numbered pins and write a note on each one."
+  },
+  "news.changes.longWork.title": {
+    "value": "Follow long work"
+  },
+  "news.changes.longWork.body": {
+    "value": "A card shows the current step, the time and what is left."
+  },
+  "news.changes.quote.title": {
+    "value": "Quote part of a message"
+  },
+  "news.changes.quote.body": {
+    "value": "Select the text and choose \"Quote selection\" to reply to it."
+  },
+  "news.changes.dropFile.title": {
+    "value": "Drop files on any conversation"
+  },
+  "news.changes.dropFile.body": {
+    "value": "The file goes to that conversation's draft, and nothing is sent on its own."
+  },
+  "news.changes.exportChoice.title": {
+    "value": "Choose what to export"
+  },
+  "news.changes.exportChoice.body": {
+    "value": "You pick each part, and the Drive's files can come along."
+  },
   "accent.title": {
     "value": "Highlight color"
   },
@@ -22540,6 +22690,57 @@
   "aiPrivacy.failed": {
     "value": "Couldn't save the privacy settings. Try again."
   },
+  "captcha.title": {
+    "value": "Captchas"
+  },
+  "captcha.help": {
+    "value": "An agent you choose may answer a captcha in its own browser, with its own AI. The first time on each site it asks someone. It calls a person after three wrong answers or if the site refuses. Government, bank, sign-in and payment pages are always a person's."
+  },
+  "captcha.switch": {
+    "value": "Let agents answer captchas"
+  },
+  "captcha.risk": {
+    "value": "Some sites forbid this and may block the account."
+  },
+  "captcha.none": {
+    "value": "No agent chosen yet. Until then, they keep calling a person."
+  },
+  "captcha.choose": {
+    "value": "Choose agent"
+  },
+  "captcha.removeAgent": {
+    "value": "Remove {{name}}"
+  },
+  "captcha.history": {
+    "value": "History"
+  },
+  "captcha.result.open": {
+    "value": "In progress"
+  },
+  "captcha.result.passed": {
+    "value": "Passed"
+  },
+  "captcha.result.person": {
+    "value": "Called a person"
+  },
+  "captcha.result.refused": {
+    "value": "The site refused"
+  },
+  "captcha.result.stopped": {
+    "value": "Turned off midway"
+  },
+  "captcha.on": {
+    "value": "On"
+  },
+  "captcha.off": {
+    "value": "Off"
+  },
+  "captcha.sub": {
+    "value": "Which agents may answer them"
+  },
+  "captcha.failed": {
+    "value": "That couldn't be saved. Try again."
+  },
   "instinct.title": {
     "value": "Instinct mode"
   },
@@ -25917,6 +26118,9 @@
   "approval.titles.action.draft": {
     "value": "Save a draft"
   },
+  "approval.titles.browser_captcha": {
+    "value": "Answer captchas on {{site}}"
+  },
   "approval.titles.vault_make_password": {
     "value": "Make a password"
   },
@@ -26021,6 +26225,12 @@
   },
   "approvals.fields.channel": {
     "value": "Group"
+  },
+  "approvals.fields.site": {
+    "value": "Website"
+  },
+  "approvals.fields.handover": {
+    "value": "If it needs a person"
   },
   "approvals.summary": {
     "value": {
@@ -45469,6 +45679,9 @@
   "toolNames.label.browser_do": {
     "value": "Use the browser"
   },
+  "toolNames.label.browser_captcha": {
+    "value": "Answer a captcha"
+  },
   "toolNames.label.browser_ask_person": {
     "value": "Ask someone to take over the browser"
   },
@@ -54715,6 +54928,12 @@
   "builtinTools.browser_screenshot.description": {
     "value": "Saves an image of the page in the agent's folder."
   },
+  "builtinTools.browser_captcha.label": {
+    "value": "Answer a captcha"
+  },
+  "builtinTools.browser_captcha.description": {
+    "value": "Answers a captcha in the agent's own browser. Only an agent you chose, on a site someone approved."
+  },
   "builtinTools.browser_ask_person.label": {
     "value": "Ask for help in the browser"
   },
@@ -55678,6 +55897,9 @@
   },
   "browser.watch.step.browser_screenshot": {
     "value": "Took a screenshot"
+  },
+  "browser.watch.step.browser_captcha": {
+    "value": "Answered a captcha"
   },
   "browser.watch.step.browser_ask_person": {
     "value": "Asked for help"

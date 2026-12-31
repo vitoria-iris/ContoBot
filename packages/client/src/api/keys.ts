@@ -96,6 +96,7 @@ export const keys = {
   carrySources: (orgId: string) => ["org", orgId, "carry-sources"] as const,
   agentTwins: (orgId: string, agentId: string) => ["org", orgId, "agent-twins", agentId] as const,
   separateOperation: (orgId: string) => ["org", orgId, "separate-operation"] as const,
+  captcha: (orgId: string) => ["org", orgId, "captcha"] as const,
   instinct: (orgId: string) => ["org", orgId, "instinct"] as const,
   aiPrivacy: (orgId: string) => ["org", orgId, "ai-privacy"] as const,
   xReplies: (orgId: string) => ["org", orgId, "x-replies"] as const,
