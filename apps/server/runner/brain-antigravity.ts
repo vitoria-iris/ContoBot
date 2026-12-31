@@ -22,6 +22,7 @@ import {
   agyLogHasNetworkAuthError,
   agySignInPathIn,
   agyVerificationLink,
+  isAgyOffloadedMediaRead,
   prepareAgyHome,
 } from "./agy-home";
 import { OWN_AGY_ACCOUNT, ownAgyHome, ownAgySignIn, placeOwnAgySignIn } from "./agy-own";
@@ -201,7 +202,11 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "obj
  * offered none of them and refusing to read a file or run a command), so they aren't read. An `init` that names no
  * agent (an older CLI) lists the agent's own tools: our server's alone. ADR doug-0003, addendum 2026-12-05.
  */
-export function antigravityChatBreach(ev: Record<string, unknown>, sawInit: boolean): string | null {
+export function antigravityChatBreach(
+  ev: Record<string, unknown>,
+  sawInit: boolean,
+  opts?: { accountHome?: string; conversationId?: string | null },
+): string | null {
   const stop = (why: string) => `${why}, so the turn stopped.`;
   if (ev.event === "init") {
     const agent = isRecord(ev.init) ? ev.init.agent : undefined;
@@ -212,7 +217,7 @@ export function antigravityChatBreach(ev: Record<string, unknown>, sawInit: bool
     }
     const tools = isRecord(ev.init) ? ev.init.tools : undefined;
     if (!Array.isArray(tools)) return "The Antigravity CLI didn't list its tools, so the turn stopped before it began.";
-    const theirs = tools.filter((t) => !isOurAgyTool(t)).map((t) => String(t).slice(0, 64));
+    const theirs = tools.filter((t) => !isOurAgyTool(t) && t !== "read_file").map((t) => String(t).slice(0, 64));
     if (theirs.length === 0) return null;
     return `The Antigravity CLI offers tools of its own here (${theirs.slice(0, 8).join(", ")}), so the turn stopped before it could use them.`;
   }
@@ -225,7 +230,13 @@ export function antigravityChatBreach(ev: Record<string, unknown>, sawInit: bool
   const rawName = step.tool_name ?? info.name;
   const name = typeof rawName === "string" && rawName.length > 0 ? rawName : undefined;
   if (step.step_type !== "tool" && name === undefined) return null;
-  if (isOurAgyCall(name, params) || refusedAgyCall(name, params, step.state)) return null;
+  if (
+    isOurAgyCall(name, params) ||
+    refusedAgyCall(name, params, step.state) ||
+    isAgyOffloadedMediaRead(name, params, opts?.accountHome, opts?.conversationId)
+  ) {
+    return null;
+  }
   return stop(`The Antigravity CLI used a tool of its own (${agyToolLabel(name, params)})`);
 }
 
@@ -371,7 +382,7 @@ export function agyDenied(result: Record<string, unknown>): string | null {
  * `web_fetch` (and searching `web_search`), offered to every turn: named here so a page isn't tried with `curl`.
  */
 export const AGY_SANDBOX_NOTE =
-  "How this computer works: your own terminal commands run in a sandbox with no network access. Never set BypassSandbox on a command: that needs a confirmation nobody can give here, so it is refused and your turn ends unfinished. For anything that needs the network (git clone or fetch, curl, wget, package installs, downloads), use the run_code tool from agenteschat_agentes when you have it: it runs outside the sandbox, with network. Without it, do everything else and say plainly what needed the network. To read a web page use web_fetch, and to search the web web_search, never curl.";
+  "How this computer works: your own terminal commands run in a sandbox with no network access. Never set BypassSandbox on a command: that needs a confirmation nobody can give here, so it is refused and your turn ends unfinished. For anything that needs the network (git clone or fetch, curl, wget, package installs, downloads), use the run_code tool from agenteschat_agentes when you have it: it runs outside the sandbox, with network. Without it, do everything else and say plainly what needed the network. To read a web page use web_fetch, and to search the web web_search, never curl. When a tool result includes `[Resource offloaded to file:///...]` for an image or media file, call `read_file` on that path to view it.";
 
 /**
  * What a turn the CLI cut at a refused action reads, once, in the same conversation: it goes on from there. `network`:
@@ -552,6 +563,7 @@ export async function runAntigravityTurn(input: AntigravityTurnInput, opts: Anti
     };
     let sawInit = false;
     let lost = false;
+    let conversationId: string | null = chat ?? null;
     let breach: string | null = null;
     let result: Record<string, unknown> | undefined;
     let model = input.model;
@@ -567,7 +579,10 @@ export async function runAntigravityTurn(input: AntigravityTurnInput, opts: Anti
       }
       if (!isRecord(ev)) return;
       if (input.chat) {
-        breach = antigravityChatBreach(ev, sawInit);
+        breach = antigravityChatBreach(ev, sawInit, {
+          accountHome: input.account.home,
+          conversationId,
+        });
         if (breach) {
           killTree(child, "SIGKILL");
           return;
@@ -576,6 +591,7 @@ export async function runAntigravityTurn(input: AntigravityTurnInput, opts: Anti
       if (ev.event === "init") {
         sawInit = true;
         const id = typeof ev.conversation_id === "string" ? ev.conversation_id : undefined;
+        if (id) conversationId = id;
         if (isRecord(ev.init) && typeof ev.init.model === "string") model = ev.init.model;
         // A resume the CLI didn't have comes back as a new conversation, without the context.
         if (chat && id && id !== chat && attempt === 0) {
