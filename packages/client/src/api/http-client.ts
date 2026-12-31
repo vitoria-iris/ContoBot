@@ -1,6 +1,7 @@
 import type { ChatPrefs } from "../lib/chat-look";
 import { humanCheckHeaders } from "../lib/human-check";
 import { withoutTrailingSlashes } from "../lib/server";
+import { zoneQuery } from "../lib/zone-query";
 import { getRealtimeSeedHooks } from "../realtime/seed-hooks";
 import type { HttpApi } from "./client";
 import {
@@ -226,7 +227,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           json: { from, returnTo, ...(plan ? { plan } : {}) },
         }),
       peopleUsageCsvUrl: (orgId, period = {}) => {
-        const qs = new URLSearchParams(Object.entries(period).filter((e): e is [string, string] => !!e[1]));
+        const qs = new URLSearchParams(zoneQuery());
+        for (const [k, v] of Object.entries(period)) if (v) qs.set(k, v);
         return `${base}${org(orgId)}/usage/people.csv${qs.size ? `?${qs}` : ""}`;
       },
       usageRunsCsvUrl: (orgId, query) => {
@@ -417,8 +419,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     roles: lazyNamespace(loadFeatures, "roles"),
     agentGroups: lazyNamespace(loadFeatures, "agentGroups"),
     imports: lazyNamespace(loadFeatures, "imports", {
-      exportUrl: (orgId) => `${base}${org(orgId)}/export`,
-      driveExportUrl: (orgId) => `${base}${org(orgId)}/export/drive`,
+      exportUrl: (orgId) => `${base}${org(orgId)}/export${zoneQuery()}`,
+      driveExportUrl: (orgId) => `${base}${org(orgId)}/export/drive${zoneQuery()}`,
     }),
     fixedIp: lazyNamespace(loadFeatures, "fixedIp"),
     houseAi: lazyNamespace(loadFeatures, "houseAi"),

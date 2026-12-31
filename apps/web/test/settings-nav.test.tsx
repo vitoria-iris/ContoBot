@@ -196,13 +196,13 @@ describe("finding the settings", () => {
   });
 
   test("DougBot's own server that offers its source shows Sobre, with that source", async () => {
-    const source = "https://dougbot.example.com/source/dougbot-source-abc.tar.gz";
+    const source = "https://dougbot.example.com/source/contobot-source-abc.tar.gz";
     const state = seedState({ authConfig: { cloud: true, sourceDownload: source } });
     state.instance = { version: "2026.12.03.1", sourceUrl: source };
     await go("settings/about", state);
     expect(
       screen()
-        .getByRole("link", { name: /dougbot-source-abc/ })
+        .getByRole("link", { name: /contobot-source-abc/ })
         .getAttribute("href"),
     ).toBe(source);
   });

@@ -56,6 +56,7 @@ describe("what leaves the company (docs/adr/doug-0045-simple-mode.md, addendum 2
       ["run_code", "sandbox:run"],
       ["permission_prompt", ""],
       ["browser_click", "browser:use"],
+      ["browser_captcha", "browser:use"],
       ["desktop_do", "desktop:use"],
       ["mac_applescript", "sandbox:run"],
       ["request_approval", ""],

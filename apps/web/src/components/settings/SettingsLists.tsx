@@ -2,6 +2,7 @@ import {
   routinesQuery,
   useAiPrivacy,
   useBrand,
+  useCaptchaSettings,
   useConnections,
   useCredentials,
   useInstinctMode,
@@ -113,8 +114,8 @@ function MenuCard({ rows }: { rows: Row[] }) {
             to="/org/$orgId/settings/$section"
             params={{ orgId: org.id, section: r.section ?? r.id }}
             search={r.search}
-            // The keys are under "Avançado" on IA e uso: the link opens it.
-            hash={r.id === "keys" ? "keys" : undefined}
+            // The keys are under "Avançado" on IA e uso: the link opens it. Captchas is a card down the company's page.
+            hash={r.id === "keys" ? "keys" : r.id === "captcha" ? "sec-captcha" : undefined}
             className="vd-menu__row"
             data-row={r.id}
           >
@@ -268,6 +269,7 @@ function GeneralRows() {
   const settings = useSettings(org.id);
   const notices = useNoticePrefs(org.id);
   const privacy = useAiPrivacy(org.id, configures);
+  const captcha = useCaptchaSettings(org.id, can(org, "administrator")).data;
   const [brandOpen, setBrandOpen] = useState(false);
   const level = settings.data ? (settings.data.approvalsLevel ?? "risky") : null;
   const noticesOn = notices.data ? notices.data.categories.some((c) => c.on) : null;
@@ -317,6 +319,18 @@ function GeneralRows() {
             sub: t("places.settings.approvalsSub"),
             value: level ? t(`places.settings.approvalsLevel.${level}`) : undefined,
           },
+          // Which agents may answer captchas: its card is on the company's page (`CaptchaCard`), for who may change it.
+          ...(captcha
+            ? [
+                {
+                  id: "captcha",
+                  section: "general",
+                  title: t("captcha.title"),
+                  sub: t("captcha.sub"),
+                  value: captcha.enabled ? t("captcha.on") : t("captcha.off"),
+                },
+              ]
+            : []),
           {
             id: "theme",
             title: t("shell.theme"),

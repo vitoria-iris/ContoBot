@@ -28,6 +28,8 @@ const {
   approvals,
   browserHandoffs,
   budgetReservations,
+  captchaAgents,
+  captchaSites,
   channelMembers,
   channels,
   contextItems,
@@ -170,6 +172,8 @@ export async function eraseAgent(
       agentBudgetPeriods,
       budgetReservations,
       usageCapHolds,
+      captchaAgents,
+      captchaSites,
       channelMembers,
     ]) {
       await tx.delete(table).where(and(eq(table.orgId, orgId), eq(table.agentId, agentId)));

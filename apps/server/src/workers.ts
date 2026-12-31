@@ -115,6 +115,7 @@ import {
   scanModelCatalog,
   sendForgottenMarks,
   settleHouseAiCharges,
+  settlePickedAccess,
   signCheckpoints,
   startCooledRoutineRuns,
   sweepCompanyRequests,
@@ -367,6 +368,8 @@ export const WORKER_INTERVALS_MS = {
    * it; each list is marked, so once all are, the pass reads nothing.
    */
   listWeeks: 6 * 3600_000,
+  /** An app's private access stays with the agents a person picked it for (`settlePickedAccess`): right after boot too. */
+  pickedAccess: 6 * 3600_000,
   /** House AI calls the wallet didn't take when made (docs/adr/doug-0047-house-ai.md). */
   houseAiCharges: 10 * 60_000,
   /** ContoBot Wallet's metered calls, summed per wallet and service into one charge (docs/adr/doug-0135-doug-wallet.md §6). */
@@ -702,6 +705,25 @@ export function startWorkers(deps: WorkerDeps) {
     let looked = 0;
     for (let n = await backfillListWeeks(db); n > 0 && !stopped; n = await backfillListWeeks(db)) looked += n;
     if (looked > 0) log.info("schedule lists given their week", { lists: looked });
+  });
+
+  // What it leaves as it is, said once per process unless something changed.
+  let keptSaid = "[]";
+  every("pickedAccess", WORKER_INTERVALS_MS.pickedAccess, async () => {
+    const { settled, kept, later, failed } = await settlePickedAccess(db);
+    for (const f of failed) log.error("private access not settled", { agents: f.agentIds, error: f.error });
+    const said = JSON.stringify(kept);
+    if (settled.length + later > 0 || said !== keptSaid)
+      log.info("private access settled", {
+        settled,
+        later,
+        failed: failed.length,
+        keptPicked: kept.filter((k) => k.why === "picked").length,
+        keptCardGone: kept.filter((k) => k.why === "card_gone"),
+        keptUnproven: kept.filter((k) => k.why === "unproven"),
+      });
+    keptSaid = said;
+    if (settled.length > 0) void ticks.get("outbox")?.();
   });
 
   every("rightHandRondas", WORKER_INTERVALS_MS.rightHandRondas, async () => {

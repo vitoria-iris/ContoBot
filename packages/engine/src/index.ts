@@ -96,6 +96,9 @@ export * from "./brains/select";
 export * from "./brains/session-metrics";
 export * from "./brains/types";
 export * from "./brakes";
+export * from "./browser/captcha";
+export * from "./browser/captcha-page";
+export * from "./browser/captcha-sites";
 export * from "./browser/handoff";
 export * from "./browser/live";
 export * from "./browser/profiles";
@@ -165,6 +168,7 @@ export { purgeTelegramUpdates, telegramWebhookPath } from "./connectors/native/t
 export * from "./connectors/oauth-mcp";
 export * from "./connectors/oauth-return";
 export * from "./connectors/personal";
+export * from "./connectors/picked-access";
 export * from "./connectors/pins";
 export * from "./connectors/presets";
 export * from "./connectors/request-headers";

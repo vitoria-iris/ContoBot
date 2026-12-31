@@ -7,7 +7,7 @@ import { actingFor } from "../audit-chain";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishListChanged } from "../events";
 import { can, type Membership, requirePermission } from "../organizations";
-import { channelReaderSql } from "../task-access";
+import { channelReaderSql, fileSharedSql } from "../task-access";
 import { ensureStarterApps, isStarterAppId, STARTER_APPS } from "./starters";
 import { extractArtifactPage } from "./sync";
 import {
@@ -85,23 +85,39 @@ interface VisibilityContext {
   channelsById: Map<string, { id: string; kind: string; visibility: string; archivedAt: Date | null }>;
   memberChannelIds: Set<string>;
   artifactsById: Map<string, { id: string; deletedAt: Date | null; share: string }>;
+  /** Task and live-file conversations, by whether this person reads them. */
   specialChannelReadable: Map<string, boolean>;
+  /** Source files whose sharing shows them to this person, wherever they live. */
+  sharedArtifactIds: Set<string>;
 }
 
+/**
+ * Who sees an app follows the conversation it came from (ADR 0151). One kept in a direct conversation is its people's:
+ * administrators don't read it, and whoever saved it from outside keeps it only while the source file is shared with
+ * them. When the conversation can't be found, only its owner sees it.
+ */
 function canSeeRow(row: LocalAppRow, ctx: VisibilityContext): boolean {
   if (row.sample) return true;
+  const mine = row.ownerUserId === ctx.userId;
   const isAdmin = can(ctx.membership, "administrator");
-  if (row.ownerUserId === ctx.userId || isAdmin) return true;
   if (row.channelId) {
     const ch = ctx.channelsById.get(row.channelId);
-    if (!ch || ch.archivedAt) return false;
-    if (ch.kind === "channel" && ch.visibility === "public") return true;
-    if (ctx.memberChannelIds.has(ch.id)) return true;
-    if (ch.kind === "task" || ch.kind === "file") {
-      return ctx.specialChannelReadable.get(ch.id) === true;
-    }
-    return false;
+    if (!ch) return mine;
+    if (ctx.memberChannelIds.has(ch.id) && (mine || !ch.archivedAt)) return true;
+    if (
+      (ch.kind === "task" || ch.kind === "file") &&
+      ctx.specialChannelReadable.get(ch.id) &&
+      (isAdmin || !ch.archivedAt)
+    )
+      return true;
+    // A live file's conversation may live in a direct one: whoever can't read it is outside, as in the DM itself.
+    if (ch.kind === "dm" || ch.kind === "file")
+      return mine && row.artifactId !== null && ctx.sharedArtifactIds.has(row.artifactId);
+    if (ch.kind === "task") return mine;
+    if (mine || isAdmin) return true;
+    return !ch.archivedAt && ch.visibility === "public";
   }
+  if (mine || isAdmin) return true;
   const art = row.artifactId ? ctx.artifactsById.get(row.artifactId) : undefined;
   return art?.share === "everyone";
 }
@@ -116,7 +132,7 @@ async function buildVisibilityContext(
   const channelIds = [...new Set(rows.flatMap((r) => (r.channelId ? [r.channelId] : [])))];
   const artifactIds = [...new Set(rows.flatMap((r) => (r.artifactId ? [r.artifactId] : [])))];
 
-  const [channelRows, memberRows, artifactRows] = await Promise.all([
+  const [channelRows, memberRows, artifactRows, sharedRows] = await Promise.all([
     channelIds.length > 0
       ? deps.db
           .select({
@@ -146,6 +162,14 @@ async function buildVisibilityContext(
           .from(artifacts)
           .where(and(eq(artifacts.orgId, orgId), inArray(artifacts.id, artifactIds)))
       : Promise.resolve([]),
+    artifactIds.length > 0
+      ? deps.db
+          .select({ id: artifacts.id })
+          .from(artifacts)
+          .where(
+            and(eq(artifacts.orgId, orgId), inArray(artifacts.id, artifactIds), fileSharedSql(sql`${userId}::text`)),
+          )
+      : Promise.resolve([]),
   ]);
 
   const specialIds = channelRows.filter((c) => c.kind === "task" || c.kind === "file").map((c) => c.id);
@@ -164,6 +188,7 @@ async function buildVisibilityContext(
     memberChannelIds: new Set(memberRows.map((m) => m.channelId)),
     artifactsById: new Map(artifactRows.map((a) => [a.id, a])),
     specialChannelReadable,
+    sharedArtifactIds: new Set(sharedRows.map((a) => a.id)),
   };
 }
 

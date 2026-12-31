@@ -1,12 +1,27 @@
+import { isDeepStrictEqual } from "node:util";
 import type { PubSub } from "@contobot/adapters";
-import { and, type Database, desc, type Executor, eq, gte, isNull, lt, ne, schema, sql } from "@contobot/db";
+import {
+  and,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+  schema,
+  sql,
+} from "@contobot/db";
 import { unclearQuestion } from "./ask-again";
 import { runAuthorityById } from "./authority";
 import { readableChannelIds, requireChannelAccess } from "./channels";
 import { findMember, plainName } from "./chat-tools";
 import { type ChoiceNote, CONSEQUENCE_MAX_CHARS, choiceNotesOf } from "./choice-notes";
 import { consultedFor, NO_PERSON_READS } from "./consultations";
-import { isAgentOnlyDm } from "./dms";
+import { isAgentOnlyDm, personAgentDmKey } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent } from "./events";
 import { hasQuestionMark } from "./format";
@@ -17,7 +32,7 @@ import type { ToolDefinition, ToolSource } from "./tools/types";
 import { holdForVaultContact } from "./vault/contact-ask";
 import type { VaultDeps } from "./vault/service";
 
-const { agentQuestions, channelMembers, messages, notifications, organizationMembers, users } = schema;
+const { agentQuestions, channelMembers, channels, messages, notifications, organizationMembers, users } = schema;
 
 export type AgentQuestionRow = typeof agentQuestions.$inferSelect;
 
@@ -266,8 +281,21 @@ export async function impliedAddressee(
   return named.length === 1 && one && (one.userId === personId || one.userId === last?.userId) ? one.userId : null;
 }
 
-/** What the model hears back once the question is closed. `who`: the name of the person who closed it. */
-export function questionResult(q: AgentQuestionRow | undefined, who?: string): { content: string; isError?: boolean } {
+/**
+ * What the model hears back once the question is closed. `who`: the name of the person who closed it. `withAnother`: the
+ * answer was given on another card that asked the same (`answerSameQuestions`), so the run may be asking about
+ * something else in the same words: it is told where the answer came from, and to ask again if so.
+ */
+export function questionResult(
+  q: AgentQuestionRow | undefined,
+  who?: string,
+  withAnother = false,
+): { content: string; isError?: boolean } {
+  if (withAnother && q?.status === "answered" && q.answer !== null) {
+    return {
+      content: `${who ?? "A person"} answered this same question, word for word, on another card of yours: ${q.answer}. It counts here only if this request is about the same thing. If it is about something else (another client, file, message or amount), this is no answer and no permission for it: call ask_user again, naming in the question what it is about.`,
+    };
+  }
   if (q?.status === "answered" && q.answer !== null) return { content: `The person answered: ${q.answer}` };
   if (q?.status === "canceled") return { content: "You withdrew this question: nobody will answer it." };
   if (q?.status === "unclear") return { content: unclearQuestion(who) };
@@ -291,6 +319,19 @@ export async function syncQuestionMessage(db: Executor, q: AgentQuestionRow, vie
       meta: sql`jsonb_set(${messages.meta}, '{question}', coalesce(${messages.meta}->'question', '{}'::jsonb) || ${JSON.stringify(view)}::jsonb)`,
     })
     .where(and(eq(messages.id, q.messageId), eq(messages.orgId, q.orgId)));
+}
+
+/** On the card of a question closed by the answer to another that asked the same: that one's id (`messages.meta`). */
+const ANSWERED_WITH = "answeredWith";
+
+/** Whether this question was closed by the answer to another one that asked the same (`answerSameQuestions`). */
+export async function answeredWithAnother(db: Executor, q: AgentQuestionRow | undefined): Promise<boolean> {
+  if (q?.status !== "answered" || !q.messageId) return false;
+  const [card] = await db
+    .select({ meta: messages.meta })
+    .from(messages)
+    .where(and(eq(messages.id, q.messageId), eq(messages.orgId, q.orgId)));
+  return typeof card?.meta[ANSWERED_WITH] === "string";
 }
 
 const resumeJob = (q: AgentQuestionRow) => ({
@@ -345,7 +386,61 @@ export async function answerQuestion(
   if (!choice && !text) throw new ValidationError("Send a choice or a text answer");
   if (choice && !(current.choices ?? []).includes(choice)) throw new ValidationError("That is not one of the choices");
   const answer = choice && text ? `${choice} (${text})` : (choice ?? text ?? "");
-  return closeByPerson(deps, current, { status: "answered", answer, answeredByUserId: actorId });
+  const view = await closeByPerson(deps, current, { status: "answered", answer, answeredByUserId: actorId });
+  // Words of their own may be about this request alone: only a choice, as it is, answers the others too.
+  if (choice && !text) await answerSameQuestions(deps, actorId, current, choice).catch(() => {});
+  return view;
+}
+
+/**
+ * The person picked a choice on one card: the same agent's other open questions with the same words, choices and
+ * consequences take it too, so nobody answers one thing twice. Only where this person may answer, and only where the
+ * answer shows to nobody new: the same conversation, or their own DM with the agent, which only they read. Any other
+ * conversation keeps its card. Approvals are another table and are never touched. Each run hears where its answer came
+ * from (`questionResult`). The answer already given stands whatever happens here.
+ */
+async function answerSameQuestions(
+  deps: { db: Database; pubsub?: PubSub },
+  actorId: string,
+  answered: AgentQuestionRow,
+  choice: string,
+) {
+  const same = await deps.db
+    .select({ question: agentQuestions })
+    .from(agentQuestions)
+    .innerJoin(channels, and(eq(channels.id, agentQuestions.channelId), eq(channels.orgId, agentQuestions.orgId)))
+    .where(
+      and(
+        eq(agentQuestions.orgId, answered.orgId),
+        eq(agentQuestions.agentId, answered.agentId),
+        ne(agentQuestions.id, answered.id),
+        eq(agentQuestions.status, "open"),
+        sql`${agentQuestions.expiresAt} > now()`,
+        isNotNull(agentQuestions.messageId),
+        eq(agentQuestions.text, answered.text),
+        or(isNull(agentQuestions.requestedForUserId), eq(agentQuestions.requestedForUserId, actorId)),
+        or(
+          eq(agentQuestions.channelId, answered.channelId),
+          and(eq(channels.kind, "dm"), eq(channels.dmKey, personAgentDmKey(actorId, answered.agentId))),
+        ),
+      ),
+    )
+    .orderBy(agentQuestions.createdAt);
+  for (const { question } of same) {
+    if (!isDeepStrictEqual(question.choices, answered.choices)) continue;
+    if (!isDeepStrictEqual(question.choiceNotes ?? [], answered.choiceNotes ?? [])) continue;
+    try {
+      await requireChannelAccess(deps.db, actorId, question.orgId, question.channelId);
+      await closeByPerson(
+        deps,
+        question,
+        { status: "answered", answer: choice, answeredByUserId: actorId },
+        { answeredWith: answered.id },
+      );
+    } catch {
+      // Closed meanwhile, or no longer theirs to answer: it stays as it is, and the others go on.
+    }
+  }
 }
 
 /** A person closes an open question (an answer, a skip, "I don't understand"): the card changes, the run resumes, the inbox clears. */
@@ -353,6 +448,8 @@ async function closeByPerson(
   deps: { db: Database; pubsub?: PubSub },
   current: AgentQuestionRow,
   set: { status: "answered" | "dismissed" | "unclear"; answer?: string; answeredByUserId: string },
+  /** `answeredWith`: the question whose answer closes this one too (`answerSameQuestions`). */
+  options: { answeredWith?: string } = {},
 ): Promise<AgentQuestion> {
   const closed = await deps.db.transaction(async (tx) => {
     const [row] = await tx
@@ -369,6 +466,14 @@ async function closeByPerson(
       .returning();
     if (!row) return null;
     await syncQuestionMessage(tx, row);
+    if (options.answeredWith && row.messageId) {
+      await tx
+        .update(messages)
+        .set({
+          meta: sql`${messages.meta} || ${JSON.stringify({ [ANSWERED_WITH]: options.answeredWith })}::jsonb`,
+        })
+        .where(and(eq(messages.id, row.messageId), eq(messages.orgId, row.orgId)));
+    }
     await enqueue(tx, resumeJob(row));
     return row;
   });

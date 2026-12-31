@@ -146,7 +146,7 @@ function shortChanges(changes: string, language: string): string {
     .join("\n");
 }
 
-/** The manual check and the next launch use the same subjects. Safety advice stays outside the summary. */
+/** What the update brings, before it is installed. Safety advice stays outside the summary. */
 export function updateOffer(input: {
   from: string;
   to: string;
@@ -171,15 +171,16 @@ export function updateOffer(input: {
   };
 }
 
-/** A stale note says nothing. A rollback never announces the new version's changes. */
+/**
+ * A stale note says nothing. What the version brought is told by the app's own window, once it is open
+ * (docs/adr/doug-0166-novidades.md), never here a second time.
+ */
 export function updateNotice(note: UpdateNote, running: string, language = note.language ?? "pt-BR") {
   const words = updateWords(language);
   if (running === note.to) {
     return {
       message: words.installed(note.toLabel),
-      detail: [words.previous(note.fromLabel), shortChanges(note.changes, language), note.signing]
-        .filter(Boolean)
-        .join("\n\n"),
+      detail: [words.previous(note.fromLabel), note.signing].filter(Boolean).join("\n\n"),
     };
   }
   if (running === note.from) return { message: words.failed, detail: words.restored(note.fromLabel) };

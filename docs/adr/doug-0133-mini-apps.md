@@ -1,6 +1,6 @@
 # doug-0133: Installable Mini-Apps from agent-made pages and Live Blocks
 
-Status: accepted (2026-12-04). Adapted from OpenMausBot (Apache-2.0, Copyright 2026 Milind Soni and OpenMausBot contributors).
+Status: accepted (2026-12-04). Adapted from OpenMausBot (Apache-2.0, Copyright 2026 Milind Soni and OpenMausBot contributors). Changed by doug-0253 (2026-12-30): mini-apps only read connected services, who sees one follows its conversation, and the samples are in Portuguese.
 
 ## Context
 
@@ -24,7 +24,7 @@ All four tables are registered in `RESET_ERASES` (`packages/engine/src/workspace
 ### 2. Follow source updates and starter samples
 
 - Saving an HTML Live Block (`kind === "block"` with `html`) or HTML artifact (`kind === "html"`) is idempotent per `(org_id, artifact_id)`. When `updateArtifact` produces a new HTML version, `syncLocalAppFromArtifact` snapshots a new mini-app revision automatically.
-- New workspaces lazily receive four self-contained offline HTML starter apps adapted from OpenMausBot (`ledger.html`, `cohorts.html`, `fleet.html`, `bigtable.html`) bundled directly via text imports. Deleting a starter records its ID in `local_app_removed_starters`.
+- New workspaces lazily receive four self-contained offline HTML starter apps, an accounting office's with made-up data (`cash-flow.html`, `client-margin.html`, `obligations.html`, `client-list.html`, doug-0253), bundled directly via text imports. Deleting a starter records its ID in `local_app_removed_starters`.
 
 ### 3. Sandboxed execution and secure server-side RPC bridge
 
@@ -37,7 +37,7 @@ All four tables are registered in `RESET_ERASES` (`packages/engine/src/workspace
     2. A tool the agents' own gate knows: on a catalog connector, one our catalog lists; on a custom server, one an admin classified and the server still lists. Anything else is `tool_unavailable`: no level is ever guessed from a tool's name.
     3. An active team connection (`owner_user_id IS NULL`), or the calling user's own (`owner_user_id = userId`) when they saved the mini-app and its agent holds a grant on it. Opening a colleague's mini-app never uses the viewer's own account, since what the page does is its author's.
     4. The originating agent's grants and denials, by the tool names its page shows, while it is active. A mini-app a person made without an agent uses the team's connections only while that person may manage them (`manage_connectors`), and never a mailbox's scopes (`isPrivateConnectorScope`), which need an agent's explicit grant.
-    5. Write tools require a role that may post and a recent user click (`engaged === true`) inside the frame. Tools that ask a person are always refused, so mini-apps never bypass human approvals: sensitive, destructive and open-ended ones (delete, send, pay, publish, deploy, merge, raw SQL/GraphQL), and drafts a person sends from a card (doug-0140).
+    5. A tool known to read. Any other is refused, whatever the page sends (doug-0253). Tools that ask a person are always refused, so mini-apps never bypass human approvals: sensitive, destructive and open-ended ones (delete, send, pay, publish, deploy, merge, raw SQL/GraphQL), and drafts a person sends from a card (doug-0140).
     6. The server's monthly cap and the workspace's connector budget, each call counted as an agent's is.
     7. The workspace's own rules on an agent's call: its standing and kill switch, allowed domains and recipients, DLP, mandatory approvals, an agent that asks before every change, the data catalog's classification and an agent's repositories. What would wait for a person is refused, and a classified source answers masked. Arguments to our own connectors are checked against the tool's schema, a Google Drive account limited to some folders stays limited to them, and a Drive file goes out only if both the viewer and the page's author can open it.
     8. Per-app and per-connector rate limiting, payload/result size truncation (`fitResult`), upstream timeout, secret masking on outputs and errors (`maskValues` + `redactCommon`), and `audit_log` recording (`local_app.rpc`).

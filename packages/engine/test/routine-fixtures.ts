@@ -1,4 +1,4 @@
-import { eq, schema } from "@contobot/db";
+import { and, eq, schema } from "@contobot/db";
 import { createRoutine, executeRoutineRun, queueRoutineRun, type RoutineInput } from "../src";
 import type { Fixture } from "./fixtures";
 
@@ -41,13 +41,19 @@ export async function agentRunRow(f: Fixture, agentRunId: string | null) {
 
 /**
  * Fires one slot (or manual run) of a routine: only its `routine.run` job, so the agent run it
- * starts stays queued (nothing executes). Returns its routine run.
+ * starts stays queued (nothing executes). Returns its routine run: a slot kept for after the run at
+ * work moves to a new row (`keepSlotForLater`), found by its time.
  */
 export async function fire(f: Fixture, routineId: string, at: Date, trigger: "schedule" | "manual" = "manual") {
   const queued = await queueRoutineRun({ db: f.db }, await routineRow(f, routineId), at, trigger);
   if (!queued) throw new Error("slot already queued");
   await executeRoutineRun(routineDeps(f), queued.id);
-  return routineRunRow(f, queued.id);
+  const { routineRuns } = schema;
+  const [kept] = await f.db
+    .select()
+    .from(routineRuns)
+    .where(and(eq(routineRuns.routineId, routineId), eq(routineRuns.at, at), eq(routineRuns.trigger, trigger)));
+  return kept ?? routineRunRow(f, queued.id);
 }
 
 /** The routine's brief messages (`meta.routineBrief`), oldest first. */

@@ -393,6 +393,10 @@ html:not([data-pointer]) .spec-block__card:focus-visible {
     align-items: stretch;
     padding-right: var(--space-4);
   }
+  /* The 220 is a width. In a column it would be a height, an empty space over the button. */
+  .live-block__gate > span {
+    flex: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

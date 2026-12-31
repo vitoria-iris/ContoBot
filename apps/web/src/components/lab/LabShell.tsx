@@ -120,12 +120,12 @@ import { UsageBadge } from "../UsageLine";
 const LazyNewChannelDialog = lazy(() => import("../NewChannelDialog").then((m) => ({ default: m.NewChannelDialog })));
 
 import { AccountMenu, MenuWorkspaces } from "../AccountMenu";
+import { openNews, useWebNews } from "../news/open-news";
 import { useOrg } from "../org-context";
 import { ChannelPhoto } from "../ProfilePhoto";
 import { type RowFileDrop, useRowFileDrop } from "../row-file-drop";
 import { openPalette, useSidebarCollapsed } from "../shell-events";
 import { useHiddenTools, useHomeWidgetsOn, useLocalAppsOn, useMediaOn, usePortalOn } from "../sidebar-setup-hooks";
-import { UpdatesPanel, useUnseenUpdates, useUpdatesWords } from "../updates/UpdatesPanel";
 import { useReviewWords } from "../video-review/words";
 import { WhatsAppMark } from "../whatsapp/WhatsAppMark";
 import { ConversationsGhost, ConversationsLoading, GHOST_NAMES } from "./ConversationsGhost";
@@ -1686,10 +1686,8 @@ export function PageRail({ inline = false }: { inline?: boolean }) {
   const unread = useNotificationCount(orgId).data?.unread ?? 0;
   const railChoice = useSidebarView(orgId).rail;
   const [customizing, setCustomizing] = useState(false);
-  // Novidades (docs/adr/doug-0166-novidades.md): what changed, under "…", with a dot on "…" while some is unseen.
-  const [showingUpdates, setShowingUpdates] = useState(false);
-  const updates = useUnseenUpdates();
-  const updatesWords = useUpdatesWords();
+  // Novidades (docs/adr/doug-0166-novidades.md): each version's news, under "…", with a dot on "…" while one is unseen.
+  const news = useWebNews(orgId);
   const railRef = useRef<HTMLElement>(null);
   const mainGroupRef = useRef<HTMLDivElement>(null);
   const endGroupRef = useRef<HTMLDivElement>(null);
@@ -1793,7 +1791,7 @@ export function PageRail({ inline = false }: { inline?: boolean }) {
               data-no-tip=""
             >
               <Icon name="more" />
-              {updates.unseen > 0 && <span className="lab-rail__dot" aria-hidden="true" />}
+              {news.unseen > 0 && <span className="lab-rail__dot" aria-hidden="true" />}
             </button>
           }
         >
@@ -1807,15 +1805,8 @@ export function PageRail({ inline = false }: { inline?: boolean }) {
             {t("shell.customizeSidebar")}
           </MenuItem>
           <MenuSeparator />
-          <MenuItem
-            icon="news"
-            hint={updates.unseen > 0 ? String(updates.unseen) : undefined}
-            onSelect={() => {
-              setShowingUpdates(true);
-              updates.markSeen();
-            }}
-          >
-            {updatesWords.title}
+          <MenuItem icon="news" hint={news.unseen > 0 ? String(news.unseen) : undefined} onSelect={openNews}>
+            {t("shell.news")}
           </MenuItem>
           <MenuItem icon="question" onSelect={() => go("/org/$orgId/settings/$section", { section: "support" })}>
             {t("lab.help")}
@@ -1862,7 +1853,6 @@ export function PageRail({ inline = false }: { inline?: boolean }) {
         </Link>
         <AccountMenu face />
       </div>
-      {showingUpdates && <UpdatesPanel orgId={orgId} onClose={() => setShowingUpdates(false)} />}
       {customizing && <RailSetupDialog orgId={orgId} pages={allPages} onClose={() => setCustomizing(false)} />}
     </nav>
   );
