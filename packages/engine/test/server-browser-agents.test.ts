@@ -37,7 +37,7 @@ test("web_task navigator accepts drag steps", () => {
 
 test("SERVER_BROWSER_AGENTS is opt-in: off gives no browser tools without a computer; on offers safe server browser tools and enforces allowed domains", async () => {
   f = await setup();
-  await grantScopes(f.db, f.org.id, f.agent.id, [{ scope: "browser:use" }], f.owner.id);
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ scope: "browser:use", connectionId: null }], f.owner.id);
   const ctx = await runContext(f);
 
   const calls: { key: string; orgId?: string; cmd: BrowserBatchCommand }[] = [];
