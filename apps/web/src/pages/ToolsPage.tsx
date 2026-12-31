@@ -68,7 +68,6 @@ const MORE = new Set<ToolTile>([
   "notifications",
   "memory",
   "marketplace",
-  "localApps",
 ]);
 /** The redesign's short names for the tiles that had another one in the old sidebar (Rotinas, Arquivos, Agenda, Time). */
 const MOCK_NAMES = new Set<ToolTile>(["routines", "drive", "calendar", "team"]);

@@ -28,25 +28,25 @@ export const STARTER_APPS: readonly StarterAppDef[] = [
   {
     id: "la_starter_ledger__",
     name: "Fluxo de caixa",
-    description: "Entradas, saídas e saldo por mês, com dados fictícios",
+    description: "Entradas, saídas e saldo por mês, com gráfico comparativo e dados fictícios",
     html: htmlText(cashFlowHtml),
   },
   {
     id: "la_starter_cohorts_",
     name: "Rentabilidade por cliente",
-    description: "Honorário, horas e margem de cada cliente, com dados fictícios",
+    description: "Honorário, horas e margem por cliente com barras visuais e dados fictícios",
     html: htmlText(clientMarginHtml),
   },
   {
     id: "la_starter_fleet___",
     name: "Painel de obrigações",
-    description: "Obrigações do mês por cliente, responsável e situação, com dados fictícios",
+    description: "Obrigações do mês por cliente, progresso da equipe e situação com dados fictícios",
     html: htmlText(obligationsHtml),
   },
   {
     id: "la_starter_bigtable",
     name: "Carteira de clientes",
-    description: "Clientes com busca, filtro e ordenação, com dados fictícios",
+    description: "Diretório com busca, distribuição por regime tributário e dados fictícios",
     html: htmlText(clientListHtml),
   },
 ];

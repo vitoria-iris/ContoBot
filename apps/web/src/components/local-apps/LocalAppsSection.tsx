@@ -1,6 +1,6 @@
 import type { LocalApp } from "@contobot/client";
 import { useLocalApps, useRemoveLocalApp, useRestoreStarterLocalApp, useSaveLocalApp } from "@contobot/client";
-import { Button, EmptyState, SearchField, Segmented, Toolbar } from "@contobot/ui";
+import { Button, EmptyState, Icon, SearchField, Segmented, Select, Toolbar } from "@contobot/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorState, LoadingCards } from "@/components/Loading";
@@ -11,12 +11,12 @@ import { useLocalAppError, useLocalAppsWords } from "./words";
 import "./local-apps.css";
 
 export type LocalAppsFilter = "all" | "saved" | "samples";
+export type LocalAppsSort = "recent" | "name";
 
 const FILTER_OPTIONS: readonly LocalAppsFilter[] = ["all", "saved", "samples"];
 
 /**
- * Searchable, filterable Mini-Apps gallery with Electron desktop integration and undoable removal.
- * Adapted from OpenMausBot (`src/components/published-apps/LocalAppsSection.tsx`, Apache-2.0).
+ * Searchable, sortable Mini-Apps gallery with grouped sections, Electron desktop integration, and undoable removal.
  */
 export function LocalAppsSection({ orgId }: { orgId: string }) {
   const navigate = useNavigate();
@@ -30,6 +30,7 @@ export function LocalAppsSection({ orgId }: { orgId: string }) {
   const save = useSaveLocalApp(orgId);
 
   const [filter, setFilter] = useState<LocalAppsFilter>("all");
+  const [sort, setSort] = useState<LocalAppsSort>("recent");
   const [query, setQuery] = useState("");
   const [installed, setInstalled] = useState<Record<string, LocalAppInstalledEntry>>({});
   const [desktopBusyId, setDesktopBusyId] = useState<string | null>(null);
@@ -64,14 +65,23 @@ export function LocalAppsSection({ orgId }: { orgId: string }) {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return apps.filter((app) => {
+    const rows = apps.filter((app) => {
       if (filter === "saved" && app.sample) return false;
       if (filter === "samples" && !app.sample) return false;
       if (!q) return true;
-      const haystack = `${app.name} ${app.agentName ?? ""} ${app.uses.join(" ")}`.toLowerCase();
+      const haystack =
+        `${app.name} ${app.description ?? ""} ${app.agentName ?? ""} ${app.uses.join(" ")}`.toLowerCase();
       return haystack.includes(q);
     });
-  }, [apps, filter, query]);
+    if (sort === "name") {
+      return [...rows].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    }
+    return [...rows].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }, [apps, filter, query, sort]);
+
+  const savedApps = useMemo(() => filtered.filter((app) => !app.sample), [filtered]);
+  const sampleApps = useMemo(() => filtered.filter((app) => app.sample), [filtered]);
+  const showGrouped = filter === "all" && query.trim() === "";
 
   const undoRemove = useCallback(
     async (target: LocalApp) => {
@@ -152,8 +162,24 @@ export function LocalAppsSection({ orgId }: { orgId: string }) {
     }
   };
 
+  const renderCard = (app: LocalApp) => (
+    <li key={app.id}>
+      <LocalAppCard
+        orgId={orgId}
+        app={app}
+        installedEntry={installed[app.id]}
+        desktopBusy={desktopBusyId === app.id}
+        onOpenWindow={(target) => void localAppDesktop.openWindow(orgId, target.id, target.name)}
+        onOpenChat={handleOpenChat}
+        onRemove={(target) => void handleRemove(target)}
+        onDesktopAction={(action, target) => void handleDesktopAction(action, target)}
+        hasDesktop={hasDesktop}
+      />
+    </li>
+  );
+
   return (
-    <div>
+    <div className="la-catalog">
       {lastRemoved && (
         <div className="ac-alert ac-alert--neutral la-undo" role="status">
           <span>{w.removed(lastRemoved.name)}</span>
@@ -176,12 +202,24 @@ export function LocalAppsSection({ orgId }: { orgId: string }) {
           />
         }
       >
-        <Segmented
-          value={filter}
-          onValueChange={setFilter}
-          label={w.filterLabel}
-          options={FILTER_OPTIONS.map((value) => ({ value, label: w.tabs[value] }))}
-        />
+        <div className="la-toolbar-controls">
+          <Segmented
+            value={filter}
+            onValueChange={setFilter}
+            label={w.filterLabel}
+            options={FILTER_OPTIONS.map((value) => ({ value, label: w.tabs[value] }))}
+          />
+          <Select
+            size="sm"
+            aria-label={w.sortLabel}
+            value={sort}
+            onValueChange={(value) => setSort(value as LocalAppsSort)}
+            options={[
+              { value: "recent", label: w.sort.recent },
+              { value: "name", label: w.sort.name },
+            ]}
+          />
+        </div>
       </Toolbar>
 
       {list.isLoading && <LoadingCards count={4} />}
@@ -214,22 +252,50 @@ export function LocalAppsSection({ orgId }: { orgId: string }) {
         </EmptyState>
       )}
 
-      {list.data && filtered.length > 0 && (
+      {list.data && filtered.length > 0 && showGrouped && (
+        <div className="la-sections">
+          <section className="la-section" aria-labelledby="la-sec-saved">
+            <div className="la-section__head">
+              <h2 id="la-sec-saved" className="la-section__title">
+                {w.sections.saved}
+              </h2>
+              <span className="la-section__count">{w.sections.savedCount(savedApps.length)}</span>
+            </div>
+            <ul className="la-grid" aria-label={w.sections.saved}>
+              {savedApps.map(renderCard)}
+              <li className="la-cta-slot">
+                <div className="la-cta-card">
+                  <span className="la-mark la-mark--sample" aria-hidden="true">
+                    <Icon name="plus" size={16} />
+                  </span>
+                  <strong className="la-cta-card__title">{w.cta.title}</strong>
+                  <p className="la-cta-card__text">{w.cta.text}</p>
+                </div>
+              </li>
+            </ul>
+          </section>
+
+          {sampleApps.length > 0 && (
+            <section className="la-section" aria-labelledby="la-sec-samples">
+              <div className="la-section__head">
+                <h2 id="la-sec-samples" className="la-section__title">
+                  {w.sections.samples}
+                </h2>
+                <span className="la-section__count">
+                  {w.sections.samplesCount(sampleApps.length)} · {w.sections.samplesHint}
+                </span>
+              </div>
+              <ul className="la-grid" aria-label={w.sections.samples}>
+                {sampleApps.map(renderCard)}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+
+      {list.data && filtered.length > 0 && !showGrouped && (
         <ul className="la-grid" aria-label={w.title}>
-          {filtered.map((app) => (
-            <li key={app.id}>
-              <LocalAppCard
-                orgId={orgId}
-                app={app}
-                installedEntry={installed[app.id]}
-                desktopBusy={desktopBusyId === app.id}
-                onOpenWindow={(item) => void localAppDesktop.openWindow(orgId, item.id, item.name)}
-                onOpenChat={handleOpenChat}
-                onRemove={(item) => void handleRemove(item)}
-                onDesktopAction={(action, item) => void handleDesktopAction(action, item)}
-              />
-            </li>
-          ))}
+          {filtered.map(renderCard)}
         </ul>
       )}
     </div>

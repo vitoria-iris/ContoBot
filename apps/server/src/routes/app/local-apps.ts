@@ -42,6 +42,7 @@ const LocalAppVersionSummarySchema = z.object({
 const LocalAppSchema = z.object({
   id: z.string(),
   name: z.string(),
+  description: z.string().nullable(),
   icon: z.string().nullable(),
   sample: z.boolean(),
   artifactId: z.string().nullable(),

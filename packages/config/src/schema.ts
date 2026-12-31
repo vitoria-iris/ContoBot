@@ -2437,9 +2437,9 @@ export const envVars = {
     section: "Operator",
   },
   LOCAL_APPS: {
-    schema: z.stringbool().default(false),
+    schema: z.stringbool().default(true),
     description:
-      "Off by default. Lets workspace members save HTML pages and HTML Live Blocks as installable Mini-Apps, run workspace starter apps, and call server-gated state/connector RPCs (docs/adr/doug-0133-mini-apps.md). Turn on only where you want installable Mini-Apps available.",
+      "On by default. Lets workspace members save HTML pages and HTML Live Blocks as installable Mini-Apps, run workspace starter apps, and call server-gated state/connector RPCs (docs/adr/doug-0133-mini-apps.md). Set to `false` to disable Mini-Apps.",
     section: "Operator",
   },
   PROACTIVE_FOLLOWUPS: {

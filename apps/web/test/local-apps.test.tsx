@@ -190,8 +190,13 @@ describe("LocalAppsPage catalog", () => {
     await settle(10);
 
     expect(screen().getByRole("heading", { name: "Mini-apps" })).toBeTruthy();
+    expect(screen().getByRole("heading", { name: "Salvos pela equipe" })).toBeTruthy();
+    expect(screen().getByRole("heading", { name: "Modelos prontos" })).toBeTruthy();
     expect(screen().getByText("Radar Semanal")).toBeTruthy();
     expect(screen().getByText("Fluxo de caixa")).toBeTruthy();
+    expect(
+      screen().getByText("Entradas, saídas e saldo por mês, com gráfico comparativo e dados fictícios"),
+    ).toBeTruthy();
     expect(screen().getByText("Rentabilidade por cliente")).toBeTruthy();
     expect(screen().getByText("Painel de obrigações")).toBeTruthy();
     expect(screen().getByText("Carteira de clientes")).toBeTruthy();
@@ -423,13 +428,15 @@ describe("LocalAppView runtime & Electron desktop bridge", () => {
       error: { message: "Mini-apps só leem os serviços conectados. Para mudar algo lá, peça a um agente no chat." },
     });
 
-    // Pin version.
-    await click(screen().getByRole("button", { name: "Fixar nesta versão" }));
-    expect(screen().getByRole("button", { name: "Seguir mais recente" })).toBeTruthy();
+    // Pin version from the header menu.
+    const header = document.querySelector(".la-bar") as HTMLElement;
+    await pickMenu(header, "Mais ações", "Fixar nesta versão");
+    expect(screen().getByText("Fixada · v2")).toBeTruthy();
 
-    // Add to Desktop -> toggles to Remove from Desktop.
-    await click(screen().getByRole("button", { name: "Adicionar à Área de Trabalho" }));
+    // Add to Desktop -> toggles to Remove from Desktop inside the menu.
+    await pickMenu(header, "Mais ações", "Adicionar à Área de Trabalho");
     expect(desktopCalls).toContain(`addToDesktop:${app.id}`);
-    expect(screen().getByRole("button", { name: "Remover da Área de Trabalho" })).toBeTruthy();
+    await pickMenu(header, "Mais ações", "Remover da Área de Trabalho");
+    expect(desktopCalls).toContain(`removeFromDesktop:${app.id}`);
   });
 });

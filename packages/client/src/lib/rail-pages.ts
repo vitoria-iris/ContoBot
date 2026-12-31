@@ -36,6 +36,7 @@ export const RAIL_DEFAULT: readonly RailPage[] = [
   "whatsapp",
   "marketplace",
   "apps",
+  "localApps",
   "widgets",
 ];
 
