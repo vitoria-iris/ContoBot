@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { and, asc, type Database, eq, isNotNull, isNull, schema } from "@contobot/db";
 import { workspaceHomeId } from "./agents";
+import { mayUseHost } from "./devices";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { can, type Membership } from "./organizations";
 
@@ -37,9 +38,13 @@ export const agentComputerSettled = () => required || chosenAgentComputer() !== 
  */
 export async function newAgentComputer(db: Database, actorId: string, membership: Membership): Promise<string | null> {
   const wanted = chosenAgentComputer();
-  if (!wanted && !required) return workspaceHomeId(db, membership.orgId);
+  if (!wanted && !required) {
+    const home = await workspaceHomeId(db, membership.orgId);
+    const [row] = home ? await db.select().from(machines).where(eq(machines.id, home)) : [];
+    return row && (await mayUseHost(db, row, actorId)) ? row.id : null;
+  }
   // Loaded here: machines build on the agents' module.
-  const { mayBeHomeFor, workspaceComputersOn } = await import("./machines");
+  const { hostRefused, mayBeHomeFor, workspaceComputersOn } = await import("./machines");
   const { computerExpected } = await import("./machine-provisioning");
   const { orgId } = membership;
   const all = await db
@@ -47,14 +52,18 @@ export async function newAgentComputer(db: Database, actorId: string, membership
     .from(machines)
     .where(and(eq(machines.orgId, orgId), isNull(machines.deletedAt), isNotNull(machines.tokenHash)))
     .orderBy(asc(machines.createdAt));
+  const hostRow = all.find((m) => m.kind === "host");
+  const hostOk = !hostRow || (await mayUseHost(db, hostRow, actorId));
   const usable = all.filter(
     (m) =>
+      (m.kind !== "host" || hostOk) &&
       mayBeHomeFor(m, actorId, can(membership, "administrator")) &&
       (can(membership, "manage_agents") || m.kind !== "connected" || m.pairedByUserId === actorId),
   );
   if (wanted) {
     if (usable.some((m) => m.id === wanted)) return wanted;
     if (!all.some((m) => m.id === wanted)) throw new NotFoundError("Computer not found", "machine.not_found");
+    if (wanted === hostRow?.id && !hostOk) throw hostRefused();
     throw new ForbiddenError(
       "You can only give your agent a computer you connected yourself. Ask an admin for this one.",
       "machine.forbidden",

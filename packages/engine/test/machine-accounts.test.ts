@@ -1413,7 +1413,10 @@ test("a server's own computer, recorded as its owner's: any member signs their p
   expect(brought.code).toBe("account.not_owner");
   expect((await listAiAccounts({ db: f.db }, caio.id, f.org.id)).computers[0]?.canAdd).toBe(false);
 
-  await f.db.update(schema.machines).set({ kind: "host" }).where(eq(schema.machines.id, machineId));
+  await f.db
+    .update(schema.machines)
+    .set({ kind: "host", audienceMode: "everyone" })
+    .where(eq(schema.machines.id, machineId));
   expect((await listAiAccounts({ db: f.db }, caio.id, f.org.id)).computers[0]).toMatchObject({
     canAdd: true,
     mine: false,

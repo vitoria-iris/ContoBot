@@ -20,6 +20,7 @@ const LegalResponse = z
     storage: z.enum(["s3", "disk", "database"]),
     telemetryForced: z.boolean(),
     companyRequestsRetentionDays: z.number().int().nullable(),
+    composioRelayHost: z.string().nullable(),
     services: z.object(
       Object.fromEntries(LEGAL_SERVICES.map((key) => [key, z.boolean()])) as Record<
         (typeof LEGAL_SERVICES)[number],
@@ -35,7 +36,7 @@ const route = createRoute({
   tags,
   summary: "The company details the legal pages fill in",
   description:
-    "Public, nothing secret. The Terms of Use and the Privacy Policy (`/termos`, `/privacidade`) read this to fill the fields that belong to the company that runs the installation (`LEGAL_*`). A field the server has no setting for is null, and the pages show `[a preencher]` in its place. The booleans (`draft`, `backup`, `telemetryForced`, `services`) say which paragraphs and Annex II rows apply to this installation: whether a service is on, never its key or address. Not the text of the documents: that ships with the app, from `docs/legal/`.",
+    "Public, nothing secret. The Terms of Use and the Privacy Policy (`/termos`, `/privacidade`) read this to fill the fields that belong to the company that runs the installation (`LEGAL_*`). A field the server has no setting for is null, and the pages show `[a preencher]` in its place. The booleans (`draft`, `backup`, `telemetryForced`, `services`) say which paragraphs and Annex II rows apply to this installation: whether a service is on, never its key or address. `composioRelayHost` is the host of the connector relay the apps go through when the server has no Composio key of its own, null when they don't. Not the text of the documents: that ships with the app, from `docs/legal/`.",
   responses: { 200: { description: "OK", content: { "application/json": { schema: LegalResponse } } } },
 });
 
