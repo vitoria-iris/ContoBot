@@ -391,6 +391,8 @@ const Routine = z
       .nullable()
       .optional()
       .openapi({ description: "A widget's own routine (ADR 0135 §4): the widget it redoes, which opens it." }),
+    taughtTaskId: z.uuid().nullable().optional(),
+    taughtTaskInputs: z.record(z.string(), z.string()).nullable().optional(),
     lastRun: RoutineRun.nullable(),
     script: z
       .object({
@@ -854,6 +856,8 @@ export function routineRoutes(deps: AppDeps) {
             brain: RoutineBrainInputSchema.nullable()
               .optional()
               .openapi({ description: "Optional AI override for this routine (docs/adr/doug-0085-routine-brain.md)." }),
+            taughtTaskId: z.uuid().nullable().optional(),
+            taughtTaskInputs: z.record(z.string(), z.string()).nullable().optional(),
           }),
         ),
       },
@@ -899,6 +903,8 @@ export function routineRoutes(deps: AppDeps) {
             brain: RoutineBrainInputSchema.nullable()
               .optional()
               .openapi({ description: "Optional AI override; `null` restores the agent's own AI." }),
+            taughtTaskId: z.uuid().nullable().optional(),
+            taughtTaskInputs: z.record(z.string(), z.string()).nullable().optional(),
           }),
         ),
       },

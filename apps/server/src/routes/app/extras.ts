@@ -23,6 +23,7 @@ import type {
   SpeechSettings,
   StorageDeps,
   StreamBroker,
+  TaughtTaskDeps,
   VideoReviewDeps,
   VoiceDeps,
   WalletViewDeps,
@@ -64,6 +65,8 @@ export interface AppExtras {
   browserLive?: BrowserLive;
   /** Agents' desktop and terminal streams on this server (ADR 0058): who watches; absent = none counted. */
   streams?: StreamBroker;
+  /** Taught browser tasks replay service (zero model calls). */
+  taughtTasks?: TaughtTaskDeps;
   /** The router of messages nobody mentioned ("Responder agora" routes one again); null/absent = routing off. */
   router?: RouterDeps | null;
   /**

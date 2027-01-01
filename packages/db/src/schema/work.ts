@@ -303,6 +303,10 @@ export const routines = pgTable(
      * Created by `EXTRA_COLUMNS`.
      */
     onceAt: timestamp({ withTimezone: true }),
+    /** Optional taught browser task executed deterministically with no model calls when this routine fires. */
+    taughtTaskId: uuid(),
+    /** Optional non-secret input values for the linked taught task. */
+    taughtTaskInputs: jsonb().$type<Record<string, string>>(),
     nextRunAt: timestamp({ withTimezone: true }),
     lastRunAt: timestamp({ withTimezone: true }),
     createdByUserId: text().references(() => users.id, { onDelete: "set null" }),

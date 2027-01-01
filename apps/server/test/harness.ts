@@ -46,6 +46,7 @@ import {
   type McpConnect,
   type MeetingHubDeps,
   type ResolveHost,
+  type TaughtTaskDeps,
   type ToolSource,
 } from "@contobot/engine";
 import type { ClientOverrides } from "@contobot/modules";
@@ -148,6 +149,8 @@ export async function createTestServer(
     walletRelay?: WalletRelayClient | null;
     /** The wallet service as this server's wallet relay reaches it (`WALLET_RELAY_SERVE`); absent = signed with `ZIM_MEDIA_*`. */
     walletRelayTransport?: ZimMediaTransport;
+    /** Optional taught browser task replay override for server tests. */
+    taughtTasks?: TaughtTaskDeps;
     /** Firecrawl Local (docs/adr/doug-0113-firecrawl-local.md); absent or null = none, as without its program. */
     firecrawlLocal?: { url: string } | null;
     /** Booted as native mode is, inside a person's computer (doug-0154). */
@@ -324,6 +327,7 @@ export async function createTestServer(
         updateFetch: options.updateFetch,
         marketplaceFeedFetch: options.marketplaceFeedFetch,
         browserLive: engine.browserLive,
+        taughtTasks: options.taughtTasks ?? engine.taughtTasks,
         router: engine.router,
         streams: engine.streams,
         jevKey: engine.jevKey,

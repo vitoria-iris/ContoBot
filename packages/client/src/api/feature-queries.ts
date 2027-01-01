@@ -2650,3 +2650,65 @@ export function useWifiPairState(orgId: string, machineId: string | null, starte
   }, [api, orgId, machineId, id]);
   return started && state.data ? { ...state.data, qr: started.qr } : started;
 }
+
+/** Taught browser tasks in a workspace (recorded once by field name, replayed without model calls). */
+export function useTaughtTasks(orgId: string, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.taughtTasks(orgId),
+    queryFn: () => (api.taughtTasks ? api.taughtTasks.list(orgId) : Promise.resolve([])),
+    enabled: enabled && Boolean(orgId) && Boolean(api.taughtTasks),
+  });
+}
+
+export function useTaughtTask(orgId: string, slugOrId: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.taughtTask(orgId, slugOrId ?? ""),
+    queryFn: () => {
+      if (!api.taughtTasks) return Promise.reject(new Error("Taught tasks unavailable"));
+      return api.taughtTasks.get(orgId, slugOrId ?? "");
+    },
+    enabled: Boolean(orgId && slugOrId && api.taughtTasks),
+  });
+}
+
+export function useTaughtTaskActions(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const invalidate = () => qc.invalidateQueries({ queryKey: keys.taughtTasks(orgId) });
+  const create = useMutation({
+    mutationFn: (input: Parameters<NonNullable<typeof api.taughtTasks>["create"]>[1]) => {
+      if (!api.taughtTasks) return Promise.reject(new Error("Taught tasks unavailable"));
+      return api.taughtTasks.create(orgId, input);
+    },
+    onSuccess: invalidate,
+  });
+  const remove = useMutation({
+    mutationFn: (slugOrId: string) => {
+      if (!api.taughtTasks) return Promise.reject(new Error("Taught tasks unavailable"));
+      return api.taughtTasks.remove(orgId, slugOrId);
+    },
+    onSuccess: invalidate,
+  });
+  const run = useMutation({
+    mutationFn: ({
+      slug,
+      input,
+    }: {
+      slug: string;
+      input?: Parameters<NonNullable<typeof api.taughtTasks>["run"]>[2];
+    }) => {
+      if (!api.taughtTasks) return Promise.reject(new Error("Taught tasks unavailable"));
+      return api.taughtTasks.run(orgId, slug, input);
+    },
+    onSuccess: invalidate,
+  });
+  const postCard = useMutation({
+    mutationFn: ({ slug, channelId, threadId }: { slug: string; channelId: string; threadId?: string | null }) => {
+      if (!api.taughtTasks) return Promise.reject(new Error("Taught tasks unavailable"));
+      return api.taughtTasks.postCard(orgId, slug, channelId, threadId);
+    },
+  });
+  return { create, remove, run, postCard };
+}

@@ -373,6 +373,8 @@ import type {
   TaskManagerView,
   TaskOutput,
   TaskSteps,
+  TaughtTask,
+  TaughtTaskRun,
   Team,
   TeamAgenda,
   TeamProposalCard,
@@ -2384,6 +2386,28 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
       draftFromRun: (orgId, runId) => request<RunSkillDraft>(`${org(orgId)}/runs/${enc(runId)}/skill-draft`),
       saveFromRun: (orgId, runId, input) =>
         request<SkillDetail>(`${org(orgId)}/runs/${enc(runId)}/skill`, { json: input ?? {} }),
+    },
+    taughtTasks: {
+      list: async (orgId, agentId) =>
+        (
+          await request<{ tasks: TaughtTask[] }>(
+            `${org(orgId)}/taught-tasks${agentId ? `?agentId=${enc(agentId)}` : ""}`,
+          )
+        ).tasks,
+      get: (orgId, slugOrId) =>
+        request<{ task: TaughtTask; runs: TaughtTaskRun[] }>(`${org(orgId)}/taught-tasks/${enc(slugOrId)}`),
+      create: (orgId, input) => request<TaughtTask>(`${org(orgId)}/taught-tasks`, { json: input }),
+      update: (orgId, slugOrId, patch) =>
+        request<TaughtTask>(`${org(orgId)}/taught-tasks/${enc(slugOrId)}`, { method: "PATCH", json: patch }),
+      remove: (orgId, slugOrId) => request<void>(`${org(orgId)}/taught-tasks/${enc(slugOrId)}`, { method: "DELETE" }),
+      run: (orgId, slug, input) =>
+        request<{ run: TaughtTaskRun; text: string }>(`${org(orgId)}/taught-tasks/${enc(slug)}/run`, {
+          json: input ?? {},
+        }),
+      postCard: (orgId, slug, channelId, threadId) =>
+        request<{ messageId: string }>(`${org(orgId)}/taught-tasks/${enc(slug)}/card`, {
+          json: { channelId, ...(threadId ? { threadId } : {}) },
+        }),
     },
     access: {
       get: (orgId, agentId, options) =>
