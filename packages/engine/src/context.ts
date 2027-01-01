@@ -735,6 +735,8 @@ export async function teammatesNowAgain(
 }
 
 export interface RunContext {
+  /** Start of the trigger when consecutive people share a model message. */
+  triggerOffset?: number;
   system: ContextBlock[];
   messages: ModelMessage[];
   /**
@@ -1895,16 +1897,22 @@ export async function buildRunContext(
   }
   const systemChars = system.reduce((n, b) => n + b.text.length, 0);
 
+  let triggerOffset: number | undefined;
+  const modelMessages = toTurns(history, agent.id, names, trigger.id, {
+    origins,
+    onTriggerOffset: (offset) => {
+      triggerOffset = offset;
+    },
+    canAddAgents: channel.kind === "channel",
+    cutOld: options.expand === true,
+    blocks: await blockStateNotes(db, run.orgId, history, zone, options.blockSpec),
+    personal,
+  });
   return {
     system,
     ...(lostMail.length > 0 ? { checkClaims: true } : {}),
-    messages: toTurns(history, agent.id, names, trigger.id, {
-      origins,
-      canAddAgents: channel.kind === "channel",
-      cutOld: options.expand === true,
-      blocks: await blockStateNotes(db, run.orgId, history, zone, options.blockSpec),
-      personal,
-    }),
+    messages: modelMessages,
+    ...(triggerOffset ? { triggerOffset } : {}),
     stats: {
       historyMessages: history.length,
       threadMessages: thread.length,
@@ -3165,6 +3173,7 @@ export function toTurns(
   options: {
     canAddAgents?: boolean;
     cutOld?: boolean;
+    onTriggerOffset?(offset: number): void;
     origins?: Map<string, string>;
     /** What people left in the blocks a message showed (`blockStateNotes`), by message id. */
     blocks?: Map<string, string>;
@@ -3276,7 +3285,15 @@ export function toTurns(
   while (turns.at(-1)?.role === "assistant") turns.pop();
   const final = turns.at(-1);
   if (final && currentId && final.parts.length > 1) {
-    for (const part of final.parts) if (part.id === currentId) part.text = `(current message) ${part.text}`;
+    let offset = 0;
+    for (const part of final.parts) {
+      if (part.id === currentId) {
+        options.onTriggerOffset?.(offset);
+        part.text = `(current message) ${part.text}`;
+        break;
+      }
+      offset += part.text.length + 2;
+    }
   }
   return turns.map((t) => ({ role: t.role, content: t.parts.map((p) => p.text).join("\n\n") }));
 }

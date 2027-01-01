@@ -8,6 +8,7 @@ import {
   isContextLimit,
   type ModelMessage,
   type ModelRequest,
+  ProviderError,
   promptChars,
   systemText,
 } from "@contobot/providers";
@@ -245,6 +246,65 @@ describe("in a run", () => {
       },
     ],
   };
+
+  test("a character refusal drops earlier people’s text even when grouped with the trigger", async () => {
+    const attempts: string[] = [];
+    f = await setup({
+      reply: (req: ModelRequest) => {
+        const text = JSON.stringify(req.messages);
+        if (text.includes("answer this question")) {
+          attempts.push(text);
+          if (attempts.length === 1)
+            throw new ProviderError(
+              "Messages, tools and response format exceed the 100,000 character limit.",
+              false,
+              400,
+            );
+        }
+        return { chunks: ["Answered."] };
+      },
+    });
+    const post = (body: string, threadId?: string) =>
+      postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body, threadId });
+    const root = await post("older words");
+    await post("@dev answer this question", root.id);
+    await drainOutbox(f.db, createJobHandlers(f.jobDeps));
+    expect(attempts).toHaveLength(2);
+    expect(attempts[0]).toContain("older words");
+    expect(attempts[1]).not.toContain("older words");
+    expect(attempts[1]).toContain("answer this question");
+    const runs = await f.db.select().from(schema.agentRuns);
+    expect(runs.some((run) => run.status === "done")).toBe(true);
+  });
+
+  test("a provider overflow retries the same turn with old results removed and logs the excess", async () => {
+    f = await setup({
+      toolSources: [reader],
+      reply: (_req: ModelRequest, call: number) => {
+        if (call <= 2)
+          return { chunks: ["Reading."], toolUses: [{ name: "read_report", input: { name: `r${call}` } }] };
+        if (call === 3)
+          throw new ProviderError("prompt too long; exceeded max context length by 453393 tokens", false, 400);
+        return { chunks: ["Both read."] };
+      },
+    });
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev read two reports",
+    });
+    await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, contextWindowTokens: 200_000 }));
+    const [run] = await f.db.select().from(schema.agentRuns);
+    expect(run?.status).toBe("done");
+    const sent = f.provider.calls.filter((c) => c.request.tools?.some((t) => t.name === "read_report"));
+    expect(sent).toHaveLength(4);
+    expect(removed(sent[2]?.request.messages ?? [])).toHaveLength(0);
+    expect(removed(sent[3]?.request.messages ?? [])).toHaveLength(1);
+    expect(results(sent[3]?.request.messages ?? []).at(-1)?.content.length).toBeGreaterThan(45000);
+    const steps = await f.db.select().from(schema.agentRunSteps);
+    expect(steps.find((s) => s.kind === "context" && s.data.contextFull)?.data).toMatchObject({
+      overTokens: 453393,
+      removedResults: 1,
+    });
+  });
 
   test("old tool results give way when the window fills: saved on the transcript, with a context step", async () => {
     f = await setup({
