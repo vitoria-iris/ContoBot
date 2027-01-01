@@ -30,6 +30,7 @@ import {
 import { serverText } from "@contobot/i18n";
 import {
   type ContentBlock,
+  contextOverflow,
   ensureOpenRouterModels,
   isAutoModel,
   keyLacksModel,
@@ -280,7 +281,14 @@ import {
   UNSEEN_THREAD_START,
 } from "./context/summaries";
 import { EXPAND_TOOL, itemLabel, retrieveForRun, warmMemoryQuery } from "./context/tools";
-import { compactToolResults, cutOldToolSteps, cutResultIds, dropOldImages, fitContextWindow } from "./context-budget";
+import {
+  compactToolResults,
+  cutOldToolSteps,
+  cutResultIds,
+  dropOldImages,
+  fitContextWindow,
+  removableToolResults,
+} from "./context-budget";
 import {
   advance as advanceContinuation,
   type ContinuationState,
@@ -529,6 +537,7 @@ import {
   invokeToolForRun,
   invokeWithChip,
   mergeToolEffects,
+  onDemandCall,
   type PauseRequests,
   type PendingGeneration,
   postPauseCards,
@@ -928,6 +937,9 @@ export interface Transcript {
   toolGroups?: string[];
   /** The trigger's message: the model brain reads the per-turn notes after it (`turnNotes`, token-trim B8). */
   notesAt?: number;
+  triggerOffset?: number;
+  /** On overflow omit pre-trigger history from the model view, preserving transcript indices. */
+  fromTrigger?: boolean;
   /** Hash of what its computer session's system prompt depends on (`RunContext.sessionPrompt`, granted scopes). */
   promptKey?: string;
   /** Hash of permanent instructions and real accesses only (docs/adr/doug-0093-stable-cli-session.md). */
@@ -3917,6 +3929,7 @@ async function executeRunInner(
       system: stableFirst(system),
       messages: context.messages,
       notesAt: context.messages.length - 1,
+      triggerOffset: context.triggerOffset,
       ...(capped
         ? { toolGroups: [...capped] }
         : toolChoice
@@ -7728,6 +7741,7 @@ async function executeRunInner(
     // What the agent's run before this one here last sent its model (ADR 0050, "Measure"): the first model call says
     // what changed since. Asked once, while the first turn thinks.
     const previousPrefix = () => previousRun().then((p) => (isPrefixHashes(p?.prefix) ? p.prefix : null));
+    let shortenedTurn = -1;
     if (plan.kind === "model" && !transcript.prefix) void previousPrefix();
     for (;;) {
       // A restart announced ahead (ADR doug-0005): between two turns is where the run stops, checkpointed, for the
@@ -8724,6 +8738,39 @@ async function executeRunInner(
           await interruptedTurn(turn, deltas.text());
           continue;
         }
+        // A refusal before streaming costs no turn. Keep the trigger and all subsequent tool pairs together.
+        if (
+          turnPlan.kind === "model" &&
+          error instanceof ProviderError &&
+          !error.partial &&
+          error.status !== 429 &&
+          !error.quota &&
+          !deltas.text() &&
+          shortenedTurn !== turn
+        ) {
+          const overflow = contextOverflow(`${error.said ?? ""} ${error.message}`);
+          if (overflow) {
+            const start = transcript.fromTrigger ? 0 : Math.max(0, transcript.notesAt ?? 0);
+            const messages = transcript.messages.slice(start);
+            const offset = transcript.fromTrigger ? 0 : (transcript.triggerOffset ?? 0);
+            const removed = new Set(removableToolResults(messages).map((result) => result.toolUseId));
+            if (start || offset || removed.size) {
+              shortenedTurn = turn;
+              transcript.messages = compactToolResults(transcript.messages, removed);
+              transcript.fromTrigger = true;
+              forgetUnchangedReads(run.id, removed);
+              await saveTranscript(db, transcript);
+              await addRunStep(db, run, "context", {
+                contextFull: true,
+                droppedMessages: start,
+                droppedChars: offset,
+                removedResults: removed.size,
+                overTokens: overflow.overTokens,
+              });
+              continue;
+            }
+          }
+        }
         if (turnPlan.kind !== "model") {
           // What the bridge kept during this turn (cards, a reaction) is the engine's now.
           const bridged = await takeBridgeResult(db, run.id).catch(() => ({ effects: null, calls: 0 }));
@@ -9469,15 +9516,16 @@ async function executeRunInner(
           // The shutdown aborted it while it ran: its error may hide work it already did.
           const cutShort = shuttingDown();
           await absorbToolOutcome(use, outcome);
+          const { name } = onDemandCall(use);
           if (outcome.type === "approval") {
-            calls.push({ toolUseId: use.id, name: use.name, approvalId: outcome.approval.id });
+            calls.push({ toolUseId: use.id, name, approvalId: outcome.approval.id });
             waiting.push(outcome.approval);
           } else if (outcome.type === "secret") {
-            calls.push({ toolUseId: use.id, name: use.name, secretRequestId: outcome.requestId });
+            calls.push({ toolUseId: use.id, name, secretRequestId: outcome.requestId });
             secretAsks.push(outcome.requestId);
           } else if (outcome.type === "question") {
             const questionId = Bun.randomUUIDv7();
-            calls.push({ toolUseId: use.id, name: use.name, questionId });
+            calls.push({ toolUseId: use.id, name, questionId });
             asks.push({
               id: questionId,
               toolUseId: use.id,
@@ -9489,13 +9537,13 @@ async function executeRunInner(
             });
           } else if (!outcome.output.isError && waitOf(outcome.output.data)) {
             const wait = waitOf(outcome.output.data) as { id: string };
-            calls.push({ toolUseId: use.id, name: use.name, waitId: wait.id });
+            calls.push({ toolUseId: use.id, name, waitId: wait.id });
             waits.push(wait.id);
           } else {
             const { content, isError, images } = outcome.output;
             calls.push({
               toolUseId: use.id,
-              name: use.name,
+              name,
               result: {
                 content: cutShort && isError ? `${CUT_BY_RESTART}\n${content}` : content,
                 isError: isError === true,
@@ -10682,7 +10730,22 @@ function createBrain(
     maxOutputTokens: deps.maxOutputTokens,
     conversation: () => {
       const t = transcript();
-      return { system: withFrozenPrompt(t.system, t.frozenPrompt), messages: t.messages, notesAt: t.notesAt };
+      const system = withFrozenPrompt(t.system, t.frozenPrompt);
+      if (!t.fromTrigger || t.notesAt === undefined || t.notesAt < 0)
+        return { system, messages: t.messages, notesAt: t.notesAt };
+      const messages = t.messages.slice(t.notesAt);
+      const first = messages[0];
+      if (first && t.triggerOffset) {
+        const offset = t.triggerOffset;
+        const content =
+          typeof first.content === "string"
+            ? first.content.slice(offset)
+            : first.content.map((block, i) =>
+                i === 0 && block.type === "text" ? { ...block, text: block.text.slice(offset) } : block,
+              );
+        messages[0] = { ...first, content };
+      }
+      return { system, messages, notesAt: 0 };
     },
     // Where it answers, as a computer brain's session counts it: its thread, or the channel it answers in.
     session: brainSessionId(agent.id, replyThreadOf(run) ?? run.channelId, "model"),

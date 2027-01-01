@@ -16,6 +16,7 @@ export * from "./catalog";
 export * from "./catalog-scan";
 export * from "./commandcode";
 export * from "./context-limits";
+export * from "./context-overflow";
 export * from "./custom";
 export * from "./embeddings";
 export * from "./first-byte";

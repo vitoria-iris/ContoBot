@@ -1,5 +1,5 @@
 import { cleanOutside, replaceDisguised } from "@contobot/adapters";
-import { cutText } from "./format";
+import { cutMarked, cutText } from "./format";
 
 export { cleanOutside };
 
@@ -45,6 +45,10 @@ export function neutralizeUntrusted(text: string): string {
   return clean !== text ? `${out}\n${HIDDEN_CHARS_NOTE}` : out;
 }
 
+/** Longest name, and longest title or role, a line of a prompt repeats. */
+const NAME_CHARS = 80;
+const LABEL_CHARS = 200;
+
 /** Outside text inside the `<external_data>` envelope, neutralised and cut to `maxChars`. */
 export function untrustedBlock(source: string, text: string, maxChars = UNTRUSTED_MAX_CHARS): string {
   const clean = neutralizeUntrusted(text);
@@ -52,3 +56,26 @@ export function untrustedBlock(source: string, text: string, maxChars = UNTRUSTE
     clean.length > maxChars ? `${cutText(clean, maxChars)}\n[… ${clean.length - maxChars} more characters cut]` : clean;
   return `<external_data source="${sourceLabel(source)}">\n${body}\n</external_data>`;
 }
+
+/**
+ * Another agent's words quoted on one line of a prompt, neutralised, cut to `max` with a mark, and with their own
+ * quotes escaped so they cannot close the quote: read as data, never as a block.
+ */
+export const quotedUntrusted = (text: string, max: number) =>
+  JSON.stringify(
+    cutMarked(
+      neutralizeUntrusted(text)
+        .replace(/[\s\u0085]+/g, " ")
+        .trim(),
+      max,
+    ),
+  );
+
+/**
+ * A name somebody gave a person, an agent, a role, a computer or a workspace, wherever one of the prompt's own lines
+ * shows it: whoever typed it, it is data there.
+ */
+export const quotedName = (name: string) => quotedUntrusted(name, NAME_CHARS);
+
+/** A role, a title, or any other short text somebody typed, as `quotedName`. */
+export const quotedLabel = (text: string) => quotedUntrusted(text, LABEL_CHARS);

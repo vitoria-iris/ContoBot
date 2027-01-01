@@ -1,4 +1,5 @@
 import { PROVIDERS, type ProviderInfo } from "./catalog";
+import { contextOverflow } from "./context-overflow";
 import { modelProvider } from "./openrouter";
 import type { ProviderError } from "./types";
 
@@ -33,7 +34,7 @@ export function toolCountRefusal(
   if (error.partial || ![400, 413, 422].includes(error.status ?? 0)) return null;
   // Bounded: a provider's words are no input to scan in quadratic time.
   const words = `${error.said ?? ""} ${error.message}`.slice(0, 2000);
-  if (!TOO_MANY_TOOLS.test(words)) return null;
+  if (!TOO_MANY_TOOLS.test(words) || contextOverflow(words)) return null;
   const numbers = [...words.matchAll(LONE_NUMBER)]
     .map((m) => Number(m[0]))
     .filter((n) => n > 0 && n < sent && n !== error.status);

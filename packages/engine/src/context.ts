@@ -136,7 +136,7 @@ import { incidentReader, RIGHT_HAND_INCIDENT_PROMPT } from "./team-incident-read
 import { rangeStillVisible, threadRunInfo } from "./threads";
 import { type ApprovalsLevel, effectiveApprovalsLevel } from "./tools/run-policy";
 import { lostAskedAfter, lostInvitationsBlock } from "./unmade-claims";
-import { neutralizeUntrusted, untrustedBlock } from "./untrusted";
+import { neutralizeUntrusted, quotedLabel, untrustedBlock } from "./untrusted";
 import { type UsableVaultSecrets, usableVaultSecretsOf } from "./vault";
 import { waitingOnPerson, waitingOnPersonBlock } from "./waiting";
 import { whatsappDirectionLine } from "./whatsapp/direction-line";
@@ -735,6 +735,8 @@ export async function teammatesNowAgain(
 }
 
 export interface RunContext {
+  /** Start of the trigger when consecutive people share a model message. */
+  triggerOffset?: number;
   system: ContextBlock[];
   messages: ModelMessage[];
   /**
@@ -1894,16 +1896,22 @@ export async function buildRunContext(
   }
   const systemChars = system.reduce((n, b) => n + b.text.length, 0);
 
+  let triggerOffset: number | undefined;
+  const modelMessages = toTurns(history, agent.id, names, trigger.id, {
+    origins,
+    onTriggerOffset: (offset) => {
+      triggerOffset = offset;
+    },
+    canAddAgents: channel.kind === "channel",
+    cutOld: options.expand === true,
+    blocks: await blockStateNotes(db, run.orgId, history, zone, options.blockSpec),
+    personal,
+  });
   return {
     system,
     ...(lostMail.length > 0 ? { checkClaims: true } : {}),
-    messages: toTurns(history, agent.id, names, trigger.id, {
-      origins,
-      canAddAgents: channel.kind === "channel",
-      cutOld: options.expand === true,
-      blocks: await blockStateNotes(db, run.orgId, history, zone, options.blockSpec),
-      personal,
-    }),
+    messages: modelMessages,
+    ...(triggerOffset ? { triggerOffset } : {}),
     stats: {
       historyMessages: history.length,
       threadMessages: thread.length,
@@ -3057,7 +3065,7 @@ export function taskNotice(m: Pick<Message, "body" | "meta">, current = false, p
   else if (typeof t.lastLine === "string" && t.lastLine)
     parts.push(`Its last line: ${neutralizeUntrusted(t.lastLine)}`);
   if (current && t.routine && typeof t.routine === "object") {
-    const name = typeof t.routine.name === "string" ? ` «${t.routine.name}»` : "";
+    const name = typeof t.routine.name === "string" && t.routine.name ? ` ${quotedLabel(t.routine.name)}` : "";
     parts.push(
       `Your routine${name} started this task in its background work; nobody here asked for it.`,
       handoffGuidance(typeof t.routine.report === "string" ? t.routine.report : undefined, personal),
@@ -3164,6 +3172,7 @@ export function toTurns(
   options: {
     canAddAgents?: boolean;
     cutOld?: boolean;
+    onTriggerOffset?(offset: number): void;
     origins?: Map<string, string>;
     /** What people left in the blocks a message showed (`blockStateNotes`), by message id. */
     blocks?: Map<string, string>;
@@ -3275,7 +3284,15 @@ export function toTurns(
   while (turns.at(-1)?.role === "assistant") turns.pop();
   const final = turns.at(-1);
   if (final && currentId && final.parts.length > 1) {
-    for (const part of final.parts) if (part.id === currentId) part.text = `(current message) ${part.text}`;
+    let offset = 0;
+    for (const part of final.parts) {
+      if (part.id === currentId) {
+        options.onTriggerOffset?.(offset);
+        part.text = `(current message) ${part.text}`;
+        break;
+      }
+      offset += part.text.length + 2;
+    }
   }
   return turns.map((t) => ({ role: t.role, content: t.parts.map((p) => p.text).join("\n\n") }));
 }
