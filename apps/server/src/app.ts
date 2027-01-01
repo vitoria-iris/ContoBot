@@ -113,6 +113,7 @@ import { sessionsAndCallsRoutes } from "./routes/app/sessions-calls";
 import { skillRoutes } from "./routes/app/skills";
 import { storageRoutes } from "./routes/app/storage";
 import { tabLinkRoutes } from "./routes/app/tab-link";
+import { taughtTaskRoutes } from "./routes/app/taught-tasks";
 import { teamWeekRoutes } from "./routes/app/team-week";
 import { telemetryRoutes } from "./routes/app/telemetry";
 import { threadRoutes } from "./routes/app/threads";
@@ -348,6 +349,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", routineRoutes(deps));
     api.route("/app", calendarRoutes(deps));
     api.route("/app", skillRoutes(deps));
+    api.route("/app", taughtTaskRoutes(deps));
     api.route("/app", agentImportRoutes(deps));
     api.route("/app", sandboxRoutes(deps));
     api.route("/app", machineAppRoutes(deps));

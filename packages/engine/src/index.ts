@@ -665,6 +665,7 @@ export * from "./task-access";
 export * from "./task-conversation";
 export * from "./task-manager";
 export * from "./task-queue";
+export * from "./taught-tasks";
 export * from "./team";
 export * from "./team-actions";
 export * from "./team-agenda";

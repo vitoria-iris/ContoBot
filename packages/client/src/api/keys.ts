@@ -234,6 +234,8 @@ export const keys = {
   artifactBlob: (orgId: string, id: string, version: number) =>
     ["org", orgId, "artifacts", "blob", id, version] as const,
   skills: (orgId: string) => ["org", orgId, "skills"] as const,
+  taughtTasks: (orgId: string) => ["org", orgId, "taught-tasks"] as const,
+  taughtTask: (orgId: string, slugOrId: string) => ["org", orgId, "taught-tasks", slugOrId] as const,
   marketplace: (orgId: string) => ["org", orgId, "marketplace"] as const,
   skill: (orgId: string, id: string) => ["org", orgId, "skills", "one", id] as const,
   skillSettings: (orgId: string) => ["org", orgId, "skills", "settings"] as const,

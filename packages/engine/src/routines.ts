@@ -468,6 +468,9 @@ export interface RoutineView {
   ahead: RoutineAheadView[];
   /** A widget's routine (ADR 0135 §4): the widget it redoes, which it opens; absent for any other routine. */
   widget?: { id: string; dashboardId: string; title: string } | null;
+  /** Optional taught browser task replayed with zero model calls on each firing. */
+  taughtTaskId?: string | null;
+  taughtTaskInputs?: Record<string, string> | null;
 }
 
 export interface RoutineInput {
@@ -489,6 +492,9 @@ export interface RoutineInput {
   paused?: boolean;
   /** An event routine's cooldown in minutes (1 to `MAX_ROUTINE_COOLDOWN_MINUTES`); 0 or null: none. */
   cooldownMinutes?: number | null;
+  /** Optional taught browser task executed deterministically with zero model calls. */
+  taughtTaskId?: string | null;
+  taughtTaskInputs?: Record<string, string> | null;
 }
 
 export type RoutineTriggerInput =
@@ -1312,6 +1318,7 @@ async function views(
       canSeeDetails: right.reads,
       canManage: right.manages,
       ...(script ? { script } : {}),
+      ...(r.taughtTaskId ? { taughtTaskId: r.taughtTaskId, taughtTaskInputs: r.taughtTaskInputs ?? null } : {}),
       createdByUserId: r.createdByUserId,
       lastRun: runs[0] ?? null,
       recentRuns: runs,
@@ -1713,6 +1720,8 @@ export async function createRoutine(
       ownActions,
       cooldownMinutes,
       readOnly: input.trigger.type === "webhook" && input.trigger.readOnly === true,
+      ...(input.taughtTaskId ? { taughtTaskId: input.taughtTaskId } : {}),
+      ...(input.taughtTaskInputs ? { taughtTaskInputs: input.taughtTaskInputs } : {}),
       createdByUserId: actorId,
     })
     .returning();
@@ -2046,6 +2055,8 @@ export interface RoutinePatch {
   target?: RoutineTarget;
   /** `true` resumes it: the reason it paused itself and its failure streak are cleared. */
   active?: boolean;
+  taughtTaskId?: string | null;
+  taughtTaskInputs?: Record<string, string> | null;
   access?: RoutineAccess;
   report?: RoutineReport;
   /**
@@ -2148,6 +2159,8 @@ export async function updateRoutine(
     if (patch.target !== undefined) set.target = target as unknown as Record<string, unknown>;
   }
   if (patch.access !== undefined) set.access = routineAccessOf(patch.access);
+  if (patch.taughtTaskId !== undefined) set.taughtTaskId = patch.taughtTaskId;
+  if (patch.taughtTaskInputs !== undefined) set.taughtTaskInputs = patch.taughtTaskInputs;
   if (patch.report !== undefined) set.report = routineReportOf(patch.report);
   if (patch.ownActions !== undefined) {
     const ownActions = ownActionsOf(patch.ownActions);
@@ -3233,6 +3246,26 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     // each later slot became the opening again, and nothing was said all day (ADR 9005 §4, doug-0085).
     ...(ownBrain ? { brain: ownBrain } : rondaModel),
   };
+  if (routine.taughtTaskId) {
+    const [tt] = await db
+      .select({ id: schema.taughtTasks.id, slug: schema.taughtTasks.slug })
+      .from(schema.taughtTasks)
+      .where(
+        and(
+          eq(schema.taughtTasks.orgId, routine.orgId),
+          eq(schema.taughtTasks.id, routine.taughtTaskId),
+          isNull(schema.taughtTasks.deletedAt),
+        ),
+      )
+      .limit(1);
+    if (tt) {
+      brief.taughtTask = {
+        taskId: tt.id,
+        slug: tt.slug,
+        ...(routine.taughtTaskInputs ? { inputs: routine.taughtTaskInputs } : {}),
+      };
+    }
+  }
   // Never where this firing must speak and the routine's own needn't: its proved script knows the routine's own rule.
   if (
     report === ownReport &&

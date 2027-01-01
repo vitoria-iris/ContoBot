@@ -341,6 +341,7 @@ const READS = new Set([
   "list_files",
   "list_tasks",
   "task_status",
+  "task_list",
   "get_context",
   "web_search",
   "web_fetch",

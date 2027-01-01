@@ -6043,6 +6043,9 @@ export interface Routine {
    * (its schedule and instructions are changed there). Absent for any other routine and from older servers.
    */
   widget?: { id: string; dashboardId: string; title: string } | null;
+  /** Optional taught browser task replayed with zero model calls when this routine fires. */
+  taughtTaskId?: string | null;
+  taughtTaskInputs?: Record<string, string> | null;
 }
 
 /** An action prepared ahead for one of a routine's runs (`schedule_action`): its approval, in short. */
@@ -6121,6 +6124,129 @@ export interface RoutineInput {
   report?: RoutineReport;
   /** Optional AI override for this routine (`docs/adr/doug-0085-routine-brain.md`); null/omitted uses the agent's own AI. */
   brain?: RoutineBrainInput | null;
+  /** Optional taught browser task replayed with zero model calls when this routine fires. */
+  taughtTaskId?: string | null;
+  taughtTaskInputs?: Record<string, string> | null;
+}
+
+export interface TaughtTaskStep {
+  kind: "open" | "fill" | "select" | "check" | "uncheck" | "click" | "press";
+  url?: string;
+  field?: string;
+  role?: string;
+  value?: string | boolean;
+  inputName?: string;
+  secret?: true;
+  key?: string;
+  submits?: boolean;
+}
+
+export interface TaughtTaskInput {
+  name: string;
+  label: string;
+  kind: "text" | "secret" | "select" | "boolean";
+  required: boolean;
+  defaultValue?: string;
+}
+
+export interface TaughtTaskSummaryLine {
+  stepIndex: number;
+  kind: TaughtTaskStep["kind"];
+  field: string;
+  value?: string;
+  masked?: boolean;
+  submits?: boolean;
+  status: "done" | "stopped";
+  reason?: string;
+}
+
+export interface TaughtTask {
+  id: string;
+  orgId: string;
+  slug: string;
+  name: string;
+  description: string;
+  agentId: string;
+  startUrl: string | null;
+  steps: TaughtTaskStep[];
+  inputs: TaughtTaskInput[];
+  createdByUserId: string | null;
+  useCount: number;
+  lastRunAt: string | null;
+  lastRunStatus: "ok" | "stopped" | "failed" | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TaughtTaskRun {
+  id: string;
+  taskId: string;
+  slug: string;
+  name: string;
+  agentId: string;
+  triggeredBy: "person" | "agent" | "routine" | "api";
+  channelId: string | null;
+  messageId: string | null;
+  status: "ok" | "stopped" | "failed";
+  submitted: boolean;
+  stoppedReason:
+    | "field_renamed"
+    | "page_refused"
+    | "missing_input"
+    | "domain_blocked"
+    | "browser_unavailable"
+    | "empty_steps"
+    | null;
+  stoppedField: string | null;
+  stoppedStepIndex: number | null;
+  pageReason: string | null;
+  summaryLines: TaughtTaskSummaryLine[];
+  durationMs: number;
+  createdAt: string;
+}
+
+export interface TaughtTaskCreateInput {
+  name: string;
+  slug?: string;
+  description?: string;
+  agentId: string;
+  startUrl?: string | null;
+  steps: TaughtTaskStep[];
+  inputs?: TaughtTaskInput[];
+}
+
+export interface TaughtTaskRunInput {
+  inputs?: Record<string, string | boolean>;
+  secrets?: Record<string, string>;
+  agentId?: string;
+  channelId?: string | null;
+  threadId?: string | null;
+}
+
+export interface TaughtTaskCardMeta {
+  taskId: string;
+  slug: string;
+  name: string;
+  description: string;
+  agentId: string;
+  startUrl: string | null;
+  inputs: TaughtTaskInput[];
+  stepCount: number;
+}
+
+export interface TaughtTaskRunMeta {
+  runId: string;
+  taskId: string;
+  slug: string;
+  name: string;
+  status: "ok" | "stopped" | "failed";
+  submitted: boolean;
+  stoppedReason: TaughtTaskRun["stoppedReason"];
+  stoppedField: string | null;
+  stoppedStepIndex: number | null;
+  pageReason: string | null;
+  summaryLines: TaughtTaskSummaryLine[];
+  durationMs: number;
 }
 
 /** What thinks on one routine (`GET …/routines/{id}/brain`, docs/adr/doug-0085-routine-brain.md). */

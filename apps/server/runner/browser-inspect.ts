@@ -37,8 +37,16 @@ export function inspectElementExpression(x: number, y: number): string {
         if (type === "password" || type === "hidden") return true;
         const ac = (node.getAttribute("autocomplete") || "").toLowerCase();
         if (ac.includes("password") || ac.includes("cc-") || ac.includes("one-time-code")) return true;
-        const nm = ((node.getAttribute("name") || "") + " " + (node.getAttribute("id") || "")).toLowerCase();
-        return /\\b(pass(word|wd)?|secret|token|api[_-]?key|cvv|cvc|card|credit|ssn|cpf|pin)\\b/.test(nm);
+        const nm = (
+          (node.getAttribute("name") || "") +
+          " " +
+          (node.getAttribute("id") || "") +
+          " " +
+          (node.getAttribute("aria-label") || "") +
+          " " +
+          (node.getAttribute("placeholder") || "")
+        ).toLowerCase();
+        return /(pass(word|wd)?|senha|secret|segredo|token|api[_-]?key|cvv|cvc|card|cart[aã]o|credit|cr[eé]dito|ssn|pin|security.?code|c[oó]digo.?de.?seguran[cç]a)/i.test(nm);
       };
 
       const esc = (v) => (typeof CSS !== "undefined" && typeof CSS.escape === "function" ? CSS.escape(v) : v.replace(/[^a-zA-Z0-9_-]/g, "\\\\$&"));
@@ -104,9 +112,32 @@ export function inspectElementExpression(x: number, y: number): string {
           const label = document.querySelector('label[for="' + esc(id) + '"]');
           if (label && label.textContent && label.textContent.trim()) return label.textContent.trim().slice(0, 300);
         }
+        const wrapLabel = el.closest ? el.closest("label") : null;
+        if (wrapLabel) {
+          const clone = wrapLabel.cloneNode(true);
+          clone.querySelectorAll && clone.querySelectorAll("input,textarea,select,button").forEach((c) => c.remove());
+          const lt = (clone.textContent || "").replace(/\\s+/g, " ").trim();
+          if (lt) return lt.slice(0, 300);
+        }
         const alt = (el.getAttribute("alt") || el.getAttribute("title") || el.getAttribute("placeholder") || "").trim();
         return alt ? alt.slice(0, 300) : undefined;
       })();
+
+      const inputType = el.localName === "input" ? ((el.getAttribute("type") || "text").toLowerCase().slice(0, 32)) : undefined;
+      const sensitive = isSensitive(el) || undefined;
+      const checked =
+        (el.localName === "input" && (inputType === "checkbox" || inputType === "radio"))
+          ? Boolean(el.checked)
+          : el.getAttribute("aria-checked") === "true"
+            ? true
+            : el.getAttribute("aria-checked") === "false"
+              ? false
+              : undefined;
+      const isSubmit =
+        (el.localName === "input" && inputType === "submit") ||
+        (el.localName === "button" && ((el.getAttribute("type") || (el.closest && el.closest("form") ? "submit" : "button")).toLowerCase() === "submit"))
+          ? true
+          : undefined;
 
       let dataTestId;
       let dn = el;
@@ -248,6 +279,12 @@ export function inspectElementExpression(x: number, y: number): string {
         if (raw) text = raw.slice(0, 500);
       }
 
+      const fieldName =
+        accessibleName ||
+        (!isSensitive(el) && tag !== "input" && tag !== "textarea" ? text : undefined) ||
+        (el.getAttribute("name") || "").trim().slice(0, 200) ||
+        undefined;
+
       return {
         found: true,
         ...base,
@@ -257,6 +294,11 @@ export function inspectElementExpression(x: number, y: number): string {
           ...(classes.length ? { classes } : {}),
           ...(role ? { role } : {}),
           ...(accessibleName ? { accessibleName } : {}),
+          ...(fieldName ? { fieldName } : {}),
+          ...(inputType ? { inputType } : {}),
+          ...(sensitive ? { sensitive } : {}),
+          ...(typeof checked === "boolean" ? { checked } : {}),
+          ...(isSubmit ? { isSubmit } : {}),
           ...(dataTestId ? { dataTestId } : {}),
           selector: buildSelector(el),
           ...(ancestors.length ? { ancestorChain: ancestors } : {}),
@@ -373,6 +415,11 @@ export function parseInspectReply(raw: unknown): MachineReplies["browser.inspect
     ...(classes?.length ? { classes } : {}),
     ...(cut(e.role, 64) ? { role: cut(e.role, 64) } : {}),
     ...(cut(e.accessibleName, 300) ? { accessibleName: cut(e.accessibleName, 300) } : {}),
+    ...(cut(e.fieldName, 300) ? { fieldName: cut(e.fieldName, 300) } : {}),
+    ...(cut(e.inputType, 32) ? { inputType: cut(e.inputType, 32) } : {}),
+    ...(e.sensitive === true ? { sensitive: true } : {}),
+    ...(typeof e.checked === "boolean" ? { checked: e.checked } : {}),
+    ...(e.isSubmit === true ? { isSubmit: true } : {}),
     ...(cut(e.dataTestId, 200) ? { dataTestId: cut(e.dataTestId, 200) } : {}),
     selector,
     ...(ancestorChain?.length ? { ancestorChain } : {}),

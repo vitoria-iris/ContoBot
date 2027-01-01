@@ -560,6 +560,10 @@ import type {
   TaskOutput,
   TaskQueueMove,
   TaskSteps,
+  TaughtTask,
+  TaughtTaskCreateInput,
+  TaughtTaskRun,
+  TaughtTaskRunInput,
   Team,
   TeamAgenda,
   TeamAgentDraft,
@@ -2424,6 +2428,20 @@ export interface ApiClient {
     draftFromRun?(orgId: string, runId: string): Promise<RunSkillDraft>;
     /** Save a completed run as a reusable skill (older servers: absent). */
     saveFromRun?(orgId: string, runId: string, input?: SaveRunSkillInput): Promise<SkillDetail>;
+  };
+  /** Taught browser tasks: record once by field name and replay with other values without model calls. */
+  taughtTasks?: {
+    list(orgId: string, agentId?: string): Promise<TaughtTask[]>;
+    get(orgId: string, slugOrId: string): Promise<{ task: TaughtTask; runs: TaughtTaskRun[] }>;
+    create(orgId: string, input: TaughtTaskCreateInput): Promise<TaughtTask>;
+    update(
+      orgId: string,
+      slugOrId: string,
+      patch: Partial<Pick<TaughtTaskCreateInput, "name" | "description" | "steps" | "inputs">>,
+    ): Promise<TaughtTask>;
+    remove(orgId: string, slugOrId: string): Promise<void>;
+    run(orgId: string, slug: string, input?: TaughtTaskRunInput): Promise<{ run: TaughtTaskRun; text: string }>;
+    postCard(orgId: string, slug: string, channelId: string, threadId?: string | null): Promise<{ messageId: string }>;
   };
   access: {
     /**

@@ -195,6 +195,8 @@ export interface ToolSideEffects {
    * (`meta.hiddenInstructions`): hosts only, at most `HIDDEN_HOSTS_MAX`.
    */
   hiddenInstructions?: string[];
+  /** Taught task run summary from `task_run`, attached to the reply as `meta.taughtTaskRun`. */
+  taughtTaskRun?: Record<string, unknown>;
   /**
    * It posted a card, or made a change whose email didn't go: what the run posts is held to what really happened
    * (`holdUnmadeClaims`).
@@ -395,6 +397,9 @@ export function absorbToolData(t: ToolSideEffects, data: Record<string, unknown>
   if (goal) t.goal = goal;
   const hidden = hiddenHostsOf(data.hiddenInstructions);
   if (hidden.length > 0) t.hiddenInstructions = mergeHiddenHosts(t.hiddenInstructions, hidden);
+  if (data.taughtTaskRun && typeof data.taughtTaskRun === "object") {
+    t.taughtTaskRun = data.taughtTaskRun as Record<string, unknown>;
+  }
   if (data.actionCard || data.mailNotOut === true) t.checkClaims = true;
   const update = data.memoryUpdate as MemoryUpdate | undefined;
   if (update) t.memoryUpdates = [...(t.memoryUpdates ?? []), update];
@@ -424,6 +429,7 @@ export function mergeToolEffects(t: ToolSideEffects, e: ToolSideEffects | null |
   if (e.goal) t.goal = e.goal;
   if (e.checkClaims) t.checkClaims = true;
   if (e.hiddenInstructions?.length) t.hiddenInstructions = mergeHiddenHosts(t.hiddenInstructions, e.hiddenInstructions);
+  if (e.taughtTaskRun) t.taughtTaskRun = e.taughtTaskRun;
 }
 
 const hasEffects = (e: ToolSideEffects) =>
@@ -447,7 +453,8 @@ const hasEffects = (e: ToolSideEffects) =>
       e.pick ||
       e.goal ||
       e.checkClaims ||
-      e.hiddenInstructions?.length,
+      e.hiddenInstructions?.length ||
+      e.taughtTaskRun,
   );
 
 /** The transcript key where the bridge leaves a computer-brain turn's side effects for the engine. */

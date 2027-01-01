@@ -4082,6 +4082,16 @@ export interface BrowserInspectElement {
   classes?: string[];
   role?: string;
   accessibleName?: string;
+  /** Human-readable field or control label for taught-task recording (never coordinates). */
+  fieldName?: string;
+  /** Input type when `tag === "input"` (e.g. text, email, password, checkbox, submit). */
+  inputType?: string;
+  /** True when the field holds a password, credit card or other secret (value is never read). */
+  sensitive?: boolean;
+  /** Current checked state for checkboxes/radios/switches. */
+  checked?: boolean;
+  /** True when clicking this control submits a form. */
+  isSubmit?: boolean;
   dataTestId?: string;
   selector: string;
   ancestorChain?: string[];

@@ -56,6 +56,7 @@ export * from "./sandbox";
 export * from "./sector-cards";
 export * from "./skills";
 export * from "./storage";
+export * from "./taught-tasks";
 export * from "./team-actions";
 export * from "./telemetry";
 export * from "./tenancy";

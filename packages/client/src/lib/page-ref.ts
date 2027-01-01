@@ -53,6 +53,11 @@ export interface PageAnnotation {
   classes?: string[];
   role?: string;
   accessibleName?: string;
+  fieldName?: string;
+  inputType?: string;
+  sensitive?: boolean;
+  checked?: boolean;
+  isSubmit?: boolean;
   dataTestId?: string;
   selector: string;
   ancestorChain?: string[];

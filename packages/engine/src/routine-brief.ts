@@ -75,6 +75,10 @@ export interface RoutineBrief {
    * A routine's own AI (`docs/adr/doug-0085-routine-brain.md`), in place of the agent's brain for this background run.
    */
   brain?: RoutineBrainSetting;
+  /**
+   * A taught browser task executed deterministically with zero model calls when this routine fires.
+   */
+  taughtTask?: { taskId: string; slug: string; inputs?: Record<string, string> };
 }
 
 /** The brief of a message's meta (`meta.routineBrief`), when well formed; null for any other message. */
@@ -101,6 +105,24 @@ export function routineBriefOf(meta: Record<string, unknown> | null | undefined)
     ...(typeof b.aiUserId === "string" || b.aiUserId === null ? { aiUserId: b.aiUserId } : {}),
     ...(typeof b.model === "string" && b.model ? { model: b.model } : {}),
     ...(routineBrainOf(b.brain) ? { brain: routineBrainOf(b.brain) as RoutineBrainSetting } : {}),
+    ...taughtTaskOf(b.taughtTask),
+  };
+}
+
+function taughtTaskOf(raw: unknown): Pick<RoutineBrief, "taughtTask"> {
+  const t = raw as Partial<NonNullable<RoutineBrief["taughtTask"]>> | undefined;
+  if (!t || typeof t !== "object" || typeof t.taskId !== "string" || typeof t.slug !== "string") return {};
+  const inputs =
+    t.inputs && typeof t.inputs === "object" && !Array.isArray(t.inputs)
+      ? Object.fromEntries(
+          Object.entries(t.inputs as Record<string, unknown>).filter(([, v]) => typeof v === "string") as [
+            string,
+            string,
+          ][],
+        )
+      : undefined;
+  return {
+    taughtTask: { taskId: t.taskId, slug: t.slug, ...(inputs && Object.keys(inputs).length > 0 ? { inputs } : {}) },
   };
 }
 

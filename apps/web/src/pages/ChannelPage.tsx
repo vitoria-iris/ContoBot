@@ -573,6 +573,12 @@ const LazyImageMaking = lazy(() =>
 const LazyBrowserTrailCard = lazy(() =>
   import("@/components/browser/BrowserTrailCard").then((m) => ({ default: m.BrowserTrailCard })),
 );
+const LazyTaughtTaskChatCard = lazy(() =>
+  import("@/components/browser/TaughtTaskCard").then((m) => ({ default: m.TaughtTaskChatCard })),
+);
+const LazyTaughtTaskRunCard = lazy(() =>
+  import("@/components/browser/TaughtTaskCard").then((m) => ({ default: m.TaughtTaskRunCard })),
+);
 const LazyInlineProposal = lazy(() => import("@/components/ChatCards").then((m) => ({ default: m.InlineProposal })));
 const LazyMemoryChangeCard = lazy(() =>
   import("@/components/ChatCards").then((m) => ({ default: m.MemoryChangeCard })),
@@ -7043,6 +7049,24 @@ const TimelineRow = memo(function TimelineRow({
                     </Suspense>
                   ))}
               {workShown && trailCards}
+              {Boolean(m.meta?.taughtTaskCard) && (
+                <Suspense fallback={null}>
+                  <LazyTaughtTaskChatCard
+                    card={m.meta?.taughtTaskCard as import("@contobot/client").TaughtTaskCardMeta}
+                    channelId={m.channelId}
+                    threadId={m.threadId ?? null}
+                  />
+                </Suspense>
+              )}
+              {Boolean(m.meta?.taughtTaskRun) && (
+                <Suspense fallback={null}>
+                  <LazyTaughtTaskRunCard
+                    run={m.meta?.taughtTaskRun as import("@contobot/client").TaughtTaskRunMeta}
+                    channelId={m.channelId}
+                    threadId={m.threadId ?? null}
+                  />
+                </Suspense>
+              )}
               {lastOfRun && m.author.type === "agent" && m.author.id && replyRun && !m.local && (
                 <HeldBrowserGate
                   agentId={m.author.id}
