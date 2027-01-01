@@ -582,6 +582,19 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
       },
       async execute(input, ctx) {
         const notFound = { content: "Not found, or not a conversation you can read.", isError: true };
+        /**
+         * Says what is missing only where that tells nobody of a channel they don't know: a private channel of the
+         * agent's own (`privateFromHere`).
+         */
+        const unreadable = async (channelId: string) => {
+          const own = await privateFromHere(ctx, channelId);
+          if (own)
+            return {
+              content: `You are in #${own}, but it is a private channel: its messages are read only by a run started there, never from another conversation. This is on purpose, not a fault. To have you read it, someone mentions you in #${own}, or pastes the messages here. Tell the people so, in your reply or your report.`,
+              isError: true,
+            };
+          return notFound;
+        };
         if ([input.message, input.channel, input.thread_id].filter((v) => str(v).trim()).length > 1) {
           return { content: "Give only one of message, channel or thread_id.", isError: true };
         }
@@ -598,7 +611,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           if (!m) return notFound;
           // The message this conversation's agent message was sent because of, read by the person it answers.
           if (!allowed.includes(m.channelId)) {
-            return (await originReadable(ctx, m)) ? { content: conversationText([m], m.id) } : notFound;
+            return (await originReadable(ctx, m)) ? { content: conversationText([m], m.id) } : unreadable(m.channelId);
           }
           place = { channelId: m.channelId, threadId: m.threadId };
           pivot = m.createdAt;
@@ -615,15 +628,18 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                 eq(schema.channels.kind, "channel"),
               ),
             );
-          if (!found || !allowed.includes(found.id)) return notFound;
+          if (!found) return notFound;
+          if (!allowed.includes(found.id)) return unreadable(found.id);
           place = { channelId: found.id, threadId: null };
         } else if (str(input.thread_id)) {
+          const rawThreadId = str(input.thread_id);
           const [root] = await describeMessages(
             ctx.db,
             ctx.orgId,
-            [str(input.thread_id)].filter((v) => UUID.test(v)),
+            [rawThreadId].filter((v) => UUID.test(v)),
           );
-          if (!root || !allowed.includes(root.channelId)) return notFound;
+          if (!root) return UUID.test(rawThreadId) ? unreadable(rawThreadId) : notFound;
+          if (!allowed.includes(root.channelId)) return unreadable(root.channelId);
           place = { channelId: root.channelId, threadId: root.threadId ?? root.id };
         } else if (!allowed.includes(ctx.channelId)) return notFound;
         const [runRow] = ctx.runId
@@ -1291,6 +1307,37 @@ function conversationText(rows: DescribedMessage[], focus: string | null, pivot:
   const left = [before && `${before} earlier`, after && `${after} later`].filter(Boolean).join(" and ");
   const note = left ? `\n[${left} left out for length: read them with \`around\` their time]` : "";
   return `${untrustedBlock("workspace messages", kept.map((k) => k.text).join("\n\n"), 16_000)}${note}`;
+}
+
+/**
+ * The name of a private channel the agent is in and this run doesn't read (ADR 0017: only a run of that channel does),
+ * where saying so tells no person of it: whoever is behind the run is in it, and everyone who reads this conversation
+ * can read it. Where only agents are, with nobody behind the run, no person is told: the name alone is said. Null for
+ * any other channel, which reads as not found.
+ */
+async function privateFromHere(ctx: ToolContext, channelId: string): Promise<string | null> {
+  const { channels, channelMembers } = schema;
+  if (channelId === ctx.channelId) return null;
+  const [found] = await ctx.db
+    .select({ name: channels.name })
+    .from(channels)
+    .innerJoin(channelMembers, and(eq(channelMembers.channelId, channels.id), eq(channelMembers.agentId, ctx.agentId)))
+    .where(
+      and(
+        eq(channels.orgId, ctx.orgId),
+        eq(channels.id, channelId),
+        eq(channels.kind, "channel"),
+        eq(channels.visibility, "private"),
+        // A routine's room is never one to go to.
+        isNull(channels.dmKey),
+        isNull(channels.archivedAt),
+      ),
+    );
+  if (!found) return null;
+  const person = await personBehindCall(ctx);
+  if (person && !(await isChannelMember(ctx.db, ctx.orgId, channelId, person))) return null;
+  if (!(await peopleAllIn(ctx.db, ctx.orgId, ctx.channelId, channelId))) return null;
+  return found.name;
 }
 
 /**
