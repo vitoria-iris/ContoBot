@@ -1,3 +1,4 @@
+import { contextOverflow } from "./context-overflow";
 import type { ProviderError } from "./types";
 
 /** Fields a request can't go without: a refusal that names one of them is the call's own failure. */
@@ -63,7 +64,8 @@ export function sizeRefusal(
   if (status === 413) return true;
   if (status !== undefined && status !== 400 && status !== 422) return false;
   const words = "text" in error ? error.text : `${error.said ?? ""} ${error.message}`;
-  return SIZE.test(wordsOf(status, words)) && !/too many tools|context length|maximum context/i.test(words);
+  const overflow = contextOverflow(words);
+  return overflow ? overflow.bytes : SIZE.test(wordsOf(status, words)) && !/too many tools/i.test(words);
 }
 
 /** JSON body without `name` (a dotted path walks objects). Null when the body isn't JSON or the field isn't there. */

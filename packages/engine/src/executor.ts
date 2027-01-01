@@ -30,6 +30,7 @@ import {
 import { serverText } from "@contobot/i18n";
 import {
   type ContentBlock,
+  contextOverflow,
   ensureOpenRouterModels,
   isAutoModel,
   keyLacksModel,
@@ -280,7 +281,14 @@ import {
   UNSEEN_THREAD_START,
 } from "./context/summaries";
 import { EXPAND_TOOL, itemLabel, retrieveForRun, warmMemoryQuery } from "./context/tools";
-import { compactToolResults, cutOldToolSteps, cutResultIds, dropOldImages, fitContextWindow } from "./context-budget";
+import {
+  compactToolResults,
+  cutOldToolSteps,
+  cutResultIds,
+  dropOldImages,
+  fitContextWindow,
+  removableToolResults,
+} from "./context-budget";
 import {
   advance as advanceContinuation,
   type ContinuationState,
@@ -7714,6 +7722,7 @@ async function executeRunInner(
     // What the agent's run before this one here last sent its model (ADR 0050, "Measure"): the first model call says
     // what changed since. Asked once, while the first turn thinks.
     const previousPrefix = () => previousRun().then((p) => (isPrefixHashes(p?.prefix) ? p.prefix : null));
+    let shortenedTurn = -1;
     if (plan.kind === "model" && !transcript.prefix) void previousPrefix();
     for (;;) {
       // A restart announced ahead (ADR doug-0005): between two turns is where the run stops, checkpointed, for the
@@ -8709,6 +8718,37 @@ async function executeRunInner(
         if (turnAbort?.signal.aborted) {
           await interruptedTurn(turn, deltas.text());
           continue;
+        }
+        // A refusal before streaming costs no turn. Keep the trigger and all subsequent tool pairs together.
+        if (
+          turnPlan.kind === "model" &&
+          error instanceof ProviderError &&
+          !error.partial &&
+          error.status !== 429 &&
+          !error.quota &&
+          !deltas.text() &&
+          shortenedTurn !== turn
+        ) {
+          const overflow = contextOverflow(`${error.said ?? ""} ${error.message}`);
+          if (overflow) {
+            const start = transcript.notesAt ?? 0;
+            const messages = transcript.messages.slice(Math.max(0, start));
+            const removed = new Set(removableToolResults(messages).map((result) => result.toolUseId));
+            if (start > 0 || removed.size) {
+              shortenedTurn = turn;
+              transcript.messages = compactToolResults(messages, removed);
+              if (start > 0) transcript.notesAt = 0;
+              forgetUnchangedReads(run.id, removed);
+              await saveTranscript(db, transcript);
+              await addRunStep(db, run, "context", {
+                contextFull: true,
+                droppedMessages: start,
+                removedResults: removed.size,
+                overTokens: overflow.overTokens,
+              });
+              continue;
+            }
+          }
         }
         if (turnPlan.kind !== "model") {
           // What the bridge kept during this turn (cards, a reaction) is the engine's now.

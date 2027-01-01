@@ -2,7 +2,14 @@ import { providerAppealUrl } from "@contobot/adapters";
 import { and, type Executor, eq, inArray, notInArray, or, type SQL, schema, sql } from "@contobot/db";
 import { serverText } from "@contobot/i18n";
 import type { AppLocale } from "@contobot/i18n/locale";
-import { PROVIDERS, type ProviderCause, ProviderError, providerCause, withoutModelNames } from "@contobot/providers";
+import {
+  contextOverflow,
+  PROVIDERS,
+  type ProviderCause,
+  ProviderError,
+  providerCause,
+  withoutModelNames,
+} from "@contobot/providers";
 import { BRAIN_NAMES, type ComputerBrainKind, planName } from "./brains/types";
 import { cutText, pgSafeJson } from "./format";
 import { GUARDRAIL_PAUSED_ERROR, type GuardrailPauseMatch } from "./guardrails";
@@ -17,7 +24,8 @@ const { agentRuns, agentRunSteps } = schema;
  * The turn's session can't hold its work: the CLI compacted it and a file or a result filled it again (Claude Code's
  * "Autocompact is thrashing: …"), or its prompt is over the model's window. Every later turn there ends the same way.
  */
-export const contextFull = (message: string) => /\b(?:autocompact is thrashing|prompt is too long)\b/i.test(message);
+export const contextFull = (message: string) =>
+  /\bautocompact is thrashing\b/i.test(message) || contextOverflow(message) !== null;
 
 export type AgentRun = typeof agentRuns.$inferSelect;
 export type RunStatus = AgentRun["status"];
