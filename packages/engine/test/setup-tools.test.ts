@@ -109,6 +109,8 @@ describe("the setup group", () => {
     const granted = await gatewayOf(f).granted(ctx);
     expect(granted.map((t) => t.name)).toEqual([
       "create_channel",
+      "mcp_remove",
+      "mcp_server_variables",
       "offer_connect_ai",
       "offer_connect_app",
       "offer_invites",
@@ -119,7 +121,7 @@ describe("the setup group", () => {
     ]);
     // An agent's own settings go with the conversation's rarer tools, whatever its setup grant (ADR 0137).
     expect(deferrableGroups(granted).map((g) => [g.key, g.tools.length])).toEqual([
-      ["setup", 7],
+      ["setup", 9],
       ["more", 1],
     ]);
     expect(deferrableGroups(granted)[0]?.label).toBe(
@@ -129,6 +131,8 @@ describe("the setup group", () => {
     expect(presentTools(granted, undefined, []).map((t) => t.name)).toEqual(["find_tools", "use_tool"]);
     expect(presentTools(granted, undefined, ["setup"]).map((t) => t.name)).toEqual([
       "create_channel",
+      "mcp_remove",
+      "mcp_server_variables",
       "offer_connect_ai",
       "offer_connect_app",
       "offer_invites",
@@ -143,6 +147,8 @@ describe("the setup group", () => {
     expect(kind("propose_agent")).toBe("here");
     expect(kind("propose_remove_agents")).toBe("here");
     expect(kind("offer_connect_app")).toBe("here");
+    expect(kind("mcp_server_variables")).toBe("read");
+    expect(kind("mcp_remove")).toBe("elsewhere");
     expect(kind("offer_invites")).toBe("here");
     // An agent's own settings, as its permissions: no routine asks for them.
     expect(kind("request_settings_change")).toBe("elsewhere");

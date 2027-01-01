@@ -21967,6 +21967,14 @@
       "label": "提议连接应用或 MCP",
       "description": "发布一张卡片，点击按钮即可打开按地址连接应用或 MCP 服务器的对话框。"
     },
+    "mcp_server_variables": {
+      "label": "列出自有 MCP 服务器变量",
+      "description": "列出智能体注册的自定义 MCP 服务器及其读取的变量/请求头名称，绝不包含值。"
+    },
+    "mcp_remove": {
+      "label": "移除自有 MCP 服务器",
+      "description": "经批准后，移除智能体自行注册的自定义 MCP 服务器及其凭据。"
+    },
     "offer_invites": {
       "label": "提议邀请成员",
       "description": "发布一张卡片，点击按钮即可打开已填好地址的邀请对话框。"

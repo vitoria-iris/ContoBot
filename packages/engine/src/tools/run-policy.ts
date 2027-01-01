@@ -246,6 +246,8 @@ const ELSEWHERE = new Set([
   // Publishing a bot or skill to the Marketplace: only a direct person's request in chat (docs/adr/doug-0114).
   "publish_bot_to_marketplace",
   "publish_skill_to_marketplace",
+  // Removing an agent-registered custom MCP server and its credentials: only a person's interactive run.
+  "mcp_remove",
 ]);
 
 /** Long work's tools (ADR 0121), on the run's own work: `self`. */
@@ -278,6 +280,12 @@ const CONSULTATION_HIDDEN = new Set(["post_message", "say_now"]);
 
 /** Whether a tool is hidden from a run answering `ask_agent`: built-ins only, never a connected app's tool. */
 export const isConsultationHidden = (tool: PolicyTool) => !tool.connectionId && CONSULTATION_HIDDEN.has(tool.name);
+
+/** Built-in tools hidden in any run started by another agent (`ask_agent` or `tell_agent`). */
+const AGENT_CALLED_HIDDEN = new Set(["mcp_remove"]);
+
+/** Whether a tool is hidden from a run called by another agent: built-ins only. */
+export const isAgentCalledHidden = (tool: PolicyTool) => !tool.connectionId && AGENT_CALLED_HIDDEN.has(tool.name);
 
 /** Speaks in the run's own conversation, by name. */
 const HERE = new Set([
@@ -375,6 +383,7 @@ const READS = new Set([
   "t3_capabilities",
   "t3_read_thread",
   "t3_wait_thread",
+  "mcp_server_variables",
 ]);
 
 /**
@@ -603,6 +612,10 @@ export const REFUSALS = {
     "You are answering another agent's question (ask_agent): reply here with your findings and artifact IDs so that agent delivers them, without posting to a channel.",
   consultationSayNow:
     "You are answering another agent's question (ask_agent): nobody reads this conversation as it goes, so just do the work and reply with your answer.",
+  agentCalledMcpRemove:
+    "You were called by another agent this turn: you cannot modify or remove your own MCP servers in this turn. Finish your answer without touching your MCP servers, and tell the caller that a person must ask you directly.",
+  noPersonMcpRemove:
+    "Nobody is behind this run (routine, webhook, or unattended execution): you cannot remove an MCP server without a person present to approve it.",
 } as const;
 
 /** Of the run's own tools (`self`), what one that only reads keeps: asking people, and what stays on the run itself. */
@@ -668,9 +681,17 @@ export function toolPolicy(
   consultation = false,
   /** People let the agent run this tool without asking (`widgetGranted`): a widget's refresh may use it too. */
   granted = false,
+  /** This run was started by another agent (`ask_agent` question or `tell_agent` note). */
+  agentCalled = false,
 ): PolicyDecision {
   if (consultation && isConsultationHidden(tool)) {
     return refuse(tool.name === "say_now" ? REFUSALS.consultationSayNow : REFUSALS.consultationPostMessage);
+  }
+  if (agentCalled && isAgentCalledHidden(tool)) {
+    return refuse(REFUSALS.agentCalledMcpRemove);
+  }
+  if (!tool.connectionId && tool.name === "mcp_remove" && authority.kind !== "person") {
+    return refuse(REFUSALS.noPersonMcpRemove);
   }
   const what = toolKind(tool);
   if (readOnlyRun(authority)) return readOnlyPolicy(authority, what, tool);

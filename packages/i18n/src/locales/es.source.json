@@ -54688,6 +54688,18 @@
   "builtinTools.offer_connect_app.description": {
     "value": "Posts a card whose button opens the dialog to connect an app or an MCP server by its address."
   },
+  "builtinTools.mcp_server_variables.label": {
+    "value": "List custom MCP server variables"
+  },
+  "builtinTools.mcp_server_variables.description": {
+    "value": "Lists custom MCP servers the agent registered and the variable/header names each reads, never values."
+  },
+  "builtinTools.mcp_remove.label": {
+    "value": "Remove custom MCP server"
+  },
+  "builtinTools.mcp_remove.description": {
+    "value": "Removes a custom MCP server the agent registered itself, along with its credentials, after approval."
+  },
   "builtinTools.offer_invites.label": {
     "value": "Offer to invite people"
   },

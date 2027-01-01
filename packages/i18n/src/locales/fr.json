@@ -23217,6 +23217,14 @@
       "label": "Proposer de connecter une app ou un MCP",
       "description": "Publie une carte dont le bouton ouvre la fenêtre pour connecter une app ou un serveur MCP par son adresse."
     },
+    "mcp_server_variables": {
+      "label": "Lister les variables de ses serveurs MCP",
+      "description": "Liste les serveurs MCP personnalisés enregistrés par l’agent et les noms des variables/en-têtes lus, jamais les valeurs."
+    },
+    "mcp_remove": {
+      "label": "Supprimer son serveur MCP",
+      "description": "Supprime un serveur MCP personnalisé enregistré par l’agent lui-même, avec ses identifiants, après approbation."
+    },
     "offer_invites": {
       "label": "Proposer d'inviter des personnes",
       "description": "Publie une carte dont le bouton ouvre la fenêtre d'invitation avec les adresses déjà remplies."

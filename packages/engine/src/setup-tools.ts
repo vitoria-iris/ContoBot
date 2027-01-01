@@ -23,6 +23,13 @@ import { addChannelMember, createChannel, listChannels } from "./channels";
 import { findMember } from "./chat-tools";
 import { connectsViaComposio, unavailableWhy } from "./connectors/apps-catalog";
 import { CONNECTOR_CATALOG } from "./connectors/catalog";
+import {
+  checkAgentRemoveCustomServer,
+  listAgentCustomServerVariables,
+  MCP_REMOVE_TOOL,
+  MCP_SERVER_VARIABLES_TOOL,
+  removeCustomServerByAgent,
+} from "./connectors/custom";
 import { connectorListing, type ServerCatalog } from "./connectors/listing";
 import { MCP_PRESETS, presetForServer } from "./connectors/presets";
 import { CONNECTOR_NAMES } from "./connectors/sites";
@@ -77,7 +84,7 @@ const { agentActions, agentGroups, agentRuns, channels, machineAccounts, message
 export const SETUP_SCOPE = "setup:write";
 export const OFFER_CONNECT_AI_TOOL = "offer_connect_ai";
 export const CREATE_CHANNEL_TOOL = "create_channel";
-export { OFFER_CONNECT_APP_TOOL };
+export { MCP_REMOVE_TOOL, MCP_SERVER_VARIABLES_TOOL, OFFER_CONNECT_APP_TOOL };
 export const PROPOSE_AGENT_TOOL = "propose_agent";
 export const OFFER_INVITES_TOOL = "offer_invites";
 /** Archiving or deleting teammates, one card for them all (ADR 0137 amendment): any agent with setup tools. */
@@ -939,6 +946,103 @@ export function createSetupToolSource(deps: {
           return {
             content: `Posted the card to connect ${name ?? "an MCP server"}: a person signs in or adds its key in the app's dialog, then picks its tools and which agents use it.${acts === "person" ? "" : own ? " The person who asked connects it as their own: their agents use it when they ask, in their own conversation with them. Connecting it for the whole team is an admin's." : " The person who asked can't connect apps: an admin here does it from the card. Say so, and offer to ask one."} Don't ask for keys or tokens here, and don't say it's connected until you can use its tools.`,
             data: { actionCard: { messageId: message.id } },
+          };
+        } catch (error) {
+          return failed(error);
+        }
+      },
+    },
+    {
+      name: MCP_SERVER_VARIABLES_TOOL,
+      description:
+        "List the custom MCP servers you registered and the variable/header names each reads (never secret values). Use it to pick the exact server id before calling mcp_remove.",
+      scope: SETUP_SCOPE,
+      inputSchema: {
+        type: "object",
+        properties: {
+          server_id: {
+            type: "string",
+            minLength: 1,
+            maxLength: 120,
+            description: "Optional server UUID or exact label to inspect.",
+          },
+        },
+        additionalProperties: false,
+      },
+      describe: () => ({ title: "List custom MCP server variables" }),
+      async execute(input, ctx) {
+        try {
+          const ref = str(input.server_id).trim() || undefined;
+          const servers = await listAgentCustomServerVariables(ctx.db, ctx.orgId, ctx.agentId, ref);
+          if (servers.length === 0) {
+            return {
+              content: ref
+                ? `No custom MCP server registered by you matches "${ref}".`
+                : "You have no custom MCP servers registered.",
+              data: { servers: [] },
+            };
+          }
+          const lines = servers.map((s) => {
+            const vars = s.variables.length
+              ? s.variables.map((v) => `${v.name} (${v.source}${v.optional ? ", optional" : ""})`).join(", ")
+              : "none";
+            return `- ${s.label} (id ${s.id}, ${s.authType}, ${s.serverUrl}) — variables: ${vars}`;
+          });
+          return {
+            content: `Custom MCP servers you registered (variable names only, never values):\n${lines.join("\n")}`,
+            data: { servers },
+          };
+        } catch (error) {
+          return failed(error);
+        }
+      },
+    },
+    {
+      name: MCP_REMOVE_TOOL,
+      description:
+        "Remove a custom MCP server that you registered yourself, permanently deleting it along with its login and credentials. Refuses servers from the Vault, catalog apps, servers registered by a person or another agent, routines/webhooks/unattended runs, and turns called by another agent. Use mcp_server_variables to find the server id first.",
+      scope: SETUP_SCOPE,
+      sensitive: true,
+      alwaysAsk: true,
+      rememberTarget: () => null,
+      inputSchema: {
+        type: "object",
+        properties: {
+          server_id: {
+            type: "string",
+            minLength: 1,
+            maxLength: 120,
+            description: "UUID or exact label of the custom MCP server you registered.",
+          },
+        },
+        required: ["server_id"],
+        additionalProperties: false,
+      },
+      describe: (input) => ({
+        title: "Remove custom MCP server",
+        detail: `Permanently delete custom MCP server "${str(input.server_id).trim()}" and its credentials.`,
+      }),
+      async checkCall(input, ctx) {
+        const check = await checkAgentRemoveCustomServer(
+          ctx.db,
+          { orgId: ctx.orgId, agentId: ctx.agentId, runId: ctx.runId, channelId: ctx.channelId },
+          str(input.server_id),
+        );
+        return check.ok ? { ok: true } : { ok: false, message: check.message, data: { code: check.code } };
+      },
+      async execute(input, ctx) {
+        try {
+          const result = await removeCustomServerByAgent(
+            ctx.db,
+            { orgId: ctx.orgId, agentId: ctx.agentId, runId: ctx.runId, channelId: ctx.channelId },
+            str(input.server_id),
+          );
+          if (!result.ok) {
+            return { content: result.message, isError: true, data: { code: result.code } };
+          }
+          return {
+            content: `Removed custom MCP server "${result.label}" (id ${result.id}) and deleted its credentials.`,
+            data: { removed: result },
           };
         } catch (error) {
           return failed(error);

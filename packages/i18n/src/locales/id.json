@@ -21960,6 +21960,14 @@
       "label": "Tawarkan menghubungkan aplikasi atau MCP",
       "description": "Memposting kartu yang tombolnya membuka dialog untuk menghubungkan aplikasi atau server MCP lewat alamatnya."
     },
+    "mcp_server_variables": {
+      "label": "Daftar variabel server MCP sendiri",
+      "description": "Menampilkan server MCP kustom yang didaftarkan agen serta nama variabel/header yang dibaca, tidak pernah nilainya."
+    },
+    "mcp_remove": {
+      "label": "Hapus server MCP sendiri",
+      "description": "Menghapus server MCP kustom yang didaftarkan sendiri oleh agen beserta kredensialnya setelah disetujui."
+    },
     "offer_invites": {
       "label": "Tawarkan mengundang orang",
       "description": "Memposting kartu yang tombolnya membuka dialog undangan dengan alamat yang sudah terisi."

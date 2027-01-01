@@ -21853,6 +21853,14 @@
       "label": "앱 또는 MCP 연결 제안",
       "description": "앱이나 MCP 서버를 주소로 연결하는 대화상자를 여는 버튼이 있는 카드를 게시해요."
     },
+    "mcp_server_variables": {
+      "label": "내 MCP 서버 변수 목록",
+      "description": "에이전트가 등록한 사용자 지정 MCP 서버와 읽는 변수/헤더 이름만 표시합니다(값은 제외)."
+    },
+    "mcp_remove": {
+      "label": "내 MCP 서버 제거",
+      "description": "승인 후 에이전트가 직접 등록한 사용자 지정 MCP 서버와 자격 증명을 삭제합니다."
+    },
     "offer_invites": {
       "label": "사람 초대 제안",
       "description": "주소가 미리 입력된 초대 대화상자를 여는 버튼이 있는 카드를 게시해요."

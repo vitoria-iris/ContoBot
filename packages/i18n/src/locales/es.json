@@ -23146,6 +23146,14 @@
       "label": "Ofrecer conectar una app o un MCP",
       "description": "Publica una tarjeta cuyo botón abre el diálogo para conectar una app o un servidor MCP por su dirección."
     },
+    "mcp_server_variables": {
+      "label": "Listar variables de MCP propio",
+      "description": "Lista los servidores MCP personalizados que registró el agente y los nombres de variables/encabezados que lee, nunca valores."
+    },
+    "mcp_remove": {
+      "label": "Eliminar servidor MCP propio",
+      "description": "Elimina un servidor MCP personalizado registrado por el propio agente, junto con sus credenciales, tras aprobación."
+    },
     "offer_invites": {
       "label": "Ofrecer invitar personas",
       "description": "Publica una tarjeta cuyo botón abre el diálogo de invitación con las direcciones ya completadas."

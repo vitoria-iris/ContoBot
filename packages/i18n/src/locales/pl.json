@@ -23849,6 +23849,14 @@
       "label": "Zaproponuj połączenie aplikacji lub MCP",
       "description": "Publikuje kartę z przyciskiem, który otwiera okno połączenia aplikacji lub serwera MCP po jego adresie."
     },
+    "mcp_server_variables": {
+      "label": "Wyświetl zmienne własnych serwerów MCP",
+      "description": "Wyświetla niestandardowe serwery MCP zarejestrowane przez agenta oraz nazwy odczytywanych zmiennych/nagłówków, nigdy wartości."
+    },
+    "mcp_remove": {
+      "label": "Usuń własny serwer MCP",
+      "description": "Po zatwierdzeniu usuwa niestandardowy serwer MCP zarejestrowany przez samego agenta wraz z danymi uwierzytelniającymi."
+    },
     "offer_invites": {
       "label": "Zaproponuj zaproszenie osób",
       "description": "Publikuje kartę z przyciskiem, który otwiera okno zaproszenia z wpisanymi adresami."

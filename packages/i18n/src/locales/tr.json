@@ -22475,6 +22475,14 @@
       "label": "Uygulama veya MCP bağlamayı öner",
       "description": "Düğmesi bir uygulamayı veya MCP sunucusunu adresiyle bağlama penceresini açan bir kart paylaşır."
     },
+    "mcp_server_variables": {
+      "label": "Kendi MCP sunucu değişkenlerini listele",
+      "description": "Aracının kaydettiği özel MCP sunucularını ve okunan değişken/başlık adlarını listeler, değerleri asla göstermez."
+    },
+    "mcp_remove": {
+      "label": "Kendi MCP sunucusunu kaldır",
+      "description": "Onaydan sonra aracının kendi kaydettiği özel MCP sunucusunu kimlik bilgileriyle birlikte siler."
+    },
     "offer_invites": {
       "label": "Kişileri davet etmeyi öner",
       "description": "Düğmesi adresleri doldurulmuş davet penceresini açan bir kart paylaşır."

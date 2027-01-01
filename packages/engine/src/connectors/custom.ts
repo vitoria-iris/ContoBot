@@ -10,14 +10,17 @@ import {
   isNotNull,
   isNull,
   like,
+  ne,
   schema,
   sql,
 } from "@contobot/db";
 import { recordAudit } from "../audit";
 import { actingFor } from "../audit-chain";
+import { runAuthorityById, UUID } from "../authority";
 import { caches } from "../cache";
 import { queueConnectionCheck } from "../connection-check";
 import { type ConnectorEventId, connectorEventsOf } from "../connector-triggers";
+import { isAgentCalledRun } from "../consultations";
 import { randomToken, sealSecret, sha256 } from "../crypto";
 import { ConflictError, isUniqueViolation, NotFoundError, ValidationError } from "../errors";
 import type { Judge } from "../judge";
@@ -96,10 +99,24 @@ import { checkRequestHeaders, type RequestHeader } from "./request-headers";
 import { type McpServerInfo, refreshServerIcon } from "./server-icon";
 import { usableTools } from "./tool-schema";
 
-const { connectorConnections, customTools, oauthStates, agentScopes, agents } = schema;
+const {
+  connectorConnections,
+  connectorSignIns,
+  customTools,
+  oauthClients,
+  oauthStates,
+  agentScopes,
+  agents,
+  vaultConnections,
+  vaultItems,
+} = schema;
 
 export const CUSTOM_PREFIX = "custom:";
+export const MCP_REMOVE_TOOL = "mcp_remove";
+export const MCP_SERVER_VARIABLES_TOOL = "mcp_server_variables";
 export const isCustom = (c: Pick<ConnectorConnection, "connector">) => c.connector.startsWith(CUSTOM_PREFIX);
+const isCatalogOrPreset = (c: Pick<ConnectorConnection, "connector" | "serverUrl" | "composioAccountId">) =>
+  !isCustom(c) || Boolean(c.composioAccountId || composioToolkitOf(c.serverUrl) || presetForServer(c.serverUrl));
 export type ToolAccess = "read" | "write" | "approval";
 const ACCESS: readonly ToolAccess[] = ["read", "write", "approval"];
 /** An admin's decision on a tool: how it may be used, or `off` (never offered to agents, not asked again). */
@@ -547,6 +564,8 @@ export async function storeCustomConnection(
     composio?: { accountId: string; name: string | null };
     /** A personal connection's person; null or absent: the team's. Accounts are told apart within each owner's. */
     owner?: string | null;
+    /** The agent that registered this custom MCP server via chat, when one did. */
+    createdByAgentId?: string | null;
   },
 ): Promise<{ connection: ConnectorConnection; outcome: ConnectOutcome }> {
   const owner = input.owner ?? null;
@@ -678,6 +697,7 @@ export async function storeCustomConnection(
             serverUrl: input.serverUrl,
             ...credentials,
             createdByUserId: input.actorId,
+            createdByAgentId: input.createdByAgentId ?? null,
             ownerUserId: owner,
           })
           .returning();
@@ -1455,4 +1475,322 @@ export async function acceptCustomSuggestion(deps: CustomDeps, actorId: string, 
     /** Body for `PUT …/agents/{id}/access` that adds this server whole (merge with the agent's current access). */
     suggestedGrant: { connectors: { [c.id]: true } },
   };
+}
+
+const MCP_VAR_REF = /\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g;
+
+/**
+ * The variable/header names a custom MCP server reads (never values): its configured request header names
+ * (ADR 0186) and any `${VAR}` placeholders referenced in its URL.
+ */
+export function mcpServerVariables(
+  server: Pick<ConnectorConnection, "headerNames" | "serverUrl">,
+): { name: string; source: "header" | "url"; optional: boolean }[] {
+  const seen = new Set<string>();
+  const out: { name: string; source: "header" | "url"; optional: boolean }[] = [];
+  for (const raw of server.headerNames ?? []) {
+    const name = raw.trim();
+    if (!name) continue;
+    const key = `header:${name.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ name, source: "header", optional: false });
+  }
+  for (const match of server.serverUrl.matchAll(MCP_VAR_REF)) {
+    const name = match[1];
+    if (!name) continue;
+    const key = `url:${name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ name, source: "url", optional: Boolean(match[2]) });
+  }
+  return out;
+}
+
+export interface AgentMcpServerVariablesView {
+  id: string;
+  label: string;
+  serverUrl: string;
+  authType: string;
+  variables: { name: string; source: "header" | "url"; optional: boolean }[];
+}
+
+export type AgentMcpRemoveRefusalCode =
+  | "mcp_remove.no_person"
+  | "mcp_remove.called_by_agent"
+  | "mcp_remove.invalid_ref"
+  | "mcp_remove.vault"
+  | "mcp_remove.not_found"
+  | "mcp_remove.ambiguous"
+  | "mcp_remove.catalog"
+  | "mcp_remove.not_agent_owned"
+  | "mcp_remove.other_agent";
+
+export type AgentMcpRemoveCheck =
+  | { ok: true; connection: ConnectorConnection; personId: string }
+  | { ok: false; code: AgentMcpRemoveRefusalCode; message: string };
+
+export interface AgentMcpRun {
+  orgId: string;
+  agentId: string;
+  runId: string;
+  channelId: string;
+}
+
+const refuseRemove = (
+  code: AgentMcpRemoveRefusalCode,
+  message: string,
+): { ok: false; code: AgentMcpRemoveRefusalCode; message: string } => ({
+  ok: false,
+  code,
+  message,
+});
+
+/** Lists the custom MCP servers this agent registered, with only the variable/header names each reads. */
+export async function listAgentCustomServerVariables(
+  db: Database,
+  orgId: string,
+  agentId: string,
+  ref?: string,
+): Promise<AgentMcpServerVariablesView[]> {
+  const rows = await db
+    .select()
+    .from(connectorConnections)
+    .where(
+      and(
+        eq(connectorConnections.orgId, orgId),
+        eq(connectorConnections.createdByAgentId, agentId),
+        like(connectorConnections.connector, `${CUSTOM_PREFIX}%`),
+        isNull(connectorConnections.revokedAt),
+      ),
+    )
+    .orderBy(asc(connectorConnections.createdAt));
+  const query = ref?.trim();
+  const filtered = rows
+    .filter((c) => !isCatalogOrPreset(c))
+    .filter((c) => {
+      if (!query) return true;
+      return c.id === query || c.label.toLowerCase() === query.toLowerCase();
+    });
+  return filtered.map((c) => ({
+    id: c.id,
+    label: c.label,
+    serverUrl: serverUrlShown(c.serverUrl),
+    authType: c.authType,
+    variables: mcpServerVariables(c),
+  }));
+}
+
+async function resolveConnectionRef(db: Executor, orgId: string, ref: string) {
+  if (UUID.test(ref)) {
+    const [row] = await db
+      .select()
+      .from(connectorConnections)
+      .where(
+        and(
+          eq(connectorConnections.orgId, orgId),
+          eq(connectorConnections.id, ref),
+          isNull(connectorConnections.revokedAt),
+        ),
+      );
+    return { kind: "one" as const, row: row ?? null };
+  }
+  const matches = await db
+    .select()
+    .from(connectorConnections)
+    .where(
+      and(
+        eq(connectorConnections.orgId, orgId),
+        isNull(connectorConnections.revokedAt),
+        sql`lower(${connectorConnections.label}) = lower(${ref})`,
+      ),
+    )
+    .limit(5);
+  if (matches.length > 1) return { kind: "many" as const, rows: matches };
+  return { kind: "one" as const, row: matches[0] ?? null };
+}
+
+/**
+ * Checks whether `run` may remove `ref` (a custom MCP server UUID or exact label):
+ * refuses non-person runs (routines, webhooks, unattended), turns called by another agent, Vault connections/items,
+ * catalog/preset/Composio apps, servers registered by a person, and servers registered by another agent.
+ */
+export async function checkAgentRemoveCustomServer(
+  db: Database,
+  run: AgentMcpRun,
+  rawRef: string,
+): Promise<AgentMcpRemoveCheck> {
+  const ref = rawRef.trim();
+  if (!ref) {
+    return refuseRemove("mcp_remove.invalid_ref", "Specify the custom MCP server id or exact label to remove.");
+  }
+  const authority = await runAuthorityById(db, run.orgId, run.runId);
+  if (authority.kind !== "person") {
+    return refuseRemove(
+      "mcp_remove.no_person",
+      "Nobody is behind this run (routine, webhook, or unattended execution): you cannot remove an MCP server without a person present to approve it.",
+    );
+  }
+  if (await isAgentCalledRun(db, run.orgId, run.runId, run.channelId)) {
+    return refuseRemove(
+      "mcp_remove.called_by_agent",
+      "You were called by another agent this turn: you cannot modify or remove your own MCP servers in this turn. Finish your answer without touching your MCP servers, and tell the caller that a person must ask you directly.",
+    );
+  }
+  if (UUID.test(ref)) {
+    const [vaultConn, vaultItem] = await Promise.all([
+      db
+        .select({ id: vaultConnections.id })
+        .from(vaultConnections)
+        .where(and(eq(vaultConnections.orgId, run.orgId), eq(vaultConnections.id, ref)))
+        .limit(1),
+      db
+        .select({ id: vaultItems.id })
+        .from(vaultItems)
+        .where(and(eq(vaultItems.orgId, run.orgId), eq(vaultItems.id, ref)))
+        .limit(1),
+    ]);
+    if (vaultConn[0] || vaultItem[0]) {
+      return refuseRemove(
+        "mcp_remove.vault",
+        "That comes from the Vault, not a custom MCP server you registered. People manage Vault connections and items in Settings › Vault.",
+      );
+    }
+  }
+  const resolved = await resolveConnectionRef(db, run.orgId, ref);
+  if (resolved.kind === "many") {
+    return refuseRemove(
+      "mcp_remove.ambiguous",
+      `More than one server is named "${ref}". Pass its exact UUID (use mcp_server_variables to list the ones you registered).`,
+    );
+  }
+  const c = resolved.row;
+  if (!c) {
+    return refuseRemove(
+      "mcp_remove.not_found",
+      `No active MCP server matching "${ref}" was found in this workspace. Use mcp_server_variables to list the custom MCP servers you registered.`,
+    );
+  }
+  if (isCatalogOrPreset(c)) {
+    return refuseRemove(
+      "mcp_remove.catalog",
+      `"${auditLabel(c)}" is a catalog app, not a custom MCP server you registered. Only people who manage connectors can disconnect it in Settings › Connected apps.`,
+    );
+  }
+  if (!c.createdByAgentId) {
+    return refuseRemove(
+      "mcp_remove.not_agent_owned",
+      `"${auditLabel(c)}" was not registered by an agent. People manage it in Settings › Connected apps.`,
+    );
+  }
+  if (c.createdByAgentId !== run.agentId) {
+    return refuseRemove(
+      "mcp_remove.other_agent",
+      `"${auditLabel(c)}" was registered by another agent. Only the agent that registered it can remove it (or a person in Settings › Connected apps).`,
+    );
+  }
+  return { ok: true, connection: c, personId: authority.personId };
+}
+
+/**
+ * Hard-deletes a custom MCP server that `run.agentId` itself registered, along with its credentials, tool rows,
+ * scopes, approval rules, in-flight OAuth states, and any orphaned OAuth client / shared sign-in row.
+ */
+export async function removeCustomServerByAgent(
+  db: Database,
+  run: AgentMcpRun,
+  rawRef: string,
+): Promise<
+  | { ok: true; id: string; label: string; serverUrl: string; authType: string }
+  | { ok: false; code: AgentMcpRemoveRefusalCode; message: string }
+> {
+  const checked = await checkAgentRemoveCustomServer(db, run, rawRef);
+  if (!checked.ok) return checked;
+  const targetId = checked.connection.id;
+  const deleted = await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(connectorConnections)
+      .where(
+        and(
+          eq(connectorConnections.id, targetId),
+          eq(connectorConnections.orgId, run.orgId),
+          isNull(connectorConnections.revokedAt),
+        ),
+      )
+      .for("update");
+    if (!current) {
+      return refuseRemove(
+        "mcp_remove.not_found",
+        `No active MCP server matching "${rawRef.trim()}" was found in this workspace.`,
+      );
+    }
+    if (isCatalogOrPreset(current)) {
+      return refuseRemove(
+        "mcp_remove.catalog",
+        `"${auditLabel(current)}" is a catalog app, not a custom MCP server you registered.`,
+      );
+    }
+    if (!current.createdByAgentId) {
+      return refuseRemove(
+        "mcp_remove.not_agent_owned",
+        `"${auditLabel(current)}" was not registered by an agent. People manage it in Settings › Connected apps.`,
+      );
+    }
+    if (current.createdByAgentId !== run.agentId) {
+      return refuseRemove(
+        "mcp_remove.other_agent",
+        `"${auditLabel(current)}" was registered by another agent. Only the agent that registered it can remove it.`,
+      );
+    }
+    await tx.delete(oauthStates).where(and(eq(oauthStates.orgId, run.orgId), eq(oauthStates.connectionId, current.id)));
+    // Deleting the connection row removes sealed credentials and cascades custom_tools, connector_tool_pins,
+    // agent_scopes, approval_rules, vault_drive_scopes and mcp_events.
+    await tx
+      .delete(connectorConnections)
+      .where(and(eq(connectorConnections.id, current.id), eq(connectorConnections.orgId, run.orgId)));
+    if (current.oauthClientId) {
+      const [other] = await tx
+        .select({ id: connectorConnections.id })
+        .from(connectorConnections)
+        .where(
+          and(eq(connectorConnections.oauthClientId, current.oauthClientId), ne(connectorConnections.id, current.id)),
+        )
+        .limit(1);
+      if (!other) await tx.delete(oauthClients).where(eq(oauthClients.id, current.oauthClientId));
+    }
+    if (current.signInId) {
+      const [other] = await tx
+        .select({ id: connectorConnections.id })
+        .from(connectorConnections)
+        .where(and(eq(connectorConnections.signInId, current.signInId), ne(connectorConnections.id, current.id)))
+        .limit(1);
+      if (!other) await tx.delete(connectorSignIns).where(eq(connectorSignIns.id, current.signInId));
+    }
+    const label = auditLabel(current);
+    const serverUrl = serverUrlShown(current.serverUrl);
+    await recordAudit(tx, {
+      orgId: run.orgId,
+      actor: { type: "agent", id: run.agentId },
+      onBehalfOfUserId: checked.personId,
+      action: "connector.agent_removed",
+      target: { type: "connector", id: current.id },
+      details: {
+        connector: current.connector,
+        label,
+        authType: current.authType,
+        serverUrl,
+        removedByAgent: true,
+        deletedCredentials: true,
+      },
+      runId: run.runId,
+      channelId: run.channelId,
+    });
+    return { ok: true as const, id: current.id, label, serverUrl, authType: current.authType };
+  });
+  if (deleted.ok) {
+    caches.connections.delete(`${run.orgId}:active`);
+    caches.scopes.deletePrefix(`${run.orgId}:`);
+  }
+  return deleted;
 }
