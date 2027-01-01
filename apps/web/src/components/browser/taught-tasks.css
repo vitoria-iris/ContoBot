@@ -1,0 +1,307 @@
+/* Taught browser tasks: recording bar, save/run dialogs, chat cards and skills rows. */
+
+.tt-rec-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px) var(--space-3, 12px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  background: var(--plate-soft);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.tt-rec-bar__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.tt-rec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  flex-shrink: 0;
+}
+
+.tt-rec-bar__last {
+  font-weight: 400;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tt-rec-bar__acts {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-shrink: 0;
+}
+
+/* Save & Run dialogs */
+.tt-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tt-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  padding: var(--space-3, 12px);
+  border-radius: var(--control-r-md, 12px);
+  background: var(--plate-soft);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.tt-step__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.tt-step__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-1, 4px);
+  border-radius: 6px;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.tt-step__field {
+  font-weight: 600;
+  color: var(--ink);
+  flex: 1 1 140px;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.tt-step__body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.tt-step__body .ac-input {
+  flex: 1 1 160px;
+}
+
+.tt-step__masked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Conversation cards */
+.tt-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  padding: var(--card-pad, 16px);
+  border-radius: var(--card-r, 14px);
+  background: var(--plate);
+  box-shadow: inset 0 0 0 1px var(--line);
+  margin-top: var(--space-2, 8px);
+  max-width: 560px;
+}
+
+.tt-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.tt-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  font-weight: 600;
+  color: var(--ink);
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.tt-card__chips {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.tt-card__desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+/* Line-by-line form summary */
+.tt-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border-radius: var(--control-r-sm, 10px);
+  background: var(--sunken);
+}
+
+.tt-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  padding: var(--space-1, 4px) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.tt-line:last-child {
+  border-bottom: none;
+}
+
+.tt-line__key {
+  color: var(--muted);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.tt-line__val {
+  color: var(--ink);
+  text-align: right;
+  word-break: break-word;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1, 4px);
+}
+
+.tt-line__val--masked {
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
+.tt-line--stopped .tt-line__key,
+.tt-line--stopped .tt-line__val {
+  color: var(--danger);
+}
+
+.tt-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.tt-check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  cursor: pointer;
+}
+
+/* Skills list section */
+.tt-skills {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  margin-top: var(--space-6, 24px);
+}
+
+.tt-skills__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.tt-skills__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tt-skills__sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.tt-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  flex-wrap: wrap;
+  padding: var(--row-py, 8px) var(--space-3, 12px);
+}
+
+.tt-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.tt-row__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tt-row__slug {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.tt-row__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tt-row__acts {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .tt-card__foot > .ac-btn--primary {
+    width: 100%;
+  }
+}

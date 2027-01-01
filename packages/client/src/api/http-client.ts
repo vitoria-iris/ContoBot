@@ -438,6 +438,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     apps: lazyNamespace(loadFeatures, "apps"),
     integrationApps: lazyNamespace(loadFeatures, "integrationApps"),
     skills: lazyNamespace(loadFeatures, "skills"),
+    taughtTasks: lazyNamespace(loadFeatures, "taughtTasks"),
     access: lazyNamespace(loadFeatures, "access"),
     invites: lazyNamespace(loadFeatures, "invites"),
     joinRequests: lazyNamespace(loadFeatures, "joinRequests"),

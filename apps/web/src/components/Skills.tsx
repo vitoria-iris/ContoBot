@@ -97,6 +97,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { type DragEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { TaughtTasksSection } from "@/components/browser/TaughtTaskCard";
 import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/connector-icon";
 import { HouseLine } from "@/components/HouseTexts";
@@ -445,6 +446,7 @@ export function SkillsSection({
         </div>
       )}
       {scope === "team" && scopes.others.length > 0 && <OthersPersonal skills={scopes.others} />}
+      {scope === "team" && <TaughtTasksSection />}
       <Dialog open={all} onOpenChange={setAll} title={t("skills.title")} closeLabel={t("common.close")}>
         <DialogSearchList
           query={q}

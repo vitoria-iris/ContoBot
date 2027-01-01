@@ -908,9 +908,19 @@ export type SeatBrowserLink =
   | { ok: true; link: BrowserLink; where: string; scope: string }
   | { ok: false; text: string; noComputer?: true };
 
-export function createBrowserToolSource(
-  deps: BrowserToolDeps,
-): ToolSource & { readPage: BrowserPageReader; seatLink(ctx: ToolContext): Promise<SeatBrowserLink> } {
+export function createBrowserToolSource(deps: BrowserToolDeps): ToolSource & {
+  readPage: BrowserPageReader;
+  seatLink(ctx: ToolContext): Promise<SeatBrowserLink>;
+  taskLink(opts: {
+    db: Database;
+    orgId: string;
+    agentId: string;
+    channelId?: string | null;
+    signal?: AbortSignal;
+  }): Promise<
+    { ok: true; link: BrowserLink; checkUrl: (url: string) => Promise<string | null> } | { ok: false; reason: string }
+  >;
+} {
   const hub = deps.machines?.hub;
   const judge = deps.judge ?? NO_JUDGE;
   const targets = deps.targets ?? createTargetCache();
@@ -2676,6 +2686,46 @@ export function createBrowserToolSource(
       if (!linked.status.online)
         return { ok: false, text: `${linked.status.machineName} is offline.`, noComputer: true };
       return { ok: true, link: linked.link, where: linked.status.machineName, scope: await seenKey(ctx) };
+    },
+    /**
+     * Resolves an agent's browser link for deterministic taught-task replay (zero model calls).
+     * Reuses the same machine/server-browser link and domain allowlist as interactive browser calls.
+     */
+    async taskLink(opts: {
+      db: Database;
+      orgId: string;
+      agentId: string;
+      channelId?: string | null;
+      signal?: AbortSignal;
+    }): Promise<
+      { ok: true; link: BrowserLink; checkUrl: (url: string) => Promise<string | null> } | { ok: false; reason: string }
+    > {
+      const fakeMsg = Bun.randomUUIDv7();
+      const ctx: ToolContext = {
+        db: opts.db,
+        orgId: opts.orgId,
+        agentId: opts.agentId,
+        channelId: opts.channelId ?? opts.agentId,
+        threadRootId: fakeMsg,
+        triggerMessageId: fakeMsg,
+        runId: Bun.randomUUIDv7(),
+        signal: opts.signal,
+      };
+      const granted = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
+      if (!isAllowed(toolAccess(granted, { name: "browser_do", scope: BROWSER_SCOPE }))) {
+        return { ok: false, reason: "The browser is off for this agent." };
+      }
+      const linked = await linkFor(ctx, { own: true });
+      if (!linked.ok) return { ok: false, reason: linked.text };
+      if (!linked.status.online) return { ok: false, reason: `${linked.status.machineName} is offline.` };
+      return {
+        ok: true,
+        link: linked.link,
+        checkUrl: async (url: string) => {
+          const refused = await openRefusal(ctx, url);
+          return refused ? refused.content : null;
+        },
+      };
     },
     async tools(ctx, run) {
       const serverAllowed = Boolean(deps.serverBrowser && deps.serverBrowserForAgents);

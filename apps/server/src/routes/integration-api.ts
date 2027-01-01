@@ -8,8 +8,10 @@ import {
   INTEGRATION_RATE,
   type IntegrationPrincipal,
   isIntegrationBearer,
+  listTaughtTasks,
   postAsApp,
   readAsApp,
+  runTaughtTask,
   TooManyError,
 } from "@contobot/engine";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
@@ -219,6 +221,136 @@ export function registerIntegrationApi(api: OpenAPIHono, deps: AppDeps) {
           after: q.after ?? null,
           limit: q.limit,
         }),
+        200,
+      );
+    },
+  );
+  v1.openapi(
+    createRoute({
+      method: "get",
+      path: "/taught-tasks",
+      tags: ["Integration apps"],
+      security,
+      summary: "List taught browser tasks available in this workspace",
+      responses: {
+        200: json(
+          z.object({
+            tasks: z.array(
+              z.object({
+                id: z.string(),
+                slug: z.string(),
+                name: z.string(),
+                description: z.string(),
+                inputs: z.array(
+                  z.object({
+                    name: z.string(),
+                    label: z.string(),
+                    kind: z.enum(["text", "secret", "select", "boolean"]),
+                    required: z.boolean(),
+                  }),
+                ),
+                step_count: z.number().int(),
+              }),
+            ),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const tasks = await listTaughtTasks(deps.db, null, c.get("app").orgId);
+      return c.json(
+        {
+          tasks: tasks.map((t) => ({
+            id: t.id,
+            slug: t.slug,
+            name: t.name,
+            description: t.description,
+            inputs: t.inputs.map((i) => ({ name: i.name, label: i.label, kind: i.kind, required: i.required })),
+            step_count: t.steps.length,
+          })),
+        },
+        200,
+      );
+    },
+  );
+  v1.openapi(
+    createRoute({
+      method: "post",
+      path: "/taught-tasks/{slug}/run",
+      tags: ["Integration apps"],
+      security,
+      summary: "Replay a taught browser task with new values and zero model calls",
+      request: {
+        params: z.object({ slug: z.string().min(1).max(64) }),
+        body: {
+          required: false,
+          content: {
+            "application/json": {
+              schema: z
+                .object({
+                  inputs: z.record(z.string(), z.union([z.string(), z.boolean()])).optional(),
+                  secrets: z.record(z.string(), z.string()).optional(),
+                  channel_id: z.uuid().optional(),
+                })
+                .strict(),
+            },
+          },
+        },
+      },
+      responses: {
+        200: json(
+          z.object({
+            run_id: z.string(),
+            slug: z.string(),
+            status: z.enum(["ok", "stopped", "failed"]),
+            submitted: z.boolean(),
+            stopped_reason: z.string().nullable(),
+            stopped_field: z.string().nullable(),
+            page_reason: z.string().nullable(),
+            text: z.string(),
+            summary_lines: z.array(
+              z.object({
+                stepIndex: z.number().int(),
+                kind: z.string(),
+                field: z.string(),
+                value: z.string().optional(),
+                masked: z.boolean().optional(),
+                submits: z.boolean().optional(),
+                status: z.enum(["done", "stopped"]),
+                reason: z.string().optional(),
+              }),
+            ),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const appPrincipal = c.get("app");
+      const { slug } = c.req.valid("param");
+      const payload = c.req.valid("json") ?? {};
+      const taskDeps = deps.extras?.taughtTasks ?? { db: deps.db, pubsub: deps.adapters.pubsub };
+      const outcome = await runTaughtTask(taskDeps, {
+        orgId: appPrincipal.orgId,
+        slugOrId: slug,
+        triggeredBy: "api",
+        inputs: payload.inputs,
+        secrets: payload.secrets,
+        channelId: payload.channel_id ?? null,
+      });
+      return c.json(
+        {
+          run_id: outcome.run.id,
+          slug: outcome.run.slug,
+          status: outcome.run.status,
+          submitted: outcome.run.submitted,
+          stopped_reason: outcome.run.stoppedReason,
+          stopped_field: outcome.run.stoppedField,
+          page_reason: outcome.run.pageReason,
+          text: outcome.text,
+          summary_lines: outcome.run.summaryLines,
+        },
         200,
       );
     },

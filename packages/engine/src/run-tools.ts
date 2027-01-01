@@ -1,4 +1,5 @@
 import { PERMISSION_TOOL, type PubSub } from "@contobot/adapters";
+import { useToolInput } from "@contobot/adapters/call-time";
 import { and, type Database, type Executor, eq, inArray, isNull, type SQL, schema, sql } from "@contobot/db";
 import { linkRunActions, publishMessageActions } from "./agent-actions";
 import { announceAgentStatus, followWork } from "./agent-status";
@@ -194,6 +195,8 @@ export interface ToolSideEffects {
    * (`meta.hiddenInstructions`): hosts only, at most `HIDDEN_HOSTS_MAX`.
    */
   hiddenInstructions?: string[];
+  /** Taught task run summary from `task_run`, attached to the reply as `meta.taughtTaskRun`. */
+  taughtTaskRun?: Record<string, unknown>;
   /**
    * It posted a card, or made a change whose email didn't go: what the run posts is held to what really happened
    * (`holdUnmadeClaims`).
@@ -245,6 +248,13 @@ const screenTool = (name: string): { tool: string; screen: TrailScreen } | null 
   return null;
 };
 
+/** The call `use_tool` makes, by the name and input the model gave it; any other call as it is. */
+export const onDemandCall = <C extends { name: string; input: unknown }>(call: C): C => {
+  if (call.name.replace(HARNESS_PREFIX, "") !== ON_DEMAND_USE) return call;
+  const { named, args } = useToolInput((call.input ?? {}) as Record<string, unknown>);
+  return named ? { ...call, name: named.replace(HARNESS_PREFIX, ""), input: args } : call;
+};
+
 const withTrail = (list: BrowserTrailStep[] | undefined, more: BrowserTrailStep[]) =>
   [...(list ?? []), ...more].slice(-BROWSER_TRAIL_MAX);
 
@@ -255,10 +265,11 @@ const withTrail = (list: BrowserTrailStep[] | undefined, more: BrowserTrailStep[
  */
 export function absorbBrowserCall(
   t: ToolSideEffects,
-  call: { name: string; input: unknown },
+  asked: { name: string; input: unknown },
   failed: boolean,
   at = new Date(),
 ) {
+  const call = onDemandCall(asked);
   const found = screenTool(call.name);
   // A plan's steps come in its result; the profile switch is no step on the page.
   if (!found || found.tool === TRAIL_DATA[found.screen].plan || found.tool === "browser_profile") return;
@@ -386,6 +397,9 @@ export function absorbToolData(t: ToolSideEffects, data: Record<string, unknown>
   if (goal) t.goal = goal;
   const hidden = hiddenHostsOf(data.hiddenInstructions);
   if (hidden.length > 0) t.hiddenInstructions = mergeHiddenHosts(t.hiddenInstructions, hidden);
+  if (data.taughtTaskRun && typeof data.taughtTaskRun === "object") {
+    t.taughtTaskRun = data.taughtTaskRun as Record<string, unknown>;
+  }
   if (data.actionCard || data.mailNotOut === true) t.checkClaims = true;
   const update = data.memoryUpdate as MemoryUpdate | undefined;
   if (update) t.memoryUpdates = [...(t.memoryUpdates ?? []), update];
@@ -415,6 +429,7 @@ export function mergeToolEffects(t: ToolSideEffects, e: ToolSideEffects | null |
   if (e.goal) t.goal = e.goal;
   if (e.checkClaims) t.checkClaims = true;
   if (e.hiddenInstructions?.length) t.hiddenInstructions = mergeHiddenHosts(t.hiddenInstructions, e.hiddenInstructions);
+  if (e.taughtTaskRun) t.taughtTaskRun = e.taughtTaskRun;
 }
 
 const hasEffects = (e: ToolSideEffects) =>
@@ -438,7 +453,8 @@ const hasEffects = (e: ToolSideEffects) =>
       e.pick ||
       e.goal ||
       e.checkClaims ||
-      e.hiddenInstructions?.length,
+      e.hiddenInstructions?.length ||
+      e.taughtTaskRun,
   );
 
 /** The transcript key where the bridge leaves a computer-brain turn's side effects for the engine. */
@@ -648,20 +664,19 @@ export async function invokeWithChip(
   const def = target ?? listed;
   // The bridge has no turn list (`turnTools: null`): the name the model gave is the best label there.
   const givenTool = (use.input as { tool?: unknown } | undefined)?.tool;
+  const meant = onDemandCall({ name: use.name, input });
   const shownName =
     target?.name ??
-    (!listed && (use.name === ON_DEMAND_USE || use.name.endsWith("_use_tool")) && typeof givenTool === "string"
-      ? givenTool
-      : use.name);
+    (!listed && use.name.endsWith("_use_tool") && typeof givenTool === "string" ? givenTool : meant.name);
   const connector = def?.connectorLabel;
   // A short label for the UI (skill, issue, file); built-in tools only, never connector inputs.
   const builtIn = scope.turnTools !== null && !(connector || def?.connectionId);
   // The agent's browser and desktop are ours on every brain (a computer brain's open names its site too), and so
   // is the computer's permission check, which only exists on the bridge: its line says the command it checked.
-  const screen = screenTool(use.name)?.tool;
+  const screen = screenTool(meant.name)?.tool;
   const prompt = use.name === PERMISSION_TOOL;
   const detail = screen
-    ? toolDetail(screen, input)
+    ? toolDetail(screen, meant.input)
     : prompt
       ? toolDetail(use.name, input)
       : builtIn
@@ -1011,7 +1026,8 @@ export async function invokeToolForRun(
   if (run && where) await recordBridgeEffects(deps, run, where, use, outcome);
   const wait = outcome.type === "result" && !outcome.output.isError ? waitOf(outcome.output.data) : null;
   const suspend = async (pause: RunPause, r: AgentRun): Promise<BridgeCallResult> => {
-    const result = await suspendRunForTool(deps, r, { id: call.id, name: call.name }, pause);
+    // Its result comes back under this name (`questionResult` reads it): the tool's own, never `use_tool`.
+    const result = await suspendRunForTool(deps, r, { id: call.id, name: onDemandCall(use).name }, pause);
     return result.isError ? { result, code: "bridge.run_not_running" } : { result };
   };
   if (wait && run) {

@@ -137,6 +137,7 @@ import {
   createStreamBroker,
   createSupportToolSource,
   createT3CodeToolSource,
+  createTaughtTasksToolSource,
   createTeamIncidentsToolSource,
   createTeamStatusToolSource,
   createTeamUsageToolSource,
@@ -882,6 +883,12 @@ export function buildEngine(o: EngineOptions) {
     serverBrowser: o.serverBrowser ?? null,
     serverBrowserForAgents: config.SERVER_BROWSER_AGENTS,
   });
+  const taughtTasks = {
+    db,
+    pubsub: adapters.pubsub,
+    resolveBrowser: (opts: { orgId: string; agentId: string; channelId?: string | null; signal?: AbortSignal }) =>
+      browserTools.taskLink({ db, ...opts }),
+  };
   // ContoBot's `web_task` (docs/adr/doug-0062-doug-server-browser.md): a fast navigator plans, Jev finds and checks,
   // in ContoBot's seat when it has one for the run, else in the server's own browser.
   const webTask = createWebTaskToolSource({
@@ -1219,6 +1226,7 @@ export function buildEngine(o: EngineOptions) {
         pubsub: adapters.pubsub,
       }),
       browserTools,
+      createTaughtTasksToolSource(taughtTasks),
       webTask,
       // Reading the web, for every agent and run (ADR 0109): a search service when configured, else Brave paid by the
       // workspace's ContoBot Wallet (docs/adr/doug-0135-doug-wallet.md §8.7), else the agent's own browser, else
@@ -1711,6 +1719,7 @@ export function buildEngine(o: EngineOptions) {
     gateway,
     pubsub: adapters.pubsub,
     tools,
+    taughtTasks,
     context,
     search: adapters.search,
     email: adapters.email,
@@ -1861,6 +1870,7 @@ export function buildEngine(o: EngineOptions) {
     machineHub,
     browserLive,
     streams,
+    taughtTasks,
     /** Live files (ADR 0196): the documents this process hosts (its sockets, agents' tools, the routes). */
     live,
     /** What live files' engine functions take (making one, its pictures, office files). */

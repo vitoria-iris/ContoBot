@@ -118,7 +118,17 @@ import { stepText, useHeldTakeover } from "./held-takeover";
 import { LivePicture } from "./LivePicture";
 import { requestBrowserCard, useBrowserCardRequest } from "./open";
 import { SiteIcon, siteName } from "./SiteIcon";
+import { SaveTaughtTaskDialog } from "./TaughtTaskDialogs";
+import {
+  type ActiveRecordedField,
+  type RecordedStepDraft,
+  recordElementInteraction,
+  recordKeyOnActiveField,
+  recordOpenStep,
+  recordPasteOnActiveField,
+} from "./taught-task-recorder";
 import "./browser.css";
+import "./taught-tasks.css";
 
 // The computer dialog takes it from here too.
 export { Cover } from "./Cover";
@@ -549,6 +559,30 @@ export function BrowserCard({
   const [pinPageUrl, setPinPageUrl] = useState<string | null>(null);
   const [pinPageTitle, setPinPageTitle] = useState<string | null>(null);
 
+  // Taught task recording mode: captures steps by field name while the person drives the agent's browser.
+  const [recordingTask, setRecordingTask] = useState(false);
+  const [recordedSteps, setRecordedSteps] = useState<RecordedStepDraft[]>([]);
+  const activeRecordedField = useRef<ActiveRecordedField | null>(null);
+  const [savingTask, setSavingTask] = useState(false);
+
+  const startRecordingTask = () => {
+    const initial =
+      frame?.metadata.url && !isBlankPage(frame.metadata.url) ? recordOpenStep([], frame.metadata.url) : [];
+    setRecordedSteps(initial);
+    activeRecordedField.current = null;
+    setRecordingTask(true);
+  };
+  const cancelRecordingTask = () => {
+    setRecordingTask(false);
+    setRecordedSteps([]);
+    activeRecordedField.current = null;
+  };
+  const finishRecordingTask = () => {
+    setRecordingTask(false);
+    activeRecordedField.current = null;
+    if (recordedSteps.length > 0) setSavingTask(true);
+  };
+
   const stopAnnotating = useCallback(() => {
     setAnnotating(false);
     setInspecting(false);
@@ -649,6 +683,20 @@ export function BrowserCard({
     setCapturing(true);
     markAt(p);
     send(pressEvents(at, modifiersOf(e, remoteIsMac)));
+    if (recordingTask && api.browser.inspect) {
+      void api.browser
+        .inspect(org.id, agentId, { x: at.x, y: at.y }, seat)
+        .then((res) => {
+          const el = res.element;
+          if (!res.found || !el) return;
+          setRecordedSteps((prev) => {
+            const next = recordElementInteraction(prev, el);
+            activeRecordedField.current = next.activeField;
+            return next.steps;
+          });
+        })
+        .catch(() => undefined);
+    }
   };
   const onPagePointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const p = { x: e.clientX, y: e.clientY };
@@ -802,6 +850,13 @@ export function BrowserCard({
     if (!events) return;
     e.preventDefault();
     send(events);
+    if (recordingTask) {
+      if (e.key === "Tab") {
+        activeRecordedField.current = null;
+      } else {
+        setRecordedSteps((prev) => recordKeyOnActiveField(prev, activeRecordedField.current, e.key));
+      }
+    }
   };
 
   /** What the person pasted, typed into the page's focused field as text (CDP `Input.insertText`). */
@@ -809,6 +864,9 @@ export function BrowserCard({
     if (!pasted) return sayFailed(t("desktop.clipboard.textOnly", g));
     if (pasteBytes(pasted) > PASTE_MAX_BYTES) return sayFailed(t("desktop.clipboard.tooLong", g));
     send(pasteEvents(pasted));
+    if (recordingTask) {
+      setRecordedSteps((prev) => recordPasteOnActiveField(prev, activeRecordedField.current, pasted));
+    }
   };
   /** Colar: the person's clipboard, where their browser lets the page read it (it may ask first). */
   const pasteClipboard = async () => {
@@ -913,7 +971,10 @@ export function BrowserCard({
       ? profileActions.open.mutateAsync({ profileId: profile.id, url })
       : actions.open.mutateAsync({ agentId, url });
     return opened.then(() => {
-      if (typeof url === "string") setWait({ frame: before, why: "opening", site: hostAndPath(url)[0] || url });
+      if (typeof url === "string") {
+        setWait({ frame: before, why: "opening", site: hostAndPath(url)[0] || url });
+        if (recordingTask) setRecordedSteps((prev) => recordOpenStep(prev, url));
+      }
     });
   };
 
@@ -1542,20 +1603,58 @@ export function BrowserCard({
           onOpen={openSite}
           cloud={cloud}
           end={
-            inControl &&
-            !touch && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                title={t("browser.inCard.pasteHint")}
-                onClick={() => void pasteClipboard()}
-              >
-                {t("browser.inCard.paste")}
-              </Button>
+            inControl && (
+              <>
+                {!profile && !shows && Boolean(api.browser.inspect) && !recordingTask && (
+                  <Button type="button" size="sm" variant="ghost" icon="play" onClick={startRecordingTask}>
+                    {t("taughtTasks.record")}
+                  </Button>
+                )}
+                {!touch && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    title={t("browser.inCard.pasteHint")}
+                    onClick={() => void pasteClipboard()}
+                  >
+                    {t("browser.inCard.paste")}
+                  </Button>
+                )}
+              </>
             )
           }
         />
+      )}
+      {recordingTask && inControl && (
+        <div className="tt-rec-bar" role="status">
+          <span className="tt-rec-bar__status">
+            <span className="tt-rec-dot" aria-hidden="true" />
+            <span>{t("taughtTasks.recordingSteps", { count: recordedSteps.length })}</span>
+            {recordedSteps.at(-1) && (
+              <span className="tt-rec-bar__last">
+                ·{" "}
+                {recordedSteps.at(-1)?.secret
+                  ? `${recordedSteps.at(-1)?.field}: ••••••••`
+                  : recordedSteps.at(-1)?.field || recordedSteps.at(-1)?.url}
+              </span>
+            )}
+          </span>
+          <span className="tt-rec-bar__acts">
+            <Button size="sm" variant="ghost" onClick={cancelRecordingTask}>
+              {t("taughtTasks.cancelRecord")}
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              icon="stop"
+              disabled={recordedSteps.length === 0}
+              onClick={finishRecordingTask}
+            >
+              {t("taughtTasks.stopAndSave")}
+            </Button>
+          </span>
+        </div>
       )}
       <div className={showLog ? "brw-ac__body brw-ac__body--split" : "brw-ac__body"}>
         <div className="brw-ac__stage" {...asking.stage}>
@@ -1949,6 +2048,17 @@ export function BrowserCard({
           <span className="small muted">{t("browser.inCard.otherHelp", { person: controllerName })}</span>
         </div>
       )}
+      <SaveTaughtTaskDialog
+        open={savingTask}
+        onOpenChange={(o) => {
+          setSavingTask(o);
+          if (!o) setRecordedSteps([]);
+        }}
+        agentId={agentId}
+        initialSteps={recordedSteps}
+        channelId={place?.channelId ?? null}
+        threadId={place?.threadId ?? null}
+      />
     </div>
   );
 }

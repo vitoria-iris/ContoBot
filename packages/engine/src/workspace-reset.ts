@@ -308,6 +308,8 @@ export const RESET_ERASES = [
   "search_documents",
   "secret_requests",
   "skill_files",
+  "taught_task_runs",
+  "taught_tasks",
   "skill_revisions",
   "skills",
   "team_action_checks",

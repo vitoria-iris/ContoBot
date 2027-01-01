@@ -136,7 +136,7 @@ import { incidentReader, RIGHT_HAND_INCIDENT_PROMPT } from "./team-incident-read
 import { rangeStillVisible, threadRunInfo } from "./threads";
 import { type ApprovalsLevel, effectiveApprovalsLevel } from "./tools/run-policy";
 import { lostAskedAfter, lostInvitationsBlock } from "./unmade-claims";
-import { neutralizeUntrusted, untrustedBlock } from "./untrusted";
+import { neutralizeUntrusted, quotedLabel, untrustedBlock } from "./untrusted";
 import { type UsableVaultSecrets, usableVaultSecretsOf } from "./vault";
 import { waitingOnPerson, waitingOnPersonBlock } from "./waiting";
 import { whatsappDirectionLine } from "./whatsapp/direction-line";
@@ -3066,7 +3066,7 @@ export function taskNotice(m: Pick<Message, "body" | "meta">, current = false, p
   else if (typeof t.lastLine === "string" && t.lastLine)
     parts.push(`Its last line: ${neutralizeUntrusted(t.lastLine)}`);
   if (current && t.routine && typeof t.routine === "object") {
-    const name = typeof t.routine.name === "string" ? ` «${t.routine.name}»` : "";
+    const name = typeof t.routine.name === "string" && t.routine.name ? ` ${quotedLabel(t.routine.name)}` : "";
     parts.push(
       `Your routine${name} started this task in its background work; nobody here asked for it.`,
       handoffGuidance(typeof t.routine.report === "string" ? t.routine.report : undefined, personal),

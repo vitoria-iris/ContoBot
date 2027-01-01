@@ -34,6 +34,7 @@ import {
   useRuleParse,
   useScheduleParse,
   useSetRoutineBrain,
+  useTaughtTasks,
 } from "@contobot/client";
 import { approvalTitle, ownActionName, routineVaultKey, splitOwnActions } from "@contobot/client/lib/approval-words";
 import { createsRoutinesFor, managesAgent } from "@contobot/client/lib/audience";
@@ -2822,6 +2823,8 @@ export function RoutineDialog({
   const [report, setReport] = useState<RoutineReport>(routine?.report ?? "when_new");
   const [aiMode, setAiMode] = useState<"agent" | "own">(() => (routine?.brain.own ? "own" : "agent"));
   const [draftBrain, setDraftBrain] = useState<RoutineBrainInput | null>(null);
+  const taughtTasksQuery = useTaughtTasks(org.id, open);
+  const [taughtTaskId, setTaughtTaskId] = useState<string>(routine?.taughtTaskId ?? "");
   const chosenAgent = actors.dir.agentById.get(agentId);
   const say = useSay();
   const [touched, setTouched] = useState(false);
@@ -3010,6 +3013,9 @@ export function RoutineDialog({
     } else if (aiMode === "own" && (!r.brain.own || draftBrain !== null)) {
       patch.brain = draftBrain ?? {};
     }
+    if ((taughtTaskId || null) !== (r.taughtTaskId ?? null)) {
+      patch.taughtTaskId = taughtTaskId || null;
+    }
     return patch;
   };
   // A routine on someone's computer that runs hourly or more often: say how often it wakes that computer.
@@ -3092,6 +3098,7 @@ export function RoutineDialog({
           trigger: trigger(),
           report,
           ...(aiMode === "own" ? { brain: draftBrain ?? { model: chosenAgent?.model || "auto" } } : {}),
+          ...(taughtTaskId ? { taughtTaskId } : {}),
         },
       },
       {
@@ -3214,6 +3221,35 @@ export function RoutineDialog({
                 <Field label={t("routines.form.name")} id="nr-name">
                   <Input value={name} onChange={(e) => setName(e.target.value)} />
                 </Field>
+                {(taughtTasksQuery.data?.length ?? 0) > 0 && (
+                  <Field
+                    label={t("taughtTasks.routineLabel")}
+                    id="nr-taught-task"
+                    hint={{
+                      name: t("common.about", { label: t("taughtTasks.routineLabel") }),
+                      text: t("taughtTasks.routineHint"),
+                    }}
+                  >
+                    <Select
+                      value={taughtTaskId || "__none__"}
+                      onValueChange={(v) => {
+                        const nextId = v === "__none__" ? "" : v;
+                        setTaughtTaskId(nextId);
+                        const picked = taughtTasksQuery.data?.find((item) => item.id === nextId);
+                        if (picked && !prompt.trim()) setPrompt(picked.name);
+                        if (picked && !name.trim()) setName(picked.name);
+                      }}
+                      options={[
+                        { value: "__none__", label: t("taughtTasks.routineNone") },
+                        ...(taughtTasksQuery.data ?? []).map((item) => ({
+                          value: item.id,
+                          label: item.name,
+                          description: item.slug,
+                        })),
+                      ]}
+                    />
+                  </Field>
+                )}
               </>
             )}
             {shows("when") && (

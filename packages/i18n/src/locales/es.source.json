@@ -71474,5 +71474,203 @@
   },
   "crossMachine.sameWorkspace": {
     "value": "This computer is already in this workspace."
+  },
+  "taughtTasks.title": {
+    "value": "Taught tasks"
+  },
+  "taughtTasks.subtitle": {
+    "value": "Record a task once in the agent browser and replay it with new values without model calls"
+  },
+  "taughtTasks.empty": {
+    "value": "No taught tasks saved yet"
+  },
+  "taughtTasks.record": {
+    "value": "Record task"
+  },
+  "taughtTasks.recording": {
+    "value": "Recording"
+  },
+  "taughtTasks.recordingSteps": {
+    "value": "Recording ({{count}} steps)"
+  },
+  "taughtTasks.stopAndSave": {
+    "value": "Stop and save"
+  },
+  "taughtTasks.cancelRecord": {
+    "value": "Cancel"
+  },
+  "taughtTasks.saveTitle": {
+    "value": "Save taught task"
+  },
+  "taughtTasks.nameLabel": {
+    "value": "Task name"
+  },
+  "taughtTasks.namePlaceholder": {
+    "value": "Issue monthly invoice"
+  },
+  "taughtTasks.slugLabel": {
+    "value": "Slug"
+  },
+  "taughtTasks.descriptionLabel": {
+    "value": "Description"
+  },
+  "taughtTasks.descriptionPlaceholder": {
+    "value": "What this task does"
+  },
+  "taughtTasks.stepsLabel": {
+    "value": "Recorded steps (by field name)"
+  },
+  "taughtTasks.fixedValue": {
+    "value": "Fixed"
+  },
+  "taughtTasks.changesEachTime": {
+    "value": "Changes each time"
+  },
+  "taughtTasks.secretField": {
+    "value": "Secret (not saved)"
+  },
+  "taughtTasks.secretNotice": {
+    "value": "Passwords and card numbers typed during recording are never saved in steps, chat, files or logs"
+  },
+  "taughtTasks.submitBadge": {
+    "value": "Submits form"
+  },
+  "taughtTasks.fillOnlyNote": {
+    "value": "Filling never submits on its own"
+  },
+  "taughtTasks.inputNamePlaceholder": {
+    "value": "Field key"
+  },
+  "taughtTasks.removeStep": {
+    "value": "Remove step"
+  },
+  "taughtTasks.shareInChat": {
+    "value": "Share card in this conversation"
+  },
+  "taughtTasks.saveButton": {
+    "value": "Save task"
+  },
+  "taughtTasks.savedToast": {
+    "value": "Taught task saved"
+  },
+  "taughtTasks.run": {
+    "value": "Run"
+  },
+  "taughtTasks.runAgain": {
+    "value": "Run again"
+  },
+  "taughtTasks.runTitle": {
+    "value": "Run {{name}}"
+  },
+  "taughtTasks.runNoModel": {
+    "value": "Runs without model calls"
+  },
+  "taughtTasks.noInputsNeeded": {
+    "value": "This task uses fixed values and needs no extra inputs"
+  },
+  "taughtTasks.postResultToChat": {
+    "value": "Post filled summary in conversation"
+  },
+  "taughtTasks.running": {
+    "value": "Running..."
+  },
+  "taughtTasks.statusOk": {
+    "value": "Completed"
+  },
+  "taughtTasks.statusStopped": {
+    "value": "Stopped"
+  },
+  "taughtTasks.statusFailed": {
+    "value": "Failed"
+  },
+  "taughtTasks.noModelBadge": {
+    "value": "No AI"
+  },
+  "taughtTasks.submittedYes": {
+    "value": "Form submitted"
+  },
+  "taughtTasks.submittedNo": {
+    "value": "Nothing submitted"
+  },
+  "taughtTasks.stoppedFieldRenamed": {
+    "value": "Stopped because field \"{{field}}\" was renamed or removed from the page"
+  },
+  "taughtTasks.stoppedPageRefused": {
+    "value": "Stopped because the page did not allow this step"
+  },
+  "taughtTasks.stoppedMissingInput": {
+    "value": "Stopped because \"{{field}}\" was not provided"
+  },
+  "taughtTasks.stoppedDomainBlocked": {
+    "value": "Stopped because this site is not allowed for the agent browser"
+  },
+  "taughtTasks.stoppedBrowserUnavailable": {
+    "value": "Stopped because the agent browser is unavailable"
+  },
+  "taughtTasks.submittedBeforeStop": {
+    "value": "Something was already submitted before this step"
+  },
+  "taughtTasks.nothingSubmittedBeforeStop": {
+    "value": "Nothing was submitted"
+  },
+  "taughtTasks.stepsCount": {
+    "value": "{{count}} steps"
+  },
+  "taughtTasks.inputsCount": {
+    "value": "{{count}} fields change each time"
+  },
+  "taughtTasks.deleteConfirm": {
+    "value": "Delete this taught task?"
+  },
+  "taughtTasks.deletedToast": {
+    "value": "Taught task deleted"
+  },
+  "taughtTasks.routineLabel": {
+    "value": "Taught browser task (no AI)"
+  },
+  "taughtTasks.routineNone": {
+    "value": "None (use agent instructions)"
+  },
+  "taughtTasks.routineHint": {
+    "value": "When chosen, this routine replays the recorded steps directly with no model calls"
+  },
+  "taughtTasks.stepOpen": {
+    "value": "Open"
+  },
+  "taughtTasks.stepFill": {
+    "value": "Fill"
+  },
+  "taughtTasks.stepSelect": {
+    "value": "Select"
+  },
+  "taughtTasks.stepCheck": {
+    "value": "Check"
+  },
+  "taughtTasks.stepUncheck": {
+    "value": "Uncheck"
+  },
+  "taughtTasks.stepClick": {
+    "value": "Click"
+  },
+  "taughtTasks.stepPress": {
+    "value": "Press"
+  },
+  "taughtTasks.errors.notFound": {
+    "value": "Taught task not found"
+  },
+  "taughtTasks.errors.slugTaken": {
+    "value": "A taught task with this slug already exists"
+  },
+  "taughtTasks.errors.slugInvalid": {
+    "value": "Enter a valid slug for this task"
+  },
+  "taughtTasks.errors.nameRequired": {
+    "value": "Give this task a name"
+  },
+  "taughtTasks.errors.emptySteps": {
+    "value": "Record at least one step before saving"
+  },
+  "taughtTasks.errors.tooManySteps": {
+    "value": "Too many steps in one task"
   }
 }

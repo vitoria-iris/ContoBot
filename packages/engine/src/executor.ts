@@ -537,6 +537,7 @@ import {
   invokeToolForRun,
   invokeWithChip,
   mergeToolEffects,
+  onDemandCall,
   type PauseRequests,
   type PendingGeneration,
   postPauseCards,
@@ -611,6 +612,8 @@ import { unansweredNote, withoutSteerNote } from "./steer-framing";
 import { personAskedLately, rerootRun, runStretchOf } from "./stretch";
 import { isStuck, noteStep, STUCK_END_NOTE, STUCK_END_REPLY_NOTE, STUCK_NOTE, type StuckState } from "./stuck";
 import { isT3Tool } from "./t3-code/tools";
+import { tryTaughtTaskRoutine } from "./taught-tasks/routine";
+import type { TaughtTaskDeps } from "./taught-tasks/service";
 import { archivedAgentsPrompt, FIND_AGENT_TOOL, renamedAgentsPrompt, teammateMeans } from "./team";
 import { linkRunChecks, runChecksForReply } from "./team-actions";
 import { type PreviousThreadRun, previousThreadRun } from "./thread-previous-run";
@@ -775,6 +778,8 @@ export interface EngineDeps {
   promptCacheTtl?: PromptCacheTtlSetting;
   /** Tool Gateway. Without it agents can only chat. */
   tools?: ToolGateway;
+  /** Taught browser tasks runner: replays routines bound to a taught task with zero model calls. */
+  taughtTasks?: TaughtTaskDeps;
   /** Model calls one run may make (tool loops). */
   maxToolTurns?: number;
   /**
@@ -1042,6 +1047,8 @@ export interface Transcript {
    * a message: not yet on a posted message (`meta.hiddenInstructions`, the line under it).
    */
   hiddenInstructions?: string[];
+  /** Taught task run summary from `task_run`, carried onto the next reply (`meta.taughtTaskRun`). */
+  taughtTaskRun?: Record<string, unknown>;
   /** The line it told them on the way (`say_now`, ADR 0207), with where it called it: never its reply. */
   saidNow?: SaidNow[];
   /** What it aims at and how it will know it's done (`set_goal`, docs/adr/doug-0042-goal-of-the-work.md). */
@@ -2767,6 +2774,14 @@ async function executeRunInner(
   const backgroundTrigger =
     run.background && needsContext ? (topTrigger ?? (await getMessage(db, run.orgId, run.triggerMessageId))) : null;
   const earlyBrief = routineBriefOf(backgroundTrigger?.meta);
+  if (earlyBrief?.taughtTask && agent && !agent.archivedAt && run.turns === 0 && !signal.aborted) {
+    const taught = await tryTaughtTaskRoutine(ctx, agent, earlyBrief, deps.taughtTasks);
+    if (signal.aborted && isShutdown(signal.reason)) throw new RunInterruptedError();
+    if (taught) {
+      finishedTriggerMeta = backgroundTrigger?.meta;
+      return completeBackground(taught.record);
+    }
+  }
   let scriptFallback = false;
   if (earlyBrief?.scriptKey && agent && !agent.archivedAt && run.turns === 0 && !signal.aborted) {
     const attempt = await tryProvenScript(ctx, agent, earlyBrief, deps.tools);
@@ -9501,15 +9516,16 @@ async function executeRunInner(
           // The shutdown aborted it while it ran: its error may hide work it already did.
           const cutShort = shuttingDown();
           await absorbToolOutcome(use, outcome);
+          const { name } = onDemandCall(use);
           if (outcome.type === "approval") {
-            calls.push({ toolUseId: use.id, name: use.name, approvalId: outcome.approval.id });
+            calls.push({ toolUseId: use.id, name, approvalId: outcome.approval.id });
             waiting.push(outcome.approval);
           } else if (outcome.type === "secret") {
-            calls.push({ toolUseId: use.id, name: use.name, secretRequestId: outcome.requestId });
+            calls.push({ toolUseId: use.id, name, secretRequestId: outcome.requestId });
             secretAsks.push(outcome.requestId);
           } else if (outcome.type === "question") {
             const questionId = Bun.randomUUIDv7();
-            calls.push({ toolUseId: use.id, name: use.name, questionId });
+            calls.push({ toolUseId: use.id, name, questionId });
             asks.push({
               id: questionId,
               toolUseId: use.id,
@@ -9521,13 +9537,13 @@ async function executeRunInner(
             });
           } else if (!outcome.output.isError && waitOf(outcome.output.data)) {
             const wait = waitOf(outcome.output.data) as { id: string };
-            calls.push({ toolUseId: use.id, name: use.name, waitId: wait.id });
+            calls.push({ toolUseId: use.id, name, waitId: wait.id });
             waits.push(wait.id);
           } else {
             const { content, isError, images } = outcome.output;
             calls.push({
               toolUseId: use.id,
-              name: use.name,
+              name,
               result: {
                 content: cutShort && isError ? `${CUT_BY_RESTART}\n${content}` : content,
                 isError: isError === true,
@@ -11876,10 +11892,12 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const textOnly = t.filesTextOnly === true;
   const toolOff = t.toolOff;
   const hidden = t.hiddenInstructions ?? [];
+  const taughtTaskRun = t.taughtTaskRun;
   if (
     !offer &&
     !textOnly &&
     !toolOff &&
+    !taughtTaskRun &&
     hidden.length === 0 &&
     updates.length === 0 &&
     files.length === 0 &&
@@ -11904,8 +11922,10 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   t.filesTextOnly = undefined;
   t.toolOff = undefined;
   t.hiddenInstructions = undefined;
+  t.taughtTaskRun = undefined;
   const meta: Record<string, unknown> = {};
   if (hidden.length > 0) meta.hiddenInstructions = hidden;
+  if (taughtTaskRun) meta.taughtTaskRun = taughtTaskRun;
   // Its reply carries the way out: another AI for this agent ("Trocar modelo" under it).
   if (textOnly) meta.filesTextOnly = true;
   if (toolOff) meta.toolOff = toolOff;
