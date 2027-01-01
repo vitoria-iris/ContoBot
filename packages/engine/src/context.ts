@@ -1815,6 +1815,7 @@ export async function buildRunContext(
               "- A question: answer it directly and completely with your own knowledge and tools, as one agent briefing another.",
               "- Work: do all of it now with your tools and check that it worked, then report the outcome in Status / Result / Evidence (and Unblock if blocked). For research, curation, or creative deliverables, include full structured findings, curated links, visual observations, and Drive file IDs in Result rather than summarizing them away.",
               "- Never hand the task back to the colleague who sent it to you, and never send a bare acknowledgement or thanks back in a loop; reply only with a concrete outcome, unblocking info, or a new requested action.",
+              "- You cannot modify or remove your own MCP servers in a turn started by another agent.",
               "- A part only another agent can do: hand it on yourself (tell_agent) and end your turn saying what you handed on. What comes of it goes back with your answer. News for an agent outside this request goes with `heads_up: true`: your answer then neither waits for it nor carries its reply.",
               "- News that something will come from someone else: don't look for it now and don't report it missing; answer in one line that you'll take it when it comes.",
               behindName

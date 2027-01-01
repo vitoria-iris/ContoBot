@@ -2955,6 +2955,26 @@ export function isAskConsultationRun(db: Executor, orgId: string, runId: string,
 }
 
 /**
+ * Whether `runId` was started by another agent (`ask_agent` question or `tell_agent` note).
+ * Such a run is always in an agent-only DM, so when `channelId` is known no other run queries the table.
+ */
+export function isAgentCalledRun(db: Executor, orgId: string, runId: string, channelId?: string): Promise<boolean> {
+  if (!UUID.test(runId)) return Promise.resolve(false);
+  return onceInListing(`agentCalled:${orgId}:${runId}`, async () => {
+    if (channelId) {
+      const channel = await getChannelCached(db as Database, orgId, channelId);
+      if (!channel || !isAgentOnlyDm(channel)) return false;
+    }
+    const [row] = await db
+      .select({ id: agentConsultations.id })
+      .from(agentConsultations)
+      .where(and(eq(agentConsultations.orgId, orgId), eq(agentConsultations.targetRunId, runId)))
+      .limit(1);
+    return Boolean(row);
+  });
+}
+
+/**
  * Where people see a consulted run's cards: the conversation of the run that
  * started the chain of questions and hand-offs (the agents' DM has no person
  * in it), or where the routine reports when a routine's run asked (nobody

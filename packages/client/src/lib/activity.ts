@@ -338,6 +338,8 @@ const BUILTIN: Record<string, ActivityKind> = {
   create_channel: "creatingChannel",
   offer_connect_ai: "offeringConnectAi",
   offer_connect_app: "offeringConnectApp",
+  mcp_server_variables: "offeringConnectApp",
+  mcp_remove: "offeringConnectApp",
   offer_invites: "offeringInvites",
   offer_install_skill: "offeringSkill",
   update_skill_from_source: "updatingSkills",

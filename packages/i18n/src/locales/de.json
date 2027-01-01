@@ -22544,6 +22544,14 @@
       "label": "Anbieten, eine App oder einen MCP zu verbinden",
       "description": "Postet eine Karte, deren Taste den Dialog zum Verbinden einer App oder eines MCP-Servers über seine Adresse öffnet."
     },
+    "mcp_server_variables": {
+      "label": "Variablen eigener MCP-Server auflisten",
+      "description": "Listet vom Agenten registrierte benutzerdefinierte MCP-Server und die Namen der gelesenen Variablen/Header auf, niemals Werte."
+    },
+    "mcp_remove": {
+      "label": "Eigenen MCP-Server entfernen",
+      "description": "Entfernt nach Genehmigung einen vom Agenten selbst registrierten benutzerdefinierten MCP-Server samt Zugangsdaten."
+    },
     "offer_invites": {
       "label": "Anbieten, Personen einzuladen",
       "description": "Postet eine Karte, deren Taste den Einladungsdialog mit den eingetragenen Adressen öffnet."

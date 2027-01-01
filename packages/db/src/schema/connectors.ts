@@ -120,6 +120,8 @@ export const connectorConnections = pgTable(
      */
     composioUserOrgId: uuid(),
     createdByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /** Custom MCP server registered by an agent: only that agent may remove it via chat (`mcp_remove`). */
+    createdByAgentId: uuid().references(() => agents.id, { onDelete: "set null" }),
     /**
      * A personal connection's person (the Vault's split, ADR 0144; ADR 0099 addendum): only they see its details and
      * give it to agents, and its tools serve only runs they are behind. Null: the team's. It leaves with them.

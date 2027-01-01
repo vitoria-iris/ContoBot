@@ -22649,6 +22649,14 @@
       "label": "Aanbieden een app of MCP te koppelen",
       "description": "Plaatst een kaart met een knop die het venster opent om een app of een MCP-server via zijn adres te koppelen."
     },
+    "mcp_server_variables": {
+      "label": "Variabelen van eigen MCP-servers tonen",
+      "description": "Toont aangepaste MCP-servers die de agent heeft geregistreerd en de namen van gelezen variabelen/headers, nooit waarden."
+    },
+    "mcp_remove": {
+      "label": "Eigen MCP-server verwijderen",
+      "description": "Verwijdert na goedkeuring een door de agent zelf geregistreerde aangepaste MCP-server samen met de inloggegevens."
+    },
     "offer_invites": {
       "label": "Aanbieden mensen uit te nodigen",
       "description": "Plaatst een kaart met een knop die het uitnodigingsvenster opent met de adressen al ingevuld."

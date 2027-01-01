@@ -52,7 +52,7 @@ import { COMPOSIO_EXECUTOR, isComposioSlug, undecidedToolsOf } from "../connecto
 import { missingConnectors, type ServerCatalog } from "../connectors/listing";
 import { exposedToolName } from "../connectors/mcp";
 import { diagnosisOf } from "../connectors/mcp-recovery";
-import { answersAgentsOnly, consultationOrigin, isAskConsultationRun } from "../consultations";
+import { answersAgentsOnly, consultationOrigin, isAgentCalledRun, isAskConsultationRun } from "../consultations";
 import { recordOutcome } from "../context/outcomes";
 import { sha256 } from "../crypto";
 import {
@@ -149,6 +149,7 @@ import {
   approvalOrigin,
   DEFAULT_APPROVALS_LEVEL,
   effectiveApprovalsLevel,
+  isAgentCalledHidden,
   isConsultationHidden,
   opensPullRequest,
   opensPullRequestName,
@@ -787,6 +788,10 @@ const authorityOf = (ctx: ToolContext): Promise<RunAuthority | null> => {
 const askConsultationOf = (ctx: ToolContext): Promise<boolean> =>
   ctx.runId ? isAskConsultationRun(ctx.db, ctx.orgId, ctx.runId, ctx.channelId) : Promise.resolve(false);
 
+/** Whether the run was started by another agent (`ask_agent` question or `tell_agent` note). */
+const agentCalledOf = (ctx: ToolContext): Promise<boolean> =>
+  ctx.runId ? isAgentCalledRun(ctx.db, ctx.orgId, ctx.runId, ctx.channelId) : Promise.resolve(false);
+
 const ALLOWED: PolicyDecision = { action: "allow" };
 const policyFor = (
   authority: RunAuthority | null,
@@ -796,7 +801,11 @@ const policyFor = (
   rightHand = false,
   consultation = false,
   granted = false,
-) => (authority ? toolPolicy(authority, tool, level, creatorDecides, rightHand, consultation, granted) : ALLOWED);
+  agentCalled = false,
+) =>
+  authority
+    ? toolPolicy(authority, tool, level, creatorDecides, rightHand, consultation, granted, agentCalled)
+    : ALLOWED;
 
 /**
  * A widget's refresh may use a connected app's tool people let its agent run without asking (`toolPolicy`'s
@@ -1025,13 +1034,14 @@ export function createToolGateway(deps: {
     /** This call's approvals level, when it already read it. */
     asks?: ApprovalsLevel,
   ): Promise<ToolDefinition[]> {
-    const [keys, all, level, decides, catalog, consultation] = await Promise.all([
+    const [keys, all, level, decides, catalog, consultation, agentCalled] = await Promise.all([
       grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId),
       known ?? allTools(ctx, Promise.resolve(authority)),
       asks ?? effectiveApprovalsLevel(ctx.db, ctx, authority),
       creatorDecides(ctx, authority),
       getDataCatalog(ctx.db, ctx.orgId),
       askConsultationOf(ctx),
+      agentCalledOf(ctx),
     ]);
     const hand = await rightHandRoutine(ctx, authority, level);
     const widgetGrants = new Set<string>();
@@ -1045,15 +1055,25 @@ export function createToolGateway(deps: {
     return [...all.values()]
       .filter((t) => isAllowed(accessWithNeeds(keys, judged(t)).state))
       .flatMap((t) => {
-        const decision = policyFor(authority, judged(t), level, decides, hand, consultation, widgetGrants.has(t.name));
+        const decision = policyFor(
+          authority,
+          judged(t),
+          level,
+          decides,
+          hand,
+          consultation,
+          widgetGrants.has(t.name),
+          agentCalled,
+        );
         if (decision.action !== "refuse") {
           const listed = asListed(t, decision, unaskedAtNever(level, t, authority));
           // The source's own words from the data catalog (docs/adr/doug-0152-data-foundation.md).
           const note = catalogToolNote(catalogEntryOf(catalog, t.connectionId));
           return [note ? { ...listed, description: `${listed.description}${note}` } : listed];
         }
-        // Consultation runs omit `post_message` and `say_now` by design, not as an authority read-only restriction.
-        if (!(consultation && isConsultationHidden(t))) heldBack?.push(t.name);
+        // Consultation / agent-called runs omit these tools by design, not as an authority read-only restriction.
+        if (!(consultation && isConsultationHidden(t)) && !(agentCalled && isAgentCalledHidden(t)))
+          heldBack?.push(t.name);
         return [];
       })
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -1072,10 +1092,11 @@ export function createToolGateway(deps: {
     authority: RunAuthority | null,
     all: Map<string, ToolDefinition>,
   ): Promise<BlockedTool[]> {
-    const [keys, missing, consultation] = await Promise.all([
+    const [keys, missing, consultation, agentCalled] = await Promise.all([
       grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId),
       missingPermissions(ctx),
       askConsultationOf(ctx),
+      agentCalledOf(ctx),
     ]);
     const offered = new Map(missing.map((m) => [m.id, m]));
     return [...all.values()].flatMap((tool): BlockedTool[] => {
@@ -1087,7 +1108,8 @@ export function createToolGateway(deps: {
       ];
       if (
         lacks.length === 0 ||
-        policyFor(authority, tool, DEFAULT_APPROVALS_LEVEL, false, false, consultation).action === "refuse"
+        policyFor(authority, tool, DEFAULT_APPROVALS_LEVEL, false, false, consultation, false, agentCalled).action ===
+          "refuse"
       )
         return [];
       if (own === "denied" || needs?.state === "denied") return [{ tool, permissions: null }];
@@ -2273,6 +2295,7 @@ export function createToolGateway(deps: {
       const builtIn = isBuiltIn(tool);
       const decides = level === "risky" && (await creatorDecides(ctx, authority));
       const consultation = isConsultationHidden(tool) ? await askConsultationOf(ctx) : false;
+      const agentCalled = isAgentCalledHidden(tool) ? await agentCalledOf(ctx) : false;
       // A call that only looks is judged as at the default level: an agent that always asks asks for changes.
       const policyDecision = policyFor(
         authority,
@@ -2282,6 +2305,7 @@ export function createToolGateway(deps: {
         await rightHandRoutine(ctx, authority, level),
         consultation,
         await widgetGranted(ctx, authority, tool, level),
+        agentCalled,
       );
       // A one-off task's send its creator approved ahead for this very run goes the way an approved call goes (the
       // approval below is the one they gave); without that approval, it stays refused like any routine's.

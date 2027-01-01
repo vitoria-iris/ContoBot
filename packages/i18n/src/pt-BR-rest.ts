@@ -20693,6 +20693,16 @@ export const ptBRRest = {
       label: "Oferecer conectar um app ou MCP",
       description: "Posta um card cujo botão abre a conexão de um app ou de um servidor MCP pelo endereço.",
     },
+    mcp_server_variables: {
+      label: "Listar variáveis de MCP próprio",
+      description:
+        "Lista os servidores MCP personalizados que o agente cadastrou e os nomes das variáveis/cabeçalhos lidos, nunca valores.",
+    },
+    mcp_remove: {
+      label: "Remover servidor MCP próprio",
+      description:
+        "Remove um servidor MCP personalizado que o próprio agente cadastrou, com as credenciais, após aprovação.",
+    },
     offer_invites: {
       label: "Oferecer convidar pessoas",
       description: "Posta um card cujo botão abre o convite com os endereços já preenchidos.",

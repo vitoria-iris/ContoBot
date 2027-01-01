@@ -124,6 +124,8 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
     "create_channel",
     "propose_agent",
     "offer_connect_app",
+    "mcp_server_variables",
+    "mcp_remove",
     "offer_invites",
     "propose_settings_change",
     "propose_remove_agents",
@@ -352,6 +354,15 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   offer_connect_app: {
     label: "Offer to connect an app or MCP",
     description: "Posts a card whose button opens the dialog to connect an app or an MCP server by its address.",
+  },
+  mcp_server_variables: {
+    label: "List custom MCP server variables",
+    description:
+      "Lists custom MCP servers the agent registered and the variable/header names each reads, never values.",
+  },
+  mcp_remove: {
+    label: "Remove custom MCP server",
+    description: "Removes a custom MCP server the agent registered itself, along with its credentials, after approval.",
   },
   offer_invites: {
     label: "Offer to invite people",
