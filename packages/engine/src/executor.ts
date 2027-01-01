@@ -932,6 +932,9 @@ export interface Transcript {
   toolGroups?: string[];
   /** The trigger's message: the model brain reads the per-turn notes after it (`turnNotes`, token-trim B8). */
   notesAt?: number;
+  triggerOffset?: number;
+  /** On overflow omit pre-trigger history from the model view, preserving transcript indices. */
+  fromTrigger?: boolean;
   /** Hash of what its computer session's system prompt depends on (`RunContext.sessionPrompt`, granted scopes). */
   promptKey?: string;
   /** Hash of permanent instructions and real accesses only (docs/adr/doug-0093-stable-cli-session.md). */
@@ -3911,6 +3914,7 @@ async function executeRunInner(
       system: stableFirst(system),
       messages: context.messages,
       notesAt: context.messages.length - 1,
+      triggerOffset: context.triggerOffset,
       ...(capped
         ? { toolGroups: [...capped] }
         : toolChoice
@@ -8731,18 +8735,20 @@ async function executeRunInner(
         ) {
           const overflow = contextOverflow(`${error.said ?? ""} ${error.message}`);
           if (overflow) {
-            const start = transcript.notesAt ?? 0;
-            const messages = transcript.messages.slice(Math.max(0, start));
+            const start = transcript.fromTrigger ? 0 : Math.max(0, transcript.notesAt ?? 0);
+            const messages = transcript.messages.slice(start);
+            const offset = transcript.fromTrigger ? 0 : (transcript.triggerOffset ?? 0);
             const removed = new Set(removableToolResults(messages).map((result) => result.toolUseId));
-            if (start > 0 || removed.size) {
+            if (start || offset || removed.size) {
               shortenedTurn = turn;
-              transcript.messages = compactToolResults(messages, removed);
-              if (start > 0) transcript.notesAt = 0;
+              transcript.messages = compactToolResults(transcript.messages, removed);
+              transcript.fromTrigger = true;
               forgetUnchangedReads(run.id, removed);
               await saveTranscript(db, transcript);
               await addRunStep(db, run, "context", {
                 contextFull: true,
                 droppedMessages: start,
+                droppedChars: offset,
                 removedResults: removed.size,
                 overTokens: overflow.overTokens,
               });
@@ -10708,7 +10714,22 @@ function createBrain(
     maxOutputTokens: deps.maxOutputTokens,
     conversation: () => {
       const t = transcript();
-      return { system: withFrozenPrompt(t.system, t.frozenPrompt), messages: t.messages, notesAt: t.notesAt };
+      const system = withFrozenPrompt(t.system, t.frozenPrompt);
+      if (!t.fromTrigger || t.notesAt === undefined || t.notesAt < 0)
+        return { system, messages: t.messages, notesAt: t.notesAt };
+      const messages = t.messages.slice(t.notesAt);
+      const first = messages[0];
+      if (first && t.triggerOffset) {
+        const offset = t.triggerOffset;
+        const content =
+          typeof first.content === "string"
+            ? first.content.slice(offset)
+            : first.content.map((block, i) =>
+                i === 0 && block.type === "text" ? { ...block, text: block.text.slice(offset) } : block,
+              );
+        messages[0] = { ...first, content };
+      }
+      return { system, messages, notesAt: 0 };
     },
     // Where it answers, as a computer brain's session counts it: its thread, or the channel it answers in.
     session: brainSessionId(agent.id, replyThreadOf(run) ?? run.channelId, "model"),

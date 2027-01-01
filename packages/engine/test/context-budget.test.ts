@@ -247,6 +247,36 @@ describe("in a run", () => {
     ],
   };
 
+  test("a character refusal drops earlier people’s text even when grouped with the trigger", async () => {
+    const attempts: string[] = [];
+    f = await setup({
+      reply: (req: ModelRequest) => {
+        const text = JSON.stringify(req.messages);
+        if (text.includes("answer this question")) {
+          attempts.push(text);
+          if (attempts.length === 1)
+            throw new ProviderError(
+              "Messages, tools and response format exceed the 100,000 character limit.",
+              false,
+              400,
+            );
+        }
+        return { chunks: ["Answered."] };
+      },
+    });
+    const post = (body: string, threadId?: string) =>
+      postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body, threadId });
+    const root = await post("older words");
+    await post("@dev answer this question", root.id);
+    await drainOutbox(f.db, createJobHandlers(f.jobDeps));
+    expect(attempts).toHaveLength(2);
+    expect(attempts[0]).toContain("older words");
+    expect(attempts[1]).not.toContain("older words");
+    expect(attempts[1]).toContain("answer this question");
+    const runs = await f.db.select().from(schema.agentRuns);
+    expect(runs.some((run) => run.status === "done")).toBe(true);
+  });
+
   test("a provider overflow retries the same turn with old results removed and logs the excess", async () => {
     f = await setup({
       toolSources: [reader],
