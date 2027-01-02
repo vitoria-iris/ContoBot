@@ -10,12 +10,14 @@ import {
   restoreStarterLocalApp,
   runLocalAppRpc,
   saveLocalApp,
+  takeBackWaitingApp,
   updateLocalApp,
   withComposio,
 } from "@contobot/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { apiError } from "../../http/errors";
+import { marketplaceFeedSourceOf } from "../../marketplace-feed";
 import { type AppDeps, body, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
 /**
@@ -249,6 +251,19 @@ export function localAppRoutes(deps: AppDeps) {
     async (c) => {
       if (!deps.config.LOCAL_APPS) return localAppsOff(c);
       const { orgId, appId } = c.req.valid("param");
+      // A site that doesn't answer never keeps an app from being removed.
+      await takeBackWaitingApp(
+        { ...localAppsDeps(), feed: marketplaceFeedSourceOf(deps.config, deps.extras?.marketplaceFeedFetch) },
+        c.get("user").id,
+        orgId,
+        appId,
+      ).catch((error) =>
+        deps.log?.warn("mini-app not taken back from the Marketplace", {
+          orgId,
+          appId,
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
       const out = await removeLocalApp(localAppsDeps(), c.get("user").id, orgId, appId);
       return c.json(out, 200);
     },

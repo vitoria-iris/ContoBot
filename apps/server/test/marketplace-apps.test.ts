@@ -224,6 +224,15 @@ test("a self-hosted workspace sends one, the panel approves it and another adds 
   expect(back.body.app.submission).toBeNull();
   await readFeed();
   expect((await bia.call<Catalog>("/marketplace")).body.apps).toEqual([]);
+
+  // Removed while it waits: nobody here could take it back after.
+  const other = await savedApp(self, ana, "<p>Outra página</p>");
+  const seen = await ana.call(`/local-apps/${other}/marketplace/preview`);
+  const otherCard = { ...card, name: "Outra", pageHash: seen.body.pageHash, confirmedPublic: true };
+  await ana.call(`/local-apps/${other}/marketplace/submission`, otherCard);
+  expect((await op<Subs>(`/submissions?${KINDS}`)).body.pendingCount).toBe(1);
+  expect((await ana.call(`/local-apps/${other}`, undefined, "DELETE")).status).toBe(200);
+  expect((await op<Subs>(`/submissions?${KINDS}`)).body.pendingCount).toBe(0);
   expect((await bia.call(`/local-apps/${added.body.app.id}/document`)).status).toBe(200);
 });
 

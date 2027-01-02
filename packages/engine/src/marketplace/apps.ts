@@ -461,3 +461,17 @@ export async function unpublishApp(
   }
   return getLocalApp(deps, actorId, orgId, appId);
 }
+
+/**
+ * Before an app is removed from its workspace: a page still waiting for the review is taken back, since nobody here
+ * could do it after. One already published stays, and its author takes it back first when they want it gone.
+ */
+export async function takeBackWaitingApp(
+  deps: MarketplaceAppsDeps,
+  actorId: string,
+  orgId: string,
+  appId: string,
+): Promise<void> {
+  const app = await getLocalApp(deps, actorId, orgId, appId);
+  if (app.canChange && app.submission?.state === "pending") await unpublishApp(deps, actorId, orgId, appId);
+}
