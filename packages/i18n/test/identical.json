@@ -426,7 +426,8 @@
       "liveVoice.settings.elevenFast",
       "liveVoice.settings.elevenQuality",
       "liveVoice.settings.gptLive",
-      "captcha.title"
+      "captcha.title",
+      "settings.search.agentsGroup"
     ],
     "es": [
       "photo.studio.styles.animated",
@@ -1477,7 +1478,8 @@
       "liveVoice.settings.gptLive",
       "marks.version",
       "marks.versionAlt",
-      "captcha.title"
+      "captcha.title",
+      "settings.search.agentsGroup"
     ],
     "de": [
       "news.version",

@@ -1506,12 +1506,15 @@
       "devTag": "DEV",
       "entry": {
         "start": "Ogólne",
-        "members": "Ludzie i agenci",
-        "connectors": "Połączone aplikacje",
-        "usage": "AI i plan",
-        "account": "Twoje konto",
-        "developer": "Deweloper",
-        "governance": "Nadzór"
+        "members": "Osoby",
+        "connectors": "Aplikacje i integracje",
+        "usage": "Modele AI",
+        "account": "Ty",
+        "storage": "Twoje dane",
+        "devices": "Urządzenia",
+        "billing": "Plan i rozliczenia",
+        "developer": "Zaawansowane",
+        "governance": "Zasady zespołu"
       },
       "devOnLead": "Tryb dev jest włączony: ustawienia techniczne są w sekcji Deweloper, w tym samym wyglądzie.",
       "company": "Firma",
@@ -5105,6 +5108,16 @@
     },
     "notOpen": "Twoja rola w tej przestrzeni roboczej nie otwiera sekcji {{section}}. Osoba zarządzająca rolami może ją dla ciebie otworzyć.",
     "nav": "Sekcje ustawień",
+    "search": {
+      "placeholder": "Szukaj ustawienia lub agenta",
+      "label": "Szukaj w ustawieniach",
+      "clear": "Wyczyść wyszukiwanie",
+      "settingsGroup": "Ustawienia",
+      "agentsGroup": "Agenci",
+      "agentPage": "Strona agenta",
+      "empty": "Nie znaleziono pasujących ustawień ani agentów.",
+      "companyTab": "Firma"
+    },
     "group": {
       "org": "Przestrzeń robocza"
     },

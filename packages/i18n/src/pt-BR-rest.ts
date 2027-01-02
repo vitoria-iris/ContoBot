@@ -19720,6 +19720,16 @@ export const ptBRRest = {
   settings: {
     notOpen: "{{section}} não abre com o seu cargo neste workspace. Quem gerencia os cargos pode liberar para você.",
     nav: "Seções das configurações",
+    search: {
+      placeholder: "Buscar ajuste ou agente",
+      label: "Buscar nas configurações",
+      clear: "Limpar busca",
+      settingsGroup: "Configurações",
+      agentsGroup: "Agentes",
+      agentPage: "Página do agente",
+      empty: "Nenhum ajuste ou agente encontrado.",
+      companyTab: "Empresa",
+    },
     group: {
       org: "Workspace",
     },

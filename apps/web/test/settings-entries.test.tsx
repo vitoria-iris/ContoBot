@@ -28,53 +28,57 @@ const tabs = () => [...document.querySelectorAll(`${STRIP} [role="tab"]`)].map((
 const chosen = () => document.querySelector(`${STRIP} [role="tab"][aria-selected="true"]`)?.textContent;
 
 describe("the list", () => {
-  test("a team's: Geral, Pessoas e agentes, Governança, Apps conectados, IA e plano, Sua conta, then Desenvolvedor", async () => {
+  test("a team's lean 9 pages: Geral, Você, Regras do time, Modelos de IA, Apps e integrações, Dispositivos, Pessoas, Seus dados, Avançado", async () => {
     await go("settings", seedState({ authConfig: { cloud: false } }));
     expect(rows()).toEqual([
       "Geral",
-      "Pessoas e agentes",
-      "Governança",
-      "Apps conectados",
-      "IA e plano",
+      "Você",
+      "Regras do time",
+      "Modelos de IA",
+      "Apps e integrações",
       "Dispositivos",
-      "Sua conta",
-      "Desenvolvedor",
+      "Pessoas",
+      "Seus dados",
+      "Avançado",
     ]);
     expect(marked()).toBe("Geral");
     expect(within(nav()).queryByRole("button", { name: "Avançado" })).toBeNull();
   });
 
-  test("without Modo Dev, the six alone; a technical address still opens, under Geral", async () => {
+  test("without Modo Dev, Avançado and all 9 pages stay visible and audit opens under Avançado", async () => {
     const state = seedState({ authConfig: { cloud: false } });
     if (state.me?.organizations[0]) state.me.organizations[0].chatPrefs = {};
     await go("settings/audit", state);
     expect(rows()).toEqual([
       "Geral",
-      "Pessoas e agentes",
-      "Governança",
-      "Apps conectados",
-      "IA e plano",
+      "Você",
+      "Regras do time",
+      "Modelos de IA",
+      "Apps e integrações",
       "Dispositivos",
-      "Sua conta",
+      "Pessoas",
+      "Seus dados",
+      "Avançado",
     ]);
-    expect(marked()).toBe("Geral");
+    expect(marked()).toBe("Avançado");
   });
 
-  test("a member keeps the entries they open, each with only their tabs", async () => {
+  test("a member keeps all 9 entries with only their allowed tabs (skills under Regras do time, vault under Seus dados)", async () => {
     const state = seedState({ authConfig: { cloud: true } });
     if (state.me?.organizations[0]) state.me.organizations[0].role = "member";
     await go("settings/connectors", state);
     expect(rows()).toEqual([
       "Geral",
-      "Pessoas e agentes",
-      "Apps conectados",
-      "IA e plano",
+      "Você",
+      "Regras do time",
+      "Modelos de IA",
+      "Apps e integrações",
       "Dispositivos",
-      "Sua conta",
-      "Desenvolvedor",
+      "Pessoas",
+      "Seus dados",
+      "Avançado",
     ]);
-    // Senhas e acessos (the Vault) is a tab of Apps conectados (docs/adr/doug-0055-redesign-vidro.md).
-    expect(tabs()).toEqual(["Apps conectados", "Apps de IA", "Senhas e acessos", "MCPs das CLIs"]);
+    expect(tabs()).toEqual(["Apps conectados", "Apps de IA", "MCPs das CLIs"]);
   });
 
   test("the tile grid is gone from Geral", async () => {
@@ -84,28 +88,70 @@ describe("the list", () => {
   });
 });
 
+describe("unified search in settings", () => {
+  test("searching 'modelo' finds IA e uso (under Modelos de IA) and opens it on click", async () => {
+    const { router } = await go("settings");
+    const box = screen().getByRole("searchbox", { name: "Buscar nas configurações" });
+    await act(async () => fireEvent.change(box, { target: { value: "modelo" } }));
+    await settle(4);
+    const hit = within(nav()).getByRole("link", { name: /^IA e uso/ });
+    expect(hit.textContent).toContain("Modelos de IA");
+    await act(async () => fireEvent.click(hit));
+    await settle(6);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/usage`);
+  });
+
+  test("searching 'limite' finds budget/limits", async () => {
+    await go("settings");
+    const box = screen().getByRole("searchbox", { name: "Buscar nas configurações" });
+    await act(async () => fireEvent.change(box, { target: { value: "limite" } }));
+    await settle(4);
+    expect(within(nav()).getAllByRole("link", { name: /Orçamento padrão|IA e uso/ }).length).toBeGreaterThan(0);
+  });
+
+  test("searching an agent's name finds the agent and navigates to its own page", async () => {
+    const { router } = await go("settings");
+    const box = screen().getByRole("searchbox", { name: "Buscar nas configurações" });
+    await act(async () => fireEvent.change(box, { target: { value: "Ada" } }));
+    await settle(4);
+    const agentLink = within(nav()).getByRole("link", { name: /Ada/ });
+    expect(agentLink.textContent).toContain("Página do agente");
+    await act(async () => fireEvent.click(agentLink));
+    await settle(6);
+    expect(router.state.location.pathname).toMatch(new RegExp(`^/org/${ORG_ID}/agents/`));
+  });
+
+  test("unknown search shows empty message", async () => {
+    await go("settings");
+    const box = screen().getByRole("searchbox", { name: "Buscar nas configurações" });
+    await act(async () => fireEvent.change(box, { target: { value: "zzzzinexistente" } }));
+    await settle(4);
+    expect(within(nav()).getByText("Nenhum ajuste ou agente encontrado.")).toBeTruthy();
+  });
+});
+
 describe("every old address opens its new home", () => {
   const homes: [section: string, entry: string, tab: string | undefined][] = [
-    ["account", "Sua conta", "Perfil"],
-    ["notifications", "Sua conta", "Notificações"],
-    ["approvals", "Geral", undefined],
-    ["apps", "Apps conectados", "Apps de IA"],
+    ["account", "Você", "Perfil"],
+    ["notifications", "Você", "Notificações"],
+    ["approvals", "Você", "Pedidos de autorização"],
+    ["apps", "Apps e integrações", "Apps de IA"],
     ["general", "Geral", undefined],
-    ["media", "Pessoas e agentes", "GIFs e figurinhas"],
-    ["voice", "IA e plano", "Voz"],
-    ["members", "Pessoas e agentes", "Membros"],
-    ["invites", "Pessoas e agentes", "Convites"],
-    ["roles", "Pessoas e agentes", "Cargos"],
-    ["usage", "IA e plano", "IA e uso"],
-    ["connectors", "Apps conectados", "Apps conectados"],
-    ["skills", "Desenvolvedor", undefined],
-    ["vault", "Apps conectados", "Senhas e acessos"],
-    ["access", "Desenvolvedor", undefined],
+    ["media", "Pessoas", "GIFs e figurinhas"],
+    ["voice", "Modelos de IA", "Voz"],
+    ["members", "Pessoas", "Membros"],
+    ["invites", "Pessoas", "Convites"],
+    ["roles", "Pessoas", "Cargos"],
+    ["usage", "Modelos de IA", "IA e uso"],
+    ["connectors", "Apps e integrações", "Apps conectados"],
+    ["skills", "Regras do time", "Habilidades"],
+    ["vault", "Seus dados", "Senhas e acessos"],
+    ["access", "Regras do time", "Agentes e acesso"],
     ["devices", "Dispositivos", undefined],
-    ["storage", "IA e plano", "Armazenamento"],
-    ["import", "Pessoas e agentes", "Importar e exportar"],
-    ["audit", "Desenvolvedor", undefined],
-    ["about", "Sua conta", "Sobre o ContoBot"],
+    ["storage", "Seus dados", "Armazenamento"],
+    ["import", "Seus dados", "Importar e exportar"],
+    ["audit", "Avançado", undefined],
+    ["about", "Você", "Sobre o ContoBot"],
   ];
   for (const [section, entry, tab] of homes)
     test(`/settings/${section} → ${entry}${tab ? ` › ${tab}` : ""}`, async () => {
@@ -117,39 +163,44 @@ describe("every old address opens its new home", () => {
 
   test("the tabs of an entry are its sections, and a tab opens that section's address", async () => {
     const { router } = await go("settings/account");
-    // Sobre is a part of Sua conta on a self-hosted server (docs/adr/doug-0055-redesign-vidro.md).
-    expect(tabs()).toEqual(["Perfil", "Notificações", "Apps do ContoBot", "Sobre o ContoBot"]);
+    expect(tabs()).toEqual([
+      "Perfil",
+      "Notificações",
+      "Pedidos de autorização",
+      "Apps do ContoBot",
+      "Sobre o ContoBot",
+    ]);
     await act(async () => fireEvent.mouseDown(screen().getByRole("tab", { name: "Notificações" }), { button: 0 }));
     await settle(6);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/notifications`);
-    expect(marked()).toBe("Sua conta");
+    expect(marked()).toBe("Você");
     expect(screen().getByRole("heading", { level: 2, name: "Notificações" })).toBeTruthy();
   });
 
   for (const dev of [true, false])
-    test(`billing is an entry right under IA e plano, Modo Dev ${dev ? "on" : "off"}; its address marks it`, async () => {
+    test(`billing is an entry right under Modelos de IA, Modo Dev ${dev ? "on" : "off"}; its address marks it`, async () => {
       const state = seedState({ authConfig: { cloud: true, billingUrl: "https://billing.example.com" } });
       if (state.me?.organizations[0]) state.me.organizations[0].chatPrefs = { advanced: dev };
       const { router } = await go("settings/billing", state);
       expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/billing`);
       expect(rows()).toEqual([
         "Geral",
-        "Pessoas e agentes",
-        "Governança",
-        "Apps conectados",
-        "IA e plano",
+        "Você",
+        "Regras do time",
+        "Modelos de IA",
         "Plano e cobrança",
+        "Apps e integrações",
         "Dispositivos",
-        "Sua conta",
-        ...(dev ? ["Desenvolvedor"] : []),
+        "Pessoas",
+        "Seus dados",
+        "Avançado",
       ]);
       expect(marked()).toBe("Plano e cobrança");
       expect(tabs()).toEqual([]);
       expect(screen().getAllByRole("heading", { level: 2, name: "Plano e cobrança" })).toHaveLength(1);
       cleanup();
-      // IA e plano no longer repeats it at its foot.
       await go("settings/usage", state);
-      expect(marked()).toBe("IA e plano");
+      expect(marked()).toBe("Modelos de IA");
       expect(screen().queryByRole("heading", { level: 2, name: "Plano e cobrança" })).toBeNull();
       expect(screen().queryByRole("button", { name: "Abrir plano e cobrança" })).toBeNull();
     });

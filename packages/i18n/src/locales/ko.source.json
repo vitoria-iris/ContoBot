@@ -3606,22 +3606,31 @@
     "value": "General"
   },
   "places.settings.entry.members": {
-    "value": "People and agents"
+    "value": "People"
   },
   "places.settings.entry.connectors": {
-    "value": "Connected apps"
+    "value": "Apps and integrations"
   },
   "places.settings.entry.usage": {
-    "value": "AI and plan"
+    "value": "AI models"
   },
   "places.settings.entry.account": {
-    "value": "Your account"
+    "value": "You"
+  },
+  "places.settings.entry.storage": {
+    "value": "Your data"
+  },
+  "places.settings.entry.devices": {
+    "value": "Devices"
+  },
+  "places.settings.entry.billing": {
+    "value": "Plan and billing"
   },
   "places.settings.entry.developer": {
-    "value": "Developer"
+    "value": "Advanced"
   },
   "places.settings.entry.governance": {
-    "value": "Governance"
+    "value": "Team rules"
   },
   "places.settings.devOnLead": {
     "value": "Dev mode is on: the technical settings are in Developer, with the same look."
@@ -11883,6 +11892,30 @@
   },
   "settings.nav": {
     "value": "Settings sections"
+  },
+  "settings.search.placeholder": {
+    "value": "Search setting or agent"
+  },
+  "settings.search.label": {
+    "value": "Search settings"
+  },
+  "settings.search.clear": {
+    "value": "Clear search"
+  },
+  "settings.search.settingsGroup": {
+    "value": "Settings"
+  },
+  "settings.search.agentsGroup": {
+    "value": "Agents"
+  },
+  "settings.search.agentPage": {
+    "value": "Agent page"
+  },
+  "settings.search.empty": {
+    "value": "No matching setting or agent."
+  },
+  "settings.search.companyTab": {
+    "value": "Company"
   },
   "settings.group.org": {
     "value": "Workspace"

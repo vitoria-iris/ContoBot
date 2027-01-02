@@ -1373,12 +1373,15 @@
       "devTag": "DEV",
       "entry": {
         "start": "常规",
-        "members": "成员和智能体",
-        "connectors": "已连接的应用",
-        "usage": "AI 和套餐",
-        "account": "你的账户",
-        "developer": "开发者",
-        "governance": "治理"
+        "members": "成员",
+        "connectors": "应用与集成",
+        "usage": "AI 模型",
+        "account": "你",
+        "storage": "你的数据",
+        "devices": "设备",
+        "billing": "方案与账单",
+        "developer": "高级",
+        "governance": "团队规则"
       },
       "devOnLead": "开发模式已开启：技术设置位于“开发者”中，外观相同。",
       "company": "公司",
@@ -4458,6 +4461,16 @@
     },
     "notOpen": "你在这个工作区的角色打不开 {{section}}。管理角色的人可以为你开放。",
     "nav": "设置分区",
+    "search": {
+      "placeholder": "搜索设置或智能体",
+      "label": "搜索设置",
+      "clear": "清除搜索",
+      "settingsGroup": "设置",
+      "agentsGroup": "智能体",
+      "agentPage": "智能体页面",
+      "empty": "未找到匹配的设置或智能体。",
+      "companyTab": "公司"
+    },
     "group": {
       "org": "工作区"
     },

@@ -5,7 +5,6 @@ import { SETTINGS_PARTS, settingsEntry, settingsNav, settingsTabs, teamSettings 
 import {
   AGENT_SIMPLE_BLOCKS,
   brainAccount,
-  DEV_SETTINGS,
   devModeOn,
   exactAi,
   exactAiLine,
@@ -66,74 +65,66 @@ describe("the person's choice", () => {
   });
 });
 
-describe("the settings: five sections and Governança, and Desenvolvedor with Modo Dev (doug-0045 addendum 2026-11-21)", () => {
+describe("the settings: the lean 9-page layout (10 with billing)", () => {
   const withLists = (dev: boolean) => [...(dev ? ["start", "developer"] : ["start"]), ...ALL];
-  const short = (dev: boolean) => (dev ? [...SIMPLE_SETTINGS, DEV_SETTINGS] : SIMPLE_SETTINGS);
+  const short = () => SIMPLE_SETTINGS;
 
-  test("Geral, Pessoas e agentes, Governança, Apps conectados, IA e plano, Sua conta; everything held by one of them", () => {
-    const { main, advanced } = settingsNav(sections(withLists(true)), short(true), SIMPLE_SETTINGS_PARTS);
+  test("all 9 team pages (plus billing when configured) hold every section with nothing left in advanced", () => {
+    const { main, advanced } = settingsNav(sections(withLists(true)), short(), SIMPLE_SETTINGS_PARTS);
     expect(ids(main)).toEqual([
       "start",
-      "members",
+      "account",
       "governance",
-      "connectors",
       "usage",
       "billing",
+      "connectors",
       "devices",
-      "account",
+      "members",
+      "storage",
       "developer",
     ]);
     expect(ids(advanced)).toEqual([]);
   });
 
-  test("without Modo Dev the technical sections leave the list (they still open by their address)", () => {
-    const { main, advanced } = settingsNav(sections(withLists(false)), short(false), SIMPLE_SETTINGS_PARTS);
+  test("without Modo Dev, Avançado stays on the list so audit and other sections never vanish", () => {
+    const { main, advanced } = settingsNav(sections(withLists(false)), short(), SIMPLE_SETTINGS_PARTS);
     expect(ids(main)).toEqual([
       "start",
-      "members",
+      "account",
       "governance",
-      "connectors",
       "usage",
       "billing",
+      "connectors",
       "devices",
-      "account",
+      "members",
+      "storage",
     ]);
-    // Cofre, Armazenamento and Importar e exportar are tabs of Apps conectados, IA e plano and Pessoas e agentes.
-    // Dispositivos stays on the list (docs/adr/doug-0045-simple-mode.md, addendum 2026-12-21).
-    expect(ids(advanced)).toEqual(["skills", "access", "audit"]);
+    expect(ids(advanced)).toEqual(["audit"]);
     expect(devModeOn({ chatPrefs: { advanced: true } })).toBe(true);
     expect(devModeOn({ chatPrefs: {} })).toBe(false);
   });
 
-  test("People holds invitations, roles and what agents send; Apps the AI apps and the portal; Account the person's own; the voice is the AI's", () => {
+  test("each page groups its related sections cleanly", () => {
     const open = withLists(true);
-    const tabs = (entry: string) => settingsTabs(entry, open, short(true), SIMPLE_SETTINGS_PARTS);
-    expect(tabs("members")).toEqual(["members", "media", "invites", "roles", "import"]);
-    expect(tabs("connectors")).toEqual(["connectors", "apps", "vault", "portal"]);
-    expect(tabs("account")).toEqual(["account", "notifications", "download", "support", "about"]);
-    expect(tabs("usage")).toEqual(["usage", "voice", "storage"]);
+    const tabs = (entry: string) => settingsTabs(entry, open, short(), SIMPLE_SETTINGS_PARTS);
+    expect(tabs("account")).toEqual(["account", "notifications", "download", "approvals", "support", "about"]);
+    expect(tabs("governance")).toEqual(["governance", "skills", "access"]);
+    expect(tabs("usage")).toEqual(["usage", "voice"]);
+    expect(tabs("connectors")).toEqual(["connectors", "apps", "portal"]);
+    expect(tabs("members")).toEqual(["members", "media", "invites", "roles"]);
+    expect(tabs("storage")).toEqual(["storage", "vault", "import"]);
     expect(LIST_ENTRIES).toEqual(["start", "developer"]);
-    expect(settingsEntry("general", new Set(open), short(true), SIMPLE_SETTINGS_PARTS)).toBe("start");
-    expect(settingsEntry("audit", new Set(open), short(true), SIMPLE_SETTINGS_PARTS)).toBe("developer");
-    // Plano e cobrança is an entry of its own, with no tabs (addendum 2026-12-25).
-    expect(settingsEntry("billing", new Set(open), short(true), SIMPLE_SETTINGS_PARTS)).toBe("billing");
+    expect(settingsEntry("general", new Set(open), short(), SIMPLE_SETTINGS_PARTS)).toBe("start");
+    expect(settingsEntry("approvals", new Set(open), short(), SIMPLE_SETTINGS_PARTS)).toBe("account");
+    expect(settingsEntry("audit", new Set(open), short(), SIMPLE_SETTINGS_PARTS)).toBe("developer");
+    expect(settingsEntry("billing", new Set(open), short(), SIMPLE_SETTINGS_PARTS)).toBe("billing");
     expect(tabs("billing")).toEqual([]);
   });
 
-  test("Governança holds no other section: its tabs are its own, and the audit and access keep their places", () => {
-    const open = withLists(true);
-    expect(settingsTabs("governance", open, short(true), SIMPLE_SETTINGS_PARTS)).toEqual([]);
-    expect(settingsEntry("governance", new Set(open), short(true), SIMPLE_SETTINGS_PARTS)).toBe("governance");
-    expect(settingsEntry("access", new Set(open), short(true), SIMPLE_SETTINGS_PARTS)).toBe("developer");
-    // Without Modo Dev, the history still opens by its address.
-    const plain = withLists(false);
-    expect(settingsEntry("audit", new Set(plain), short(false), SIMPLE_SETTINGS_PARTS)).toBe("audit");
-  });
-
-  test("only what the person may open: a member sees no roles tab and no Governança", () => {
+  test("only what the person may open: a member without governance or storage still sees their own sections", () => {
     const open = ["start", "account", "notifications", "members", "usage", "connectors", "skills", "vault", "devices"];
     const { main } = settingsNav(sections(open), SIMPLE_SETTINGS, SIMPLE_SETTINGS_PARTS);
-    expect(ids(main)).toEqual(["start", "members", "connectors", "usage", "devices", "account"]);
+    expect(ids(main)).toEqual(["start", "account", "usage", "connectors", "devices", "members"]);
     expect(settingsTabs("members", open, SIMPLE_SETTINGS, SIMPLE_SETTINGS_PARTS)).toEqual([]);
   });
 

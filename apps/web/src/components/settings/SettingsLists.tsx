@@ -1,6 +1,7 @@
 import {
   routinesQuery,
   useAiPrivacy,
+  useAuthConfig,
   useBrand,
   useCaptchaSettings,
   useConnections,
@@ -10,7 +11,6 @@ import {
   useNoticePrefs,
   useSetChatPrefs,
   useSetInstinctMode,
-  useSettings,
   useSkills,
 } from "@contobot/client";
 import { can } from "@contobot/client/lib/permissions";
@@ -18,7 +18,7 @@ import { DEV_ROWS, devModeOn } from "@contobot/client/lib/simple-mode";
 import { Dialog, DialogBody, Icon, type IconName, Menu, MenuRadioGroup, Switch } from "@contobot/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Fragment, type ReactNode, useId, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { type ThemePreference, useTheme } from "@/lib/theme";
@@ -260,18 +260,16 @@ function BrandDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
   );
 }
 
-/** The mock's six rows: the company's three (who configures), then my approvals, the theme and my notifications. */
+/** Company rows (who configures), then instinct, captcha, theme and personal notifications. */
 function GeneralRows() {
   const { t } = useTranslation();
   const { org } = useOrg();
   const theme = useTheme();
   const configures = can(org, "configure");
-  const settings = useSettings(org.id);
   const notices = useNoticePrefs(org.id);
   const privacy = useAiPrivacy(org.id, configures);
   const captcha = useCaptchaSettings(org.id, can(org, "administrator")).data;
   const [brandOpen, setBrandOpen] = useState(false);
-  const level = settings.data ? (settings.data.approvalsLevel ?? "risky") : null;
   const noticesOn = notices.data ? notices.data.categories.some((c) => c.on) : null;
   return (
     <>
@@ -312,13 +310,6 @@ function GeneralRows() {
       <InstinctRow />
       <MenuCard
         rows={[
-          {
-            id: "approvals",
-            section: "approvals",
-            title: t("places.settings.approvals"),
-            sub: t("places.settings.approvalsSub"),
-            value: level ? t(`places.settings.approvalsLevel.${level}`) : undefined,
-          },
           // Which agents may answer captchas: its card is on the company's page (`CaptchaCard`), for who may change it.
           ...(captcha
             ? [
@@ -378,11 +369,15 @@ function DevRows() {
   const { t } = useTranslation();
   const { org } = useOrg();
   const api = useApi();
+  const server = useAuthConfig().data;
   const connections = useConnections(org.id);
   const credentials = useCredentials(org.id, can(org, "configure"));
   const routines = useQuery({ ...routinesQuery(api, org.id), retry: false });
   const machines = useMachines(org.id);
   const skills = useSkills(org.id);
+  const canAudit = can(org, "view_audit");
+  const canManageAgents = can(org, "manage_agents");
+  const showsCompanies = !!server && !server.cloud && server.companyRequests === true;
   const live = (connections.data ?? []).filter((c) => !c.revokedAt);
   const names = [...new Set(live.map((c) => c.label || c.connector))];
   const shownNames = names.length > 3 ? `${names.slice(0, 3).join(", ")}…` : names.join(", ");
@@ -405,93 +400,67 @@ function DevRows() {
     history: { value: t("places.dev.valueOpen") },
     skills: { value: count(skills.data?.length) },
   };
-  const all: Row[] = DEV_ROWS.map((r) => ({
+  const all: Row[] = DEV_ROWS.filter((r) => {
+    if (r.id === "history") return canAudit;
+    if (r.id === "tools") return canManageAgents;
+    return true;
+  }).map((r) => ({
     id: r.id,
     title: t(`places.dev.${r.id}`),
     sub: t(`places.dev.${r.id}Sub`),
     ...("to" in r ? { to: r.to } : { section: r.section }),
     ...rows[r.id],
   }));
+  const extra: Row[] = showsCompanies
+    ? [
+        {
+          id: "companies",
+          section: "companies",
+          title: t("settings.section.companies"),
+          sub: t("settings.sectionText.companies"),
+          value: t("places.dev.valueOpen"),
+        },
+      ]
+    : [];
+  const primary = all.slice(0, 5);
+  const secondary = [...all.slice(5), ...extra];
   return (
     <>
-      <MenuCard rows={all.slice(0, 5)} />
-      <MenuCard rows={all.slice(5)} />
+      <MenuCard rows={primary} />
+      <MenuCard rows={secondary} />
     </>
   );
 }
 
 /**
- * With Modo Dev on, Geral's own rows after the technical groups, folded under one "Geral" row that opens them in
- * place (the mock's dev view ends with the groups; every row stays reachable).
- */
-function GeneralFold() {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  return (
-    <>
-      <div className="vd-menu vd-card">
-        <button
-          type="button"
-          className="vd-menu__row vd-fold"
-          data-row="general-fold"
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <span className="vd-menu__text">
-            <span className="vd-menu__title">{t("settings.section.start")}</span>
-            <small className="vd-menu__sub">{t("settings.sectionText.start")}</small>
-          </span>
-          <Icon name="chevronDown" size={16} className="vd-menu__chev vd-fold__chev" />
-        </button>
-      </div>
-      <div id={id} hidden={!open}>
-        {open && <GeneralRows />}
-      </div>
-    </>
-  );
-}
-
-/**
- * Geral: the mock's six rows and Modo Dev; with Modo Dev on, the mock's dev view: the switch, then Desenvolvedor's
- * groups, then Geral's own rows folded under one row (`GeneralFold`).
+ * Geral: clean single-line rows for the company, instinct mode, theme, notifications and Modo Dev.
+ * Technical controls live on the dedicated Avançado page so nothing is duplicated here.
  */
 export function StartSection() {
+  const { t } = useTranslation();
+  return (
+    <div className="vd-settings">
+      <header className="vd-settings__head">
+        <h2>{t("settings.section.start")}</h2>
+        <p>{t("settings.sectionText.start")}</p>
+      </header>
+      <GeneralRows />
+      <DevModeCard />
+    </div>
+  );
+}
+
+/** Avançado: Modo Dev toggle, technical links, audit history and operator requests (when enabled). */
+export function DeveloperSection() {
   const { t } = useTranslation();
   const { org } = useOrg();
   const dev = devModeOn(org);
   return (
     <div className="vd-settings">
       <header className="vd-settings__head">
-        <h2>{t("settings.section.start")}</h2>
-        <p>{dev ? t("places.settings.devOnLead") : t("settings.sectionText.start")}</p>
-      </header>
-      {dev ? (
-        <>
-          <DevModeCard />
-          <h3 className="vd-settings__group">{t("settings.section.developer")}</h3>
-          <DevRows />
-          <GeneralFold />
-        </>
-      ) : (
-        <>
-          <GeneralRows />
-          <DevModeCard />
-        </>
-      )}
-    </div>
-  );
-}
-
-/** Desenvolvedor: the same switch and the technical groups, as Geral shows them with Modo Dev on. */
-export function DeveloperSection() {
-  const { t } = useTranslation();
-  return (
-    <div className="vd-settings">
-      <header className="vd-settings__head">
         <h2>
-          {t("settings.section.developer")} <span className="vd-devtag">{t("places.settings.devTag")}</span>
+          {t("places.settings.entry.developer")}{" "}
+          {dev && <span className="vd-devtag">{t("places.settings.devTag")}</span>}
         </h2>
         <p>{t("settings.sectionText.developer")}</p>
       </header>

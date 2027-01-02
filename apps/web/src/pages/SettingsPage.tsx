@@ -1,6 +1,7 @@
 import type { Credential, OrgSettings } from "@contobot/client";
 import {
   useAddCredential,
+  useAgents,
   useAiAccounts,
   useAuthConfig,
   useComposioUsage,
@@ -43,8 +44,14 @@ import {
 } from "@contobot/client/lib/providers";
 import { isRightHand } from "@contobot/client/lib/right-hand";
 import type { RoleTab } from "@contobot/client/lib/roles";
-import { settingsNav, settingsTabs } from "@contobot/client/lib/settings-nav";
-import { DEV_SETTINGS, LIST_ENTRIES, SIMPLE_SETTINGS, showsAdvanced } from "@contobot/client/lib/simple-mode";
+import {
+  resolveTeamSettingsGroups,
+  settingsNav,
+  settingsTabs,
+  teamSettingsGroupOf,
+} from "@contobot/client/lib/settings-nav";
+import { searchSettingsAndAgents } from "@contobot/client/lib/settings-search";
+import { DEV_SETTINGS, SIMPLE_SETTINGS, showsAdvanced } from "@contobot/client/lib/simple-mode";
 import { setSupportCameFrom } from "@contobot/client/lib/support";
 import { teamChoices, teamSummary, useTeamModels, workspaceChoice } from "@contobot/client/lib/team-defaults";
 import { amountText, parseAmount } from "@contobot/client/lib/text";
@@ -70,6 +77,7 @@ import {
   overLimit,
   PageHeader,
   ProviderLogo,
+  SearchField,
   SettingNote,
   Switch,
   TabPanel,
@@ -84,6 +92,7 @@ import { useTranslation } from "react-i18next";
 import { AboutSection } from "@/components/AboutSettings";
 import { AccessMatrixSection } from "@/components/AccessLevels";
 import { AccountSection } from "@/components/AccountSettings";
+import { AgentAvatar } from "@/components/AgentAvatar";
 import { AiAppsSection } from "@/components/AiApps";
 import { AiPrivacySection } from "@/components/AiPrivacySection";
 import { ApprovalsSection } from "@/components/ApprovalCover";
@@ -222,9 +231,9 @@ function Settings({
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const server = useAuthConfig().data;
   const visible = SETTINGS_SECTIONS.filter((s) => s.allowed(org, server));
-  // One short list of entries, each a page whose tabs are the sections it holds, every other section under Advanced
-  // (a personal workspace's own short list, ADR 0159 §3; a team's four in simple mode, docs/adr/doug-0045-simple-mode.md).
-  // A section's own address marks its entry.
+  const agents = useAgents(org.id).data ?? [];
+  const [query, setQuery] = useState("");
+  // One lean 9-page list for teams (10 with billing), every section reachable; personal workspaces keep their own list (ADR 0159 §3).
   const personal = isPersonal(org);
   const advancedOn = showsAdvanced(org);
   // People joins a personal workspace's short list once someone else is a member (a family).
@@ -234,16 +243,11 @@ function Settings({
   const nav = settingsNav(visible, short, parts);
   // A section a link names that this person can't open: their first one, their account, saying why. Opening the
   // settings with no section named has nothing to explain. Billing where no billing service runs, or Sobre before
-  // the server's config arrives, isn't about their role. With no section named: Geral for who opens it, in simple mode the first
-  // entry, so the settings don't open inside Advanced.
+  // the server's config arrives, isn't about their role. With no section named: Geral for who opens it.
   const wanted = section ?? (personal ? "general" : "start");
-  // Desenvolvedor with Modo Dev off isn't about the role either: it opens Geral, where the switch is.
-  const serverLacks =
-    (section === "billing" && !server?.billingUrl) ||
-    (section === "about" && !showsAbout(server)) ||
-    (section === "developer" && !advancedOn);
-  // What this server lacks (Billing with no billing service, a part of Sua conta in docs/adr/doug-0055-redesign-vidro.md) lands on
-  // their account; what their role doesn't open, on their first section, which says why.
+  // What this server lacks (Billing with no billing service) lands on their account; what their role doesn't open,
+  // on their first section, which says why.
+  const serverLacks = (section === "billing" && !server?.billingUrl) || (section === "about" && !showsAbout(server));
   const lacksHere = (section === "billing" || section === "about") && serverLacks;
   const current = visible.some((s) => s.id === wanted)
     ? wanted
@@ -254,12 +258,22 @@ function Settings({
   const setup = useComputerSetup(org.id);
   const edition = computerEdition(setup.data);
   const open = visible.map((s) => s.id);
-  // A team's list is the five sections and Desenvolvedor (docs/adr/doug-0055-redesign-vidro.md): a section none of them
-  // lists (a technical one without Modo Dev) still opens by its address, under Geral.
-  const entry = settingsNavEntry(current, open, short, parts);
-  const marked = personal || nav.main.some((s) => s.id === entry) ? entry : "start";
-  const listEntry = !personal && LIST_ENTRIES.includes(marked);
-  const tabs = listEntry ? [] : settingsTabs(marked, open, short, parts).filter(isSettingsSection);
+  const openSet = new Set<string>(open);
+  const teamGroups = personal ? [] : resolveTeamSettingsGroups(open);
+  const currentGroup = personal ? null : teamSettingsGroupOf(current);
+  const activeGroup = teamGroups.find((g) => g.id === currentGroup) ?? teamGroups[0];
+  const entry = personal
+    ? settingsNavEntry(current, open, short, parts)
+    : isSettingsSection(activeGroup?.entry)
+      ? activeGroup.entry
+      : settingsNavEntry(current, open, short, parts);
+  const marked = personal || activeGroup ? entry : "start";
+  const listEntry = !personal && (marked === "start" || marked === "developer");
+  const tabs = personal
+    ? settingsTabs(marked, open, short, parts).filter(isSettingsSection)
+    : listEntry
+      ? []
+      : (activeGroup && activeGroup.sections.length > 1 ? activeGroup.sections : []).filter(isSettingsSection);
   const waiting = useJoinRequests(org.id, tabs.includes("invites")).data?.length ?? 0;
   const inAdvanced = personal && nav.advanced.some((s) => s.id === marked);
   const [opened, setOpened] = useState(inAdvanced);
@@ -274,42 +288,75 @@ function Settings({
   const stripSides = useScrollSides(strip);
   // Read once as the settings open: pages inside them never change it.
   const [back] = useState(() => lastNonSettings(org.id));
-  const sectionName = (id: SettingsSection) => t(settingsSectionNameKey(org, id));
-  // An entry's name in the list: a team's Workspace, People and Connectors hold more than the section they open on.
-  // In simple mode a team's four entries go by their own names (Account, Team, Connected apps, Usage and plan).
-  const entryName = (id: SettingsSection) =>
-    !personal && isPlaceEntry(id)
-      ? t(`places.settings.entry.${id}`)
-      : !personal && id === "general"
-        ? t("settings.group.org")
-        : !personal && id === "members"
-          ? t("settings.section.membersPersonal")
-          : !personal && id === "connectors"
-            ? t("access.kind.connectors")
-            : sectionName(id);
+  const sectionName = (id: SettingsSection) =>
+    !personal && id === "general" ? t("settings.search.companyTab") : t(settingsSectionNameKey(org, id));
+  // An entry's name in the list: the 9 lean pages for teams, personal names for personal workspaces.
+  const groupName = (groupId: string) =>
+    !personal && isPlaceEntry(groupId)
+      ? t(`places.settings.entry.${groupId}`)
+      : isSettingsSection(groupId)
+        ? sectionName(groupId)
+        : groupId;
+  const entryName = (id: SettingsSection) => {
+    const gId = !personal ? teamSettingsGroupOf(id) : null;
+    if (gId && isPlaceEntry(gId)) return t(`places.settings.entry.${gId}`);
+    return sectionName(id);
+  };
+  const byId = new Map(visible.map((s) => [s.id, s]));
   const navigate = useNavigate();
-  const link = (s: (typeof visible)[number]) => (
+  const sectionSearchResults = query.trim()
+    ? searchSettingsAndAgents({
+        query,
+        allowedSections: openSet,
+        agents,
+        t: (key, opts) => t(key, { defaultValue: opts.defaultValue }),
+        groupLabel: (gId) =>
+          personal ? sectionName((isSettingsSection(gId) ? gId : "account") as SettingsSection) : groupName(gId),
+        sectionLabel: (secId) => (isSettingsSection(secId) ? sectionName(secId) : secId),
+        sectionText: (secId) =>
+          isSettingsSection(secId) ? t(settingsSectionTextKey(org, secId), { defaultValue: "" }) : "",
+      })
+    : null;
+  const link = (s: (typeof visible)[number], label?: string, isCurrent?: boolean) => (
     <li key={s.id}>
       <Link
         to="/org/$orgId/settings/$section"
         params={{ orgId: org.id, section: s.id }}
         className="settings__link"
-        aria-current={s.id === marked ? "page" : undefined}
+        aria-current={(isCurrent ?? s.id === marked) ? "page" : undefined}
         // Support's draft names the page the person came from: the one they left for it, its own excluded.
         onClick={s.id === "support" && current !== "support" ? () => setSupportCameFrom(pathname) : undefined}
       >
         {/* Every entry draws its own icon, Sua conta too (no face beside the others' icons). */}
         <Icon name={s.icon} size={18} />
         {/* Before the name in the DOM (the name stays the link's last words), drawn at the row's end. */}
-        {s.id === "developer" && (
+        {s.id === "developer" && advancedOn && (
           <span className="vd-devtag" aria-hidden="true">
             {t("places.settings.devTag")}
           </span>
         )}
-        {entryName(s.id)}
+        {label ?? entryName(s.id)}
       </Link>
     </li>
   );
+  const openFirstSearchHit = () => {
+    if (!sectionSearchResults) return;
+    const firstSetting = sectionSearchResults.settings[0];
+    if (firstSetting && isSettingsSection(firstSetting.section)) {
+      void navigate({
+        to: "/org/$orgId/settings/$section",
+        params: { orgId: org.id, section: firstSetting.section },
+        ...(firstSetting.hash ? { hash: firstSetting.hash } : {}),
+      });
+      setQuery("");
+      return;
+    }
+    const firstAgent = sectionSearchResults.agents[0];
+    if (firstAgent) {
+      void navigate({ to: "/org/$orgId/agents/$agentId", params: { orgId: org.id, agentId: firstAgent.agent.id } });
+      setQuery("");
+    }
+  };
 
   const sections = (
     <>
@@ -415,30 +462,116 @@ function Settings({
               <span>{org.name}</span>
             </span>
           )}
+          <SearchField
+            size="sm"
+            className="settings__search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onClear={() => setQuery("")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                openFirstSearchHit();
+              }
+            }}
+            placeholder={t("settings.search.placeholder")}
+            aria-label={t("settings.search.label")}
+            clearLabel={t("settings.search.clear")}
+          />
         </div>
-        <div className="settings__groups" ref={strip} data-sides={stripSides}>
-          <div className="settings__group">
-            <ul>{nav.main.map(link)}</ul>
-          </div>
-          {personal && nav.advanced.length > 0 && (
+        {sectionSearchResults ? (
+          <section className="settings__results" aria-label={t("settings.search.label")}>
+            {sectionSearchResults.settings.length === 0 && sectionSearchResults.agents.length === 0 ? (
+              <p className="settings__empty">{t("settings.search.empty")}</p>
+            ) : (
+              <>
+                {sectionSearchResults.settings.length > 0 && (
+                  <div className="settings__group">
+                    <span className="settings__group-label">{t("settings.search.settingsGroup")}</span>
+                    <ul>
+                      {sectionSearchResults.settings.map((hit) => {
+                        const sec = isSettingsSection(hit.section) ? byId.get(hit.section) : undefined;
+                        if (!sec) return null;
+                        return (
+                          <li key={hit.id}>
+                            <Link
+                              to="/org/$orgId/settings/$section"
+                              params={{ orgId: org.id, section: sec.id }}
+                              hash={hit.hash}
+                              className="settings__link settings__result"
+                              onClick={() => setQuery("")}
+                            >
+                              <Icon name={sec.icon} size={18} />
+                              <span className="settings__result-text">
+                                <span className="settings__result-title">{hit.label}</span>
+                                <span className="settings__result-meta">{hit.context}</span>
+                              </span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+                {sectionSearchResults.agents.length > 0 && (
+                  <div className="settings__group">
+                    <span className="settings__group-label">{t("settings.search.agentsGroup")}</span>
+                    <ul>
+                      {sectionSearchResults.agents.map(({ agent: a }) => (
+                        <li key={a.id}>
+                          <Link
+                            to="/org/$orgId/agents/$agentId"
+                            params={{ orgId: org.id, agentId: a.id }}
+                            className="settings__link settings__result"
+                            onClick={() => setQuery("")}
+                          >
+                            <AgentAvatar agentId={a.id} name={a.name} size="xs" />
+                            <span className="settings__result-text">
+                              <span className="settings__result-title">{a.name}</span>
+                              <span className="settings__result-meta">{t("settings.search.agentPage")}</span>
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        ) : (
+          <div className="settings__groups" ref={strip} data-sides={stripSides}>
             <div className="settings__group">
               <ul>
-                <li>
-                  <button
-                    type="button"
-                    className="settings__link"
-                    aria-expanded={advanced}
-                    onClick={() => setOpened(!advanced)}
-                  >
-                    <Icon name={advanced ? "chevronDown" : "chevronRight"} size={18} />
-                    {t("settings.advanced")}
-                  </button>
-                </li>
-                {advanced && nav.advanced.map(link)}
+                {personal
+                  ? nav.main.map((s) => link(s))
+                  : teamGroups.map((g) => {
+                      const s = isSettingsSection(g.entry) ? byId.get(g.entry) : undefined;
+                      if (!s) return null;
+                      return link(s, groupName(g.id), g.entry === marked);
+                    })}
               </ul>
             </div>
-          )}
-        </div>
+            {personal && nav.advanced.length > 0 && (
+              <div className="settings__group">
+                <ul>
+                  <li>
+                    <button
+                      type="button"
+                      className="settings__link"
+                      aria-expanded={advanced}
+                      onClick={() => setOpened(!advanced)}
+                    >
+                      <Icon name={advanced ? "chevronDown" : "chevronRight"} size={18} />
+                      {t("settings.advanced")}
+                    </button>
+                  </li>
+                  {advanced && nav.advanced.map((s) => link(s))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
       </nav>
       <div className="settings__body" data-scroll-restoration-id="settings-section">
         {refused && <Alert tone="neutral">{t("settings.notOpen", { section: sectionName(refused) })}</Alert>}
@@ -466,11 +599,8 @@ function Settings({
   );
 }
 
-const isPlaceEntry = (
-  id: string,
-): id is Exclude<(typeof SIMPLE_SETTINGS)[number], "billing" | "devices"> | typeof DEV_SETTINGS =>
-  // Plano e cobrança and Dispositivos keep the section's own name (`settings.section.*`), already translated.
-  ((SIMPLE_SETTINGS as readonly string[]).includes(id) && id !== "billing" && id !== "devices") || id === DEV_SETTINGS;
+const isPlaceEntry = (id: string): id is (typeof SIMPLE_SETTINGS)[number] | typeof DEV_SETTINGS =>
+  (SIMPLE_SETTINGS as readonly string[]).includes(id) || id === DEV_SETTINGS;
 
 /**
  * Plano e cobrança (ADR 0079): people and files against the plan's limits; the plan, card and invoices live on the
@@ -537,10 +667,11 @@ function GeneralSection() {
 function GeneralHeader({ saved = false }: { saved?: boolean }) {
   const { t } = useTranslation();
   const { org } = useOrg();
+  const title = isPersonal(org) ? t(settingsSectionNameKey(org, "general")) : t("settings.search.companyTab");
   return (
     <PageHeader
       level={2}
-      title={<span className="settings__tabtitle">{t(settingsSectionNameKey(org, "general"))}</span>}
+      title={<span className="settings__tabtitle">{title}</span>}
       meta={t(settingsSectionTextKey(org, "general"))}
       actions={
         <span className="settings__saved" data-on={saved || undefined} role="status">
