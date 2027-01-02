@@ -14,6 +14,7 @@ import {
   screenRenderedPage,
 } from "./hidden-instructions";
 import { fetchWebPicture } from "./live/web-pictures";
+import { isConversationLink } from "./message-links";
 import { assertPublicHttpsUrl, outboundFetch, privateServerAllowed, type ResolveHost } from "./net-guard";
 import { outboundRefusal } from "./outbound";
 import { longPageText, type PageHeading, type PagePick, pageHeadings, pagePart, picksPart } from "./page-parts";
@@ -194,6 +195,13 @@ const askedPages = (input: Record<string, unknown>): string[] => [
       .filter(Boolean),
   ),
 ];
+
+/** A conversation's link, which is no page to open: the same words whether or not the agent may read it, or it exists. */
+const CONVERSATION_NOT_A_PAGE: ToolOutput = {
+  content:
+    "This address is a conversation in this workspace, not a web page. Read it with read_conversation, giving the link as `message`.",
+  isError: true,
+};
 const MAX_REDIRECTS = 5;
 const USER_AGENT = "Mozilla/5.0 (compatible; ContoBot; +https://contobot.com.br)";
 /** Firecrawl renders the page in a browser of its own: slower than one GET. */
@@ -622,7 +630,7 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
    * from; without it, `answer` says why it wasn't read.
    */
   async function openPage(asked: string, ctx: ToolContext, pick: PagePick): Promise<OpenedPage> {
-    const refused = await outboundRefusal(ctx, asked);
+    const refused = isConversationLink(asked, ctx.orgId) ? CONVERSATION_NOT_A_PAGE : await outboundRefusal(ctx, asked);
     if (refused) return { url: asked, answer: refused, refused: true };
     // A part of a page read moments ago is read from it: no second request, no second Firecrawl credit.
     const kept = picksPart(pick) ? readPages.get(ctx.orgId, asked) : null;
