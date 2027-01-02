@@ -96,6 +96,49 @@ const routineOf = async (id: string) =>
 const receipts = (runId: string) => f.db.select().from(schema.agentActions).where(eq(schema.agentActions.runId, runId));
 
 describe("schedule tools: routines", () => {
+  test("webhook effort is stored, read back, changed and cleared without losing the model", async () => {
+    f = await setup();
+    const call = await tools(f, await runContext(f));
+    const model = "claude-haiku-5-5";
+    const made = await call("create_routine", {
+      prompt: "Confira o pedido que chegou.",
+      trigger: { type: "webhook" },
+      model,
+      effort: "high",
+    });
+    expect(made.content).toContain("effort: high");
+    const { id } = (made.data as { routine: { id: string } }).routine;
+    expect((await routineOf(id)).brain).toMatchObject({ model, effort: "high" });
+    expect((await call("list_routines", {})).content).toContain("effort: high");
+    const invalid = await call("update_routine", { id, effort: "max" });
+    expect(invalid.isError).toBe(true);
+    expect(invalid.content).toContain("auto, low, medium, high, null");
+    expect((await call("list_routines", { id })).content).toContain("effort: high");
+    for (const effort of ["low", null, "auto", "  "]) {
+      const changed = await call("update_routine", { id, effort });
+      const saved = effort?.trim() || null;
+      expect(changed.content).toContain(`effort: ${saved ?? "default"}`);
+      expect(changed.data).toMatchObject({ routine: { id, effort: saved } });
+      expect((await routineOf(id)).brain).toMatchObject({ model, effort: saved });
+    }
+  });
+
+  test("schedule effort respects the selected model's catalog levels", async () => {
+    f = await setup();
+    const call = await tools(f, await runContext(f));
+    const input = { prompt: "Confira os alertas.", schedule: "0 9 * * *", model: "opendesign:claude-haiku-5.5" };
+    const refused = await call("create_routine", { ...input, effort: "medium" });
+    expect(refused.isError).toBe(true);
+    expect(refused.content).toContain("auto, low, high, null");
+    const made = await call("create_routine", { ...input, effort: "high" });
+    expect(made.content).toContain("effort: high");
+    const duplicate = await call("create_routine", { ...input, effort: "low" });
+    expect(duplicate.content).toContain("effort: high");
+    expect(duplicate.data).toMatchObject({ existing: true, routine: { effort: "high" } });
+    const { id } = (made.data as { routine: { id: string } }).routine;
+    expect((await call("update_routine", { id, title: "Alertas" })).content).toContain("effort: high");
+  });
+
   test("create_routine with an event trigger and report, every routine acting; the receipt carries no English schedule", async () => {
     f = await setup();
     const ctx = await runContext(f);
