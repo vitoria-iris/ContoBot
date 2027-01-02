@@ -56,6 +56,7 @@ import {
   useReducedMotion,
   useTheme,
 } from "@/ui";
+import { useOpenMotion } from "@/ui/motion/light";
 import { SparkCheck } from "@/ui/SparkCheck";
 import { approvalTitleText } from "../approvals/parts";
 import { AgentFace } from "../shared/Face";
@@ -1116,7 +1117,7 @@ export function AskBar({
   const { t } = useTranslation();
   const dir = useDirectory();
   const { colors: c, shadows } = useTheme();
-  const reduced = useReducedMotion();
+  const fades = useOpenMotion();
   const { ask, more } = away;
   const agent = dir.agentById.get(ask.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
@@ -1139,46 +1140,55 @@ export function AskBar({
   return (
     <View style={styles.dock}>
       <Animated.View
-        entering={reduced ? undefined : FadeIn.duration(160)}
-        style={[styles.pill, { backgroundColor: c.glassSolid, boxShadow: `${shadows.e1}, ${shadows.top}` }]}
+        entering={fades.in}
+        exiting={fades.out}
+        accessibilityLiveRegion="polite"
+        style={[
+          styles.pill,
+          {
+            backgroundColor: c.glassSolid,
+            borderColor: c.line,
+            boxShadow: `${shadows.e1}, ${shadows.top}`,
+          },
+        ]}
       >
-        <View style={[styles.tok, { backgroundColor: c.glassSolid }]}>
-          <AgentFace agentId={ask.agentId} size={18} mode="idle" />
-        </View>
-        <WaitMark />
         <Pressable
           onPress={see}
+          hitSlop={{ top: 6, bottom: 6 }}
           accessibilityRole="button"
           accessibilityLabel={`${plain}. ${t("ask.bar.see")}`}
-          style={({ pressed }) => [styles.words, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.pillMain, pressed && styles.pressed]}
         >
-          {/* The name in ink, what it waits for in amber: the one state the app colors, "espera você". */}
-          <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE} style={{ color: c.amber }}>
-            {parts.map((p, i) =>
-              p.bold ? (
-                // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one sentence, in order
-                <RNText key={i} style={[styles.semibold, { color: c.ink }]}>
-                  {p.text}
-                </RNText>
-              ) : (
-                p.text
-              ),
-            )}
-          </Text>
-        </Pressable>
-        {more > 0 ? (
-          <Text variant="caption" tone="faint" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
-            {t("ask.bar.more", { count: more })}
-          </Text>
-        ) : null}
-        <View style={[styles.sep, { backgroundColor: c.line }]} />
-        <Pressable
-          onPress={see}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-          hitSlop={8}
-          style={({ pressed }) => pressed && styles.pressed}
-        >
+          <View style={[styles.tok, { backgroundColor: c.glassSolid }]}>
+            <AgentFace agentId={ask.agentId} size={18} mode="idle" />
+          </View>
+          <WaitMark />
+          <View style={styles.words}>
+            {/* The name in ink, what it waits for in high-contrast amber: readable in light and dark themes. */}
+            <Text
+              variant="caption"
+              numberOfLines={1}
+              maxFontSizeMultiplier={CHROME_MAX_SCALE}
+              style={{ color: c.amberInk }}
+            >
+              {parts.map((p, i) =>
+                p.bold ? (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one sentence, in order
+                  <RNText key={i} style={[styles.semibold, { color: c.ink }]}>
+                    {p.text}
+                  </RNText>
+                ) : (
+                  p.text
+                ),
+              )}
+            </Text>
+          </View>
+          {more > 0 ? (
+            <Text variant="caption" tone="faint" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+              {t("ask.bar.more", { count: more })}
+            </Text>
+          ) : null}
+          <View style={[styles.sep, { backgroundColor: c.line }]} />
           <Text
             variant="caption"
             tone="ink"
@@ -1211,44 +1221,49 @@ export function WaitingHereBar({
   const { t } = useTranslation();
   const dir = useDirectory();
   const { colors: c, shadows } = useTheme();
-  const reduced = useReducedMotion();
+  const fades = useOpenMotion();
   const agent = agentId ? dir.agentById.get(agentId) : undefined;
   const words = t("ask.bar.here", { count });
   return (
     <View style={styles.dock}>
       <Animated.View
-        entering={reduced ? undefined : FadeIn.duration(160)}
-        style={[styles.pill, { backgroundColor: c.glassSolid, boxShadow: `${shadows.e1}, ${shadows.top}` }]}
+        entering={fades.in}
+        exiting={fades.out}
+        accessibilityLiveRegion="polite"
+        style={[
+          styles.pill,
+          {
+            backgroundColor: c.glassSolid,
+            borderColor: c.line,
+            boxShadow: `${shadows.e1}, ${shadows.top}`,
+          },
+        ]}
       >
-        {agent ? (
-          <View style={[styles.tok, { backgroundColor: c.glassSolid }]}>
-            <AgentFace agentId={agent.id} size={18} mode="idle" />
-          </View>
-        ) : null}
-        <WaitMark />
         <Pressable
           onPress={onSee}
+          hitSlop={{ top: 6, bottom: 6 }}
           accessibilityRole="button"
           accessibilityLabel={`${words}. ${t("ask.bar.see")}`}
-          style={({ pressed }) => [styles.words, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.pillMain, pressed && styles.pressed]}
         >
-          <Text
-            variant="caption"
-            tone="ink"
-            numberOfLines={1}
-            maxFontSizeMultiplier={CHROME_MAX_SCALE}
-            style={styles.semibold}
-          >
-            {words}
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={onSee}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-          hitSlop={8}
-          style={({ pressed }) => pressed && styles.pressed}
-        >
+          {agent ? (
+            <View style={[styles.tok, { backgroundColor: c.glassSolid }]}>
+              <AgentFace agentId={agent.id} size={18} mode="idle" />
+            </View>
+          ) : null}
+          <WaitMark />
+          <View style={styles.words}>
+            <Text
+              variant="caption"
+              tone="ink"
+              numberOfLines={1}
+              maxFontSizeMultiplier={CHROME_MAX_SCALE}
+              style={styles.semibold}
+            >
+              {words}
+            </Text>
+          </View>
+          <View style={[styles.sep, { backgroundColor: c.line }]} />
           <Text
             variant="caption"
             tone="ink"
@@ -1372,16 +1387,24 @@ const styles = StyleSheet.create({
   // The breathing square centered in the pill's 14-point mark.
   waitMark: { width: 14, height: 14, alignItems: "center", justifyContent: "center" },
   // The bar: the working line's shape and width (WorkingLine, the composer's edges), so one replaces the other
-  // without moving.
+  // without moving. Whole-row tap target with 34pt height + 6pt vertical hitSlop reaches 46pt on touch.
   dock: { paddingBottom: 6 },
   pill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    height: 28,
-    paddingHorizontal: 8,
+    minHeight: 34,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 999,
-    overflow: "hidden",
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  pillMain: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   band: { opacity: 0.55 },
   tok: { padding: 1.5, borderRadius: 7 },
