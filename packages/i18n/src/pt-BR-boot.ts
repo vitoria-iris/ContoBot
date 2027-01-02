@@ -1770,7 +1770,18 @@ export const ptBRBoot = {
   notifications: {
     title: "Notificações",
   },
+  /** The sign-in's foot, drawn before the rest of the language arrives (its siblings are in `pt-BR-rest.ts`). */
+  companies: {
+    landing: {
+      self: {
+        jump: "Rodar no seu próprio servidor",
+      },
+    },
+  },
   settings: {
+    about: {
+      source: "Código-fonte",
+    },
     section: {
       notifications: "Notificações",
     },

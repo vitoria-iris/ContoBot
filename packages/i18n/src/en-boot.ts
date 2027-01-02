@@ -1781,7 +1781,18 @@ export const enBoot = {
   notifications: {
     title: "Notifications",
   },
+  /** The sign-in's foot, drawn before the rest of the language arrives (its siblings are in `en-rest.ts`). */
+  companies: {
+    landing: {
+      self: {
+        jump: "Run it on your own server",
+      },
+    },
+  },
   settings: {
+    about: {
+      source: "Source code",
+    },
     section: {
       notifications: "Notifications",
     },
