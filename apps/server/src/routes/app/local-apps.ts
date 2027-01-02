@@ -10,12 +10,14 @@ import {
   restoreStarterLocalApp,
   runLocalAppRpc,
   saveLocalApp,
+  takeBackWaitingApp,
   updateLocalApp,
   withComposio,
 } from "@contobot/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { apiError } from "../../http/errors";
+import { marketplaceFeedSourceOf } from "../../marketplace-feed";
 import { type AppDeps, body, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
 /**
@@ -25,7 +27,7 @@ const tags = ["LocalApps"];
 const localAppsOff = <C extends Context>(c: C) =>
   apiError(c, 404, "local_apps.off", "Mini-apps are disabled on this server");
 
-const AppParams = OrgParams.extend({
+export const AppParams = OrgParams.extend({
   appId: z
     .string()
     .regex(/^la_[A-Za-z0-9_-]{16}$/)
@@ -39,7 +41,13 @@ const LocalAppVersionSummarySchema = z.object({
   createdAt: z.string(),
 });
 
-const LocalAppSchema = z.object({
+export const LocalAppSubmission = z.object({
+  state: z.enum(["pending", "approved", "rejected", "superseded"]),
+  note: z.string().nullable(),
+  sentAt: z.string(),
+});
+
+export const LocalAppSchema = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string().nullable(),
@@ -59,6 +67,20 @@ const LocalAppSchema = z.object({
   chatExists: z.boolean(),
   sourceExists: z.boolean(),
   canChange: z.boolean(),
+  marketplace: z
+    .object({
+      itemKey: z.string(),
+      authorName: z.string(),
+      shared: z.boolean().openapi({ description: "Everyone in the workspace sees it; else only who added it" }),
+      version: z.number().int(),
+      latestVersion: z.number().int().nullable().openapi({ description: "Null when the Marketplace took it out" }),
+      updateAvailable: z.boolean(),
+    })
+    .nullable()
+    .openapi({ description: "Where it came from, for one added from the Marketplace" }),
+  submission: LocalAppSubmission.nullable().openapi({
+    description: "Where it stands in the Marketplace's review, for who may change it",
+  }),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -229,6 +251,19 @@ export function localAppRoutes(deps: AppDeps) {
     async (c) => {
       if (!deps.config.LOCAL_APPS) return localAppsOff(c);
       const { orgId, appId } = c.req.valid("param");
+      // A site that doesn't answer never keeps an app from being removed.
+      await takeBackWaitingApp(
+        { ...localAppsDeps(), feed: marketplaceFeedSourceOf(deps.config, deps.extras?.marketplaceFeedFetch) },
+        c.get("user").id,
+        orgId,
+        appId,
+      ).catch((error) =>
+        deps.log?.warn("mini-app not taken back from the Marketplace", {
+          orgId,
+          appId,
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
       const out = await removeLocalApp(localAppsDeps(), c.get("user").id, orgId, appId);
       return c.json(out, 200);
     },

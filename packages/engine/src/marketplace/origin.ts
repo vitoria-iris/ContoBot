@@ -74,14 +74,12 @@ function parseListingIdFromKey(itemKey: string): string | null {
   return UUID_RE.test(raw) ? raw : null;
 }
 
-function isBotPayload(
-  payload: schema.MarketplaceBotPayload | schema.MarketplaceSkillPayload,
-): payload is schema.MarketplaceBotPayload {
+function isBotPayload(payload: ListingRow["payload"] | FeedRow["payload"]): payload is schema.MarketplaceBotPayload {
   return "handle" in payload && "instructions" in payload;
 }
 
 function isSkillPayload(
-  payload: schema.MarketplaceBotPayload | schema.MarketplaceSkillPayload,
+  payload: ListingRow["payload"] | FeedRow["payload"],
 ): payload is schema.MarketplaceSkillPayload {
   return "slug" in payload && "body" in payload && !("handle" in payload);
 }

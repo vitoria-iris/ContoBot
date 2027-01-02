@@ -15,14 +15,17 @@ export function marketplaceFeedSourceOf(
     | "MARKETPLACE_FEED_REVIEW"
     | "MARKETPLACE_FEED_SIGNING_KEY"
     | "PUBLIC_URL"
+    | "LOCAL_APPS"
   >,
   fetchImpl?: typeof fetch,
 ): MarketplaceFeedSource | null {
-  if (config.MARKETPLACE_FEED_SERVE === "on") return { kind: "local", review: config.MARKETPLACE_FEED_REVIEW };
+  const apps = config.LOCAL_APPS;
+  if (config.MARKETPLACE_FEED_SERVE === "on") return { kind: "local", review: config.MARKETPLACE_FEED_REVIEW, apps };
   if (config.MARKETPLACE_FEED_URL === "off") return null;
   if (new URL(config.MARKETPLACE_FEED_URL).host === new URL(config.PUBLIC_URL).host) return null;
   return {
     kind: "remote",
+    apps,
     url: config.MARKETPLACE_FEED_URL,
     publicKey: config.MARKETPLACE_FEED_PUBLIC_KEY ?? builtInFeedKey(config.MARKETPLACE_FEED_URL),
     publicUrl: config.PUBLIC_URL,

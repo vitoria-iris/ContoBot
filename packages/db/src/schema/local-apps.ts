@@ -27,6 +27,22 @@ export interface LocalAppManifestRow {
   uses?: string[];
 }
 
+/**
+ * Where an app installed from the Marketplace came from (docs/adr/doug-0263-marketplace-mini-apps.md). Such an app has
+ * no conversation, agent or source file, and never calls a connected service.
+ */
+export interface LocalAppMarketplaceStamp {
+  /** `feed-<id>`. */
+  itemKey: string;
+  version: number;
+  releaseHash: string;
+  authorName: string;
+  /** Everyone in the workspace sees it; else only who installed it. */
+  shared: boolean;
+  installedAt: string;
+  updatedAt: string;
+}
+
 export const localApps = pgTable(
   "local_apps",
   {
@@ -44,6 +60,7 @@ export const localApps = pgTable(
     sample: boolean("sample").notNull().default(false),
     pinnedRev: integer("pinned_rev"),
     manifest: jsonb("manifest").$type<LocalAppManifestRow>().notNull().default({}),
+    marketplace: jsonb("marketplace").$type<LocalAppMarketplaceStamp | null>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

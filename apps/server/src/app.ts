@@ -90,6 +90,7 @@ import { machineAccountRoutes } from "./routes/app/machine-accounts";
 import { mailRoutes } from "./routes/app/mail";
 import { managementRoutes } from "./routes/app/management";
 import { marketplaceRoutes, SHARED_ITEM_PER_IP } from "./routes/app/marketplace";
+import { marketplaceAppRoutes } from "./routes/app/marketplace-apps";
 import { mediaRoutes } from "./routes/app/media";
 import { meetingRoutes } from "./routes/app/meetings";
 import { memoryRoutes } from "./routes/app/memory";
@@ -371,6 +372,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", crmRoutes(deps));
     api.route("/app", marketplaceRoutes(deps));
     api.route("/app", localAppRoutes(deps));
+    api.route("/app", marketplaceAppRoutes(deps));
     api.route("/app", homeWidgetRoutes(deps));
     api.route("/home-widgets/v1", homeWidgetRuntimeRoutes(deps));
     api.route("/app", dashboardRoutes(deps));
@@ -543,6 +545,7 @@ export function createApp(options: AppOptions) {
           db: deps.db,
           signingKey: deps.config.MARKETPLACE_FEED_SIGNING_KEY,
           review: deps.config.MARKETPLACE_FEED_REVIEW,
+          apps: deps.config.LOCAL_APPS,
           rateLimiter: deps.adapters.rateLimiter,
           trustedProxies: deps.config.TRUSTED_PROXIES,
           log,

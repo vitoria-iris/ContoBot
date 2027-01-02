@@ -71939,5 +71939,197 @@
   },
   "teamsBot.errors.otherTenant": {
     "value": "Bots are still published in another Microsoft 365. Disconnect it before connecting this one."
+  },
+  "errors.marketplaceApp.usesServices": {
+    "value": "A mini-app that reads connected services can't go to the Marketplace yet."
+  },
+  "errors.marketplaceApp.noLink": {
+    "value": "A mini-app has no public link."
+  },
+  "errors.marketplaceApp.gone": {
+    "value": "This mini-app left the Marketplace."
+  },
+  "errors.marketplaceApp.changed": {
+    "value": "It changed since you looked. Close, look again and then confirm."
+  },
+  "errors.marketplaceApp.sample": {
+    "value": "This is a ready-made template, every server already has it."
+  },
+  "errors.marketplaceApp.copy": {
+    "value": "This came from the Marketplace, so only its author can send it."
+  },
+  "errors.marketplaceApp.notTaken": {
+    "value": "The Marketplace isn't taking mini-apps yet. Try again later."
+  },
+  "errors.marketplaceApp.off": {
+    "value": "Mini-apps are turned off on this server."
+  },
+  "errors.marketplaceApp.tooLarge": {
+    "value": "The page is over 512 KB, the limit for a mini-app."
+  },
+  "errors.marketplaceApp.limit": {
+    "value": "This workspace has all the mini-apps it can hold. Remove one and try again."
+  },
+  "errors.marketplaceApp.invalid": {
+    "value": "Something in this mini-app can't go to the Marketplace. Check its name and texts, then try again."
+  },
+  "errors.marketplaceApp.queueFull": {
+    "value": "The review queue is full. Try again later."
+  },
+  "errors.marketplaceApp.unreachable": {
+    "value": "ContoBot's Marketplace didn't answer. Try again in a few minutes."
+  },
+  "errors.marketplaceApp.feedOff": {
+    "value": "This server isn't connected to ContoBot's Marketplace."
+  },
+  "marketplaceApps.tab": {
+    "value": "Mini-apps"
+  },
+  "marketplaceApps.look": {
+    "value": "See and add"
+  },
+  "marketplaceApps.lookNamed": {
+    "value": "See {{name}}"
+  },
+  "marketplaceApps.open": {
+    "value": "Open app"
+  },
+  "marketplaceApps.added": {
+    "value": "Added"
+  },
+  "marketplaceApps.onlyYou": {
+    "value": "Only you"
+  },
+  "marketplaceApps.updateBadge": {
+    "value": "New version"
+  },
+  "marketplaceApps.seeUpdate": {
+    "value": "See new version"
+  },
+  "marketplaceApps.by": {
+    "value": "By {{author}}"
+  },
+  "marketplaceApps.isolated": {
+    "value": "It runs isolated, with no internet and no access to your conversations or connected services."
+  },
+  "marketplaceApps.saves": {
+    "value": "It keeps what each person saves, apart from everyone else's."
+  },
+  "marketplaceApps.previewHint": {
+    "value": "Try it here. Nothing you enter is kept."
+  },
+  "marketplaceApps.who": {
+    "value": "Who sees it"
+  },
+  "marketplaceApps.everyone": {
+    "value": "Everyone"
+  },
+  "marketplaceApps.onlyMe": {
+    "value": "Only me"
+  },
+  "marketplaceApps.onlyMeNote": {
+    "value": "Only you will see it. Someone who manages agents can add it for everyone."
+  },
+  "marketplaceApps.cannotAdd": {
+    "value": "You can't add apps in this workspace. Ask an admin."
+  },
+  "marketplaceApps.add": {
+    "value": "Add"
+  },
+  "marketplaceApps.addedToast": {
+    "value": "{{name}} was added."
+  },
+  "marketplaceApps.updateNote": {
+    "value": "You have version {{from}} and this is version {{to}}. What was saved in it stays, and you can go back to the version you have."
+  },
+  "marketplaceApps.update": {
+    "value": "Update"
+  },
+  "marketplaceApps.updatedToast": {
+    "value": "{{name}} was updated."
+  },
+  "marketplaceApps.send": {
+    "value": "Send to the Marketplace"
+  },
+  "marketplaceApps.sendCurrent": {
+    "value": "Send this version to the Marketplace"
+  },
+  "marketplaceApps.takeBack": {
+    "value": "Take off the Marketplace"
+  },
+  "marketplaceApps.takeBackText": {
+    "value": "{{name}} leaves the review and the Marketplace. Whoever already added it keeps their copy."
+  },
+  "marketplaceApps.takenBack": {
+    "value": "{{name}} left the Marketplace."
+  },
+  "marketplaceApps.name": {
+    "value": "Name"
+  },
+  "marketplaceApps.summary": {
+    "value": "What it does, in one sentence"
+  },
+  "marketplaceApps.description": {
+    "value": "Details"
+  },
+  "marketplaceApps.category": {
+    "value": "Category"
+  },
+  "marketplaceApps.tags": {
+    "value": "Tags"
+  },
+  "marketplaceApps.tagsExample": {
+    "value": "Example: taxes, calculator"
+  },
+  "marketplaceApps.author": {
+    "value": "Signed by"
+  },
+  "marketplaceApps.seePage": {
+    "value": "See the page"
+  },
+  "marketplaceApps.page": {
+    "value": "Page"
+  },
+  "marketplaceApps.code": {
+    "value": "Code"
+  },
+  "marketplaceApps.pageNote": {
+    "value": "This is how it will be public, on every ContoBot server, if it's approved. Anyone who adds it can read the whole page, its code included."
+  },
+  "marketplaceApps.staysNote": {
+    "value": "What people saved in it, its other versions, the conversation and the original file don't go."
+  },
+  "marketplaceApps.alertsTitle": {
+    "value": "This page seems to have people's data"
+  },
+  "marketplaceApps.alertsText": {
+    "value": "If any of it is real, don't send. Ask the agent for a version with made-up data."
+  },
+  "marketplaceApps.email": {
+    "value": "Email"
+  },
+  "marketplaceApps.phone": {
+    "value": "Phone"
+  },
+  "marketplaceApps.confirm": {
+    "value": "I looked at the page. It can be public and has no real data of clients or anyone else."
+  },
+  "marketplaceApps.sendReview": {
+    "value": "Send for review"
+  },
+  "marketplaceApps.sentToast": {
+    "value": "{{name}} went to review."
+  },
+  "marketplaceApps.inReview": {
+    "value": "In review"
+  },
+  "marketplaceApps.published": {
+    "value": "In the Marketplace"
+  },
+  "marketplaceApps.declined": {
+    "value": "Declined"
+  },
+  "marketplaceApps.declinedNote": {
+    "value": "The last one you sent was declined: {{note}}"
   }
 }

@@ -45,6 +45,27 @@ export interface MarketplaceSkillPayload {
   metadata?: Record<string, unknown>;
 }
 
+/**
+ * A mini-app's page (docs/adr/doug-0263-marketplace-mini-apps.md): the one revision its author saw and confirmed, never
+ * what people saved in it, its other revisions or where it came from.
+ */
+export interface MarketplaceAppPayload {
+  html: string;
+  /** `state` when it keeps values for each person. Never a connected service. */
+  uses: string[];
+}
+
+/** A mini-app of the feed as a server keeps it until someone opens it: its page stays where it is served. */
+export interface MarketplaceAppSummary {
+  htmlBytes: number;
+  uses: string[];
+}
+
+export type MarketplacePayload = MarketplaceBotPayload | MarketplaceSkillPayload | MarketplaceAppPayload;
+
+/** What an item or a listing is. */
+export type MarketplaceKind = "bot" | "skill" | "app";
+
 /** A listing's last submission to the Marketplace feed, as the feed answered (docs/adr/doug-0151-marketplace-feed.md). */
 export interface MarketplaceFeedSubmissionState {
   /** The submission's id on the feed's server. */
@@ -80,7 +101,7 @@ export type MarketplacePublicRelease =
       category: string;
       tags: string[];
       authorName: string;
-      payload: MarketplaceBotPayload | MarketplaceSkillPayload;
+      payload: MarketplacePayload;
       releaseHash: string;
     };
 
@@ -93,7 +114,7 @@ export const marketplaceListings = pgTable(
     orgId: uuid()
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    kind: text().$type<"bot" | "skill">().notNull(),
+    kind: text().$type<MarketplaceKind>().notNull(),
     slug: text().notNull(),
     name: text().notNull(),
     summary: text().notNull().default(""),
@@ -101,10 +122,12 @@ export const marketplaceListings = pgTable(
     category: text().notNull().default("productivity"),
     tags: text().array().notNull().default(sql`'{}'::text[]`),
     visibility: text().$type<"org" | "public">().notNull().default("org"),
-    payload: jsonb().$type<MarketplaceBotPayload | MarketplaceSkillPayload>().notNull(),
+    payload: jsonb().$type<MarketplacePayload>().notNull(),
     authorName: text().notNull().default(""),
     sourceAgentId: uuid().references(() => agents.id, { onDelete: "set null" }),
     sourceSkillId: uuid().references(() => skills.id, { onDelete: "set null" }),
+    /** The mini-app (`la_…`) a listing of kind `app` is of. Such a listing is only its author's way to the feed. */
+    sourceAppId: text(),
     createdByUserId: text().references(() => users.id, { onDelete: "set null" }),
     installCount: integer().notNull().default(0),
     version: integer().notNull().default(1),
@@ -152,7 +175,7 @@ export const marketplaceInstalls = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     itemKey: text().notNull(),
-    kind: text().$type<"bot" | "skill">().notNull(),
+    kind: text().$type<MarketplaceKind>().notNull(),
     listingId: uuid().references(() => marketplaceListings.id, { onDelete: "set null" }),
     agentId: uuid().references(() => agents.id, { onDelete: "set null" }),
     skillId: uuid().references(() => skills.id, { onDelete: "set null" }),

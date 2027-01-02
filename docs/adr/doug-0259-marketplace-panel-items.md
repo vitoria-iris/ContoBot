@@ -1,7 +1,7 @@
 # doug-0259: The operator's own Marketplace items, for every server or for the cloud alone
 
 Status: accepted, 2027-01-02. This instance's own. Extends docs/adr/doug-0151-marketplace-feed.md and
-docs/adr/doug-0114-marketplace-bots-skills.md.
+docs/adr/doug-0114-marketplace-bots-skills.md. Extended by docs/adr/doug-0263-marketplace-mini-apps.md (mini-apps).
 
 ## Context
 

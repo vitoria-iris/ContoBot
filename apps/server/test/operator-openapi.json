@@ -285,6 +285,71 @@
         },
         "required": ["name", "category", "slug", "skillDescription", "body"]
       },
+      "OperatorMarketplaceAppContent": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 300,
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "marketing",
+              "sales",
+              "support",
+              "engineering",
+              "operations",
+              "finance",
+              "design",
+              "hr",
+              "legal",
+              "data",
+              "productivity"
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "maxItems": 10,
+            "default": []
+          },
+          "html": {
+            "type": "string",
+            "maxLength": 524288,
+            "description": "The page whole, 512 KB at most. Shown to anyone, only inside a sandboxed frame with no network."
+          },
+          "uses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "maxItems": 32,
+            "default": [],
+            "description": "`[\"state\"]` when it keeps values for each person. Any connected service is refused."
+          },
+          "suggestedModel": {
+            "type": "null"
+          }
+        },
+        "required": ["name", "category", "html"]
+      },
       "OperatorHealth": {
         "type": "object",
         "properties": {
@@ -1070,6 +1135,14 @@
               "required": ["id", "label"]
             }
           },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["bot", "skill", "app"]
+            },
+            "description": "The kinds this server takes: `app` only where it has mini-apps"
+          },
           "models": {
             "type": "array",
             "items": {
@@ -1089,7 +1162,7 @@
             }
           }
         },
-        "required": ["categories", "models"]
+        "required": ["categories", "kinds", "models"]
       },
       "OperatorMarketplaceItems": {
         "type": "object",
@@ -1119,7 +1192,7 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["bot", "skill"]
+            "enum": ["bot", "skill", "app"]
           },
           "name": {
             "type": "string"
@@ -1211,7 +1284,7 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["bot", "skill"]
+            "enum": ["bot", "skill", "app"]
           },
           "name": {
             "type": "string"
@@ -1271,7 +1344,32 @@
           "content": {
             "type": "object",
             "additionalProperties": {},
-            "description": "An `OperatorMarketplaceBotContent` or an `OperatorMarketplaceSkillContent`, by `kind`"
+            "description": "An `OperatorMarketplaceBotContent`, an `OperatorMarketplaceSkillContent` or an `OperatorMarketplaceAppContent`, by `kind`"
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": ["cpf", "cnpj", "email", "phone"]
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "How many different ones"
+                },
+                "examples": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The first ones, as they are in the page"
+                }
+              },
+              "required": ["kind", "count", "examples"]
+            },
+            "description": "Only for `app`: what its page or its code seems to hold of people's data. Empty: nothing found, which proves nothing. Read the page whole."
           }
         },
         "required": [
@@ -1298,7 +1396,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["bot", "skill"]
+            "enum": ["bot", "skill", "app"]
           },
           "audience": {
             "type": "string",
@@ -1318,7 +1416,7 @@
       "OperatorMarketplaceContentInput": {
         "type": "object",
         "additionalProperties": {},
-        "description": "An `OperatorMarketplaceBotContent` or an `OperatorMarketplaceSkillContent`, by the item's `kind`."
+        "description": "An `OperatorMarketplaceBotContent`, an `OperatorMarketplaceSkillContent` or an `OperatorMarketplaceAppContent`, by the item's `kind`."
       },
       "OperatorMarketplaceItemEdit": {
         "type": "object",
@@ -1376,7 +1474,7 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["bot", "skill"]
+            "enum": ["bot", "skill", "app"]
           },
           "name": {
             "type": "string"
@@ -1447,7 +1545,7 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["bot", "skill"]
+            "enum": ["bot", "skill", "app"]
           },
           "name": {
             "type": "string"
@@ -1500,6 +1598,31 @@
             "type": ["object", "null"],
             "additionalProperties": {},
             "description": "What everyone has now, when this is an update still to be decided or refused"
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": ["cpf", "cnpj", "email", "phone"]
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "How many different ones"
+                },
+                "examples": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The first ones, as they are in the page"
+                }
+              },
+              "required": ["kind", "count", "examples"]
+            },
+            "description": "Only for `app`: what its page or its code seems to hold of people's data. Empty: nothing found, which proves nothing. Read the page whole."
           }
         },
         "required": [
@@ -1559,7 +1682,7 @@
                 },
                 "kind": {
                   "type": "string",
-                  "enum": ["bot", "skill"]
+                  "enum": ["bot", "skill", "app"]
                 },
                 "name": {
                   "type": "string"
@@ -9361,7 +9484,7 @@
             }
           },
           "404": {
-            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key, or a mini-app the request didn't ask for. `local_apps.off`: this server has no mini-apps",
             "content": {
               "application/json": {
                 "schema": {
@@ -9387,6 +9510,19 @@
       "get": {
         "tags": ["Operator"],
         "summary": "The operator's Marketplace items and the approved ones others sent, newest change first, then the built-in ones",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The kinds to read, by comma: `bot,skill,app`. Without it, `bot,skill`: mini-apps come only to who asks for them, and never where the server has none (`LOCAL_APPS`).",
+              "example": "bot,skill,app"
+            },
+            "required": false,
+            "description": "The kinds to read, by comma: `bot,skill,app`. Without it, `bot,skill`: mini-apps come only to who asks for them, and never where the server has none (`LOCAL_APPS`).",
+            "name": "kinds",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -9429,7 +9565,7 @@
             }
           },
           "404": {
-            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key, or a mini-app the request didn't ask for. `local_apps.off`: this server has no mini-apps",
             "content": {
               "application/json": {
                 "schema": {
@@ -9506,7 +9642,7 @@
             }
           },
           "404": {
-            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key, or a mini-app the request didn't ask for. `local_apps.off`: this server has no mini-apps",
             "content": {
               "application/json": {
                 "schema": {
@@ -9542,6 +9678,17 @@
             "required": true,
             "name": "key",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The kinds to read, by comma: `bot,skill,app`. Without it, `bot,skill`: mini-apps come only to who asks for them, and never where the server has none (`LOCAL_APPS`).",
+              "example": "bot,skill,app"
+            },
+            "required": false,
+            "description": "The kinds to read, by comma: `bot,skill,app`. Without it, `bot,skill`: mini-apps come only to who asks for them, and never where the server has none (`LOCAL_APPS`).",
+            "name": "kinds",
+            "in": "query"
           }
         ],
         "responses": {
@@ -9586,7 +9733,7 @@
             }
           },
           "404": {
-            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key, or a mini-app the request didn't ask for. `local_apps.off`: this server has no mini-apps",
             "content": {
               "application/json": {
                 "schema": {
@@ -9675,7 +9822,7 @@
             }
           },
           "404": {
-            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key, or a mini-app the request didn't ask for. `local_apps.off`: this server has no mini-apps",
             "content": {
               "application/json": {
                 "schema": {
@@ -9755,7 +9902,7 @@
             }
           },
           "404": {
-            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key, or a mini-app the request didn't ask for. `local_apps.off`: this server has no mini-apps",
             "content": {
               "application/json": {
                 "schema": {
@@ -9846,7 +9993,7 @@
             }
           },
           "404": {
-            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key, or a mini-app the request didn't ask for. `local_apps.off`: this server has no mini-apps",
             "content": {
               "application/json": {
                 "schema": {
@@ -9871,8 +10018,8 @@
     "/marketplace/submissions": {
       "get": {
         "tags": ["Operator"],
-        "summary": "The bots and skills people ask to publish for everyone",
-        "description": "`pending` (default) comes oldest first, the others by their review, newest first; 500 at most.",
+        "summary": "The bots, skills and mini-apps people ask to publish for everyone",
+        "description": "`pending` (default) comes oldest first, the others by their review, newest first; 500 at most. `pendingCount` counts the kinds asked for.",
         "parameters": [
           {
             "schema": {
@@ -9882,6 +10029,17 @@
             },
             "required": false,
             "name": "state",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The kinds to read, by comma: `bot,skill,app`. Without it, `bot,skill`: mini-apps come only to who asks for them, and never where the server has none (`LOCAL_APPS`).",
+              "example": "bot,skill,app"
+            },
+            "required": false,
+            "description": "The kinds to read, by comma: `bot,skill,app`. Without it, `bot,skill`: mini-apps come only to who asks for them, and never where the server has none (`LOCAL_APPS`).",
+            "name": "kinds",
             "in": "query"
           }
         ],
@@ -9962,6 +10120,17 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The kinds to read, by comma: `bot,skill,app`. Without it, `bot,skill`: mini-apps come only to who asks for them, and never where the server has none (`LOCAL_APPS`).",
+              "example": "bot,skill,app"
+            },
+            "required": false,
+            "description": "The kinds to read, by comma: `bot,skill,app`. Without it, `bot,skill`: mini-apps come only to who asks for them, and never where the server has none (`LOCAL_APPS`).",
+            "name": "kinds",
+            "in": "query"
           }
         ],
         "responses": {

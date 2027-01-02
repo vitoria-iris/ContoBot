@@ -1,5 +1,6 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "../api/context";
+import { keys } from "../api/keys";
 import type { LocalApp, SaveLocalAppInput, UpdateLocalAppInput } from "./types";
 
 /**
@@ -94,6 +95,8 @@ export function useRemoveLocalApp(orgId: string) {
         old ? old.filter((item) => item.id !== appId) : old,
       );
       void qc.invalidateQueries({ queryKey: localAppKeys.list(orgId) });
+      // A copy that came from the Marketplace can be added there again.
+      void qc.invalidateQueries({ queryKey: keys.marketplace(orgId) });
     },
   });
 }

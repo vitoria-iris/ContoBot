@@ -11,7 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { MarketplaceBotPayload, MarketplaceSkillPayload } from "./marketplace";
+import type { MarketplaceAppSummary, MarketplaceKind, MarketplacePayload } from "./marketplace";
 
 /**
  * The Marketplace's catalog over the internet (docs/adr/doug-0151-marketplace-feed.md). None of these tables is a
@@ -36,7 +36,7 @@ export interface MarketplaceSuggestedModel {
 
 /** What a feed item holds, as submitted and as served. */
 export interface MarketplaceFeedContent {
-  kind: "bot" | "skill";
+  kind: MarketplaceKind;
   slug: string;
   name: string;
   summary: string;
@@ -46,7 +46,7 @@ export interface MarketplaceFeedContent {
   /** The language it is written in, when its publisher said: `pt` or `en`. */
   locale: string | null;
   authorName: string;
-  payload: MarketplaceBotPayload | MarketplaceSkillPayload;
+  payload: MarketplacePayload;
   /** Only on an item its server's operator made; a server from before it ignores the field. */
   suggestedModel?: MarketplaceSuggestedModel | null;
 }
@@ -62,7 +62,7 @@ export const marketplaceFeedSubmissions = pgTable(
     keyHash: text().notNull(),
     /** The live item this submission would update; null for a new one. */
     itemId: uuid(),
-    kind: text().$type<"bot" | "skill">().notNull(),
+    kind: text().$type<MarketplaceKind>().notNull(),
     slug: text().notNull(),
     name: text().notNull(),
     summary: text().notNull().default(""),
@@ -71,7 +71,7 @@ export const marketplaceFeedSubmissions = pgTable(
     tags: text().array().notNull().default(sql`'{}'::text[]`),
     locale: text(),
     authorName: text().notNull().default(""),
-    payload: jsonb().$type<MarketplaceBotPayload | MarketplaceSkillPayload>().notNull(),
+    payload: jsonb().$type<MarketplacePayload>().notNull(),
     releaseHash: text().notNull(),
     /** The submitting server's address, as it said it (`PUBLIC_URL`); shown to the reviewer, never trusted. */
     fromUrl: text(),
@@ -95,7 +95,6 @@ export const marketplaceFeedSubmissions = pgTable(
   (t) => [
     index("marketplace_feed_submissions_state_idx").on(t.state, t.createdAt),
     index("marketplace_feed_submissions_key_idx").on(t.keyHash),
-    check("marketplace_feed_submissions_kind", sql`${t.kind} in ('bot', 'skill')`),
   ],
 );
 
@@ -107,7 +106,7 @@ export const marketplaceFeedItems = pgTable(
       .primaryKey()
       .$defaultFn(() => Bun.randomUUIDv7()),
     keyHash: text().notNull(),
-    kind: text().$type<"bot" | "skill">().notNull(),
+    kind: text().$type<MarketplaceKind>().notNull(),
     slug: text().notNull(),
     name: text().notNull(),
     summary: text().notNull().default(""),
@@ -116,7 +115,7 @@ export const marketplaceFeedItems = pgTable(
     tags: text().array().notNull().default(sql`'{}'::text[]`),
     locale: text(),
     authorName: text().notNull().default(""),
-    payload: jsonb().$type<MarketplaceBotPayload | MarketplaceSkillPayload>().notNull(),
+    payload: jsonb().$type<MarketplacePayload>().notNull(),
     version: integer().notNull().default(1),
     releaseHash: text().notNull(),
     /**
@@ -128,7 +127,8 @@ export const marketplaceFeedItems = pgTable(
     withdrawnBy: text().$type<"publisher" | "operator">(),
     /**
      * The item's public link, `<feed site>/s/<shareId>` (addendum 2026-12-10). Every item has one; an `unlisted` item is
-     * reached only through it and never served in the feed. Once listed, an item stays listed.
+     * reached only through it and never served in the feed. Once listed, an item stays listed. A mini-app is always
+     * `unlisted` and has no link: a version of this server from before it then serves it nowhere (doug-0263).
      */
     shareId: text(),
     unlisted: boolean().notNull().default(false),
@@ -161,7 +161,7 @@ export const marketplaceFeedItems = pgTable(
 export const marketplaceFeedRemote = pgTable("marketplace_feed_remote", {
   /** The item's id in the feed. */
   id: uuid().primaryKey(),
-  kind: text().$type<"bot" | "skill">().notNull(),
+  kind: text().$type<MarketplaceKind>().notNull(),
   slug: text().notNull(),
   name: text().notNull(),
   summary: text().notNull().default(""),
@@ -170,7 +170,8 @@ export const marketplaceFeedRemote = pgTable("marketplace_feed_remote", {
   tags: text().array().notNull().default(sql`'{}'::text[]`),
   locale: text(),
   authorName: text().notNull().default(""),
-  payload: jsonb().$type<MarketplaceBotPayload | MarketplaceSkillPayload>().notNull(),
+  /** A mini-app's is only its summary: its page is read when someone opens it (doug-0263). */
+  payload: jsonb().$type<MarketplacePayload | MarketplaceAppSummary>().notNull(),
   version: integer().notNull(),
   releaseHash: text().notNull(),
   publishedAt: timestamp({ withTimezone: true }).notNull(),
@@ -197,6 +198,9 @@ export const instanceMarketplaceFeed = pgTable(
     issuedAt: timestamp({ withTimezone: true }),
     fetchedAt: timestamp({ withTimezone: true }),
     dueAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** The same two of the mini-apps' own list (docs/adr/doug-0263-marketplace-mini-apps.md). */
+    appsRevision: text(),
+    appsIssuedAt: timestamp({ withTimezone: true }),
     /** Why the last read failed, as a word (`unreachable`, `bad_signature`, `stale`, `invalid`), null when it worked. */
     lastError: text(),
   },

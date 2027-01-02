@@ -6,7 +6,7 @@ import { feedItemKey } from "./feed";
 import { asOthersSee, publicListing } from "./listing-reach";
 import { listingItemId, UUID_RE } from "./service";
 import { itemPartsOf, type SharedMarketplaceItem } from "./share";
-import type { MarketplaceAppearance } from "./types";
+import { isLinkKind, type MarketplaceAppearance } from "./types";
 
 /**
  * The public Marketplace (docs/adr/doug-0114-marketplace-bots-skills.md, addendum 2026-12-10): every bot and skill any
@@ -121,7 +121,7 @@ async function publicItems(db: Database, locale?: string | null): Promise<Full[]
   );
   for (const { listing } of listings) {
     const parts = itemPartsOf(listing.kind, listing.payload);
-    if (!parts) continue;
+    if (!parts || !isLinkKind(listing.kind)) continue;
     items.push({
       id: listingItemId(listing.id),
       kind: listing.kind,
@@ -141,7 +141,7 @@ async function publicItems(db: Database, locale?: string | null): Promise<Full[]
   for (const f of feedItems) {
     if (ownFeedIds.has(f.id) || hidden.has(f.id)) continue;
     const parts = itemPartsOf(f.kind, f.payload);
-    if (!parts) continue;
+    if (!parts || !isLinkKind(f.kind)) continue;
     items.push({
       id: feedItemKey(f.id),
       kind: f.kind,

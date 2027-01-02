@@ -1,5 +1,5 @@
 import type { PubSub } from "@contobot/adapters";
-import { and, desc, eq, inArray, schema } from "@contobot/db";
+import { and, type Database, desc, eq, inArray, schema } from "@contobot/db";
 import type { ArtifactActor, ArtifactContent, ArtifactDeps } from "../artifacts";
 import { publishListChanged } from "../events";
 import { addedConnectorUses, LOCAL_APP_HTML_MAX_BYTES, LOCAL_APP_VERSIONS, validateUses } from "./types";
@@ -58,6 +58,43 @@ export function extractArtifactPage(content: ArtifactContent): { html: string; u
 }
 
 /**
+ * Gives an app its next revision, which opens from now on unless another is pinned. Keeps `LOCAL_APP_VERSIONS` of them
+ * and the pinned one. `versions`: the ones it has, newest first.
+ */
+export async function addLocalAppRevision(
+  tx: Database,
+  app: typeof localApps.$inferSelect,
+  versions: readonly { rev: number }[],
+  page: { html: string; uses: string[]; sourceVersion: number | null },
+  patch: Partial<typeof localApps.$inferInsert> = {},
+): Promise<number> {
+  const { orgId } = app;
+  const nextRev = (versions[0]?.rev ?? 0) + 1;
+  const now = new Date();
+  await tx.insert(localAppVersions).values({ orgId, appId: app.id, rev: nextRev, ...page, createdAt: now });
+  await tx
+    .update(localApps)
+    .set({ updatedAt: now, manifest: { ...(app.manifest ?? {}), uses: page.uses }, ...patch })
+    .where(and(eq(localApps.orgId, orgId), eq(localApps.id, app.id)));
+
+  const kept = new Set<number>([nextRev]);
+  if (app.pinnedRev !== null) kept.add(app.pinnedRev);
+  for (const v of versions) {
+    if (kept.size >= LOCAL_APP_VERSIONS) break;
+    kept.add(v.rev);
+  }
+  const drop = versions.filter((v) => !kept.has(v.rev)).map((v) => v.rev);
+  if (drop.length > 0) {
+    await tx
+      .delete(localAppVersions)
+      .where(
+        and(eq(localAppVersions.orgId, orgId), eq(localAppVersions.appId, app.id), inArray(localAppVersions.rev, drop)),
+      );
+  }
+  return nextRev;
+}
+
+/**
  * Automatically snapshots a new Mini-App version when an agent or user updates the linked artifact/Live Block.
  * Retains up to `LOCAL_APP_VERSIONS` recent versions plus any `pinnedRev`. The app calls connected tools on its
  * author's access (its agent's grants, or its owner's), so only its author adds them: anyone else's edit keeps the
@@ -97,43 +134,7 @@ export async function syncLocalAppFromArtifact(
       return false;
     }
 
-    const nextRev = (latest?.rev ?? 0) + 1;
-    const now = new Date();
-    await tx.insert(localAppVersions).values({
-      orgId,
-      appId: app.id,
-      rev: nextRev,
-      html: extracted.html,
-      sourceVersion,
-      uses,
-      createdAt: now,
-    });
-    await tx
-      .update(localApps)
-      .set({
-        updatedAt: now,
-        manifest: { ...(app.manifest ?? {}), uses },
-      })
-      .where(and(eq(localApps.orgId, orgId), eq(localApps.id, app.id)));
-
-    const kept = new Set<number>([nextRev]);
-    if (app.pinnedRev !== null) kept.add(app.pinnedRev);
-    for (const v of versions) {
-      if (kept.size >= LOCAL_APP_VERSIONS) break;
-      kept.add(v.rev);
-    }
-    const drop = versions.filter((v) => !kept.has(v.rev)).map((v) => v.rev);
-    if (drop.length > 0) {
-      await tx
-        .delete(localAppVersions)
-        .where(
-          and(
-            eq(localAppVersions.orgId, orgId),
-            eq(localAppVersions.appId, app.id),
-            inArray(localAppVersions.rev, drop),
-          ),
-        );
-    }
+    await addLocalAppRevision(tx, app, versions, { html: extracted.html, uses, sourceVersion });
     return true;
   });
 

@@ -8,8 +8,12 @@ import {
   type Agent,
   type ApiClient,
   ApiError,
+  type LocalApp,
+  type LocalAppMarketplace,
   MARKETPLACE_CATEGORIES,
   type MarketplaceAgentSyncResult,
+  type MarketplaceAppPublishPreview,
+  type MarketplaceAppView,
   type MarketplaceBotPublishPreview,
   type MarketplaceBotView,
   type MarketplaceCatalogView,
@@ -27,6 +31,7 @@ import {
 } from "@contobot/client";
 import { matchesWords } from "@contobot/ui";
 import { clone, type MockContext } from "./context";
+import type { FakeLocalAppEntry } from "./local-apps";
 
 /** What the catalog holds of an item before this workspace's own state is added to it. */
 type BotSeed = Omit<MarketplaceBotView, "installed" | "installedAgentId" | "installedVersion" | "updateAvailable">;
@@ -35,10 +40,20 @@ type SkillSeed = Omit<
   "installed" | "installedSkillId" | "installedVersion" | "updateAvailable" | "assignedAgentIds" | "usedByBots"
 >;
 
+/** A mini-app the catalog holds (docs/adr/doug-0263-marketplace-mini-apps.md), its page with it. */
+export type AppSeed = Omit<
+  MarketplaceAppView,
+  "installedAppId" | "installedVersion" | "updateAvailable" | "htmlBytes"
+> & { html: string };
+
 export interface FakeMarketplace {
   client: ApiClient["marketplace"];
   bots: BotSeed[];
   skills: SkillSeed[];
+  /** Left out: a server without mini-apps, or an older one. */
+  apps?: AppSeed[];
+  /** What a page being sent seems to hold of people's data. */
+  appAlerts: MarketplaceAppPublishPreview["alerts"];
   /** The operations on show (doug-0114, addendum 2026-12-07); installing one imports a fake bot per member. */
   operations: MarketplaceOperationView[];
   /** Optional custom preview payloads per agentId for publish tests. */
@@ -148,6 +163,7 @@ export function createFakeMarketplace(
   log: (method: string, ...args: unknown[]) => void,
   agents: () => Agent[],
   library: ApiClient["skills"],
+  localApps: () => Map<string, FakeLocalAppEntry>,
 ): FakeMarketplace {
   const { bots, skills } = seeds();
   /** The agent each bot became here, by item. */
@@ -268,7 +284,151 @@ export function createFakeMarketplace(
       createdAt: ctx.now().toISOString(),
     };
   };
+  const keysOf = async (orgId: string): Promise<readonly string[]> =>
+    (await ctx.lookup.me())?.organizations.find((o) => o.id === orgId)?.permissions ?? [];
+  const copyOf = (itemId: string) => [...localApps().values()].find((e) => e.app.marketplace?.itemKey === itemId)?.app;
+  const appView = ({ html, ...app }: AppSeed): MarketplaceAppView => {
+    const copy = copyOf(app.id);
+    const installedVersion = copy?.marketplace?.version ?? null;
+    return {
+      ...app,
+      htmlBytes: html.length,
+      installedAppId: copy?.id ?? null,
+      installedVersion,
+      updateAvailable: installedVersion !== null && installedVersion < app.version,
+    };
+  };
+  const appOf = (itemId: string) => {
+    const found = fake.apps?.find((a) => a.id === itemId);
+    if (!found) throw new ApiError(404, "marketplace_app.gone", "Gone");
+    return found;
+  };
+  const entryOf = (appId: string) => {
+    const found = localApps().get(appId);
+    if (!found) throw gone();
+    return found;
+  };
+  const sameVersion = (app: AppSeed, version: number) => {
+    if (app.version !== version) throw new ApiError(409, "marketplace_app.changed", "Changed");
+  };
+  const stampOf = (app: AppSeed, shared: boolean): LocalAppMarketplace => ({
+    itemKey: app.id,
+    authorName: app.authorName,
+    shared,
+    version: app.version,
+    latestVersion: app.version,
+    updateAvailable: false,
+  });
   const client: ApiClient["marketplace"] = {
+    app: async (orgId, itemId) => {
+      await fake.hold;
+      const app = appOf(itemId);
+      const keys = await keysOf(orgId);
+      const view = appView(app);
+      return {
+        ...view,
+        html: app.html,
+        canInstall: !view.installedAppId && keys.includes("post"),
+        canShare: keys.includes("manage_agents"),
+        canUpdate: view.updateAvailable && copyOf(itemId)?.canChange === true,
+      };
+    },
+    installApp: async (orgId, itemId, input) => {
+      log("marketplace.installApp", orgId, itemId, input);
+      await enter();
+      const from = appOf(itemId);
+      sameVersion(from, input.version);
+      const iso = ctx.now().toISOString();
+      const uses = from.savesData ? ["state"] : [];
+      const app: LocalApp = {
+        id: `la_${from.slug.padEnd(16, "0").slice(0, 16)}`,
+        name: from.name,
+        description: from.summary,
+        icon: null,
+        sample: false,
+        artifactId: null,
+        channelId: null,
+        threadId: null,
+        agentId: null,
+        agentName: null,
+        ownerUserId: (await ctx.lookup.me())?.user.id ?? null,
+        latestRev: 1,
+        activeRev: 1,
+        pinnedRev: null,
+        versions: [{ rev: 1, sourceVersion: null, uses, createdAt: iso }],
+        uses,
+        chatExists: false,
+        sourceExists: false,
+        canChange: true,
+        createdAt: iso,
+        updatedAt: iso,
+        marketplace: stampOf(from, input.shared),
+        submission: null,
+      };
+      localApps().set(app.id, {
+        app,
+        versions: { 1: { html: from.html, uses, sourceVersion: null, createdAt: iso } },
+        state: {},
+      });
+      return { app: clone(app), created: true };
+    },
+    updateApp: async (orgId, appId, input) => {
+      log("marketplace.updateApp", orgId, appId, input);
+      await enter();
+      const entry = entryOf(appId);
+      const stamp = entry.app.marketplace;
+      if (!stamp) throw gone();
+      const from = appOf(stamp.itemKey);
+      sameVersion(from, input.version);
+      const rev = entry.app.latestRev + 1;
+      const iso = ctx.now().toISOString();
+      const uses = from.savesData ? ["state"] : [];
+      entry.versions[rev] = { html: from.html, uses, sourceVersion: null, createdAt: iso };
+      entry.app = {
+        ...entry.app,
+        latestRev: rev,
+        activeRev: rev,
+        versions: [{ rev, sourceVersion: null, uses, createdAt: iso }, ...entry.app.versions],
+        marketplace: stampOf(from, stamp.shared),
+      };
+      return { app: clone(entry.app) };
+    },
+    previewApp: async (_orgId, appId) => {
+      await fake.hold;
+      const { app, versions } = entryOf(appId);
+      const html = versions[app.activeRev]?.html ?? "";
+      return {
+        appId,
+        rev: app.activeRev,
+        html,
+        savesData: app.uses.includes("state"),
+        pageHash: `hash-${html.length}`,
+        alerts: fake.appAlerts,
+        card: {
+          name: app.name,
+          summary: "",
+          description: "",
+          category: "productivity",
+          tags: [],
+          authorName: "Walter",
+        },
+        submission: app.submission ?? null,
+      };
+    },
+    sendApp: async (orgId, appId, input) => {
+      log("marketplace.sendApp", orgId, appId, input);
+      await enter();
+      const entry = entryOf(appId);
+      entry.app.submission = { state: "pending", note: null, sentAt: ctx.now().toISOString() };
+      return { app: clone(entry.app) };
+    },
+    takeAppBack: async (orgId, appId) => {
+      log("marketplace.takeAppBack", orgId, appId);
+      await enter();
+      const entry = entryOf(appId);
+      entry.app.submission = null;
+      return { app: clone(entry.app) };
+    },
     catalog: async (orgId, query = {}) => {
       await fake.hold;
       const team = await editable(orgId);
@@ -278,6 +438,7 @@ export function createFakeMarketplace(
         (!query.q || matchesWords(`${item.name} ${item.summary} ${item.tags.join(" ")}`, query.q));
       const view: MarketplaceCatalogView = {
         categories: [...MARKETPLACE_CATEGORIES],
+        ...(fake.apps ? { apps: fake.apps.map(appView) } : {}),
         operations: query.kind === "bot" || query.kind === "skill" ? [] : fake.operations,
         bots:
           query.kind === "skill"
@@ -752,6 +913,6 @@ export function createFakeMarketplace(
       throw new ApiError(404, "marketplace.item_gone", "This item isn't in the Marketplace");
     },
   };
-  const fake: FakeMarketplace = { client, bots, skills, operations: [] };
+  const fake: FakeMarketplace = { client, bots, skills, appAlerts: [], operations: [] };
   return fake;
 }

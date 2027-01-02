@@ -6,6 +6,7 @@ import { recordAudit } from "../audit";
 import { actingFor } from "../audit-chain";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishListChanged } from "../events";
+import { feedIdFromKey } from "../marketplace/feed-keys";
 import { can, type Membership, requirePermission } from "../organizations";
 import { channelReaderSql, fileSharedSql } from "../task-access";
 import { ensureStarterApps, isStarterAppId, STARTER_APPS } from "./starters";
@@ -16,6 +17,7 @@ import {
   LOCAL_APP_ID,
   LOCAL_APPS_MAX,
   type LocalAppDocument,
+  type LocalAppSubmissionView,
   type LocalAppVersionSummary,
   type LocalAppView,
   normalizeLocalAppName,
@@ -30,6 +32,8 @@ const {
   localAppRemovedStarters,
   localApps,
   localAppVersions,
+  marketplaceFeedRemote,
+  marketplaceListings,
 } = schema;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -91,14 +95,57 @@ interface VisibilityContext {
   sharedArtifactIds: Set<string>;
 }
 
+/** What the Marketplace has of these apps: the item each came from, and where the ones sent to it stand. */
+interface MarketplaceFacts {
+  versionByItem: Map<string, number>;
+  submissionByApp: Map<string, LocalAppSubmissionView>;
+}
+
+async function marketplaceFacts(deps: LocalAppsDeps, orgId: string, rows: LocalAppRow[]): Promise<MarketplaceFacts> {
+  const feedIds = [
+    ...new Set(rows.flatMap((r) => (r.marketplace ? (feedIdFromKey(r.marketplace.itemKey) ?? []) : []))),
+  ];
+  const own = rows.filter((r) => !r.sample && !r.marketplace).map((r) => r.id);
+  const [items, listings] = await Promise.all([
+    feedIds.length > 0
+      ? deps.db
+          .select({ id: marketplaceFeedRemote.id, version: marketplaceFeedRemote.version })
+          .from(marketplaceFeedRemote)
+          .where(inArray(marketplaceFeedRemote.id, feedIds))
+      : [],
+    own.length > 0
+      ? deps.db
+          .select({ appId: marketplaceListings.sourceAppId, sent: marketplaceListings.feedSubmission })
+          .from(marketplaceListings)
+          .where(
+            and(
+              eq(marketplaceListings.orgId, orgId),
+              eq(marketplaceListings.kind, "app"),
+              inArray(marketplaceListings.sourceAppId, own),
+            ),
+          )
+      : [],
+  ]);
+  return {
+    versionByItem: new Map(items.map((i) => [`feed-${i.id}`, i.version])),
+    submissionByApp: new Map(
+      listings.flatMap(({ appId, sent }) =>
+        appId && sent ? [[appId, { state: sent.state, note: sent.note, sentAt: sent.sentAt }] as const] : [],
+      ),
+    ),
+  };
+}
+
 /**
  * Who sees an app follows the conversation it came from (ADR 0151). One kept in a direct conversation is its people's:
  * administrators don't read it, and whoever saved it from outside keeps it only while the source file is shared with
- * them. When the conversation can't be found, only its owner sees it.
+ * them. When the conversation can't be found, only its owner sees it. One installed from the Marketplace has no
+ * conversation: everyone's or its owner's alone, as they chose (doug-0263).
  */
 function canSeeRow(row: LocalAppRow, ctx: VisibilityContext): boolean {
   if (row.sample) return true;
   const mine = row.ownerUserId === ctx.userId;
+  if (row.marketplace) return row.marketplace.shared || mine;
   const isAdmin = can(ctx.membership, "administrator");
   if (row.channelId) {
     const ch = ctx.channelsById.get(row.channelId);
@@ -197,6 +244,7 @@ function toView(
   versions: VersionMetaRow[],
   agentNames: Map<string, string>,
   ctx: VisibilityContext,
+  facts: MarketplaceFacts,
 ): LocalAppView {
   const sorted = [...versions].sort((a, b) => b.rev - a.rev);
   const latestRev = sorted[0]?.rev ?? 1;
@@ -214,6 +262,10 @@ function toView(
 
   const rawDescription = row.manifest?.description;
   const description = typeof rawDescription === "string" && rawDescription.trim() ? rawDescription.trim() : null;
+
+  const canChange = canChangeLocalApp(ctx.membership, ctx.userId, row);
+  const from = row.marketplace;
+  const latestVersion = from ? (facts.versionByItem.get(from.itemKey) ?? null) : null;
 
   return {
     id: row.id,
@@ -234,7 +286,16 @@ function toView(
     uses: activeVersion?.uses ?? row.manifest?.uses ?? [],
     chatExists: Boolean(channel && !channel.archivedAt),
     sourceExists: Boolean(artifact && !artifact.deletedAt),
-    canChange: canChangeLocalApp(ctx.membership, ctx.userId, row),
+    canChange,
+    marketplace: from && {
+      itemKey: from.itemKey,
+      authorName: from.authorName,
+      shared: from.shared,
+      version: from.version,
+      latestVersion,
+      updateAvailable: latestVersion !== null && latestVersion > from.version,
+    },
+    submission: canChange ? (facts.submissionByApp.get(row.id) ?? null) : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -255,7 +316,7 @@ async function hydrateViews(
   const appIds = visible.map((r) => r.id);
   const agentIds = [...new Set(visible.flatMap((r) => (r.agentId ? [r.agentId] : [])))];
 
-  const [versionRows, agentRows] = await Promise.all([
+  const [versionRows, agentRows, facts] = await Promise.all([
     deps.db
       .select({
         appId: localAppVersions.appId,
@@ -273,6 +334,7 @@ async function hydrateViews(
           .from(agents)
           .where(and(eq(agents.orgId, orgId), inArray(agents.id, agentIds)))
       : Promise.resolve([]),
+    marketplaceFacts(deps, orgId, visible),
   ]);
 
   const versionsByApp = new Map<string, VersionMetaRow[]>();
@@ -283,7 +345,7 @@ async function hydrateViews(
   }
   const agentNames = new Map(agentRows.map((a) => [a.id, a.name]));
 
-  return visible.map((row) => toView(row, versionsByApp.get(row.id) ?? [], agentNames, ctx));
+  return visible.map((row) => toView(row, versionsByApp.get(row.id) ?? [], agentNames, ctx, facts));
 }
 
 function assertValidAppId(appId: string) {
@@ -578,7 +640,7 @@ export async function getLocalAppDocument(
     );
   if (!ver) throw new NotFoundError("Mini-app version not found", "local_app.version_not_found");
   const uses = Array.isArray(ver.uses) ? ver.uses : [];
-  const hasConnectors = !app.sample && uses.some((u) => u !== "state");
+  const hasConnectors = !app.sample && !app.marketplace && uses.some((u) => u !== "state");
   const hasState = !app.sample && (uses.includes("state") || uses.length === 0);
   return {
     app,

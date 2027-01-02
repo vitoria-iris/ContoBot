@@ -560,3 +560,85 @@
     justify-self: stretch;
   }
 }
+
+/* ── A mini-app's page (docs/adr/doug-0263-marketplace-mini-apps.md) ─────── */
+/* Its own frame, a fixed height: the page scrolls inside it, and the way to add it stays in sight. */
+.mp-appview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.mp-appview > p {
+  margin: 0;
+}
+.mp-apppage {
+  display: flex;
+  flex-direction: column;
+  height: min(420px, 50vh);
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--vd-base, var(--bg));
+  overflow: hidden;
+}
+.mp-apppage--wait {
+  align-items: center;
+  justify-content: center;
+}
+.mp-appcode {
+  display: block;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+}
+.mp-appcode pre {
+  margin: 0;
+  font: inherit;
+  white-space: inherit;
+}
+.mp-dataalert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius-lg);
+  background: var(--warn-soft);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.mp-dataalert > :is(ul, p) {
+  margin: 0;
+}
+.mp-dataalert > ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+.mp-dataalert > ul > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.mp-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: 14px;
+  line-height: 24px;
+  cursor: pointer;
+}
+/* On the sentence's first line, however many it takes. */
+.mp-confirm > .ac-check {
+  flex: none;
+  margin-top: 3px;
+}

@@ -248,10 +248,35 @@ const InstallMarketplaceOperationResponse = z
   })
   .openapi("InstallMarketplaceOperationResponse");
 
+export const MarketplaceAppView = z
+  .object({
+    id: z.string(),
+    slug: z.string(),
+    name: z.string(),
+    summary: z.string(),
+    description: z.string(),
+    category: z.string(),
+    tags: z.array(z.string()),
+    authorName: z.string(),
+    version: z.number().int(),
+    savesData: z.boolean().openapi({ description: "It keeps values for each person, apart from everyone else's" }),
+    htmlBytes: z.number().int(),
+    installedAppId: z.string().nullable(),
+    installedVersion: z.number().int().nullable(),
+    updateAvailable: z.boolean(),
+    installCount: z.number().int(),
+    createdAt: z.string(),
+  })
+  .openapi("MarketplaceAppView");
+
 const MarketplaceCatalog = z
   .object({
     categories: z.array(MarketplaceCategory),
     operations: z.array(MarketplaceOperationView),
+    apps: z
+      .array(MarketplaceAppView)
+      .optional()
+      .openapi({ description: "Mini-apps, without their pages. Absent on a server without them (`LOCAL_APPS`)" }),
     bots: z.array(MarketplaceBotView),
     skills: z.array(MarketplaceSkillView),
     editableAgents: z.array(MarketplaceEditableAgent),
@@ -537,6 +562,7 @@ export function marketplaceRoutes(deps: AppDeps) {
       const catalog = await listMarketplaceCatalog(db, c.get("user").id, orgId, {
         ...query,
         feed: feedSource !== null,
+        apps: deps.config.LOCAL_APPS && feedSource !== null,
       });
       return c.json(catalog, 200);
     },

@@ -1,4 +1,5 @@
 import { enc, type Requester } from "../api/http";
+import type { LocalApp } from "../local-apps/types";
 import type {
   ImportMarketplaceBotInput,
   ImportMarketplaceBotResult,
@@ -9,6 +10,8 @@ import type {
   InstallMarketplaceOperationInput,
   InstallMarketplaceOperationResult,
   MarketplaceAgentSyncResult,
+  MarketplaceAppPage,
+  MarketplaceAppPublishPreview,
   MarketplaceBotPublishPreview,
   MarketplaceCatalogQuery,
   MarketplaceCatalogView,
@@ -20,6 +23,7 @@ import type {
   MarketplaceSkillSyncResult,
   PublicMarketplaceCard,
   PublicMarketplaceItem,
+  PublishMarketplaceAppInput,
   PublishMarketplaceBotInput,
   PublishMarketplaceSkillInput,
   PublishMarketplaceVersionInput,
@@ -80,11 +84,25 @@ export interface MarketplaceApi {
   /** The public Marketplace (doug-0114 addendum 2026-12-10); no session needed. */
   publicCatalog(locale?: string): Promise<{ items: PublicMarketplaceCard[] }>;
   publicItem(itemId: string, locale?: string): Promise<PublicMarketplaceItem>;
+  /** Mini-apps (docs/adr/doug-0263-marketplace-mini-apps.md): one with its page, its copy here, and one of ours sent. */
+  app(orgId: string, itemId: string): Promise<MarketplaceAppPage>;
+  installApp(
+    orgId: string,
+    itemId: string,
+    input: { shared: boolean; version: number },
+  ): Promise<{ app: LocalApp; created: boolean }>;
+  updateApp(orgId: string, appId: string, input: { version: number }): Promise<{ app: LocalApp }>;
+  previewApp(orgId: string, appId: string): Promise<MarketplaceAppPublishPreview>;
+  sendApp(orgId: string, appId: string, input: PublishMarketplaceAppInput): Promise<{ app: LocalApp }>;
+  takeAppBack(orgId: string, appId: string): Promise<{ app: LocalApp }>;
 }
 
 const localeQuery = (locale?: string) => (locale ? `?${new URLSearchParams({ locale })}` : "");
 
 const base = (orgId: string) => `/api/app/organizations/${enc(orgId)}/marketplace`;
+
+const ownApp = (orgId: string, appId: string) =>
+  `/api/app/organizations/${enc(orgId)}/local-apps/${enc(appId)}/marketplace`;
 
 export function createMarketplaceApi(request: Requester): MarketplaceApi {
   return {
@@ -143,5 +161,13 @@ export function createMarketplaceApi(request: Requester): MarketplaceApi {
       request<{ items: PublicMarketplaceCard[] }>(`/api/app/marketplace-public${localeQuery(locale)}`),
     publicItem: (itemId, locale) =>
       request<PublicMarketplaceItem>(`/api/app/marketplace-public/${enc(itemId)}${localeQuery(locale)}`),
+    app: (orgId, itemId) => request<MarketplaceAppPage>(`${base(orgId)}/apps/${enc(itemId)}`),
+    installApp: (orgId, itemId, input) =>
+      request<{ app: LocalApp; created: boolean }>(`${base(orgId)}/apps/${enc(itemId)}/install`, { json: input }),
+    updateApp: (orgId, appId, input) => request<{ app: LocalApp }>(`${ownApp(orgId, appId)}/update`, { json: input }),
+    previewApp: (orgId, appId) => request<MarketplaceAppPublishPreview>(`${ownApp(orgId, appId)}/preview`),
+    sendApp: (orgId, appId, input) => request<{ app: LocalApp }>(`${ownApp(orgId, appId)}/submission`, { json: input }),
+    takeAppBack: (orgId, appId) =>
+      request<{ app: LocalApp }>(`${ownApp(orgId, appId)}/submission`, { method: "DELETE" }),
   };
 }

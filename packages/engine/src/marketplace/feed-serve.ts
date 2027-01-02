@@ -1,15 +1,19 @@
-import { and, asc, count, type Database, desc, eq, or, schema, sql } from "@contobot/db";
+import { and, asc, count, type Database, desc, eq, ne, or, schema, sql } from "@contobot/db";
 import { sha256 } from "../crypto";
 import { ConflictError, NotFoundError, TooManyError, ValidationError } from "../errors";
 import { enqueue } from "../outbox";
 import { canonicalJson } from "../tools/json-schema";
 import { assertNotCloudOnly } from "./cloud-only";
 import {
+  appsRevision,
   checkFeedContent,
   FEED_LIMITS,
   feedKeyHash,
   feedRevision,
   MARKETPLACE_FEED_FORMAT,
+  type MarketplaceAppBody,
+  type MarketplaceAppEntry,
+  type MarketplaceAppsBody,
   type MarketplaceFeedBody,
   type MarketplaceFeedContent,
   type MarketplaceFeedItem,
@@ -19,6 +23,7 @@ import {
 import { isReservedAuthor } from "./reserved-author";
 import { newShareId, SHARE_ID_PATTERN } from "./share-id";
 import { MARKETPLACE_SYNC_LISTING_JOB } from "./sync";
+import type { MarketplaceLinkKind } from "./types";
 
 /**
  * The serving side of the Marketplace feed (docs/adr/doug-0151-marketplace-feed.md), on ContoBot's own site
@@ -33,6 +38,17 @@ export const FEED_PENDING_MAX = 500;
 
 /** What the feed and the public links may ever serve: a live item for every server, never one for this server alone. */
 const isPublic = and(eq(items.state, "live"), eq(items.audience, "all"));
+
+/** A bot or a skill: what the feed and the public links hold. A mini-app has its own list (doug-0263). */
+const notAnApp = ne(items.kind, "app");
+
+/**
+ * In the catalog, and not reached through a link alone. A mini-app always is: it has no link, and is stored `unlisted`
+ * only so that a version of this server from before it serves it nowhere.
+ */
+export const inCatalog = or(eq(items.unlisted, false), eq(items.kind, "app"));
+export const isInCatalog = (item: Pick<typeof items.$inferSelect, "unlisted" | "kind">) =>
+  !item.unlisted || item.kind === "app";
 
 /**
  * How a submission reaches the feed: `auto`, live at once once its checks pass (a person can still withdraw it);
@@ -57,6 +73,8 @@ export interface FeedSubmissionInput {
   unlisted?: boolean;
   /** The sending server's own link id, kept when no other item has it, so both addresses name the same thing. */
   shareId?: string | null;
+  /** Whether this server has mini-apps (`LOCAL_APPS`): without, one is refused. */
+  apps?: boolean;
 }
 
 export interface FeedSubmissionStatus {
@@ -97,6 +115,12 @@ export async function receiveFeedSubmission(db: Database, input: FeedSubmissionI
   if (isReservedAuthor(content.authorName)) {
     throw new ValidationError("That author name is reserved", "marketplace.reserved_author");
   }
+  const isApp = content.kind === "app";
+  if (isApp && !input.apps) throw new ValidationError("Mini-apps are off on this server", "local_apps.off");
+  // A link is live with no reviewer, and a page is code: nobody gets one before a person read it.
+  if (isApp && input.unlisted) {
+    throw new ValidationError("A mini-app has no public link", "marketplace_app.no_link");
+  }
   await assertNotCloudOnly(db, { payload: content.payload });
   const keyHash = feedKeyHash(key);
   const releaseHash = releaseHashOf(content);
@@ -109,13 +133,16 @@ export async function receiveFeedSubmission(db: Database, input: FeedSubmissionI
       throw new TooManyError("The Marketplace's review queue is full: try again later", "marketplace_feed.queue_full");
     }
     const [live] = await tx.select().from(items).where(eq(items.keyHash, keyHash));
+    if (live && (live.kind === "app") !== isApp) {
+      throw new ValidationError("This key is another item's", "marketplace_feed.key");
+    }
     const unlisted = input.unlisted === true;
     if (
       live &&
       live.state === "live" &&
       live.releaseHash === releaseHash &&
       sameListing(live, content) &&
-      (unlisted || !live.unlisted)
+      (unlisted || isInCatalog(live))
     ) {
       // Nothing changed since what the feed serves: nothing to review.
       return { ...liveStatus(live), id: live.id };
@@ -128,7 +155,7 @@ export async function receiveFeedSubmission(db: Database, input: FeedSubmissionI
       .limit(1);
     if (
       waiting &&
-      input.review !== "auto" &&
+      (isApp || input.review !== "auto") &&
       waiting.unlisted === unlisted &&
       waiting.releaseHash === releaseHash &&
       contentKey(waiting) === contentKey(content)
@@ -150,7 +177,8 @@ export async function receiveFeedSubmission(db: Database, input: FeedSubmissionI
         fromUrl: cleanUrl(input.fromUrl),
         local: input.local === true,
         unlisted,
-        shareId: typeof input.shareId === "string" && SHARE_ID_PATTERN.test(input.shareId) ? input.shareId : null,
+        shareId:
+          !isApp && typeof input.shareId === "string" && SHARE_ID_PATTERN.test(input.shareId) ? input.shareId : null,
       })
       .returning({ id: submissions.id });
     if (!row) throw new Error("feed submission insert returned nothing");
@@ -160,7 +188,8 @@ export async function receiveFeedSubmission(db: Database, input: FeedSubmissionI
     // A link alone is public by the publisher's choice: no reviewer, the same checks (secrets refused above); an item
     // already in the catalog changes only as the catalog's items do.
     const linkAlone = unlisted && (!live || live.unlisted);
-    if (!heldByOperator && (input.review === "auto" || linkAlone)) {
+    // A mini-app waits for a person even under `auto`: its page is code.
+    if (!isApp && !heldByOperator && (input.review === "auto" || linkAlone)) {
       const approved = await approveIn(tx, row.id, null);
       return {
         id: row.id,
@@ -297,7 +326,8 @@ export async function feedSubmissionStatus(db: Database, rawKey: unknown): Promi
   };
 }
 
-export interface FeedSubmissionReview extends MarketplaceFeedContent {
+export interface FeedSubmissionReview extends Omit<MarketplaceFeedContent, "kind"> {
+  kind: MarketplaceLinkKind;
   id: string;
   state: "pending" | "approved" | "rejected" | "superseded";
   /** The live item this would update, with its version: the reviewer compares. */
@@ -308,7 +338,10 @@ export interface FeedSubmissionReview extends MarketplaceFeedContent {
   reviewedAt: string | null;
 }
 
-/** The review queue, oldest first: the whole content, for a person to read before it reaches every server. */
+/**
+ * The review queue, oldest first: the whole content, for a person to read before it reaches every server. Mini-apps
+ * aside: they are reviewed in the panel alone (`submissions.ts`), with what their page seems to hold.
+ */
 export async function listFeedSubmissions(
   db: Database,
   options: { state?: "pending" | "approved" | "rejected" | "superseded"; limit?: number } = {},
@@ -318,13 +351,13 @@ export async function listFeedSubmissions(
     .select({ submission: submissions, item: items })
     .from(submissions)
     .leftJoin(items, eq(items.id, submissions.itemId))
-    .where(eq(submissions.state, state))
+    .where(and(eq(submissions.state, state), ne(submissions.kind, "app")))
     .orderBy(state === "pending" ? asc(submissions.createdAt) : desc(submissions.createdAt))
     .limit(Math.min(Math.max(options.limit ?? 50, 1), 200));
   return rows.map(({ submission: s, item }) => ({
     id: s.id,
     state: s.state,
-    kind: s.kind,
+    kind: linkKindOf(s.kind),
     slug: s.slug,
     name: s.name,
     summary: s.summary,
@@ -368,7 +401,7 @@ async function listedVersion(tx: Database, keyHash: string): Promise<number | nu
   const [item] = await tx
     .select({ version: items.version })
     .from(items)
-    .where(and(eq(items.keyHash, keyHash), eq(items.state, "live"), eq(items.unlisted, false)));
+    .where(and(eq(items.keyHash, keyHash), eq(items.state, "live"), inCatalog));
   return item?.version ?? null;
 }
 
@@ -399,7 +432,8 @@ async function approveIn(tx: Database, id: string, note: string | null | undefin
   await assertNotCloudOnly(tx, { payload: s.payload });
   const now = new Date();
   const replacedVersion = await listedVersion(tx, s.keyHash);
-  const shareId = await shareIdFor(tx, s.shareId, s.keyHash);
+  const isApp = s.kind === "app";
+  const shareId = isApp ? null : await shareIdFor(tx, s.shareId, s.keyHash);
   const [item] = await tx
     .insert(items)
     .values({
@@ -409,7 +443,7 @@ async function approveIn(tx: Database, id: string, note: string | null | undefin
       version: 1,
       publishedAt: now,
       shareId,
-      unlisted: s.unlisted,
+      unlisted: isApp || s.unlisted,
     })
     .onConflictDoUpdate({
       target: items.keyHash,
@@ -462,9 +496,12 @@ export async function rejectFeedSubmission(db: Database, id: string, note: strin
   });
 }
 
+/** A row read without the mini-apps. */
+const linkKindOf = (kind: schema.MarketplaceKind): MarketplaceLinkKind => (kind === "skill" ? "skill" : "bot");
+
 export interface FeedItemFacts {
   id: string;
-  kind: "bot" | "skill";
+  kind: MarketplaceLinkKind;
   slug: string;
   name: string;
   authorName: string;
@@ -482,10 +519,14 @@ export interface FeedItemFacts {
 
 /** The feed's items other servers sent, live and withdrawn, newest first; the operator's own are `panel-items.ts`'s. */
 export async function listFeedItems(db: Database): Promise<FeedItemFacts[]> {
-  const rows = await db.select().from(items).where(eq(items.origin, "submission")).orderBy(desc(items.updatedAt));
+  const rows = await db
+    .select()
+    .from(items)
+    .where(and(eq(items.origin, "submission"), notAnApp))
+    .orderBy(desc(items.updatedAt));
   return rows.map((r) => ({
     id: r.id,
-    kind: r.kind,
+    kind: linkKindOf(r.kind),
     slug: r.slug,
     name: r.name,
     authorName: r.authorName,
@@ -530,15 +571,25 @@ export async function setFeedItemState(db: Database, id: string, state: "live" |
 /**
  * The publisher ends an item's link with its key (addendum 2026-12-10): an unlisted item leaves at once and comes back
  * when they share it again; a listed one stays in the catalog (only the operator withdraws it). False: nothing to end.
+ * A mini-app's publisher takes back both the version waiting and the one in the catalog: its page may hold what they
+ * didn't mean to show. Sent again, it waits for a person like any other.
  */
 export async function withdrawOwnFeedItem(db: Database, rawKey: unknown): Promise<boolean> {
   const keyHash = feedKeyHash(checkKey(rawKey));
-  const rows = await db
-    .update(items)
-    .set({ state: "withdrawn", withdrawnBy: "publisher", updatedAt: new Date() })
-    .where(and(eq(items.keyHash, keyHash), eq(items.state, "live"), eq(items.unlisted, true)))
-    .returning({ id: items.id });
-  return rows.length > 0;
+  const now = new Date();
+  return db.transaction(async (tx) => {
+    const waiting = await tx
+      .update(submissions)
+      .set({ state: "superseded", reviewedAt: now })
+      .where(and(eq(submissions.keyHash, keyHash), eq(submissions.state, "pending"), eq(submissions.kind, "app")))
+      .returning({ id: submissions.id });
+    const rows = await tx
+      .update(items)
+      .set({ state: "withdrawn", withdrawnBy: "publisher", updatedAt: now })
+      .where(and(eq(items.keyHash, keyHash), eq(items.state, "live"), eq(items.unlisted, true)))
+      .returning({ id: items.id });
+    return waiting.length + rows.length > 0;
+  });
 }
 
 function feedItemOf(r: typeof items.$inferSelect): MarketplaceFeedItem {
@@ -572,7 +623,7 @@ export async function feedLinkBody(
   const [row] = await db
     .select()
     .from(items)
-    .where(and(eq(items.shareId, shareId), isPublic));
+    .where(and(eq(items.shareId, shareId), isPublic, notAnApp));
   if (!row) return null;
   return {
     format: MARKETPLACE_FEED_FORMAT,
@@ -624,7 +675,7 @@ export async function buildLocalFeed(
   const rows = await db
     .select()
     .from(items)
-    .where(and(eq(items.state, "live"), or(eq(items.unlisted, false), eq(items.audience, "cloud"))))
+    .where(and(eq(items.state, "live"), notAnApp, or(eq(items.unlisted, false), eq(items.audience, "cloud"))))
     .orderBy(asc(items.publishedAt));
   const feedItems = rows.map((r) => ({ ...feedItemOf(r), audience: r.audience }));
   const cloud = feedItems.filter((i) => i.audience === "cloud").map((i) => i.id);
@@ -642,7 +693,7 @@ export async function buildFeedBody(db: Database, now = new Date()): Promise<Mar
   const rows = await db
     .select()
     .from(items)
-    .where(and(isPublic, eq(items.unlisted, false)))
+    .where(and(isPublic, notAnApp, eq(items.unlisted, false)))
     .orderBy(asc(items.publishedAt));
   const feedItems = rows.map(feedItemOf);
   return {
@@ -651,4 +702,90 @@ export async function buildFeedBody(db: Database, now = new Date()): Promise<Mar
     revision: feedRevision(feedItems),
     items: feedItems,
   };
+}
+
+/** Everything about a mini-app but its page, which is measured where it is and never read for a list. */
+const appColumns = {
+  id: items.id,
+  slug: items.slug,
+  name: items.name,
+  summary: items.summary,
+  description: items.description,
+  category: items.category,
+  tags: items.tags,
+  locale: items.locale,
+  authorName: items.authorName,
+  version: items.version,
+  releaseHash: items.releaseHash,
+  publishedAt: items.publishedAt,
+  audience: items.audience,
+  htmlBytes: sql<number>`octet_length(${items.payload}->>'html')`.mapWith(Number),
+  savesData: sql<boolean>`coalesce(${items.payload}->'uses' @> '["state"]'::jsonb, false)`,
+};
+
+async function appEntries(db: Database, options: { cloud: boolean }) {
+  const rows = await db
+    .select(appColumns)
+    .from(items)
+    .where(and(eq(items.kind, "app"), options.cloud ? eq(items.state, "live") : isPublic))
+    .orderBy(asc(items.publishedAt));
+  return rows.map(({ audience, savesData, publishedAt, ...row }) => {
+    const entry: MarketplaceAppEntry = {
+      ...row,
+      uses: savesData ? ["state"] : [],
+      publishedAt: publishedAt.toISOString(),
+    };
+    return { entry, audience };
+  });
+}
+
+/** The mini-apps every server may offer, without their pages, unsigned (doug-0263). Never one for this server alone. */
+export async function buildAppsBody(db: Database, now = new Date()): Promise<MarketplaceAppsBody> {
+  const apps = (await appEntries(db, { cloud: false })).map((a) => a.entry);
+  return {
+    format: MARKETPLACE_FEED_FORMAT,
+    kind: "apps",
+    issuedAt: now.toISOString(),
+    revision: appsRevision(apps),
+    apps,
+  };
+}
+
+/** One mini-app every server may have, whole, unsigned; null when there is none, or it is this server's alone. */
+export async function appBody(db: Database, id: string, now = new Date()): Promise<MarketplaceAppBody | null> {
+  const [row] = await db
+    .select()
+    .from(items)
+    .where(and(eq(items.id, id), eq(items.kind, "app"), isPublic));
+  return row
+    ? { format: MARKETPLACE_FEED_FORMAT, kind: "app", issuedAt: now.toISOString(), item: feedItemOf(row) }
+    : null;
+}
+
+/** A mini-app in the list this server's own workspaces read: who it is for never goes over the wire. */
+export type LocalAppEntry = MarketplaceAppEntry & { audience: schema.MarketplaceAudience };
+
+/** The serving server's own list: every live mini-app, the ones for it alone included. Never signed or sent. */
+export async function buildLocalApps(
+  db: Database,
+  now = new Date(),
+): Promise<Omit<MarketplaceAppsBody, "apps"> & { apps: LocalAppEntry[] }> {
+  const apps = (await appEntries(db, { cloud: true })).map(({ entry, audience }) => ({ ...entry, audience }));
+  const cloud = apps.filter((a) => a.audience === "cloud").map((a) => a.id);
+  return {
+    format: MARKETPLACE_FEED_FORMAT,
+    kind: "apps",
+    issuedAt: now.toISOString(),
+    revision: sha256(`${appsRevision(apps)}:${cloud.join(",")}`),
+    apps,
+  };
+}
+
+/** One live mini-app for this server's own workspaces, whole, the ones for it alone included. */
+export async function localApp(db: Database, id: string): Promise<MarketplaceFeedItem | null> {
+  const [row] = await db
+    .select()
+    .from(items)
+    .where(and(eq(items.id, id), eq(items.kind, "app"), eq(items.state, "live")));
+  return row ? feedItemOf(row) : null;
 }
