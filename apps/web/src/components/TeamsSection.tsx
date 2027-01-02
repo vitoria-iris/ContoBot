@@ -124,14 +124,10 @@ export function TeamsSection() {
     <Card aria-labelledby="sec-teams-bot">
       <CardHeader
         id="sec-teams-bot"
-        title={
-          <span className="teams-sec__meta">
-            <TeamsMark size={20} />
-            <span>Microsoft Teams</span>
-          </span>
-        }
+        mark={<TeamsMark size={20} />}
+        title="Microsoft Teams"
         subtitle={t("teamsBot.subtitle")}
-        action={conn ? <Chip tone={statusTone}>{statusLabel}</Chip> : undefined}
+        action={conn && !connected ? <Chip tone={statusTone}>{statusLabel}</Chip> : undefined}
       />
 
       {teams.isLoading ? (
