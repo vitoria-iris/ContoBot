@@ -50,7 +50,7 @@ function DataAlerts({ alerts }: { alerts: MarketplaceAppPublishPreview["alerts"]
       <ul>
         {alerts.map((a) => (
           <li key={a.kind}>
-            <Chip tone="waiting">
+            <Chip>
               {nameOf[a.kind]} ({a.count})
             </Chip>
             <span>
