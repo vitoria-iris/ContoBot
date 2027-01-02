@@ -1270,7 +1270,23 @@ function Chat({
     },
     [rows, letGo],
   );
-  const seeAsk = useCallback(() => void holdAt(awayAsk?.ask.messageId), [awayAsk, holdAt]);
+  const watchListRef = useRef<() => void>(() => {});
+  const askJumpTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (askJumpTimer.current !== null) clearTimeout(askJumpTimer.current);
+    },
+    [],
+  );
+  const seeAsk = useCallback(() => {
+    if (!holdAt(awayAsk?.ask.messageId)) return;
+    if (askJumpTimer.current !== null) clearTimeout(askJumpTimer.current);
+    // Re-measure after the programmatic scroll lands so the bar hides even if no trailing scroll event fires.
+    askJumpTimer.current = setTimeout(() => {
+      askJumpTimer.current = null;
+      watchListRef.current();
+    }, 350);
+  }, [awayAsk, holdAt]);
   // What waits on me here with its card not loaded (older, or in a thread): the line counts it and opens the oldest.
   const waitingOnMe = useWaitingOnMe(orgId).data?.items;
   const waitingHere = useMemo(
@@ -3158,6 +3174,7 @@ function Chat({
     return state !== undefined && index !== undefined && index >= state.startBuffered && index <= state.endBuffered;
   }, []);
   const watchList = useAskWatch(asks, { frame: () => listFrame.current, insets: askInsets, drawn: askDrawn });
+  watchListRef.current = watchList;
   const onListScroll = useCallback(() => {
     watchList();
     endLanding.scrolled();
@@ -3365,12 +3382,19 @@ function Chat({
   }, [showList, checkReading]);
   // A reply is judged against the room it landed in. One that fit with the keyboard down is never judged again over
   // the keyboard: a row changing size while the person types pulled the conversation up to that old reply's first line.
+  // Also re-check whether any pending ask card is now covered or uncovered by the keyboard.
   useEffect(() => {
     const shown = KeyboardEvents.addListener("keyboardWillShow", () => {
       toReadRef.current = null;
     });
-    return () => shown.remove();
-  }, []);
+    const didShow = KeyboardEvents.addListener("keyboardDidShow", watchList);
+    const didHide = KeyboardEvents.addListener("keyboardDidHide", watchList);
+    return () => {
+      shown.remove();
+      didShow.remove();
+      didHide.remove();
+    };
+  }, [watchList]);
   // Rows growing or shrinking (a reply streaming, a card opening) move the waiting requests' cards and the live rows.
   useEffect(() => {
     if (!showList) return;
@@ -3394,7 +3418,8 @@ function Chat({
   const onScrollSettled = useCallback(() => {
     releaseAtEnd();
     hideDay();
-  }, [releaseAtEnd, hideDay]);
+    watchList();
+  }, [releaseAtEnd, hideDay, watchList]);
   const onDragEnd = useCallback(() => {
     listDragged.value = false;
     onScrollSettled();

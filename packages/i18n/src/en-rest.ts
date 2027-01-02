@@ -5417,6 +5417,8 @@ export const enRest = {
       /** Made when a person asked (`create_skill`), not from its how-tos. */
       created_asked: "Created the skill <b>{{name}}</b>",
       updated: "Fixed the skill <b>{{name}}</b>",
+      /** Under either of them, before Undo: the agent applies its skills by itself, with no card to accept. */
+      inUse: "Already in use",
     },
     /** A teammate's settings changed from the right hand's card, by the person who clicked Aplicar (ADR 0137). */
     agent: {
@@ -12649,6 +12651,11 @@ export const enRest = {
     agentTitle: "Skills",
     agentSubtitle: "What {{name}} can open when needed.",
     agentEmpty: "{{name}} has no skills yet.",
+    /** An agent's switch, off by default: what it creates or changes needs no card. */
+    agentAuto: "Apply right away",
+    /** Behind the ⓘ beside `agentAuto`. */
+    agentAutoHelp:
+      "What {{name}} creates or changes in its skills is in use right away, with Undo in the reply. After reading something from outside, such as a page or an email, it still asks first.",
     manage: "Manage skills",
     fromRun: {
       action: "Save as Skill",

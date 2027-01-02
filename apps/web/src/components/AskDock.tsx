@@ -2,13 +2,14 @@ import { choiceSpoken } from "@contobot/client/lib/agent-questions";
 import { askKindWords } from "@contobot/client/lib/approval-words";
 import { DOCK_KEYS, dockedAsk, dockKeyAction } from "@contobot/client/lib/composer-dock";
 import { Button } from "@contobot/ui";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { COMPACT_QUERY, useMediaQuery } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { AskPeek } from "./AskPeek";
+import { ASK_BAND_BOTTOM_PX, ASK_BAND_TOP_PX, cardVisibleInBand } from "./AskStrip";
 import { type DockOption, sameOptions, touchesOptions } from "./ask-dock-options";
 import { ChoiceConsequence, ChoiceWords, choiceOnButton } from "./ChoiceWords";
 import type { AskRegistry, PendingAsk } from "./RequestCard";
@@ -54,12 +55,15 @@ function cardOf(registry: AskRegistry, id: string): HTMLElement | null {
 export function AskDock({
   registry,
   asks,
+  scroller,
   onSee,
   onShown,
 }: {
   registry: AskRegistry;
   asks: readonly PendingAsk[];
-  onSee: (id: string) => void;
+  /** The conversation's scroll container: hides the dock while the card is visible in it. */
+  scroller?: RefObject<HTMLElement | null>;
+  onSee: (id: string, messageId?: string) => void;
   onShown?: (id: string | null) => void;
 }) {
   const { t } = useTranslation();
@@ -145,28 +149,42 @@ export function AskDock({
     return () => document.removeEventListener("keydown", onKey, true);
   }, [listening]);
 
-  // On a phone the card and the dock said the same request twice on one screen: the dock waits until the card's buttons
-  // leave the view.
+  // Compact screens use the single-line AskStrip instead of the multi-button keyboard dock.
   const phone = useMediaQuery(COMPACT_QUERY);
+  // Hide the dock whenever the card is visible inside the conversation's scroller, and bring it back if the card
+  // scrolls out of view while the request is still pending.
   const [cardSeen, setCardSeen] = useState(false);
+  useLayoutEffect(() => {
+    const card = !phone && ask ? cardOf(registry, ask.id) : null;
+    const rootEl = scroller?.current ?? null;
+    if (!card || !rootEl || !(rootEl.clientHeight > 0)) return;
+    const cardRect = card.getBoundingClientRect();
+    if (!(cardRect.height > 0)) return;
+    setCardSeen(cardVisibleInBand(cardRect, rootEl.getBoundingClientRect()));
+  }, [phone, registry, ask, scroller]);
   useEffect(() => {
-    const card = phone && ask ? cardOf(registry, ask.id) : null;
-    const buttons = card?.querySelector(".rq__foot") ?? card;
-    if (!buttons || typeof IntersectionObserver === "undefined") {
+    const card = !phone && ask ? cardOf(registry, ask.id) : null;
+    if (!card || typeof IntersectionObserver === "undefined") {
       setCardSeen(false);
       return;
     }
-    const watch = new IntersectionObserver(([entry]) => setCardSeen(Boolean(entry?.isIntersecting)), {
-      threshold: 0.6,
-    });
-    watch.observe(buttons);
+    const rootEl = scroller?.current ?? null;
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        if (entry) setCardSeen(entry.isIntersecting);
+      },
+      rootEl
+        ? { root: rootEl, rootMargin: `-${ASK_BAND_TOP_PX}px 0px -${ASK_BAND_BOTTOM_PX}px 0px`, threshold: 0 }
+        : { threshold: 0.6 },
+    );
+    watch.observe(card);
     return () => watch.disconnect();
-  }, [phone, registry, ask]);
+  }, [phone, registry, ask, scroller]);
 
-  const shown = ask && count ? ask.id : null;
+  const shown = !phone && ask && count && !cardSeen ? ask.id : null;
   useEffect(() => onShown?.(shown), [onShown, shown]);
 
-  if (!ask || !count || cardSeen) return null;
+  if (phone || !ask || !count || cardSeen) return null;
 
   const close = () => {
     const id = ask.id;
@@ -235,10 +253,12 @@ export function AskDock({
         onPointerEnter={(e) => e.pointerType === "mouse" && peekLater(ask.id, PEEK_OPEN_MS)}
         onClick={() => {
           setPeeking(null);
-          onSee(ask.id);
+          onSee(ask.id, ask.messageId);
         }}
       >
+        <span className="ask-dock__dot" aria-hidden="true" />
         <b className="ask-dock__who">{dir.anyAgent(ask.agentId)?.name ?? t("channel.unknownAgent")}</b>
+        <span className="ask-dock__kind">{askKindWords(t, ask.kind, true)}</span>
         <span className="ask-dock__what">{ask.what}</span>
       </button>
       <span className="ask-dock__options" title={t("channel.askDock.hint")}>

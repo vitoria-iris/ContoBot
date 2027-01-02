@@ -1242,6 +1242,39 @@ describe("learning guards", () => {
     expect((await receipts()).filter((r) => r.kind === "skill.updated")).toEqual([]);
   });
 
+  test("with the agent's skills applying on their own, the learn job's fix joins the reply with its Desfazer", async () => {
+    f = await setup();
+    await f.db.update(schema.agents).set({ skillsAuto: true }).where(eq(schema.agents.id, f.agent.id));
+    const [mine] = await f.db
+      .insert(schema.skills)
+      .values({
+        orgId: f.org.id,
+        slug: "northwind-api",
+        name: "northwind-api",
+        description: "Northwind",
+        body: "# northwind-api",
+        source: "manual",
+        origin: "agent",
+        ownerAgentId: f.agent.id,
+      })
+      .returning();
+    await f.db.insert(schema.agentSkills).values({ orgId: f.org.id, agentId: f.agent.id, skillId: mine?.id ?? "" });
+    const { run } = await personRun("@dev call the northwind api");
+    await invoke(run, "load_skill", { name: "northwind-api" });
+    const reply = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      author: { type: "agent", agentId: f.agent.id, runId: run.id, hop: 1 },
+      body: "Done",
+    });
+    learnOutput = { items: [], skill_fixes: [{ slug: "northwind-api", body: "# northwind-api\n1. Use v2." }] };
+    expect((await learnRun(f.context, { orgId: f.org.id, runId: run.id })).skills).toEqual([
+      { slug: "northwind-api", action: "updated" },
+    ]);
+    const [receipt] = (await receipts()).filter((r) => r.kind === "skill.updated");
+    expect(receipt).toMatchObject({ messageId: reply.id, params: { auto: true } });
+  });
+
   test("the same how-to of two agents is shared only when it was learned in the same channels", async () => {
     f = await setup();
     const ops = await createAgent(

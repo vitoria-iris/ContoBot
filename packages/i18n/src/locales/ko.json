@@ -9249,7 +9249,8 @@
     "skill": {
       "created": "배운 내용을 스킬 <b>{{name}}</b>(으)로 만들었어요",
       "created_asked": "스킬 <b>{{name}}</b>을(를) 만들었어요",
-      "updated": "스킬 <b>{{name}}</b>을(를) 수정했어요"
+      "updated": "스킬 <b>{{name}}</b>을(를) 수정했어요",
+      "inUse": "이미 사용 중"
     },
     "agent": {
       "settings_changed": "<b>{{agentName}}</b>의 설정을 변경했어요",
@@ -15216,6 +15217,8 @@
     "agentTitle": "스킬",
     "agentSubtitle": "{{name}}이(가) 필요할 때 열 수 있는 것이에요.",
     "agentEmpty": "{{name}}에게는 아직 스킬이 없어요.",
+    "agentAuto": "바로 적용",
+    "agentAutoHelp": "{{name}}이(가) 만들거나 바꾼 스킬은 바로 사용되고, 답장에서 실행 취소할 수 있어요. 페이지나 이메일처럼 외부 내용을 읽은 뒤에는 계속 먼저 물어봐요.",
     "manage": "스킬 관리",
     "fromRun": {
       "action": "스킬로 저장",

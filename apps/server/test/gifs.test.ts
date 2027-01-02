@@ -290,6 +290,20 @@ describe("settings", () => {
     expect(asMember.status).toBe(403);
   });
 
+  test("skillsAuto: off for every agent, who manages it turns it on for one", async () => {
+    const { owner, api, orgId, agentId } = await start({ env: { ALLOW_SIGNUP: "true" } });
+    expect(await (await api(`/agents/${agentId}`)).json()).toMatchObject({ skillsAuto: false });
+    const on = await api(`/agents/${agentId}`, { method: "PATCH", json: { skillsAuto: true } });
+    expect(on.status).toBe(200);
+    expect(await on.json()).toMatchObject({ id: agentId, skillsAuto: true });
+    const member = await joinByInvitation(t, owner, orgId, "member@example.com");
+    const asMember = await member(`/api/app/organizations/${orgId}/agents/${agentId}`, {
+      method: "PATCH",
+      json: { skillsAuto: false },
+    });
+    expect(asMember.status).toBe(403);
+  });
+
   test("the search is in the API's document", async () => {
     await start();
     const doc = (await (await t.app.request("/api/openapi.json")).json()) as { paths: Record<string, unknown> };

@@ -43,7 +43,8 @@ describe("the work behind a reply: a card for long work, one quiet line for a qu
     );
     expect(row).toContain("{!calm && isAgent && standIn ? <ModelStandInLine message={m} text={standIn} /> : null}");
     expect(row).toContain("{!calm && isAgent ? <TeamChecks message={m} /> : null}");
-    expect(row).toContain("{!calm && isAgent && m.actions?.length ? <Receipts");
+    // Of the receipts, only a skill applied on its own (docs/adr/doug-0258-skills-apply-on-their-own.md).
+    expect(source("Receipts.tsx")).toContain("(!calm || appliedAlone(a)) &&");
     expect(row).toContain("delivered: m.local ? 0 : (calm ? calmProofOf : proofOf)(meta).length,");
     expect(source("ProofLine.tsx")).toContain("const items = (calm ? calmProofOf : proofOf)(message.meta);");
     // At work (a run, or a long work at work or in line): three small dots, never the step, its clock, "ver" or Parar.

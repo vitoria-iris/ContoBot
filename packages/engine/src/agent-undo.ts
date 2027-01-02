@@ -15,7 +15,7 @@ import { hookMethodsOf, routineHookKeys } from "./routine-hooks";
 import { nextRoutineTime } from "./routines";
 import { enqueueIndex } from "./search";
 import { revertSettings } from "./settings-proposals";
-import { restoreSkillSnapshot, type SkillSnapshot } from "./skill-updates";
+import { flipAgentSkillChange, restoreSkillSnapshot, type SkillSnapshot } from "./skill-updates";
 import { writeSkillBody } from "./skills";
 import { closeThread, getThread, reopenThread, updateThread } from "./threads";
 import { canonicalJson } from "./tools/json-schema";
@@ -549,6 +549,14 @@ handlers["skill.updated"] = async (deps, a, _userId, direction) => {
     .from(schema.skills)
     .where(and(eq(schema.skills.orgId, a.orgId), eq(schema.skills.id, a.targetId), isNull(schema.skills.deletedAt)));
   if (!skill) throw new NotFoundError("The skill is gone", "action.target_gone");
+  // An agent's own change: undone for the agent too, which reads a revision of its own.
+  if (typeof obj(a.before).version === "number" && typeof obj(a.params).revision === "number") {
+    const flipped = await deps.db.transaction((tx) =>
+      flipAgentSkillChange(tx as unknown as Database, skill, a, direction),
+    );
+    if (!flipped) throw changedSince();
+    return undefined;
+  }
   // An update from its link (`update_skill_from_source`): each side a whole version, its text and files.
   if (typeof obj(a.before).version === "number") {
     const [from, to] = (direction === "undo" ? [a.after, a.before] : [a.before, a.after]) as SkillSnapshot[];

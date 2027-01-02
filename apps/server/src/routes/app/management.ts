@@ -433,6 +433,10 @@ const AgentDetail = z
         "Its real photo (`/api/app/organizations/{orgId}/agents/{agentId}/photo/{file}`); null: the drawn look.",
     }),
     photoMoods: PhotoMoods.nullable().optional(),
+    skillsAuto: z.boolean().openapi({
+      description:
+        "Its skills apply on their own (docs/adr/doug-0258-skills-apply-on-their-own.md): one it makes or changes is in use at once, with Undo under its reply, unless the turn read something from outside.",
+    }),
     mediaReplies: z.boolean().openapi({
       description:
         "It may send a sticker or a GIF (ADR 0091): when someone asks for one, and after a light reply as often as the workspace's `agentMedia` allows.",
@@ -1793,6 +1797,7 @@ export function managementRoutes(deps: AppDeps) {
           appearance: v.appearance,
           photo: v.photo,
           mediaReplies: v.mediaReplies,
+          skillsAuto: v.skillsAuto,
           marketplace,
           channels: d.channels,
           createdAt: v.createdAt.toISOString(),

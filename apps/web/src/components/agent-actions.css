@@ -221,6 +221,14 @@ html:not([data-pointer]) .ag-rc__btn:focus-visible {
   color: var(--ink);
 }
 
+/* A skill in use already, with Desfazer at the end of its line. */
+.ag-rc__inuse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+}
+
 /* A webhook routine's address to copy: under the sentence, lined up with it. */
 .ag-rc__extra {
   display: flex;

@@ -304,6 +304,13 @@ export interface SkillUpdateVerdictInput {
   agentsImprove: boolean;
   reviewActive: boolean;
   reviewSkillLearning: "automatic" | "ask" | "off";
+  /**
+   * The agent's skills apply on their own (`agents.skills_auto`, docs/adr/doug-0258-skills-apply-on-their-own.md). It
+   * never outweighs outside content, a lock, a skill's own "no", or that the person can't edit the agent.
+   */
+  auto?: boolean;
+  /** The skill itself says agents don't change it (`skills.agents_improve` false), not just the workspace's default. */
+  keptByPerson?: boolean;
 }
 
 export type SkillUpdateVerdict =
@@ -321,6 +328,9 @@ const REVIEW_OWN_ONLY_MSG =
  * Respects house/locked guards, `editsAgent`, `ownTyped` (`ownWords`), `manage_agents`, personal skills, and trust.
  */
 export function skillUpdateVerdict(input: SkillUpdateVerdictInput): SkillUpdateVerdict {
+  // Only what a person typed here, with nothing read from outside (`learnTrust` high), applies on its own.
+  const auto = input.auto === true && input.trust === "high";
+  const reviewHolds = input.reviewActive && !input.ownTyped && !(auto && input.reviewSkillLearning !== "off");
   if (input.houseSkill) {
     return { decision: "refuse", kind: "forbidden", message: "House skills can't be modified by agents." };
   }
@@ -340,7 +350,7 @@ export function skillUpdateVerdict(input: SkillUpdateVerdictInput): SkillUpdateV
       if (input.ownTyped === input.personalOwnerId) return { decision: "apply" };
       return { decision: "propose", why: "locked" };
     }
-    if (input.reviewActive && !input.ownTyped) {
+    if (reviewHolds) {
       if (input.reviewSkillLearning !== "automatic") {
         return { decision: "refuse", kind: "validation", message: REVIEW_DISABLED_MSG };
       }
@@ -351,7 +361,7 @@ export function skillUpdateVerdict(input: SkillUpdateVerdictInput): SkillUpdateV
     return { decision: "apply" };
   }
 
-  if (input.reviewActive && !input.ownTyped) {
+  if (reviewHolds) {
     if (input.reviewSkillLearning !== "automatic") {
       return { decision: "refuse", kind: "validation", message: REVIEW_DISABLED_MSG };
     }
@@ -366,7 +376,7 @@ export function skillUpdateVerdict(input: SkillUpdateVerdictInput): SkillUpdateV
   }
   if (input.ownTyped !== null && input.canManageSkills) return { decision: "apply" };
   if (input.locked) return { decision: "propose", why: "locked" };
-  if (input.agentsImprove) return { decision: "apply" };
+  if (input.agentsImprove || (auto && !input.keptByPerson && input.canEditAgent)) return { decision: "apply" };
   return { decision: "propose", why: "person" };
 }
 
