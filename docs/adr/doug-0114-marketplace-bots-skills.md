@@ -76,6 +76,7 @@ Both tables carry `org_id uuid NOT NULL REFERENCES organizations(id) ON DELETE C
     - Bundled skills turned off locally (`agent_skills.enabled = false`) or detached/deleted are never re-enabled or recreated during sync; pre-existing unrelated workspace skills and local memories are never overwritten.
 - **Version Publishing, Auto-Sync & Explicit Sync (`packages/engine/src/marketplace/sync.ts`, `apps/server/src/routes/app/marketplace.ts`)**:
   - Publishers and agent managers increment an existing listing via `POST /organizations/{orgId}/marketplace/listings/{listingId}/versions` (`version + 1`), which enqueues the outbox job `marketplace.sync_listing` (`packages/engine/src/jobs.ts`).
+  - A request that brings no summary or description keeps the listing's. One that was only copied from the agent's role or the skill's description goes on following it: the current version's payload holds that source as it was, so an equal text is a copy and a different one was written by its author.
   - The outbox worker safely propagates the release across open workspaces (`openOrg`) for installs with `autoUpdate: true` matching visibility (`public` or same `orgId`).
   - Editors and skill managers can inspect provenance/customization status and trigger explicit syncs (`POST .../agents/{agentId}/sync`, `POST .../skills/{skillId}/sync`, `POST .../sync`) or toggle `autoUpdate` (`PUT .../auto-update`) across Web (`MarketplaceCard`, `LabProfile`, `AgentHero`, `Skills`, Marketplace detail dialogs) and Mobile (`AgentSettingsScreen`, `SkillsScreen`).
 

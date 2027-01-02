@@ -19219,6 +19219,7 @@
       "whatsappNotFound": "そのWhatsAppの会話はもうここにありません。"
     },
     "marketplace": {
+      "cloudOnly": "これはContoBot Cloud専用のアイテムから来たものなので、公開できません。",
       "protectedHouse": "ContoBotチーム自身のエージェントとスキルは公開できません。",
       "personalSkill": "これは別の人の個人スキルです。本人のみが公開できます。",
       "reservedAuthor": "この作成者名は予約されています。別の名前を選んでください。"

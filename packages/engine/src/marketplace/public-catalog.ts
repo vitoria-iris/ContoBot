@@ -1,7 +1,9 @@
 import { and, count, type Database, desc, eq, inArray, schema } from "@contobot/db";
 import { openOrg } from "../standing";
 import { catalogForLocale } from "./catalog";
+import { hiddenFeedIds, notFromCloudOnly } from "./cloud-only";
 import { feedItemKey } from "./feed";
+import { asOthersSee, publicListing } from "./listing-reach";
 import { listingItemId, UUID_RE } from "./service";
 import { itemPartsOf, type SharedMarketplaceItem } from "./share";
 import type { MarketplaceAppearance } from "./types";
@@ -10,7 +12,8 @@ import type { MarketplaceAppearance } from "./types";
  * The public Marketplace (docs/adr/doug-0114-marketplace-bots-skills.md, addendum 2026-12-10): every bot and skill any
  * workspace of this server could add, shown at `/marketplace` to anyone, signed in or not, the way a bot's link shows
  * one. What it lists is what every workspace's Marketplace offers to all: the built-in catalog, this server's listings
- * made public (while their workspace is open) and the feed's listed items. Nothing a workspace keeps to itself, and the
+ * made public (while their workspace is open; where a person reviews them, as last approved) and the feed's listed items, never one for this server's own workspaces
+ * alone (docs/adr/doug-0259-marketplace-panel-items.md). Nothing a workspace keeps to itself, and the
  * same checked snapshot publishing made. An item's id is the Marketplace's own (`builtin-…`, `feed-…`, `listing-…`),
  * so another ContoBot opens the same item at its own `/marketplace/<id>` (the built-in ones and the feed's are on every
  * server).
@@ -43,19 +46,27 @@ type Full = Omit<PublicMarketplaceItem, "preview">;
 /** Every public item in full, in the Marketplace's order: built-in bots, then skills, then the rest by use. */
 async function publicItems(db: Database, locale?: string | null): Promise<Full[]> {
   const curated = catalogForLocale(locale);
-  const [listings, feedItems] = await Promise.all([
+  const [listingRows, feedItems] = await Promise.all([
     db
       .select({ listing: marketplaceListings })
       .from(marketplaceListings)
       .innerJoin(organizations, eq(organizations.id, marketplaceListings.orgId))
-      .where(and(eq(marketplaceListings.visibility, "public"), openOrg))
+      .where(and(publicListing, openOrg, notFromCloudOnly))
       .orderBy(desc(marketplaceListings.installCount), desc(marketplaceListings.createdAt)),
     db
       .select()
       .from(marketplaceFeedRemote)
-      .where(eq(marketplaceFeedRemote.unlisted, false))
+      .where(and(eq(marketplaceFeedRemote.unlisted, false), eq(marketplaceFeedRemote.audience, "all")))
       .orderBy(desc(marketplaceFeedRemote.publishedAt)),
   ]);
+
+  const listings = listingRows.map(({ listing }) => ({ listing: asOthersSee(listing, null) }));
+
+  // On the server that serves the feed, its items themselves decide, not the copy its workers read a minute ago.
+  const hidden = await hiddenFeedIds(
+    db,
+    feedItems.map((f) => f.id),
+  );
 
   const now = new Date().toISOString();
   const items: Full[] = [
@@ -128,7 +139,7 @@ async function publicItems(db: Database, locale?: string | null): Promise<Full[]
     });
   }
   for (const f of feedItems) {
-    if (ownFeedIds.has(f.id)) continue;
+    if (ownFeedIds.has(f.id) || hidden.has(f.id)) continue;
     const parts = itemPartsOf(f.kind, f.payload);
     if (!parts) continue;
     items.push({
@@ -144,6 +155,7 @@ async function publicItems(db: Database, locale?: string | null): Promise<Full[]
       installCount: 0,
       updatedAt: f.publishedAt.toISOString(),
       shareId: null,
+      suggestedModel: f.suggestedModel ?? null,
       ...parts,
     });
   }

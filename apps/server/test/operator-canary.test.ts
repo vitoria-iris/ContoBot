@@ -1023,6 +1023,10 @@ beforeAll(async () => {
     // The Marketplace feed's review reads content too (docs/adr/doug-0151-marketplace-feed.md).
     ["/review/marketplace-feed/submissions", 403],
     ["/review/marketplace-feed/items", 403],
+    // So do the panel's items and submissions (docs/adr/doug-0259-marketplace-panel-items.md).
+    ...["options", "items", `items/feed-${UNKNOWN}`, "submissions", `submissions/${UNKNOWN}`, "unreviewed"].map(
+      (read): Call => [`/marketplace/${read}`, 403],
+    ),
     // Refusals answer in words of their own, never with what is stored.
     [`/orgs/${UNKNOWN}`, 404],
     ["/users/nobody", 404],

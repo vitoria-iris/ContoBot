@@ -5,7 +5,9 @@ import { getMembership } from "../organizations";
 import { typedPersonBehindCall } from "../requester";
 import { hiddenToolsOf } from "../sidebar-items";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
-import { previewBotPublish, publishBotToMarketplace, publishSkillToMarketplace } from "./service";
+import type { MarketplaceFeedSource } from "./feed-client";
+import { publishBot, publishSkill, reviewsPublic } from "./publish";
+import { previewBotPublish } from "./service";
 import { MARKETPLACE_CATEGORIES, type MarketplaceCategory, type MarketplaceListingSummary } from "./types";
 
 export const PUBLISH_BOT_TO_MARKETPLACE_TOOL = "publish_bot_to_marketplace";
@@ -105,8 +107,22 @@ const publishAsks: Pick<ToolDefinition, "sensitive" | "standingRule" | "remember
   approvers: publisherApprovers,
 };
 
-const visibilityWord = (input: Record<string, unknown>) =>
-  str(input.visibility) === "public" ? "public template" : "workspace template";
+const visibilityWord = (input: Record<string, unknown>, reviewed: boolean) =>
+  str(input.visibility) !== "public"
+    ? "workspace template"
+    : reviewed
+      ? "public template, for every ContoBot server once ContoBot approves it, with its author's name and everything in it"
+      : "public template";
+
+/** What the person is told of where it went. */
+const placed = (listing: MarketplaceListingSummary) =>
+  listing.review === "unsent"
+    ? "kept in this workspace: it could not go to ContoBot's review now, and can be sent again from its details in the Marketplace"
+    : listing.review === "pending"
+      ? "in review: only this workspace sees it until a person at ContoBot approves it, then every ContoBot server does"
+      : listing.visibility === "public"
+        ? "public template"
+        : "workspace template";
 
 const cardDetail = (input: Record<string, unknown>, lead: string) =>
   [lead, str(input.summary).trim()].filter(Boolean).join("\n");
@@ -128,12 +144,19 @@ function listingSummaryData(listing: MarketplaceListingSummary) {
  * conversation (e.g. "suba você como template público", "ou sobe essa skill como template público"), applying the same
  * privacy, secret, and doug-0063 safeguards as the web settings dialog.
  */
-export function createMarketplaceToolSource(): ToolSource {
+export function createMarketplaceToolSource(deps: { feed: MarketplaceFeedSource | null }): ToolSource {
+  const { feed } = deps;
+  const reviewed = reviewsPublic(feed);
+  const everyone = reviewed
+    ? "`public` for every ContoBot server once a person at ContoBot approves it (only this workspace sees it until then), or `org` for this workspace only (default `org`)."
+    : "`public` for everyone on the server, or `org` for this workspace only (default `org`).";
+  const publicNote = reviewed
+    ? " A public one first goes to review: if approved, it becomes public on every ContoBot server with its author's name and everything in it. Tell the person so, and never say it is already public."
+    : "";
   const tools: ToolDefinition[] = [
     {
       name: PUBLISH_BOT_TO_MARKETPLACE_TOOL,
-      description:
-        "Publish yourself (this bot) as a workspace or public template in the ContoBot Marketplace when a person asks directly in chat ('suba você como template público', 'publique você no marketplace', 'publish yourself as a public template'). Private/channel/playbook memories, personal skills, protected house material, and credentials are stripped or refused automatically. Set `visibility: \"public\"` for a public template across the server or `\"org\"` for this workspace only (default `org`).",
+      description: `Publish yourself (this bot) as a workspace or public template in the ContoBot Marketplace when a person asks directly in chat ('suba você como template público', 'publique você no marketplace', 'publish yourself as a public template'). Private/channel/playbook memories, personal skills, protected house material, and credentials are stripped or refused automatically. Set \`visibility: "public"\` for a public template or \`"org"\` for this workspace only (default \`org\`).${publicNote}`,
       scope: "",
       ...publishAsks,
       inputSchema: {
@@ -142,7 +165,7 @@ export function createMarketplaceToolSource(): ToolSource {
           visibility: {
             type: "string",
             enum: ["org", "public"],
-            description: "`public` for everyone on the server, or `org` for this workspace only (default `org`).",
+            description: everyone,
           },
           name: { type: "string", minLength: 1, maxLength: 120 },
           summary: { type: "string", maxLength: 300 },
@@ -158,7 +181,7 @@ export function createMarketplaceToolSource(): ToolSource {
       },
       describe: (input) => ({
         title: `Publish bot to Marketplace${str(input.visibility) === "public" ? " (public)" : ""}`,
-        detail: cardDetail(input, `${str(input.name).trim() || "This bot"} · ${visibilityWord(input)}`),
+        detail: cardDetail(input, `${str(input.name).trim() || "This bot"} · ${visibilityWord(input, reviewed)}`),
       }),
       async execute(input, ctx) {
         try {
@@ -166,8 +189,8 @@ export function createMarketplaceToolSource(): ToolSource {
           if ("refused" in guard) return guard.refused;
           const visibility = str(input.visibility) === "public" ? "public" : "org";
           const preview = await previewBotPublish(ctx.db, guard.person, ctx.orgId, ctx.agentId);
-          const listing = await publishBotToMarketplace(
-            ctx.db,
+          const listing = await publishBot(
+            { db: ctx.db, feed },
             guard.person,
             ctx.orgId,
             {
@@ -194,7 +217,7 @@ export function createMarketplaceToolSource(): ToolSource {
           const omittedLine = omitted.length > 0 ? ` Omitted automatically: ${omitted.join(", ")}.` : "";
           const place = `/org/${ctx.orgId}/marketplace?tab=bots`;
           return {
-            content: `Published bot "${listing.name}" (${listing.visibility === "public" ? "public template" : "workspace template"}) to the Marketplace at ${place}. Included ${preview.knowledge.length} knowledge item(s) and ${preview.skills.length} team skill(s).${omittedLine} It can be removed anytime from the Marketplace.`,
+            content: `Published bot "${listing.name}" (${placed(listing)}) to the Marketplace at ${place}. Included ${preview.knowledge.length} knowledge item(s) and ${preview.skills.length} team skill(s).${omittedLine} It can be removed anytime from the Marketplace.`,
             data: { listing: listingSummaryData(listing) },
           };
         } catch (error) {
@@ -204,8 +227,7 @@ export function createMarketplaceToolSource(): ToolSource {
     },
     {
       name: PUBLISH_SKILL_TO_MARKETPLACE_TOOL,
-      description:
-        "Publish a workspace team skill or the asking person's own personal skill to the ContoBot Marketplace when they ask in chat ('suba essa skill como template público', 'publique a skill X no marketplace', 'publish this skill as a public template'). Refuses protected house skills, another person's personal skills, and skills containing credentials. Attached files stay out of the listing. Set `visibility: \"public\"` for a public template or `\"org\"` for this workspace only (default `org`).",
+      description: `Publish a workspace team skill or the asking person's own personal skill to the ContoBot Marketplace when they ask in chat ('suba essa skill como template público', 'publique a skill X no marketplace', 'publish this skill as a public template'). Refuses protected house skills, another person's personal skills, and skills containing credentials. Attached files stay out of the listing. Set \`visibility: "public"\` for a public template or \`"org"\` for this workspace only (default \`org\`).${publicNote}`,
       scope: "",
       ...publishAsks,
       inputSchema: {
@@ -220,7 +242,7 @@ export function createMarketplaceToolSource(): ToolSource {
           visibility: {
             type: "string",
             enum: ["org", "public"],
-            description: "`public` for everyone on the server, or `org` for this workspace only (default `org`).",
+            description: everyone,
           },
           scope: {
             type: "string",
@@ -245,7 +267,7 @@ export function createMarketplaceToolSource(): ToolSource {
         title: `Publish skill ${str(input.skill_name) || "to Marketplace"}`,
         detail: cardDetail(
           input,
-          `${str(input.name).trim() || str(input.skill_name).trim()} · ${visibilityWord(input)}`,
+          `${str(input.name).trim() || str(input.skill_name).trim()} · ${visibilityWord(input, reviewed)}`,
         ),
       }),
       async execute(input, ctx) {
@@ -317,8 +339,8 @@ export function createMarketplaceToolSource(): ToolSource {
           }
 
           const visibility = str(input.visibility) === "public" ? "public" : "org";
-          const listing = await publishSkillToMarketplace(
-            ctx.db,
+          const listing = await publishSkill(
+            { db: ctx.db, feed },
             guard.person,
             ctx.orgId,
             {
@@ -334,7 +356,7 @@ export function createMarketplaceToolSource(): ToolSource {
           );
           const place = `/org/${ctx.orgId}/marketplace?tab=skills`;
           return {
-            content: `Published skill "${listing.name}" (${matched.slug}, ${listing.visibility === "public" ? "public template" : "workspace template"}) to the Marketplace at ${place}. Attached skill files are omitted from the listing. It can be removed anytime from the Marketplace.`,
+            content: `Published skill "${listing.name}" (${matched.slug}, ${placed(listing)}) to the Marketplace at ${place}. Attached skill files are omitted from the listing. It can be removed anytime from the Marketplace.`,
             data: { listing: listingSummaryData(listing) },
           };
         } catch (error) {

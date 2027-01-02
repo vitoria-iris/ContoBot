@@ -1,6 +1,7 @@
 import type { MarketplaceBotView } from "@contobot/client";
 import { useImportMarketplaceBot, usePublishMarketplaceVersion, useSyncMarketplaceAgent } from "@contobot/client";
 import { marketplaceLabels } from "@contobot/i18n/marketplace";
+import { marketplaceReviewWords } from "@contobot/i18n/marketplace-review";
 import {
   Alert,
   Button,
@@ -27,7 +28,7 @@ import { Markdown } from "@/lib/markdown";
 import { useToast } from "@/lib/toast";
 import { AddBotDialog } from "./AddBotDialog";
 import { useBotImported } from "./hooks";
-import { DeleteListingButton, Facts, FeedSend, faceOf } from "./parts";
+import { DeleteListingButton, Facts, FeedSend, faceOf, SuggestedAi } from "./parts";
 import { ShareLinkActions } from "./ShareLink";
 import { useMarketplaceError, useMarketplaceWords } from "./words";
 
@@ -115,7 +116,11 @@ export function BotDetailDialog({
       { listingId: bot.id.replace(/^listing-/, ""), input: {} },
       {
         onSuccess: (listing) => {
-          toast.show(w.origin.publishedVersion(listing.name, listing.version));
+          toast.show(
+            listing.review === "pending"
+              ? marketplaceReviewWords(i18n.language).sent(listing.name)
+              : w.origin.publishedVersion(listing.name, listing.version),
+          );
           onClose();
         },
         onError: (err) => toast.show(say(err), "error"),
@@ -230,6 +235,7 @@ export function BotDetailDialog({
                 .filter((x) => x !== w.bot.instructions || bot.instructions.trim())
                 .join(" · ")}
             </p>
+            <SuggestedAi model={bot.suggestedModel} />
             {canImport ? (
               <section className="mp-custom" aria-labelledby={`${id}-custom`}>
                 <GroupHeading id={`${id}-custom`} title={w.bot.customize} level={3} />

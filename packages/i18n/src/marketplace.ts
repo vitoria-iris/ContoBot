@@ -11,6 +11,8 @@ type Labels = [
   share: string,
   own: string,
   note: string,
+  suggestedAi: string,
+  suggestedNote: string,
 ];
 const en: Labels = [
   "Add #",
@@ -24,6 +26,8 @@ const en: Labels = [
   "Share your work with other teams",
   "Build your own agent",
   "Check the instructions before adding this agent.",
+  "Suggested AI",
+  "The agent starts on this workspace's default model. You can change it later.",
 ];
 const labels: Record<string, Labels> = {
   en,
@@ -39,6 +43,8 @@ const labels: Record<string, Labels> = {
     "Compartilhe seu trabalho com outros times",
     "Monte seu agente",
     "Confira as instruções antes de adicionar este agente.",
+    "IA sugerida",
+    "O agente começa com o modelo padrão do workspace. Você pode trocar depois.",
   ],
   es: [
     "Añadir a #",
@@ -52,6 +58,8 @@ const labels: Record<string, Labels> = {
     "Comparte tu trabajo con otros equipos",
     "Crea tu agente",
     "Revisa las instrucciones antes de añadir este agente.",
+    "IA sugerida",
+    "El agente empieza con el modelo predeterminado del espacio. Puedes cambiarlo después.",
   ],
   fr: [
     "Ajouter #",
@@ -65,6 +73,8 @@ const labels: Record<string, Labels> = {
     "Partagez votre travail avec d’autres équipes",
     "Créez votre agent",
     "Vérifiez les instructions avant d’ajouter cet agent.",
+    "IA suggérée",
+    "L’agent démarre avec le modèle par défaut de l’espace. Vous pourrez le changer ensuite.",
   ],
   de: [
     "# hinzufügen",
@@ -78,6 +88,8 @@ const labels: Record<string, Labels> = {
     "Teile deine Arbeit mit anderen Teams",
     "Eigenen Agenten erstellen",
     "Prüfe vor dem Hinzufügen die Anweisungen.",
+    "Empfohlene KI",
+    "Der Agent startet mit dem Standardmodell des Workspace. Du kannst es später ändern.",
   ],
   it: [
     "Aggiungi #",
@@ -91,6 +103,8 @@ const labels: Record<string, Labels> = {
     "Condividi il tuo lavoro con altri team",
     "Crea il tuo agente",
     "Controlla le istruzioni prima di aggiungere questo agente.",
+    "IA consigliata",
+    "L’agente parte con il modello predefinito dello spazio. Puoi cambiarlo in seguito.",
   ],
   nl: [
     "# toevoegen",
@@ -104,6 +118,8 @@ const labels: Record<string, Labels> = {
     "Deel je werk met andere teams",
     "Maak je eigen agent",
     "Controleer de instructies voordat je deze agent toevoegt.",
+    "Aanbevolen AI",
+    "De agent begint met het standaardmodel van de workspace. Je kunt dit later wijzigen.",
   ],
   pl: [
     "Dodaj #",
@@ -117,6 +133,8 @@ const labels: Record<string, Labels> = {
     "Udostępnij swoją pracę innym zespołom",
     "Utwórz agenta",
     "Sprawdź instrukcje przed dodaniem agenta.",
+    "Sugerowana AI",
+    "Agent zaczyna z domyślnym modelem przestrzeni. Możesz go później zmienić.",
   ],
   ru: [
     "Добавить #",
@@ -130,6 +148,8 @@ const labels: Record<string, Labels> = {
     "Поделитесь работой с другими командами",
     "Создать агента",
     "Проверьте инструкции перед добавлением агента.",
+    "Рекомендуемый ИИ",
+    "Агент начнёт с модели по умолчанию этого пространства. Её можно сменить позже.",
   ],
   tr: [
     "# ekle",
@@ -143,6 +163,8 @@ const labels: Record<string, Labels> = {
     "Çalışmanızı diğer ekiplerle paylaşın",
     "Kendi aracınızı oluşturun",
     "Eklemeden önce talimatları kontrol edin.",
+    "Önerilen yapay zeka",
+    "Ajan, çalışma alanının varsayılan modeliyle başlar. Daha sonra değiştirebilirsiniz.",
   ],
   id: [
     "Tambahkan #",
@@ -156,6 +178,8 @@ const labels: Record<string, Labels> = {
     "Bagikan pekerjaan Anda dengan tim lain",
     "Buat agen sendiri",
     "Periksa instruksi sebelum menambahkan agen ini.",
+    "AI yang disarankan",
+    "Agen mulai dengan model bawaan ruang kerja. Anda bisa menggantinya nanti.",
   ],
   ja: [
     "#を追加",
@@ -169,6 +193,8 @@ const labels: Record<string, Labels> = {
     "他のチームと成果を共有しましょう",
     "自分のエージェントを作成",
     "追加する前に指示を確認してください。",
+    "おすすめのAI",
+    "エージェントはワークスペースの既定モデルで始まります。後から変更できます。",
   ],
   ko: [
     "# 추가",
@@ -182,6 +208,8 @@ const labels: Record<string, Labels> = {
     "다른 팀과 작업을 공유하세요",
     "내 에이전트 만들기",
     "추가하기 전에 지침을 확인하세요.",
+    "추천 AI",
+    "에이전트는 워크스페이스의 기본 모델로 시작합니다. 나중에 바꿀 수 있습니다.",
   ],
   zh: [
     "添加#",
@@ -195,10 +223,12 @@ const labels: Record<string, Labels> = {
     "与其他团队分享你的成果",
     "创建自己的智能体",
     "添加前请检查指令。",
+    "推荐的 AI",
+    "智能体会先使用工作区的默认模型，之后可以更改。",
   ],
 };
 export function marketplaceLabels(language: string) {
-  const [add, check, who, included, needs, view, all, rules, share, own, note] =
+  const [add, check, who, included, needs, view, all, rules, share, own, note, suggestedAi, suggestedNote] =
     labels[language.toLowerCase().split("-")[0] ?? "en"] ?? en;
   return {
     add: (name: string) => add.replace("#", () => name),
@@ -212,5 +242,7 @@ export function marketplaceLabels(language: string) {
     share,
     own,
     note,
+    suggestedAi,
+    suggestedNote,
   };
 }

@@ -442,7 +442,7 @@ export async function setup(
           }),
         ]
       : []),
-    ...(options.marketplaceTools ? [createMarketplaceToolSource()] : []),
+    ...(options.marketplaceTools ? [createMarketplaceToolSource({ feed: null })] : []),
     ...(options.contextTools
       ? [createContextToolSource(context), createHistoryToolSource({ blobs: artifactDeps.blobs })]
       : []),

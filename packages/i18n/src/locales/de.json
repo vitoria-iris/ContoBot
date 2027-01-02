@@ -19884,6 +19884,7 @@
       "whatsappNotFound": "Diese WhatsApp-Unterhaltung ist nicht mehr da."
     },
     "marketplace": {
+      "cloudOnly": "Das stammt aus einem Element, das es nur in der ContoBot Cloud gibt, und kann nicht öffentlich gemacht werden.",
       "protectedHouse": "Die eigenen Agenten und Skills des ContoBot-Teams können nicht veröffentlicht werden.",
       "personalSkill": "Das ist der persönliche Skill einer anderen Person. Nur sie kann ihn veröffentlichen.",
       "reservedAuthor": "Dieser Autorenname ist reserviert. Wähle einen anderen."

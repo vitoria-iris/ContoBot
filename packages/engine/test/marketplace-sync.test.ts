@@ -27,6 +27,8 @@ import {
   setAgentSkills,
   setMarketplaceAgentAutoUpdate,
   setMarketplaceSkillAutoUpdate,
+  sharedMarketplaceItem,
+  shareMarketplaceSource,
   syncMarketplaceAgent,
   syncMarketplaceSkill,
   syncOrgMarketplaceInstalls,
@@ -762,5 +764,108 @@ describe("marketplace 3-way provenance stamping & sync", () => {
     const soloSkill = await importMarketplaceSkill(mpDeps(f), f.owner.id, f.org.id, "builtin-skill-checklist-qa", {});
     const toggledSkill = await setMarketplaceSkillAutoUpdate(f.db, f.owner.id, f.org.id, soloSkill.skill.id, false);
     expect(toggledSkill?.autoUpdate).toBe(false);
+  });
+});
+
+describe("a new version that brings no words of its own", () => {
+  /** The listing's summary and description after its source changes and a version goes out. */
+  type Words = { summary?: string; description?: string };
+  const LONG = "Cuida das plantas do escritório, sem esquecer nenhuma. ".repeat(8).trim();
+
+  async function bot(words: Words, role = "Cuida das plantas") {
+    const fx = f ?? (await setup());
+    f = fx;
+    const agent = await createAgent(
+      fx.db,
+      fx.owner.id,
+      fx.org.id,
+      { name: "Jardineiro", handle: "jardineiro", role, instructions: "Regue de manhã." },
+      { model: "claude-sonnet-5-5" },
+    );
+    const listing = await publishBotToMarketplace(fx.db, fx.owner.id, fx.org.id, { agentId: agent.id, ...words });
+    return async (next: string, input: Words = {}) => {
+      await updateAgent(fx.db, fx.owner.id, fx.org.id, agent.id, { role: next });
+      const { summary, description } = await publishMarketplaceListingVersion(
+        fx.db,
+        fx.owner.id,
+        fx.org.id,
+        listing.id,
+        input,
+      );
+      return [summary, description];
+    };
+  }
+
+  async function skill(words: Words, first = "Como podar") {
+    const fx = f ?? (await setup());
+    f = fx;
+    const made = await saveSkill(skillDeps(fx), fx.owner.id, fx.org.id, {
+      name: "podar",
+      description: first,
+      body: "Corte acima do nó.",
+      metadata: {},
+      source: "manual",
+    });
+
+    const listing = await publishSkillToMarketplace(fx.db, fx.owner.id, fx.org.id, { skillId: made.id, ...words });
+    return async (next: string, input: Words = {}) => {
+      await updateSkill(skillDeps(fx), fx.owner.id, fx.org.id, made.id, { description: next });
+      const { summary, description } = await publishMarketplaceListingVersion(
+        fx.db,
+        fx.owner.id,
+        fx.org.id,
+        listing.id,
+        input,
+      );
+      return [summary, description];
+    };
+  }
+
+  for (const [kind, publish] of [
+    ["bot", bot],
+    ["skill", skill],
+  ] as const) {
+    test(`${kind}: what its author wrote stays, version after version, until the request brings another`, async () => {
+      const version = await publish({ summary: "O resumo da Ana", description: "A descrição da Ana" });
+      expect(await version("Outra coisa")).toEqual(["O resumo da Ana", "A descrição da Ana"]);
+      expect(await version("Mais outra")).toEqual(["O resumo da Ana", "A descrição da Ana"]);
+      expect(await version("Mais outra", { summary: "Novo resumo" })).toEqual(["Novo resumo", "A descrição da Ana"]);
+      expect(await version("E outra", { description: "Nova descrição" })).toEqual(["Novo resumo", "Nova descrição"]);
+    });
+
+    test(`${kind}: what was only copied from it goes on following it`, async () => {
+      const version = await publish({});
+      expect(await version("Outra coisa")).toEqual(["Outra coisa", "Outra coisa"]);
+      expect(await version("Mais outra")).toEqual(["Mais outra", "Mais outra"]);
+    });
+
+    test(`${kind}: a copy the form cut at 300 characters is still a copy`, async () => {
+      const version = await publish({ summary: LONG.slice(0, 300).trim() }, LONG);
+      expect((await version("Curta"))[0]).toBe("Curta");
+    });
+
+    test(`${kind}: a listing with no words takes its source's`, async () => {
+      const version = await publish({});
+      await f?.db.update(schema.marketplaceListings).set({ summary: "", description: "" });
+      expect(await version("Outra coisa")).toEqual(["Outra coisa", "Outra coisa"]);
+    });
+  }
+
+  test("the link's new version keeps them too", async () => {
+    const fx = await setup();
+    f = fx;
+    const agent = await createAgent(
+      fx.db,
+      fx.owner.id,
+      fx.org.id,
+      { name: "Jardineiro", handle: "jardineiro", role: "Cuida das plantas", instructions: "Regue de manhã." },
+      { model: "claude-sonnet-5-5" },
+    );
+    await publishBotToMarketplace(fx.db, fx.owner.id, fx.org.id, { agentId: agent.id, summary: "O resumo da Ana" });
+    await updateAgent(fx.db, fx.owner.id, fx.org.id, agent.id, { role: "Outra coisa" });
+    const link = { db: fx.db, feed: null };
+    const { shareId } = await shareMarketplaceSource(link, fx.owner.id, fx.org.id, { agentId: agent.id });
+    const page = await sharedMarketplaceItem(link, shareId);
+    expect([page?.version, page?.bot?.role, page?.summary]).toEqual([2, "Outra coisa", "O resumo da Ana"]);
   });
 });

@@ -17673,6 +17673,7 @@ export const enRest = {
     },
     /** The Marketplace's refusals. */
     marketplace: {
+      cloudOnly: "This came from an item that is only for ContoBot Cloud, so it can't be made public.",
       protectedHouse: "The ContoBot team's own agents and skills can't be published.",
       personalSkill: "This is another person's personal skill. Only they can publish it.",
       reservedAuthor: "This author name is reserved. Pick another one.",

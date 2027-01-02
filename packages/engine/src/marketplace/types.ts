@@ -85,6 +85,8 @@ export interface MarketplaceBotView {
   knowledge: MarketplaceKnowledgeItem[];
   skills: MarketplaceBundledSkill[];
   authorName: string;
+  /** The AI its author made it for: words only, the new agent starts on the workspace's default (doug-0259). */
+  suggestedModel?: schema.MarketplaceSuggestedModel | null;
   source: "builtin" | "listing" | "feed";
   visibility: "curated" | "org" | "public";
   version: number;
@@ -270,6 +272,11 @@ export interface MarketplaceListingSummary {
   version: number;
   installCount: number;
   createdAt: string;
+  /**
+   * Where a person reviews what goes public (docs/adr/doug-0259-marketplace-panel-items.md): how the review of this
+   * version stands, `unsent` when the queue took no more. Absent when nobody reviews it.
+   */
+  review?: "pending" | "approved" | "rejected" | "superseded" | "unsent";
 }
 
 export interface PublishListingVersionInput {

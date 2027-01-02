@@ -1,5 +1,5 @@
 import type { Config } from "@contobot/config";
-import { DOUGBOT_FEED_PUBLIC_KEY, type MarketplaceFeedSource } from "@contobot/engine";
+import { builtInFeedKey, type MarketplaceFeedSource } from "@contobot/engine";
 
 /**
  * Where this server's Marketplace feed comes from (docs/adr/doug-0151-marketplace-feed.md): its own database where it
@@ -24,7 +24,7 @@ export function marketplaceFeedSourceOf(
   return {
     kind: "remote",
     url: config.MARKETPLACE_FEED_URL,
-    publicKey: config.MARKETPLACE_FEED_PUBLIC_KEY ?? DOUGBOT_FEED_PUBLIC_KEY,
+    publicKey: config.MARKETPLACE_FEED_PUBLIC_KEY ?? builtInFeedKey(config.MARKETPLACE_FEED_URL),
     publicUrl: config.PUBLIC_URL,
     ...(fetchImpl ? { fetch: fetchImpl } : {}),
   };

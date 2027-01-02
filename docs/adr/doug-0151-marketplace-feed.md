@@ -1,6 +1,8 @@
 # doug-0151: The Marketplace feed, one catalog for every server
 
 Status: accepted, 2026-12-07. This instance's own. Extends docs/adr/doug-0114-marketplace-bots-skills.md.
+The default site, its key, who an item is for and the operator's own items:
+docs/adr/doug-0259-marketplace-panel-items.md.
 
 ## Context
 
@@ -56,7 +58,8 @@ The review queue had no screen anyone opened, so nothing sent ever reached the f
 on DougBot's own servers or their own, can put a bot or a skill in the shared Marketplace and have it show up for
 everyone, with their name and what it does.
 
-- **Automatic review by default.** `MARKETPLACE_FEED_REVIEW` (`auto`, the default; `people` keeps the queue above): a
+- **Automatic review.** (ContoBot's default is `people` since docs/adr/doug-0259-marketplace-panel-items.md.)
+  `MARKETPLACE_FEED_REVIEW` (`auto`; `people` keeps the queue above): a
   submission that passes `checkFeedContent` (sizes, no secrets, no reserved author) is approved in the same
   transaction (`receiveFeedSubmission` with `review`), and the signed copy the site keeps for a minute is dropped, so
   the next read has it. A person still withdraws any item through the operator API, and a withdrawn item's next

@@ -571,6 +571,8 @@ export interface Instance {
   firecrawlLocal?: boolean;
   /** Listings here can go to ContoBot's shared Marketplace, on every server (doug-0151). Absent: an older server. */
   marketplaceFeed?: boolean;
+  /** What goes public here waits for a person's approval (doug-0259). Absent: an older server. */
+  marketplaceReview?: boolean;
   /** This server runs inside a person's own computer, so its agents stop while it sleeps (doug-0154). */
   personalComputer?: boolean;
   /** Where the house's texts stand here. Absent: a server never given them, or an older one. */

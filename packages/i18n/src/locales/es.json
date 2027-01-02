@@ -20468,6 +20468,7 @@
       "whatsappNotFound": "Esa conversación de WhatsApp ya no está aquí."
     },
     "marketplace": {
+      "cloudOnly": "Esto viene de un elemento exclusivo de ContoBot Cloud y no puede hacerse público.",
       "protectedHouse": "Los agentes y habilidades propios del equipo ContoBot no se pueden publicar.",
       "personalSkill": "Esta es una habilidad personal de otra persona. Solo ella puede publicarla.",
       "reservedAuthor": "Este nombre de autor está reservado. Elige otro."

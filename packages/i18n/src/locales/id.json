@@ -19318,6 +19318,7 @@
       "whatsappNotFound": "Percakapan WhatsApp itu sudah tidak ada di sini."
     },
     "marketplace": {
+      "cloudOnly": "Ini berasal dari item yang hanya tersedia di cloud ContoBot, jadi tidak bisa dijadikan publik.",
       "protectedHouse": "Agen dan skill milik tim ContoBot sendiri tidak bisa dipublikasikan.",
       "personalSkill": "Ini adalah skill pribadi orang lain. Hanya mereka yang bisa memublikasikannya.",
       "reservedAuthor": "Nama pembuat ini sudah dicadangkan. Pilih yang lain."
