@@ -23,6 +23,7 @@ import { UUID } from "../authority";
 import { SealedValueError } from "../crypto";
 import { ConflictError, ValidationError } from "../errors";
 import { publishVaultChanged } from "../events";
+import { can, getMembership } from "../organizations";
 import { secretLabelOf } from "../secrets";
 import { isPersonalWorkspace } from "../workspace-mode";
 import {
@@ -449,6 +450,60 @@ export async function releaseVaultKeys(
       throw refuse.notFound(
         `No key named ${name} is shared with you in the Vault. Ask the person to save it in Settings, Vault, or use request_secret.`,
       );
+    }
+    const connection = connectionOf(state, item);
+    const source = connection ? sourceNameOf(deps.sources, connection.kind) : "the Vault";
+    out.push({ name, value: await valueForRun(deps, item, connection, source), itemId: item.id });
+  }
+  return out;
+}
+
+/**
+ * Resolves Vault keys for a real script routine using its creator's permissions (ADR 0144).
+ * Never exposes values in logs, unit metadata, or argv — the caller writes them to a 0600 tmpfs file and unlinks it.
+ */
+export async function releaseVaultKeysForRoutine(
+  deps: VaultDeps,
+  routine: { orgId: string; agentId: string; routineId: string; creatorUserId: string | null },
+  names: string[],
+): Promise<{ name: string; value: string; itemId: string }[]> {
+  const wanted = [...new Set(names.map((n) => (typeof n === "string" ? n.trim() : "")))];
+  if (wanted.length === 0) return [];
+  if (wanted.length > VAULT_MAX_KEYS) throw refuse.notAllowed(`At most ${VAULT_MAX_KEYS} keys in one script.`);
+  for (const name of wanted) {
+    if (!SECRET_NAME.test(name))
+      throw refuse.notAllowed(`${name || "That"} isn't a variable name. Use capital letters, digits and _.`);
+    if (isReservedSecretName(name))
+      throw refuse.notAllowed(`${name} is reserved for how agents think. No key uses it.`);
+  }
+  const membership = routine.creatorUserId ? await getMembership(deps.db, routine.creatorUserId, routine.orgId) : null;
+  const person: VaultRunPerson = membership
+    ? {
+        personId: routine.creatorUserId,
+        roleIds: membership.roleIds,
+        manages: can(membership, "manage_credentials"),
+        routineId: routine.routineId,
+      }
+    : { personId: null, roleIds: [], manages: false, routineId: routine.routineId };
+  const state = await keysNamed(deps.db, routine.orgId, wanted);
+  const out: { name: string; value: string; itemId: string }[] = [];
+  for (const name of wanted) {
+    const keys = state.items.filter((item) => item.keyName === name);
+    const access = (item: ItemRow) =>
+      runAccess(item.ownerUserId, effectiveColumns(item, connectionOf(state, item)), person, routine.agentId);
+    const ready = keys.filter((item) => usable(item, connectionOf(state, item), person, routine.agentId));
+    const item = ready.sort(keyOrder(person.personId))[0];
+    if (!item) {
+      const known = keys.filter((key) => access(key) !== "hidden");
+      const notShared = known.find((key) => access(key) === "not_shared");
+      if (notShared) throw refuse.notShared(notShared);
+      const gone = known.find((key) => key.missing);
+      if (gone) {
+        const kind = connectionOf(state, gone)?.kind;
+        throw refuse.missing(gone, kind ? sourceNameOf(deps.sources, kind) : "its password manager");
+      }
+      if (known[0]) throw refuse.noValue(known[0]);
+      throw refuse.notFound(`No key named ${name} is shared with this agent in the Vault.`);
     }
     const connection = connectionOf(state, item);
     const source = connection ? sourceNameOf(deps.sources, connection.kind) : "the Vault";

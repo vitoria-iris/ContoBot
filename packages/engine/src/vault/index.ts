@@ -10,6 +10,7 @@ export {
   listUsableVault,
   listVaultPlaces,
   releaseVaultKeys,
+  releaseVaultKeysForRoutine,
   releaseVaultLogin,
   restoreMadePassword,
   runHasVaultContact,
@@ -81,4 +82,4 @@ export {
 } from "./secret-guard";
 export * from "./service";
 export { enqueueVaultSyncs, runVaultSync, VAULT_SYNC_EVERY_MS, VAULT_SYNC_JOB } from "./sync";
-export { recordVaultUse } from "./uses";
+export { recordRoutineKeyUse, recordVaultUse } from "./uses";

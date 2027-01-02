@@ -96,6 +96,10 @@ export async function eraseAgent(
     await concludeMission(deps, mission, actorId, true, { outcome: "canceled" }).catch(() => null);
   }
   await deleteAgentRoutines(deps, actorId, orgId, agentId);
+  const { stopAgentScriptRoutines } = await import("./script-runner");
+  await stopAgentScriptRoutines({ db, pubsub: deps.pubsub }, orgId, agentId).catch(() => null);
+  const { backgroundCommandAdopter } = await import("./background-command-adoption");
+  await backgroundCommandAdopter.stopForAgent(agentId).catch(() => null);
   const stopWork = () =>
     stopOrgWork({ db, pubsub: deps.pubsub, hub: deps.hub ?? undefined }, orgId, "agent_archived", "deleted", agentId);
   await stopWork();

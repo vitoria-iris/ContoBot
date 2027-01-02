@@ -6046,6 +6046,29 @@ export interface Routine {
   /** Optional taught browser task replayed with zero model calls when this routine fires. */
   taughtTaskId?: string | null;
   taughtTaskInputs?: Record<string, string> | null;
+  /** Optional real shell command/script executed without model calls. */
+  scriptCommand?: string | null;
+  /** Max runtime in seconds for `scriptCommand` (`null`: unlimited, auto-restarts on crash). */
+  scriptTimeoutSeconds?: number | null;
+  /** Vault key variable names (`UPPER_SNAKE`) injected via a 0600 tmpfs env file. */
+  scriptVaultKeys?: string[];
+  /** Optional working directory for `scriptCommand`. */
+  scriptCwd?: string | null;
+  /** Live execution state for a script routine. */
+  scriptState?: RoutineScriptState | null;
+}
+
+export interface RoutineScriptState {
+  unitName?: string;
+  scope: "systemd" | "in_process";
+  status: "running" | "stopped" | "failed";
+  pid?: number | null;
+  routineRunId?: string | null;
+  startedAt?: string | null;
+  stoppedAt?: string | null;
+  lastExitCode?: number | null;
+  crashTimes?: number[];
+  restartAt?: string | null;
 }
 
 /** An action prepared ahead for one of a routine's runs (`schedule_action`): its approval, in short. */
@@ -6127,6 +6150,14 @@ export interface RoutineInput {
   /** Optional taught browser task replayed with zero model calls when this routine fires. */
   taughtTaskId?: string | null;
   taughtTaskInputs?: Record<string, string> | null;
+  /** Optional real shell command/script executed without model calls. */
+  scriptCommand?: string | null;
+  /** Max runtime in seconds for `scriptCommand` (`null`: unlimited, auto-restarts on crash). */
+  scriptTimeoutSeconds?: number | null;
+  /** Vault key variable names (`UPPER_SNAKE`) injected via a 0600 tmpfs env file. */
+  scriptVaultKeys?: string[];
+  /** Optional working directory for `scriptCommand`. */
+  scriptCwd?: string | null;
 }
 
 export interface TaughtTaskStep {
