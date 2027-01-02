@@ -61,7 +61,7 @@ const AgentParams = OrgParams.extend({ agentId: z.uuid() });
 
 /**
  * Authenticated workspace routes for Microsoft Teams bot channel management
- * (docs/adr/doug-0259-teams-bot-channel.md). Every route refuses with `404 teams.off`
+ * (docs/adr/doug-0262-teams-bot-channel.md). Every route refuses with `404 teams.off`
  * on servers where `TEAMS_APP_ID` / `TEAMS_APP_SECRET` are unset.
  */
 export function teamsRoutes(deps: AppDeps) {

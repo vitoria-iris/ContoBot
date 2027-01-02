@@ -12428,7 +12428,7 @@ export interface DriveFolderList {
   truncated: boolean;
 }
 
-/** Workspace Microsoft 365 organization connection for Teams agent bots (docs/adr/doug-0259-teams-bot-channel.md). */
+/** Workspace Microsoft 365 organization connection for Teams agent bots (docs/adr/doug-0262-teams-bot-channel.md). */
 export interface TeamsConnection {
   id: string;
   tenantId: string;

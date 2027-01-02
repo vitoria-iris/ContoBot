@@ -505,7 +505,7 @@ export interface PurgeDeps {
   githubApp?: GitHubAppAccess;
   /** Has Composio forget its mailboxes (absent, or without it: none can be). */
   mail?: MailAdapters | null;
-  /** Takes its agents' bots off Microsoft Teams (docs/adr/doug-0259-teams-bot-channel.md; absent: none can be). */
+  /** Takes its agents' bots off Microsoft Teams (docs/adr/doug-0262-teams-bot-channel.md; absent: none can be). */
   teams?: TeamsDeps;
   log?: {
     info(message: string, data?: Record<string, unknown>): void;

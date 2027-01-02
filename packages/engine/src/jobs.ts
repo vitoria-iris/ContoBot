@@ -807,7 +807,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
             deps.log?.warn("WhatsApp group mirror failed", { messageId: message.id, error: String(error) }),
           );
         }
-        // A Teams user asked from Microsoft Teams (docs/adr/doug-0259-teams-bot-channel.md): mirror the agent's reply
+        // A Teams user asked from Microsoft Teams (docs/adr/doug-0262-teams-bot-channel.md): mirror the agent's reply
         // back to the originating Teams chat or thread.
         if (deps.teams && where?.kind === "dm") {
           await mirrorTeamsAgentReply(deps.teams, message).catch((error: unknown) =>

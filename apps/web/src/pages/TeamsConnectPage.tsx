@@ -8,7 +8,7 @@ import "@/components/teams.css";
 
 /**
  * Public admin handoff page (`/connect/teams/:token`) for connecting Microsoft 365 to ContoBot
- * (docs/adr/doug-0259-teams-bot-channel.md). Always displays the target workspace's name BEFORE
+ * (docs/adr/doug-0262-teams-bot-channel.md). Always displays the target workspace's name BEFORE
  * redirecting the Microsoft 365 admin to Microsoft's OAuth consent screen.
  */
 export function TeamsConnectPage({ token }: { token: string }) {

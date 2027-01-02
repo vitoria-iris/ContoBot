@@ -2619,7 +2619,7 @@ export const envVars = {
   TEAMS_APP_ID: {
     schema: z.string().trim().min(1).max(128).optional(),
     description:
-      "Microsoft Entra ID application (client) ID for ContoBot's Microsoft Teams bot channel integration (docs/adr/doug-0259-teams-bot-channel.md). Both `TEAMS_APP_ID` and `TEAMS_APP_SECRET` must be set for Microsoft Teams bots to be offered; when unset, the server never exposes the Teams bot channel.",
+      "Microsoft Entra ID application (client) ID for ContoBot's Microsoft Teams bot channel integration (docs/adr/doug-0262-teams-bot-channel.md). Both `TEAMS_APP_ID` and `TEAMS_APP_SECRET` must be set for Microsoft Teams bots to be offered; when unset, the server never exposes the Teams bot channel.",
     section: "Connectors",
     example: "00000000-0000-0000-0000-000000000000",
   },

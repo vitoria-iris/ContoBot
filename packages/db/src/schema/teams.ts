@@ -5,7 +5,7 @@ import { channels } from "./chat";
 import { organizations } from "./tenancy";
 
 /**
- * Microsoft 365 organization connection for the Teams bot channel (docs/adr/doug-0259-teams-bot-channel.md).
+ * Microsoft 365 organization connection for the Teams bot channel (docs/adr/doug-0262-teams-bot-channel.md).
  * One connection per workspace: an admin connects Microsoft 365 once, and every agent can then be toggled
  * individually to live as its own bot in that organization's Teams catalog.
  */

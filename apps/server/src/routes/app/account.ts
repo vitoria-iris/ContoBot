@@ -583,7 +583,7 @@ export function accountRoutes(deps: AppDeps) {
             }),
             teams: z.boolean().openapi({
               description:
-                "Microsoft Teams per-agent bot channel is configured on this server (`TEAMS_APP_ID` and `TEAMS_APP_SECRET`, docs/adr/doug-0259-teams-bot-channel.md). Off by default.",
+                "Microsoft Teams per-agent bot channel is configured on this server (`TEAMS_APP_ID` and `TEAMS_APP_SECRET`, docs/adr/doug-0262-teams-bot-channel.md). Off by default.",
             }),
             billingUrl: z.string().nullable().openapi({
               description:

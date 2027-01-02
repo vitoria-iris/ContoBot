@@ -779,7 +779,7 @@ export interface EngineDeps {
   promptCacheTtl?: PromptCacheTtlSetting;
   /** Tool Gateway. Without it agents can only chat. */
   tools?: ToolGateway;
-  /** Microsoft Teams bot channel (docs/adr/doug-0259-teams-bot-channel.md): mirrors pause cards to Teams. */
+  /** Microsoft Teams bot channel (docs/adr/doug-0262-teams-bot-channel.md): mirrors pause cards to Teams. */
   teams?: TeamsDeps;
   /** Taught browser tasks runner: replays routines bound to a taught task with zero model calls. */
   taughtTasks?: TaughtTaskDeps;

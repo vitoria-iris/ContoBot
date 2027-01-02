@@ -2447,7 +2447,7 @@ export interface ApiClient {
     run(orgId: string, slug: string, input?: TaughtTaskRunInput): Promise<{ run: TaughtTaskRun; text: string }>;
     postCard(orgId: string, slug: string, channelId: string, threadId?: string | null): Promise<{ messageId: string }>;
   };
-  /** Microsoft Teams per-agent bot channel (docs/adr/doug-0259-teams-bot-channel.md). */
+  /** Microsoft Teams per-agent bot channel (docs/adr/doug-0262-teams-bot-channel.md). */
   teams?: {
     status(orgId: string): Promise<TeamsStatus>;
     connectUrl(orgId: string): Promise<{ url: string }>;

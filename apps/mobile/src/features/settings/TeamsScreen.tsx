@@ -13,7 +13,7 @@ import { errorHaptic, Loaded, successHaptic } from "../shared/parts";
 import { confirmAction, Gap, SettingsPage } from "./parts";
 
 /**
- * Add-on screen for Microsoft Teams per-agent bots (docs/adr/doug-0259-teams-bot-channel.md).
+ * Add-on screen for Microsoft Teams per-agent bots (docs/adr/doug-0262-teams-bot-channel.md).
  * Reached from Ferramentas / Add-ons or an agent's settings when `TEAMS_APP_ID` / `TEAMS_APP_SECRET` are set.
  */
 export function TeamsScreen() {
