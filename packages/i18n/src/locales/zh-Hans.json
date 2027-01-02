@@ -9313,7 +9313,8 @@
     "skill": {
       "created": "把学到的内容整理成了技能 <b>{{name}}</b>",
       "created_asked": "创建了技能 <b>{{name}}</b>",
-      "updated": "修正了技能 <b>{{name}}</b>"
+      "updated": "修正了技能 <b>{{name}}</b>",
+      "inUse": "已在使用"
     },
     "agent": {
       "settings_changed": "更改了 <b>{{agentName}}</b> 的设置",
@@ -15317,6 +15318,8 @@
     "agentTitle": "技能",
     "agentSubtitle": "{{name}} 在需要时可以打开的内容。",
     "agentEmpty": "{{name}} 还没有技能。",
+    "agentAuto": "立即生效",
+    "agentAutoHelp": "{{name}} 创建或修改的技能会立即生效，回复中可以撤销。读取网页或邮件等外部内容后，仍会先征求你的同意。",
     "manage": "管理技能",
     "fromRun": {
       "action": "保存为技能",

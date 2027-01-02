@@ -10402,7 +10402,8 @@
     "skill": {
       "created": "Zamieniono zdobytą wiedzę w umiejętność <b>{{name}}</b>",
       "created_asked": "Utworzono umiejętność <b>{{name}}</b>",
-      "updated": "Poprawiono umiejętność <b>{{name}}</b>"
+      "updated": "Poprawiono umiejętność <b>{{name}}</b>",
+      "inUse": "Już w użyciu"
     },
     "agent": {
       "settings_changed": "Zmieniono ustawienia <b>{{agentName}}</b>",
@@ -16917,6 +16918,8 @@
     "agentTitle": "Umiejętności",
     "agentSubtitle": "Co {{name}} może otworzyć w razie potrzeby.",
     "agentEmpty": "{{name}} nie ma jeszcze umiejętności.",
+    "agentAuto": "Stosuj od razu",
+    "agentAutoHelp": "To, co {{name}} tworzy lub zmienia w umiejętnościach, działa od razu, z opcją Cofnij w odpowiedzi. Po przeczytaniu czegoś z zewnątrz, np. strony lub e-maila, nadal najpierw prosi o zgodę.",
     "manage": "Zarządzaj umiejętnościami",
     "fromRun": {
       "action": "Zapisz jako umiejętność",

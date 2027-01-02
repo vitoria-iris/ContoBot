@@ -4,7 +4,7 @@ import { setupDom } from "@contobot/ui/testing/dom";
 setupDom();
 
 import type { Agent, AgentAction, Message, MissionPlan } from "@contobot/client";
-import { AGENT_ACTION_KINDS, keys } from "@contobot/client";
+import { AGENT_ACTION_KINDS, ApiError, keys } from "@contobot/client";
 import { en, ptBR } from "@contobot/i18n";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { RECEIPT_ICONS } from "@/components/AgentActions";
@@ -122,6 +122,52 @@ describe("receipts under the agent's reply", () => {
     expect(within(group).queryAllByRole("button")).toHaveLength(0);
     // A single receipt has no group header.
     expect(group.querySelector(".ag-rcg__hd")).toBeNull();
+  });
+
+  const skill = (over: Partial<AgentAction> = {}) =>
+    action({
+      id: "act-skill",
+      kind: "skill.updated",
+      target: { type: "skill", id: "sk-1", title: "relatorio" },
+      params: { name: "relatorio", auto: true },
+      ...over,
+    });
+
+  test("a skill applied on its own: in use already, and Desfazer on its line undoes it there", async () => {
+    const { state } = await open(withActions([skill()]));
+    expect(receipts().textContent).toContain("Já está em uso");
+    await click(within(receipts()).getByRole("button", { name: "Desfazer: relatorio" }));
+    expect(state.calls.some((c) => c.method === "actions.undo" && c.args[1] === "act-skill")).toBe(true);
+    expect(receipts().textContent).toContain("Desfeito por você");
+    expect(receipts().textContent).not.toContain("Já está em uso");
+    expect(within(receipts()).queryByRole("button", { name: /Desfazer/ })).toBeNull();
+  });
+
+  test("a skill changed since: Desfazer says so and leaves it", async () => {
+    await open(
+      withActions([skill()], (s) => {
+        s.actionErrors = { "act-skill": new ApiError(409, "action.changed_since", "Changed since") };
+      }),
+    );
+    await click(within(receipts()).getByRole("button", { name: "Desfazer: relatorio" }));
+    expect(document.body.textContent).toContain("Alguém mudou");
+    expect(receipts().textContent).toContain("Já está em uso");
+  });
+
+  test("calm chat shows a skill applied on its own, and no other receipt", async () => {
+    await open(
+      withActions([action(), skill()], (s) => {
+        for (const o of s.me?.organizations ?? []) Object.assign(o, { showActivity: false });
+      }),
+    );
+    expect(receipts().textContent).toContain("Já está em uso");
+    expect(receipts().textContent).not.toContain("#23");
+  });
+
+  test("with the option off a skill's receipt has neither the line nor Desfazer", async () => {
+    await open(withActions([skill({ params: { name: "relatorio" } })]));
+    expect(receipts().textContent).not.toContain("Já está em uso");
+    expect(within(receipts()).queryAllByRole("button")).toHaveLength(0);
   });
 
   test("an invitation sent again whose email didn't go: the receipt never says sent, and its link is copied from there", async () => {

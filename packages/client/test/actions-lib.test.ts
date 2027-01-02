@@ -15,6 +15,7 @@ import {
   receiptTip,
   receiptUnder,
   rowFiles,
+  undoesHere,
 } from "../src/lib/actions";
 
 const action = (over: Partial<AgentAction> = {}): AgentAction => ({
@@ -513,8 +514,37 @@ describe("receipts in rows, one line each", () => {
     expect(receiptUnder({ actions: [routine], refs: null }, pt, "Bia")).toEqual({
       files: null,
       own: "Faz sozinha, sem pedir: Enviar mensagem (Slack)",
+      inUse: null,
       undone: "Desfeito por Bia",
     });
+  });
+
+  test("a skill applied on its own says it is in use, keeps its row, and is undone by who asked or manages the agent", () => {
+    const made = (id: string, over: Partial<AgentAction> = {}) =>
+      action({
+        id,
+        kind: "skill.updated",
+        target: { type: "skill", id: `s-${id}`, title: id },
+        params: { name: id, auto: true },
+        ...over,
+      });
+    const rows = receiptRows([made("a"), made("b")], pt);
+    expect(rows.map((r) => r.actions.length)).toEqual([1, 1]);
+    expect(rows[0] && receiptUnder(rows[0], pt, null).inUse).toBe("Já está em uso");
+    // With the option off, a receipt is as it was: no line, no Undo, several in one row.
+    const plain = [made("a", { params: { name: "a" } }), made("b", { params: { name: "b" } })];
+    const [joined] = receiptRows(plain, pt);
+    expect(joined?.actions).toHaveLength(2);
+    expect(joined && receiptUnder(joined, pt, null).inUse).toBeNull();
+
+    const now = Date.parse("2026-10-18T12:00:00Z");
+    const asker = { userId: "u1", managesAgent: false };
+    expect(undoesHere(made("a"), asker, now)).toBe(true);
+    expect(undoesHere(made("a"), { userId: "u2", managesAgent: true }, now)).toBe(true);
+    expect(undoesHere(made("a"), { userId: "u2", managesAgent: false }, now)).toBe(false);
+    expect(undoesHere(made("a", { undoneAt: "2026-10-18T11:59:30Z" }), asker, now)).toBe(false);
+    expect(undoesHere(made("a"), asker, now + 3_600_000)).toBe(false);
+    expect(undoesHere(made("a", { params: { name: "a" } }), asker, now)).toBe(false);
   });
 
   test("the line under a row names each file its changes brought, once", () => {
