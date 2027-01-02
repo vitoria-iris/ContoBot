@@ -140,6 +140,7 @@ import {
   createTaughtTasksToolSource,
   createTeamIncidentsToolSource,
   createTeamStatusToolSource,
+  createTeamsToolSource,
   createTeamUsageToolSource,
   createToolGateway,
   createUsageToolSource,
@@ -226,6 +227,7 @@ import {
   smallModelFor,
   standingJudge,
   streamClosed,
+  type TeamsDeps,
   type ToolSource,
   type VaultDeps,
   type VideoReviewDeps,
@@ -245,7 +247,7 @@ import { LIVE_VOICE_NANO_USD_PER_SECOND } from "@contobot/providers/live-voice";
 import { type AppleTokenRevoker, appleTokenRevoker } from "./auth";
 import { marketplaceFeedSourceOf } from "./marketplace-feed";
 import { peopleUrl } from "./people-url";
-import { hookConfig, whatsappMeta, whatsappVoiceOut } from "./routes/app/context";
+import { hookConfig, teamsRuntimeConfigOf, whatsappMeta, whatsappVoiceOut } from "./routes/app/context";
 import { WHATSAPP_NEW_CHATS_PER_NUMBER } from "./routes/app/whatsapp";
 import { createS3AudioBankSearcher } from "./routes/wallet-relay/audio-bank";
 import type { WalletRelayServiceDeps } from "./routes/wallet-relay/kit";
@@ -943,6 +945,18 @@ export function buildEngine(o: EngineOptions) {
     githubApp: githubAppAccess,
     callerIdentity: mcpCallerIdentity(config),
   });
+  const teams: TeamsDeps = {
+    db,
+    config: teamsRuntimeConfigOf(config),
+    masterSecret: config.AGENTES_SECRET,
+    keyWrapper: adapters.keyWrapper,
+    legacyKeyWrappers: adapters.legacyKeyWrappers,
+    pubsub: adapters.pubsub,
+    http: o.http,
+    log: o.log,
+    postPersonMessage: (userId, orgId, channelId, input) =>
+      postPersonMessage({ db, pubsub: adapters.pubsub }, userId, orgId, channelId, input),
+  };
   const tools = createToolGateway({
     sources: [
       // A question for what the agent could find, or a secret asked in the chat, is held first (ADR 0109).
@@ -1098,6 +1112,9 @@ export function buildEngine(o: EngineOptions) {
       createMeetingHubToolSource(meetingsHub),
       // The brand asked for in ContoBot's conversation, no longer a screen of the onboarding (docs/adr/doug-0042).
       createBrandToolSource({ pubsub: adapters.pubsub }),
+      // Microsoft Teams per-agent bot channel tools (docs/adr/doug-0258-teams-bot-channel.md): only offered when
+      // TEAMS_APP_ID/TEAMS_APP_SECRET are set, the workspace connected Microsoft 365, and the agent has Teams enabled.
+      createTeamsToolSource(teams),
       // With no gateway too: a number of Meta's own Cloud API needs none.
       createWhatsAppToolSource({
         db,
@@ -1694,6 +1711,8 @@ export function buildEngine(o: EngineOptions) {
     videoReviews,
     // The agent answering a WhatsApp number, with its own brain: its API model, or its plan on its computer.
     whatsapp: whatsappAgent,
+    // Microsoft Teams per-agent bot channel (docs/adr/doug-0258-teams-bot-channel.md).
+    teams,
     // The clients of the installation's own approval portal are told a post waits on them (docs/adr/
     // doug-0031-embedded-approval-portal.md): e-mail, and a text from the workspace's number when it has one.
     ...(adapters.approvalPortalEmbedded
@@ -1905,6 +1924,8 @@ export function buildEngine(o: EngineOptions) {
     videoReviews,
     /** The number's agent thinking: drafts of a number's instructions, suggestions, dossiers. */
     whatsappAgent,
+    /** Microsoft Teams per-agent bot channel deps (null config when TEAMS_APP_ID/SECRET are unset). */
+    teams,
   };
 }
 

@@ -115,6 +115,7 @@ import { storageRoutes } from "./routes/app/storage";
 import { tabLinkRoutes } from "./routes/app/tab-link";
 import { taughtTaskRoutes } from "./routes/app/taught-tasks";
 import { teamWeekRoutes } from "./routes/app/team-week";
+import { registerTeamsPublicRoutes, teamsRoutes } from "./routes/app/teams";
 import { telemetryRoutes } from "./routes/app/telemetry";
 import { threadRoutes } from "./routes/app/threads";
 import { usageCapsRoutes } from "./routes/app/usage-caps";
@@ -387,6 +388,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", speechKeyRoutes(deps));
     api.route("/app", voiceRoutes(deps));
     api.route("/app", whatsappRoutes(deps));
+    api.route("/app", teamsRoutes(deps));
     api.route("/app", liveVoiceRoutes(deps));
     api.route("/app", meetingRoutes(deps));
     api.route("/app", sessionsAndCallsRoutes(deps));
@@ -409,6 +411,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", githubAppRoutes(deps));
     registerOauthRoutes(api, deps, { version, fetchDocument: options.appsFetchDocument });
     registerWebhookReceiver(api, deps);
+    registerTeamsPublicRoutes(api, deps);
     registerRoutineHooks(api, deps);
     registerGitHubAppWebhook(api, deps);
     registerMachinePublicRoutes(api, deps);

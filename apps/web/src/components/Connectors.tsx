@@ -91,6 +91,7 @@ import {
 } from "@/components/MailConnect";
 import { type OwnerTab, OwnerTabs, PersonalOf } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
+import { TeamsSection } from "@/components/TeamsSection";
 import { XRepliesFlow, XRepliesRow, xRepliesFeature } from "@/components/XReplies";
 import { useAgentsAccess } from "@/hooks/useAgentsAccess";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -493,6 +494,7 @@ export function ConnectorsSection({
         )}
       </Card>
       <GitHubAppServerCard />
+      {!personal && <TeamsSection />}
       <Card aria-labelledby="sec-mcp">
         <CardHeader
           id="sec-mcp"

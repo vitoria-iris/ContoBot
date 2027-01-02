@@ -20,6 +20,7 @@ import {
   setRightHandApprovals,
   setSkip,
   setSkipAllowed,
+  syncTeamsCardResolved,
   undoRightHandDecision,
 } from "@contobot/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -33,6 +34,7 @@ import {
   OrgParams,
   requireSession,
   security,
+  teamsDeps,
 } from "./context";
 
 const tags = ["Approvals"];
@@ -541,6 +543,11 @@ export function approvalRoutes(deps: AppDeps) {
           },
         );
         deps.wakeWorkers?.();
+        await syncTeamsCardResolved(teamsDeps(deps), orgId, "approval", approvalId, {
+          agentName: "ContoBot",
+          title: view.title,
+          statusLine: decision === "approve" ? "Aprovado" : "Recusado",
+        }).catch(() => {});
         return c.json(view, 200);
       },
     );

@@ -229,6 +229,7 @@ export type MessageOrigin =
   | "app"
   | "mcp"
   | "surface"
+  | "teams"
   | "whatsapp"
   | "portal"
   | "integration"

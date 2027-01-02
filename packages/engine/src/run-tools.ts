@@ -57,6 +57,8 @@ import { type AgentRun, replyThreadOf } from "./runs";
 import { isSayNow, isWorkCall, type SaidNow } from "./say-now";
 import { publishSecret, type SecretRequestRow, secretLabelOf, secretRequestView, syncSecretMessage } from "./secrets";
 import { type StepOutcome, stepOutcome } from "./step-outcome";
+import { mirrorTeamsApprovalCard, mirrorTeamsQuestionCard } from "./teams/inbound";
+import type { TeamsDeps } from "./teams/types";
 import { artifactToolDetail, promptAnswer, promptPoll, toolCode, toolCommand, toolDetail } from "./tool-detail";
 import {
   CORE_GROUPS,
@@ -100,6 +102,8 @@ export interface RunToolsDeps {
   tools?: ToolGateway | null;
   judge?: Judge | null;
   statusJudge?: boolean;
+  /** Microsoft Teams bot channel: mirrors question and approval cards to Teams when the run came from Teams. */
+  teams?: TeamsDeps;
 }
 
 /** A tool call's result for the bridge: the contract's `ToolResult` plus a stable error code. */
@@ -1328,8 +1332,12 @@ export async function postPauseCards(tx: Executor, run: AgentRun, requests: Paus
 }
 
 /** After the commit: the cards show up with their receipts, and who decides or answers hears them. */
-export async function publishPauseCards(deps: { db: Database; pubsub?: PubSub }, run: AgentRun, posted: PostedPause) {
-  const { db, pubsub } = deps;
+export async function publishPauseCards(
+  deps: { db: Database; pubsub?: PubSub; teams?: TeamsDeps },
+  run: AgentRun,
+  posted: PostedPause,
+) {
+  const { db, pubsub, teams } = deps;
   if (pubsub) {
     for (const m of await withWikiLinks(db, run.orgId, posted.messages.map(messageView))) {
       await publishMessageCreated(pubsub, m);
@@ -1343,10 +1351,16 @@ export async function publishPauseCards(deps: { db: Database; pubsub?: PubSub },
       if (card.missionId) await notifyMissionApproval({ db, pubsub }, card).catch(() => undefined);
     }
   }
+  if (teams) {
+    for (const card of posted.approvals) {
+      await mirrorTeamsApprovalCard(teams, card).catch(() => {});
+    }
+  }
   for (const old of posted.superseded) await publishApproval({ db, pubsub }, old, "approval.decided").catch(() => {});
   for (const q of posted.questions) {
     await publishQuestion(pubsub, q, "question.asked");
     await notifyQuestion({ db, pubsub } as Parameters<typeof notifyQuestion>[0], q).catch(() => {});
+    if (teams) await mirrorTeamsQuestionCard(teams, q).catch(() => {});
   }
   for (const r of posted.secrets) await publishSecret({ db, pubsub }, r, "secret.requested");
 }

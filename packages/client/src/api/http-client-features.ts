@@ -378,6 +378,10 @@ import type {
   Team,
   TeamAgenda,
   TeamProposalCard,
+  TeamsBot,
+  TeamsConnectLink,
+  TeamsConnectLinkPreview,
+  TeamsStatus,
   TeamTemplate,
   ThreadFollow,
   ThreadInfo,
@@ -2408,6 +2412,21 @@ export function createFeatureApis({ request, files, base, nullOn, fetch: fetchIm
         request<{ messageId: string }>(`${org(orgId)}/taught-tasks/${enc(slug)}/card`, {
           json: { channelId, ...(threadId ? { threadId } : {}) },
         }),
+    },
+    teams: {
+      status: (orgId) => request<TeamsStatus>(`${org(orgId)}/teams`),
+      connectUrl: (orgId) => request<{ url: string }>(`${org(orgId)}/teams/connect-url`, { json: {} }),
+      createConnectLink: (orgId) => request<TeamsConnectLink>(`${org(orgId)}/teams/connect-link`, { json: {} }),
+      inspectConnectLink: (token) => request<TeamsConnectLinkPreview>(`/api/teams/connect/${enc(token)}`),
+      disconnect: (orgId) =>
+        request<{ disconnected: boolean; pendingCleanups: number }>(`${org(orgId)}/teams`, { method: "DELETE" }),
+      enableBot: (orgId, agentId) => request<TeamsBot>(`${org(orgId)}/teams/bots/${enc(agentId)}`, { json: {} }),
+      disableBot: (orgId, agentId) =>
+        request<{ removed: boolean; pendingCleanup: boolean }>(`${org(orgId)}/teams/bots/${enc(agentId)}`, {
+          method: "DELETE",
+        }),
+      syncBot: (orgId, agentId) =>
+        request<{ synced: boolean; version?: string }>(`${org(orgId)}/teams/bots/${enc(agentId)}/sync`, { json: {} }),
     },
     access: {
       get: (orgId, agentId, options) =>

@@ -855,6 +855,28 @@ export async function updateAgent(
     await rememberAgentSetup(db, membership, setupOfAgent(agent));
   }
   await publishAgentsChanged(options.pubsub, orgId);
+  if (input.name !== undefined && input.name !== current.name) {
+    const [activeTeamsBot] = await db
+      .select({ id: schema.teamsBots.id })
+      .from(schema.teamsBots)
+      .where(
+        and(
+          eq(schema.teamsBots.orgId, orgId),
+          eq(schema.teamsBots.agentId, agentId),
+          eq(schema.teamsBots.status, "active"),
+        ),
+      )
+      .limit(1);
+    if (activeTeamsBot) {
+      const { enqueue } = await import("./outbox");
+      await enqueue(db, {
+        orgId,
+        kind: "teams.sync_bot_profile",
+        payload: { agentId },
+        dedupeKey: `teams.sync_bot_profile:${agentId}:${agent.name}`,
+      }).catch(() => {});
+    }
+  }
   options.onResult?.({ changed: true, machineRelevant });
   return agent;
 }

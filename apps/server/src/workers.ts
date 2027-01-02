@@ -128,6 +128,8 @@ import {
   sweepWidgetDrafts,
   syncAllTwins,
   syncLiveActivities,
+  type TeamsDeps,
+  teamsMaintenanceTick,
   trashExpiredDrafts,
   tuneThresholds,
   unloadIdleSessions,
@@ -276,6 +278,8 @@ export interface WorkerDeps {
   carry?: CarryDeps;
   /** Live Activities straight to Apple (docs/adr/doug-0021-lock-screen.md); absent: none to keep up. */
   liveActivities?: LiveActivitySender | null;
+  /** Microsoft Teams daily maintenance (token refresh, bot secret rotation, interrupted removal cleanup). */
+  teams?: TeamsDeps;
   /**
    * The audit trail's daily checkpoints (docs/adr/doug-0152-auditable-ai-governance.md): the keys that seal the
    * server's signing key, and where a checkpoint also goes (`AUDIT_CHECKPOINT_SINK_URL`); absent: none signed.
@@ -469,6 +473,8 @@ export const WORKER_INTERVALS_MS = {
   liveActivityPurge: 3600_000,
   /** Each workspace's audit chain head signed once a day, rows not yet chained chained first (docs/adr/doug-0152). */
   auditCheckpoints: 3600_000,
+  /** Daily Microsoft Teams token refresh, bot secret rotation and interrupted removal cleanup (docs/adr/doug-0258). */
+  teamsMaintenance: 24 * 3600_000,
 };
 
 /**
@@ -1160,6 +1166,16 @@ export function startWorkers(deps: WorkerDeps) {
           dedupeKey: `context.consolidate:${org.id}:${day}`,
           runAt: consolidateRunAt(org.id, now),
         });
+      }
+    });
+  }
+
+  if (deps.teams?.config) {
+    const teams = deps.teams;
+    every("teamsMaintenance", WORKER_INTERVALS_MS.teamsMaintenance, async () => {
+      const r = await teamsMaintenanceTick(teams);
+      if (r.refreshedConnections || r.rotatedBotSecrets || r.cleanedRemovals || r.failedConnections) {
+        log.info("teams maintenance completed", { ...r });
       }
     });
   }

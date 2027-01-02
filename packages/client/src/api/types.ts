@@ -457,6 +457,8 @@ export interface AuthConfig {
   localApps?: boolean;
   /** ContoBot Widgets are turned on for this server (`HOME_WIDGETS`, docs/adr/doug-0191-douggy-widgets.md). */
   homeWidgets?: boolean;
+  /** Microsoft Teams per-agent bot channel is configured on this server (`TEAMS_APP_ID` and `TEAMS_APP_SECRET`). */
+  teams?: boolean;
   /**
    * The signed-in person is this server's installation owner, on a self-hosted server: Settings › Company requests
    * (the companies that asked for ContoBot on `/empresas`) is theirs. Absent on agents's own servers and from an older.
@@ -12387,4 +12389,51 @@ export interface DriveScopeFolder {
 export interface DriveFolderList {
   folders: { id: string; name: string; ancestorIds?: string[]; path?: string }[];
   truncated: boolean;
+}
+
+/** Workspace Microsoft 365 organization connection for Teams agent bots (docs/adr/doug-0258-teams-bot-channel.md). */
+export interface TeamsConnection {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  tenantDomain: string | null;
+  status: "connected" | "needs_reconnect" | "disconnected";
+  connectedAt: string;
+  lastRefreshedAt: string | null;
+  lastError: string | null;
+}
+
+export interface TeamsBot {
+  id: string;
+  agentId: string;
+  status: "provisioning" | "active" | "removing" | "failed";
+  entraAppId: string | null;
+  teamsCatalogAppId: string | null;
+  manifestVersion: string;
+  syncedName: string | null;
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamsStatus {
+  available: boolean;
+  connected: boolean;
+  canManage: boolean;
+  connection: TeamsConnection | null;
+  bots: TeamsBot[];
+}
+
+export interface TeamsConnectLink {
+  id: string;
+  url: string;
+  expiresAt: string;
+  workspaceName: string;
+}
+
+export interface TeamsConnectLinkPreview {
+  valid: boolean;
+  workspaceName: string;
+  expiresAt: string;
+  authorizeUrl: string | null;
 }

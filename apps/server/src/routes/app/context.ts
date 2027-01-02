@@ -1,5 +1,5 @@
 import { type Adapters, createElevenLabsVoiceOut, createMetaCloudGateway, type VoiceOut } from "@contobot/adapters";
-import { type Config, connectorOAuthApps } from "@contobot/config";
+import { type Config, connectorOAuthApps, teamsBotEndpointBase, teamsConfigured } from "@contobot/config";
 import type { Database } from "@contobot/db";
 import {
   type AiStatusDeps,
@@ -18,9 +18,12 @@ import {
   memberHold,
   OrgDeletingError,
   orgStanding,
+  postPersonMessage,
   type RoutineHookConfig,
   type RoutineHookDeps,
   requireAgentDetails,
+  type TeamsDeps,
+  type TeamsRuntimeConfig,
   type WhatsAppHearDeps,
   withComposio,
 } from "@contobot/engine";
@@ -118,6 +121,40 @@ export function whatsappVoiceOut(key: string | undefined, wallet?: DougWallet | 
   if (voiceOut?.key !== key) voiceOut = { key, out: createElevenLabsVoiceOut(key) };
   return voiceOut.out;
 }
+
+/** Builds the Teams runtime config from server env vars; null when `TEAMS_APP_ID` / `TEAMS_APP_SECRET` are unset. */
+export function teamsRuntimeConfigOf(config: Config): TeamsRuntimeConfig | null {
+  if (!teamsConfigured(config)) return null;
+  return {
+    appId: config.TEAMS_APP_ID as string,
+    appSecret: config.TEAMS_APP_SECRET as string,
+    publicUrl: config.PUBLIC_URL.replace(/\/+$/, ""),
+    botEndpointBase: teamsBotEndpointBase(config),
+    ...(config.TEAMS_AZURE_SUBSCRIPTION_ID ? { azureSubscriptionId: config.TEAMS_AZURE_SUBSCRIPTION_ID } : {}),
+    ...(config.TEAMS_AZURE_RESOURCE_GROUP ? { azureResourceGroup: config.TEAMS_AZURE_RESOURCE_GROUP } : {}),
+    ...(config.TEAMS_AZURE_TENANT_ID ? { azureTenantId: config.TEAMS_AZURE_TENANT_ID } : {}),
+    ...(config.TEAMS_AZURE_CLIENT_ID ? { azureClientId: config.TEAMS_AZURE_CLIENT_ID } : {}),
+    ...(config.TEAMS_AZURE_CLIENT_SECRET ? { azureClientSecret: config.TEAMS_AZURE_CLIENT_SECRET } : {}),
+  };
+}
+
+/** Microsoft Teams per-agent bot channel deps for routes and webhooks. */
+export const teamsDeps = (deps: AppDeps): TeamsDeps => {
+  if (deps.extras?.teams) return deps.extras.teams;
+  return {
+    db: deps.db,
+    config: teamsRuntimeConfigOf(deps.config),
+    masterSecret: deps.config.AGENTES_SECRET,
+    keyWrapper: deps.adapters.keyWrapper,
+    legacyKeyWrappers: deps.adapters.legacyKeyWrappers,
+    pubsub: deps.adapters.pubsub,
+    http: deps.extras?.http,
+    wakeWorkers: deps.wakeWorkers,
+    log: deps.log,
+    postPersonMessage: (userId, orgId, channelId, input) =>
+      postPersonMessage({ db: deps.db, pubsub: deps.adapters.pubsub }, userId, orgId, channelId, input),
+  };
+};
 
 /** How routines reach a connection's service to register their connector events (ADR 0130), as connectors do. */
 export const routineConnectorDeps = (deps: AppDeps): ConnectorTriggerDeps => {

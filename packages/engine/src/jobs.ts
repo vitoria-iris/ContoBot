@@ -168,6 +168,9 @@ import { purgeOrgFiles, purgeUserFiles, runMigration, type StorageDeps } from ".
 import { postStretchCard, STRETCH_JOB, type StretchHold } from "./stretch";
 import { sayTeamHello } from "./team-templates";
 import { postTeamWeek, TEAM_DAY_JOB, TEAM_WEEK_JOB } from "./team-week";
+import { syncAgentTeamsBotProfile } from "./teams/bots";
+import { TEAMS_SYNC_PROFILE_JOB } from "./teams/connection";
+import { mirrorTeamsAgentReply } from "./teams/inbound";
 import { isAgentesCloud } from "./telemetry";
 import { assessThread } from "./thread-assess";
 import { notifyUsageCapReached, USAGE_CAP_JOB } from "./usage-caps";
@@ -802,6 +805,13 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         if (deps.whatsapp && where?.kind === "channel" && where.visibility === "private") {
           await mirrorGroupAgentReply(deps.whatsapp, message).catch((error: unknown) =>
             deps.log?.warn("WhatsApp group mirror failed", { messageId: message.id, error: String(error) }),
+          );
+        }
+        // A Teams user asked from Microsoft Teams (docs/adr/doug-0258-teams-bot-channel.md): mirror the agent's reply
+        // back to the originating Teams chat or thread.
+        if (deps.teams && where?.kind === "dm") {
+          await mirrorTeamsAgentReply(deps.teams, message).catch((error: unknown) =>
+            deps.log?.warn("Teams reply mirror failed", { messageId: message.id, error: String(error) }),
           );
         }
         // A notice is for its own agent (`deliverNotice` starts or joins its run), a no-AI card says why
@@ -1661,6 +1671,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         job,
         ctx,
       );
+    },
+    [TEAMS_SYNC_PROFILE_JOB]: async (job) => {
+      if (!deps.teams) return;
+      await syncAgentTeamsBotProfile(deps.teams, orgOf(job), String(job.payload.agentId ?? ""));
     },
   };
   // A waiting run whose ask may have just been handled here checks early (`parked-asks.ts`). After the routing, not

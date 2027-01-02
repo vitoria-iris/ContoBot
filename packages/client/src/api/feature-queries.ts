@@ -2712,3 +2712,79 @@ export function useTaughtTaskActions(orgId: string) {
   });
   return { create, remove, run, postCard };
 }
+
+/** Microsoft Teams connection status and agent bots for a workspace (docs/adr/doug-0258-teams-bot-channel.md). */
+export function useTeams(orgId: string, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.teams(orgId),
+    queryFn: () => {
+      if (!api.teams) return Promise.reject(new Error("Teams unavailable"));
+      return api.teams.status(orgId);
+    },
+    enabled: enabled && Boolean(orgId) && Boolean(api.teams),
+    retry: false,
+  });
+}
+
+/** Public preview of a workspace-named Teams admin connect link (`/connect/teams/:token`). */
+export function useTeamsConnectLinkPreview(token: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.teamsConnectLink(token),
+    queryFn: () => {
+      if (!api.teams) return Promise.reject(new Error("Teams unavailable"));
+      return api.teams.inspectConnectLink(token);
+    },
+    enabled: Boolean(token) && Boolean(api.teams),
+    retry: false,
+  });
+}
+
+/** Mutations for connecting/disconnecting Microsoft 365 and toggling individual agents as Teams bots. */
+export function useTeamsActions(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const invalidate = () => qc.invalidateQueries({ queryKey: keys.teams(orgId) });
+  const connectUrl = useMutation({
+    mutationFn: () => {
+      if (!api.teams) return Promise.reject(new Error("Teams unavailable"));
+      return api.teams.connectUrl(orgId);
+    },
+  });
+  const createConnectLink = useMutation({
+    mutationFn: () => {
+      if (!api.teams) return Promise.reject(new Error("Teams unavailable"));
+      return api.teams.createConnectLink(orgId);
+    },
+  });
+  const disconnect = useMutation({
+    mutationFn: () => {
+      if (!api.teams) return Promise.reject(new Error("Teams unavailable"));
+      return api.teams.disconnect(orgId);
+    },
+    onSuccess: invalidate,
+  });
+  const enableBot = useMutation({
+    mutationFn: (agentId: string) => {
+      if (!api.teams) return Promise.reject(new Error("Teams unavailable"));
+      return api.teams.enableBot(orgId, agentId);
+    },
+    onSuccess: invalidate,
+  });
+  const disableBot = useMutation({
+    mutationFn: (agentId: string) => {
+      if (!api.teams) return Promise.reject(new Error("Teams unavailable"));
+      return api.teams.disableBot(orgId, agentId);
+    },
+    onSuccess: invalidate,
+  });
+  const syncBot = useMutation({
+    mutationFn: (agentId: string) => {
+      if (!api.teams) return Promise.reject(new Error("Teams unavailable"));
+      return api.teams.syncBot(orgId, agentId);
+    },
+    onSuccess: invalidate,
+  });
+  return { connectUrl, createConnectLink, disconnect, enableBot, disableBot, syncBot };
+}

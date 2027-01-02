@@ -616,6 +616,7 @@ import { tryTaughtTaskRoutine } from "./taught-tasks/routine";
 import type { TaughtTaskDeps } from "./taught-tasks/service";
 import { archivedAgentsPrompt, FIND_AGENT_TOOL, renamedAgentsPrompt, teammateMeans } from "./team";
 import { linkRunChecks, runChecksForReply } from "./team-actions";
+import type { TeamsDeps } from "./teams/types";
 import { type PreviousThreadRun, previousThreadRun } from "./thread-previous-run";
 import { carriesCredential, cliErrorWords, maskCredentials, maskCredentialsExcept, scrubSignIns } from "./tool-detail";
 import { noteToolHunt, TOOL_HUNT_NOTE, type ToolHuntState } from "./tool-hunt";
@@ -778,6 +779,8 @@ export interface EngineDeps {
   promptCacheTtl?: PromptCacheTtlSetting;
   /** Tool Gateway. Without it agents can only chat. */
   tools?: ToolGateway;
+  /** Microsoft Teams bot channel (docs/adr/doug-0258-teams-bot-channel.md): mirrors pause cards to Teams. */
+  teams?: TeamsDeps;
   /** Taught browser tasks runner: replays routines bound to a taught task with zero model calls. */
   taughtTasks?: TaughtTaskDeps;
   /** Model calls one run may make (tool loops). */

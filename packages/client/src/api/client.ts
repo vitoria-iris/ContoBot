@@ -568,6 +568,10 @@ import type {
   TeamAgenda,
   TeamAgentDraft,
   TeamProposalCard,
+  TeamsBot,
+  TeamsConnectLink,
+  TeamsConnectLinkPreview,
+  TeamsStatus,
   TeamTemplate,
   ThreadAction,
   ThreadCreateInput,
@@ -2442,6 +2446,17 @@ export interface ApiClient {
     remove(orgId: string, slugOrId: string): Promise<void>;
     run(orgId: string, slug: string, input?: TaughtTaskRunInput): Promise<{ run: TaughtTaskRun; text: string }>;
     postCard(orgId: string, slug: string, channelId: string, threadId?: string | null): Promise<{ messageId: string }>;
+  };
+  /** Microsoft Teams per-agent bot channel (docs/adr/doug-0258-teams-bot-channel.md). */
+  teams?: {
+    status(orgId: string): Promise<TeamsStatus>;
+    connectUrl(orgId: string): Promise<{ url: string }>;
+    createConnectLink(orgId: string): Promise<TeamsConnectLink>;
+    inspectConnectLink(token: string): Promise<TeamsConnectLinkPreview>;
+    disconnect(orgId: string): Promise<{ disconnected: boolean; pendingCleanups: number }>;
+    enableBot(orgId: string, agentId: string): Promise<TeamsBot>;
+    disableBot(orgId: string, agentId: string): Promise<{ removed: boolean; pendingCleanup: boolean }>;
+    syncBot(orgId: string, agentId: string): Promise<{ synced: boolean; version?: string }>;
   };
   access: {
     /**

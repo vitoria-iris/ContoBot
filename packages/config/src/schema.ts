@@ -2616,6 +2616,57 @@ export const envVars = {
     section: "Legal",
     example: "90 dias",
   },
+  TEAMS_APP_ID: {
+    schema: z.string().trim().min(1).max(128).optional(),
+    description:
+      "Microsoft Entra ID application (client) ID for ContoBot's Microsoft Teams bot channel integration (docs/adr/doug-0258-teams-bot-channel.md). Both `TEAMS_APP_ID` and `TEAMS_APP_SECRET` must be set for Microsoft Teams bots to be offered; when unset, the server never exposes the Teams bot channel.",
+    section: "Connectors",
+    example: "00000000-0000-0000-0000-000000000000",
+  },
+  TEAMS_APP_SECRET: {
+    schema: z.string().min(1).optional(),
+    description:
+      "Client secret for `TEAMS_APP_ID`, used for Microsoft 365 admin OAuth consent, Graph API calls and token refresh.",
+    section: "Connectors",
+    secret: true,
+  },
+  TEAMS_AZURE_SUBSCRIPTION_ID: {
+    schema: z.string().trim().min(1).max(128).optional(),
+    description:
+      "Optional Azure subscription ID used to provision per-agent Azure Bot Service resources alongside Entra ID app registrations and Teams org app catalog entries. Leave unset on self-hosted instances managing Bot Service registrations outside ARM.",
+    section: "Connectors",
+  },
+  TEAMS_AZURE_RESOURCE_GROUP: {
+    schema: z.string().trim().min(1).max(128).optional(),
+    description: "Optional Azure resource group name where per-agent Azure Bot Service resources are created.",
+    section: "Connectors",
+  },
+  TEAMS_AZURE_TENANT_ID: {
+    schema: z.string().trim().min(1).max(128).optional(),
+    description:
+      "Optional Microsoft Entra tenant ID that owns `TEAMS_AZURE_SUBSCRIPTION_ID` for ARM Bot Service calls.",
+    section: "Connectors",
+  },
+  TEAMS_AZURE_CLIENT_ID: {
+    schema: z.string().trim().min(1).max(128).optional(),
+    description:
+      "Optional Azure service principal client ID for ARM Bot Service management; falls back to `TEAMS_APP_ID` when unset.",
+    section: "Connectors",
+  },
+  TEAMS_AZURE_CLIENT_SECRET: {
+    schema: z.string().min(1).optional(),
+    description:
+      "Optional Azure service principal client secret for ARM Bot Service management; falls back to `TEAMS_APP_SECRET` when unset.",
+    section: "Connectors",
+    secret: true,
+  },
+  TEAMS_BOT_ENDPOINT_BASE: {
+    schema: z.url().optional(),
+    description:
+      "Optional base URL for Microsoft Teams Bot Framework messaging webhooks (defaults to `<PUBLIC_URL>/api/webhooks/teams/messages`).",
+    section: "Connectors",
+    example: "https://chat.example.com/api/webhooks/teams/messages",
+  },
 } satisfies Record<string, EnvVarDefinition>;
 
 export type EnvVarName = keyof typeof envVars;

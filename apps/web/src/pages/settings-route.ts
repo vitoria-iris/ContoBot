@@ -117,6 +117,8 @@ export const settingsSearch = (
   tab?: string;
   /** MCPs das CLIs: the computer it opens on. */
   machine?: string;
+  /** Back from Microsoft Teams OAuth (`connected` or `failed`). */
+  teams?: string;
 } => ({
   connected: typeof search.connected === "string" ? search.connected : undefined,
   outcome: typeof search.outcome === "string" ? search.outcome : undefined,
@@ -133,4 +135,5 @@ export const settingsSearch = (
   create: search.create === undefined ? undefined : 1,
   tab: typeof search.tab === "string" ? search.tab : undefined,
   machine: typeof search.machine === "string" ? search.machine : undefined,
+  teams: typeof search.teams === "string" ? search.teams : undefined,
 });

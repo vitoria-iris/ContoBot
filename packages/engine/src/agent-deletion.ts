@@ -183,6 +183,10 @@ export async function eraseAgent(
       .set({ status: "canceled", decidedAt: now })
       .where(and(eq(approvals.orgId, orgId), eq(approvals.agentId, agentId), eq(approvals.status, "pending")));
     await tx
+      .update(schema.teamsBots)
+      .set({ status: "removing", updatedAt: now })
+      .where(and(eq(schema.teamsBots.orgId, orgId), eq(schema.teamsBots.agentId, agentId)));
+    await tx
       .update(browserHandoffs)
       .set({ status: "cancelled", resolvedAt: now })
       .where(and(eq(browserHandoffs.agentId, agentId), inArray(browserHandoffs.status, ["pending", "active"])));

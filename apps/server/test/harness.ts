@@ -47,6 +47,7 @@ import {
   type MeetingHubDeps,
   type ResolveHost,
   type TaughtTaskDeps,
+  type TeamsDeps,
   type ToolSource,
 } from "@contobot/engine";
 import type { ClientOverrides } from "@contobot/modules";
@@ -151,6 +152,7 @@ export async function createTestServer(
     walletRelayTransport?: ZimMediaTransport;
     /** Optional taught browser task replay override for server tests. */
     taughtTasks?: TaughtTaskDeps;
+    teams?: TeamsDeps;
     /** Firecrawl Local (docs/adr/doug-0113-firecrawl-local.md); absent or null = none, as without its program. */
     firecrawlLocal?: { url: string } | null;
     /** Booted as native mode is, inside a person's computer (doug-0154). */
@@ -328,6 +330,7 @@ export async function createTestServer(
         marketplaceFeedFetch: options.marketplaceFeedFetch,
         browserLive: engine.browserLive,
         taughtTasks: options.taughtTasks ?? engine.taughtTasks,
+        teams: options.teams,
         router: engine.router,
         streams: engine.streams,
         jevKey: engine.jevKey,

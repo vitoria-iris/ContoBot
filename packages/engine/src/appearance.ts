@@ -361,6 +361,28 @@ export async function setAgentPhoto(
     target: { type: "agent", id: agentId },
   });
   await publishAgentsChanged(deps.pubsub, orgId);
+  if (photo !== agent.photo) {
+    const [activeTeamsBot] = await deps.db
+      .select({ id: schema.teamsBots.id })
+      .from(schema.teamsBots)
+      .where(
+        and(
+          eq(schema.teamsBots.orgId, orgId),
+          eq(schema.teamsBots.agentId, agentId),
+          eq(schema.teamsBots.status, "active"),
+        ),
+      )
+      .limit(1);
+    if (activeTeamsBot) {
+      const { enqueue } = await import("./outbox");
+      await enqueue(deps.db, {
+        orgId,
+        kind: "teams.sync_bot_profile",
+        payload: { agentId },
+        dedupeKey: `teams.sync_bot_profile:${agentId}:photo:${photo}`,
+      }).catch(() => {});
+    }
+  }
   return { photo };
 }
 
@@ -386,6 +408,28 @@ export async function removeAgentPhoto(
     target: { type: "agent", id: agentId },
   });
   await publishAgentsChanged(deps.pubsub, orgId);
+  if (agent.photo) {
+    const [activeTeamsBot] = await deps.db
+      .select({ id: schema.teamsBots.id })
+      .from(schema.teamsBots)
+      .where(
+        and(
+          eq(schema.teamsBots.orgId, orgId),
+          eq(schema.teamsBots.agentId, agentId),
+          eq(schema.teamsBots.status, "active"),
+        ),
+      )
+      .limit(1);
+    if (activeTeamsBot) {
+      const { enqueue } = await import("./outbox");
+      await enqueue(deps.db, {
+        orgId,
+        kind: "teams.sync_bot_profile",
+        payload: { agentId },
+        dedupeKey: `teams.sync_bot_profile:${agentId}:photo:removed`,
+      }).catch(() => {});
+    }
+  }
 }
 
 /**
