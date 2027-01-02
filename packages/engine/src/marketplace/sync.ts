@@ -93,6 +93,21 @@ const {
 type AgentRow = typeof agents.$inferSelect;
 type SkillRow = typeof skills.$inferSelect;
 
+/** The longest summary the publish form sends, so a longer role or description it proposed is stored cut here. */
+const PROPOSED_SUMMARY = 300;
+const proposed = (text: string) => text.slice(0, PROPOSED_SUMMARY).trim();
+
+/**
+ * A listing's own text for its next version, when the request brings none. Written by its author, it stays. Only ever a
+ * copy of its source (the agent's role, the skill's description), it goes on following it: `was` is that source as the
+ * current version froze it in its payload, so a copy is told from a written text by comparing the two.
+ */
+function keptText(listed: string, was: string, now: string): string {
+  const text = listed.trim();
+  if (!text || text === was.trim()) return now.trim() || listed;
+  return text === proposed(was) ? proposed(now) || listed : listed;
+}
+
 /**
  * Publishes a new version (`version + 1`) of an existing Marketplace listing owned by `orgId` and enqueues
  * automatic 3-way sync (`marketplace.sync_listing`) for installs that have `autoUpdate` enabled.
@@ -150,8 +165,10 @@ export async function publishMarketplaceListingVersion(
     nextFeedOrigins = feedOrigins;
     nextSourceAgentId = agent.id;
     nextName = input.name?.trim() || agent.name;
-    nextSummary = input.summary?.trim() || agent.role || listing.summary || nextName;
-    nextDescription = input.description?.trim() || listing.description || nextSummary;
+    const was = isBotPayload(listing.payload) ? listing.payload.role : "";
+    nextSummary = input.summary?.trim() || keptText(listing.summary, was, agent.role) || nextName;
+    // A bot's description starts as a copy of its summary.
+    nextDescription = input.description?.trim() || keptText(listing.description, listing.summary, nextSummary);
 
     if (
       looksLikeSecret(
@@ -207,8 +224,9 @@ export async function publishMarketplaceListingVersion(
     nextSourceSkillId = skill.id;
     nextFeedOrigins = feedOriginsOf(skill.marketplaceSource);
     nextName = input.name?.trim() || listing.name || skill.name;
-    nextSummary = input.summary?.trim() || skill.description;
-    nextDescription = input.description?.trim() || skill.description;
+    const was = isSkillPayload(listing.payload) ? listing.payload.description : "";
+    nextSummary = input.summary?.trim() || keptText(listing.summary, was, skill.description);
+    nextDescription = input.description?.trim() || keptText(listing.description, was, skill.description);
     if (looksLikeSecret(`${nextName}\n${nextSummary}\n${nextDescription}\n${nextTags.join(" ")}\n${nextAuthorName}`)) {
       throw new ValidationError("Listing details appear to contain a secret", "marketplace.contains_secret");
     }

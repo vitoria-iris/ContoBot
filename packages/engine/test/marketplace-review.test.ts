@@ -200,6 +200,22 @@ describe("a listing made public", () => {
   });
 });
 
+test("a new version goes to the review with the summary its author wrote, not the agent's role", async () => {
+  const { fx, agent, publishing, pendingId } = await start();
+  const words = { summary: "O resumo da Ana", description: "A descrição da Ana" };
+  const listing = await publishBot(publishing, fx.owner.id, fx.org.id, {
+    agentId: agent.id,
+    visibility: "public",
+    ...words,
+  });
+  await approveSubmission(fx.db, await pendingId());
+  await updateAgent(fx.db, fx.owner.id, fx.org.id, agent.id, { role: "Outra coisa" });
+  await publishListingVersion(publishing, fx.owner.id, fx.org.id, listing.id);
+  const sent = await getSubmission(fx.db, await pendingId());
+  expect(sent.content).toMatchObject({ ...words, role: "Outra coisa" });
+  expect(sent.current).toMatchObject({ ...words, role: "Cuida das plantas" });
+});
+
 describe("a listing public from before reviews", () => {
   test("stays as it is and is counted; its next version waits while others keep the old one, installs included", async () => {
     const { fx, other, agent, publishing, seen, say, pendingId } = await start();
