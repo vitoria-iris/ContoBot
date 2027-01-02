@@ -2,7 +2,7 @@ import { and, type Database, eq, inArray, ne, schema, sql } from "@contobot/db";
 import { ValidationError } from "../errors";
 import { catalogForLocale } from "./catalog";
 import { feedIdFromKey } from "./feed-keys";
-import { wordsOfPage } from "./personal-data";
+import { blocksOfPage } from "./personal-data";
 
 /**
  * What an operator made for ContoBot Cloud alone never leaves it through a copy
@@ -37,7 +37,7 @@ const TELLING_CHARS = 80;
 /** A page's own scripts are this long; a library pasted into one is longer, and belongs to nobody here. */
 const SCRIPT_CHARS = { min: 200, max: 50_000 };
 
-/** A page whole, by what it says and by each script of its own: changing its colors doesn't make it another. */
+/** A page whole, by what it says, by each telling paragraph and by each script: another design doesn't make it another. */
 function pageTexts(html: string): string[] {
   const scripts: string[] = [];
   const lower = html.toLowerCase();
@@ -49,7 +49,8 @@ function pageTexts(html: string): string[] {
     if (length >= SCRIPT_CHARS.min && length <= SCRIPT_CHARS.max) scripts.push(html.slice(start, end));
     at = lower.indexOf("<script", end);
   }
-  return [html, wordsOfPage(html), ...scripts];
+  const blocks = blocksOfPage(html);
+  return [html, blocks.join(" "), ...blocks.filter((text) => wordsOf(text).length >= TELLING_CHARS), ...scripts];
 }
 
 function textsOf(payload: Payload): string[] {

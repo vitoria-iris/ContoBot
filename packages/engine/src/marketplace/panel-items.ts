@@ -296,7 +296,7 @@ export async function listPanelItems(
     .from(items)
     .where(and(shown, inArray(items.kind, [...kinds])))
     .orderBy(desc(items.updatedAt));
-  const builtin = builtinItems();
+  const builtin = builtinItems().filter((b) => kinds.includes(b.kind));
   const installs = await installsOf(db, [...rows.map((r) => feedItemKey(r.id)), ...builtin.map((b) => b.key)]);
   return [
     ...rows.map((r) => summaryOf(r, installs.get(feedItemKey(r.id)) ?? 0)),

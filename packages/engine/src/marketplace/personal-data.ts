@@ -89,21 +89,27 @@ const INLINE = new Set(["b", "i", "u", "em", "strong", "span", "small", "mark", 
 const CODE = new Set(["script", "style", "template"]);
 
 /**
- * What a page says without its code: its words as someone reads them. Read once from start to end, never by a pattern
+ * What a page says without its code, each block of it (a paragraph, a cell) apart: its words as someone reads them. Read once from start to end, never by a pattern
  * that looks back: the page comes from anywhere, and a crafted one must cost no more than another.
  */
-export function wordsOfPage(html: string): string {
+export function blocksOfPage(html: string): string[] {
   const lower = html.toLowerCase();
-  const out: string[] = [];
+  const blocks: string[] = [];
+  let out: string[] = [];
+  const end = () => {
+    const text = decodeEntities(out.join(""));
+    if (text.trim()) blocks.push(text);
+    out = [];
+  };
   let at = 0;
   while (at < html.length) {
     const open = html.indexOf("<", at);
     if (open < 0) break;
     out.push(html.slice(at, open));
     if (html.startsWith("<!--", open)) {
-      const end = html.indexOf("-->", open + 4);
-      out.push(" ");
-      at = end < 0 ? html.length : end + 3;
+      const close = html.indexOf("-->", open + 4);
+      end();
+      at = close < 0 ? html.length : close + 3;
       continue;
     }
     const close = html.indexOf(">", open + 1);
@@ -114,14 +120,17 @@ export function wordsOfPage(html: string): string {
     const name = /^<\/?([a-z][a-z0-9]{0,20})/.exec(lower.slice(open, open + 24))?.[1] ?? "";
     at = close + 1;
     if (CODE.has(name) && lower[open + 1] !== "/") {
-      const end = lower.indexOf(`</${name}`, at);
-      at = end < 0 ? html.length : end;
+      const over = lower.indexOf(`</${name}`, at);
+      at = over < 0 ? html.length : over;
     }
-    if (!INLINE.has(name)) out.push(" ");
+    if (!INLINE.has(name)) end();
   }
   out.push(html.slice(at));
-  return decodeEntities(out.join(""));
+  end();
+  return blocks;
 }
+
+export const wordsOfPage = (html: string) => blocksOfPage(html).join(" ");
 
 /** What a reviewer is warned of: the page, and the words its card says. */
 export const appAlerts = (app: { name: string; summary: string; description: string; payload: { html: string } }) =>
