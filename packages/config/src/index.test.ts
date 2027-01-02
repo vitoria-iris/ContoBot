@@ -507,7 +507,7 @@ describe("phone push settings", () => {
   test("auto by default, through agentes.chat's relay unless told otherwise; the relay only over https", () => {
     const config = loadConfig(valid);
     expect(config.PUSH_SENDER).toBe("auto");
-    expect(config.PUSH_RELAY_URL).toBe("https://dougbot.app/api/push-relay/v1");
+    expect(config.PUSH_RELAY_URL).toBe("off");
     expect(config.PUSH_RELAY_SERVE).toBe("off");
     expect(loadConfig({ ...valid, PUSH_SENDER: "off", PUSH_RELAY_SERVE: "on" })).toMatchObject({
       PUSH_SENDER: "off",
@@ -609,5 +609,24 @@ describe("cross-platform absolute paths", () => {
       expect(loadConfig({ ...valid, [key]: "\\\\fileserver\\share\\tool" })[key]).toBe("\\\\fileserver\\share\\tool");
       expect(() => loadConfig({ ...valid, [key]: "relative/tool" })).toThrow(key);
     }
+  });
+
+  // docs/adr/doug-0258-self-hosted-stands-alone.md: a server told of no relay reaches none, in production too.
+  test("nothing set: no relay, and no address of the original project's", () => {
+    const config = loadConfig({ ...valid, NODE_ENV: "production" });
+    for (const key of [
+      "GOOGLE_RELAY_URL",
+      "COMPOSIO_RELAY_URL",
+      "WALLET_RELAY_URL",
+      "JEV_RELAY_URL",
+      "MARKETPLACE_FEED_URL",
+      "PUSH_RELAY_URL",
+      "AGENT_MAIL_RELAY_URL",
+    ] as const)
+      expect([key, config[key]]).toEqual([key, "off"]);
+    const pointed = Object.entries(config).filter(
+      ([, value]) => typeof value === "string" && /dougbot\.app|dougbotapp\/|agentes\.chat/i.test(value),
+    );
+    expect(pointed).toEqual([]);
   });
 });

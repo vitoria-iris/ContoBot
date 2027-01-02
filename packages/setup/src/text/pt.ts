@@ -38,7 +38,7 @@ export const pt: Text = {
   help: (guide, tag, hostname, apiUrl, sender, keys, simpleUser, requirements) =>
     `Instalação do ContoBot: o seu próprio ContoBot, com Docker, na pasta atual.
 
-Uso: curl -fsSL https://dougbot.app/install | sh -s -- [opções]
+Uso: curl -fsSL https://app.contobot.com.br/install | sh -s -- [opções]
 
 Ele pergunta só o que precisa e preenche só o que falta, então rodar de novo não estraga nada.
 
@@ -690,10 +690,10 @@ Guia: ${guide}`,
     ready: "Time ContoBot: pronto",
     withAccount: "Time ContoBot: pronto para abrir. Ele entra assim que você criar a conta",
     unreachable:
-      "Time ContoBot: ainda não abriu. Confira o acesso a https://dougbot.app (porta 443). O resto funciona. Ele segue tentando sozinho. Detalhes: docker compose logs dougbot",
+      "Time ContoBot: ainda não abriu. Confira o acesso a relay de WALLET_RELAY_URL. O resto funciona. Ele segue tentando sozinho. Detalhes: docker compose logs dougbot",
     refused:
-      "Time ContoBot: ainda não abriu, porque o dougbot.app não o liberou para este servidor. O resto funciona. O motivo está em: docker compose logs dougbot",
-    off: "O Time ContoBot precisa do dougbot.app, e essa conexão está desligada aqui (WALLET_RELAY_URL no .env). Tire essa linha, ou preencha DOUG_TEAM_TEXTS_KEY, e rode o instalador de novo.",
+      "Time ContoBot: ainda não abriu, porque o relay não o liberou para este servidor. O resto funciona. O motivo está em: docker compose logs dougbot",
+    off: "Time ContoBot: não é oferecido neste servidor, que não tem os textos dele (CONTOBOT_TEAM_TEXTS no .env). O resto funciona, e você pode criar os seus agentes.",
   },
 
   smtp: {

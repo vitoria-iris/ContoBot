@@ -261,11 +261,11 @@ export const envVars = {
       .url()
       .refine((u) => u.startsWith("https://"), "must be an https URL")
       .transform((u) => new URL(u).origin)
-      .default("https://dougbot.app"),
+      .default("https://app.contobot.com.br"),
     description:
       "The site `SERVER_UPDATE_CHECK` asks, at `/api/server/latest`. Default: ContoBot's own. A fork that publishes its own server points it at a server of its own that answers the same.",
     section: "Server",
-    example: "https://dougbot.app",
+    example: "https://app.contobot.com.br",
   },
   UPDATES: {
     schema: z
@@ -528,9 +528,9 @@ export const envVars = {
           .refine((u) => u.startsWith("https://"), "must be an https URL")
           .transform((u) => new URL(u).origin),
       ])
-      .default("https://dougbot.app"),
+      .default("off"),
     description:
-      "“Continue with Google” with no Google client of your own (docs/adr/doug-0061-google-relay.md): a server without `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, whose `PUBLIC_URL` is https, sends Google sign-in through ContoBot's site, which holds the Google client and hands back only who signed in. ContoBot's site then learns which Google account signs in to which server address, and keeps it a few minutes at most. Default: `https://dougbot.app`. `off` turns it off; a Google client of your own always takes its place.",
+      "“Continue with Google” with no Google client of your own (docs/adr/doug-0061-google-relay.md): a server without `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, whose `PUBLIC_URL` is https, sends Google sign-in through ContoBot's site, which holds the Google client and hands back only who signed in. ContoBot's site then learns which Google account signs in to which server address, and keeps it a few minutes at most. Default: `off` (docs/adr/doug-0258-self-hosted-stands-alone.md), so sign-in with Google needs a client of your own; the address of a server that runs `GOOGLE_RELAY_SERVE` turns it on; a Google client of your own always takes its place.",
     section: "Sign-in",
   },
   GOOGLE_RELAY_SERVE: {
@@ -662,9 +662,9 @@ export const envVars = {
           .refine((u) => u.startsWith("https://"), "must be an https URL")
           .transform((u) => new URL(u).origin),
       ])
-      .default("https://dougbot.app"),
+      .default("off"),
     description:
-      "Jev's courtesy week (docs/adr/doug-0105-jev-courtesy-relay.md): a server with no Jev key of its own may use ContoBot's Jev for 7 days, once per ContoBot account, while its owner connects their own. Started by the owner in Settings › AI accounts; during the week, the messages Jev reads go through ContoBot's site to TypeSafe (nothing is stored there but a count). Default: `https://dougbot.app`. `off` hides the offer; a key of your own always takes its place.",
+      "Jev's courtesy week (docs/adr/doug-0105-jev-courtesy-relay.md): a server with no Jev key of its own may use ContoBot's Jev for 7 days, once per ContoBot account, while its owner connects their own. Started by the owner in Settings › AI accounts; during the week, the messages Jev reads go through ContoBot's site to TypeSafe (nothing is stored there but a count). Default: `off`, which hides the offer (docs/adr/doug-0258-self-hosted-stands-alone.md); the address of a server that runs `JEV_RELAY_SERVE` shows it; a key of your own always takes its place.",
     section: "Agents",
   },
   JEV_RELAY_SERVE: {
@@ -1105,9 +1105,9 @@ export const envVars = {
           .refine((u) => u.startsWith("https://"), "must be an https URL")
           .transform((u) => u.replace(/\/+$/, "")),
       ])
-      .default("https://dougbot.app/api/wallet-relay/v1"),
+      .default("off"),
     description:
-      "ContoBot Wallet through ContoBot (docs/adr/doug-0135-doug-wallet.md): a server without `ZIM_MEDIA_URL` and `ZIM_MEDIA_SECRET` reaches the credit wallet and the paid services that aren't an agent's brain (images and videos, the fixed IP, and the house services as ContoBot adds them) through ContoBot's wallet relay, paid by each workspace in credits. The server registers there on first use, no account needed, sending its `PUBLIC_URL` and version; what a wallet-paid service needs then passes through ContoBot's site to its provider, which keeps only what each call cost. Default: `https://dougbot.app/api/wallet-relay/v1` with `NODE_ENV=production` (the image, the installer's compose file, the desktop app); `off` otherwise, so a test or a development server registers nowhere unless this is set. `off` turns it off (no wallet, as before).",
+      "ContoBot Wallet through ContoBot (docs/adr/doug-0135-doug-wallet.md): a server without `ZIM_MEDIA_URL` and `ZIM_MEDIA_SECRET` reaches the credit wallet and the paid services that aren't an agent's brain (images and videos, the fixed IP, and the house services as ContoBot adds them) through ContoBot's wallet relay, paid by each workspace in credits. The server registers there on first use, no account needed, sending its `PUBLIC_URL` and version; what a wallet-paid service needs then passes through ContoBot's site to its provider, which keeps only what each call cost. Default: `off` (docs/adr/doug-0258-self-hosted-stands-alone.md): no wallet, and the ContoBot team is offered only with texts of its own (`CONTOBOT_TEAM_TEXTS`). The address of a server that runs `WALLET_RELAY_SERVE`, ending in `/api/wallet-relay/v1`, turns it on.",
     section: "Connectors",
   },
   WALLET_TOPUPS: {
@@ -1125,11 +1125,11 @@ export const envVars = {
           .refine((u) => u.startsWith("https://"), "must be an https URL")
           .transform((u) => new URL(u).origin),
       ])
-      .default("https://dougbot.app"),
+      .default("off"),
     description:
-      "The Marketplace's catalog over the internet (docs/adr/doug-0151-marketplace-feed.md): every hour this server reads the bots and skills ContoBot's site serves at `/api/marketplace-feed/v1/feed`, checks the feed's signature (`MARKETPLACE_FEED_PUBLIC_KEY`) and offers them in every workspace's Marketplace beside the ones built in, so a new item shows up with no update of this server; an item installed with automatic updates takes its new versions the same way. Workspaces send their own listings there to be reviewed. The request carries nothing of this server's but its address when a listing is sent. Default: ContoBot's own site with `NODE_ENV=production`; `off` otherwise, so a test or a development server reads nothing unless this is set. `off`: only the built-in catalog and this server's own listings.",
+      "The Marketplace's catalog over the internet (docs/adr/doug-0151-marketplace-feed.md): every hour this server reads the bots and skills ContoBot's site serves at `/api/marketplace-feed/v1/feed`, checks the feed's signature (`MARKETPLACE_FEED_PUBLIC_KEY`) and offers them in every workspace's Marketplace beside the ones built in, so a new item shows up with no update of this server; an item installed with automatic updates takes its new versions the same way. Workspaces send their own listings there to be reviewed. The request carries nothing of this server's but its address when a listing is sent. Default: `off` (docs/adr/doug-0258-self-hosted-stands-alone.md): only the built-in catalog and this server's own listings. The address of a server that runs `MARKETPLACE_FEED_SERVE` turns it on, with that feed's `MARKETPLACE_FEED_PUBLIC_KEY`.",
     section: "Connectors",
-    example: "https://dougbot.app",
+    example: "https://contobot.example.com",
   },
   MARKETPLACE_FEED_PUBLIC_KEY: {
     schema: z.string().min(40).optional(),
@@ -1833,9 +1833,9 @@ export const envVars = {
           .refine((u) => u.startsWith("https://"), "must be an https URL")
           .transform((u) => u.replace(/\/+$/, "")),
       ])
-      .default("https://dougbot.app/api/composio-relay/v1"),
+      .default("off"),
     description:
-      "Apps through Composio (Instagram, Gmail, Outlook, Google Drive, Slack and the rest) with no Composio key of your own (docs/adr/doug-0072-connectors-via-dougbot.md): a server without `COMPOSIO_API_KEY` reaches them through ContoBot's connector relay, which holds ContoBot's Composio project. The server registers there on first use, no account needed; the apps' sign-ins (OAuth tokens) are then held in ContoBot's Composio project, and each tool call's arguments and answer pass through the relay, which keeps only counts. Default: `https://dougbot.app/api/composio-relay/v1`. `off` turns it off (those apps are then unavailable); a `COMPOSIO_API_KEY` of your own always takes its place.",
+      "Apps through Composio (Instagram, Gmail, Outlook, Google Drive, Slack and the rest) with no Composio key of your own (docs/adr/doug-0072-connectors-via-dougbot.md): a server without `COMPOSIO_API_KEY` reaches them through ContoBot's connector relay, which holds ContoBot's Composio project. The server registers there on first use, no account needed; the apps' sign-ins (OAuth tokens) are then held in ContoBot's Composio project, and each tool call's arguments and answer pass through the relay, which keeps only counts. Default: `off` (docs/adr/doug-0258-self-hosted-stands-alone.md): those apps need a `COMPOSIO_API_KEY`. The address of a server that runs `COMPOSIO_RELAY_SERVE`, ending in `/api/composio-relay/v1`, turns it on; a `COMPOSIO_API_KEY` of your own always takes its place.",
     section: "Composio",
   },
   COMPOSIO_RELAY_SERVE: {
@@ -1891,7 +1891,7 @@ export const envVars = {
       ])
       .default("off"),
     description:
-      "Agents' own mailboxes with no domain of your own (docs/adr/doug-0134-agent-mailbox.md, addendum 2026-12-11): a server without `AGENT_MAIL_DOMAIN` and `AGENT_MAIL_SECRET` can give its agents addresses at ContoBot's mail domain through ContoBot's mail relay (`https://dougbot.app/api/agent-mail-relay/v1`), which works behind NAT or on `127.0.0.1` (this server only ever calls out). The server registers there the first time someone opens an agent's mailbox, no account needed, sending its `PUBLIC_URL` and version; the relay keeps which addresses are this server's, holds arriving messages until this server takes them (at most 7 days) and sends its agents' replies, keeping none of their text once taken. `off` (default here, addendum 2026-12-16): agents have no mailboxes, nothing in the apps shows them and the relay is never called; mailboxes already made and their messages stay in the database. A domain of your own always takes its place.",
+      "Agents' own mailboxes with no domain of your own (docs/adr/doug-0134-agent-mailbox.md, addendum 2026-12-11): a server without `AGENT_MAIL_DOMAIN` and `AGENT_MAIL_SECRET` can give its agents addresses at ContoBot's mail domain through ContoBot's mail relay (a server that runs `AGENT_MAIL_RELAY_SERVE`, at `/api/agent-mail-relay/v1`), which works behind NAT or on `127.0.0.1` (this server only ever calls out). The server registers there the first time someone opens an agent's mailbox, no account needed, sending its `PUBLIC_URL` and version; the relay keeps which addresses are this server's, holds arriving messages until this server takes them (at most 7 days) and sends its agents' replies, keeping none of their text once taken. `off` (default here, addendum 2026-12-16): agents have no mailboxes, nothing in the apps shows them and the relay is never called; mailboxes already made and their messages stay in the database. A domain of your own always takes its place.",
     section: "Email for agents",
   },
   AGENT_MAIL_RELAY_SERVE: {
@@ -1994,16 +1994,15 @@ export const envVars = {
   PUSH_SENDER: {
     schema: z.enum(["auto", "direct", "relay", "off"]).default("auto"),
     description:
-      "How pushes to the phone app are sent, each platform on its own. `auto` (default): Android straight to Firebase when `FIREBASE_SERVICE_ACCOUNT` is set and iPhones straight to Apple when `APNS_KEY` is, else through the push relay (the server that is the relay itself sends none for a platform without its credentials). `relay`: through ContoBot's push relay on dougbot.app (`PUSH_RELAY_URL`, ADR doug-0044), which is what lets the app from the stores get this server's pushes; the server registers itself there on its first push, no account needed, and each push's text passes through it. `direct`: straight to Firebase with `FIREBASE_SERVICE_ACCOUNT` and to Apple with `APNS_KEY`, for an app built with your own Firebase project and Apple team. `off`: no phone pushes.",
+      "How pushes to the phone app are sent, each platform on its own. `auto` (default): Android straight to Firebase when `FIREBASE_SERVICE_ACCOUNT` is set and iPhones straight to Apple when `APNS_KEY` is, else through the push relay (the server that is the relay itself sends none for a platform without its credentials). `relay`: through the push relay at `PUSH_RELAY_URL` (ADR doug-0044; none when it is `off`), which is what lets the app from the stores get this server's pushes; the server registers itself there on its first push, no account needed, and each push's text passes through it. `direct`: straight to Firebase with `FIREBASE_SERVICE_ACCOUNT` and to Apple with `APNS_KEY`, for an app built with your own Firebase project and Apple team. `off`: no phone pushes.",
     section: "Push",
   },
   PUSH_RELAY_URL: {
     schema: z
-      .url()
-      .refine((u) => u.startsWith("https://"), "must be an https URL")
-      .default("https://dougbot.app/api/push-relay/v1"),
+      .union([z.literal("off"), z.url().refine((u) => u.startsWith("https://"), "must be an https URL")])
+      .default("off"),
     description:
-      "The push relay phone pushes go through with `PUSH_SENDER=relay` (or `auto` without the platform's own credentials).",
+      "The push relay phone pushes go through with `PUSH_SENDER=relay` (or `auto` without the platform's own credentials). Default: `off` (docs/adr/doug-0258-self-hosted-stands-alone.md): only a platform with credentials of its own gets pushes. The address of a server that runs `PUSH_RELAY_SERVE`, ending in `/api/push-relay/v1`, turns it on.",
     section: "Push",
   },
   PUSH_RELAY_SERVE: {
@@ -2144,17 +2143,17 @@ export const envVars = {
     schema: z
       .string()
       .regex(/^[\w.-]+\/[\w.-]+$/, "must be owner/repo")
-      .default("DougBotAPP/dougbot"),
+      .default("vitoria-iris/ContoBot"),
     description:
-      "GitHub repository (`owner/repo`) whose releases tagged `desktop-v<version>` hold the desktop app, and `v<version>` the packages without Docker.",
+      "GitHub repository (`owner/repo`) whose releases tagged `dougbot-desktop-v<version>` hold the desktop app, and `v<version>` the packages without Docker.",
     section: "Sandbox",
   },
   DESKTOP_DOWNLOADS_REPO: {
     schema: z
       .union([z.literal("off"), z.string().regex(/^[\w.-]+\/[\w.-]+$/, "must be owner/repo or off")])
-      .default("DougBotAPP/dougbot"),
+      .default("off"),
     description:
-      "Public GitHub repository (`owner/repo`) that mirrors the desktop app's releases. A download of `/api/desktop/download/...` is sent there (a redirect to GitHub's own download, which is faster than this server passing the bytes on) when the mirror has the same file with the same size; otherwise this server streams it from `DESKTOP_RELEASES_REPO` as before. `off`: always streamed.",
+      "Public GitHub repository (`owner/repo`) that mirrors the desktop app's releases. A download of `/api/desktop/download/...` is sent there (a redirect to GitHub's own download, which is faster than this server passing the bytes on) when the mirror has the same file with the same size; otherwise this server streams it from `DESKTOP_RELEASES_REPO` as before. `off` (default): always streamed.",
     section: "Sandbox",
   },
   DESKTOP_BRIDGE_MAC: {
@@ -2296,7 +2295,7 @@ export const envVars = {
   FEEDBACK_RELAY: {
     schema: z.stringbool().default(false),
     description:
-      "Off by default: dougbot.app takes relayed feedback only once its `FEEDBACK_EMAIL` is set (docs/adr/doug-0044-dougbot-official-repo.md). On: what a person writes in the feedback form goes to the ContoBot team, who make the app (`FEEDBACK_URL`), and the form says so. Only when someone presses Send, and only that message: their text, their name and address to answer them, the workspace's name, the app's version and the pictures they added, never a conversation (https://app.contobot.com.br/docs/install-on-a-server#data). `false`: the apps show no form.",
+      "Off by default: app.contobot.com.br takes relayed feedback only once its `FEEDBACK_EMAIL` is set (docs/adr/doug-0044-dougbot-official-repo.md). On: what a person writes in the feedback form goes to the ContoBot team, who make the app (`FEEDBACK_URL`), and the form says so. Only when someone presses Send, and only that message: their text, their name and address to answer them, the workspace's name, the app's version and the pictures they added, never a conversation (https://app.contobot.com.br/docs/install-on-a-server#data). `false`: the apps show no form.",
     section: "Operator",
   },
   BUG_REPORTS_ORG_ID: {
@@ -2325,7 +2324,7 @@ export const envVars = {
     section: "Operator",
   },
   FEEDBACK_URL: {
-    schema: z.url().default("https://dougbot.app/api/feedback/inbox"),
+    schema: z.url().default("https://app.contobot.com.br/api/feedback/inbox"),
     description: "Where `FEEDBACK_RELAY` sends a feedback (as JSON in a POST).",
     section: "Operator",
   },

@@ -1,6 +1,6 @@
 # ContoBot: the app and Postgres with pgvector. To set it up, in the checkout, with a .env made as .github/README.md says:
 #   sudo sh deploy/update/doug-update.sh install
-# (`curl https://dougbot.app/install | sh` installs the original project, not ContoBot.) By hand, and everything else:
+# (or `curl -fsSL https://app.contobot.com.br/install | sh`.) By hand, and everything else:
 # SELF_HOSTING.md. The app's service, the database's user and name (`dougbot`) and the `DOUGBOT_*` variables keep that
 # name on purpose: an install made before the rename, its updater and its saved data look for them.
 #

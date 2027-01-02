@@ -13,6 +13,8 @@ import {
 const base = { DATABASE_URL: "postgres://localhost/test", AGENTES_SECRET: "s".repeat(48) };
 const config = (env: Record<string, string> = {}) => loadConfig({ ...base, ...env });
 
+const RELAY = "https://dougbot.app/api/push-relay/v1";
+
 describe("phone push without the Apple key (ADR 0178)", () => {
   test("no APNS variable: the server starts, has no iPhone sender, and warns about nothing", () => {
     const c = config();
@@ -28,29 +30,33 @@ describe("phone push without the Apple key (ADR 0178)", () => {
     expect(directPushSenders(c).ios).toBeNull();
   });
 
-  test("auto: its own credentials first, else the relay", () => {
-    const c = config({ PUBLIC_URL: "https://chat.example.com" });
+  test("auto: its own credentials first, else the relay it names, else none (doug-0258)", () => {
+    const c = config({ PUBLIC_URL: "https://chat.example.com", PUSH_RELAY_URL: RELAY });
     expect(phonePushMode(c, createFakePushSender())).toBe("direct");
     expect(phonePushMode(c, null)).toBe("relay");
+    const alone = config({ PUBLIC_URL: "https://chat.example.com" });
+    expect(phonePushMode(alone, createFakePushSender())).toBe("direct");
+    expect(phonePushMode(alone, null)).toBe("off");
+    expect(phonePushMode(config({ PUSH_SENDER: "relay" }), null)).toBe("off");
   });
 
   test("auto on the server that is the relay: a platform without credentials is off, never a call to itself", () => {
-    const c = config({ PUBLIC_URL: "https://dougbot.app" });
+    const c = config({ PUBLIC_URL: "https://dougbot.app", PUSH_RELAY_URL: RELAY });
     expect(relayIsThisServer(c)).toBe(true);
     expect(phonePushMode(c, null)).toBe("off");
     expect(phonePushMode(c, createFakePushSender())).toBe("direct");
-    // Someone's own relay at their own address is the same case; the default relay from elsewhere is not.
+    // Someone's own relay at their own address is the same case; a relay elsewhere is not.
     const own = config({
       PUBLIC_URL: "https://chat.example.com",
       PUSH_RELAY_URL: "https://chat.example.com/api/push-relay/v1",
     });
     expect(phonePushMode(own, null)).toBe("off");
-    expect(relayIsThisServer(config({ PUBLIC_URL: "https://chat.example.com" }))).toBe(false);
+    expect(relayIsThisServer(config({ PUBLIC_URL: "https://chat.example.com", PUSH_RELAY_URL: RELAY }))).toBe(false);
   });
 
   test("a set PUSH_SENDER is what was asked, whatever the credentials", () => {
     for (const mode of ["direct", "relay", "off"] as const) {
-      expect(phonePushMode(config({ PUSH_SENDER: mode }), null)).toBe(mode);
+      expect(phonePushMode(config({ PUSH_SENDER: mode, PUSH_RELAY_URL: RELAY }), null)).toBe(mode);
     }
   });
 });
