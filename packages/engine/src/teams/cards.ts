@@ -1,7 +1,14 @@
+import { serverText } from "@contobot/i18n";
+import type { AppLocale } from "@contobot/i18n/locale";
 import type { ChoiceNote } from "../choice-notes";
 import type { AdaptiveCardAttachment } from "./types";
 
+/** What the bot itself says in Teams (`teamsBot.card` of the app's strings). */
+export const cardText = (locale: AppLocale, key: string, vars: Record<string, string> = {}) =>
+  serverText(locale, `teamsBot.card.${key}`, vars);
+
 export interface QuestionCardInput {
+  locale: AppLocale;
   questionId: string;
   agentName: string;
   text: string;
@@ -11,6 +18,7 @@ export interface QuestionCardInput {
 }
 
 export interface ApprovalCardInput {
+  locale: AppLocale;
   approvalId: string;
   agentName: string;
   title: string;
@@ -21,7 +29,7 @@ export interface ApprovalCardInput {
 
 /**
  * Builds an Adaptive Card v1.4 attachment for an agent question (`ask_user`).
- * Supports both choice buttons (`Action.Submit`) and open-ended text input, plus a Skip ("Pular") action.
+ * Supports both choice buttons (`Action.Submit`) and open-ended text input, plus a Skip action.
  */
 export function buildQuestionAdaptiveCard(input: QuestionCardInput): AdaptiveCardAttachment {
   const body: Record<string, unknown>[] = [
@@ -89,12 +97,12 @@ export function buildQuestionAdaptiveCard(input: QuestionCardInput): AdaptiveCar
     body.push({
       type: "Input.Text",
       id: "answerText",
-      placeholder: "Digite sua resposta...",
+      placeholder: cardText(input.locale, "answerPlaceholder"),
       isMultiline: true,
     });
     actions.push({
       type: "Action.Submit",
-      title: "Responder",
+      title: cardText(input.locale, "answer"),
       style: "positive",
       data: {
         contobotAction: "question_answer",
@@ -105,7 +113,7 @@ export function buildQuestionAdaptiveCard(input: QuestionCardInput): AdaptiveCar
 
   actions.push({
     type: "Action.Submit",
-    title: "Pular",
+    title: cardText(input.locale, "skip"),
     data: {
       contobotAction: "question_dismiss",
       questionId: input.questionId,
@@ -132,7 +140,7 @@ export function buildApprovalAdaptiveCard(input: ApprovalCardInput): AdaptiveCar
   const body: Record<string, unknown>[] = [
     {
       type: "TextBlock",
-      text: `${input.agentName} · Aprovação necessária`,
+      text: `${input.agentName} · ${cardText(input.locale, "approvalNeeded")}`,
       weight: "Bolder",
       size: "Small",
       isSubtle: true,
@@ -168,7 +176,7 @@ export function buildApprovalAdaptiveCard(input: ApprovalCardInput): AdaptiveCar
   body.push({
     type: "Input.Text",
     id: "reason",
-    placeholder: "Motivo opcional...",
+    placeholder: cardText(input.locale, "reasonPlaceholder"),
     isMultiline: false,
   });
 
@@ -182,7 +190,7 @@ export function buildApprovalAdaptiveCard(input: ApprovalCardInput): AdaptiveCar
       actions: [
         {
           type: "Action.Submit",
-          title: "Aprovar",
+          title: cardText(input.locale, "approve"),
           style: "positive",
           data: {
             contobotAction: "approval_decide",
@@ -192,7 +200,7 @@ export function buildApprovalAdaptiveCard(input: ApprovalCardInput): AdaptiveCar
         },
         {
           type: "Action.Submit",
-          title: "Recusar",
+          title: cardText(input.locale, "refuse"),
           style: "destructive",
           data: {
             contobotAction: "approval_decide",

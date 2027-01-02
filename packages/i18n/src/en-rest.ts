@@ -28750,11 +28750,32 @@ export const enRest = {
     handoffDesc:
       "A workspace admin invited you to connect your Microsoft 365 organization to {{workspace}} in ContoBot.",
     handoffPermissions:
-      "Microsoft will ask for permission to publish agent bots in your organization's Teams app catalog and let enabled agents read or reply in Teams.",
+      "Microsoft will ask for permission to publish agent bots in your organization's Teams app catalog and to see who writes to them. Each agent only reads the teams and chats it is added to.",
     handoffContinue: "Continue to Microsoft",
     handoffExpiredTitle: "This connect link is no longer valid",
     handoffExpiredDesc: "Ask a workspace admin for a new Microsoft Teams connect link.",
     handoffLoading: "Loading workspace details...",
+    // What a bot says in Microsoft Teams itself, written by the server.
+    card: {
+      thread: "Conversation in Microsoft Teams",
+      approvalNeeded: "Needs your approval",
+      answerPlaceholder: "Type your answer",
+      answer: "Answer",
+      skip: "Skip",
+      reasonPlaceholder: "Reason (optional)",
+      approve: "Approve",
+      refuse: "Refuse",
+      answered: "{{name}} answered: {{words}}",
+      skipped: "Skipped by {{name}}",
+      approved: "Approved by {{name}}",
+      refused: "Refused by {{name}}",
+      refusedWhy: "Refused by {{name}}: {{words}}",
+      failed:
+        "That didn't go through. It may have been decided already, or it isn't yours to decide. Open ContoBot to check.",
+      unknownPerson:
+        "I couldn't find your Microsoft account's email in this ContoBot workspace. Ask an admin to invite you, then message {{agent}} again.",
+      noAccess: "You don't have access to {{agent}} in ContoBot. Ask whoever manages it to let you in.",
+    },
     errors: {
       off: "Microsoft Teams bots are not configured on this server",
       notConnected: "Connect Microsoft 365 first",
@@ -28763,6 +28784,7 @@ export const enRest = {
       provisionFailed: "Could not finish setting up this bot in Microsoft Teams. No partial app was left behind.",
       invalidLink: "This Microsoft Teams connect link is invalid or expired",
       oauthFailed: "Microsoft sign-in did not finish. Try connecting again.",
+      otherTenant: "Bots are still published in another Microsoft 365. Disconnect it before connecting this one.",
     },
   } as unknown as LooseWords,
 };

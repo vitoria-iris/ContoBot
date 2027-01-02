@@ -8,8 +8,8 @@ import {
   getTeamsStatus,
   handleTeamsWebhookActivity,
   inspectTeamsConnectLink,
+  requestTeamsBotSync,
   startTeamsConnect,
-  syncAgentTeamsBotProfile,
 } from "@contobot/engine";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import { readWebhookText } from "../webhook-body";
@@ -195,9 +195,7 @@ export function teamsRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, agentId } = c.req.valid("param");
-      // Verify agent manager permission via status/enable guard before syncing
-      await getTeamsStatus(teamsDeps(deps), c.get("user").id, orgId);
-      return c.json(await syncAgentTeamsBotProfile(teamsDeps(deps), orgId, agentId, { force: true }), 200);
+      return c.json(await requestTeamsBotSync(teamsDeps(deps), c.get("user").id, orgId, agentId), 200);
     },
   );
 

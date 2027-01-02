@@ -29701,11 +29701,29 @@
     "agentToggleLabel": "Beschikbaar als bot in Teams",
     "handoffTitle": "Microsoft Teams koppelen aan {{workspace}}",
     "handoffDesc": "Een werkruimtebeheerder nodigde je uit om je Microsoft 365-organisatie te koppelen aan {{workspace}} in ContoBot.",
-    "handoffPermissions": "Microsoft vraagt toestemming om agent-bots te publiceren in de Teams-catalogus van je organisatie en actieve agents te laten lezen en antwoorden in Teams.",
+    "handoffPermissions": "Microsoft vraagt toestemming om de bots van agents in de Teams-appcatalogus van je organisatie te publiceren en te zien wie ze een bericht stuurt. Elke agent leest alleen de teams en chats waaraan hij is toegevoegd.",
     "handoffContinue": "Doorgaan naar Microsoft",
     "handoffExpiredTitle": "Deze koppellink is niet meer geldig",
     "handoffExpiredDesc": "Vraag een werkruimtebeheerder om een nieuwe Microsoft Teams-koppellink.",
     "handoffLoading": "Werkruimtegegevens laden...",
+    "card": {
+      "thread": "Gesprek in Microsoft Teams",
+      "approvalNeeded": "Heeft je goedkeuring nodig",
+      "answerPlaceholder": "Typ je antwoord",
+      "answer": "Antwoorden",
+      "skip": "Overslaan",
+      "reasonPlaceholder": "Reden (optioneel)",
+      "approve": "Goedkeuren",
+      "refuse": "Weigeren",
+      "answered": "{{name}} antwoordde: {{words}}",
+      "skipped": "Overgeslagen door {{name}}",
+      "approved": "Goedgekeurd door {{name}}",
+      "refused": "Geweigerd door {{name}}",
+      "refusedWhy": "Geweigerd door {{name}}: {{words}}",
+      "failed": "Dat is niet gelukt. Misschien is er al over beslist, of mag jij dit niet beslissen. Open ContoBot om het te controleren.",
+      "unknownPerson": "Ik kon het e-mailadres van je Microsoft-account niet vinden in deze ContoBot-workspace. Vraag een admin om je uit te nodigen en stuur {{agent}} daarna opnieuw een bericht.",
+      "noAccess": "Je hebt in ContoBot geen toegang tot {{agent}}. Vraag de beheerder ervan om toegang."
+    },
     "errors": {
       "off": "Microsoft Teams-bots zijn niet ingesteld op deze server",
       "notConnected": "Koppel eerst Microsoft 365",
@@ -29713,7 +29731,8 @@
       "botRemoving": "Deze agent wordt nog verwijderd uit Microsoft Teams",
       "provisionFailed": "Kon deze bot niet volledig instellen in Microsoft Teams. Er zijn geen resten achtergebleven.",
       "invalidLink": "Deze Microsoft Teams-koppellink is ongeldig of verlopen",
-      "oauthFailed": "Aanmelden bij Microsoft is niet voltooid. Probeer opnieuw te koppelen."
+      "oauthFailed": "Aanmelden bij Microsoft is niet voltooid. Probeer opnieuw te koppelen.",
+      "otherTenant": "Er staan nog bots in een andere Microsoft 365. Verbreek die verbinding voordat je deze koppelt."
     }
   }
 }

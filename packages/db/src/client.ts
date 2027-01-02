@@ -3405,13 +3405,13 @@ export const EXTRA_COLUMNS = [
     "reply_to_activity_id" text,
     "channel_id" uuid NOT NULL REFERENCES "channels"("id") ON DELETE CASCADE,
     "thread_id" uuid,
-    "member_user_id" text,
+    "member_user_id" text NOT NULL,
     "sender_aad_id" text,
     "sender_name" text,
     "last_activity_at" timestamp with time zone NOT NULL DEFAULT now(),
     "created_at" timestamp with time zone NOT NULL DEFAULT now()
   )`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS "teams_conversations_bot_conv_uniq" ON "teams_conversations" ("bot_id", "teams_conversation_id")`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "teams_conversations_bot_conv_member_uniq" ON "teams_conversations" ("bot_id", "teams_conversation_id", "member_user_id")`,
   `CREATE INDEX IF NOT EXISTS "teams_conversations_channel_idx" ON "teams_conversations" ("org_id", "channel_id")`,
   `CREATE TABLE IF NOT EXISTS "teams_cards" (
     "id" uuid PRIMARY KEY,

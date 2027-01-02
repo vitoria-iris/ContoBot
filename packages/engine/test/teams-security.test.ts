@@ -47,7 +47,12 @@ describe("Microsoft Teams Bot Framework JWT signature & tenant validation", () =
     // Tampered payload
     const [h, , s] = valid.split(".");
     const tamperedPayload = Buffer.from(
-      JSON.stringify({ iss: "https://api.botframework.com", aud: "other-app", exp: now + 600 }),
+      JSON.stringify({
+        iss: "https://api.botframework.com",
+        aud: "other-app",
+        exp: now + 600,
+        serviceurl: VALID_SERVICE_URL,
+      }),
     ).toString("base64url");
     expect(
       await verifyTeamsBotJwt(`Bearer ${h}.${tamperedPayload}.${s}`, "other-app", VALID_SERVICE_URL, { jwks: [jwk] }),
@@ -96,6 +101,8 @@ describe("Microsoft Teams Bot Framework JWT signature & tenant validation", () =
     expect(isAllowedTeamsServiceUrl("http://smba.trafficmanager.net/amer/")).toBe(false);
     expect(isAllowedTeamsServiceUrl("https://169.254.169.254/latest/meta-data/")).toBe(false);
     expect(isAllowedTeamsServiceUrl("https://evil.example.com/botframework.com")).toBe(false);
+    // Anyone can register a name there.
+    expect(isAllowedTeamsServiceUrl("https://evil.trafficmanager.net/amer/")).toBe(false);
 
     const now = Math.floor(Date.now() / 1000);
     const token = signTestJwt({
@@ -111,6 +118,20 @@ describe("Microsoft Teams Bot Framework JWT signature & tenant validation", () =
     expect(
       await verifyTeamsBotJwt(`Bearer ${token}`, APP_ID, "https://attacker.example.com/", { jwks: [jwk] }),
     ).toEqual({ valid: false, reason: "invalid_service_url" });
+  });
+
+  test("refuses a token that names no serviceUrl, and a key Microsoft doesn't endorse for Teams", async () => {
+    const exp = Math.floor(Date.now() / 1000) + 600;
+    const bare = signTestJwt({ iss: "https://api.botframework.com", aud: APP_ID, exp });
+    expect(await verifyTeamsBotJwt(`Bearer ${bare}`, APP_ID, VALID_SERVICE_URL, { jwks: [jwk] })).toEqual({
+      valid: false,
+      reason: "service_url_mismatch",
+    });
+    const token = signTestJwt({ iss: "https://api.botframework.com", aud: APP_ID, exp, serviceurl: VALID_SERVICE_URL });
+    const check = (endorsements: string[]) =>
+      verifyTeamsBotJwt(`Bearer ${token}`, APP_ID, VALID_SERVICE_URL, { jwks: [{ ...jwk, endorsements }] });
+    expect(await check(["webchat"])).toEqual({ valid: false, reason: "key_not_endorsed" });
+    expect(await check(["webchat", "msteams"])).toEqual({ valid: true });
   });
 
   test("fetches and refreshes JWKS via OpenID discovery when kid rotates", async () => {

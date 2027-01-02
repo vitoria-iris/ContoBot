@@ -185,6 +185,12 @@ export async function enableAgentTeamsBot(
     const candidateAzureBot =
       config.azureSubscriptionId && config.azureResourceGroup ? azureBotNameFor(orgId, agentId) : null;
     if (candidateAzureBot) {
+      // Kept before the call: a request that times out may have made it, and deleting one that isn't there is fine.
+      azureBotName = candidateAzureBot;
+      await deps.db
+        .update(teamsBots)
+        .set({ azureBotName, updatedAt: deps.now?.() ?? new Date() })
+        .where(eq(teamsBots.id, row.id));
       await provisioner.provisionAzureBot({
         botName: candidateAzureBot,
         displayName: agent.name,
@@ -192,11 +198,6 @@ export async function enableAgentTeamsBot(
         tenantId: conn.tenantId,
         endpointUrl: `${config.botEndpointBase}/${row.id}`,
       });
-      azureBotName = candidateAzureBot;
-      await deps.db
-        .update(teamsBots)
-        .set({ azureBotName, updatedAt: deps.now?.() ?? new Date() })
-        .where(eq(teamsBots.id, row.id));
     }
 
     // Step 3: Build manifest ZIP with agent name + photo and publish to org Teams App Catalog
@@ -282,7 +283,8 @@ export async function tearDownTeamsBotRow(
   conn: TeamsConnectionRow | null,
 ): Promise<boolean> {
   let orgAccessToken: string | null = null;
-  if (conn && conn.status === "connected") {
+  // Whatever the connection's status: a disconnected one keeps its sealed tokens until its last bot is down.
+  if (conn) {
     try {
       orgAccessToken = (await getValidOrgGraphToken(deps, conn)).accessToken;
     } catch {
@@ -415,6 +417,13 @@ export async function disconnectTeams(
   return { disconnected: true, pendingCleanups };
 }
 
+/** The sync a person asks for: only who manages the agent. */
+export async function requestTeamsBotSync(deps: TeamsDeps, userId: string, orgId: string, agentId: string) {
+  requireTeamsConfig(deps);
+  await requireAgentManager(deps.db, userId, orgId, agentId);
+  return syncAgentTeamsBotProfile(deps, orgId, agentId, { force: true });
+}
+
 /** Syncs an active Teams bot's name and photo with the agent's current platform identity. */
 export async function syncAgentTeamsBotProfile(
   deps: TeamsDeps,
@@ -492,25 +501,17 @@ export async function syncAgentTeamsBotProfile(
   return { synced: true, version: nextVersion };
 }
 
-/** Called when an agent is deleted so its Teams bot and catalog app are cleanly removed. */
-export async function cleanupDeletedAgentTeamsBot(deps: TeamsDeps, orgId: string, agentId: string): Promise<void> {
-  if (!deps.config?.appId || !deps.config?.appSecret) return;
-  const [bot] = await deps.db
-    .select()
-    .from(teamsBots)
-    .where(and(eq(teamsBots.orgId, orgId), eq(teamsBots.agentId, agentId)))
-    .limit(1);
-  if (!bot) return;
-
-  const [marked] = await deps.db
-    .update(teamsBots)
-    .set({ status: "removing", updatedAt: deps.now?.() ?? new Date() })
-    .where(eq(teamsBots.id, bot.id))
-    .returning();
-  const [conn] = await deps.db
-    .select()
-    .from(teamsConnections)
-    .where(eq(teamsConnections.id, bot.connectionId))
-    .limit(1);
-  await tearDownTeamsBotRow(deps, marked ?? bot, conn ?? null);
+/**
+ * Takes down every bot of a workspace about to be deleted, while the sealed tokens that can do it still exist. Returns
+ * the ids of the bots Microsoft still has.
+ */
+export async function removeOrgTeamsBots(deps: TeamsDeps, orgId: string): Promise<string[]> {
+  if (!deps.config) return [];
+  const bots = await deps.db.select().from(teamsBots).where(eq(teamsBots.orgId, orgId));
+  const left: string[] = [];
+  for (const bot of bots) {
+    const [conn] = await deps.db.select().from(teamsConnections).where(eq(teamsConnections.id, bot.connectionId));
+    if (!(await tearDownTeamsBotRow(deps, bot, conn ?? null))) left.push(bot.id);
+  }
+  return left;
 }

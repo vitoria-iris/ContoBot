@@ -24,6 +24,7 @@ import {
   type ArtifactDeps,
   type AudioBankHit,
   type AudioBankQuery,
+  agentPhotoIcon,
   agentPicturePollHandler,
   agentScopeFromDb,
   approvalsLevelOf,
@@ -954,6 +955,7 @@ export function buildEngine(o: EngineOptions) {
     pubsub: adapters.pubsub,
     http: o.http,
     log: o.log,
+    loadAgentPhoto: (orgId, photo) => agentPhotoIcon(adapters.platformBlobs, orgId, photo),
     postPersonMessage: (userId, orgId, channelId, input) =>
       postPersonMessage({ db, pubsub: adapters.pubsub }, userId, orgId, channelId, input),
   };

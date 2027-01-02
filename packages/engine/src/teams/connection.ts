@@ -1,9 +1,9 @@
 import { createHmac } from "node:crypto";
-import { and, desc, eq, isNull, schema } from "@contobot/db";
+import { and, desc, eq, isNull, schema, sql } from "@contobot/db";
 import { recordAudit } from "../audit";
 import { actingFor } from "../audit-chain";
 import { deriveSecret, openSecret, randomToken, safeEqual, sealSecret, sha256 } from "../crypto";
-import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { can, requireActiveMembership } from "../organizations";
 import { createMicrosoftTeamsProvisioner, TEAMS_OAUTH_SCOPES } from "./provisioner";
 import type {
@@ -23,8 +23,6 @@ const { organizations, teamsBots, teamsConnectLinks, teamsConnections } = schema
 const CONNECT_LINK_TTL_MS = 72 * 3600_000;
 const OAUTH_STATE_TTL_MS = 30 * 60_000;
 const TOKEN_REFRESH_LEAD_MS = 10 * 60_000;
-
-export const TEAMS_SYNC_PROFILE_JOB = "teams.sync_bot_profile";
 
 export function requireTeamsConfig(deps: Pick<TeamsDeps, "config">): TeamsRuntimeConfig {
   if (!deps.config?.appId || !deps.config.appSecret) {
@@ -303,6 +301,23 @@ export async function completeTeamsOAuthCallback(
     tenantId: exchanged.tenantId,
   });
 
+  // Another Microsoft 365 would strand the bots already published in this one: nobody could remove them any more.
+  const [current] = await deps.db
+    .select({ tenantId: teamsConnections.tenantId })
+    .from(teamsConnections)
+    .where(eq(teamsConnections.orgId, verified.orgId))
+    .limit(1);
+  if (current && current.tenantId !== tenant.tenantId) {
+    const [bot] = await deps.db
+      .select({ id: teamsBots.id })
+      .from(teamsBots)
+      .where(eq(teamsBots.orgId, verified.orgId))
+      .limit(1);
+    if (bot) {
+      throw new ConflictError("Disconnect the current Microsoft 365 before connecting another", "teams.other_tenant");
+    }
+  }
+
   const sealed = await sealSecret(deps.keyWrapper, JSON.stringify(exchanged.tokens), connectionAad(verified.orgId));
   const tokenExpiresAt = new Date(exchanged.tokens.expiresAt);
 
@@ -399,7 +414,8 @@ export async function getValidOrgGraphToken(
       wrappedDataKey: sealed.wrappedDataKey,
       kekId: sealed.kekId,
       tokenExpiresAt: new Date(refreshed.expiresAt),
-      status: "connected",
+      // A disconnected one stays so: its token is renewed only to finish taking its bots down.
+      status: sql`case when ${teamsConnections.status} = 'needs_reconnect' then 'connected' else ${teamsConnections.status} end`,
       lastRefreshedAt: now,
       lastError: null,
       updatedAt: now,

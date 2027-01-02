@@ -138,6 +138,8 @@ export const RESET_KEEPS = [
   "ai_incident_audit_links",
   // Microsoft 365 organization link for Teams bots (docs/adr/doug-0258-teams-bot-channel.md): kept like connectors.
   "teams_connections",
+  // Its erased agents' bots: marked for removal with them, and gone once Microsoft let each go (`teamsMaintenanceTick`).
+  "teams_bots",
 ] as const;
 
 /**
@@ -310,10 +312,9 @@ export const RESET_ERASES = [
   "search_documents",
   "secret_requests",
   "skill_files",
-  // Per-agent Teams bots, conversations, cards and temporary admin links (docs/adr/doug-0258-teams-bot-channel.md).
+  // Teams conversations, cards and temporary admin links (docs/adr/doug-0258-teams-bot-channel.md).
   "teams_cards",
   "teams_conversations",
-  "teams_bots",
   "teams_connect_links",
   "taught_task_runs",
   "taught_tasks",

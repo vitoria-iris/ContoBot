@@ -28441,11 +28441,31 @@ export const ptBRRest = {
     handoffDesc:
       "Um admin do workspace convidou você para conectar o Microsoft 365 da organização ao workspace {{workspace}} no ContoBot.",
     handoffPermissions:
-      "A Microsoft vai pedir permissão para publicar os bots dos agentes no catálogo do Teams da organização e permitir que os agentes ativados leiam e respondam no Teams.",
+      "A Microsoft vai pedir permissão para publicar os bots dos agentes no catálogo do Teams da organização e para ver quem escreve a eles. Cada agente só lê as equipes e os chats em que for adicionado.",
     handoffContinue: "Continuar na Microsoft",
     handoffExpiredTitle: "Este link de conexão não é mais válido",
     handoffExpiredDesc: "Peça um novo link de conexão do Microsoft Teams a um admin do workspace.",
     handoffLoading: "Carregando dados do workspace...",
+    // What a bot says in Microsoft Teams itself, written by the server.
+    card: {
+      thread: "Conversa no Microsoft Teams",
+      approvalNeeded: "Precisa da sua aprovação",
+      answerPlaceholder: "Escreva sua resposta",
+      answer: "Responder",
+      skip: "Pular",
+      reasonPlaceholder: "Motivo (opcional)",
+      approve: "Aprovar",
+      refuse: "Recusar",
+      answered: "{{name}} respondeu: {{words}}",
+      skipped: "Pulado por {{name}}",
+      approved: "Aprovado por {{name}}",
+      refused: "Recusado por {{name}}",
+      refusedWhy: "Recusado por {{name}}: {{words}}",
+      failed: "Não deu certo. Talvez já tenha sido decidido, ou a decisão não é sua. Abra o ContoBot para conferir.",
+      unknownPerson:
+        "Não encontrei o e-mail da sua conta Microsoft neste workspace do ContoBot. Peça um convite a um admin e escreva de novo para {{agent}}.",
+      noAccess: "Você não tem acesso a {{agent}} no ContoBot. Peça a quem cuida do agente para liberar.",
+    },
     errors: {
       off: "Bots do Microsoft Teams não estão configurados neste servidor",
       notConnected: "Conecte o Microsoft 365 primeiro",
@@ -28454,6 +28474,7 @@ export const ptBRRest = {
       provisionFailed: "Não foi possível concluir a publicação do bot no Microsoft Teams. Nenhum resto foi deixado.",
       invalidLink: "Este link de conexão do Microsoft Teams é inválido ou expirou",
       oauthFailed: "O login da Microsoft não foi concluído. Tente conectar novamente.",
+      otherTenant: "Ainda há bots publicados em outro Microsoft 365. Desconecte-o antes de conectar este.",
     },
   } as LocaleStrings,
 } satisfies LocaleStrings;

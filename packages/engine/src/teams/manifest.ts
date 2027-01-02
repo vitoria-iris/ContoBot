@@ -19,6 +19,17 @@ export interface TeamsManifestInput {
   photoPngBytes?: Uint8Array | null;
 }
 
+/**
+ * What a bot may read, and only in the teams and chats its app was added to: whoever adds it there consents to it, and
+ * Microsoft refuses it anywhere else. With them Teams also sends the bot every message of those places: the ones not
+ * for it are dropped unread (`isActivityAddressedToBot`).
+ */
+export const TEAMS_RSC_PERMISSIONS = [
+  "ChannelSettings.Read.Group",
+  "ChannelMessage.Read.Group",
+  "ChatMessage.Read.Chat",
+] as const;
+
 /** Increments the patch component of a semver string (`1.0.0` -> `1.0.1`). */
 export function bumpManifestVersion(version: string): string {
   const parts = version.split(".").map((n) => Number.parseInt(n, 10));
@@ -80,6 +91,12 @@ export function buildTeamsManifest(input: TeamsManifestInput): Record<string, un
       },
     ],
     permissions: ["identity", "messageTeamMembers"],
+    webApplicationInfo: { id: input.botAppId, resource: origin },
+    authorization: {
+      permissions: {
+        resourceSpecific: TEAMS_RSC_PERMISSIONS.map((name) => ({ name, type: "Application" })),
+      },
+    },
     validDomains: [host],
   };
 }

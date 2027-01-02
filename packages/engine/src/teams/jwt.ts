@@ -5,21 +5,27 @@ const BOT_FRAMEWORK_OPENID_URL = "https://login.botframework.com/v1/.well-known/
 const JWKS_TTL_MS = 5 * 60_000;
 const CLOCK_SKEW_SEC = 120;
 
-const ALLOWED_ISSUERS = new Set([
-  "https://api.botframework.com",
-  "https://sts.windows.net/d6d49420-f39b-4df7-a1dc-d59a935871db/",
-  "https://login.microsoftonline.com/d6d49420-f39b-4df7-a1dc-d59a935871db/v2.0",
-]);
+/** A forged token naming an unknown key asks Microsoft for its keys again at most this often. */
+const JWKS_REFETCH_MS = 30_000;
 
-/** Allowed Bot Framework / Teams serviceUrl host suffixes (blocks SSRF via spoofed serviceUrl). */
-const ALLOWED_SERVICE_HOSTS = [".botframework.com", ".botframework.azure.us", ".trafficmanager.net"];
+/** The Bot Connector's own issuer, the only one that calls a bot. */
+const ISSUER = "https://api.botframework.com";
 
-type JwkKey = Record<string, unknown> & { kid?: string };
+/**
+ * Where a bot's answers may go (blocks SSRF via a spoofed serviceUrl). Teams' own host by its full name: anyone can
+ * register another name under trafficmanager.net.
+ */
+const TEAMS_SERVICE_HOST = "smba.trafficmanager.net";
+const ALLOWED_SERVICE_HOSTS = [".botframework.com", ".botframework.azure.us"];
+
+type JwkKey = Record<string, unknown> & { kid?: string; endorsements?: unknown };
 let cachedJwks: { fetchedAt: number; keys: JwkKey[] } | null = null;
+let refetchedAt = 0;
 
 /** Clears cached Bot Framework JWKS keys (for tests). */
 export function resetTeamsJwksCache() {
   cachedJwks = null;
+  refetchedAt = 0;
 }
 
 /** Validates that `serviceUrl` is an HTTPS Microsoft Bot Framework / Teams service URL. */
@@ -34,6 +40,7 @@ export function isAllowedTeamsServiceUrl(serviceUrl: string | undefined): boolea
   if (parsed.protocol !== "https:") return false;
   if (parsed.username || parsed.password) return false;
   const host = parsed.hostname.toLowerCase();
+  if (host === TEAMS_SERVICE_HOST) return true;
   return ALLOWED_SERVICE_HOSTS.some((suffix) => host.endsWith(suffix) && host.length > suffix.length);
 }
 
@@ -74,7 +81,8 @@ export interface VerifyTeamsJwtOptions {
  * - Issuer is Microsoft Bot Framework
  * - Audience (`aud`) matches this specific bot's Entra App ID
  * - Expiration (`exp`) and not-before (`nbf`) within clock skew
- * - `serviceUrl` is an allowed HTTPS Microsoft Bot Framework host and matches `serviceurl` claim when present
+ * - `serviceUrl` is an allowed HTTPS Microsoft Bot Framework host and is the one the token was signed for
+ * - The signing key is endorsed for Teams, when Microsoft lists what it endorses
  * - Cryptographic RS256 signature against Microsoft Bot Framework JWKS (with forced refresh on key rotation)
  */
 export async function verifyTeamsBotJwt(
@@ -112,7 +120,7 @@ export async function verifyTeamsBotJwt(
   if (header.alg !== "RS256" || !header.kid) {
     return { valid: false, reason: "unsupported_alg_or_kid" };
   }
-  if (!payload.iss || !ALLOWED_ISSUERS.has(payload.iss)) {
+  if (payload.iss !== ISSUER) {
     return { valid: false, reason: "untrusted_issuer" };
   }
   if (payload.aud !== expectedAudience) {
@@ -127,9 +135,8 @@ export async function verifyTeamsBotJwt(
     return { valid: false, reason: "token_not_yet_valid" };
   }
   if (
-    typeof payload.serviceurl === "string" &&
-    serviceUrl &&
-    normalizeServiceUrl(payload.serviceurl) !== normalizeServiceUrl(serviceUrl)
+    typeof payload.serviceurl !== "string" ||
+    normalizeServiceUrl(payload.serviceurl) !== normalizeServiceUrl(serviceUrl ?? "")
   ) {
     return { valid: false, reason: "service_url_mismatch" };
   }
@@ -141,12 +148,16 @@ export async function verifyTeamsBotJwt(
   } else {
     let keys = await fetchBotFrameworkJwks(http).catch(() => [] as JwkKey[]);
     jwk = keys.find((k) => k.kid === header.kid);
-    if (!jwk) {
+    if (!jwk && Date.now() - refetchedAt > JWKS_REFETCH_MS) {
+      refetchedAt = Date.now();
       keys = await fetchBotFrameworkJwks(http, true).catch(() => [] as JwkKey[]);
       jwk = keys.find((k) => k.kid === header.kid);
     }
   }
   if (!jwk) return { valid: false, reason: "unknown_signing_key" };
+  if (Array.isArray(jwk.endorsements) && !jwk.endorsements.includes("msteams")) {
+    return { valid: false, reason: "key_not_endorsed" };
+  }
 
   try {
     const publicKey = createPublicKey({ key: jwk as never, format: "jwk" });

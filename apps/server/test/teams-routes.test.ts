@@ -65,6 +65,9 @@ function createServerFakeProvisioner(): TeamsProvisioner {
     async createPersonalConversation() {
       return { conversationId: "srv-dm-1" };
     },
+    async teamGroupId() {
+      return null;
+    },
     async listChannels() {
       return [];
     },
@@ -78,7 +81,7 @@ function createServerFakeProvisioner(): TeamsProvisioner {
       return { id: "srv-msg-1" };
     },
     async lookupUser() {
-      return null;
+      return { id: "aad-admin", displayName: "Admin", email: "admin@contoso.com" };
     },
   };
 }
@@ -212,7 +215,7 @@ describe("Microsoft Teams HTTP routes", () => {
         id: "act-1",
         channelId: "msteams",
         serviceUrl: "https://smba.trafficmanager.net/amer/",
-        from: { id: "u1", name: "Admin" },
+        from: { id: "u1", name: "Admin", aadObjectId: "aad-admin" },
         recipient: { id: `28:${bot.entraAppId}` },
         conversation: { id: "c1", conversationType: "personal", tenantId: "tenant-server-01" },
         channelData: { tenant: { id: "tenant-server-01" } },
@@ -220,7 +223,7 @@ describe("Microsoft Teams HTTP routes", () => {
       }),
     });
     expect(okDm.status).toBe(200);
-    expect(((await okDm.json()) as { ok?: boolean }).ok).toBe(true);
+    expect(((await okDm.json()) as { messageId?: string }).messageId).toBeString();
 
     // Disable bot cleans up cleanly
     const delBot = await b(`/api/app/organizations/${orgId}/teams/bots/${agentId}`, { method: "DELETE" });

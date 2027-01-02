@@ -1353,7 +1353,7 @@ export async function publishPauseCards(
   }
   if (teams) {
     for (const card of posted.approvals) {
-      await mirrorTeamsApprovalCard(teams, card).catch(() => {});
+      await mirrorTeamsApprovalCard(teams, run.orgId, card).catch(() => {});
     }
   }
   for (const old of posted.superseded) await publishApproval({ db, pubsub }, old, "approval.decided").catch(() => {});

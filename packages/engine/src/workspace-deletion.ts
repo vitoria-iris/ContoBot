@@ -63,6 +63,8 @@ import {
   STANDING_COLUMNS,
   waitsForPlan,
 } from "./standing";
+import { removeOrgTeamsBots } from "./teams/bots";
+import type { TeamsDeps } from "./teams/types";
 
 const {
   agentRuns,
@@ -503,6 +505,8 @@ export interface PurgeDeps {
   githubApp?: GitHubAppAccess;
   /** Has Composio forget its mailboxes (absent, or without it: none can be). */
   mail?: MailAdapters | null;
+  /** Takes its agents' bots off Microsoft Teams (docs/adr/doug-0258-teams-bot-channel.md; absent: none can be). */
+  teams?: TeamsDeps;
   log?: {
     info(message: string, data?: Record<string, unknown>): void;
     warn(message: string, data?: Record<string, unknown>): void;
@@ -713,7 +717,7 @@ async function accountsSignedOut(db: Database, orgId: string, released: Released
  */
 async function revokeGrants(deps: PurgeDeps, orgId: string): Promise<string[]> {
   const { db } = deps;
-  const left: string[] = [];
+  const left: string[] = deps.teams ? await removeOrgTeamsBots(deps.teams, orgId) : [];
   const composio = deps.mail?.composio;
   if (composio) {
     // Connectors first: once they are gone, they no longer keep this workspace's mailboxes' grants (below).

@@ -68,11 +68,30 @@ export interface TeamsGraphUser {
   email: string | null;
 }
 
+export type TeamsConversationType = "personal" | "channel" | "groupChat";
+
+/** Where a message that came from Teams was written (`meta.teams`): its answers go back there. */
+export interface TeamsMessageMeta {
+  botId: string;
+  conversationId: string;
+  serviceUrl: string;
+  activityId: string | null;
+  replyToId: string | null;
+  conversationType: TeamsConversationType;
+  senderName: string;
+  senderAadId: string | null;
+  /** The team's Teams id (`19:…`), and its Microsoft 365 group id, the one Graph takes, when Teams sent it. */
+  teamId: string | null;
+  teamGroupId: string | null;
+  teamsChannelId: string | null;
+}
+
 /** Microsoft Bot Framework incoming activity payload (Teams subset). */
 export interface BotFrameworkActivity {
   type: string;
   id?: string;
   timestamp?: string;
+  locale?: string;
   serviceUrl?: string;
   channelId?: string;
   name?: string;
@@ -124,7 +143,13 @@ export interface TeamsProvisioner {
   }>;
   refreshOrgTokens(input: { tenantId: string; refreshToken: string }): Promise<TeamsOrgTokens>;
   fetchTenantInfo(input: { accessToken: string; tenantId: string }): Promise<TeamsTenantInfo>;
-  getBotAccessToken(input: { tenantId: string; appId: string; appSecret: string }): Promise<string>;
+  /** The bot's own token: to talk (`bot`, the default) or to read where its app is installed (`graph`). */
+  getBotAccessToken(input: {
+    tenantId: string;
+    appId: string;
+    appSecret: string;
+    resource?: "bot" | "graph";
+  }): Promise<string>;
   createEntraBotApp(input: {
     orgAccessToken: string;
     displayName: string;
@@ -136,11 +161,7 @@ export interface TeamsProvisioner {
     displayName: string;
     photoBytes?: Uint8Array | null;
   }): Promise<void>;
-  rotateEntraBotSecret(input: {
-    orgAccessToken: string;
-    objectId: string;
-    previousKeyId?: string | null;
-  }): Promise<RotatedEntraSecret>;
+  rotateEntraBotSecret(input: { orgAccessToken: string; objectId: string }): Promise<RotatedEntraSecret>;
   deleteEntraBotApp(input: { orgAccessToken: string; objectId: string }): Promise<void>;
   provisionAzureBot(input: {
     botName: string;
@@ -179,18 +200,24 @@ export interface TeamsProvisioner {
     botAppId: string;
     userAadId: string;
   }): Promise<{ conversationId: string }>;
-  listChannels(input: { orgAccessToken: string }): Promise<TeamsChannelSummary[]>;
+  /** The Microsoft 365 group id of a team, the one Graph takes, from its Teams id. */
+  teamGroupId(input: { botAccessToken: string; serviceUrl: string; teamId: string }): Promise<string | null>;
+  /** The channels of the teams the bot's app is installed in. */
+  listChannels(input: { orgAccessToken: string; botGraphToken: string }): Promise<TeamsChannelSummary[]>;
   listChannelMessages(input: {
-    orgAccessToken: string;
+    botGraphToken: string;
     teamId: string;
     channelId: string;
     replyToMessageId?: string;
     limit?: number;
   }): Promise<TeamsGraphMessage[]>;
-  listChatMessages(input: { orgAccessToken: string; chatId: string; limit?: number }): Promise<TeamsGraphMessage[]>;
+  listChatMessages(input: { botGraphToken: string; chatId: string; limit?: number }): Promise<TeamsGraphMessage[]>;
+  /** Writes in a channel as the bot: a new post, or an answer in the thread of `replyToMessageId`. */
   sendChannelMessage(input: {
-    orgAccessToken: string;
-    teamId: string;
+    botAccessToken: string;
+    serviceUrl: string;
+    tenantId: string;
+    botAppId: string;
     channelId: string;
     replyToMessageId?: string;
     text: string;
@@ -215,7 +242,7 @@ export interface TeamsDeps {
   provisioner?: TeamsProvisioner;
   verifyJwt?: TeamsJwtVerifier;
   http?: typeof fetch;
-  /** Loads an agent's platform photo bytes (optional; falls back to colored avatar icon). */
+  /** The agent's photo as the 192 px PNG Teams asks for (null: no photo, a tile in the agent's color instead). */
   loadAgentPhoto?: (orgId: string, photoPath: string) => Promise<Uint8Array | null>;
   /** `postPersonMessage` wired by server/tests to wake the agent through ContoBot's normal run pipeline. */
   postPersonMessage?: (
@@ -225,6 +252,7 @@ export interface TeamsDeps {
     input: {
       body: string;
       threadId?: string;
+      clientId?: string;
       meta: Record<string, unknown>;
       origin?: "app" | "mcp" | "surface" | "whatsapp" | "teams";
     },

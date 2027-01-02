@@ -544,9 +544,9 @@ export function approvalRoutes(deps: AppDeps) {
         );
         deps.wakeWorkers?.();
         await syncTeamsCardResolved(teamsDeps(deps), orgId, "approval", approvalId, {
-          agentName: "ContoBot",
           title: view.title,
-          statusLine: decision === "approve" ? "Aprovado" : "Recusado",
+          outcome: decision === "approve" ? "approved" : "refused",
+          byUserId: c.get("user").id,
         }).catch(() => {});
         return c.json(view, 200);
       },

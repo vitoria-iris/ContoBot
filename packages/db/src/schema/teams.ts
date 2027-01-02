@@ -151,8 +151,8 @@ export const teamsConversations = pgTable(
       .references(() => channels.id, { onDelete: "cascade" }),
     /** ContoBot thread root message id, keeping replies in the same Teams thread grouped. */
     threadId: uuid(),
-    /** ContoBot user id acting in this conversation (matched by AAD/email or fallback authority). */
-    memberUserId: text(),
+    /** The member talking here: several who mention the bot in one Teams thread have a row, and a DM, each. */
+    memberUserId: text().notNull(),
     /** Teams sender's Microsoft Entra ID object id, when provided. */
     senderAadId: text(),
     senderName: text(),
@@ -160,7 +160,7 @@ export const teamsConversations = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex("teams_conversations_bot_conv_uniq").on(t.botId, t.teamsConversationId),
+    uniqueIndex("teams_conversations_bot_conv_member_uniq").on(t.botId, t.teamsConversationId, t.memberUserId),
     index("teams_conversations_channel_idx").on(t.orgId, t.channelId),
   ],
 );

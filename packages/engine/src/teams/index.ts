@@ -1,9 +1,10 @@
 export {
-  cleanupDeletedAgentTeamsBot,
   cleanupRemoteBotResources,
   disableAgentTeamsBot,
   disconnectTeams,
   enableAgentTeamsBot,
+  removeOrgTeamsBots,
+  requestTeamsBotSync,
   syncAgentTeamsBotProfile,
   tearDownTeamsBotRow,
 } from "./bots";
@@ -29,7 +30,6 @@ export {
   provisionerOf,
   requireTeamsConfig,
   startTeamsConnect,
-  TEAMS_SYNC_PROFILE_JOB,
   teamsConnectionView,
   teamsOAuthRedirectUri,
   verifyOAuthState,
@@ -41,9 +41,10 @@ export {
   mirrorTeamsAgentReply,
   mirrorTeamsApprovalCard,
   mirrorTeamsQuestionCard,
+  type ResolvedCard,
   stripBotMentions,
   syncTeamsCardResolved,
-  TEAMS_MIRROR_MS,
+  teamsMetaOf,
 } from "./inbound";
 export {
   isAllowedTeamsServiceUrl,
@@ -63,9 +64,11 @@ export {
   buildZipBuffer,
   bumpManifestVersion,
   createSolidPng,
+  TEAMS_RSC_PERMISSIONS,
   type TeamsManifestInput,
 } from "./manifest";
 export { createMicrosoftTeamsProvisioner, TEAMS_OAUTH_SCOPES } from "./provisioner";
+export { syncTeamsBotOf, TEAMS_SYNC_PROFILE_JOB } from "./sync";
 export { createTeamsToolSource } from "./tools";
 export type {
   AdaptiveCardAttachment,
@@ -80,10 +83,12 @@ export type {
   TeamsConnectionView,
   TeamsConnectLinkPreview,
   TeamsConversationRow,
+  TeamsConversationType,
   TeamsDeps,
   TeamsGraphMessage,
   TeamsGraphUser,
   TeamsJwtVerifier,
+  TeamsMessageMeta,
   TeamsOrgTokens,
   TeamsProvisioner,
   TeamsRuntimeConfig,

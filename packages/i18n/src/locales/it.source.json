@@ -71797,7 +71797,7 @@
     "value": "A workspace admin invited you to connect your Microsoft 365 organization to {{workspace}} in ContoBot."
   },
   "teamsBot.handoffPermissions": {
-    "value": "Microsoft will ask for permission to publish agent bots in your organization's Teams app catalog and let enabled agents read or reply in Teams."
+    "value": "Microsoft will ask for permission to publish agent bots in your organization's Teams app catalog and to see who writes to them. Each agent only reads the teams and chats it is added to."
   },
   "teamsBot.handoffContinue": {
     "value": "Continue to Microsoft"
@@ -71810,6 +71810,54 @@
   },
   "teamsBot.handoffLoading": {
     "value": "Loading workspace details..."
+  },
+  "teamsBot.card.thread": {
+    "value": "Conversation in Microsoft Teams"
+  },
+  "teamsBot.card.approvalNeeded": {
+    "value": "Needs your approval"
+  },
+  "teamsBot.card.answerPlaceholder": {
+    "value": "Type your answer"
+  },
+  "teamsBot.card.answer": {
+    "value": "Answer"
+  },
+  "teamsBot.card.skip": {
+    "value": "Skip"
+  },
+  "teamsBot.card.reasonPlaceholder": {
+    "value": "Reason (optional)"
+  },
+  "teamsBot.card.approve": {
+    "value": "Approve"
+  },
+  "teamsBot.card.refuse": {
+    "value": "Refuse"
+  },
+  "teamsBot.card.answered": {
+    "value": "{{name}} answered: {{words}}"
+  },
+  "teamsBot.card.skipped": {
+    "value": "Skipped by {{name}}"
+  },
+  "teamsBot.card.approved": {
+    "value": "Approved by {{name}}"
+  },
+  "teamsBot.card.refused": {
+    "value": "Refused by {{name}}"
+  },
+  "teamsBot.card.refusedWhy": {
+    "value": "Refused by {{name}}: {{words}}"
+  },
+  "teamsBot.card.failed": {
+    "value": "That didn't go through. It may have been decided already, or it isn't yours to decide. Open ContoBot to check."
+  },
+  "teamsBot.card.unknownPerson": {
+    "value": "I couldn't find your Microsoft account's email in this ContoBot workspace. Ask an admin to invite you, then message {{agent}} again."
+  },
+  "teamsBot.card.noAccess": {
+    "value": "You don't have access to {{agent}} in ContoBot. Ask whoever manages it to let you in."
   },
   "teamsBot.errors.off": {
     "value": "Microsoft Teams bots are not configured on this server"
@@ -71831,5 +71879,8 @@
   },
   "teamsBot.errors.oauthFailed": {
     "value": "Microsoft sign-in did not finish. Try connecting again."
+  },
+  "teamsBot.errors.otherTenant": {
+    "value": "Bots are still published in another Microsoft 365. Disconnect it before connecting this one."
   }
 }

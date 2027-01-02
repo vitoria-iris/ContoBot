@@ -30236,11 +30236,29 @@
     "agentToggleLabel": "Disponible como bot en Teams",
     "handoffTitle": "Conectar Microsoft Teams a {{workspace}}",
     "handoffDesc": "Un admin del workspace te invitó a conectar tu organización de Microsoft 365 con {{workspace}} en ContoBot.",
-    "handoffPermissions": "Microsoft pedirá permiso para publicar los bots de los agentes en el catálogo de Teams de tu organización y permitir que los agentes activados lean y respondan en Teams.",
+    "handoffPermissions": "Microsoft pedirá permiso para publicar los bots de los agentes en el catálogo de Teams de tu organización y para ver quién les escribe. Cada agente solo lee los equipos y chats a los que se le añade.",
     "handoffContinue": "Continuar en Microsoft",
     "handoffExpiredTitle": "Este enlace de conexión ya no es válido",
     "handoffExpiredDesc": "Pide a un admin del workspace un nuevo enlace de conexión de Microsoft Teams.",
     "handoffLoading": "Cargando datos del workspace...",
+    "card": {
+      "thread": "Conversación en Microsoft Teams",
+      "approvalNeeded": "Necesita tu aprobación",
+      "answerPlaceholder": "Escribe tu respuesta",
+      "answer": "Responder",
+      "skip": "Omitir",
+      "reasonPlaceholder": "Motivo (opcional)",
+      "approve": "Aprobar",
+      "refuse": "Rechazar",
+      "answered": "{{name}} respondió: {{words}}",
+      "skipped": "Omitido por {{name}}",
+      "approved": "Aprobado por {{name}}",
+      "refused": "Rechazado por {{name}}",
+      "refusedWhy": "Rechazado por {{name}}: {{words}}",
+      "failed": "No se pudo completar. Quizá ya se decidió o no te corresponde decidirlo. Abre ContoBot para comprobarlo.",
+      "unknownPerson": "No encontré el correo de tu cuenta de Microsoft en este workspace de ContoBot. Pide una invitación a un admin y vuelve a escribir a {{agent}}.",
+      "noAccess": "No tienes acceso a {{agent}} en ContoBot. Pide a quien lo gestiona que te dé acceso."
+    },
     "errors": {
       "off": "Los bots de Microsoft Teams no están configurados en este servidor",
       "notConnected": "Conecta Microsoft 365 primero",
@@ -30248,7 +30266,8 @@
       "botRemoving": "Este agente aún se está quitando de Microsoft Teams",
       "provisionFailed": "No se pudo terminar de configurar este bot en Microsoft Teams. No quedaron restos parciales.",
       "invalidLink": "Este enlace de conexión de Microsoft Teams no es válido o venció",
-      "oauthFailed": "No se completó el inicio de sesión de Microsoft. Intenta conectar otra vez."
+      "oauthFailed": "No se completó el inicio de sesión de Microsoft. Intenta conectar otra vez.",
+      "otherTenant": "Todavía hay bots publicados en otro Microsoft 365. Desconéctalo antes de conectar este."
     }
   }
 }

@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { createMemoryBlobStore } from "@contobot/adapters";
 import { eq, schema } from "@contobot/db";
 import {
+  agentPhotoIcon,
   completeTeamsOAuthCallback,
   createLocalKeyWrapper,
+  createSolidPng,
   createTeamsConnectLink,
   disableAgentTeamsBot,
   disconnectTeams,
@@ -10,8 +13,12 @@ import {
   getTeamsStatus,
   inspectTeamsConnectLink,
   parseMeetingUrl,
+  removeOrgTeamsBots,
+  requestTeamsBotSync,
+  setAgentPhoto,
   startTeamsConnect,
   syncAgentTeamsBotProfile,
+  TEAMS_SYNC_PROFILE_JOB,
   type TeamsDeps,
   type TeamsProvisioner,
   teamsMaintenanceTick,
@@ -29,7 +36,8 @@ interface FakeCloudState {
   catalogApps: Map<string, { externalId: string; packageZip: Buffer; updates: number }>;
   propagationChecks: number;
   refreshCalls: number;
-  failAt?: "azure" | "publish" | "propagation" | "delete_catalog" | "refresh";
+  failAt?: "azure" | "publish" | "propagation" | "delete_catalog" | "refresh" | "outage";
+  tenantId?: string;
 }
 
 function createFakeProvisioner(state: FakeCloudState): TeamsProvisioner {
@@ -38,7 +46,7 @@ function createFakeProvisioner(state: FakeCloudState): TeamsProvisioner {
     async exchangeAuthCode({ code }) {
       if (code === "bad-code") throw new Error("invalid_grant");
       return {
-        tenantId: "tenant-acme-001",
+        tenantId: state.tenantId ?? "tenant-acme-001",
         tokens: {
           accessToken: "graph-access-initial",
           refreshToken: "graph-refresh-initial",
@@ -48,6 +56,7 @@ function createFakeProvisioner(state: FakeCloudState): TeamsProvisioner {
     },
     async refreshOrgTokens({ refreshToken }) {
       state.refreshCalls++;
+      if (state.failAt === "outage") throw new Error("Microsoft token refresh failed (503): try later");
       if (state.failAt === "refresh") throw new Error("AADSTS70000: refresh token revoked");
       return {
         accessToken: `graph-access-refreshed-${state.refreshCalls}`,
@@ -87,14 +96,13 @@ function createFakeProvisioner(state: FakeCloudState): TeamsProvisioner {
       app.displayName = displayName;
       if (photoBytes) app.hasPhoto = true;
     },
-    async rotateEntraBotSecret({ objectId, previousKeyId }) {
+    async rotateEntraBotSecret({ objectId }) {
       const app = state.entraApps.get(objectId);
       if (!app) throw new Error("Entra app not found");
       seq++;
       const newKeyId = `key-rotated-${seq}`;
       const newSecret = `secret-rotated-${seq}`;
       app.secrets.set(newKeyId, newSecret);
-      if (previousKeyId) app.secrets.delete(previousKeyId);
       return {
         secret: newSecret,
         secretKeyId: newKeyId,
@@ -144,6 +152,9 @@ function createFakeProvisioner(state: FakeCloudState): TeamsProvisioner {
     async updateBotActivity() {},
     async createPersonalConversation() {
       return { conversationId: "personal-conv-1" };
+    },
+    async teamGroupId() {
+      return null;
     },
     async listChannels() {
       return [];
@@ -318,7 +329,7 @@ describe("Microsoft Teams provisioning, atomic rollback, removal, sync & mainten
     const soon = new Date(Date.now() + 60_000);
     await f.db
       .update(schema.teamsConnections)
-      .set({ tokenExpiresAt: soon })
+      .set({ lastRefreshedAt: new Date(Date.now() - 25 * 3600_000) })
       .where(eq(schema.teamsConnections.orgId, f.org.id));
     await f.db.update(schema.teamsBots).set({ secretExpiresAt: soon }).where(eq(schema.teamsBots.id, bot.id));
 
@@ -345,6 +356,105 @@ describe("Microsoft Teams provisioning, atomic rollback, removal, sync & mainten
     // Disconnecting org succeeds cleanly
     const disc = await disconnectTeams(deps, f.owner.id, f.org.id);
     expect(disc).toEqual({ disconnected: true, pendingCleanups: 0 });
+  });
+
+  async function connected() {
+    f = await setup();
+    const state: FakeCloudState = {
+      entraApps: new Map(),
+      azureBots: new Map(),
+      catalogApps: new Map(),
+      propagationChecks: 0,
+      refreshCalls: 0,
+    };
+    const deps = makeDeps(f, createFakeProvisioner(state));
+    const connect = async () => {
+      const { url } = await startTeamsConnect(deps, f.owner.id, f.org.id);
+      return completeTeamsOAuthCallback(deps, { code: "ok", state: new URL(url).searchParams.get("state") ?? "" });
+    };
+    await connect();
+    const enable = () => enableAgentTeamsBot(deps, f.owner.id, f.org.id, f.agent.id);
+    const nothingLeft = async () => {
+      expect([state.entraApps.size, state.azureBots.size, state.catalogApps.size]).toEqual([0, 0, 0]);
+      expect(await f.db.select().from(schema.teamsBots)).toHaveLength(0);
+    };
+    return { state, deps, connect, enable, nothingLeft };
+  }
+
+  test("a disconnection Microsoft cut short is finished later, and the connection never comes back by itself", async () => {
+    const { state, deps, enable, nothingLeft } = await connected();
+    await enable();
+    state.failAt = "delete_catalog";
+    expect(await disconnectTeams(deps, f.owner.id, f.org.id)).toEqual({ disconnected: true, pendingCleanups: 1 });
+    // Its access token is long expired by then.
+    await teamsMaintenanceTick({ ...deps, now: () => new Date(Date.now() + 5 * 3600_000) });
+    const [still] = await f.db.select({ status: schema.teamsConnections.status }).from(schema.teamsConnections);
+    expect(still?.status).toBe("disconnected");
+    state.failAt = undefined;
+    await teamsMaintenanceTick(deps);
+    await nothingLeft();
+    expect(await f.db.select().from(schema.teamsConnections)).toHaveLength(0);
+  });
+
+  test("a setup a restart cut short, a deleted agent's bot and a deleted workspace's leave nothing at Microsoft", async () => {
+    const { deps, enable, nothingLeft } = await connected();
+    const bot = await enable();
+    const set = (values: Partial<typeof schema.teamsBots.$inferInsert>) =>
+      f.db.update(schema.teamsBots).set(values).where(eq(schema.teamsBots.id, bot.id));
+    await set({ status: "provisioning", updatedAt: new Date() });
+    expect((await teamsMaintenanceTick(deps)).cleanedRemovals).toBe(0);
+    await set({ updatedAt: new Date(Date.now() - 3600_000) });
+    expect((await teamsMaintenanceTick(deps)).cleanedRemovals).toBe(1);
+    await nothingLeft();
+
+    await enable();
+    expect(await removeOrgTeamsBots(deps, f.org.id)).toEqual([]);
+    await nothingLeft();
+
+    await enable();
+    await f.db.update(schema.agents).set({ deletedAt: new Date() }).where(eq(schema.agents.id, f.agent.id));
+    await teamsMaintenanceTick(deps);
+    await nothingLeft();
+  });
+
+  test("an outage at Microsoft keeps the connection; only a refused grant asks to sign in again", async () => {
+    const { state, deps } = await connected();
+    const tick = async () => {
+      await f.db.update(schema.teamsConnections).set({ lastRefreshedAt: new Date(0) });
+      await teamsMaintenanceTick(deps);
+      const [row] = await f.db.select({ status: schema.teamsConnections.status }).from(schema.teamsConnections);
+      return row?.status;
+    };
+    state.failAt = "outage";
+    expect(await tick()).toBe("connected");
+    state.failAt = "refresh";
+    expect(await tick()).toBe("needs_reconnect");
+  });
+
+  test("another Microsoft 365 waits for the bots of this one to go; a member who doesn't manage the agent can't sync it", async () => {
+    const { state, deps, connect, enable } = await connected();
+    await enable();
+    const member = await addMember(f.db, f.org.id, "member", "Membro");
+    await expect(requestTeamsBotSync(deps, member.id, f.org.id, f.agent.id)).rejects.toThrow();
+    expect((await requestTeamsBotSync(deps, f.owner.id, f.org.id, f.agent.id)).synced).toBe(true);
+    state.tenantId = "tenant-other";
+    await expect(connect()).rejects.toMatchObject({ code: "teams.other_tenant" });
+    await disconnectTeams(deps, f.owner.id, f.org.id);
+    expect((await connect()).connection.tenantId).toBe("tenant-other");
+  });
+
+  test("renaming the agent or changing its photo queues its bot's sync, every time, with the photo as a 192 px PNG", async () => {
+    const { enable } = await connected();
+    await enable();
+    const blobs = createMemoryBlobStore();
+    for (const name of ["Ana", "Bia", "Ana"]) await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { name });
+    const jpeg = await new Bun.Image(createSolidPng(400, 400, "#AA3311")).jpeg().bytes();
+    const { photo } = await setAgentPhoto({ db: f.db, blobs }, f.owner.id, f.org.id, f.agent.id, jpeg);
+    const jobs = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, TEAMS_SYNC_PROFILE_JOB));
+    expect(jobs).toHaveLength(4);
+    const icon = Buffer.from((await agentPhotoIcon(blobs, f.org.id, photo)) ?? []);
+    expect(icon.subarray(1, 4).toString()).toBe("PNG");
+    expect([icon.readUInt32BE(16), icon.readUInt32BE(20)]).toEqual([192, 192]);
   });
 
   test("preserves existing Composio microsoft-teams connector preset and Teams meeting listener", () => {

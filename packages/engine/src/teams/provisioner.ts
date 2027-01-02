@@ -16,18 +16,19 @@ const ARM_BASE = "https://management.azure.com";
 const PROPAGATION_MAX_ATTEMPTS = 12;
 const PROPAGATION_DELAY_MS = 2_500;
 
-/** Required Microsoft Graph delegated/admin-consented scopes for org connection + bot catalog + channel reading. */
+/**
+ * What the admin who connects Microsoft 365 lends the server: to register the bots, publish their apps and know who
+ * writes. Nothing that reads or writes a message: each bot does that as itself, where its app is installed
+ * (`TEAMS_RSC_PERMISSIONS`), so an agent never reads that admin's own chats nor speaks in their name.
+ */
 export const TEAMS_OAUTH_SCOPES = [
+  "openid",
+  "profile",
   "offline_access",
   "Organization.Read.All",
   "Application.ReadWrite.All",
   "AppCatalog.ReadWrite.All",
-  "TeamsAppInstallation.ReadWriteForUser",
   "Team.ReadBasic.All",
-  "Channel.ReadBasic.All",
-  "ChannelMessage.Read.All",
-  "ChannelMessage.Send",
-  "Chat.Read",
   "User.Read.All",
 ].join(" ");
 
@@ -211,12 +212,12 @@ export function createMicrosoftTeamsProvisioner(
       };
     },
 
-    async getBotAccessToken({ tenantId, appId, appSecret }): Promise<string> {
+    async getBotAccessToken({ tenantId, appId, appSecret, resource = "bot" }): Promise<string> {
       const body = new URLSearchParams({
         grant_type: "client_credentials",
         client_id: appId,
         client_secret: appSecret,
-        scope: "https://api.botframework.com/.default",
+        scope: `https://${resource === "graph" ? "graph.microsoft.com" : "api.botframework.com"}/.default`,
       });
       const res = await http(`https://login.microsoftonline.com/${encodeURIComponent(tenantId)}/oauth2/v2.0/token`, {
         method: "POST",
@@ -296,7 +297,7 @@ export function createMicrosoftTeamsProvisioner(
       }
     },
 
-    async rotateEntraBotSecret({ orgAccessToken, objectId, previousKeyId }): Promise<RotatedEntraSecret> {
+    async rotateEntraBotSecret({ orgAccessToken, objectId }): Promise<RotatedEntraSecret> {
       const expiresAt = new Date(Date.now() + 180 * 86_400_000);
       const pw = await graphJson<{ keyId: string; secretText: string; endDateTime?: string }>(
         orgAccessToken,
@@ -311,12 +312,7 @@ export function createMicrosoftTeamsProvisioner(
           }),
         },
       );
-      if (previousKeyId) {
-        await graphJson(orgAccessToken, `/applications/${encodeURIComponent(objectId)}/removePassword`, {
-          method: "POST",
-          body: JSON.stringify({ keyId: previousKeyId }),
-        }).catch(() => {});
-      }
+      // The one before is left to its own date, at most a month away: a new one takes minutes to work everywhere.
       return {
         secret: pw.secretText,
         secretKeyId: pw.keyId,
@@ -516,15 +512,26 @@ export function createMicrosoftTeamsProvisioner(
       return { conversationId: data.id };
     },
 
-    async listChannels({ orgAccessToken }): Promise<TeamsChannelSummary[]> {
+    async teamGroupId({ botAccessToken, serviceUrl, teamId }) {
+      if (!isAllowedTeamsServiceUrl(serviceUrl)) throw new Error("Refusing to ask an untrusted Teams serviceUrl");
+      const res = await http(`${serviceUrl.replace(/\/+$/, "")}/v3/teams/${encodeURIComponent(teamId)}`, {
+        headers: { authorization: `Bearer ${botAccessToken}` },
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) return null;
+      return ((await res.json()) as { aadGroupId?: string }).aadGroupId ?? null;
+    },
+
+    async listChannels({ orgAccessToken, botGraphToken }): Promise<TeamsChannelSummary[]> {
       const teams = await graphJson<{ value?: Array<{ id: string; displayName?: string }> }>(
         orgAccessToken,
         "/teams?$select=id,displayName",
       );
       const out: TeamsChannelSummary[] = [];
       for (const team of teams.value ?? []) {
+        // Microsoft refuses a team the bot's app is not installed in: that one is not the agent's to see.
         const channels = await graphJson<{ value?: Array<{ id: string; displayName?: string; description?: string }> }>(
-          orgAccessToken,
+          botGraphToken,
           `/teams/${encodeURIComponent(team.id)}/channels?$select=id,displayName,description`,
         ).catch(() => ({ value: [] }));
         for (const ch of channels.value ?? []) {
@@ -541,7 +548,7 @@ export function createMicrosoftTeamsProvisioner(
     },
 
     async listChannelMessages({
-      orgAccessToken,
+      botGraphToken,
       teamId,
       channelId,
       replyToMessageId,
@@ -558,7 +565,7 @@ export function createMicrosoftTeamsProvisioner(
           from?: { user?: { displayName?: string; id?: string }; application?: { displayName?: string } };
           body?: { content?: string };
         }>;
-      }>(orgAccessToken, path);
+      }>(botGraphToken, path);
       return (data.value ?? []).map((m) => ({
         id: m.id,
         createdDateTime: m.createdDateTime ?? "",
@@ -569,7 +576,7 @@ export function createMicrosoftTeamsProvisioner(
       }));
     },
 
-    async listChatMessages({ orgAccessToken, chatId, limit = 25 }): Promise<TeamsGraphMessage[]> {
+    async listChatMessages({ botGraphToken, chatId, limit = 25 }): Promise<TeamsGraphMessage[]> {
       const data = await graphJson<{
         value?: Array<{
           id: string;
@@ -577,7 +584,7 @@ export function createMicrosoftTeamsProvisioner(
           from?: { user?: { displayName?: string; id?: string }; application?: { displayName?: string } };
           body?: { content?: string };
         }>;
-      }>(orgAccessToken, `/chats/${encodeURIComponent(chatId)}/messages?$top=${Math.min(limit, 50)}`);
+      }>(botGraphToken, `/chats/${encodeURIComponent(chatId)}/messages?$top=${Math.min(limit, 50)}`);
       return (data.value ?? []).map((m) => ({
         id: m.id,
         createdDateTime: m.createdDateTime ?? "",
@@ -587,15 +594,32 @@ export function createMicrosoftTeamsProvisioner(
       }));
     },
 
-    async sendChannelMessage({ orgAccessToken, teamId, channelId, replyToMessageId, text }) {
-      const path = replyToMessageId
-        ? `/teams/${encodeURIComponent(teamId)}/channels/${encodeURIComponent(channelId)}/messages/${encodeURIComponent(replyToMessageId)}/replies`
-        : `/teams/${encodeURIComponent(teamId)}/channels/${encodeURIComponent(channelId)}/messages`;
-      const data = await graphJson<{ id?: string }>(orgAccessToken, path, {
+    async sendChannelMessage({ botAccessToken, serviceUrl, tenantId, botAppId, channelId, replyToMessageId, text }) {
+      const activity = { type: "message", textFormat: "markdown", text };
+      if (replyToMessageId) {
+        return this.sendBotActivity({
+          botAccessToken,
+          serviceUrl,
+          conversationId: `${channelId};messageid=${replyToMessageId}`,
+          activity,
+        });
+      }
+      if (!isAllowedTeamsServiceUrl(serviceUrl)) throw new Error("Refusing to post to untrusted Teams serviceUrl");
+      const res = await http(`${serviceUrl.replace(/\/+$/, "")}/v3/conversations`, {
         method: "POST",
-        body: JSON.stringify({ body: { contentType: "text", content: text } }),
+        headers: { authorization: `Bearer ${botAccessToken}`, "content-type": "application/json" },
+        body: JSON.stringify({
+          isGroup: true,
+          bot: { id: `28:${botAppId}` },
+          tenantId,
+          channelData: { channel: { id: channelId }, tenant: { id: tenantId } },
+          activity,
+        }),
+        signal: AbortSignal.timeout(20_000),
       });
-      return { id: data.id ?? "" };
+      if (!res.ok) throw new Error(`Teams channel post failed (${res.status}): ${await readErrorMessage(res)}`);
+      const data = (await res.json().catch(() => ({}))) as { id?: string; activityId?: string };
+      return { id: data.activityId ?? data.id ?? "" };
     },
 
     async lookupUser({ orgAccessToken, aadIdOrEmail }): Promise<TeamsGraphUser | null> {

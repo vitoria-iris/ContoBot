@@ -22,6 +22,7 @@ import { caches } from "./cache";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishAgentsChanged } from "./events";
 import { getMembership, requirePermission } from "./organizations";
+import { syncTeamsBotOf } from "./teams/sync";
 
 const { agents } = schema;
 
@@ -317,6 +318,18 @@ export function agentPictureFile(orgId: string, agentId: string, url: string | n
   return PHOTO_FILE.test(file) ? file : null;
 }
 
+/**
+ * An agent's photo as the 192 px PNG a Teams app's icon is (docs/adr/doug-0258-teams-bot-channel.md), from the address
+ * its column keeps. Null when it can't be read.
+ */
+export async function agentPhotoIcon(blobs: BlobStore, orgId: string, photo: string): Promise<Uint8Array | null> {
+  const m = AGENT_PHOTO_PATH.exec(photo);
+  if (!m || decodeURIComponent(m[1] ?? "") !== orgId) return null;
+  const object = await blobs.get(agentPhotoKey(orgId, decodeURIComponent(m[2] ?? ""), m[3] ?? ""));
+  if (!object) return null;
+  return new Bun.Image(object.body, { maxPixels: 50_000_000 }).resize(192, 192, { fit: "fill" }).png().bytes();
+}
+
 /** Deletes the GIFs of an agent's animated states (doug-0167), when its photo changed or they were taken off. */
 export async function removeStoredMoods(
   blobs: BlobStore,
@@ -361,28 +374,7 @@ export async function setAgentPhoto(
     target: { type: "agent", id: agentId },
   });
   await publishAgentsChanged(deps.pubsub, orgId);
-  if (photo !== agent.photo) {
-    const [activeTeamsBot] = await deps.db
-      .select({ id: schema.teamsBots.id })
-      .from(schema.teamsBots)
-      .where(
-        and(
-          eq(schema.teamsBots.orgId, orgId),
-          eq(schema.teamsBots.agentId, agentId),
-          eq(schema.teamsBots.status, "active"),
-        ),
-      )
-      .limit(1);
-    if (activeTeamsBot) {
-      const { enqueue } = await import("./outbox");
-      await enqueue(deps.db, {
-        orgId,
-        kind: "teams.sync_bot_profile",
-        payload: { agentId },
-        dedupeKey: `teams.sync_bot_profile:${agentId}:photo:${photo}`,
-      }).catch(() => {});
-    }
-  }
+  if (photo !== agent.photo) await syncTeamsBotOf(deps.db, orgId, agentId);
   return { photo };
 }
 
@@ -408,28 +400,7 @@ export async function removeAgentPhoto(
     target: { type: "agent", id: agentId },
   });
   await publishAgentsChanged(deps.pubsub, orgId);
-  if (agent.photo) {
-    const [activeTeamsBot] = await deps.db
-      .select({ id: schema.teamsBots.id })
-      .from(schema.teamsBots)
-      .where(
-        and(
-          eq(schema.teamsBots.orgId, orgId),
-          eq(schema.teamsBots.agentId, agentId),
-          eq(schema.teamsBots.status, "active"),
-        ),
-      )
-      .limit(1);
-    if (activeTeamsBot) {
-      const { enqueue } = await import("./outbox");
-      await enqueue(deps.db, {
-        orgId,
-        kind: "teams.sync_bot_profile",
-        payload: { agentId },
-        dedupeKey: `teams.sync_bot_profile:${agentId}:photo:removed`,
-      }).catch(() => {});
-    }
-  }
+  if (agent.photo) await syncTeamsBotOf(deps.db, orgId, agentId);
 }
 
 /**

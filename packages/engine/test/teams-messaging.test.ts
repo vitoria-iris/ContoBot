@@ -14,7 +14,7 @@ import {
   type TeamsDeps,
   type TeamsProvisioner,
 } from "../src";
-import { type Fixture, SECRET, setup } from "./fixtures";
+import { addMember, type Fixture, SECRET, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(() => f?.close());
@@ -34,8 +34,11 @@ interface UpdatedRecord {
 function createMessagingProvisioner(log: {
   sent: SentRecord[];
   updated: UpdatedRecord[];
-  channelSends: Array<{ teamId: string; channelId: string; replyToMessageId?: string; text: string }>;
+  channelSends: Array<{ channelId: string; replyToMessageId?: string; text: string }>;
   ownerEmail: string;
+  /** Other Microsoft accounts of the organization, by their id: their email. */
+  people?: Record<string, string>;
+  tokens?: string[];
 }): TeamsProvisioner {
   let seq = 0;
   return {
@@ -59,8 +62,8 @@ function createMessagingProvisioner(log: {
     async fetchTenantInfo({ tenantId }) {
       return { tenantId, tenantName: "Acme Corp", tenantDomain: "acme.example.com" };
     },
-    async getBotAccessToken() {
-      return "bot-access-token";
+    async getBotAccessToken({ resource = "bot" }) {
+      return `${resource}-access-token`;
     },
     async createEntraBotApp() {
       seq++;
@@ -96,10 +99,14 @@ function createMessagingProvisioner(log: {
     async createPersonalConversation({ userAadId }) {
       return { conversationId: `dm-${userAadId}` };
     },
+    async teamGroupId() {
+      return "team-1";
+    },
     async listChannels() {
       return [{ teamId: "team-1", teamName: "Engineering", channelId: "ch-1", channelName: "General" }];
     },
-    async listChannelMessages({ replyToMessageId }) {
+    async listChannelMessages({ replyToMessageId, botGraphToken }) {
+      log.tokens?.push(botGraphToken);
       return [
         {
           id: replyToMessageId ? "reply-1" : "root-1",
@@ -109,7 +116,8 @@ function createMessagingProvisioner(log: {
         },
       ];
     },
-    async listChatMessages() {
+    async listChatMessages({ botGraphToken }) {
+      log.tokens?.push(botGraphToken);
       return [
         {
           id: "chat-m1",
@@ -121,7 +129,6 @@ function createMessagingProvisioner(log: {
     },
     async sendChannelMessage(input) {
       log.channelSends.push({
-        teamId: input.teamId,
         channelId: input.channelId,
         replyToMessageId: input.replyToMessageId,
         text: input.text,
@@ -135,9 +142,21 @@ function createMessagingProvisioner(log: {
       if (aadIdOrEmail === "colleague@acme.example.com") {
         return { id: "aad-colleague", displayName: "Colleague", email: "colleague@acme.example.com" };
       }
+      const other = log.people?.[aadIdOrEmail];
+      if (other) return { id: aadIdOrEmail, displayName: aadIdOrEmail, email: other };
       return null;
     },
   };
+}
+
+/** The run a message from Teams started. */
+async function runOf(f: Fixture, messageId: unknown) {
+  const [run] = await f.db
+    .select({ id: schema.agentRuns.id })
+    .from(schema.agentRuns)
+    .where(eq(schema.agentRuns.triggerMessageId, String(messageId)));
+  if (!run) throw new Error("the message started no run");
+  return run.id;
 }
 
 const SERVICE_URL = "https://smba.trafficmanager.net/amer/";
@@ -303,6 +322,7 @@ describe("Microsoft Teams inbound messaging, discard, standby wake, Adaptive Car
         channelId: dmConv?.channelId ?? "",
         authorType: "agent",
         authorAgentId: f.agent.id,
+        agentRunId: await runOf(f, dmRes.body.messageId),
         body: "Aqui está o resumo de hoje.",
         createdAt: new Date(Date.now() + 1_000),
       })
@@ -349,6 +369,7 @@ describe("Microsoft Teams inbound messaging, discard, standby wake, Adaptive Car
         threadId: chanConv?.threadId ?? null,
         authorType: "agent",
         authorAgentId: f.agent.id,
+        agentRunId: await runOf(f, mentionRes.body.messageId),
         body: "Deploy conferido!",
         createdAt: new Date(Date.now() + 2_000),
       })
@@ -502,7 +523,7 @@ describe("Microsoft Teams inbound messaging, discard, standby wake, Adaptive Car
       })
       .returning();
 
-    expect(await mirrorTeamsApprovalCard(deps, approval as typeof schema.approvals.$inferSelect)).toBe(true);
+    expect(await mirrorTeamsApprovalCard(deps, f.org.id, approval as typeof schema.approvals.$inferSelect)).toBe(true);
 
     const aClick = await handleTeamsWebhookActivity(deps, bot.id, "Bearer ok", {
       type: "message",
@@ -534,7 +555,7 @@ describe("Microsoft Teams inbound messaging, discard, standby wake, Adaptive Car
     const log = {
       sent: [] as SentRecord[],
       updated: [] as UpdatedRecord[],
-      channelSends: [] as Array<{ teamId: string; channelId: string; replyToMessageId?: string; text: string }>,
+      channelSends: [] as Array<{ channelId: string; replyToMessageId?: string; text: string }>,
       ownerEmail: f.owner.email,
     };
     const deps: TeamsDeps = {
@@ -600,5 +621,218 @@ describe("Microsoft Teams inbound messaging, discard, standby wake, Adaptive Car
     expect(log.sent.some((s) => s.conversationId === "dm-aad-colleague" && s.activity.text === "Oi por DM!")).toBe(
       true,
     );
+  });
+
+  /** A workspace with the agent in Teams, and how each person there writes to it. */
+  async function inTeams(people: Record<string, string> = {}) {
+    f = await setup();
+    const log = {
+      sent: [] as SentRecord[],
+      updated: [] as UpdatedRecord[],
+      channelSends: [] as Array<{ channelId: string; replyToMessageId?: string; text: string }>,
+      tokens: [] as string[],
+      ownerEmail: f.owner.email,
+      people,
+    };
+    const deps: TeamsDeps = {
+      db: f.db,
+      config: {
+        appId: "op-app",
+        appSecret: "op-secret",
+        publicUrl: "https://chat.example.com",
+        botEndpointBase: "https://chat.example.com/api/webhooks/teams/messages",
+      },
+      masterSecret: SECRET,
+      keyWrapper: createLocalKeyWrapper(SECRET),
+      pubsub: f.pubsub,
+      provisioner: createMessagingProvisioner(log),
+      verifyJwt: async () => ({ valid: true }),
+      postPersonMessage: (userId, orgId, channelId, input) =>
+        postPersonMessage({ db: f.db, pubsub: f.pubsub }, userId, orgId, channelId, input),
+    };
+    const { url } = await startTeamsConnect(deps, f.owner.id, f.org.id);
+    await completeTeamsOAuthCallback(deps, { code: "ok", state: new URL(url).searchParams.get("state") ?? "" });
+    const bot = await enableAgentTeamsBot(deps, f.owner.id, f.org.id, f.agent.id);
+    const write = (
+      aadObjectId: string,
+      conversation: { id: string; conversationType: string },
+      id: string,
+      more: Record<string, unknown> = {},
+    ) =>
+      handleTeamsWebhookActivity(deps, bot.id, "Bearer ok", {
+        type: "message",
+        id,
+        locale: "pt-BR",
+        channelId: "msteams",
+        serviceUrl: SERVICE_URL,
+        from: { id: `29:${aadObjectId}`, name: aadObjectId, aadObjectId },
+        recipient: { id: `28:${bot.entraAppId}`, name: f.agent.name },
+        conversation: { ...conversation, tenantId: "tenant-acme-001" },
+        channelData: { tenant: { id: "tenant-acme-001" }, team: { id: "19:team" }, channel: { id: "19:ch" } },
+        entities: [{ type: "mention", mentioned: { id: `28:${bot.entraAppId}` }, text: "<at>Bot</at>" }],
+        text: "<at>Bot</at> oi",
+        ...more,
+      });
+    const reply = async (runId: string | null, channelId: string, threadId: string | null = null) => {
+      const [row] = await f.db
+        .insert(schema.messages)
+        .values({
+          orgId: f.org.id,
+          channelId,
+          threadId,
+          authorType: "agent",
+          authorAgentId: f.agent.id,
+          agentRunId: runId,
+          body: "Resposta",
+          createdAt: new Date(Date.now() + 5_000),
+        })
+        .returning();
+      return mirrorTeamsAgentReply(deps, row as typeof schema.messages.$inferSelect);
+    };
+    return { deps, log, bot, write, reply };
+  }
+  const PERSONAL = { id: "a:dm", conversationType: "personal" };
+  const GROUP = { id: "19:group@thread.v2", conversationType: "groupChat" };
+  const CHANNEL = { id: "19:ch;messageid=77", conversationType: "channel" };
+
+  test("someone with no account in the workspace never speaks or decides as its owner: they are told, nothing is kept", async () => {
+    const { log, write } = await inTeams({ "aad-stranger": "stranger@acme.example.com" });
+    const kept = async () => (await f.db.select({ id: schema.messages.id }).from(schema.messages)).length;
+    const before = await kept();
+    for (const who of ["aad-stranger", "aad-nobody"]) {
+      const said = await write(who, PERSONAL, `act-${who}`);
+      expect(said.body).toMatchObject({ ignored: true, reason: "no_workspace_member" });
+    }
+    expect(await kept()).toBe(before);
+    expect(await f.db.select().from(schema.teamsConversations)).toHaveLength(0);
+    expect(String(log.sent[0]?.activity.text)).toContain("conta Microsoft");
+
+    // The owner asks, and the stranger presses the card's button in the same group.
+    const asked = await write("aad-owner", GROUP, "act-owner");
+    const runId = await runOf(f, asked.body.messageId);
+    const [trigger] = await f.db
+      .select()
+      .from(schema.messages)
+      .where(eq(schema.messages.id, String(asked.body.messageId)));
+    const [approval] = await f.db
+      .insert(schema.approvals)
+      .values({
+        orgId: f.org.id,
+        runId,
+        agentId: f.agent.id,
+        channelId: trigger?.channelId ?? "",
+        threadRootId: trigger?.id ?? "",
+        toolUseId: "toolu_stranger",
+        tool: "teams_send_message",
+        scope: "",
+        title: "Enviar",
+        detail: "",
+        params: {},
+        actionHash: "hash-stranger",
+        status: "pending",
+        expiresAt: new Date(Date.now() + 86_400_000),
+      })
+      .returning();
+    const pressed = await write("aad-stranger", GROUP, "act-press", {
+      value: { contobotAction: "approval_decide", approvalId: approval?.id, decision: "approve" },
+    });
+    expect(pressed.status).toBe(403);
+    const [still] = await f.db
+      .select({ status: schema.approvals.status })
+      .from(schema.approvals)
+      .where(eq(schema.approvals.id, approval?.id ?? ""));
+    expect(still?.status).toBe("pending");
+  });
+
+  test("a workspace being deleted takes nothing from Teams", async () => {
+    const { write } = await inTeams({});
+    await f.db
+      .update(schema.organizations)
+      .set({ deletionDueAt: new Date(Date.now() + 86_400_000) })
+      .where(eq(schema.organizations.id, f.org.id));
+    const said = await write("aad-owner", PERSONAL, "act-closed");
+    expect(said.body).toMatchObject({ ignored: true, reason: "workspace_closed" });
+    expect(await f.db.select().from(schema.teamsConversations)).toHaveLength(0);
+  });
+
+  test("two members mention it in one group: each in their own DM with it, and a resent activity is posted once", async () => {
+    const people: Record<string, string> = {};
+    const { write, reply, log } = await inTeams(people);
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    const [row] = await f.db
+      .select({ email: schema.users.email })
+      .from(schema.users)
+      .where(eq(schema.users.id, bia.id));
+    people["aad-bia"] = row?.email ?? "";
+
+    const first = await write("aad-owner", GROUP, "g-1");
+    const second = await write("aad-bia", GROUP, "g-2");
+    const again = await write("aad-bia", GROUP, "g-2");
+    expect(again.body.messageId).toBe(second.body.messageId);
+    const rows = await f.db.select().from(schema.teamsConversations);
+    expect(new Set(rows.map((r) => r.memberUserId))).toEqual(new Set([f.owner.id, bia.id]));
+    expect(new Set(rows.map((r) => r.channelId)).size).toBe(2);
+
+    const at = (userId: string) => {
+      const row = rows.find((r) => r.memberUserId === userId);
+      return [row?.channelId ?? "", row?.threadId ?? null] as const;
+    };
+    log.sent.length = 0;
+    expect(await reply(await runOf(f, first.body.messageId), ...at(f.owner.id))).toBe(true);
+    expect(await reply(await runOf(f, second.body.messageId), ...at(bia.id))).toBe(true);
+    expect(log.sent.map((s) => [s.conversationId, s.replyToActivityId])).toEqual([
+      [GROUP.id, "g-1"],
+      [GROUP.id, "g-2"],
+    ]);
+  });
+
+  test("only what answers the Teams request goes back: nothing else the agent writes in that DM reaches the channel", async () => {
+    const { deps, write, reply, log } = await inTeams();
+    // The agent is already at work in that DM: the mention is its own thread there, and its own run.
+    const before = await write("aad-owner", PERSONAL, "p-1");
+    const asked = await write("aad-owner", CHANNEL, "c-1");
+    expect(await runOf(f, asked.body.messageId)).not.toBe(await runOf(f, before.body.messageId));
+    const [conv] = await f.db
+      .select()
+      .from(schema.teamsConversations)
+      .where(eq(schema.teamsConversations.teamsConversationId, CHANNEL.id));
+    const thread = conv?.threadId ?? null;
+    const dm = conv?.channelId ?? "";
+    log.sent.length = 0;
+    // A routine's line, a notice: no run of that request behind it.
+    expect(await reply(null, dm)).toBe(false);
+    const runId = await runOf(f, asked.body.messageId);
+    expect(await reply(runId, dm, thread)).toBe(true);
+    // Something said in the app joins the work: its answer may carry it, so it stays in the app.
+    await deps.postPersonMessage?.(f.owner.id, f.org.id, dm, {
+      body: "e o salário dela?",
+      threadId: thread ?? "",
+      meta: {},
+    });
+    expect(await reply(runId, dm, thread)).toBe(false);
+    expect(log.sent).toHaveLength(1);
+  });
+
+  test("a chat is read only for someone who talked to it there, always with the bot's own access", async () => {
+    const { deps, write, log } = await inTeams();
+    const asked = await write("aad-owner", GROUP, "r-1");
+    const ctx = {
+      db: f.db,
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      runId: await runOf(f, asked.body.messageId),
+      triggerMessageId: String(asked.body.messageId),
+    };
+    const tools = await createTeamsToolSource(deps).tools(ctx as never);
+    const use = (name: string, input: Record<string, unknown>) =>
+      tools.find((t) => t.name === name)?.execute(input, ctx as never);
+    expect((await use("teams_read_chat", {}))?.content).toContain("Private chat update");
+    expect((await use("teams_read_chat", { chat_id: "19:admins-own@thread.v2" }))?.isError).toBe(true);
+    expect((await use("teams_read_channel", {}))?.isError).toBe(true);
+
+    const inChannel = await write("aad-owner", CHANNEL, "r-2");
+    ctx.triggerMessageId = String(inChannel.body.messageId);
+    expect((await use("teams_read_channel", {}))?.content).toContain("Thread reply from Teams");
+    expect(new Set(log.tokens)).toEqual(new Set(["graph-access-token"]));
   });
 });

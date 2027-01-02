@@ -31128,11 +31128,29 @@
     "agentToggleLabel": "Dostępny jako bot w Teams",
     "handoffTitle": "Połącz Microsoft Teams z {{workspace}}",
     "handoffDesc": "Administrator przestrzeni zaprosił Cię do połączenia organizacji Microsoft 365 z {{workspace}} w ContoBot.",
-    "handoffPermissions": "Microsoft poprosi o zgodę na publikowanie botów agentów w katalogu aplikacji Teams organizacji oraz odczyt i odpowiedzi włączonych agentów w Teams.",
+    "handoffPermissions": "Microsoft poprosi o zgodę na publikowanie botów agentów w katalogu aplikacji Teams Twojej organizacji i na sprawdzanie, kto do nich pisze. Każdy agent czyta tylko zespoły i czaty, do których został dodany.",
     "handoffContinue": "Przejdź do Microsoft",
     "handoffExpiredTitle": "Ten link połączenia jest już nieważny",
     "handoffExpiredDesc": "Poproś administratora przestrzeni o nowy link połączenia Microsoft Teams.",
     "handoffLoading": "Ładowanie danych przestrzeni...",
+    "card": {
+      "thread": "Rozmowa w Microsoft Teams",
+      "approvalNeeded": "Wymaga Twojej zgody",
+      "answerPlaceholder": "Wpisz odpowiedź",
+      "answer": "Odpowiedz",
+      "skip": "Pomiń",
+      "reasonPlaceholder": "Powód (opcjonalnie)",
+      "approve": "Zatwierdź",
+      "refuse": "Odrzuć",
+      "answered": "Odpowiedź ({{name}}): {{words}}",
+      "skipped": "Pominięto: {{name}}",
+      "approved": "Zatwierdzono: {{name}}",
+      "refused": "Odrzucono: {{name}}",
+      "refusedWhy": "Odrzucono ({{name}}): {{words}}",
+      "failed": "Nie udało się. Być może decyzja już zapadła albo nie należy do Ciebie. Otwórz ContoBot, aby sprawdzić.",
+      "unknownPerson": "Nie mogę znaleźć adresu e-mail Twojego konta Microsoft w tym obszarze roboczym ContoBot. Poproś administratora o zaproszenie i napisz ponownie do: {{agent}}.",
+      "noAccess": "Nie masz dostępu do: {{agent}} w ContoBot. Poproś o dostęp osobę, która nim zarządza."
+    },
     "errors": {
       "off": "Boty Microsoft Teams nie są skonfigurowane na tym serwerze",
       "notConnected": "Najpierw połącz Microsoft 365",
@@ -31140,7 +31158,8 @@
       "botRemoving": "Ten agent jest nadal usuwany z Microsoft Teams",
       "provisionFailed": "Nie udało się dokończyć konfiguracji bota w Microsoft Teams. Nie pozostawiono żadnych resztek.",
       "invalidLink": "Ten link połączenia Microsoft Teams jest nieprawidłowy lub wygasł",
-      "oauthFailed": "Logowanie Microsoft nie zostało ukończone. Spróbuj połączyć ponownie."
+      "oauthFailed": "Logowanie Microsoft nie zostało ukończone. Spróbuj połączyć ponownie.",
+      "otherTenant": "W innym Microsoft 365 nadal są opublikowane boty. Odłącz go, zanim połączysz ten."
     }
   }
 }

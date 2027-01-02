@@ -29519,11 +29519,29 @@
     "agentToggleLabel": "Als Bot in Teams verfügbar",
     "handoffTitle": "Microsoft Teams mit {{workspace}} verbinden",
     "handoffDesc": "Ein Workspace-Admin hat dich eingeladen, deine Microsoft 365-Organisation mit {{workspace}} in ContoBot zu verbinden.",
-    "handoffPermissions": "Microsoft fragt nach Berechtigungen, Agenten-Bots im Teams-Katalog deiner Organisation zu veröffentlichen und aktivierten Agenten das Lesen und Antworten in Teams zu erlauben.",
+    "handoffPermissions": "Microsoft fragt nach der Erlaubnis, die Agenten-Bots im Teams-App-Katalog deiner Organisation zu veröffentlichen und zu sehen, wer ihnen schreibt. Jeder Agent liest nur die Teams und Chats, zu denen er hinzugefügt wird.",
     "handoffContinue": "Weiter zu Microsoft",
     "handoffExpiredTitle": "Dieser Verbindungslink ist nicht mehr gültig",
     "handoffExpiredDesc": "Bitte einen Workspace-Admin um einen neuen Microsoft Teams-Verbindungslink.",
     "handoffLoading": "Workspace-Daten werden geladen...",
+    "card": {
+      "thread": "Unterhaltung in Microsoft Teams",
+      "approvalNeeded": "Braucht deine Freigabe",
+      "answerPlaceholder": "Antwort eingeben",
+      "answer": "Antworten",
+      "skip": "Überspringen",
+      "reasonPlaceholder": "Grund (optional)",
+      "approve": "Freigeben",
+      "refuse": "Ablehnen",
+      "answered": "{{name}} hat geantwortet: {{words}}",
+      "skipped": "Übersprungen von {{name}}",
+      "approved": "Freigegeben von {{name}}",
+      "refused": "Abgelehnt von {{name}}",
+      "refusedWhy": "Abgelehnt von {{name}}: {{words}}",
+      "failed": "Das hat nicht geklappt. Vielleicht wurde es schon entschieden, oder du darfst es nicht entscheiden. Sieh in ContoBot nach.",
+      "unknownPerson": "Ich habe die E-Mail-Adresse deines Microsoft-Kontos in diesem ContoBot-Workspace nicht gefunden. Bitte einen Admin um eine Einladung und schreib {{agent}} dann noch einmal.",
+      "noAccess": "Du hast in ContoBot keinen Zugriff auf {{agent}}. Bitte die verantwortliche Person, dich freizuschalten."
+    },
     "errors": {
       "off": "Microsoft Teams-Bots sind auf diesem Server nicht eingerichtet",
       "notConnected": "Verbinde zuerst Microsoft 365",
@@ -29531,7 +29549,8 @@
       "botRemoving": "Dieser Agent wird noch aus Microsoft Teams entfernt",
       "provisionFailed": "Dieser Bot konnte in Microsoft Teams nicht fertig eingerichtet werden. Es blieben keine Reste zurück.",
       "invalidLink": "Dieser Microsoft Teams-Verbindungslink ist ungültig oder abgelaufen",
-      "oauthFailed": "Die Microsoft-Anmeldung wurde nicht abgeschlossen. Versuche es erneut."
+      "oauthFailed": "Die Microsoft-Anmeldung wurde nicht abgeschlossen. Versuche es erneut.",
+      "otherTenant": "In einem anderen Microsoft 365 sind noch Bots veröffentlicht. Trenne es, bevor du dieses verbindest."
     }
   }
 }

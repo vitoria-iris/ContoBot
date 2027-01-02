@@ -169,8 +169,8 @@ import { postStretchCard, STRETCH_JOB, type StretchHold } from "./stretch";
 import { sayTeamHello } from "./team-templates";
 import { postTeamWeek, TEAM_DAY_JOB, TEAM_WEEK_JOB } from "./team-week";
 import { syncAgentTeamsBotProfile } from "./teams/bots";
-import { TEAMS_SYNC_PROFILE_JOB } from "./teams/connection";
 import { mirrorTeamsAgentReply } from "./teams/inbound";
+import { TEAMS_SYNC_PROFILE_JOB } from "./teams/sync";
 import { isAgentesCloud } from "./telemetry";
 import { assessThread } from "./thread-assess";
 import { notifyUsageCapReached, USAGE_CAP_JOB } from "./usage-caps";
@@ -1289,6 +1289,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           connectors: deps.connectors,
           githubApp: deps.githubApp,
           mail: deps.mail,
+          teams: deps.teams,
           log: deps.log,
         },
         String(job.payload.orgId),

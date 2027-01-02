@@ -132,6 +132,7 @@ const KNOWN = {
   "teams.provision_failed": "teamsBot.errors.provisionFailed",
   "teams.invalid_link": "teamsBot.errors.invalidLink",
   "teams.oauth_failed": "teamsBot.errors.oauthFailed",
+  "teams.other_tenant": "teamsBot.errors.otherTenant",
   "approval.edit_invalid": "errors.approval.editInvalid",
   "approval.body_required": "errors.approval.bodyRequired",
   "approval.subject_required": "errors.approval.subjectRequired",

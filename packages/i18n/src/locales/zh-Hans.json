@@ -28904,11 +28904,29 @@
     "agentToggleLabel": "在 Teams 中作为机器人启用",
     "handoffTitle": "将 Microsoft Teams 连接到 {{workspace}}",
     "handoffDesc": "工作区管理员邀请你将组织的 Microsoft 365 连接到 ContoBot 中的 {{workspace}}。",
-    "handoffPermissions": "Microsoft 将请求权限，用于在组织的 Teams 应用目录发布智能体机器人，并允许已启用的智能体在 Teams 中读取和回复消息。",
+    "handoffPermissions": "Microsoft 会请求权限，以便在你组织的 Teams 应用目录中发布智能体机器人，并查看是谁给它们发消息。每个智能体只读取它被添加到的团队和聊天。",
     "handoffContinue": "前往 Microsoft 继续",
     "handoffExpiredTitle": "此连接链接已失效",
     "handoffExpiredDesc": "请向工作区管理员索取新的 Microsoft Teams 连接链接。",
     "handoffLoading": "正在加载工作区信息...",
+    "card": {
+      "thread": "Microsoft Teams 中的对话",
+      "approvalNeeded": "需要你批准",
+      "answerPlaceholder": "输入你的回答",
+      "answer": "回答",
+      "skip": "跳过",
+      "reasonPlaceholder": "原因（可选）",
+      "approve": "批准",
+      "refuse": "拒绝",
+      "answered": "{{name}} 回答：{{words}}",
+      "skipped": "{{name}} 已跳过",
+      "approved": "{{name}} 已批准",
+      "refused": "{{name}} 已拒绝",
+      "refusedWhy": "{{name}} 已拒绝：{{words}}",
+      "failed": "操作未完成。可能已有决定，或者你无权决定。请打开 ContoBot 查看。",
+      "unknownPerson": "在这个 ContoBot 工作区中找不到你的 Microsoft 帐户邮箱。请管理员邀请你，然后再给 {{agent}} 发消息。",
+      "noAccess": "你在 ContoBot 中无权访问 {{agent}}。请联系其管理者开通访问权限。"
+    },
     "errors": {
       "off": "此服务器未配置 Microsoft Teams 机器人",
       "notConnected": "请先连接 Microsoft 365",
@@ -28916,7 +28934,8 @@
       "botRemoving": "此智能体仍在从 Microsoft Teams 移除中",
       "provisionFailed": "无法在 Microsoft Teams 中完成该机器人配置，未留下任何残留资源。",
       "invalidLink": "此 Microsoft Teams 连接链接无效或已过期",
-      "oauthFailed": "Microsoft 登录未完成，请重试。"
+      "oauthFailed": "Microsoft 登录未完成，请重试。",
+      "otherTenant": "另一个 Microsoft 365 中仍有已发布的机器人。请先断开它，再连接这个。"
     }
   }
 }

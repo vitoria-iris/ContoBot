@@ -6,7 +6,7 @@ type MessageOrigin = schema.MessageOrigin;
 /**
  * The one rule for whose words a message carries (ADR 0250): text a person typed in ContoBot's own apps (`app`)
  * carrying no outside mark is their own. Everything else (posted with a token or by an AI app via `mcp`, bridged from
- * `surface`, relayed from `whatsapp` or submitted from the external `portal`, written by the server, or written before
+ * `surface`, relayed from `teams` or `whatsapp` or submitted from the external `portal`, written by the server, or written before
  * origins were recorded) is content agents may read and answer, never the source of a lasting rule, a memory in
  * someone's name, an instruction change, an approval, or a permission.
  */
@@ -28,9 +28,9 @@ export const ownTypedSql = (alias?: string): SQL => {
  * Origins that carry text from beyond ContoBot's own apps under a person's name: the prompt marks such a message as
  * relayed.
  */
-const RELAYED: ReadonlySet<MessageOrigin> = new Set(["mcp", "surface", "whatsapp", "portal"]);
+const RELAYED: ReadonlySet<MessageOrigin> = new Set(["mcp", "surface", "teams", "whatsapp", "portal"]);
 
-/** A person's message that came through a token, an AI app, WhatsApp, the Approval Portal, or a bridged chat. */
+/** A person's message that came through a token, an AI app, Teams, WhatsApp, the Approval Portal, or a bridged chat. */
 export const relayedPersonMessage = (m: {
   authorType: string;
   origin: MessageOrigin | null;

@@ -1,20 +1,36 @@
-import { and, desc, eq, gt, isNull, lt, schema, sql } from "@contobot/db";
+import { and, asc, eq, gte, isNull, lt, or, schema, sql } from "@contobot/db";
+import { type AppLocale, appLocale } from "@contobot/i18n/locale";
 import { type AnswerCard, answerCardsAsText } from "@contobot/ui/answer/cards";
 import { type ApprovalView, decideApproval } from "../approvals";
 import { canTalkTo, REACH_COLUMNS, speakerFor } from "../audience";
+import { sha256 } from "../crypto";
 import { openPersonAgentDm } from "../dms";
 import { ForbiddenError, NotFoundError } from "../errors";
+import { publishMessageCreated } from "../events";
 import { wantMachine } from "../machine-wake";
 import { inStandby } from "../machines";
 import { hiddenInstructionsText } from "../message-preview";
+import { insertMessageWithRuns, messageView } from "../messages";
+import { getMembership } from "../organizations";
 import { type AgentQuestionRow, answerQuestion, dismissQuestion } from "../questions";
+import { personLocale } from "../requester";
+import { closedRefusal, orgStanding } from "../standing";
 import type { Approval } from "../tools/gateway";
-import { buildApprovalAdaptiveCard, buildQuestionAdaptiveCard, buildResolvedAdaptiveCard } from "./cards";
+import { buildApprovalAdaptiveCard, buildQuestionAdaptiveCard, buildResolvedAdaptiveCard, cardText } from "./cards";
 import { getValidOrgGraphToken, openBotClientSecret, provisionerOf, requireTeamsConfig } from "./connection";
 import { validateTeamsTenant, verifyTeamsBotJwt } from "./jwt";
-import type { BotFrameworkActivity, TeamsBotRow, TeamsConnectionRow, TeamsDeps } from "./types";
+import type {
+  AdaptiveCardAttachment,
+  BotFrameworkActivity,
+  TeamsBotRow,
+  TeamsConnectionRow,
+  TeamsConversationType,
+  TeamsDeps,
+  TeamsMessageMeta,
+} from "./types";
 
 const {
+  agentRuns,
   agents,
   machines,
   messages,
@@ -25,9 +41,6 @@ const {
   teamsConversations,
   users,
 } = schema;
-
-/** How long after a Teams message in a mapped conversation agent replies mirror back to Teams. */
-export const TEAMS_MIRROR_MS = 24 * 60 * 60_000;
 
 /**
  * Determines whether an incoming Teams message activity is addressed to this bot.
@@ -98,50 +111,101 @@ function extractCardAction(activity: BotFrameworkActivity): Record<string, unkno
   return null;
 }
 
-/** Resolves the ContoBot workspace user for a Teams sender (AAD email lookup -> fallback to agent owner/connector). */
-async function resolveTeamsActorUserId(
+interface TeamsActor {
+  /** The member of the workspace who wrote, or null: nobody here has that Microsoft account's email. */
+  userId: string | null;
+  displayName: string;
+  locale: AppLocale;
+}
+
+/**
+ * Who wrote, as a member of the workspace: the Microsoft account Teams names, looked up in the connected organization,
+ * by its email. Never anyone else in their place: the agent works with the permissions of whoever asks, so a colleague
+ * (or a guest) with no account here neither talks to it nor decides anything.
+ */
+async function teamsActor(
   deps: TeamsDeps,
   conn: TeamsConnectionRow,
-  agent: Pick<
-    typeof agents.$inferSelect,
-    "id" | "orgId" | "ownerUserId" | "audienceMode" | "audienceUserIds" | "audienceRoleIds"
-  >,
   activity: BotFrameworkActivity,
-  strictForAction = false,
-): Promise<{ userId: string | null; displayName: string }> {
-  const senderName = activity.from?.name?.trim() || "Teams user";
+): Promise<TeamsActor> {
+  const unknown: TeamsActor = {
+    userId: null,
+    displayName: activity.from?.name?.trim() || "Microsoft Teams",
+    locale: appLocale([activity.locale], true) ?? "en",
+  };
   const aadId = activity.from?.aadObjectId?.trim();
+  if (!aadId) return unknown;
+  const { accessToken } = await getValidOrgGraphToken(deps, conn);
+  const person = await provisionerOf(deps).lookupUser({ orgAccessToken: accessToken, aadIdOrEmail: aadId });
+  if (!person?.email) return unknown;
+  const [member] = await deps.db
+    .select({ userId: organizationMembers.userId })
+    .from(organizationMembers)
+    .innerJoin(users, eq(users.id, organizationMembers.userId))
+    .where(and(eq(organizationMembers.orgId, conn.orgId), sql`lower(${users.email}) = ${person.email.toLowerCase()}`))
+    .limit(1);
+  // `getMembership` leaves out a blocked member.
+  if (!member || !(await getMembership(deps.db, member.userId, conn.orgId))) return unknown;
+  return {
+    userId: member.userId,
+    displayName: person.displayName || unknown.displayName,
+    locale: await personLocale(deps.db, member.userId, activity.locale),
+  };
+}
 
-  if (aadId) {
-    try {
-      const { accessToken } = await getValidOrgGraphToken(deps, conn);
-      const graphUser = await provisionerOf(deps).lookupUser({ orgAccessToken: accessToken, aadIdOrEmail: aadId });
-      if (graphUser?.email) {
-        const [member] = await deps.db
-          .select({ userId: organizationMembers.userId })
-          .from(organizationMembers)
-          .innerJoin(users, eq(users.id, organizationMembers.userId))
-          .where(
-            and(
-              eq(organizationMembers.orgId, conn.orgId),
-              sql`lower(${users.email}) = ${graphUser.email.toLowerCase()}`,
-            ),
-          )
-          .limit(1);
-        if (member) {
-          return { userId: member.userId, displayName: graphUser.displayName || senderName };
-        }
-      }
-    } catch {
-      // Fall through to workspace authority fallback when Graph lookup is unavailable.
-    }
-  }
+async function botToken(deps: TeamsDeps, bot: TeamsBotRow, conn: TeamsConnectionRow): Promise<string> {
+  return provisionerOf(deps).getBotAccessToken({
+    tenantId: conn.tenantId,
+    appId: bot.entraAppId ?? "",
+    appSecret: await openBotClientSecret(deps, bot),
+  });
+}
 
-  // Fallback for tenant-verified M365 members whose ContoBot email isn't matched yet.
-  if (strictForAction) {
-    return { userId: agent.ownerUserId ?? conn.connectedByUserId ?? null, displayName: senderName };
+/** A line from the bot itself where the activity came from (why it did nothing). Best effort; nothing is stored. */
+async function sayInTeams(
+  deps: TeamsDeps,
+  bot: TeamsBotRow,
+  conn: TeamsConnectionRow,
+  activity: BotFrameworkActivity,
+  out: Record<string, unknown>,
+) {
+  const conversationId = activity.conversation?.id?.trim();
+  if (!conversationId || !activity.serviceUrl) return;
+  try {
+    await provisionerOf(deps).sendBotActivity({
+      botAccessToken: await botToken(deps, bot, conn),
+      serviceUrl: activity.serviceUrl,
+      conversationId,
+      replyToActivityId: activity.id,
+      activity: out,
+    });
+  } catch (error) {
+    deps.log?.warn("Teams line not sent", { botId: bot.id, error: String(error) });
   }
-  return { userId: agent.ownerUserId ?? conn.connectedByUserId ?? null, displayName: senderName };
+}
+
+/** The message a Teams thread's conversation hangs from here, which says where it comes from. It tells nobody. */
+async function openTeamsThread(
+  deps: TeamsDeps,
+  bot: TeamsBotRow,
+  channelId: string,
+  title: string,
+  activity: BotFrameworkActivity,
+): Promise<string> {
+  const place = activity.conversation?.name?.trim() || activity.channelData?.channel?.name?.trim();
+  const { message } = await insertMessageWithRuns(
+    deps.db,
+    {
+      orgId: bot.orgId,
+      channelId,
+      threadId: null,
+      author: { type: "agent", agentId: bot.agentId, runId: null, hop: 0, stretchId: null },
+      body: place ? `${title}: ${place.slice(0, 120)}` : title,
+    },
+    { startRuns: false, deliver: false, kind: "dm" },
+  );
+  if (deps.pubsub) await publishMessageCreated(deps.pubsub, messageView(message));
+  return message.id;
 }
 
 /** Wakes a sleeping workspace managed machine (`standbyAt !== null`) so the run can wait and resume on it. */
@@ -247,6 +311,11 @@ export async function handleTeamsWebhookActivity(
     return { status: 404, body: { error: "Agent unavailable" } };
   }
 
+  // A workspace that was closed or is being deleted takes nothing new, like in the apps.
+  if (closedRefusal(await orgStanding(deps.db, bot.orgId))) {
+    return { status: 200, body: { ok: true, ignored: true, reason: "workspace_closed" } };
+  }
+
   // 3. Adaptive Card button actions (questions & approvals)
   const cardAction = extractCardAction(activity);
   if (cardAction) {
@@ -269,59 +338,49 @@ export async function handleTeamsWebhookActivity(
     return { status: 400, body: { error: "missing conversation context" } };
   }
 
-  const { userId, displayName } = await resolveTeamsActorUserId(deps, conn, agent, activity);
+  const { userId, displayName, locale } = await teamsActor(deps, conn, activity);
   if (!userId) {
-    return { status: 403, body: { error: "no_workspace_actor" } };
+    const words = cardText(locale, "unknownPerson", { agent: agent.name });
+    await sayInTeams(deps, bot, conn, activity, { type: "message", text: words });
+    return { status: 200, body: { ok: true, ignored: true, reason: "no_workspace_member" } };
   }
 
-  // Respect ContoBot's agent audience rules for matched members
+  // Who may talk to the agent here may talk to it there, and nobody else.
   const speaker = await speakerFor(deps.db, bot.orgId, userId);
   if (!canTalkTo(agent, userId, speaker)) {
-    return { status: 403, body: { error: "agent_audience_forbidden" } };
+    const words = cardText(locale, "noAccess", { agent: agent.name });
+    await sayInTeams(deps, bot, conn, activity, { type: "message", text: words });
+    return { status: 200, body: { ok: true, ignored: true, reason: "agent_audience_forbidden" } };
   }
 
   // 5. Wake sleeping workspace machine if in standby
   const wokeMachine = await wakeSleepingWorkspaceMachine(deps, bot.orgId, agent.machineId ?? null);
 
-  // Send a lightweight typing indicator (best effort) so the Teams user sees activity immediately
-  const provisioner = provisionerOf(deps);
-  try {
-    const botSecret = await openBotClientSecret(deps, bot);
-    const botToken = await provisioner.getBotAccessToken({
-      tenantId: conn.tenantId,
-      appId: bot.entraAppId,
-      appSecret: botSecret,
-    });
-    await provisioner
-      .sendBotActivity({
-        botAccessToken: botToken,
-        serviceUrl,
-        conversationId,
-        replyToActivityId: activity.id,
-        activity: { type: "typing" },
-      })
-      .catch(() => {});
-  } catch {
-    // Never block message ingestion if typing indicator fails.
-  }
+  await sayInTeams(deps, bot, conn, activity, { type: "typing" });
 
   // 6. Map Teams conversation/thread -> ContoBot DM/thread
   const convType = (
     activity.conversation?.conversationType === "channel" || activity.conversation?.conversationType === "groupChat"
       ? activity.conversation.conversationType
       : "personal"
-  ) as "personal" | "channel" | "groupChat";
+  ) as TeamsConversationType;
   const now = deps.now?.() ?? new Date();
 
-  const [existingConv] = await deps.db
+  // Each person talks in their own DM with the agent, also when several mention it in one Teams thread: what one of them
+  // has with it is never another's to read.
+  const dm = await openPersonAgentDm(deps.db, bot.orgId, userId, agent.id);
+  const [known] = await deps.db
     .select()
     .from(teamsConversations)
-    .where(and(eq(teamsConversations.botId, bot.id), eq(teamsConversations.teamsConversationId, conversationId)))
+    .where(
+      and(
+        eq(teamsConversations.botId, bot.id),
+        eq(teamsConversations.teamsConversationId, conversationId),
+        eq(teamsConversations.memberUserId, userId),
+      ),
+    )
     .limit(1);
-
-  const dm = existingConv
-    ? { id: existingConv.channelId }
-    : await openPersonAgentDm(deps.db, bot.orgId, userId, agent.id);
+  const existingConv = known?.channelId === dm.id ? known : undefined;
 
   // Post through ContoBot's normal person message pipeline (triggers agent run with full tools, permissions, standby wait)
   const postFn = deps.postPersonMessage;
@@ -329,29 +388,33 @@ export async function handleTeamsWebhookActivity(
     throw new Error("Teams inbound handler requires postPersonMessage dependency");
   }
 
-  const threadId = convType === "personal" ? undefined : (existingConv?.threadId ?? undefined);
+  // A Teams thread or group is its own thread in that DM: in the main conversation the mention would join whatever the
+  // agent is doing there for this person, and the two answers would mix.
+  const threadId =
+    convType === "personal"
+      ? undefined
+      : (existingConv?.threadId ?? (await openTeamsThread(deps, bot, dm.id, cardText(locale, "thread"), activity)));
+  const teams: TeamsMessageMeta = {
+    botId: bot.id,
+    conversationId,
+    serviceUrl,
+    activityId: activity.id ?? null,
+    replyToId: activity.id ?? activity.replyToId ?? null,
+    conversationType: convType,
+    senderName: displayName,
+    senderAadId: activity.from?.aadObjectId ?? null,
+    teamId: activity.channelData?.team?.id ?? null,
+    teamGroupId: activity.channelData?.team?.aadGroupId ?? null,
+    teamsChannelId: activity.channelData?.channel?.id ?? null,
+  };
   const posted = await postFn(userId, bot.orgId, dm.id, {
     body: text,
+    // Microsoft sends an activity again when our answer is late: the same one is posted once.
+    ...(activity.id ? { clientId: `teams-${sha256(`${bot.id}|${conversationId}|${activity.id}`).slice(0, 48)}` } : {}),
     ...(threadId ? { threadId } : {}),
     origin: "teams",
-    meta: {
-      readOutside: true,
-      teams: {
-        botId: bot.id,
-        conversationId,
-        serviceUrl,
-        activityId: activity.id ?? null,
-        replyToId: activity.id ?? activity.replyToId ?? null,
-        conversationType: convType,
-        senderName: displayName,
-        senderAadId: activity.from?.aadObjectId ?? null,
-        teamId: activity.channelData?.team?.id ?? null,
-        teamsChannelId: activity.channelData?.channel?.id ?? null,
-      },
-    },
+    meta: { readOutside: true, teams },
   });
-
-  const resolvedThreadId = convType === "personal" ? null : (existingConv?.threadId ?? posted.threadId ?? posted.id);
 
   await deps.db
     .insert(teamsConversations)
@@ -365,7 +428,7 @@ export async function handleTeamsWebhookActivity(
       teamsChannelId: activity.channelData?.channel?.id ?? null,
       replyToActivityId: activity.id ?? activity.replyToId ?? null,
       channelId: dm.id,
-      threadId: resolvedThreadId,
+      threadId: threadId ?? null,
       memberUserId: userId,
       senderAadId: activity.from?.aadObjectId ?? null,
       senderName: displayName,
@@ -373,12 +436,12 @@ export async function handleTeamsWebhookActivity(
       createdAt: now,
     })
     .onConflictDoUpdate({
-      target: [teamsConversations.botId, teamsConversations.teamsConversationId],
+      target: [teamsConversations.botId, teamsConversations.teamsConversationId, teamsConversations.memberUserId],
       set: {
         serviceUrl,
+        channelId: dm.id,
         replyToActivityId: activity.id ?? activity.replyToId ?? null,
-        ...(resolvedThreadId ? { threadId: resolvedThreadId } : {}),
-        memberUserId: userId,
+        threadId: threadId ?? null,
         senderName: displayName,
         lastActivityAt: now,
       },
@@ -391,34 +454,41 @@ export async function handleTeamsWebhookActivity(
   };
 }
 
-/** Handles Adaptive Card button clicks for questions (`ask_user`) and approvals (`approvals`). */
+/** Handles Adaptive Card button clicks for questions (`ask_user`) and approvals (`approvals`), as whoever clicked. */
 async function handleTeamsCardAction(
   deps: TeamsDeps,
   bot: TeamsBotRow,
   conn: TeamsConnectionRow,
-  agent: Pick<
-    typeof agents.$inferSelect,
-    "id" | "orgId" | "name" | "ownerUserId" | "audienceMode" | "audienceUserIds" | "audienceRoleIds"
-  >,
+  agent: { name: string },
   activity: BotFrameworkActivity,
   data: Record<string, unknown>,
 ): Promise<HandleTeamsWebhookResult> {
   const action = String(data.contobotAction ?? "");
-  const { userId, displayName } = await resolveTeamsActorUserId(deps, conn, agent, activity, true);
-  if (!userId) return { status: 403, body: { error: "no_workspace_actor" } };
+  const { userId, locale } = await teamsActor(deps, conn, activity);
+  if (!userId) {
+    const words = cardText(locale, "unknownPerson", { agent: agent.name });
+    await sayInTeams(deps, bot, conn, activity, { type: "message", text: words });
+    return { status: 403, body: { error: "no_workspace_member" } };
+  }
 
   const invoke = activity.type === "invoke";
-  const replyPayload = (statusLine: string, title: string) =>
-    invoke
-      ? {
-          status: 200,
-          body: {
-            statusCode: 200,
-            type: "application/vnd.microsoft.card.adaptive",
-            value: buildResolvedAdaptiveCard({ agentName: agent.name, title, statusLine }).content,
-          },
-        }
-      : { status: 200, body: { ok: true, status: statusLine } };
+  const resolved = async (
+    kind: "question" | "approval",
+    targetId: string,
+    view: ResolvedCard,
+  ): Promise<HandleTeamsWebhookResult> => {
+    await syncTeamsCardResolved(deps, bot.orgId, kind, targetId, view);
+    deps.wakeWorkers?.();
+    if (!invoke) return { status: 200, body: { ok: true } };
+    return {
+      status: 200,
+      body: {
+        statusCode: 200,
+        type: "application/vnd.microsoft.card.adaptive",
+        value: (await resolvedCard(deps, agent.name, view)).content,
+      },
+    };
+  };
 
   try {
     if (action === "question_answer") {
@@ -434,27 +504,18 @@ async function handleTeamsCardAction(
         choice,
         text,
       });
-      const statusLine = `Respondido por ${displayName}: ${answered.answer ?? choice ?? text ?? "OK"}`;
-      await syncTeamsCardResolved(deps, bot.orgId, "question", questionId, {
-        agentName: agent.name,
+      return await resolved("question", questionId, {
         title: answered.text,
-        statusLine,
+        outcome: "answered",
+        words: answered.answer,
+        byUserId: userId,
       });
-      deps.wakeWorkers?.();
-      return replyPayload(statusLine, answered.text);
     }
 
     if (action === "question_dismiss") {
       const questionId = String(data.questionId ?? "");
       const dismissed = await dismissQuestion({ db: deps.db, pubsub: deps.pubsub }, userId, bot.orgId, questionId);
-      const statusLine = `Pulado por ${displayName}`;
-      await syncTeamsCardResolved(deps, bot.orgId, "question", questionId, {
-        agentName: agent.name,
-        title: dismissed.text,
-        statusLine,
-      });
-      deps.wakeWorkers?.();
-      return replyPayload(statusLine, dismissed.text);
+      return await resolved("question", questionId, { title: dismissed.text, outcome: "skipped", byUserId: userId });
     }
 
     if (action === "approval_decide") {
@@ -477,164 +538,124 @@ async function handleTeamsCardAction(
         approvalId,
         { decision, reason },
       );
-      const statusLine =
-        decision === "approve"
-          ? `Aprovado por ${displayName}`
-          : `Recusado por ${displayName}${reason ? `: ${reason}` : ""}`;
-      await syncTeamsCardResolved(deps, bot.orgId, "approval", approvalId, {
-        agentName: agent.name,
+      return await resolved("approval", approvalId, {
         title: decided.title,
-        statusLine,
+        outcome: decision === "approve" ? "approved" : "refused",
+        words: decision === "refuse" ? reason : null,
+        byUserId: userId,
       });
-      deps.wakeWorkers?.();
-      return replyPayload(statusLine, decided.title);
     }
 
     return { status: 400, body: { error: "unknown_card_action" } };
   } catch (err) {
+    // Answered already, expired, or not theirs to decide: a button that does nothing would look broken.
+    await sayInTeams(deps, bot, conn, activity, { type: "message", text: cardText(locale, "failed") });
     if (err instanceof ForbiddenError) return { status: 403, body: { error: err.message } };
     if (err instanceof NotFoundError) return { status: 404, body: { error: err.message } };
     return { status: 400, body: { error: err instanceof Error ? err.message : String(err) } };
   }
 }
 
-/** Finds the active Teams conversation mapping for an agent message or pause card. */
-async function findMappedTeamsTarget(
-  deps: TeamsDeps,
-  orgId: string,
-  agentId: string,
-  channelId: string,
-  threadId: string | null,
-  beforeDate?: Date,
-): Promise<{
+interface TeamsTarget {
   bot: TeamsBotRow;
   conn: TeamsConnectionRow;
   conversationId: string;
   serviceUrl: string;
   replyToActivityId: string | null;
-} | null> {
-  if (!deps.config?.appId || !deps.config?.appSecret) return null;
+  /** Who asked there: the cards are in their language. */
+  askedBy: string | null;
+}
 
-  const [bot] = await deps.db
-    .select()
-    .from(teamsBots)
-    .where(and(eq(teamsBots.orgId, orgId), eq(teamsBots.agentId, agentId), eq(teamsBots.status, "active")))
+/** What `meta.teams` keeps of a message that came from Teams. */
+export function teamsMetaOf(meta: unknown): TeamsMessageMeta | null {
+  const teams = (meta as { teams?: Partial<TeamsMessageMeta> } | null | undefined)?.teams;
+  return typeof teams?.conversationId === "string" && typeof teams.serviceUrl === "string" && teams.botId
+    ? (teams as TeamsMessageMeta)
+    : null;
+}
+
+/**
+ * Where in Teams a run's words go back: the chat or thread its own request came from, never what a routine or a
+ * question asked in the app writes in the same conversation. What joined the run while it worked counts too: a private
+ * message from Teams takes the answer there, one typed in the app keeps it in the app, and a run asked in a channel or
+ * a group goes silent there once anything from elsewhere joined it, since its answer may carry that.
+ */
+async function teamsTargetOfRun(
+  deps: TeamsDeps,
+  orgId: string,
+  agentId: string,
+  runId: string | null,
+  before?: Date,
+): Promise<TeamsTarget | null> {
+  if (!deps.config || !runId) return null;
+  const [trigger] = await deps.db
+    .select({
+      id: messages.id,
+      channelId: messages.channelId,
+      threadId: messages.threadId,
+      createdAt: messages.createdAt,
+      meta: messages.meta,
+    })
+    .from(agentRuns)
+    .innerJoin(messages, and(eq(messages.id, agentRuns.triggerMessageId), eq(messages.orgId, agentRuns.orgId)))
+    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId), eq(agentRuns.agentId, agentId)))
     .limit(1);
-  if (!bot?.entraAppId) return null;
+  if (!trigger) return null;
 
-  const [conn] = await deps.db
-    .select()
-    .from(teamsConnections)
-    .where(and(eq(teamsConnections.id, bot.connectionId), eq(teamsConnections.status, "connected")))
-    .limit(1);
-  if (!conn) return null;
-
-  // Prefer checking the latest person message in this channel/thread to ensure we only mirror Teams-originated turns.
-  const cutoff = new Date((deps.now?.() ?? new Date()).getTime() - TEAMS_MIRROR_MS);
-  const [asked] = await deps.db
-    .select({ meta: messages.meta, createdAt: messages.createdAt })
+  const said = await deps.db
+    .select({ meta: messages.meta, userId: messages.authorUserId })
     .from(messages)
     .where(
       and(
         eq(messages.orgId, orgId),
-        eq(messages.channelId, channelId),
+        eq(messages.channelId, trigger.channelId),
         eq(messages.authorType, "person"),
-        threadId ? eq(messages.threadId, threadId) : sql`${messages.threadId} is null`,
-        ...(beforeDate ? [lt(messages.createdAt, beforeDate)] : []),
-        gt(messages.createdAt, cutoff),
+        gte(messages.createdAt, trigger.createdAt),
+        before ? or(eq(messages.id, trigger.id), lt(messages.createdAt, before)) : undefined,
+        trigger.threadId
+          ? eq(messages.threadId, trigger.threadId)
+          : or(isNull(messages.threadId), eq(messages.threadId, trigger.id)),
       ),
     )
-    .orderBy(desc(messages.createdAt))
-    .limit(1);
+    .orderBy(asc(messages.createdAt));
+  const from = said.map((m) => ({ teams: teamsMetaOf(m.meta), userId: m.userId }));
+  const last = from.at(-1);
+  const shared = from.find((m) => m.teams && m.teams.conversationType !== "personal")?.teams?.conversationId;
+  if (shared && from.some((m) => m.teams?.conversationId !== shared)) return null;
+  if (!last?.teams) return null;
 
-  // If `threadId` is set (e.g. `approval.threadRootId` pointing at the DM's trigger message or a channel thread root),
-  // check the root message itself when no reply exists under `threadId` yet.
-  if (!asked && threadId) {
-    const [rootMsg] = await deps.db
-      .select({ meta: messages.meta, createdAt: messages.createdAt })
-      .from(messages)
-      .where(and(eq(messages.orgId, orgId), eq(messages.id, threadId), gt(messages.createdAt, cutoff)))
-      .limit(1);
-    const rootTeams = (
-      rootMsg?.meta as {
-        teams?: { botId?: string; conversationId?: string; serviceUrl?: string; replyToId?: string | null };
-      } | null
-    )?.teams;
-    if (rootTeams?.conversationId && rootTeams.serviceUrl && rootTeams.botId === bot.id) {
-      return {
-        bot,
-        conn,
-        conversationId: rootTeams.conversationId,
-        serviceUrl: rootTeams.serviceUrl,
-        replyToActivityId: rootTeams.replyToId ?? null,
-      };
-    }
-  }
-
-  // If the user started replying from the ContoBot web/mobile app instead of Teams, do not mirror back to Teams.
-  const teamsMeta = (
-    asked?.meta as {
-      teams?: { botId?: string; conversationId?: string; serviceUrl?: string; replyToId?: string | null };
-    } | null
-  )?.teams;
-
-  if (asked && !teamsMeta) {
-    // Also check thread root message if threadId is set (since the root message itself has threadId = null).
-    if (!threadId) return null;
-    const [rootMsg] = await deps.db
-      .select({ meta: messages.meta })
-      .from(messages)
-      .where(and(eq(messages.orgId, orgId), eq(messages.id, threadId)))
-      .limit(1);
-    const rootTeams = (
-      rootMsg?.meta as {
-        teams?: { botId?: string; conversationId?: string; serviceUrl?: string; replyToId?: string | null };
-      } | null
-    )?.teams;
-    if (!rootTeams?.conversationId || !rootTeams.serviceUrl) return null;
-    return {
-      bot,
-      conn,
-      conversationId: rootTeams.conversationId,
-      serviceUrl: rootTeams.serviceUrl,
-      replyToActivityId: rootTeams.replyToId ?? null,
-    };
-  }
-
-  if (teamsMeta?.conversationId && teamsMeta.serviceUrl && teamsMeta.botId === bot.id) {
-    return {
-      bot,
-      conn,
-      conversationId: teamsMeta.conversationId,
-      serviceUrl: teamsMeta.serviceUrl,
-      replyToActivityId: teamsMeta.replyToId ?? null,
-    };
-  }
-
-  // Fallback for thread-root-only conversations (first turn in a channel thread)
-  const [conv] = await deps.db
-    .select()
-    .from(teamsConversations)
+  const [active] = await deps.db
+    .select({ bot: teamsBots, conn: teamsConnections })
+    .from(teamsBots)
+    .innerJoin(teamsConnections, eq(teamsConnections.id, teamsBots.connectionId))
     .where(
       and(
-        eq(teamsConversations.botId, bot.id),
-        eq(teamsConversations.channelId, channelId),
-        threadId ? eq(teamsConversations.threadId, threadId) : isNull(teamsConversations.threadId),
+        eq(teamsBots.id, last.teams.botId),
+        eq(teamsBots.orgId, orgId),
+        eq(teamsBots.agentId, agentId),
+        eq(teamsBots.status, "active"),
+        eq(teamsConnections.status, "connected"),
       ),
     )
-    .orderBy(desc(teamsConversations.lastActivityAt))
     .limit(1);
-
-  if (!conv) return null;
-  if (conv.lastActivityAt.getTime() < cutoff.getTime()) return null;
-
+  if (!active?.bot.entraAppId) return null;
   return {
-    bot,
-    conn,
-    conversationId: conv.teamsConversationId,
-    serviceUrl: conv.serviceUrl,
-    replyToActivityId: conv.replyToActivityId,
+    ...active,
+    conversationId: last.teams.conversationId,
+    serviceUrl: last.teams.serviceUrl,
+    replyToActivityId: last.teams.replyToId,
+    askedBy: last.userId,
   };
+}
+
+async function postToTarget(deps: TeamsDeps, target: TeamsTarget, activity: Record<string, unknown>) {
+  return provisionerOf(deps).sendBotActivity({
+    botAccessToken: await botToken(deps, target.bot, target.conn),
+    serviceUrl: target.serviceUrl,
+    conversationId: target.conversationId,
+    replyToActivityId: target.replyToActivityId,
+    activity,
+  });
 }
 
 /**
@@ -645,7 +666,7 @@ export async function mirrorTeamsAgentReply(
   deps: TeamsDeps,
   message: Pick<
     typeof schema.messages.$inferSelect,
-    "id" | "orgId" | "channelId" | "threadId" | "authorType" | "authorAgentId" | "body" | "createdAt"
+    "id" | "orgId" | "authorType" | "authorAgentId" | "agentRunId" | "body" | "createdAt"
   > &
     Partial<Pick<typeof schema.messages.$inferSelect, "meta">>,
 ): Promise<boolean> {
@@ -662,36 +683,44 @@ export async function mirrorTeamsAgentReply(
     .join("\n\n");
   if (!text) return false;
 
-  const target = await findMappedTeamsTarget(
+  const target = await teamsTargetOfRun(
     deps,
     message.orgId,
     message.authorAgentId,
-    message.channelId,
-    message.threadId,
+    message.agentRunId,
     message.createdAt,
   );
-  if (!target?.bot.entraAppId) return false;
-
-  const botSecret = await openBotClientSecret(deps, target.bot);
-  const provisioner = provisionerOf(deps);
-  const botToken = await provisioner.getBotAccessToken({
-    tenantId: target.conn.tenantId,
-    appId: target.bot.entraAppId,
-    appSecret: botSecret,
-  });
-
-  await provisioner.sendBotActivity({
-    botAccessToken: botToken,
-    serviceUrl: target.serviceUrl,
-    conversationId: target.conversationId,
-    replyToActivityId: target.replyToActivityId,
-    activity: {
-      type: "message",
-      textFormat: "markdown",
-      text,
-    },
-  });
+  if (!target) return false;
+  await postToTarget(deps, target, { type: "message", textFormat: "markdown", text });
   return true;
+}
+
+async function agentName(deps: TeamsDeps, agentId: string) {
+  const [agent] = await deps.db.select({ name: agents.name }).from(agents).where(eq(agents.id, agentId)).limit(1);
+  return agent?.name ?? "ContoBot";
+}
+
+async function postCard(
+  deps: TeamsDeps,
+  target: TeamsTarget,
+  kind: "question" | "approval",
+  targetId: string,
+  card: AdaptiveCardAttachment,
+) {
+  const sent = await postToTarget(deps, target, { type: "message", attachments: [card] });
+  await deps.db
+    .insert(teamsCards)
+    .values({
+      orgId: target.bot.orgId,
+      botId: target.bot.id,
+      kind,
+      targetId,
+      teamsConversationId: target.conversationId,
+      serviceUrl: target.serviceUrl,
+      activityId: sent.id,
+      status: "open",
+    })
+    .onConflictDoNothing();
 }
 
 /** Posts an interactive Adaptive Card to Teams when a Teams-originated agent run asks a question (`ask_user`). */
@@ -700,124 +729,59 @@ export async function mirrorTeamsQuestionCard(
   question: AgentQuestionRow,
   why?: string | null,
 ): Promise<boolean> {
-  const target = await findMappedTeamsTarget(
-    deps,
-    question.orgId,
-    question.agentId,
-    question.channelId,
-    question.threadId,
-  );
-  if (!target?.bot.entraAppId) return false;
-
-  const [agent] = await deps.db
-    .select({ name: agents.name })
-    .from(agents)
-    .where(eq(agents.id, question.agentId))
-    .limit(1);
-
+  const target = await teamsTargetOfRun(deps, question.orgId, question.agentId, question.runId);
+  if (!target) return false;
   const card = buildQuestionAdaptiveCard({
+    locale: await personLocale(deps.db, target.askedBy),
     questionId: question.id,
-    agentName: agent?.name ?? "ContoBot",
+    agentName: await agentName(deps, question.agentId),
     text: question.text,
     choices: question.choices,
     choiceNotes: question.choiceNotes,
     why,
   });
-
-  const botSecret = await openBotClientSecret(deps, target.bot);
-  const provisioner = provisionerOf(deps);
-  const botToken = await provisioner.getBotAccessToken({
-    tenantId: target.conn.tenantId,
-    appId: target.bot.entraAppId,
-    appSecret: botSecret,
-  });
-
-  const sent = await provisioner.sendBotActivity({
-    botAccessToken: botToken,
-    serviceUrl: target.serviceUrl,
-    conversationId: target.conversationId,
-    replyToActivityId: target.replyToActivityId,
-    activity: {
-      type: "message",
-      attachments: [card],
-    },
-  });
-
-  await deps.db
-    .insert(teamsCards)
-    .values({
-      orgId: question.orgId,
-      botId: target.bot.id,
-      kind: "question",
-      targetId: question.id,
-      teamsConversationId: target.conversationId,
-      serviceUrl: target.serviceUrl,
-      activityId: sent.id || Bun.randomUUIDv7(),
-      status: "open",
-    })
-    .onConflictDoNothing();
-
+  await postCard(deps, target, "question", question.id, card);
   return true;
 }
 
 /** Posts an interactive Adaptive Card to Teams when a Teams-originated agent run requests an approval. */
-export async function mirrorTeamsApprovalCard(deps: TeamsDeps, approval: Approval | ApprovalView): Promise<boolean> {
-  const orgId = "orgId" in approval ? approval.orgId : null;
-  if (!orgId) return false;
-  const threadId = "threadRootId" in approval ? approval.threadRootId : approval.threadId;
-
-  const target = await findMappedTeamsTarget(deps, orgId, approval.agentId, approval.channelId, threadId ?? null);
-  if (!target?.bot.entraAppId) return false;
-
-  const [agent] = await deps.db
-    .select({ name: agents.name })
-    .from(agents)
-    .where(eq(agents.id, approval.agentId))
-    .limit(1);
-
+export async function mirrorTeamsApprovalCard(
+  deps: TeamsDeps,
+  orgId: string,
+  approval: Pick<Approval | ApprovalView, "id" | "agentId" | "runId" | "title" | "detail" | "tool" | "why">,
+): Promise<boolean> {
+  const target = await teamsTargetOfRun(deps, orgId, approval.agentId, approval.runId);
+  if (!target) return false;
   const card = buildApprovalAdaptiveCard({
+    locale: await personLocale(deps.db, target.askedBy),
     approvalId: approval.id,
-    agentName: agent?.name ?? "ContoBot",
+    agentName: await agentName(deps, approval.agentId),
     title: approval.title,
     detail: approval.detail,
     tool: approval.tool,
     why: approval.why,
   });
-
-  const botSecret = await openBotClientSecret(deps, target.bot);
-  const provisioner = provisionerOf(deps);
-  const botToken = await provisioner.getBotAccessToken({
-    tenantId: target.conn.tenantId,
-    appId: target.bot.entraAppId,
-    appSecret: botSecret,
-  });
-
-  const sent = await provisioner.sendBotActivity({
-    botAccessToken: botToken,
-    serviceUrl: target.serviceUrl,
-    conversationId: target.conversationId,
-    replyToActivityId: target.replyToActivityId,
-    activity: {
-      type: "message",
-      attachments: [card],
-    },
-  });
-
-  await deps.db
-    .insert(teamsCards)
-    .values({
-      orgId,
-      botId: target.bot.id,
-      kind: "approval",
-      targetId: approval.id,
-      teamsConversationId: target.conversationId,
-      serviceUrl: target.serviceUrl,
-      activityId: sent.id || Bun.randomUUIDv7(),
-      status: "open",
-    })
-    .onConflictDoNothing();
-
+  await postCard(deps, target, "approval", approval.id, card);
   return true;
+}
+
+/** How a question or an approval ended, whoever ended it and from wherever. */
+export interface ResolvedCard {
+  title: string;
+  outcome: "answered" | "skipped" | "approved" | "refused";
+  /** The answer, or why it was refused. */
+  words?: string | null;
+  byUserId: string;
+}
+
+async function resolvedCard(deps: TeamsDeps, name: string, view: ResolvedCard) {
+  const [by] = await deps.db.select({ name: users.name }).from(users).where(eq(users.id, view.byUserId)).limit(1);
+  const key = view.outcome === "refused" && view.words ? "refusedWhy" : view.outcome;
+  const line = cardText(await personLocale(deps.db, view.byUserId), key, {
+    name: by?.name ?? "ContoBot",
+    words: view.words ?? "",
+  });
+  return buildResolvedAdaptiveCard({ agentName: name, title: view.title, statusLine: line });
 }
 
 /** Updates a posted Teams Adaptive Card in place once resolved (from either Teams or ContoBot web/mobile). */
@@ -826,7 +790,7 @@ export async function syncTeamsCardResolved(
   orgId: string,
   kind: "question" | "approval",
   targetId: string,
-  view: { agentName: string; title: string; statusLine: string },
+  view: ResolvedCard,
 ): Promise<boolean> {
   if (!deps.config?.appId || !deps.config?.appSecret) return false;
 
@@ -854,25 +818,16 @@ export async function syncTeamsCardResolved(
 
   if (!bot?.entraAppId || !conn || conn.status !== "connected") return false;
 
+  // Teams gave the card no id: there is nothing to change in place.
+  if (!cardRow.activityId) return false;
   try {
-    const botSecret = await openBotClientSecret(deps, bot);
-    const provisioner = provisionerOf(deps);
-    const botToken = await provisioner.getBotAccessToken({
-      tenantId: conn.tenantId,
-      appId: bot.entraAppId,
-      appSecret: botSecret,
-    });
-    const resolvedCard = buildResolvedAdaptiveCard(view);
-    await provisioner.updateBotActivity({
-      botAccessToken: botToken,
+    const card = await resolvedCard(deps, await agentName(deps, bot.agentId), view);
+    await provisionerOf(deps).updateBotActivity({
+      botAccessToken: await botToken(deps, bot, conn),
       serviceUrl: cardRow.serviceUrl,
       conversationId: cardRow.teamsConversationId,
       activityId: cardRow.activityId,
-      activity: {
-        type: "message",
-        id: cardRow.activityId,
-        attachments: [resolvedCard],
-      },
+      activity: { type: "message", id: cardRow.activityId, attachments: [card] },
     });
     return true;
   } catch (err) {

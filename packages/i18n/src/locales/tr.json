@@ -29447,11 +29447,29 @@
     "agentToggleLabel": "Teams'te bot olarak kullanılabilir",
     "handoffTitle": "Microsoft Teams'i {{workspace}} ile bağla",
     "handoffDesc": "Bir çalışma alanı yöneticisi sizi Microsoft 365 kuruluşunuzu ContoBot'taki {{workspace}} alanına bağlamaya davet etti.",
-    "handoffPermissions": "Microsoft, kuruluşunuzun Teams uygulama kataloğunda ajan botları yayınlamak ve etkin ajanların Teams'te okuyup yanıtlaması için izin isteyecektir.",
+    "handoffPermissions": "Microsoft, ajan botlarını kuruluşunuzun Teams uygulama kataloğunda yayımlamak ve onlara kimin yazdığını görmek için izin isteyecek. Her ajan yalnızca eklendiği ekipleri ve sohbetleri okur.",
     "handoffContinue": "Microsoft ile devam et",
     "handoffExpiredTitle": "Bu bağlantı artık geçerli değil",
     "handoffExpiredDesc": "Bir çalışma alanı yöneticisinden yeni bir Microsoft Teams bağlantısı isteyin.",
     "handoffLoading": "Çalışma alanı bilgileri yükleniyor...",
+    "card": {
+      "thread": "Microsoft Teams'teki konuşma",
+      "approvalNeeded": "Onayınız gerekiyor",
+      "answerPlaceholder": "Yanıtınızı yazın",
+      "answer": "Yanıtla",
+      "skip": "Atla",
+      "reasonPlaceholder": "Neden (isteğe bağlı)",
+      "approve": "Onayla",
+      "refuse": "Reddet",
+      "answered": "{{name}} yanıtladı: {{words}}",
+      "skipped": "{{name}} atladı",
+      "approved": "{{name}} onayladı",
+      "refused": "{{name}} reddetti",
+      "refusedWhy": "{{name}} reddetti: {{words}}",
+      "failed": "İşlem tamamlanamadı. Zaten karara bağlanmış olabilir veya karar sizin yetkinizde olmayabilir. Kontrol etmek için ContoBot'u açın.",
+      "unknownPerson": "Microsoft hesabınızın e-postasını bu ContoBot çalışma alanında bulamadım. Bir yöneticiden sizi davet etmesini isteyin, sonra {{agent}} ile yeniden yazışın.",
+      "noAccess": "ContoBot'ta {{agent}} erişiminiz yok. Yöneten kişiden erişim isteyin."
+    },
     "errors": {
       "off": "Bu sunucuda Microsoft Teams botları yapılandırılmamış",
       "notConnected": "Önce Microsoft 365'i bağlayın",
@@ -29459,7 +29477,8 @@
       "botRemoving": "Bu ajan hâlâ Microsoft Teams'ten kaldırılıyor",
       "provisionFailed": "Bu bot Microsoft Teams'te tamamlanamadı. Yarım kalan kaynak bırakılmadı.",
       "invalidLink": "Bu Microsoft Teams bağlantısı geçersiz veya süresi dolmuş",
-      "oauthFailed": "Microsoft oturumu tamamlanamadı. Yeniden bağlanmayı deneyin."
+      "oauthFailed": "Microsoft oturumu tamamlanamadı. Yeniden bağlanmayı deneyin.",
+      "otherTenant": "Başka bir Microsoft 365'te hâlâ yayımlanmış botlar var. Bunu bağlamadan önce onun bağlantısını kesin."
     }
   }
 }

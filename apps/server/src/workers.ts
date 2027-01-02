@@ -278,7 +278,7 @@ export interface WorkerDeps {
   carry?: CarryDeps;
   /** Live Activities straight to Apple (docs/adr/doug-0021-lock-screen.md); absent: none to keep up. */
   liveActivities?: LiveActivitySender | null;
-  /** Microsoft Teams daily maintenance (token refresh, bot secret rotation, interrupted removal cleanup). */
+  /** Microsoft Teams maintenance (token refresh, bot secret rotation, interrupted removal cleanup). */
   teams?: TeamsDeps;
   /**
    * The audit trail's daily checkpoints (docs/adr/doug-0152-auditable-ai-governance.md): the keys that seal the
@@ -473,8 +473,12 @@ export const WORKER_INTERVALS_MS = {
   liveActivityPurge: 3600_000,
   /** Each workspace's audit chain head signed once a day, rows not yet chained chained first (docs/adr/doug-0152). */
   auditCheckpoints: 3600_000,
-  /** Daily Microsoft Teams token refresh, bot secret rotation and interrupted removal cleanup (docs/adr/doug-0258). */
-  teamsMaintenance: 24 * 3600_000,
+  /**
+   * Microsoft Teams (docs/adr/doug-0258-teams-bot-channel.md): each connection renewed once a day, bots' secrets before
+   * they expire, and what an interrupted setup or removal left taken down. Hourly, so a server restarted every day
+   * still does it.
+   */
+  teamsMaintenance: 3600_000,
 };
 
 /**

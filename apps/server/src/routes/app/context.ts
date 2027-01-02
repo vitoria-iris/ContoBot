@@ -4,6 +4,7 @@ import type { Database } from "@contobot/db";
 import {
   type AiStatusDeps,
   type ArtifactDeps,
+  agentPhotoIcon,
   asPersonRequest,
   type ConnectorTriggerDeps,
   closedRefusal,
@@ -151,6 +152,7 @@ export const teamsDeps = (deps: AppDeps): TeamsDeps => {
     http: deps.extras?.http,
     wakeWorkers: deps.wakeWorkers,
     log: deps.log,
+    loadAgentPhoto: (orgId, photo) => agentPhotoIcon(deps.adapters.platformBlobs, orgId, photo),
     postPersonMessage: (userId, orgId, channelId, input) =>
       postPersonMessage({ db: deps.db, pubsub: deps.adapters.pubsub }, userId, orgId, channelId, input),
   };

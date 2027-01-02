@@ -28822,11 +28822,29 @@
     "agentToggleLabel": "Tersedia sebagai bot di Teams",
     "handoffTitle": "Hubungkan Microsoft Teams ke {{workspace}}",
     "handoffDesc": "Admin workspace mengundang Anda menghubungkan organisasi Microsoft 365 ke {{workspace}} di ContoBot.",
-    "handoffPermissions": "Microsoft akan meminta izin untuk menerbitkan bot agen ke katalog Teams organisasi Anda dan mengizinkan agen aktif membaca serta membalas di Teams.",
+    "handoffPermissions": "Microsoft akan meminta izin untuk menerbitkan bot agen di katalog aplikasi Teams organisasi Anda dan melihat siapa yang menulis kepadanya. Setiap agen hanya membaca tim dan chat tempat ia ditambahkan.",
     "handoffContinue": "Lanjut ke Microsoft",
     "handoffExpiredTitle": "Tautan koneksi ini sudah tidak berlaku",
     "handoffExpiredDesc": "Minta tautan koneksi Microsoft Teams yang baru dari admin workspace.",
     "handoffLoading": "Memuat detail workspace...",
+    "card": {
+      "thread": "Percakapan di Microsoft Teams",
+      "approvalNeeded": "Perlu persetujuan Anda",
+      "answerPlaceholder": "Ketik jawaban Anda",
+      "answer": "Jawab",
+      "skip": "Lewati",
+      "reasonPlaceholder": "Alasan (opsional)",
+      "approve": "Setujui",
+      "refuse": "Tolak",
+      "answered": "{{name}} menjawab: {{words}}",
+      "skipped": "Dilewati oleh {{name}}",
+      "approved": "Disetujui oleh {{name}}",
+      "refused": "Ditolak oleh {{name}}",
+      "refusedWhy": "Ditolak oleh {{name}}: {{words}}",
+      "failed": "Tidak berhasil. Mungkin sudah diputuskan, atau bukan Anda yang berhak memutuskan. Buka ContoBot untuk memeriksanya.",
+      "unknownPerson": "Saya tidak menemukan email akun Microsoft Anda di workspace ContoBot ini. Minta admin mengundang Anda, lalu kirim pesan lagi ke {{agent}}.",
+      "noAccess": "Anda tidak punya akses ke {{agent}} di ContoBot. Minta akses kepada pengelolanya."
+    },
     "errors": {
       "off": "Bot Microsoft Teams belum dikonfigurasi di server ini",
       "notConnected": "Hubungkan Microsoft 365 terlebih dahulu",
@@ -28834,7 +28852,8 @@
       "botRemoving": "Agen ini masih dihapus dari Microsoft Teams",
       "provisionFailed": "Gagal menyelesaikan penyiapan bot di Microsoft Teams. Tidak ada sisa aplikasi tertinggal.",
       "invalidLink": "Tautan koneksi Microsoft Teams ini tidak valid atau kedaluwarsa",
-      "oauthFailed": "Masuk Microsoft belum selesai. Coba hubungkan lagi."
+      "oauthFailed": "Masuk Microsoft belum selesai. Coba hubungkan lagi.",
+      "otherTenant": "Masih ada bot yang diterbitkan di Microsoft 365 lain. Putuskan dulu sebelum menghubungkan yang ini."
     }
   }
 }

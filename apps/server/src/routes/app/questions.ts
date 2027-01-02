@@ -105,9 +105,10 @@ export function questionRoutes(deps: AppDeps) {
         c.req.valid("json"),
       );
       await syncTeamsCardResolved(teamsDeps(deps), orgId, "question", questionId, {
-        agentName: "ContoBot",
         title: answered.text,
-        statusLine: `Respondido: ${answered.answer ?? "OK"}`,
+        outcome: "answered",
+        words: answered.answer,
+        byUserId: c.get("user").id,
       }).catch(() => {});
       return c.json(answered, 200);
     },
@@ -127,9 +128,9 @@ export function questionRoutes(deps: AppDeps) {
       const { orgId, questionId } = c.req.valid("param");
       const dismissed = await dismissQuestion({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, questionId);
       await syncTeamsCardResolved(teamsDeps(deps), orgId, "question", questionId, {
-        agentName: "ContoBot",
         title: dismissed.text,
-        statusLine: "Pulado",
+        outcome: "skipped",
+        byUserId: c.get("user").id,
       }).catch(() => {});
       return c.json(dismissed, 200);
     },
