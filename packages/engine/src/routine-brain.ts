@@ -1,6 +1,7 @@
 import type { PubSub } from "@contobot/adapters";
 import { type AccountRunOrigin, and, type Database, type Executor, eq, isNull, schema } from "@contobot/db";
 import { AUTO_MODEL, isAutoModel, parseCustomModel } from "@contobot/providers";
+import { geminiLevelOf, standInEfforts } from "@contobot/providers/plans";
 import {
   routineBrainOf as parseRoutineBrain,
   type RoutineBrainSetting as StoredRoutineBrainSetting,
@@ -381,6 +382,8 @@ export async function getRoutineBrain(
 }
 
 export interface RoutineBrainInput {
+  /** Chat tools must report levels the selected connection can honor. */
+  checkEffort?: boolean;
   /** The picker's choice for a plan or the switch to the model brain (`AgentBrainInput`'s fields that apply here). */
   brain?: { brain?: unknown; model?: unknown; account?: unknown; effort?: unknown } | null;
   /** The API model, when the `model` brain is chosen. */
@@ -389,13 +392,30 @@ export interface RoutineBrainInput {
   credentialId?: unknown;
 }
 
+function checkedEffort(value: unknown, levels?: readonly string[]): BrainEffortSetting | null {
+  if (value === null) return null;
+  if (levels) {
+    const accepted = levels.length ? ["auto", ...levels] : [];
+    if (typeof value !== "string" || !accepted.includes(value)) {
+      throw new ValidationError(
+        `Unsupported effort for this model and connection. Accepted: ${[...accepted, "null (clear)"].join(", ")}.`,
+        "brain.invalid_effort",
+      );
+    }
+  }
+  if (!isBrainEffortSetting(value)) {
+    throw new ValidationError("Choose auto, low, medium, high, xhigh or max", "brain.invalid_effort");
+  }
+  return value;
+}
+
 async function assertOrgApiModelAvailable(
   deps: Pick<RoutineBrainDeps, "db" | "gateway">,
   orgId: string,
   model: string,
   credentialId: string | null,
   requireOrgAvailable: boolean,
-): Promise<void> {
+) {
   if (model.length === 0 || model.length > 200) {
     throw new ValidationError("Choose a model of the catalog", "brain.invalid_model");
   }
@@ -417,29 +437,29 @@ async function assertOrgApiModelAvailable(
       );
     }
   }
-  if (!requireOrgAvailable) return;
-  if (parseCustomModel(model)) return; // `modelInfoFor` already verified the custom endpoint belongs to `orgId`.
+  if (!requireOrgAvailable) return info;
+  if (parseCustomModel(model)) return info; // `modelInfoFor` already verified the custom endpoint belongs to `orgId`.
   const keys = await deps.db
     .select({ id: schema.providerCredentials.id, provider: schema.providerCredentials.provider })
     .from(schema.providerCredentials)
     .where(and(eq(schema.providerCredentials.orgId, orgId), isNull(schema.providerCredentials.revokedAt)));
   if (isAutoModel(model)) {
-    if (keys.length > 0) return;
+    if (keys.length > 0) return info;
     if (deps.gateway) {
       const { modelReady } = await import("./ai-status");
       const ok = await modelReady(
         { db: deps.db, gateway: deps.gateway },
         { orgId, model: AUTO_MODEL, credentialId, brain: "model", brainAccountId: null, machineId: null },
       ).catch(() => false);
-      if (ok) return;
+      if (ok) return info;
     }
     throw new ForbiddenError("No API model is configured in this workspace yet", "brain.model_unavailable");
   }
   const provider = info?.provider;
   const hasOrgKey = keys.some((k) => k.provider === provider || k.provider === "openrouter");
-  if (hasOrgKey) return;
+  if (hasOrgKey) return info;
   if (deps.gateway && (await deps.gateway.hasModelCredential({ orgId, model, credentialId }).catch(() => false))) {
-    return;
+    return info;
   }
   throw new ForbiddenError("That API model has no key in this workspace", "brain.model_unavailable");
 }
@@ -479,21 +499,32 @@ export async function resolveRoutineBrainInput(
     if (rawCred !== null && typeof rawCred !== "string") {
       throw new ValidationError("credentialId must be a string or null", "brain.invalid_key");
     }
-    await assertOrgApiModelAvailable(deps, orgId, rawModel, rawCred, !fullAccess);
+    const info = await assertOrgApiModelAvailable(deps, orgId, rawModel, rawCred, !fullAccess);
     const effort = asked.effort !== undefined ? asked.effort : current.brain === "model" ? current.effort : null;
-    if (effort !== null && !isBrainEffortSetting(effort)) {
-      throw new ValidationError("Choose auto, low, medium, high, xhigh or max", "brain.invalid_effort");
-    }
     return {
       brain: "model",
       model: rawModel,
       account: null,
-      effort: effort as BrainEffortSetting | null,
+      effort: checkedEffort(
+        effort,
+        input.checkEffort
+          ? ["low", "medium", "high"].filter((level) => !info?.efforts || info.efforts.includes(level))
+          : undefined,
+      ),
       ...(rawCred ? { credentialId: rawCred } : {}),
     };
   }
 
   // Computer / plan brain:
+  const planEffort = (value: unknown, model: string | null) =>
+    checkedEffort(
+      value,
+      input.checkEffort
+        ? kind === "antigravity" && geminiLevelOf(model ?? "")
+          ? []
+          : standInEfforts(kind)
+        : undefined,
+    );
   if (!fullAccess) {
     const agentBrain = brainOf(agent.brain);
     if (kind !== agentBrain) {
@@ -505,14 +536,11 @@ export async function resolveRoutineBrainInput(
     }
     const model = asked.model !== undefined ? normalizeBrainModel(kind, asked.model, current.model) : current.model;
     const effort = asked.effort !== undefined ? asked.effort : current.effort;
-    if (effort !== null && !isBrainEffortSetting(effort)) {
-      throw new ValidationError("Choose auto, low, medium, high, xhigh or max", "brain.invalid_effort");
-    }
     return {
       brain: kind,
       model,
       account: agent.brainAccountId,
-      effort: effort as BrainEffortSetting | null,
+      effort: planEffort(effort, model),
     };
   }
 
@@ -586,14 +614,11 @@ export async function resolveRoutineBrainInput(
         ? carried
         : current.model;
   const effort = asked.effort !== undefined ? asked.effort : changed ? null : current.effort;
-  if (effort !== null && !isBrainEffortSetting(effort)) {
-    throw new ValidationError("Choose auto, low, medium, high, xhigh or max", "brain.invalid_effort");
-  }
   return {
     brain: kind,
     model,
     account: account as string | null,
-    effort: effort as BrainEffortSetting | null,
+    effort: planEffort(effort, model),
   };
 }
 
