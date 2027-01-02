@@ -1,4 +1,5 @@
 import type { EventEmitter } from "node:events";
+import path from "node:path";
 import type { CommandProfile } from "@contobot/adapters/command-policy";
 import type { BrainSteerReply } from "@contobot/adapters/machine-protocol";
 import { ACP_METHOD_NOT_FOUND, ACP_PROTOCOL_VERSION, AcpConnection, AcpError } from "./acp";
@@ -31,6 +32,7 @@ import { runnerContained } from "./contained";
 import { killTree } from "./exec";
 import { AGY_BIN, cliSpawn } from "./executors";
 import { CODEX_MCP_SERVER, redactDeep } from "./mcp";
+import { isInside, realFolder } from "./paths";
 import { type ChildProcess, spawn } from "./spawn";
 
 /**
@@ -105,15 +107,36 @@ export function agyNetworkCommand(line: string, programs: readonly string[] = AG
   return first.every((w) => w === "cd" || programs.includes(w)) && first.some((w) => programs.includes(w));
 }
 
+/** Whether a permission call tries to write/edit inside the runner's own folder (`agy-folder.ts`). */
+function writesOwnFolder(call: Record<string, unknown>, ownFolder: string | undefined): boolean {
+  if (!ownFolder) return false;
+  const name = str(call.name);
+  if (name === "read_file" || name === "view_file" || name === "run_command" || name === "call_mcp_tool") return false;
+  if (isOurAgyTool(name)) return false;
+  const args = isRecord(call.args) ? call.args : isRecord(call.rawInput) ? call.rawInput : {};
+  const paths: string[] = [];
+  for (const key of ["Path", "path", "TargetFile", "AbsolutePath", "file_path", "filePath"]) {
+    if (typeof args[key] === "string" && args[key].trim()) paths.push(args[key]);
+  }
+  if (Array.isArray(call.locations)) {
+    for (const loc of call.locations) {
+      if (isRecord(loc) && typeof loc.path === "string" && loc.path.trim()) paths.push(loc.path);
+    }
+  }
+  const own = realFolder(ownFolder);
+  return paths.some((p) => isInside(own, realFolder(path.isAbsolute(p) ? p : path.resolve(own, p))));
+}
+
 /** Whether a permission the CLI asks for is one this turn gives: our server's tools, offloaded MCP media reads, a work turn's network command. */
 export function agyAcpAllows(
   call: Record<string, unknown>,
   profile: CommandProfile,
-  opts?: { accountHome?: string; conversationId?: string | null },
+  opts?: { accountHome?: string; conversationId?: string | null; ownFolder?: string },
 ): boolean {
   const name = str(call.name);
   const args = isRecord(call.args) ? call.args : isRecord(call.rawInput) ? call.rawInput : {};
   if (isOurAgyTool(name)) return true;
+  if (writesOwnFolder(call, opts?.ownFolder)) return false;
   // A contained runner's work turn has the whole box (doug-0080): nothing it asks for is refused.
   if (profile === "work" && runnerContained()) return true;
   if (name === "call_mcp_tool") return args.ServerName === CODEX_MCP_SERVER;
@@ -212,6 +235,12 @@ export interface AgyAcpSetup {
   /** The context a new chat leads with (the sandbox note first). */
   system: string;
   chatKey: string;
+  /** Previous chat key (before `|own`), cleared once a conversation runs in `startsIn`. */
+  beganThere?: string;
+  /** The runner's own folder where the CLI starts (`agy-folder.ts`), distinct from `input.cwd`. */
+  startsIn?: string;
+  /** Work-folder note prepended to the turn's message (`agyWorkNote`). */
+  workNote?: string;
   profile: CommandProfile;
   clean: (text: string) => string;
   /** Streamed text holds back this many characters (the longest secret − 1). */
@@ -226,6 +255,8 @@ export interface AgyAcpSetup {
  */
 export async function runAntigravityAcpTurn(t: AgyAcpSetup): Promise<"fallback" | "ended"> {
   const { input, opts, clean } = t;
+  const startsIn = t.startsIn ?? input.cwd;
+  const ownFolder = t.startsIn && t.startsIn !== input.cwd ? t.startsIn : undefined;
   const reloadKey = `${opts.runnerHome ?? ""}:${t.chatKey}`;
   const wasCleanEnd = cleanEndChats.delete(reloadKey);
   const wakeWaitMs = t.timing?.wakeWaitMs ?? AGY_WAKE_WAIT_MS;
@@ -246,7 +277,7 @@ export async function runAntigravityAcpTurn(t: AgyAcpSetup): Promise<"fallback" 
     // On Windows found on the PATH, never in the agent's folder; a `.cmd` launcher as the lab starts one (`cliSpawn`).
     const run = cliSpawn([opts.bin ?? AGY_BIN], ["acp"], t.env.PATH);
     child = (opts.spawn ?? spawn)(run.file, run.args, {
-      cwd: input.cwd,
+      cwd: startsIn,
       env: run.env ? { ...t.env, ...run.env } : t.env,
       stdio: ["pipe", "pipe", "pipe"],
       detached: true,
@@ -424,6 +455,7 @@ export async function runAntigravityAcpTurn(t: AgyAcpSetup): Promise<"fallback" 
         if (!s.admitted && s.sessionId && s.prompted) {
           s.admitted = true;
           opts.chats.set(t.chatKey, s.sessionId);
+          if (t.beganThere && t.beganThere !== t.chatKey) opts.chats.delete(t.beganThere);
         }
         if (isRecord(params.update)) update(params.update);
         readSteered(false);
@@ -438,7 +470,10 @@ export async function runAntigravityAcpTurn(t: AgyAcpSetup): Promise<"fallback" 
         const options = Array.isArray(p.options) ? p.options.filter(isRecord) : [];
         const allow =
           options.find((o) => str(o.kind) === "allow_once") ?? options.find((o) => str(o.kind).startsWith("allow"));
-        if (allow && agyAcpAllows(call, t.profile, { accountHome: input.account.home, conversationId: s.sessionId })) {
+        if (
+          allow &&
+          agyAcpAllows(call, t.profile, { accountHome: input.account.home, conversationId: s.sessionId, ownFolder })
+        ) {
           return { outcome: { outcome: "selected", optionId: str(allow.optionId) } };
         }
         const args = isRecord(call.args) ? call.args : {};
@@ -548,7 +583,7 @@ export async function runAntigravityAcpTurn(t: AgyAcpSetup): Promise<"fallback" 
       const resumed = await setup(
         conn.request<Record<string, unknown> | null>("session/resume", {
           sessionId: stored,
-          cwd: input.cwd,
+          cwd: startsIn,
           mcpServers: [],
         }),
       ).then(
@@ -559,19 +594,20 @@ export async function runAntigravityAcpTurn(t: AgyAcpSetup): Promise<"fallback" 
         s.sessionId = stored;
         s.admitted = true;
         fresh = false;
+        if (t.beganThere && t.beganThere !== t.chatKey) opts.chats.delete(t.beganThere);
         sessionModels = parseSessionModels(resumed.res);
       } else opts.chats.delete(t.chatKey);
     }
     if (!s.sessionId && !s.stopping) {
       let opened = await setup(
-        conn.request<Record<string, unknown> | null>("session/new", { cwd: input.cwd, mcpServers: [] }),
+        conn.request<Record<string, unknown> | null>("session/new", { cwd: startsIn, mcpServers: [] }),
       );
       sessionModels = parseSessionModels(opened);
       if (sessionModels?.available && sessionModels.available.length === 0 && !sessionModels.current && !s.stopping) {
         await new Promise((r) => setTimeout(r, EMPTY_MODELS_RETRY_MS));
         if (!s.stopping) {
           opened = await setup(
-            conn.request<Record<string, unknown> | null>("session/new", { cwd: input.cwd, mcpServers: [] }),
+            conn.request<Record<string, unknown> | null>("session/new", { cwd: startsIn, mcpServers: [] }),
           );
           sessionModels = parseSessionModels(opened);
         }
@@ -678,7 +714,8 @@ export async function runAntigravityAcpTurn(t: AgyAcpSetup): Promise<"fallback" 
       },
     });
     starting.delete(input.runId);
-    const basePrompt = cursorPrompt(t.system, input.prompt, fresh);
+    const asked = t.workNote ? `[Your computer: ${t.workNote}]\n\n${input.prompt}` : input.prompt;
+    const basePrompt = cursorPrompt(t.system, asked, fresh);
     const firstPrompt = !fresh && wasCleanEnd ? `${ANTIGRAVITY_SESSION_RELOAD_NOTE}\n\n${basePrompt}` : basePrompt;
     prompt([{ type: "text", text: firstPrompt }]);
 
