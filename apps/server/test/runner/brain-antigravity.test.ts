@@ -531,17 +531,21 @@ test.skipIf(!posix)(
       cacheRead: 400,
     });
     const [first] = logOf(log);
-    // A new chat reads how this computer's sandbox works first (no network: run_code), then the context.
-    expect(first?.prompt).toBe(`${AGY_SANDBOX_NOTE}\n\nYou are Dev, the team's developer.\n\nrun the tests`);
+    // A new chat reads how this computer's sandbox works first (no network: run_code), then the context, then the own-folder note.
+    expect(first?.prompt).toStartWith(`${AGY_SANDBOX_NOTE}\n\nYou are Dev, the team's developer.\n\n[Your computer: `);
+    expect(first?.prompt).toEndWith("]\n\nrun the tests");
     expect(first?.args).not.toContain("--conversation");
     expect(first?.args.join(" ")).not.toContain("tok_run");
     expect(first).toMatchObject({ home: accountDir, run: RUN, token: "tok_run" });
-    expect(JSON.parse(readFileSync(antigravityChatsFile(home), "utf8"))).toEqual({ [`${ACCOUNT}:${SESSION}`]: FIRST });
+    expect(JSON.parse(readFileSync(antigravityChatsFile(home), "utf8"))).toEqual({
+      [`${ACCOUNT}:${SESSION}|own`]: FIRST,
+    });
 
     await run(ctx, turn({ runId: RUN.replace(/1$/, "2"), prompt: "and now?" }));
     const second = logOf(log)[1];
     expect(second?.args.join(" ")).toContain(`--conversation ${FIRST}`);
-    expect(second?.prompt).toBe("and now?");
+    expect(second?.prompt).toStartWith("[Your computer: ");
+    expect(second?.prompt).toEndWith("]\n\nand now?");
 
     // A conversation the CLI no longer has (another runner home names one) comes back as a new one: stopped, started
     // again with the context.
@@ -550,11 +554,14 @@ test.skipIf(!posix)(
     mkdirSync(path.dirname(antigravityChatsFile(other.home)), { recursive: true });
     writeFileSync(
       antigravityChatsFile(other.home),
-      JSON.stringify({ [`${ACCOUNT}:${SESSION}`]: "c3b60000-0000-4000-8000-0000000000ff" }),
+      JSON.stringify({ [`${ACCOUNT}:${SESSION}|own`]: "c3b60000-0000-4000-8000-0000000000ff" }),
     );
     const again = await run(other.ctx, turn({ runId: RUN.replace(/1$/, "3"), prompt: "still there?" }));
     expect(again.at(-1)).toMatchObject({ type: "done" });
-    expect(logOf(log).at(-1)?.prompt).toBe(`${AGY_SANDBOX_NOTE}\n\nYou are Dev, the team's developer.\n\nstill there?`);
+    expect(logOf(log).at(-1)?.prompt).toStartWith(
+      `${AGY_SANDBOX_NOTE}\n\nYou are Dev, the team's developer.\n\n[Your computer: `,
+    );
+    expect(logOf(log).at(-1)?.prompt).toEndWith("]\n\nstill there?");
   },
   20_000,
 );
@@ -1270,8 +1277,13 @@ test.skipIf(!posix)(
     expect(calls[3]?.params).toMatchObject({ configId: "thought_level", value: "high" });
     expect(calls[4]?.params).toMatchObject({ modeId: "accept-edits" });
     expect(calls[5]).toMatchObject({ run: RUN });
-    expect(promptsOf(log)[0]).toBe(`${AGY_SANDBOX_NOTE}\n\nYou are Dev, the team's developer.\n\nrun the tests`);
-    expect(JSON.parse(readFileSync(antigravityChatsFile(home), "utf8"))).toEqual({ [`${ACCOUNT}:${SESSION}`]: FIRST });
+    expect(promptsOf(log)[0]).toStartWith(
+      `${AGY_SANDBOX_NOTE}\n\nYou are Dev, the team's developer.\n\n[Your computer: `,
+    );
+    expect(promptsOf(log)[0]).toEndWith("]\n\nrun the tests");
+    expect(JSON.parse(readFileSync(antigravityChatsFile(home), "utf8"))).toEqual({
+      [`${ACCOUNT}:${SESSION}|own`]: FIRST,
+    });
     // The run's tools are loaded up front.
     const config = JSON.parse(
       readFileSync(
@@ -1292,7 +1304,8 @@ test.skipIf(!posix)(
     const resumed = acpLog(log).slice(calls.length);
     expect(resumed.map((c) => c.acp)).toContain("session/resume");
     expect(resumed.find((c) => c.acp === "session/set_mode")?.params).toMatchObject({ modeId: "default" });
-    expect(promptsOf(log)[1]).toBe(`${ANTIGRAVITY_SESSION_RELOAD_NOTE}\n\nand now?`);
+    expect(promptsOf(log)[1]).toStartWith(`${ANTIGRAVITY_SESSION_RELOAD_NOTE}\n\n[Your computer: `);
+    expect(promptsOf(log)[1]).toEndWith("]\n\nand now?");
   },
   20_000,
 );
@@ -1441,7 +1454,8 @@ test.skipIf(!posix)(
     // 2nd turn (`session/resume` after clean end): carries reload notice
     const t2 = await run(ctx, turn({ runId: RUN.replace(/1$/, "2"), prompt: "BRIDGE_ONLY second turn" }));
     expect(t2.at(-1)).toMatchObject({ type: "done" });
-    expect(promptsOf(log)[1]).toBe(`${ANTIGRAVITY_SESSION_RELOAD_NOTE}\n\nBRIDGE_ONLY second turn`);
+    expect(promptsOf(log)[1]).toStartWith(`${ANTIGRAVITY_SESSION_RELOAD_NOTE}\n\n[Your computer: `);
+    expect(promptsOf(log)[1]).toEndWith("]\n\nBRIDGE_ONLY second turn");
 
     // 3rd turn fails with LIMIT (`session/resume` after t2's clean end got the note, but ends in error)
     const t3 = await run(ctx, turn({ runId: RUN.replace(/1$/, "3"), prompt: "LIMIT" }));
@@ -1450,7 +1464,8 @@ test.skipIf(!posix)(
     // 4th turn (`session/resume` after t3's error): NO reload notice!
     const t4 = await run(ctx, turn({ runId: RUN.replace(/1$/, "4"), prompt: "BRIDGE_ONLY after error" }));
     expect(t4.at(-1)).toMatchObject({ type: "done" });
-    expect(promptsOf(log)[3]).toBe("BRIDGE_ONLY after error");
+    expect(promptsOf(log)[3]).not.toContain("<dougbot_session_reload>");
+    expect(promptsOf(log)[3]).toEndWith("]\n\nBRIDGE_ONLY after error");
 
     // 5th turn canceled (`HANG` + abort): ends canceled
     const stop = new AbortController();
@@ -1465,7 +1480,8 @@ test.skipIf(!posix)(
     // 6th turn (`session/resume` after t5's cancel): NO reload notice!
     const t6 = await run(ctx, turn({ runId: RUN.replace(/1$/, "6"), prompt: "BRIDGE_ONLY after cancel" }));
     expect(t6.at(-1)).toMatchObject({ type: "done" });
-    expect(promptsOf(log)[5]).toBe("BRIDGE_ONLY after cancel");
+    expect(promptsOf(log)[5]).not.toContain("<dougbot_session_reload>");
+    expect(promptsOf(log)[5]).toEndWith("]\n\nBRIDGE_ONLY after cancel");
 
     // 7th turn after clean end, but CLI lost stored conversation (`session/resume` fails -> `session/new`): NO reload notice!
     rmSync(path.join(accountDir, ".gemini", "antigravity-cli", "fake-conversations.json"), { force: true });

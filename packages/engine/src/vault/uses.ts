@@ -107,6 +107,41 @@ export async function recordVaultUse(
   });
 }
 
+/** Records that a real script routine injected a Vault key into its isolated 0600 env file (never its value). */
+export async function recordRoutineKeyUse(
+  deps: Pick<VaultDeps, "db" | "now">,
+  input: { orgId: string; itemId: string; agentId: string; routineId: string; creatorUserId: string | null },
+): Promise<void> {
+  if (!UUID.test(input.itemId)) return;
+  const { db } = deps;
+  const [item] = await db
+    .select({ id: vaultItems.id, kind: vaultItems.kind, title: vaultItems.title })
+    .from(vaultItems)
+    .where(and(eq(vaultItems.orgId, input.orgId), eq(vaultItems.id, input.itemId)));
+  if (!item) return;
+  const now = vaultNow(deps);
+  await db.transaction(async (tx) => {
+    await tx.insert(vaultUses).values({
+      orgId: input.orgId,
+      itemId: input.itemId,
+      action: "key",
+      agentId: input.agentId,
+      onBehalfOfUserId: input.creatorUserId,
+      routineId: routineRef(input.orgId, input.routineId),
+      createdAt: now,
+    });
+    await tx.update(vaultItems).set({ lastUsedAt: now }).where(eq(vaultItems.id, input.itemId));
+    await recordAudit(tx, {
+      orgId: input.orgId,
+      actor: { type: "agent", id: input.agentId },
+      action: "vault.item_used",
+      target: { type: "vault_item", id: input.itemId },
+      details: { kind: item.kind, title: item.title, use: "key", source: "script_routine" },
+      onBehalfOfUserId: input.creatorUserId,
+    });
+  });
+}
+
 /** An agent read contacts' fields: one `read` per item and run, however often it lists them. */
 export async function recordReads(
   deps: Pick<VaultDeps, "db" | "now">,

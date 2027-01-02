@@ -3428,6 +3428,11 @@ export const EXTRA_COLUMNS = [
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "teams_cards_bot_kind_target_uniq" ON "teams_cards" ("bot_id", "kind", "target_id")`,
   `CREATE INDEX IF NOT EXISTS "teams_cards_target_idx" ON "teams_cards" ("org_id", "kind", "target_id")`,
+  `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "script_command" text`,
+  `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "script_timeout_seconds" integer`,
+  `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "script_vault_keys" jsonb NOT NULL DEFAULT '[]'::jsonb`,
+  `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "script_cwd" text`,
+  `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "script_state" jsonb`,
 ];
 
 /** The advisory lock every process takes around its migrations (`DatabaseHandle.migrate`). */

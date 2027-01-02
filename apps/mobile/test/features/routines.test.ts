@@ -216,6 +216,15 @@ describe("the row's lines", () => {
 
   test("the runs' caption", () => {
     expect(runCaption(routine({ id: "r", state: "running" }))).toEqual({ kind: "running" });
+    expect(runCaption(routine({ id: "r", scriptState: { scope: "systemd", status: "running" } }))).toEqual({
+      kind: "running",
+    });
+    expect(
+      runCaption(routine({ id: "r", scriptState: { scope: "systemd", status: "stopped", stoppedAt: later(-HOUR) } })),
+    ).toEqual({ kind: "scriptStopped", at: later(-HOUR) });
+    expect(runCaption(routine({ id: "r", scriptState: { scope: "in_process", status: "failed" } }))).toEqual({
+      kind: "scriptFailed",
+    });
     expect(runCaption(routine({ id: "r" }))).toEqual({ kind: "never" });
     const t0 = later(-3 * HOUR);
     const t1 = later(-2 * HOUR);

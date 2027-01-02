@@ -669,11 +669,22 @@ function useRunWords() {
   return {
     status: (s: RunStatus) => t(`routines.statusWord.${s}`),
     caption: (r: Routine, now: Date) => {
-      if (isRunning(r)) return isInLine(r) ? t("routines.outcome.queued") : t("routines.runningNow");
+      if (isRunning(r) || r.scriptState?.status === "running")
+        return isInLine(r) && r.scriptState?.status !== "running"
+          ? t("routines.outcome.queued")
+          : t("routines.runningNow");
       // The finished runs (one at work is the strip's own "running").
       const runs = runPixels(r.recentRuns.length > 0 ? r.recentRuns : r.lastRun ? [r.lastRun] : []);
       const last = runs[0];
-      if (!last) return t("routines.neverRan");
+      if (!last) {
+        if (r.scriptState?.status === "stopped") {
+          return r.scriptState.stoppedAt
+            ? t("routines.lastRun.stopped", { when: relativeTime(t, i18n.language, r.scriptState.stoppedAt, now) })
+            : t("routines.scriptJob.stopped");
+        }
+        if (r.scriptState?.status === "failed") return t("routines.scriptJob.failed");
+        return t("routines.neverRan");
+      }
       const silent = runs.filter((x) => x.status === "silent").length;
       if (last.status === "silent" && silent > 1) return t("routines.silentOf", { count: silent, total: runs.length });
       const when = relativeTime(t, i18n.language, last.at, now);
@@ -2825,6 +2836,21 @@ export function RoutineDialog({
   const [draftBrain, setDraftBrain] = useState<RoutineBrainInput | null>(null);
   const taughtTasksQuery = useTaughtTasks(org.id, open);
   const [taughtTaskId, setTaughtTaskId] = useState<string>(routine?.taughtTaskId ?? "");
+  const [mode, setMode] = useState<"prompt" | "script">(() => (routine?.scriptCommand ? "script" : "prompt"));
+  const [scriptCommand, setScriptCommand] = useState<string>(routine?.scriptCommand ?? "");
+  const [scriptTimeout, setScriptTimeout] = useState<string>(() => {
+    if (!routine?.scriptCommand) return "3600";
+    return routine.scriptTimeoutSeconds === null || routine.scriptTimeoutSeconds === undefined
+      ? "unlimited"
+      : String(routine.scriptTimeoutSeconds);
+  });
+  const [scriptCwd, setScriptCwd] = useState<string>(routine?.scriptCwd ?? "");
+  const [scriptVaultKeysText, setScriptVaultKeysText] = useState<string>((routine?.scriptVaultKeys ?? []).join(", "));
+  const parsedScriptTimeout = scriptTimeout === "unlimited" ? null : Number(scriptTimeout);
+  const parsedScriptVaultKeys = scriptVaultKeysText
+    .split(/[\s,]+/)
+    .map((k) => k.trim())
+    .filter(Boolean);
   const chosenAgent = actors.dir.agentById.get(agentId);
   const say = useSay();
   const [touched, setTouched] = useState(false);
@@ -3016,6 +3042,16 @@ export function RoutineDialog({
     if ((taughtTaskId || null) !== (r.taughtTaskId ?? null)) {
       patch.taughtTaskId = taughtTaskId || null;
     }
+    if (mode === "script") {
+      if (scriptCommand.trim() !== (r.scriptCommand ?? "")) patch.scriptCommand = scriptCommand.trim();
+      if (parsedScriptTimeout !== (r.scriptTimeoutSeconds ?? null)) patch.scriptTimeoutSeconds = parsedScriptTimeout;
+      if ((scriptCwd.trim() || null) !== (r.scriptCwd ?? null)) patch.scriptCwd = scriptCwd.trim() || null;
+      if (JSON.stringify(parsedScriptVaultKeys) !== JSON.stringify(r.scriptVaultKeys ?? [])) {
+        patch.scriptVaultKeys = parsedScriptVaultKeys;
+      }
+    } else if (r.scriptCommand) {
+      patch.scriptCommand = null;
+    }
     return patch;
   };
   // A routine on someone's computer that runs hourly or more often: say how often it wakes that computer.
@@ -3058,7 +3094,15 @@ export function RoutineDialog({
   };
   const submit = () => {
     setTouched(true);
-    if ((!part && !prompt.trim()) || unfilled || overLimit(prompt, promptLimit) || !agentId || !scheduleOk) return;
+    const isScript = mode === "script";
+    if (!part && isScript && !scriptCommand.trim()) return;
+    if (
+      (!part && !isScript && !prompt.trim()) ||
+      (!isScript && (unfilled || overLimit(prompt, promptLimit))) ||
+      !agentId ||
+      !scheduleOk
+    )
+      return;
     if (routine) {
       const all = changes(routine);
       // A part sends only its own fields (a prompt stored with spaces around it is not a change of "Quando").
@@ -3093,12 +3137,23 @@ export function RoutineDialog({
         input: {
           name: name.trim() || undefined,
           agentId,
-          prompt: prompt.trim(),
+          prompt:
+            mode === "script" ? prompt.trim() || name.trim() || scriptCommand.trim().slice(0, 200) : prompt.trim(),
           target: targetValue(),
           trigger: trigger(),
           report,
-          ...(aiMode === "own" ? { brain: draftBrain ?? { model: chosenAgent?.model || "auto" } } : {}),
-          ...(taughtTaskId ? { taughtTaskId } : {}),
+          ...(aiMode === "own" && mode !== "script"
+            ? { brain: draftBrain ?? { model: chosenAgent?.model || "auto" } }
+            : {}),
+          ...(taughtTaskId && mode !== "script" ? { taughtTaskId } : {}),
+          ...(mode === "script"
+            ? {
+                scriptCommand: scriptCommand.trim(),
+                scriptTimeoutSeconds: parsedScriptTimeout,
+                scriptVaultKeys: parsedScriptVaultKeys,
+                scriptCwd: scriptCwd.trim() || null,
+              }
+            : {}),
         },
       },
       {
@@ -3197,58 +3252,136 @@ export function RoutineDialog({
             )}
             {!part && (
               <>
-                <Field
-                  label={t("routines.form.what")}
-                  id="nr-what"
-                  error={
-                    !touched
-                      ? undefined
-                      : !prompt.trim()
-                        ? t("routines.form.required")
-                        : unfilled
-                          ? t("routines.presets.fillBlank")
-                          : undefined
-                  }
-                >
-                  <Textarea
-                    rows={3}
-                    value={prompt}
-                    limit={promptLimit}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    placeholder={t("routines.form.whatPlaceholder")}
+                <Field label={t("routines.scriptJob.mode")} group>
+                  <Segmented
+                    label={t("routines.scriptJob.mode")}
+                    value={mode}
+                    onValueChange={setMode}
+                    options={[
+                      { value: "prompt" as const, label: t("routines.scriptJob.modePrompt") },
+                      { value: "script" as const, label: t("routines.scriptJob.modeScript") },
+                    ]}
                   />
                 </Field>
-                <Field label={t("routines.form.name")} id="nr-name">
-                  <Input value={name} onChange={(e) => setName(e.target.value)} />
-                </Field>
-                {(taughtTasksQuery.data?.length ?? 0) > 0 && (
-                  <Field
-                    label={t("taughtTasks.routineLabel")}
-                    id="nr-taught-task"
-                    hint={{
-                      name: t("common.about", { label: t("taughtTasks.routineLabel") }),
-                      text: t("taughtTasks.routineHint"),
-                    }}
-                  >
-                    <Select
-                      value={taughtTaskId || "__none__"}
-                      onValueChange={(v) => {
-                        const nextId = v === "__none__" ? "" : v;
-                        setTaughtTaskId(nextId);
-                        const picked = taughtTasksQuery.data?.find((item) => item.id === nextId);
-                        if (picked && !prompt.trim()) setPrompt(picked.name);
-                        if (picked && !name.trim()) setName(picked.name);
+                {mode === "script" ? (
+                  <>
+                    <Field
+                      label={t("routines.scriptJob.commandLabel")}
+                      id="nr-script-command"
+                      error={touched && !scriptCommand.trim() ? t("routines.scriptJob.commandRequired") : undefined}
+                    >
+                      <Textarea
+                        rows={4}
+                        value={scriptCommand}
+                        onChange={(e) => setScriptCommand(e.target.value)}
+                        placeholder={t("routines.scriptJob.commandPlaceholder")}
+                        style={{ fontFamily: "var(--font-mono)" }}
+                      />
+                    </Field>
+                    <Field label={t("routines.form.name")} id="nr-name">
+                      <Input value={name} onChange={(e) => setName(e.target.value)} />
+                    </Field>
+                    <Field
+                      label={t("routines.scriptJob.timeoutLabel")}
+                      id="nr-script-timeout"
+                      hint={{
+                        name: t("common.about", { label: t("routines.scriptJob.timeoutLabel") }),
+                        text: t("routines.scriptJob.timeoutHint"),
                       }}
-                      options={[
-                        { value: "__none__", label: t("taughtTasks.routineNone") },
-                        ...(taughtTasksQuery.data ?? []).map((item) => ({
-                          value: item.id,
-                          label: item.name,
-                          description: item.slug,
-                        })),
-                      ]}
-                    />
-                  </Field>
+                    >
+                      <Select
+                        value={scriptTimeout}
+                        onValueChange={setScriptTimeout}
+                        options={[
+                          { value: "300", label: t("routines.scriptJob.timeoutOptions.300") },
+                          { value: "900", label: t("routines.scriptJob.timeoutOptions.900") },
+                          { value: "3600", label: t("routines.scriptJob.timeoutOptions.3600") },
+                          { value: "21600", label: t("routines.scriptJob.timeoutOptions.21600") },
+                          { value: "86400", label: t("routines.scriptJob.timeoutOptions.86400") },
+                          { value: "unlimited", label: t("routines.scriptJob.timeoutOptions.unlimited") },
+                        ]}
+                      />
+                    </Field>
+                    <Field label={t("routines.scriptJob.cwdLabel")} id="nr-script-cwd">
+                      <Input
+                        value={scriptCwd}
+                        onChange={(e) => setScriptCwd(e.target.value)}
+                        placeholder="/srv/app"
+                        style={{ fontFamily: "var(--font-mono)" }}
+                      />
+                    </Field>
+                    <Field
+                      label={t("routines.scriptJob.vaultKeysLabel")}
+                      id="nr-script-vault-keys"
+                      hint={{
+                        name: t("common.about", { label: t("routines.scriptJob.vaultKeysLabel") }),
+                        text: t("routines.scriptJob.vaultKeysHint"),
+                      }}
+                    >
+                      <Input
+                        value={scriptVaultKeysText}
+                        onChange={(e) => setScriptVaultKeysText(e.target.value)}
+                        placeholder={t("routines.scriptJob.vaultKeysPlaceholder")}
+                        style={{ fontFamily: "var(--font-mono)" }}
+                      />
+                    </Field>
+                  </>
+                ) : (
+                  <>
+                    <Field
+                      label={t("routines.form.what")}
+                      id="nr-what"
+                      error={
+                        !touched
+                          ? undefined
+                          : !prompt.trim()
+                            ? t("routines.form.required")
+                            : unfilled
+                              ? t("routines.presets.fillBlank")
+                              : undefined
+                      }
+                    >
+                      <Textarea
+                        rows={3}
+                        value={prompt}
+                        limit={promptLimit}
+                        onChange={(e) => setPrompt(e.target.value)}
+                        placeholder={t("routines.form.whatPlaceholder")}
+                      />
+                    </Field>
+                    <Field label={t("routines.form.name")} id="nr-name">
+                      <Input value={name} onChange={(e) => setName(e.target.value)} />
+                    </Field>
+                    {(taughtTasksQuery.data?.length ?? 0) > 0 && (
+                      <Field
+                        label={t("taughtTasks.routineLabel")}
+                        id="nr-taught-task"
+                        hint={{
+                          name: t("common.about", { label: t("taughtTasks.routineLabel") }),
+                          text: t("taughtTasks.routineHint"),
+                        }}
+                      >
+                        <Select
+                          value={taughtTaskId || "__none__"}
+                          onValueChange={(v) => {
+                            const nextId = v === "__none__" ? "" : v;
+                            setTaughtTaskId(nextId);
+                            const picked = taughtTasksQuery.data?.find((item) => item.id === nextId);
+                            if (picked && !prompt.trim()) setPrompt(picked.name);
+                            if (picked && !name.trim()) setName(picked.name);
+                          }}
+                          options={[
+                            { value: "__none__", label: t("taughtTasks.routineNone") },
+                            ...(taughtTasksQuery.data ?? []).map((item) => ({
+                              value: item.id,
+                              label: item.name,
+                              description: item.slug,
+                            })),
+                          ]}
+                        />
+                      </Field>
+                    )}
+                  </>
                 )}
               </>
             )}

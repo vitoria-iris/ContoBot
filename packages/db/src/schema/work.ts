@@ -307,6 +307,30 @@ export const routines = pgTable(
     taughtTaskId: uuid(),
     /** Optional non-secret input values for the linked taught task. */
     taughtTaskInputs: jsonb().$type<Record<string, string>>(),
+    /**
+     * Real shell command/script executed without model calls, isolated in a transient systemd unit
+     * (`contobot-scripts.slice`) when systemd is present or in-process otherwise. Created by `EXTRA_COLUMNS`.
+     */
+    scriptCommand: text(),
+    /** Max runtime in seconds for `scriptCommand` (`null`: unlimited, auto-restarts on crash). Created by `EXTRA_COLUMNS`. */
+    scriptTimeoutSeconds: integer(),
+    /** Vault key variable names (`UPPER_SNAKE`) injected via a 0600 tmpfs env file. Created by `EXTRA_COLUMNS`. */
+    scriptVaultKeys: jsonb().$type<string[]>().notNull().default([]),
+    /** Optional working directory for `scriptCommand`. Created by `EXTRA_COLUMNS`. */
+    scriptCwd: text(),
+    /** Live execution state for a script routine (unit name, scope, status, pid, crash timestamps). Created by `EXTRA_COLUMNS`. */
+    scriptState: jsonb().$type<{
+      unitName?: string;
+      scope: "systemd" | "in_process";
+      status: "running" | "stopped" | "failed";
+      pid?: number | null;
+      routineRunId?: string | null;
+      startedAt?: string | null;
+      stoppedAt?: string | null;
+      lastExitCode?: number | null;
+      crashTimes?: number[];
+      restartAt?: string | null;
+    } | null>(),
     nextRunAt: timestamp({ withTimezone: true }),
     lastRunAt: timestamp({ withTimezone: true }),
     createdByUserId: text().references(() => users.id, { onDelete: "set null" }),

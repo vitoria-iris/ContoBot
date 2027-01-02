@@ -67,6 +67,12 @@ export const ROUTINE_CODE_TEXT: Record<string, string> = {
   reminder_sent: "Reminder sent",
   once_sent: "Sent",
   recipient_unreachable: "Not sent: the person it was for is no longer in the workspace",
+  script_ok: "Script finished",
+  script_crashed: "Script exited unexpectedly and will restart",
+  script_crash_limit: "Script failed after 20 crashes in 1 hour",
+  script_timeout: "Script stopped after reaching its time limit",
+  script_failed: "Script exited with an error",
+  script_start_failed: "Script failed to start",
 };
 
 export const routineCodeText = (code: string | null | undefined) => (code && ROUTINE_CODE_TEXT[code]) || code || "";
@@ -164,6 +170,11 @@ export async function pauseRoutine(
     )
     .returning();
   if (!row) return false;
+  // Stop any running script unit or scheduled auto-restart when the routine pauses itself.
+  if (row.scriptCommand) {
+    const { stopScriptRoutine } = await import("./script-runner");
+    await stopScriptRoutine({ db: deps.db, pubsub: deps.pubsub }, row.id).catch(() => {});
+  }
   // Resumed before the run at work ends, it goes on from its next time, not from one that passed before the pause.
   await dropKeptSlot(deps.db, row.id, "paused");
   await recordAudit(deps.db, {

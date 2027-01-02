@@ -474,6 +474,8 @@ export async function haltRoutineRuns(
     await endWithRun(deps, rr, ar, { status: "canceled", code: end.code, byUserId: end.byUserId ?? null });
     stopped++;
   }
+  const { stopScriptRoutine } = await import("./script-runner");
+  await stopScriptRoutine(deps, routineId).catch(() => {});
   return stopped;
 }
 

@@ -143,6 +143,16 @@ import {
 } from "./rrule";
 import { providerFailure } from "./runs";
 import { describeWhen, parseSchedule, parseScheduleOrOnce, readSchedule, type ScheduleOrOnceParse } from "./schedule";
+import {
+  cleanScriptCommand,
+  cleanScriptCwd,
+  cleanScriptTimeout,
+  cleanScriptVaultKeys,
+  type RoutineScriptState,
+  type ScriptSystemAdapter,
+  startScriptRoutineRun,
+  stopScriptRoutine,
+} from "./script-runner";
 import { deliverSectorCards, type SectorCardDeps } from "./sector-cards/cards";
 import { assertCanWork, closedRefusal, deletionPending, orgStanding, standingRefusal } from "./standing";
 import { maskCredentials } from "./tool-detail";
@@ -155,6 +165,7 @@ import {
   pauseContinuesPastPlan,
   USAGE_WAIT_CODES,
 } from "./usage-pause";
+import type { VaultDeps } from "./vault";
 import { WEB_USAGE_PROVIDER } from "./web-tools";
 
 export { startRoutineRun } from "./routine-room";
@@ -471,6 +482,16 @@ export interface RoutineView {
   /** Optional taught browser task replayed with zero model calls on each firing. */
   taughtTaskId?: string | null;
   taughtTaskInputs?: Record<string, string> | null;
+  /** Optional real shell command/script executed without model calls (in `contobot-scripts.slice` when systemd exists). */
+  scriptCommand?: string | null;
+  /** Max runtime in seconds for `scriptCommand` (`null`: unlimited, auto-restarts on crash). */
+  scriptTimeoutSeconds?: number | null;
+  /** Vault key variable names (`UPPER_SNAKE`) injected via a 0600 tmpfs env file. */
+  scriptVaultKeys?: string[];
+  /** Optional working directory for `scriptCommand`. */
+  scriptCwd?: string | null;
+  /** Live execution state for a script routine. */
+  scriptState?: RoutineScriptState | null;
 }
 
 export interface RoutineInput {
@@ -495,6 +516,14 @@ export interface RoutineInput {
   /** Optional taught browser task executed deterministically with zero model calls. */
   taughtTaskId?: string | null;
   taughtTaskInputs?: Record<string, string> | null;
+  /** Real shell command/script executed without model calls. */
+  scriptCommand?: string | null;
+  /** Max runtime in seconds for `scriptCommand` (`null`: unlimited). */
+  scriptTimeoutSeconds?: number | null;
+  /** Vault key variable names injected via a 0600 tmpfs env file. */
+  scriptVaultKeys?: string[];
+  /** Optional working directory for `scriptCommand`. */
+  scriptCwd?: string | null;
 }
 
 export type RoutineTriggerInput =
@@ -543,6 +572,10 @@ export interface RoutineDeps {
   ai?: Omit<AiStatusDeps, "db">;
   /** The right hand's sector cards at its ronda's slots (docs/adr/doug-0020-doug-sector-cards.md); absent: none. */
   sectorCards?: SectorCardDeps;
+  /** Vault access for script routines that inject keys via a 0600 tmpfs env file. */
+  vault?: VaultDeps | null;
+  /** Injectable systemd/in-process adapter for script routines (defaults to host detection). */
+  scriptAdapter?: ScriptSystemAdapter;
 }
 
 type RoutineRow = typeof routines.$inferSelect;
@@ -1239,13 +1272,13 @@ async function views(
         ? "waiting_person"
         : usagePause
           ? "usage_paused"
-          : open.length > 0
+          : open.length > 0 || r.scriptState?.status === "running"
             ? "running"
             : !r.active
               ? "paused"
               : hook && !hooked.has(hook)
                 ? "needs_webhook"
-                : r.failuresInRow > 0
+                : r.failuresInRow > 0 || r.scriptState?.status === "failed"
                   ? "failing"
                   : "active";
     const outcomes = new Map<string, number>();
@@ -1319,6 +1352,15 @@ async function views(
       canManage: right.manages,
       ...(script ? { script } : {}),
       ...(r.taughtTaskId ? { taughtTaskId: r.taughtTaskId, taughtTaskInputs: r.taughtTaskInputs ?? null } : {}),
+      ...(r.scriptCommand
+        ? {
+            scriptCommand: right.reads || right.publicPrompt ? r.scriptCommand : null,
+            scriptTimeoutSeconds: r.scriptTimeoutSeconds ?? null,
+            scriptVaultKeys: r.scriptVaultKeys ?? [],
+            scriptCwd: right.reads || right.publicPrompt ? (r.scriptCwd ?? null) : null,
+            scriptState: r.scriptState ?? null,
+          }
+        : {}),
       createdByUserId: r.createdByUserId,
       lastRun: runs[0] ?? null,
       recentRuns: runs,
@@ -1680,7 +1722,15 @@ export async function createRoutine(
   if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
   // A routine asks the agent on its creator's behalf: only people who can talk to it create one.
   if (!canTalkTo(agent, actorId, await speakerFor(db, orgId, actorId))) throw await audienceError(db, agent);
-  const prompt = input.prompt.trim().slice(0, 10_000);
+  const scriptCommand =
+    input.scriptCommand !== undefined && input.scriptCommand !== null && input.scriptCommand.trim() !== ""
+      ? cleanScriptCommand(input.scriptCommand)
+      : null;
+  const scriptTimeoutSeconds = scriptCommand ? cleanScriptTimeout(input.scriptTimeoutSeconds) : null;
+  const scriptVaultKeys = scriptCommand ? cleanScriptVaultKeys(input.scriptVaultKeys) : [];
+  const scriptCwd = scriptCommand ? cleanScriptCwd(input.scriptCwd) : null;
+  const rawPrompt = input.prompt.trim().slice(0, 10_000);
+  const prompt = rawPrompt || (scriptCommand ? input.name?.trim() || scriptCommand.slice(0, 200) : "");
   if (!prompt) throw new ValidationError("Say what the agent should do", "routine.prompt_required");
   await checkTarget(db, orgId, agent.id, input.target, actorId);
   const trigger = await resolveTrigger(deps, actorId, orgId, input.trigger);
@@ -1722,6 +1772,7 @@ export async function createRoutine(
       readOnly: input.trigger.type === "webhook" && input.trigger.readOnly === true,
       ...(input.taughtTaskId ? { taughtTaskId: input.taughtTaskId } : {}),
       ...(input.taughtTaskInputs ? { taughtTaskInputs: input.taughtTaskInputs } : {}),
+      ...(scriptCommand ? { scriptCommand, scriptTimeoutSeconds, scriptVaultKeys, scriptCwd } : {}),
       createdByUserId: actorId,
     })
     .returning();
@@ -2057,6 +2108,10 @@ export interface RoutinePatch {
   active?: boolean;
   taughtTaskId?: string | null;
   taughtTaskInputs?: Record<string, string> | null;
+  scriptCommand?: string | null;
+  scriptTimeoutSeconds?: number | null;
+  scriptVaultKeys?: string[];
+  scriptCwd?: string | null;
   access?: RoutineAccess;
   report?: RoutineReport;
   /**
@@ -2161,6 +2216,21 @@ export async function updateRoutine(
   if (patch.access !== undefined) set.access = routineAccessOf(patch.access);
   if (patch.taughtTaskId !== undefined) set.taughtTaskId = patch.taughtTaskId;
   if (patch.taughtTaskInputs !== undefined) set.taughtTaskInputs = patch.taughtTaskInputs;
+  if (patch.scriptCommand !== undefined) {
+    set.scriptCommand =
+      patch.scriptCommand === null || patch.scriptCommand.trim() === ""
+        ? null
+        : cleanScriptCommand(patch.scriptCommand);
+  }
+  if (patch.scriptTimeoutSeconds !== undefined) {
+    set.scriptTimeoutSeconds = cleanScriptTimeout(patch.scriptTimeoutSeconds);
+  }
+  if (patch.scriptVaultKeys !== undefined) {
+    set.scriptVaultKeys = cleanScriptVaultKeys(patch.scriptVaultKeys);
+  }
+  if (patch.scriptCwd !== undefined) {
+    set.scriptCwd = cleanScriptCwd(patch.scriptCwd);
+  }
   if (patch.report !== undefined) set.report = routineReportOf(patch.report);
   if (patch.ownActions !== undefined) {
     const ownActions = ownActionsOf(patch.ownActions);
@@ -2366,6 +2436,10 @@ async function dropRoutine(deps: RoutineDeps, actorId: string, current: RoutineR
     })
     .where(eq(routines.id, current.id));
   await haltRoutineRuns(deps, orgId, current.id, { code: "deleted", byUserId: actorId });
+  if (current.scriptCommand)
+    await stopScriptRoutine({ db: deps.db, pubsub: deps.pubsub, adapter: deps.scriptAdapter }, current.id).catch(
+      () => {},
+    );
   // Its widget stays, updating only when asked (ADR 0135 §4).
   if (targetOf(current).type === "widget") await widgetRoutineGone(deps, orgId, current.id);
   await cancelRoutineAhead(deps, orgId, current.id, actorId);
@@ -2594,6 +2668,8 @@ export async function setRoutineActive(
     .returning();
   if (!active) {
     await haltRoutineRuns(deps, orgId, id, { code: "paused", byUserId: actorId });
+    if (current.scriptCommand)
+      await stopScriptRoutine({ db: deps.db, pubsub: deps.pubsub, adapter: deps.scriptAdapter }, id).catch(() => {});
     await cancelRoutineAhead(deps, orgId, id, actorId);
   } else await resolveRoutinePaused(deps, orgId, id).catch(() => {});
   const watch = row ? (await watchesOf(deps.db, [row.id])).get(row.id) : undefined;
@@ -3009,15 +3085,17 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
   if (await checkGuardrailPause(db, run.orgId, { agentId: routine.agentId, personWaiting })) {
     return skip("guardrail_paused");
   }
-  // A plain reminder only posts the agent's message, with no model call: a spent usage cap never holds it, or the
-  // person misses what they asked to be told for a reason that has nothing to do with it.
+  // A plain reminder only posts the agent's message, with no model call; a real script routine runs in its own
+  // systemd slice (or in-process fallback) with no model call: a spent usage cap never holds either.
   const plainReminder = (() => {
     const t = targetOf(routine);
     return t.type === "conversation" && t.reminder === true;
   })();
-  const cap = plainReminder
-    ? { blocked: null }
-    : await checkUsageCap(db, run.orgId, { agentId: routine.agentId, personWaiting });
+  const isRealScript = Boolean(routine.scriptCommand?.trim());
+  const cap =
+    plainReminder || isRealScript
+      ? { blocked: null }
+      : await checkUsageCap(db, run.orgId, { agentId: routine.agentId, personWaiting });
   if (cap.blocked) {
     const skipped = await skipRoutineRun(db, run.id, "usage_cap");
     if (routine.triggerType === "once") {
@@ -3130,6 +3208,22 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     if ("skip" in sent) return skip(sent.skip);
     await ran();
     await afterRoutineRunEnded(deps, { ...ref, status: "reported", code: "once_sent", event: null });
+    return;
+  }
+
+  // A real script routine runs its command outside the engine (systemd transient unit or in-process fallback) with zero model calls.
+  if (isRealScript) {
+    await startScriptRoutineRun(
+      {
+        db,
+        pubsub: deps.pubsub,
+        vault: deps.vault,
+        adapter: deps.scriptAdapter,
+      },
+      routine,
+      run,
+    );
+    await ran();
     return;
   }
 

@@ -645,6 +645,7 @@ export const SYSTEM_STOP_REASONS = [
   "routine_paused",
   "routine_deleted",
   "routine_creator_left",
+  "routine_script_crash_limit",
   "workspace_paused",
   "workspace_suspended",
   "workspace_deleting",

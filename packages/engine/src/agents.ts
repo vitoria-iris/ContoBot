@@ -1053,6 +1053,11 @@ export async function archiveAgent(
   // What waits on its plan or budget won't run: its notes say so now. Loaded here: the usage pause loads agents.
   const { stopAgentUsageWaits } = await import("./usage-pause");
   await stopAgentUsageWaits({ db, pubsub }, orgId, agentId).catch(() => null);
+  // Stop any real script routines and adopted background commands owned by the archived agent.
+  const { stopAgentScriptRoutines } = await import("./script-runner");
+  await stopAgentScriptRoutines({ db, pubsub }, orgId, agentId).catch(() => null);
+  const { backgroundCommandAdopter } = await import("./background-command-adoption");
+  await backgroundCommandAdopter.stopForAgent(agentId).catch(() => null);
   await publishAgentsChanged(pubsub, orgId);
 }
 
