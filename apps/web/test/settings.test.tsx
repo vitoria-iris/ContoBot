@@ -583,7 +583,7 @@ describe("Configurações do workspace", () => {
     const usage = screen().getByRole("region", { name: "Gastos da API por tipo" });
     expect(usage.textContent).toContain("Agentes154 chamadasUS$\u00a015,40");
     expect(usage.textContent).toContain("Roteador80 chamadasUS$\u00a00,50");
-    const fallback = screen().getByRole("region", { name: "Orçamento padrão dos agentes" });
+    const fallback = screen().getByRole("region", { name: "Padrões do time" });
     const field = within(fallback).getByLabelText("Orçamento mensal por agente (US$)") as HTMLInputElement;
     expect(field.value).toBe("50");
     // Who it applies to and who sees amounts: the field's ⓘ, which also describes the field.
@@ -606,7 +606,7 @@ describe("Configurações do workspace", () => {
       state.defaultAgentBudgetUsd = saved;
       await renderApp(`/org/${ORG_ID}/settings/usage#advanced`, { api: createFakeApi(state) });
       await settle(6);
-      const card = screen().getByRole("region", { name: "Orçamento padrão dos agentes" });
+      const card = screen().getByRole("region", { name: "Padrões do time" });
       const save = within(card).getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
       expect(save.disabled).toBe(true);
       const field = within(card).getByLabelText("Orçamento mensal por agente (US$)") as HTMLInputElement;
@@ -709,7 +709,7 @@ describe("Configurações do workspace", () => {
     expect(within(plans).getByRole("meter", { name: "5 horas" }).getAttribute("aria-valuenow")).toBe("62");
     expect(screen().queryByRole("region", { name: "Chaves de provedor" })).toBeNull();
     expect(screen().queryByRole("region", { name: "Gastos da API por tipo" })).toBeNull();
-    expect(screen().queryByRole("region", { name: "Orçamento padrão dos agentes" })).toBeNull();
+    expect(screen().queryByRole("region", { name: "Padrões do time" })).toBeNull();
     expect(document.body.textContent).not.toContain("US$");
     cleanup();
     // A section they can't open (its storage, the workspace's page, roles) falls back to Geral's own list.
@@ -1049,4 +1049,20 @@ describe("the same key saved more than once", () => {
     expect(state.credentials).toHaveLength(1);
     expect(document.body.textContent).toContain("Essa chave já estava salva. Atualizei os dados.");
   });
+});
+
+test("team settings list overrides separately for the model, autonomy and budget", async () => {
+  const state = seedState();
+  for (const a of state.agents) {
+    a.followsTeamModel = a.name !== "Ada";
+    a.followsTeamAutonomy = a.name !== "Atlas";
+    a.monthlyBudgetUsd = null;
+  }
+  await go(state, "settings/usage#advanced");
+  const card = within(screen().getByRole("region", { name: "Padrões do time" }));
+  expect(card.getByText("Todos menos Ada")).toBeTruthy();
+  expect(card.getByText("Todos menos Atlas")).toBeTruthy();
+  expect(card.getByText("Todos")).toBeTruthy();
+  expect(card.getByRole("combobox", { name: "Modelo" })).toBeTruthy();
+  expect(card.getByRole("combobox", { name: "Autonomia" })).toBeTruthy();
 });

@@ -1353,6 +1353,9 @@ export interface Agent {
   brakes?: AgentBrakes;
   /** How much it asks before acting (ADR 0173); absent from an older server (`risky`). */
   approvalsLevel?: ApprovalsLevel;
+  followsTeamModel?: boolean;
+  followsTeamAutonomy?: boolean;
+  missionAutonomy?: CommandApproval;
   /** Whether that level is its own choice; false: it follows the workspace's. Absent from an older server. */
   approvalsLevelOwn?: boolean;
   /** Whether a reason for "Nunca perguntar" is written (docs/adr/doug-0152-auditable-ai-governance.md, part 2). */
@@ -1561,6 +1564,8 @@ export interface AgentLookInput {
 }
 
 export interface AgentInput {
+  followTeamModel?: boolean;
+  missionAutonomy?: CommandApproval | null;
   name: string;
   handle: string;
   /** The computer it works on (docs/adr/doug-0228-new-agent-computer.md); null: the workspace's own, still on its way. */
@@ -3739,6 +3744,8 @@ export interface OrgSettings {
   routerModel: string | null;
   summaryModel: string | null;
   timezone: string;
+  teamModel?: string;
+  teamAutonomy?: CommandApproval;
   /** Admins only: monthly budget of every agent without its own (US$). Absent for members. */
   defaultAgentBudgetUsd?: number;
   /** Agents check what the team already did before acting outside (ADR 0064). On by default. */

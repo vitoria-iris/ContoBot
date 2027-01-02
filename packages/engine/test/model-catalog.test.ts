@@ -98,6 +98,10 @@ test("a retired model with a successor moves the agents that chose it, and nothi
     sources: [source("anthropic", [model("claude-old-5"), model("claude-new-6")])],
   });
   await f.db.update(schema.agents).set({ model: "claude-old-5" }).where(eq(schema.agents.id, f.agent.id));
+  await f.db
+    .insert(schema.organizationSettings)
+    .values({ orgId: f.org.id, teamModel: "claude-old-5" })
+    .onConflictDoUpdate({ target: schema.organizationSettings.orgId, set: { teamModel: "claude-old-5" } });
 
   const later = new Date(NOW.getTime() + DAY);
   const summary = await scanModelCatalog(f.db, {
@@ -115,6 +119,12 @@ test("a retired model with a successor moves the agents that chose it, and nothi
 
   const [agent] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, f.agent.id));
   expect(agent?.model).toBe("claude-new-6");
+  // The team's model goes along: an agent that starts following it doesn't get the retired one.
+  const [team] = await f.db
+    .select()
+    .from(schema.organizationSettings)
+    .where(eq(schema.organizationSettings.orgId, f.org.id));
+  expect(team?.teamModel).toBe("claude-new-6");
   expect((await stored("claude-old-5"))?.successor).toBe("claude-new-6");
   // Out of the pickers, still priced for a call in flight, and resolved to its successor.
   expect(isRetiredModel("claude-old-5")).toBe(true);

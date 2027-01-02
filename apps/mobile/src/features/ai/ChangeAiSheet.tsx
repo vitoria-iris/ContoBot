@@ -343,7 +343,12 @@ function Choices({
         icon: "check",
         action: {
           label: t("brain.picker.undo"),
-          onPress: () => void apply(modelPickerUndo(before, saving)).finally(refresh),
+          onPress: () =>
+            void (
+              agent.followsTeamModel
+                ? api.agents.update(orgId, agent.id, { followTeamModel: true })
+                : apply(modelPickerUndo(before, saving))
+            ).finally(refresh),
         },
       });
     } catch {
@@ -423,6 +428,28 @@ function Choices({
       <Text variant="caption" tone="muted" style={styles.section}>
         {stuck ? t("aiPanel.dialog.continuesOn", { name: agent.name }) : t("mobile.aiPanel.sheet.switchTitle")}
       </Text>
+      {!stuck && !isRightHand(agent) && agent.followsTeamModel !== undefined && (
+        <Button
+          variant="secondary"
+          wide
+          label={t("settings.teamFollow")}
+          disabled={busy || agent.followsTeamModel}
+          onPress={async () => {
+            setBusy(true);
+            try {
+              await api.agents.update(orgId, agent.id, { followTeamModel: true });
+              refresh();
+              successHaptic();
+              onClose();
+            } catch {
+              errorHaptic();
+              toast({ title: t("agentPage.work.failed"), icon: "x" });
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      )}
       <View style={styles.choices} accessibilityRole="radiogroup">
         {choices.map((c) => {
           const o = shownOf(c);

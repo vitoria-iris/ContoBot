@@ -196,6 +196,11 @@ export async function scanModelCatalog(
         caches.agents.delete(`${a.orgId}:${a.id}`);
         caches.agents.delete(`${a.orgId}:team`);
       }
+      // The team's model moves with its followers, so who joins next doesn't land on a retired one.
+      await tx
+        .update(schema.organizationSettings)
+        .set({ teamModel: move.to })
+        .where(eq(schema.organizationSettings.teamModel, move.from));
       moved.push({ ...move, agents: changed.length });
     }
     summary.added = out.added;
