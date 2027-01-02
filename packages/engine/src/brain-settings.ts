@@ -1992,6 +1992,7 @@ export async function setAgentBrain(
       .set({
         brain,
         brainModel: model,
+        ...(brain !== "model" ? { followsTeamModel: false } : {}),
         brainAccountId: account,
         brainAccountLentBy: lentBy,
         brainAccountPinned: pinned,

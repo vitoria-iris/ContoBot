@@ -448,11 +448,15 @@ describe("copies saved before", () => {
     const agentSetup = { brain: "model" as const, model: customModelId(copy.id, "m-2"), key: copy.id };
     await f.db
       .insert(schema.organizationSettings)
-      .values({ orgId: f.org.id, agentSetup })
-      .onConflictDoUpdate({ target: schema.organizationSettings.orgId, set: { agentSetup } });
+      .values({ orgId: f.org.id, agentSetup, teamModel: agentSetup.model })
+      .onConflictDoUpdate({
+        target: schema.organizationSettings.orgId,
+        set: { agentSetup, teamModel: agentSetup.model },
+      });
     expect(await removeCredentialCopies(f.db, [f.keyWrapper], f.owner.id, f.org.id, kept.id)).toEqual({ removed: 1 });
     const [settings] = await f.db.select().from(schema.organizationSettings);
     expect(settings?.agentSetup).toMatchObject({ model: customModelId(kept.id, "m-2"), key: kept.id });
+    expect(settings?.teamModel).toBe(customModelId(kept.id, "m-2"));
     const [agent] = await f.db
       .select()
       .from(schema.agents)

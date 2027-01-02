@@ -251,6 +251,19 @@ ON CONFLICT DO NOTHING`;
 
 /** Idempotent: a database that has them already is left as it is. */
 export const EXTRA_COLUMNS = [
+  `ALTER TABLE "organization_settings" ADD COLUMN IF NOT EXISTS "team_model" text NOT NULL DEFAULT 'auto'`,
+  `ALTER TABLE "organization_settings" ADD COLUMN IF NOT EXISTS "team_autonomy" text NOT NULL DEFAULT 'low_risk_auto'`,
+  // Once, with the column: an agent on "Automático" follows the team's model, which starts there too, so nothing it
+  // thinks with changes. Not an UPDATE of its own: those run at every boot and would undo a later choice.
+  `DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+    WHERE table_schema = current_schema() AND table_name = 'agents' AND column_name = 'follows_team_model') THEN
+    ALTER TABLE "agents" ADD COLUMN "follows_team_model" boolean NOT NULL DEFAULT false;
+    UPDATE "agents" SET "follows_team_model" = true
+      WHERE "model" = 'auto' AND "brain" = 'model' AND "credential_id" IS NULL AND "builtin" IS NULL;
+  END IF;
+END $$`,
+  `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "follows_team_autonomy" boolean`,
   // Suspending a member and ending their sessions in one workspace (docs/adr/doug-0226-suspend-a-member.md).
   `ALTER TABLE "organization_members" ADD COLUMN IF NOT EXISTS "suspended_at" timestamptz`,
   `ALTER TABLE "organization_members" ADD COLUMN IF NOT EXISTS "suspended_by_user_id" text REFERENCES "users"("id") ON DELETE SET NULL`,

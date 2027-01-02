@@ -1382,6 +1382,7 @@ export function useDenyAgentProposal(orgId: string) {
 }
 
 function agentChanged(qc: QueryClient, orgId: string, agentId: string) {
+  void qc.invalidateQueries({ queryKey: keys.agentBrain(orgId, agentId) });
   void qc.invalidateQueries({ queryKey: keys.agents(orgId) });
   void qc.invalidateQueries({ queryKey: keys.agentDetail(orgId, agentId) });
   void qc.invalidateQueries({ queryKey: keys.overview(orgId) });
@@ -3200,6 +3201,7 @@ export function useUpdateSettings(orgId: string) {
       qc.setQueryData(keys.settings(orgId), settings);
       void qc.invalidateQueries({ queryKey: keys.me });
       void qc.invalidateQueries({ queryKey: keys.overview(orgId) });
+      void qc.invalidateQueries({ queryKey: ["org", orgId, "agent"], predicate: (q) => q.queryKey[4] === "brain" });
       // The default agent budget moves every percentage that follows it.
       void qc.invalidateQueries({ queryKey: keys.usageReport(orgId) });
       void qc.invalidateQueries({ queryKey: keys.agents(orgId) });

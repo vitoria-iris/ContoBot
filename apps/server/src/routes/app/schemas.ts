@@ -786,6 +786,9 @@ export const Agent = z
       .optional()
       .openapi({ description: "How it behaves on voice calls, on top of the base (docs/adr/doug-0006 §11)." }),
     approvalsLevel: ApprovalsLevel,
+    followsTeamModel: z.boolean().optional(),
+    followsTeamAutonomy: z.boolean().optional(),
+    missionAutonomy: z.string().optional(),
     approvalsLevelOwn: z.boolean().optional().openapi({
       description:
         "Whether `approvalsLevel` is the agent's own choice. False: it follows the workspace's (`approvalsLevel` in the workspace's settings) and changes with it.",
