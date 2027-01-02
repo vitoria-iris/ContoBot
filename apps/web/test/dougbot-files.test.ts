@@ -22,7 +22,7 @@ describe("DougBot's files", () => {
     expect(contobotSymbol()).toContain("#f5c047");
     expect(read("index.html")).toContain('rel="icon" href="/favicon.svg"');
   });
-  test("the boot screen shows ContoBot's symbol beside its name, as the code writes it", () => {
+  test("the boot screen shows ContoBot's symbol alone, as the code writes it", () => {
     const html = read("index.html");
     expect(html).toContain(`<!-- dougbot:boot -->${dougBoot()}<!-- /dougbot:boot -->`);
     expect(html).toContain("<title>ContoBot</title>");

@@ -119,7 +119,7 @@ function OrgSides({ lab }: { lab: boolean }) {
       {lab ? (
         <OrgLabSidebarSlot />
       ) : (
-        <Suspense fallback={null}>
+        <Suspense fallback={drawer?.compact ? null : <nav className="sidebar" aria-hidden="true" />}>
           <LazySidebar />
         </Suspense>
       )}
