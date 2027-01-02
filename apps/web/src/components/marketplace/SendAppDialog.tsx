@@ -230,15 +230,14 @@ function SendForm({ preview, onClose }: { preview: MarketplaceAppPublishPreview;
                 {view === "page" ? (
                   <AppPage orgId={org.id} title={card.name} html={preview.html} />
                 ) : (
-                  // biome-ignore lint/a11y/noNoninteractiveTabindex: the keys scroll it
-                  <pre
-                    role="region"
+                  <section
                     className="mp-apppage mp-appcode"
-                    tabIndex={0}
                     aria-label={t("marketplaceApps.code")}
+                    // biome-ignore lint/a11y/noNoninteractiveTabindex: the keys scroll it
+                    tabIndex={0}
                   >
-                    {preview.html}
-                  </pre>
+                    <pre>{preview.html}</pre>
+                  </section>
                 )}
                 <p className="mp-card__meta">{t("marketplaceApps.staysNote")}</p>
               </div>

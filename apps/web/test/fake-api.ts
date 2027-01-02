@@ -5828,13 +5828,14 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     },
     (runId) => state.runSkillDrafts?.[runId],
   );
+  const localApps = createFakeLocalApps(ctx, (method, ...args) => state.calls.push({ method, args }), artifacts);
   const marketplace = createFakeMarketplace(
     ctx,
     (method, ...args) => state.calls.push({ method, args }),
     () => state.agents,
     skills,
+    () => localApps.entries,
   );
-  const localApps = createFakeLocalApps(ctx, (method, ...args) => state.calls.push({ method, args }), artifacts);
   const client: ApiClient = {
     ...http,
     apps: apps.client,

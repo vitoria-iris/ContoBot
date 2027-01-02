@@ -597,6 +597,11 @@
   overflow-wrap: anywhere;
   overflow-y: auto;
 }
+.mp-appcode pre {
+  margin: 0;
+  font: inherit;
+  white-space: inherit;
+}
 .mp-dataalert {
   display: flex;
   flex-direction: column;
