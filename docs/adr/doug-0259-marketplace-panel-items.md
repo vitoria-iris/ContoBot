@@ -76,6 +76,12 @@ sent again keeps its place. Approving publishes what that id holds, and a submis
 **Its publisher is told** before sending that it is reviewed, that approved it is public on every ContoBot server, under
 which name and with what in it, and afterwards how the review stands, with the reason when it was declined, to send again.
 
+**Its words are corrected where its review is read.** "Editar textos", in a listing's details, opens the publish form on
+its own name, summary, description, category and tags, whatever the review said of it. What is saved is its next version,
+which goes to the review like any other, the approved one staying out meanwhile. Only what changed is sent, so the rest
+stays as its author wrote it, and a text left empty is its bot's or skill's again. The name written there holds for that
+version: a bot's next one without the form takes the bot's name, as before. Who signs it is not corrected there.
+
 **Links are as they were**: made public by whoever shares them, with no review, and never in the catalog. Asking for the
 catalog later is a submission like any other.
 

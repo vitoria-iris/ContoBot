@@ -45,6 +45,8 @@ export interface FakeMarketplace {
   botPreviews?: Record<string, Partial<MarketplaceBotPublishPreview>>;
   /** In place of what the person's roles give. */
   permissions?: MarketplacePermissions;
+  /** A person reviews what goes public: a version of what went to them goes with it (docs/adr/doug-0259). */
+  reviewed?: boolean;
   /** Each call waits for this first (a slow network). */
   hold?: Promise<void>;
   /** The next write fails with this. */
@@ -222,6 +224,11 @@ export function createFakeMarketplace(
         };
       }),
     );
+  const toReview = (item: BotSeed | SkillSeed): Pick<MarketplaceListingSummary, "review"> => {
+    if (!fake.reviewed || !item.feed) return {};
+    item.feed = { state: "pending", version: item.version, note: null, sentAt: ctx.now().toISOString() };
+    return { review: "pending" };
+  };
   const summaryOf = (item: BotSeed | SkillSeed, kind: "bot" | "skill"): MarketplaceListingSummary => ({
     id: item.id.replace("listing-", ""),
     itemId: item.id,
@@ -535,6 +542,8 @@ export function createFakeMarketplace(
         if (input.name) bot.name = input.name;
         if (input.summary) bot.summary = input.summary;
         if (input.description) bot.description = input.description;
+        if (input.category) bot.category = input.category;
+        if (input.tags) bot.tags = input.tags;
         for (const a of agents()) {
           if (a.marketplace?.itemKey === id) {
             a.marketplace = {
@@ -545,7 +554,7 @@ export function createFakeMarketplace(
             };
           }
         }
-        return clone(summaryOf(bot, "bot"));
+        return clone({ ...summaryOf(bot, "bot"), ...toReview(bot) });
       }
       const skill = fake.skills.find((s) => s.id === id);
       if (!skill) throw gone();
@@ -553,6 +562,8 @@ export function createFakeMarketplace(
       if (input.name) skill.name = input.name;
       if (input.summary) skill.summary = input.summary;
       if (input.description) skill.description = input.description;
+      if (input.category) skill.category = input.category;
+      if (input.tags) skill.tags = input.tags;
       for (const [skillId, origin] of skillOrigins) {
         if (origin.itemKey === id) {
           skillOrigins.set(skillId, {
@@ -563,14 +574,15 @@ export function createFakeMarketplace(
           });
         }
       }
-      return clone(summaryOf(skill, "skill"));
+      return clone({ ...summaryOf(skill, "skill"), ...toReview(skill) });
     },
     sendToFeed: async (orgId, listingId) => {
       log("marketplace.sendToFeed", orgId, listingId);
       await enter();
       const item = [...fake.bots, ...fake.skills].find((x) => x.id === `listing-${listingId}`);
       if (!item) throw gone();
-      return { state: "pending", version: item.version, note: null, sentAt: ctx.now().toISOString() };
+      item.feed = { state: "pending", version: item.version, note: null, sentAt: ctx.now().toISOString() };
+      return clone(item.feed);
     },
     deleteListing: async (orgId, listingId) => {
       log("marketplace.deleteListing", orgId, listingId);

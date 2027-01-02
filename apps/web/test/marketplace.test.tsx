@@ -3,10 +3,16 @@ import { setupDom } from "@contobot/ui/testing/dom";
 
 setupDom();
 
-import type { Agent, DougTeamTemplate, DougTemplateMember, MarketplaceOperationView } from "@contobot/client";
+import type {
+  Agent,
+  DougTeamTemplate,
+  DougTemplateMember,
+  MarketplaceFeedSubmission,
+  MarketplaceOperationView,
+} from "@contobot/client";
 import { ApiError } from "@contobot/client";
+import { tagsOf } from "@contobot/client/lib/marketplace-edit";
 import { cleanup, fireEvent, within } from "@testing-library/react";
-import { tagsOf } from "@/components/marketplace/PublishMarketplaceDialog";
 import { marketplaceWords } from "@/components/marketplace/words";
 import {
   ADA_ID,
@@ -631,6 +637,103 @@ describe("publishing", () => {
     expect(declined.said).toContain('assinado "Walter"');
     await press(inDialog(), "Enviar de novo");
     expect(calls(declined.app.state, "marketplace.sendToFeed")).toHaveLength(1);
+    // The window still open says it at once, and so does the card under it.
+    expect(dialog().querySelector(".mp-feed")?.textContent).toStartWith("Em revisão");
+    expect(inDialog().queryByRole("button", { name: "Enviar de novo" })).toBeNull();
+  });
+
+  /** This workspace's own "Jardineiro", declined once. */
+  const declinedOne =
+    (kind: "bot" | "skill", uuid: string, feed: Partial<MarketplaceFeedSubmission> = {}) =>
+    (fake: FakeMarketplace) => {
+      fake.permissions = { canImportBots: true, canInstallTeamSkills: true, canPublish: true, canSendToFeed: true };
+      const listing = {
+        id: `listing-${uuid}`,
+        name: "Jardineiro",
+        summary: "Resumo ruim",
+        description: "A descrição da Ana",
+        category: "sales",
+        tags: ["verde"],
+        authorName: "Walter",
+        source: "listing" as const,
+        visibility: "org" as const,
+        version: 1,
+        canDelete: true,
+        canPublishVersion: true,
+        feed: {
+          state: "rejected" as const,
+          version: 1,
+          note: "Explique melhor",
+          sentAt: "2027-01-02T12:00:00.000Z",
+          ...feed,
+        },
+      };
+      const bot = fake.bots[0];
+      const skill = fake.skills[0];
+      if (!bot || !skill) throw new Error("nothing seeded");
+      if (kind === "bot") fake.bots.unshift({ ...bot, ...listing, sourceAgentId: ADA_ID });
+      else fake.skills.unshift({ ...skill, ...listing, sourceSkillId: crypto.randomUUID() });
+    };
+
+  for (const kind of ["bot", "skill"] as const) {
+    test(`a declined ${kind}'s words are corrected in the publish form, and it goes to the review again`, async () => {
+      const uuid = crypto.randomUUID();
+      const { state } = await open({ set: declinedOne(kind, uuid) });
+      await press(inCard("Jardineiro"), "Ver detalhes de Jardineiro");
+      await press(inDialog(), "Editar textos");
+      expect(screen().getByRole("dialog", { name: "Editar publicação" })).toBeTruthy();
+      expect(inDialog().getByLabelText("Resumo")).toHaveProperty("value", "Resumo ruim");
+      expect(inDialog().getByLabelText("Descrição")).toHaveProperty("value", "A descrição da Ana");
+      // Who sees it and who signs it aren't up for correction here; what the review means is still said.
+      expect(inDialog().queryByText("Quem pode ver")).toBeNull();
+      expect(dialog().textContent).toContain('"Walter"');
+      await type(inDialog(), "Resumo", "Resumo bom");
+      await type(inDialog(), "Tags", "verde, jardim");
+      await press(inDialog(), "Enviar para revisão");
+      // What nobody touched isn't sent, so the server keeps it.
+      expect(calls(state, "marketplace.publishVersion")).toEqual([
+        [ORG_ID, uuid, { name: "Jardineiro", summary: "Resumo bom", tags: ["verde", "jardim"] }],
+      ]);
+      expect(calls(state, "marketplace.sendToFeed")).toEqual([[ORG_ID, uuid]]);
+      // Back in its details, with the review that began.
+      expect(screen().getByRole("dialog", { name: "Jardineiro" })).toBeTruthy();
+      expect(dialog().querySelector(".mp-feed")?.textContent).toStartWith("Em revisão");
+      expect(inDialog().getByText("v2")).toBeTruthy();
+    });
+  }
+
+  test("an approved one is corrected too: its next version waits for the review, sent once", async () => {
+    const { state } = await open({
+      set: (fake) => {
+        declinedOne("skill", crypto.randomUUID(), { state: "approved", note: null })(fake);
+        fake.reviewed = true;
+      },
+    });
+    await press(inCard("Jardineiro"), "Ver detalhes de Jardineiro");
+    await press(inDialog(), "Editar textos");
+    await type(inDialog(), "Resumo", "Resumo bom");
+    await press(inDialog(), "Enviar para revisão");
+    expect(calls(state, "marketplace.publishVersion")).toHaveLength(1);
+    expect(calls(state, "marketplace.sendToFeed")).toEqual([]);
+    expect(dialog().querySelector(".mp-feed")?.textContent).toStartWith("Em revisão");
+  });
+
+  test("corrected and not sent, it says so and can be sent from its details", async () => {
+    await open({
+      set: (fake) => {
+        declinedOne("bot", crypto.randomUUID())(fake);
+        fake.client.sendToFeed = async () => {
+          throw new ApiError(502, "marketplace_feed.unreachable", "down");
+        };
+      },
+    });
+    await press(inCard("Jardineiro"), "Ver detalhes de Jardineiro");
+    await press(inDialog(), "Editar textos");
+    await type(inDialog(), "Resumo", "Resumo bom");
+    await press(inDialog(), "Enviar para revisão");
+    expect(screen().getByText(/^Jardineiro foi salvo, mas não foi para revisão/)).toBeTruthy();
+    expect(inDialog().getByText("v2")).toBeTruthy();
+    expect(inDialog().getByRole("button", { name: /^Enviar/ })).toBeTruthy();
   });
 
   test("a server that reads no shared Marketplace doesn't offer every server", async () => {

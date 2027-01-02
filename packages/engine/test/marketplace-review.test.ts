@@ -216,6 +216,40 @@ test("a new version goes to the review with the summary its author wrote, not th
   expect(sent.current).toMatchObject({ ...words, role: "Cuida das plantas" });
 });
 
+test("declined for its words, it goes back to the review with them corrected, and stays this workspace's until approved", async () => {
+  const { fx, other, agent, publishing, seen, pendingId } = await start();
+  const listing = await publishBot(publishing, fx.owner.id, fx.org.id, {
+    agentId: agent.id,
+    visibility: "public",
+    summary: "Resumo ruim",
+    description: "A descrição da Ana",
+  });
+  const first = await pendingId();
+  await rejectSubmission(fx.db, first, "Explique melhor");
+  const next = await publishListingVersion(publishing, fx.owner.id, fx.org.id, listing.id, {
+    name: "Jardineiro da Ana",
+    summary: "Resumo bom",
+    category: "operations",
+    tags: ["jardim"],
+  });
+  expect([next.review, next.version]).toEqual(["pending", 2]);
+  const again = await pendingId();
+  expect(again).not.toBe(first);
+  expect((await getSubmission(fx.db, again)).content).toMatchObject({
+    name: "Jardineiro da Ana",
+    summary: "Resumo bom",
+    description: "A descrição da Ana",
+    category: "operations",
+    tags: ["jardim"],
+  });
+  expect((await getSubmission(fx.db, first)).state).toBe("rejected");
+  expect((await seen()).others).toEqual([]);
+  await approveSubmission(fx.db, again);
+  await refreshMarketplaceFeed(deps(fx), reviewed, { force: true });
+  const theirs = (await listMarketplaceCatalog(fx.db, fx.owner.id, other.id)).bots.find((b) => b.source !== "builtin");
+  expect([theirs?.name, theirs?.summary]).toEqual(["Jardineiro da Ana", "Resumo bom"]);
+});
+
 describe("a listing public from before reviews", () => {
   test("stays as it is and is counted; its next version waits while others keep the old one, installs included", async () => {
     const { fx, other, agent, publishing, seen, say, pendingId } = await start();

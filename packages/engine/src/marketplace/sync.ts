@@ -108,6 +108,9 @@ function keptText(listed: string, was: string, now: string): string {
   return text === proposed(was) ? proposed(now) || listed : listed;
 }
 
+/** A text the request sends empty is taken off the listing, so its source's comes in, as when it was first published. */
+const emptied = (sent: string | undefined, listed: string) => (sent === undefined ? listed : "");
+
 /**
  * Publishes a new version (`version + 1`) of an existing Marketplace listing owned by `orgId` and enqueues
  * automatic 3-way sync (`marketplace.sync_listing`) for installs that have `autoUpdate` enabled.
@@ -166,9 +169,12 @@ export async function publishMarketplaceListingVersion(
     nextSourceAgentId = agent.id;
     nextName = input.name?.trim() || agent.name;
     const was = isBotPayload(listing.payload) ? listing.payload.role : "";
-    nextSummary = input.summary?.trim() || keptText(listing.summary, was, agent.role) || nextName;
+    nextSummary =
+      input.summary?.trim() || keptText(emptied(input.summary, listing.summary), was, agent.role) || nextName;
     // A bot's description starts as a copy of its summary.
-    nextDescription = input.description?.trim() || keptText(listing.description, listing.summary, nextSummary);
+    nextDescription =
+      input.description?.trim() ||
+      keptText(emptied(input.description, listing.description), listing.summary, nextSummary);
 
     if (
       looksLikeSecret(
@@ -225,8 +231,9 @@ export async function publishMarketplaceListingVersion(
     nextFeedOrigins = feedOriginsOf(skill.marketplaceSource);
     nextName = input.name?.trim() || listing.name || skill.name;
     const was = isSkillPayload(listing.payload) ? listing.payload.description : "";
-    nextSummary = input.summary?.trim() || keptText(listing.summary, was, skill.description);
-    nextDescription = input.description?.trim() || keptText(listing.description, was, skill.description);
+    nextSummary = input.summary?.trim() || keptText(emptied(input.summary, listing.summary), was, skill.description);
+    nextDescription =
+      input.description?.trim() || keptText(emptied(input.description, listing.description), was, skill.description);
     if (looksLikeSecret(`${nextName}\n${nextSummary}\n${nextDescription}\n${nextTags.join(" ")}\n${nextAuthorName}`)) {
       throw new ValidationError("Listing details appear to contain a secret", "marketplace.contains_secret");
     }

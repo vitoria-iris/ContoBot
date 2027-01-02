@@ -29,9 +29,17 @@ export function SourceChip({ item }: { item: MarketplaceBotView | MarketplaceSki
 
 /**
  * A listing of this workspace on its way to every ContoBot server (docs/adr/doug-0151-marketplace-feed.md): how its review
- * stands and why, and before it is sent, what the review means (doug-0259) beside the button that sends it.
+ * stands and why, and before it is sent, what the review means (doug-0259) beside the button that sends it. Its words are
+ * corrected from here too, whatever the review said.
  */
-export function FeedSend({ item }: { item: MarketplaceBotView | MarketplaceSkillView }) {
+export function FeedSend({
+  item,
+  onEdit,
+}: {
+  item: MarketplaceBotView | MarketplaceSkillView;
+  /** Opens the publish form on this listing's own words. */
+  onEdit: () => void;
+}) {
   const { org } = useOrg();
   const { i18n } = useTranslation();
   const r = marketplaceReviewWords(i18n.language);
@@ -46,21 +54,28 @@ export function FeedSend({ item }: { item: MarketplaceBotView | MarketplaceSkill
           {review.chip && <Chip>{review.chip}</Chip>}
           <span className="mp-card__meta">{review.text}</span>
         </span>
-        {review.send && (
+        {(review.send || item.canPublishVersion) && (
           <span className="ac-acts">
-            <Button
-              size="sm"
-              icon="upload"
-              loading={send.isPending}
-              onClick={() =>
-                send.mutate(item.id.replace(/^listing-/, ""), {
-                  onSuccess: (sent) => toast.show(sent.state === "approved" ? r.live(item.name) : r.sent(item.name)),
-                  onError: (e) => toast.show(say(e), "error"),
-                })
-              }
-            >
-              {review.send}
-            </Button>
+            {item.canPublishVersion && (
+              <Button size="sm" icon="edit" disabled={send.isPending} onClick={onEdit}>
+                {r.edit}
+              </Button>
+            )}
+            {review.send && (
+              <Button
+                size="sm"
+                icon="upload"
+                loading={send.isPending}
+                onClick={() =>
+                  send.mutate(item.id.replace(/^listing-/, ""), {
+                    onSuccess: (sent) => toast.show(sent.state === "approved" ? r.live(item.name) : r.sent(item.name)),
+                    onError: (e) => toast.show(say(e), "error"),
+                  })
+                }
+              >
+                {review.send}
+              </Button>
+            )}
           </span>
         )}
       </div>

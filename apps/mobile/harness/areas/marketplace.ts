@@ -162,6 +162,33 @@ const CATALOG = {
     },
   ],
   skills: [
+    // The studio's own, declined: its details say why, and its words are corrected from there.
+    {
+      ...base,
+      id: "listing-legendas",
+      slug: "legendas",
+      name: "Legendas curtas",
+      summary: "Faz legendas.",
+      description: "Escreve três opções de legenda para cada foto, no tom da marca.",
+      body: "",
+      category: "marketing",
+      tags: ["legendas", "redes sociais"],
+      authorName: "Estúdio Lume",
+      source: "listing",
+      visibility: "org",
+      installedSkillId: null,
+      assignedAgentIds: [],
+      usedByBots: [],
+      sourceSkillId: "s-legendas",
+      canDelete: true,
+      canPublishVersion: true,
+      feed: {
+        state: "rejected",
+        version: 1,
+        note: "Conte no resumo para que redes ela escreve.",
+        sentAt: "2026-11-20T12:00:00.000Z",
+      },
+    },
     {
       ...base,
       id: "skill-cold",
