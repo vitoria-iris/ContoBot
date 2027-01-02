@@ -1,5 +1,5 @@
 import type { AgentBrain, AgentBrainInput, BrainScope, MachineAccount } from "@contobot/client";
-import { keys, useAgentBrain, useAiAccounts, useApi, useMachines, useModels } from "@contobot/client";
+import { keys, useAgentBrain, useAiAccounts, useApi, useMachines, useModels, useUpdateAgent } from "@contobot/client";
 import {
   accountChoices,
   mayConnectPlans,
@@ -400,6 +400,8 @@ export function AgentModelScreen({ agentId, scope }: { agentId: string; scope?: 
   const dir = useDirectory();
   const g = agentGrammar(dir.agentById.get(agentId)?.name ?? "");
   const brain = useAgentBrain(orgId, agentId, true, false, scope);
+  const update = useUpdateAgent(orgId, agentId);
+  const agent = dir.agentById.get(agentId);
   const { busy, save } = useSaveBrain(agentId, scope);
   const [query, setQuery] = useState("");
   // Opened straight from a link too: the plans' lists come with it.
@@ -438,6 +440,19 @@ export function AgentModelScreen({ agentId, scope }: { agentId: string; scope?: 
                 />
               </View>
             ) : null}
+            {!query.trim() &&
+              !scope &&
+              agent &&
+              agent.builtin !== "right_hand" &&
+              agent.followsTeamModel !== undefined && (
+                <GroupedList>
+                  <GroupedRow
+                    label={t("settings.teamFollow")}
+                    disabled={!view.canEdit || busy || update.isPending}
+                    onPress={() => update.mutate({ followTeamModel: true }, { onSuccess: () => router.back() })}
+                  />
+                </GroupedList>
+              )}
             {shown.length === 0 ? (
               <Text variant="footnote" tone="muted" style={styles.emptySearch}>
                 {t("channel.detailsEmpty", { q: query.trim() })}

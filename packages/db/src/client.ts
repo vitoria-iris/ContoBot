@@ -251,6 +251,10 @@ ON CONFLICT DO NOTHING`;
 
 /** Idempotent: a database that has them already is left as it is. */
 export const EXTRA_COLUMNS = [
+  `ALTER TABLE "organization_settings" ADD COLUMN IF NOT EXISTS "team_model" text NOT NULL DEFAULT 'auto'`,
+  `ALTER TABLE "organization_settings" ADD COLUMN IF NOT EXISTS "team_autonomy" text NOT NULL DEFAULT 'low_risk_auto'`,
+  `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "follows_team_model" boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "follows_team_autonomy" boolean`,
   // Suspending a member and ending their sessions in one workspace (docs/adr/doug-0226-suspend-a-member.md).
   `ALTER TABLE "organization_members" ADD COLUMN IF NOT EXISTS "suspended_at" timestamptz`,
   `ALTER TABLE "organization_members" ADD COLUMN IF NOT EXISTS "suspended_by_user_id" text REFERENCES "users"("id") ON DELETE SET NULL`,

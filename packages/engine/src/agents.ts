@@ -132,6 +132,8 @@ export interface AgentInput {
   /** Opt out of workspace-wide common instructions (`organization_settings.common_instructions`). */
   skipCommonInstructions?: boolean;
   model?: string;
+  followTeamModel?: boolean;
+  missionAutonomy?: CommandApproval | null;
   credentialId?: string | null;
   ownerUserId?: string | null;
   monthlyBudgetNanoUsd?: number | null;
@@ -439,6 +441,8 @@ export async function createAgent(
     // One transaction: a value refused on the way (a role of its audience that isn't the workspace's) makes no agent.
     agent = await db.transaction(async (raw) => {
       const tx = raw as unknown as Database;
+      const team = await teamDefaults(tx, orgId);
+      const follows = fields.model === undefined && !fields.credentialId && values.model === AUTO_MODEL;
       const [row] = await tx
         .insert(agents)
         .values({
@@ -454,7 +458,9 @@ export async function createAgent(
           ownerUserId,
           // Every new agent starts with its setup checklist, whichever way it was made (ADR 0155 §2).
           setup: newSetup(setup?.role, setup),
-          ...(autonomy ? { missionCommandApproval: autonomy } : {}),
+          ...(follows ? { followsTeamModel: true, model: team?.teamModel ?? values.model } : {}),
+          followsTeamAutonomy: !autonomy,
+          missionCommandApproval: autonomy ?? team?.teamAutonomy ?? null,
           ...(mode ? { audienceMode: mode } : {}),
           // The moment of this insert, not its transaction's start (`now()`): agents made together (a template team)
           // keep the order they were made in, which the agents' list and every screen after it follow.
@@ -607,7 +613,13 @@ function refuseRightHandFields(agent: Pick<Agent, "builtin">, patch: Partial<Age
 }
 
 /** What an agent's owner may change besides who manages it: its API model, among the keys the workspace connected, and where it works. */
-const OWNER_MODEL_FIELDS: ReadonlySet<string> = new Set(["model", "credentialId", "workPlace"]);
+const OWNER_MODEL_FIELDS: ReadonlySet<string> = new Set([
+  "model",
+  "followTeamModel",
+  "missionAutonomy",
+  "credentialId",
+  "workPlace",
+]);
 
 /** What whoever edits an agent changes (`editsAgent`, ADR 0085 addendum of 2026-11-17): how it works, not its reach. */
 const EDITOR_FIELDS: ReadonlySet<string> = new Set(["instructions", "role", "skipCommonInstructions"]);
@@ -685,6 +697,20 @@ export async function updateAgent(
   const current = await agentToUpdate(db, orgId, agentId);
   if (!options.checked && !mayUpdateFields(current, actorId, membership, patch)) throw new ForbiddenError();
   refuseRightHandFields(current, patch);
+  const { followTeamModel, missionAutonomy, ...ordinary } = patch;
+  patch = ordinary;
+  const team = followTeamModel || missionAutonomy === null ? await teamDefaults(db, orgId) : undefined;
+  if (followTeamModel) {
+    if (isComputerBrain(current.brain)) throw new ValidationError("Choose an API model first");
+    const model = team?.teamModel ?? AUTO_MODEL;
+    // A pinned endpoint key cannot run another endpoint's models, or a team-wide Automatic choice.
+    const pinned = parseCustomModel(model)?.credentialId;
+    patch = {
+      ...patch,
+      model,
+      ...(pinned ? { credentialId: pinned } : parseCustomModel(current.model) ? { credentialId: null } : {}),
+    };
+  }
   // A model named as its endpoint lists it, on the agent's endpoint key (or the one sent with it): its full id. A known
   // model sent alone is a catalog or OpenRouter pick (the picker sends endpoint models by their full id), even when the
   // endpoint lists the same id, so it moves keys below instead.
@@ -756,7 +782,17 @@ export async function updateAgent(
   const editors = owner ? { editorUserIds: sql`array_remove(${agents.editorUserIds}, ${owner}::text)` } : {};
   const { approvalsLevel, ...given } = input;
   const reason = cleanNeverAskReason(given.neverAskReason);
-  const stored = reason === undefined ? given : { ...given, neverAskReason: reason };
+  const stored = {
+    ...given,
+    ...(reason === undefined ? {} : { neverAskReason: reason }),
+    ...(patch.model !== undefined ? { followsTeamModel: followTeamModel === true } : {}),
+    ...(missionAutonomy !== undefined
+      ? {
+          followsTeamAutonomy: missionAutonomy === null,
+          missionCommandApproval: missionAutonomy ?? team?.teamAutonomy ?? "low_risk_auto",
+        }
+      : {}),
+  };
   // "Nunca perguntar" says why when it is chosen (docs/adr/doug-0152-auditable-ai-governance.md, part 2). An agent
   // already on it (set before reasons existed, or resent by a form) isn't refused, but its reason can't be wiped.
   if (approvalsLevel === "never" && current.approvalsLevel !== "never") {
@@ -831,9 +867,9 @@ export async function updateAgent(
     await wakeAgentsBrainWaits({ db, pubsub: options.pubsub }, orgId, [agentId]);
   }
   // Which fields changed, not the instructions' text (they can be long and say anything); the rest as set.
-  const changed = Object.keys(input).filter((k) => input[k as keyof typeof input] !== undefined);
+  const changed = Object.keys(stored).filter((k) => stored[k as keyof typeof stored] !== undefined);
   if (changed.length) {
-    const { instructions: _, ...shown } = input;
+    const { instructions: _, ...shown } = stored;
     await recordAudit(db, {
       orgId,
       ...actingFor(actorId),
@@ -950,6 +986,14 @@ export async function editAgent(
     saved = await db.transaction(async (raw) => {
       const tx = raw as unknown as Database;
       let row: Agent | undefined;
+      if (fields?.followTeamModel) {
+        const current = await agentToUpdate(tx, orgId, agentId);
+        if (isComputerBrain(current.brain)) {
+          // An explicit return to the team's API model goes through the normal plan checks.
+          const { setAgentBrain } = await import("./brain-settings");
+          await setAgentBrain({ db: tx }, actorId, orgId, agentId, { brain: "model" }, { remember: false });
+        }
+      }
       if (fields)
         row = await updateAgent(tx, actorId, orgId, agentId, fields, {
           pubsub: events.pubsub,
@@ -1142,6 +1186,17 @@ export async function listFormerAgents(db: Database, actorId: string, orgId: str
 /** A deleted agent's handle: longer than `HANDLE_PATTERN` allows, so nobody's and never mentioned. */
 export const deletedHandle = (agentId: string) => `deleted-${agentId}`;
 
+/** Keep the settings stable while a follower joins in the same transaction. */
+async function teamDefaults(db: Executor, orgId: string) {
+  const s = schema.organizationSettings;
+  const [row] = await db
+    .select({ teamModel: s.teamModel, teamAutonomy: s.teamAutonomy })
+    .from(s)
+    .where(eq(s.orgId, orgId))
+    .for("share");
+  return row;
+}
+
 /** Public view of an agent (no credential id, which is admin-only detail). */
 export const agentView = (a: Agent) => ({
   id: a.id,
@@ -1153,6 +1208,12 @@ export const agentView = (a: Agent) => ({
   /** It runs with a ContoBot template, whose text only the server reads (docs/adr/doug-0063-protected-house-material.md). */
   houseInstructions: a.houseTemplate !== null,
   model: a.model,
+  followsTeamModel: a.followsTeamModel,
+  followsTeamAutonomy: a.followsTeamAutonomy ?? a.missionCommandApproval === null,
+  missionAutonomy:
+    a.missionCommandApproval === "always" || a.missionCommandApproval === "never"
+      ? a.missionCommandApproval
+      : ("low_risk_auto" as const),
   ownerUserId: a.ownerUserId,
   hasCredential: a.credentialId !== null,
   monthlyBudgetNanoUsd: a.monthlyBudgetNanoUsd,

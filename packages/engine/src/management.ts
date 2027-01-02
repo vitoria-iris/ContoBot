@@ -2,7 +2,7 @@ import type { PubSub } from "@contobot/adapters";
 import { and, asc, type Database, desc, eq, gte, inArray, isNull, lt, schema, sql } from "@contobot/db";
 import { MODEL_TIERS, type ModelTier } from "@contobot/providers";
 import { othersPersonalTools } from "./agent-audit";
-import { getAgent } from "./agents";
+import { getAgent, updateAgent, validateAgentFields } from "./agents";
 import { decidableBySql } from "./approvals";
 import { listsAgentSql, managesAgent } from "./audience";
 import { recordAudit } from "./audit";
@@ -95,6 +95,8 @@ export interface OrgSettings extends MediaSettings {
   timezone: string;
   /** From onboarding: `solo`, `small`, `medium` or `large`. */
   teamSize: TeamSize | null;
+  teamModel: string;
+  teamAutonomy: "always" | "low_risk_auto" | "never";
   /** Monthly budget of agents without their own (nano-USD). Routes show it to admins only. */
   defaultAgentBudgetNanoUsd: number;
   /** Agents check what the team already did before an outside action (ADR 0064). On by default. */
@@ -136,6 +138,8 @@ export async function getOrgSettings(db: Database, actorId: string, orgId: strin
     summaryModel: s?.summaryModel ?? null,
     timezone: s?.timezone ?? "UTC",
     teamSize: TEAM_SIZES.includes(s?.teamSize as TeamSize) ? (s?.teamSize as TeamSize) : null,
+    teamModel: s?.teamModel ?? "auto",
+    teamAutonomy: s?.teamAutonomy === "always" || s?.teamAutonomy === "never" ? s.teamAutonomy : "low_risk_auto",
     defaultAgentBudgetNanoUsd: s?.defaultAgentBudgetNanoUsd ?? DEFAULT_AGENT_BUDGET_NANO_USD,
     actionCheck: s?.actionCheck ?? true,
     voiceMessages: s?.voiceMessages ?? true,
@@ -172,6 +176,10 @@ export async function updateOrgSettings(
   },
 ): Promise<OrgSettings> {
   await requirePermission(db, actorId, orgId, "configure");
+  if (input.teamModel !== undefined || input.teamAutonomy !== undefined) {
+    await requirePermission(db, actorId, orgId, "administrator");
+    if (input.teamModel !== undefined) await validateAgentFields(db, orgId, { model: input.teamModel });
+  }
   if (input.name !== undefined && input.name.trim() === "") throw new ValidationError("name can't be empty");
   for (const model of [input.routerModel, input.summaryModel]) {
     if (!model) continue;
@@ -260,6 +268,8 @@ export async function updateOrgSettings(
         .where(eq(organizations.id, orgId));
     }
     const settings = {
+      ...(input.teamModel !== undefined ? { teamModel: input.teamModel } : {}),
+      ...(input.teamAutonomy !== undefined ? { teamAutonomy: input.teamAutonomy } : {}),
       ...(input.defaultCredentialId !== undefined ? { defaultCredentialId: input.defaultCredentialId } : {}),
       ...(input.defaultCredentialIds !== undefined
         ? {
@@ -295,6 +305,47 @@ export async function updateOrgSettings(
         .values({ orgId, ...settings })
         .onConflictDoUpdate({ target: organizationSettings.orgId, set: { ...settings, updatedAt: new Date() } });
     }
+    if (input.teamModel !== undefined || input.teamAutonomy !== undefined) {
+      await recordAudit(tx, {
+        orgId,
+        ...actingFor(actorId),
+        action: "organization.updated",
+        target: { type: "organization", id: orgId },
+        details: { teamModel: input.teamModel, teamAutonomy: input.teamAutonomy },
+      });
+      const followers = await tx
+        .select({
+          id: agents.id,
+          followsTeamModel: agents.followsTeamModel,
+          followsTeamAutonomy: agents.followsTeamAutonomy,
+          missionCommandApproval: agents.missionCommandApproval,
+        })
+        .from(agents)
+        .where(
+          and(
+            eq(agents.orgId, orgId),
+            isNull(agents.deletedAt),
+            sql`(${agents.followsTeamModel} or coalesce(${agents.followsTeamAutonomy}, ${agents.missionCommandApproval} is null))`,
+          ),
+        )
+        .for("update");
+      for (const a of followers) {
+        if (input.teamModel !== undefined && a.followsTeamModel)
+          await updateAgent(
+            tx as unknown as Database,
+            actorId,
+            orgId,
+            a.id,
+            { followTeamModel: true },
+            { remember: false },
+          );
+        if (input.teamAutonomy !== undefined && (a.followsTeamAutonomy ?? a.missionCommandApproval === null))
+          await tx
+            .update(agents)
+            .set({ missionCommandApproval: input.teamAutonomy, followsTeamAutonomy: true, updatedAt: new Date() })
+            .where(and(eq(agents.orgId, orgId), eq(agents.id, a.id)));
+      }
+    }
     if (input.mode !== undefined && modeBefore !== input.mode) {
       await recordAudit(tx, {
         orgId,
@@ -307,6 +358,7 @@ export async function updateOrgSettings(
   });
   caches.orgs.delete(`${orgId}:`);
   caches.membership.deletePrefix(`${orgId}:`);
+  if (input.teamModel !== undefined || input.teamAutonomy !== undefined) caches.agents.deletePrefix(`${orgId}:`);
   caches.orgs.delete(`${orgId}:agent-budget`);
   // Agents on the default budget whose runs wait for it look again now (the rest park again quietly).
   if (input.defaultAgentBudgetNanoUsd !== undefined) await resumeBudgetWaits(db, orgId, null);

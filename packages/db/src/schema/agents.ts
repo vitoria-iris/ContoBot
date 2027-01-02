@@ -214,6 +214,9 @@ export const agents = pgTable(
      * (docs/adr/doug-0063-protected-house-material.md).
      */
     houseTemplate: text(),
+    /** Existing model selections remain explicit. A mission default from before this flag follows only if null. */
+    followsTeamModel: boolean().notNull().default(false),
+    followsTeamAutonomy: boolean(),
     /** Model id from the catalog in `@contobot/providers`. */
     model: text().notNull(),
     /** Optional cap on concurrent non-main-DM tasks for this agent (default 4, ADR doug-0090). Created by `EXTRA_COLUMNS`. */
@@ -672,6 +675,8 @@ export const organizationSettings = pgTable("organization_settings", {
   timezone: text().notNull().default("UTC"),
   /** From onboarding: `solo`, `small`, `medium` or `large`. */
   teamSize: text(),
+  teamModel: text().notNull().default("auto"),
+  teamAutonomy: text().notNull().default("low_risk_auto"),
   /**
    * Monthly budget of every agent without one of its own (`agents.monthly_budget_nano_usd`
    * null), in nano-USD. Set by admins; members only ever see percentages.

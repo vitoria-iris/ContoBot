@@ -2356,6 +2356,8 @@ export function agentRoutes(deps: AppDeps) {
         params: AgentParams,
         body: body(
           AgentFields.partial().extend({
+            followTeamModel: z.boolean().optional(),
+            missionAutonomy: CommandApproval.nullable().optional(),
             handle: z.string().min(2).max(32).optional().openapi({
               description:
                 "Its new @handle (admins): the one it leaves keeps reaching it. Taken by another agent (now or before) or a person: 409 `agent.handle_taken` with a free `suggestion`.",

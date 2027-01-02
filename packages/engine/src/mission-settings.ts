@@ -174,7 +174,7 @@ export async function setAgentMissionApproval(
   const from = agentMissionApproval(agent);
   await deps.db
     .update(schema.agents)
-    .set({ missionCommandApproval: value, updatedAt: new Date() })
+    .set({ missionCommandApproval: value, followsTeamAutonomy: false, updatedAt: new Date() })
     .where(and(eq(schema.agents.id, agentId), eq(schema.agents.orgId, orgId)));
   caches.agents.delete(`${orgId}:${agentId}`);
   await recordAudit(deps.db, {

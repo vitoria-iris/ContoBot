@@ -1385,7 +1385,7 @@ describe("Criar agente: what gets created", () => {
     // "Outro valor" stays empty: only an amount of its own goes there.
     expect(field.value).toBe("");
     expect(screen().getByRole("button", { name: "US$\u00a030" }).getAttribute("aria-pressed")).toBe("true");
-    await click(screen().getByRole("button", { name: "Padrão do workspace (US$\u00a050)" }));
+    await click(screen().getByRole("button", { name: "Seguir o time · US$\u00a050" }));
     await proceed();
     await click(screen().getByRole("button", { name: "Criar Iris" }));
     await settle(8);

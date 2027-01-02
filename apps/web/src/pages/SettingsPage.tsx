@@ -7,6 +7,7 @@ import {
   useComputerSetup,
   useCredentials,
   useJoinRequests,
+  useModels,
   usePlanUsage,
   usePlatformKey,
   useRemoveCredential,
@@ -46,6 +47,7 @@ import type { RoleTab } from "@contobot/client/lib/roles";
 import { settingsNav, settingsTabs } from "@contobot/client/lib/settings-nav";
 import { DEV_SETTINGS, LIST_ENTRIES, SIMPLE_SETTINGS, showsAdvanced } from "@contobot/client/lib/simple-mode";
 import { setSupportCameFrom } from "@contobot/client/lib/support";
+import { teamChoices, teamSummary, workspaceChoice } from "@contobot/client/lib/team-defaults";
 import { amountText, parseAmount } from "@contobot/client/lib/text";
 import { isPersonal, modeKey } from "@contobot/client/lib/workspace-mode";
 import {
@@ -73,6 +75,7 @@ import {
   Switch,
   TabPanel,
   Tabs,
+  Select as TeamSelect,
   Textarea,
   useScrollSides,
 } from "@contobot/ui";
@@ -1445,7 +1448,7 @@ function UsageSection({ agentId }: { agentId?: string | undefined }) {
             )}
           </Card>
         )}
-        {allowed && <DefaultBudgetCard />}
+        {can(org, "view_usage") && <DefaultBudgetCard usesApi={usesApi} />}
         <WhoPicksSection />
       </div>
     </>
@@ -1453,13 +1456,15 @@ function UsageSection({ agentId }: { agentId?: string | undefined }) {
 }
 
 /** Budget of every agent without its own; members only ever see percentages of it. */
-function DefaultBudgetCard() {
+function DefaultBudgetCard({ usesApi }: { usesApi: boolean }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const settings = useSettings(org.id);
   const update = useUpdateSettings(org.id);
   const toast = useToast();
   const editable = can(org, "configure");
+  const agents = useDirectory(org.id).agents;
+  const choices = teamChoices(t, useModels().data?.models ?? [], settings.data);
   const saved = settings.data?.defaultAgentBudgetUsd;
   const [value, setValue] = useState("");
   useEffect(() => {
@@ -1470,44 +1475,74 @@ function DefaultBudgetCard() {
   const dirty = saved !== undefined && amount > 0 && amount !== saved;
   return (
     <Card aria-labelledby="sec-default-budget">
-      <CardHeader id="sec-default-budget" icon="wallet" title={t("settings.defaultBudgetTitle")} />
-      <form
-        className="row"
-        style={{ gap: 12, alignItems: "flex-end" }}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!dirty) return;
-          update.mutate(
-            { defaultAgentBudgetUsd: amount },
-            { onSuccess: () => toast.show(t("settings.defaultBudgetSaved")) },
-          );
-        }}
-      >
-        <Locked when={update.isPending}>
-          <Field
-            label={t("settings.defaultBudget")}
-            id="set-default-budget"
-            hint={{
-              name: t("common.about", { label: t("settings.defaultBudget") }),
-              text: t("settings.defaultBudgetHelp"),
-            }}
-            error={invalid ? t("agent.budgetInvalid") : undefined}
-          >
-            <Input
-              inputMode="decimal"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              readOnly={!editable}
-              disabled={saved === undefined}
+      <CardHeader id="sec-default-budget" icon="wallet" title={t("settings.teamDefaults")} />
+      {choices.map((row) => (
+        <div className="stack" key={row.field}>
+          <Field id={`team-${row.field}`} label={row.label}>
+            <TeamSelect
+              disabled={!can(org, "administrator") || !settings.data || update.isPending}
+              value={row.value}
+              options={row.options}
+              onValueChange={(v) => update.mutate(workspaceChoice(row.field, v))}
             />
           </Field>
-        </Locked>
-        {editable && (
-          <Button type="submit" variant="primary" disabled={!dirty || update.isPending} loading={update.isPending}>
-            {t("common.save")}
-          </Button>
-        )}
-      </form>
+          <span className="small muted" style={{ overflowWrap: "anywhere" }}>
+            {teamSummary(t, agents, row.field)}
+          </span>
+        </div>
+      ))}
+      {update.isError && (
+        <ErrorState
+          error={update.error}
+          onRetry={() => {
+            if (update.variables) update.mutate(update.variables);
+          }}
+        />
+      )}
+      {usesApi && (
+        <>
+          <form
+            className="row"
+            style={{ gap: 12, alignItems: "flex-end" }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!dirty) return;
+              update.mutate(
+                { defaultAgentBudgetUsd: amount },
+                { onSuccess: () => toast.show(t("settings.defaultBudgetSaved")) },
+              );
+            }}
+          >
+            <Locked when={update.isPending}>
+              <Field
+                label={t("settings.defaultBudget")}
+                id="set-default-budget"
+                hint={{
+                  name: t("common.about", { label: t("settings.defaultBudget") }),
+                  text: t("settings.defaultBudgetHelp"),
+                }}
+                error={invalid ? t("agent.budgetInvalid") : undefined}
+              >
+                <Input
+                  inputMode="decimal"
+                  value={value}
+                  onChange={(e) => setValue(e.target.value)}
+                  readOnly={!editable}
+                  disabled={saved === undefined}
+                />
+              </Field>
+            </Locked>
+            {editable && (
+              <Button type="submit" variant="primary" disabled={!dirty || update.isPending} loading={update.isPending}>
+                {t("common.save")}
+              </Button>
+            )}
+          </form>
+          <span className="small muted" style={{ overflowWrap: "anywhere" }}>
+            {teamSummary(t, agents, "budget")}
+          </span>
+        </>
+      )}
     </Card>
   );
 }

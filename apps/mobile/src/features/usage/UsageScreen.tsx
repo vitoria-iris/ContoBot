@@ -4,6 +4,7 @@ import {
   useAiAccounts,
   useApi,
   useComposioUsage,
+  useModels,
   usePlanUsage,
   useSettings,
   useUpdateSettings,
@@ -30,6 +31,7 @@ import {
   splitUsage,
 } from "@contobot/client/lib/plan-usage";
 import { planName } from "@contobot/client/lib/plans";
+import { teamChoices, teamSummary, workspaceChoice } from "@contobot/client/lib/team-defaults";
 import { amountText, parseAmount } from "@contobot/client/lib/text";
 import { isPersonal } from "@contobot/client/lib/workspace-mode";
 import { gradientOf } from "@contobot/ui/agent/engine";
@@ -63,6 +65,7 @@ import { AgentFace } from "../shared/Face";
 import { FirstUse } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
+import { pickOne } from "../shared/PickerSheet";
 import { Loaded, PushedHeader } from "../shared/parts";
 import { WalletEntry } from "../wallet/WalletEntry";
 import { FixedIpCard } from "./FixedIpCard";
@@ -238,7 +241,7 @@ export function UsageScreen() {
               </View>
             </UsageCard>
           ) : null}
-          {view === "summary" && allowed && usesApi ? <DefaultBudgetCard /> : null}
+          {view === "summary" && allowed ? <DefaultBudgetCard usesApi={usesApi} /> : null}
           {view === "summary" ? <WorkspaceUsageCapsCard /> : null}
           {view === "summary" ? <HouseAiCard /> : null}
           {view === "summary" ? <FixedIpCard /> : null}
@@ -595,7 +598,7 @@ function ApiCard({ data }: { data: OrgPlanUsage }) {
 }
 
 /** The budget of every agent without its own (the web's card); members only ever see percentages of it. */
-function DefaultBudgetCard() {
+function DefaultBudgetCard({ usesApi }: { usesApi: boolean }) {
   const { t, i18n } = useTranslation();
   const { orgId, org } = useOrg();
   const settings = useSettings(orgId);
@@ -609,6 +612,8 @@ function DefaultBudgetCard() {
       ? { borderWidth: 1, borderColor: c.line2, backgroundColor: c.bg }
       : { backgroundColor: c.bg, boxShadow: `${shadows.e1}, ${shadows.top}` };
   const editable = can(org, "configure");
+  const agents = useDirectory().agents;
+  const choices = teamChoices(t, useModels().data?.models ?? [], settings.data);
   const saved = settings.data?.defaultAgentBudgetUsd;
   const [value, setValue] = useState("");
   useEffect(() => {
@@ -618,46 +623,71 @@ function DefaultBudgetCard() {
   const invalid = value.trim() !== "" && !(amount > 0);
   const dirty = saved !== undefined && amount > 0 && amount !== saved;
   return (
-    <UsageCard icon="lock" title={t("settings.defaultBudgetTitle")}>
-      <View style={styles.budget}>
-        <Text variant="small" tone="ink2" style={styles.bold}>
-          {t("settings.defaultBudget")}
-        </Text>
-        <TextInput
-          value={value}
-          onChangeText={setValue}
-          keyboardType="decimal-pad"
-          editable={editable && saved !== undefined}
-          accessibilityLabel={t("settings.defaultBudget")}
-          keyboardAppearance={scheme}
-          selectionColor={scheme === "dark" ? accented("#7ADBD1") : accented("#0B6E6D")}
-          style={[styles.input, { color: c.ink }, field]}
-        />
-        <Text variant="small" tone={invalid ? "danger" : "muted"}>
-          {invalid ? t("agent.budgetInvalid") : t("settings.defaultBudgetHelp")}
-        </Text>
-        {/* Salvar shows once there is a change to save: a faded lime button read as olive on the stage. */}
-        {editable && (dirty || update.isPending) ? (
-          <View style={styles.start}>
-            <Button
-              size="sm"
-              variant="primary"
-              label={t("common.save")}
-              loading={update.isPending}
-              disabled={update.isPending}
-              onPress={() =>
-                update.mutate(
-                  { defaultAgentBudgetUsd: amount },
-                  {
-                    onSuccess: () => toast({ title: t("settings.defaultBudgetSaved"), icon: "check" }),
-                    onError: failed,
-                  },
-                )
-              }
-            />
-          </View>
-        ) : null}
-      </View>
+    <UsageCard icon="lock" title={t("settings.teamDefaults")}>
+      {choices.map((row) => (
+        <View key={row.field} style={styles.budget}>
+          <Text variant="small" tone="ink2" style={styles.bold}>
+            {row.label}
+          </Text>
+          <Button
+            variant="secondary"
+            label={row.options.find((o) => o.value === row.value)?.label ?? row.value}
+            disabled={!can(org, "administrator") || !settings.data || update.isPending}
+            onPress={async () => {
+              const v = await pickOne({
+                title: row.label,
+                value: row.value,
+                options: row.options.map((o) => ({ key: o.value, label: o.label })),
+              });
+              if (v && v !== row.value) update.mutate(workspaceChoice(row.field, v), { onError: failed });
+            }}
+          />
+          <Text variant="small" tone="muted">
+            {teamSummary(t, agents, row.field)}
+          </Text>
+        </View>
+      ))}
+      {usesApi && (
+        <View style={styles.budget}>
+          <Text variant="small" tone="ink2" style={styles.bold}>
+            {t("settings.defaultBudget")}
+          </Text>
+          <TextInput
+            value={value}
+            onChangeText={setValue}
+            keyboardType="decimal-pad"
+            editable={editable && saved !== undefined}
+            accessibilityLabel={t("settings.defaultBudget")}
+            keyboardAppearance={scheme}
+            selectionColor={scheme === "dark" ? accented("#7ADBD1") : accented("#0B6E6D")}
+            style={[styles.input, { color: c.ink }, field]}
+          />
+          <Text variant="small" tone={invalid ? "danger" : "muted"}>
+            {invalid ? t("agent.budgetInvalid") : teamSummary(t, agents, "budget")}
+          </Text>
+          {/* Salvar shows once there is a change to save: a faded lime button read as olive on the stage. */}
+          {editable && (dirty || update.isPending) ? (
+            <View style={styles.start}>
+              <Button
+                size="sm"
+                variant="primary"
+                label={t("common.save")}
+                loading={update.isPending}
+                disabled={update.isPending}
+                onPress={() =>
+                  update.mutate(
+                    { defaultAgentBudgetUsd: amount },
+                    {
+                      onSuccess: () => toast({ title: t("settings.defaultBudgetSaved"), icon: "check" }),
+                      onError: failed,
+                    },
+                  )
+                }
+              />
+            </View>
+          ) : null}
+        </View>
+      )}
     </UsageCard>
   );
 }

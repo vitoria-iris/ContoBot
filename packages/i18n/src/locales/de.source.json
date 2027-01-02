@@ -12568,6 +12568,18 @@
   "settings.usageAgentMeter": {
     "value": "{{name}}'s budget used"
   },
+  "settings.teamDefaults": {
+    "value": "Team defaults"
+  },
+  "settings.teamFollow": {
+    "value": "Follow team"
+  },
+  "settings.teamExcept": {
+    "value": "Everyone except {{names}}"
+  },
+  "settings.teamAll": {
+    "value": "Everyone"
+  },
   "settings.defaultBudgetTitle": {
     "value": "Default agent budget"
   },

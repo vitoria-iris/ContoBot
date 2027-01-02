@@ -1140,7 +1140,8 @@ function HowDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
   const picksModel = onApi && (manages || agent.ownerUserId === me.user.id);
   const [instructions, setInstructions] = useState(agent.instructions);
   const [budget, setBudget] = useState(agent.monthlyBudgetUsd == null ? "" : amountText(agent.monthlyBudgetUsd));
-  const [model, setModel] = useState(agent.model);
+  const initialModel = agent.followsTeamModel ? ":team" : agent.model;
+  const [model, setModel] = useState(initialModel);
   const { busy, run } = useStepSave(agent, "how", onSaved);
   const typed = budget.trim();
   const amount = typed === "" ? null : parseAmount(typed);
@@ -1155,7 +1156,10 @@ function HowDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
       const patch: Parameters<typeof update.mutateAsync>[0] = {};
       if (instructions !== agent.instructions) patch.instructions = instructions;
       if (seesBudget && amount !== (agent.monthlyBudgetUsd ?? null)) patch.monthlyBudgetUsd = amount;
-      if (picksModel && model !== agent.model) patch.model = model;
+      if (picksModel && model !== initialModel) {
+        if (model === ":team") patch.followTeamModel = true;
+        else patch.model = model;
+      }
       if (Object.keys(patch).length > 0) await update.mutateAsync(patch);
     });
   const fallback = detail.data?.defaultBudgetUsd;
@@ -1191,7 +1195,9 @@ function HowDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
             inputMode="decimal"
             className="setup-dlg__budget"
             value={budget}
-            placeholder={fallback !== undefined ? String(fallback) : undefined}
+            placeholder={
+              fallback !== undefined ? `${t("settings.teamFollow")} · ${fallback}` : t("settings.teamFollow")
+            }
             onChange={(e) => setBudget(e.target.value)}
           />
         </Field>
@@ -1211,8 +1217,11 @@ function HowDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
               value={model}
               onChange={setModel}
               options={[
+                { value: ":team", label: t("settings.teamFollow") },
                 { value: AUTO, label: t("brain.auto.label"), description: t("brain.auto.hint") },
-                ...(model === AUTO || list.some((o) => o.value === model) ? [] : [{ value: model, label: model }]),
+                ...(model === ":team" || model === AUTO || list.some((o) => o.value === model)
+                  ? []
+                  : [{ value: model, label: model }]),
                 ...list,
               ]}
             />

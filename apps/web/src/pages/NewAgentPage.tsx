@@ -229,6 +229,7 @@ interface SavedDraft {
   connectPlan: AiPlan | null;
   key: string;
   budget: string;
+  followTeam?: boolean;
   aiPicked: boolean;
   withAutonomy: boolean;
 }
@@ -447,6 +448,7 @@ function NewAgentFlow({
   const { solo } = usePersonalView();
   const keeper = useKeeperName();
   // "Automático" for every new agent: each task gets its model and effort; a fixed model is one click away.
+  const [followTeam, setFollowTeam] = useState(was?.followTeam ?? false);
   const [model, setModel] = useState<string>(was?.model ?? AUTO);
   // Or a plan (Claude Code, Codex) on a computer: saved as its "Quem pensa" once the agent exists. A proposal
   // starts on the account the server suggests for this person, if any.
@@ -599,6 +601,7 @@ function NewAgentFlow({
       key,
       budget,
       aiPicked,
+      followTeam,
       withAutonomy,
     });
   };
@@ -789,7 +792,7 @@ function NewAgentFlow({
       machineId: computerId,
       role: role && role !== "custom" ? t(`newAgent.roles.${role}.name`) : roleText.trim(),
       instructions,
-      model,
+      model: followTeam && !plan && !connectPlan ? undefined : model,
       // Its setup checklist suggests from the ready-made role it started from (ADR 0155 §2).
       setup: { role: role && role !== "custom" ? role : null },
       ownerUserId: ownerId,
@@ -1688,10 +1691,23 @@ function NewAgentFlow({
             </SettingRow>
           )}
           <BrainPickSelect
-            options={brainOptions}
-            value={brainValue}
+            options={[
+              {
+                value: ":team",
+                label: t("settings.teamFollow"),
+                title: t("settings.teamFollow"),
+                disabled: false,
+                free: false,
+                keywords: t("settings.teamFollow"),
+                pick: { kind: "model", model: settings.data?.teamModel ?? AUTO },
+              },
+              ...brainOptions,
+            ]}
+            value={followTeam && !plan && !connectPlan ? ":team" : brainValue}
             fallback={modelLabel}
             onChange={(o: BrainPickOption) => {
+              setFollowTeam(o.value === ":team");
+              if (o.value === ":team") setKey(DEFAULT_KEY);
               const p = o.pick;
               setAiPicked(true);
               mood.react(/opus|fable/i.test(o.value) ? "star" : "happy", 800);
@@ -1747,6 +1763,7 @@ function NewAgentFlow({
           <KeySelect
             value={key}
             onChange={(v) => {
+              setFollowTeam(false);
               setKey(v);
               setAiPicked(true);
             }}
