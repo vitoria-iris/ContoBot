@@ -12,6 +12,7 @@ import { isRightHand } from "../right-hand";
 import { enqueueIndex } from "../search";
 import { SKILL_LIMITS, SKILL_NAME, type SkillDeps, saveSkill, skillsOf, writeSkillVersion } from "../skills";
 import { openOrg } from "../standing";
+import { assertNotCloudOnly, feedOriginsOf } from "./cloud-only";
 import { feedItemKey } from "./feed-keys";
 import {
   evaluateBotOrigin,
@@ -38,6 +39,7 @@ import {
   skillReleaseHash,
   skillReleaseValues,
 } from "./parts";
+import { isReservedAuthor } from "./reserved-author";
 import {
   ALLOWED_KNOWLEDGE_KINDS,
   collectPublishableBotSnapshot,
@@ -122,10 +124,12 @@ export async function publishMarketplaceListingVersion(
   const nextVisibility =
     input.visibility !== undefined ? (input.visibility === "public" ? "public" : "org") : listing.visibility;
   const rawAuthor = input.authorName !== undefined ? validatePublishAuthor(input.authorName) : undefined;
-  const nextAuthorName = rawAuthor || listing.authorName || (await defaultAuthorName(db, actorId, orgId));
+  const keptAuthor = isReservedAuthor(listing.authorName) ? "" : listing.authorName;
+  const nextAuthorName = rawAuthor || keptAuthor || (await defaultAuthorName(db, actorId, orgId));
 
   let nextPayload: MarketplaceBotPayload | MarketplaceSkillPayload;
   let nextReleaseHash: string;
+  let nextFeedOrigins: string[];
   let nextSourceAgentId = listing.sourceAgentId;
   let nextSourceSkillId = listing.sourceSkillId;
 
@@ -138,7 +142,9 @@ export async function publishMarketplaceListingVersion(
       agent,
       knowledge,
       skills: bundledSkills,
+      feedOrigins,
     } = await collectPublishableBotSnapshot(db, actorId, orgId, agentId);
+    nextFeedOrigins = feedOrigins;
     nextSourceAgentId = agent.id;
     nextName = input.name?.trim() || agent.name;
     nextSummary = input.summary?.trim() || agent.role || listing.summary || nextName;
@@ -196,6 +202,7 @@ export async function publishMarketplaceListingVersion(
     }
 
     nextSourceSkillId = skill.id;
+    nextFeedOrigins = feedOriginsOf(skill.marketplaceSource);
     nextName = input.name?.trim() || listing.name || skill.name;
     nextSummary = input.summary?.trim() || skill.description;
     nextDescription = input.description?.trim() || skill.description;
@@ -216,9 +223,13 @@ export async function publishMarketplaceListingVersion(
     });
   }
 
+  if (nextVisibility === "public" || listing.shareId || listing.feedSubmission) {
+    await assertNotCloudOnly(db, { origins: nextFeedOrigins, payload: nextPayload });
+  }
   const [updated] = await db
     .update(marketplaceListings)
     .set({
+      feedOrigins: nextFeedOrigins,
       name: nextName,
       summary: nextSummary,
       description: nextDescription,
@@ -267,6 +278,12 @@ export async function publishMarketplaceListingVersion(
 
   return listingSummary(updated);
 }
+
+/** The feed items behind an install after it took a listing's newer version. */
+const mergedOrigins = (stamp: { feedOrigins?: string[] }, latest: { feedOrigins?: string[] }) => {
+  const feedOrigins = [...new Set([...(stamp.feedOrigins ?? []), ...(latest.feedOrigins ?? [])])];
+  return feedOrigins.length > 0 ? { feedOrigins } : {};
+};
 
 interface SyncSkillParams {
   deps: MarketplaceDeps;
@@ -355,6 +372,8 @@ async function applySkillThreeWaySync({
     visibility: latest.visibility,
     version: latest.version,
     releaseHash: latest.releaseHash,
+    // Only ever grows: a version that drops a part leaves what came before it here.
+    ...mergedOrigins(stamp, latest),
     parts: nextParts,
     syncedAt: nowIso,
     lastSync: {
@@ -625,6 +644,7 @@ async function applyBotThreeWaySync({
         const sLatest: LatestSkillRelease = {
           itemKey: latest.itemKey,
           listingId: latest.listingId,
+          feedOrigins: latest.feedOrigins,
           source: latest.source,
           sourceName: latest.sourceName,
           authorName: latest.authorName,
@@ -754,6 +774,7 @@ async function applyBotThreeWaySync({
           version: latest.version,
           releaseHash: skillReleaseHash(bundled),
           ...(stamp.locale ? { locale: stamp.locale } : {}),
+          ...(latest.feedOrigins?.length ? { feedOrigins: latest.feedOrigins } : {}),
           autoUpdate: stamp.autoUpdate,
           parts: {
             name: pair(bundled.slug, detail.name),
@@ -828,6 +849,8 @@ async function applyBotThreeWaySync({
     visibility: latest.visibility,
     version: latest.version,
     releaseHash: latest.releaseHash,
+    // Only ever grows: a version that drops a part leaves what came before it here.
+    ...mergedOrigins(stamp, latest),
     parts: nextParts,
     releasedSkillSlugs: nextReleasedSkillSlugs,
     bundledSkills: nextBundledSkills,

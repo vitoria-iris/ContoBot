@@ -42,6 +42,8 @@ export interface LatestBotRelease {
   visibility: "curated" | "org" | "public";
   version: number;
   releaseHash: string;
+  /** A listing's (`marketplaceListings.feedOrigins`). */
+  feedOrigins?: string[];
   name: string;
   role: string;
   instructions: string;
@@ -58,6 +60,8 @@ export interface LatestSkillRelease {
   visibility: "curated" | "org" | "public";
   version: number;
   releaseHash: string;
+  /** A listing's (`marketplaceListings.feedOrigins`). */
+  feedOrigins?: string[];
   slug: string;
   description: string;
   body: string;
@@ -94,6 +98,7 @@ export function latestBotFromListing(listing: ListingRow): LatestBotRelease | nu
   return {
     itemKey: `listing-${listing.id}`,
     listingId: listing.id,
+    feedOrigins: listing.feedOrigins,
     source: "listing",
     sourceName: listing.name,
     authorName: listing.authorName,
@@ -118,6 +123,7 @@ export function latestSkillFromListing(listing: ListingRow, bundledSlug?: string
     return {
       itemKey: `listing-${listing.id}`,
       listingId: listing.id,
+      feedOrigins: listing.feedOrigins,
       source: "listing",
       sourceName: listing.name,
       authorName: listing.authorName,
@@ -136,6 +142,7 @@ export function latestSkillFromListing(listing: ListingRow, bundledSlug?: string
     return {
       itemKey: `listing-${listing.id}`,
       listingId: listing.id,
+      feedOrigins: listing.feedOrigins,
       source: "listing",
       sourceName: listing.name,
       authorName: listing.authorName,

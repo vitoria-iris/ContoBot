@@ -19814,6 +19814,7 @@
       "whatsappNotFound": "Bu WhatsApp konuşması artık burada değil."
     },
     "marketplace": {
+      "cloudOnly": "Bu, yalnızca ContoBot Cloud için olan bir öğeden geldiği için herkese açık yapılamaz.",
       "protectedHouse": "ContoBot ekibinin kendi ajanları ve becerileri yayımlanamaz.",
       "personalSkill": "Bu başka bir kişinin kişisel becerisi. Yalnızca kendisi yayımlayabilir.",
       "reservedAuthor": "Bu yazar adı ayrılmıştır. Başka bir ad seçin."

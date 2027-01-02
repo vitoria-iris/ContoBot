@@ -108,6 +108,15 @@ const MarketplaceFeedSubmission = z
       "Where this workspace's listing stands on its way to every ContoBot server (docs/adr/doug-0151-marketplace-feed.md).",
   });
 
+const MarketplaceSuggestedModel = z
+  .object({
+    provider: z.string().nullable(),
+    model: z.string().nullable(),
+    label: z.string(),
+    reason: z.string().nullable(),
+  })
+  .describe("The AI its author made it for: words only, a new agent starts on the workspace's default model.");
+
 const MarketplaceBotView = z
   .object({
     id: z.string(),
@@ -124,6 +133,7 @@ const MarketplaceBotView = z
     knowledge: z.array(MarketplaceKnowledgeItem),
     skills: z.array(MarketplaceBundledSkill),
     authorName: z.string(),
+    suggestedModel: MarketplaceSuggestedModel.nullable().optional(),
     source: z.enum(["builtin", "listing", "feed"]),
     visibility: z.enum(["curated", "org", "public"]),
     version: z.number().int(),
@@ -401,6 +411,7 @@ const SharedMarketplaceItem = z
       })
       .nullable(),
     skill: z.object({ slug: z.string(), description: z.string(), body: z.string() }).nullable(),
+    suggestedModel: MarketplaceSuggestedModel.nullable().optional(),
     preview: z.boolean(),
   })
   .openapi("SharedMarketplaceItem");

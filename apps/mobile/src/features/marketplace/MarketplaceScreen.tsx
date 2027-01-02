@@ -364,6 +364,18 @@ function BotSheet({
           </Text>
         </>
       ) : null}
+      {bot.suggestedModel ? (
+        <>
+          <Text variant="subhead" style={styles.name}>
+            {l.suggestedAi}
+          </Text>
+          <Text variant="body">{bot.suggestedModel.label}</Text>
+          {bot.suggestedModel.reason ? <Text variant="body">{bot.suggestedModel.reason}</Text> : null}
+          <Text variant="footnote" tone="muted">
+            {l.suggestedNote}
+          </Text>
+        </>
+      ) : null}
       {bot.instructions.trim() ? (
         review ? (
           <>

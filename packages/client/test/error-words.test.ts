@@ -424,6 +424,14 @@ const PLAIN_LINE = new Set([
   "workspace_limit",
   "workspace_taken",
   "workspace_unclaimed",
+  // The operator API's Marketplace items (docs/adr/doug-0259-marketplace-panel-items.md): read by the operator's own
+  // panel, which words them, never by the apps.
+  "marketplace_item.builtin",
+  "marketplace_item.not_draft",
+  "marketplace_item.not_found",
+  "marketplace_item.published",
+  "marketplace_item.stale",
+  "marketplace_item.taken",
   // An agent's access saved over a newer tree: the access dialog reads the tree again and makes the change once more
   // (`saveAccessChange`); the wiki's editor has its own line for it.
   "version_conflict",

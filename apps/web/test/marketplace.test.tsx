@@ -195,6 +195,29 @@ describe("the page", () => {
     expect((inDialog().getByLabelText("Nome") as HTMLInputElement).value).toBe("Maia Azul");
     expect(calls(state, "marketplace.importBot")).toHaveLength(0);
   });
+  test("the AI a bot was made for shows in its details and its review, and nothing of it is sent", async () => {
+    const label = "Claude Opus com um nome comprido para ver a quebra de linha no painel do lado";
+    const reason = "Lê documentos longos e confere cada número antes de responder. ".repeat(4).trim();
+    const note = "O agente começa com o modelo padrão do workspace. Você pode trocar depois.";
+    const { state } = await open({
+      set: (fake) => {
+        const first = fake.bots[0];
+        if (first) first.suggestedModel = { provider: "anthropic", model: "claude-opus-5-5", label, reason };
+      },
+    });
+    await press(inCard("Maia"), "Ver detalhes de Maia");
+    for (const step of ["details", "review"]) {
+      expect([step, inDialog().queryByRole("heading", { name: "IA sugerida" }) !== null]).toEqual([step, true]);
+      for (const text of [label, reason, note]) expect(inDialog().getByText(text)).toBeTruthy();
+      await press(inDialog(), step === "details" ? "Importar bot completo" : "Adicionar Maia");
+    }
+    expect(calls(state, "marketplace.importBot").map((c) => Object.keys(c[2] as object).sort())).toEqual([
+      ["includeKnowledge", "includeSkills", "locale", "machineId"],
+    ]);
+    // One with no suggestion says nothing of it.
+    await press(inCard("Vitor"), "Ver detalhes de Vitor");
+    expect(inDialog().queryByText("IA sugerida")).toBeNull();
+  });
   test("publishing rules explain the existing scope without publishing", async () => {
     const { state } = await open();
     await press(screen(), "Regras de publicação");

@@ -1,5 +1,7 @@
-import { and, asc, count, type Database, desc, eq, schema, sql } from "@contobot/db";
+import { and, asc, count, type Database, desc, eq, or, schema, sql } from "@contobot/db";
+import { sha256 } from "../crypto";
 import { ConflictError, NotFoundError, TooManyError, ValidationError } from "../errors";
+import { assertNotCloudOnly } from "./cloud-only";
 import {
   checkFeedContent,
   FEED_LIMITS,
@@ -12,6 +14,7 @@ import {
   type MarketplaceFeedLinkBody,
   releaseHashOf,
 } from "./feed";
+import { isReservedAuthor } from "./reserved-author";
 import { newShareId, SHARE_ID_PATTERN } from "./share-id";
 
 /**
@@ -25,8 +28,8 @@ const { marketplaceFeedItems: items, marketplaceFeedSubmissions: submissions } =
 /** Pending submissions at most: past it, a new one is refused until the reviewers catch up. */
 export const FEED_PENDING_MAX = 500;
 
-/** Author names that only the reviewers give, never a submission. */
-const RESERVED_AUTHORS = new Set(["dougbot", "doug bot"]);
+/** What the feed and the public links may ever serve: a live item for every server, never one for this server alone. */
+const isPublic = and(eq(items.state, "live"), eq(items.audience, "all"));
 
 /**
  * How a submission reaches the feed: `auto`, live at once once its checks pass (a person can still withdraw it);
@@ -86,9 +89,10 @@ function cleanUrl(raw: unknown): string | null {
 export async function receiveFeedSubmission(db: Database, input: FeedSubmissionInput): Promise<FeedSubmissionStatus> {
   const key = checkKey(input.key);
   const content = checkFeedContent(input.content, { secrets: true });
-  if (RESERVED_AUTHORS.has(content.authorName.toLowerCase())) {
+  if (isReservedAuthor(content.authorName)) {
     throw new ValidationError("That author name is reserved", "marketplace.reserved_author");
   }
+  await assertNotCloudOnly(db, { payload: content.payload });
   const keyHash = feedKeyHash(key);
   const releaseHash = releaseHashOf(content);
 
@@ -297,6 +301,8 @@ async function approveIn(tx: Database, id: string, note: string | null | undefin
     authorName: s.authorName,
     payload: s.payload,
   };
+  // Again here: what it copies may have become this server's alone while it waited for its review.
+  await assertNotCloudOnly(tx, { payload: s.payload });
   const now = new Date();
   const shareId = await shareIdFor(tx, s.shareId, s.keyHash);
   const [item] = await tx
@@ -365,9 +371,9 @@ export interface FeedItemFacts {
   updatedAt: string;
 }
 
-/** The feed's items, live and withdrawn, newest first. */
+/** The feed's items other servers sent, live and withdrawn, newest first; the operator's own are `panel-items.ts`'s. */
 export async function listFeedItems(db: Database): Promise<FeedItemFacts[]> {
-  const rows = await db.select().from(items).orderBy(desc(items.updatedAt));
+  const rows = await db.select().from(items).where(eq(items.origin, "submission")).orderBy(desc(items.updatedAt));
   return rows.map((r) => ({
     id: r.id,
     kind: r.kind,
@@ -375,7 +381,7 @@ export async function listFeedItems(db: Database): Promise<FeedItemFacts[]> {
     name: r.name,
     authorName: r.authorName,
     version: r.version,
-    state: r.state,
+    state: r.state === "live" ? "live" : "withdrawn",
     unlisted: r.unlisted,
     shareId: r.shareId,
     reportCount: r.reportCount,
@@ -390,7 +396,7 @@ export async function setFeedItemState(db: Database, id: string, state: "live" |
   const [row] = await db
     .update(items)
     .set({ state, withdrawnBy: state === "withdrawn" ? "operator" : null, updatedAt: new Date() })
-    .where(eq(items.id, id))
+    .where(and(eq(items.id, id), eq(items.origin, "submission")))
     .returning({ id: items.id });
   if (!row) throw new NotFoundError("No feed item with this id");
 }
@@ -425,6 +431,8 @@ function feedItemOf(r: typeof items.$inferSelect): MarketplaceFeedItem {
     version: r.version,
     releaseHash: r.releaseHash,
     publishedAt: r.publishedAt.toISOString(),
+    // Left out when there is none: the feed reads as it did before the field.
+    ...(r.suggestedModel ? { suggestedModel: r.suggestedModel } : {}),
   };
 }
 
@@ -438,7 +446,7 @@ export async function feedLinkBody(
   const [row] = await db
     .select()
     .from(items)
-    .where(and(eq(items.shareId, shareId), eq(items.state, "live")));
+    .where(and(eq(items.shareId, shareId), isPublic));
   if (!row) return null;
   return {
     format: MARKETPLACE_FEED_FORMAT,
@@ -456,17 +464,59 @@ export async function reportFeedItem(db: Database, shareId: string, now = new Da
   const rows = await db
     .update(items)
     .set({ reportCount: sql`${items.reportCount} + 1`, reportedAt: now })
-    .where(and(eq(items.shareId, shareId), eq(items.state, "live")))
+    .where(and(eq(items.shareId, shareId), isPublic))
     .returning({ id: items.id });
   return rows.length > 0;
 }
 
-/** The feed as served: every live item, oldest first, unsigned. */
+/**
+ * What the served feed is made from, as one short string: the signed copy kept for a minute is used only while this
+ * stays the same, so an item withdrawn, or kept to this server from now on, is out of the very next read.
+ */
+export async function feedStamp(db: Database): Promise<string> {
+  const [row] = await db
+    .select({
+      n: count(),
+      last: sql<string | null>`max(${items.updatedAt})::text`,
+      saves: sql<string | null>`sum(${items.revision} + ${items.version})::text`,
+    })
+    .from(items);
+  return `${row?.n ?? 0}:${row?.last ?? ""}:${row?.saves ?? ""}`;
+}
+
+/** An item as this server's own workspaces read it: who it is for never goes over the wire. */
+export type LocalFeedItem = MarketplaceFeedItem & { audience: schema.MarketplaceAudience };
+
+/**
+ * The catalog of the serving server's own workspaces: the feed and the items kept to them. Read from the database and
+ * never signed or sent (`buildFeedBody` is what leaves).
+ */
+export async function buildLocalFeed(
+  db: Database,
+  now = new Date(),
+): Promise<Omit<MarketplaceFeedBody, "items"> & { items: LocalFeedItem[] }> {
+  const rows = await db
+    .select()
+    .from(items)
+    .where(and(eq(items.state, "live"), or(eq(items.unlisted, false), eq(items.audience, "cloud"))))
+    .orderBy(asc(items.publishedAt));
+  const feedItems = rows.map((r) => ({ ...feedItemOf(r), audience: r.audience }));
+  const cloud = feedItems.filter((i) => i.audience === "cloud").map((i) => i.id);
+  const revision = feedRevision(feedItems);
+  return {
+    format: MARKETPLACE_FEED_FORMAT,
+    issuedAt: now.toISOString(),
+    revision: cloud.length > 0 ? sha256(`${revision}:${cloud.join(",")}`) : revision,
+    items: feedItems,
+  };
+}
+
+/** The feed as served: every live item for every server, oldest first, unsigned. */
 export async function buildFeedBody(db: Database, now = new Date()): Promise<MarketplaceFeedBody> {
   const rows = await db
     .select()
     .from(items)
-    .where(and(eq(items.state, "live"), eq(items.unlisted, false)))
+    .where(and(isPublic, eq(items.unlisted, false)))
     .orderBy(asc(items.publishedAt));
   const feedItems = rows.map(feedItemOf);
   return {

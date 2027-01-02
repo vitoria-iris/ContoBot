@@ -71,6 +71,26 @@ test("shows the bot, folds long instructions and adds it to the person's workspa
   expect(added).toEqual([[ORG_ID, SHARE_ID]]);
 });
 
+test("the AI it was made for stands over the way in, only when there is one", async () => {
+  const api = createFakeApiWithComputer(seedState());
+  const fake = fakeMarketplaceOf.get(api) as FakeMarketplace;
+  fake.client.shared = async () => ({
+    ...item,
+    suggestedModel: { provider: null, model: null, label: "Claude Opus", reason: "Lê textos longos." },
+  });
+  await renderApp(`/s/${SHARE_ID}`, { api });
+  await settle(8);
+  expect(screen().getByRole("heading", { level: 2, name: "IA sugerida" })).toBeTruthy();
+  expect(screen().getByText("Claude Opus")).toBeTruthy();
+  expect(screen().getByText("Lê textos longos.")).toBeTruthy();
+
+  cleanup();
+  fake.client.shared = async () => item;
+  await renderApp(`/s/${SHARE_ID}`, { api });
+  await settle(8);
+  expect(screen().queryByText("IA sugerida")).toBeNull();
+});
+
 test("a link that no longer works says so", async () => {
   const api = createFakeApiWithComputer(seedState());
   await renderApp(`/s/${SHARE_ID}`, { api });

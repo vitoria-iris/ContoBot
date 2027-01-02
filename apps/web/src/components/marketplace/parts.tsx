@@ -1,7 +1,9 @@
-import type { MarketplaceBotView, MarketplaceSkillView } from "@contobot/client";
+import type { MarketplaceBotView, MarketplaceSkillView, MarketplaceSuggestedModel } from "@contobot/client";
 import { useDeleteMarketplaceListing, useSendMarketplaceToFeed } from "@contobot/client";
-import { Button, Chip, Dialog, DialogFooter } from "@contobot/ui";
+import { marketplaceLabels } from "@contobot/i18n/marketplace";
+import { Button, Chip, Dialog, DialogFooter, GroupHeading } from "@contobot/ui";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
 import { categoryName, useMarketplaceError, useMarketplaceWords } from "./words";
@@ -67,6 +69,24 @@ export function FeedSend({ item }: { item: MarketplaceBotView | MarketplaceSkill
         </span>
       )}
     </div>
+  );
+}
+
+/**
+ * The AI a bot was made for, in its details and before it is added (docs/adr/doug-0259-marketplace-panel-items.md): words
+ * alone, since the workspace may not have that AI connected and the agent starts on its default model.
+ */
+export function SuggestedAi({ model }: { model?: MarketplaceSuggestedModel | null }) {
+  const { i18n } = useTranslation();
+  const l = marketplaceLabels(i18n.language);
+  if (!model) return null;
+  return (
+    <section className="mp-facts">
+      <GroupHeading title={l.suggestedAi} level={3} />
+      <b>{model.label}</b>
+      {model.reason && <p className="mp-facts__about">{model.reason}</p>}
+      <p className="mp-card__meta">{l.suggestedNote}</p>
+    </section>
   );
 }
 

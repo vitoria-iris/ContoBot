@@ -1125,16 +1125,16 @@ export const envVars = {
           .refine((u) => u.startsWith("https://"), "must be an https URL")
           .transform((u) => new URL(u).origin),
       ])
-      .default("https://dougbot.app"),
+      .default("https://app.contobot.com.br"),
     description:
-      "The Marketplace's catalog over the internet (docs/adr/doug-0151-marketplace-feed.md): every hour this server reads the bots and skills ContoBot's site serves at `/api/marketplace-feed/v1/feed`, checks the feed's signature (`MARKETPLACE_FEED_PUBLIC_KEY`) and offers them in every workspace's Marketplace beside the ones built in, so a new item shows up with no update of this server; an item installed with automatic updates takes its new versions the same way. Workspaces send their own listings there to be reviewed. The request carries nothing of this server's but its address when a listing is sent. Default: ContoBot's own site with `NODE_ENV=production`; `off` otherwise, so a test or a development server reads nothing unless this is set. `off`: only the built-in catalog and this server's own listings.",
+      "The Marketplace's catalog over the internet (docs/adr/doug-0151-marketplace-feed.md): every hour this server reads the bots and skills ContoBot's site serves at `/api/marketplace-feed/v1/feed`, checks the feed's signature (`MARKETPLACE_FEED_PUBLIC_KEY`) and offers them in every workspace's Marketplace beside the ones built in, so a new item shows up with no update of this server; an item installed with automatic updates takes its new versions the same way. Workspaces send their own listings there to be reviewed. The request carries nothing of this server's but its address when a listing is sent. Default: ContoBot's own site (docs/adr/doug-0259-marketplace-panel-items.md) with `NODE_ENV=production`; `off` otherwise, so a test or a development server reads nothing unless this is set. `off`: only the built-in catalog and this server's own listings.",
     section: "Connectors",
-    example: "https://dougbot.app",
+    example: "https://app.contobot.com.br",
   },
   MARKETPLACE_FEED_PUBLIC_KEY: {
     schema: z.string().min(40).optional(),
     description:
-      "The Ed25519 public key (SPKI, base64) the Marketplace feed must be signed with (docs/adr/doug-0151-marketplace-feed.md). Unset (default): ContoBot's own, built in. A fork that serves its own feed (`MARKETPLACE_FEED_URL`) sets the key of its `MARKETPLACE_FEED_SIGNING_KEY`.",
+      "The Ed25519 public key (SPKI, base64) the Marketplace feed must be signed with (docs/adr/doug-0151-marketplace-feed.md). Unset (default): ContoBot's own, built in (the original project's where `MARKETPLACE_FEED_URL` is `https://dougbot.app`). A fork that serves its own feed (`MARKETPLACE_FEED_URL`) sets the key of its `MARKETPLACE_FEED_SIGNING_KEY`.",
     section: "Connectors",
   },
   MARKETPLACE_FEED_SERVE: {
@@ -1143,13 +1143,13 @@ export const envVars = {
       .transform((on) => (on ? "on" : "off") as "on" | "off")
       .default("off"),
     description:
-      "Serves the Marketplace feed at `/api/marketplace-feed/v1` for every other server (docs/adr/doug-0151-marketplace-feed.md): the items approved through the operator API's review (`/api/operator/v1/review/marketplace-feed/*`), signed with `MARKETPLACE_FEED_SIGNING_KEY`, and the queue of listings other servers send. ContoBot's own site. This server's own workspaces read the feed from its database.",
+      "Serves the Marketplace feed at `/api/marketplace-feed/v1` for every other server (docs/adr/doug-0151-marketplace-feed.md): the items approved through the operator API's review (`/api/operator/v1/review/marketplace-feed/*`) and the ones the operator makes for every server (`/api/operator/v1/marketplace/*`, docs/adr/doug-0259-marketplace-panel-items.md), signed with `MARKETPLACE_FEED_SIGNING_KEY`, and the queue of listings other servers send. ContoBot's own site. This server's own workspaces read the feed from its database, with the items the operator keeps to this server, which are never served.",
     section: "Connectors",
   },
   MARKETPLACE_FEED_REVIEW: {
     schema: z.enum(["auto", "people"]).default("auto"),
     description:
-      "How a bot or skill sent to the Marketplace feed reaches every server (`MARKETPLACE_FEED_SERVE=on`, docs/adr/doug-0151-marketplace-feed.md, addendum 2026-12-09). `auto` (default): live at once once its checks pass (sizes, no secrets, no reserved author), signed with its publisher's name; an operator withdraws one through the operator API, and a withdrawn item's next version waits for a person. `people`: every submission waits for an operator's approval.",
+      "How a bot or skill sent to the Marketplace feed reaches every server (`MARKETPLACE_FEED_SERVE=on`, docs/adr/doug-0151-marketplace-feed.md, addendum 2026-12-09). `auto` (default): live at once once its checks pass (sizes, no secrets, no reserved author), signed with its publisher's name; an operator withdraws one through the operator API, and a withdrawn item's next version waits for a person. `people`: every submission waits for an operator's approval, the choice for a server whose customers install from the feed: with `auto` anyone could publish to them. The operator's own items wait for nobody.",
     section: "Connectors",
   },
   MARKETPLACE_FEED_SIGNING_KEY: {

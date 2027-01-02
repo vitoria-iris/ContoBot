@@ -19,6 +19,21 @@ import type { MarketplaceBotPayload, MarketplaceSkillPayload } from "./marketpla
  * last two on every server that reads it. Created by `EXTRA_COLUMNS` (`packages/db/src/client.ts`).
  */
 
+/** Who an item is for (docs/adr/doug-0259-marketplace-panel-items.md): every server, or only the one that serves the feed. */
+export type MarketplaceAudience = "all" | "cloud";
+
+/**
+ * The AI its author made an item for: words for the person who adds it, never a setting
+ * (docs/adr/doug-0259-marketplace-panel-items.md).
+ */
+export interface MarketplaceSuggestedModel {
+  provider: string | null;
+  model: string | null;
+  /** What people read, such as the model's name. */
+  label: string;
+  reason: string | null;
+}
+
 /** What a feed item holds, as submitted and as served. */
 export interface MarketplaceFeedContent {
   kind: "bot" | "skill";
@@ -32,6 +47,8 @@ export interface MarketplaceFeedContent {
   locale: string | null;
   authorName: string;
   payload: MarketplaceBotPayload | MarketplaceSkillPayload;
+  /** Only on an item its server's operator made; a server from before it ignores the field. */
+  suggestedModel?: MarketplaceSuggestedModel | null;
 }
 
 /** A listing sent to the feed, waiting for a person's review on the serving server. */
@@ -98,8 +115,11 @@ export const marketplaceFeedItems = pgTable(
     payload: jsonb().$type<MarketplaceBotPayload | MarketplaceSkillPayload>().notNull(),
     version: integer().notNull().default(1),
     releaseHash: text().notNull(),
-    /** `withdrawn`: out of the feed; servers that read it mark what came from it as source removed. */
-    state: text().$type<"live" | "withdrawn">().notNull().default("live"),
+    /**
+     * `withdrawn`: out of the feed; servers that read it mark what came from it as source removed. `draft`: an operator's
+     * item nobody has seen yet (`version` 0).
+     */
+    state: text().$type<"draft" | "live" | "withdrawn">().notNull().default("live"),
     /** Who withdrew it: the publisher (ending their link) brings it back by sharing again; the operator alone else. */
     withdrawnBy: text().$type<"publisher" | "operator">(),
     /**
@@ -111,6 +131,18 @@ export const marketplaceFeedItems = pgTable(
     /** How many times people reported it from its page, for the operator's review. */
     reportCount: integer().notNull().default(0),
     reportedAt: timestamp({ withTimezone: true }),
+    /** `panel`: made by this server's operator (docs/adr/doug-0259-marketplace-panel-items.md); else sent by a server. */
+    origin: text().$type<"submission" | "panel">().notNull().default("submission"),
+    /**
+     * `cloud`: only this server's own workspaces ever see it. Such an item is `unlisted` too and has no `shareId`, so a
+     * version of this server from before the column keeps it out of the feed as well.
+     */
+    audience: text().$type<MarketplaceAudience>().notNull().default("all"),
+    /** An operator's item: up by one on every save, so two people editing it don't overwrite each other. */
+    revision: integer().notNull().default(1),
+    suggestedModel: jsonb().$type<MarketplaceSuggestedModel | null>(),
+    /** The hash of the content last published, so only a change of it makes a new `version`. */
+    publishedHash: text(),
     publishedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -145,6 +177,9 @@ export const marketplaceFeedRemote = pgTable("marketplace_feed_remote", {
    */
   unlisted: boolean().notNull().default(false),
   shareId: text(),
+  /** `cloud` only on the server that serves the feed: its own workspaces see it, no public page does. */
+  audience: text().$type<MarketplaceAudience>().notNull().default("all"),
+  suggestedModel: jsonb().$type<MarketplaceSuggestedModel | null>(),
 });
 
 /** One row: when this server last read the feed, what it read and when it reads it next (shared by replicas). */

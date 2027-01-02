@@ -1,6 +1,8 @@
 # doug-0151: The Marketplace feed, one catalog for every server
 
 Status: accepted, 2026-12-07. This instance's own. Extends docs/adr/doug-0114-marketplace-bots-skills.md.
+The default site, its key, who an item is for and the operator's own items:
+docs/adr/doug-0259-marketplace-panel-items.md.
 
 ## Context
 

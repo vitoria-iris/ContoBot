@@ -21151,6 +21151,7 @@
       "whatsappNotFound": "Tej rozmowy na WhatsAppie już tu nie ma."
     },
     "marketplace": {
+      "cloudOnly": "To pochodzi z elementu dostępnego tylko w ContoBot Cloud i nie może być publiczne.",
       "protectedHouse": "Własnych agentów i umiejętności zespołu ContoBot nie można publikować.",
       "personalSkill": "To osobista umiejętność innej osoby. Tylko ona może ją opublikować.",
       "reservedAuthor": "Ta nazwa autora jest zarezerwowana. Wybierz inną."

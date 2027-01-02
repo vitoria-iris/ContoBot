@@ -188,7 +188,7 @@ function relaysOn(config: Config) {
     wallet: walletModeOf(config),
     composio: composioRelayOn(config),
     push: config.PUSH_RELAY_URL.startsWith(DOUGBOT),
-    marketplace: config.MARKETPLACE_FEED_URL === "https://dougbot.app",
+    marketplace: config.MARKETPLACE_FEED_URL === "https://app.contobot.com.br",
     jev: config.JEV_RELAY_URL === "https://dougbot.app",
   };
 }

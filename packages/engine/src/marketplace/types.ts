@@ -85,6 +85,8 @@ export interface MarketplaceBotView {
   knowledge: MarketplaceKnowledgeItem[];
   skills: MarketplaceBundledSkill[];
   authorName: string;
+  /** The AI its author made it for: words only, the new agent starts on the workspace's default (doug-0259). */
+  suggestedModel?: schema.MarketplaceSuggestedModel | null;
   source: "builtin" | "listing" | "feed";
   visibility: "curated" | "org" | "public";
   version: number;

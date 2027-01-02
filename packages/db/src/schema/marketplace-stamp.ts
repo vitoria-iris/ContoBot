@@ -36,6 +36,8 @@ export interface AgentMarketplaceStamp {
   version: number;
   releaseHash: string;
   locale?: "pt" | "en";
+  /** The feed items it came from through a listing (`MarketplaceListing.feedOrigins`), besides `itemKey`. */
+  feedOrigins?: string[];
   autoUpdate: boolean;
   installedByUserId: string | null;
   includeSkills: boolean;
@@ -70,6 +72,8 @@ export interface SkillMarketplaceStamp {
   version: number;
   releaseHash: string;
   locale?: "pt" | "en";
+  /** The feed items it came from through a listing (`MarketplaceListing.feedOrigins`), besides `itemKey`. */
+  feedOrigins?: string[];
   autoUpdate: boolean;
   parts: Record<MarketplaceSkillPart, MarketplacePartPair>;
   installedAt: string;

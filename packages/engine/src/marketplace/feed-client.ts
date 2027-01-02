@@ -1,9 +1,12 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, type Database, eq, isNotNull, lt, notInArray, schema, sql } from "@contobot/db";
+import { and, asc, type Database, eq, isNotNull, lt, notInArray, or, schema, sql } from "@contobot/db";
 import { recordAudit } from "../audit";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { can, requirePermission } from "../organizations";
+import { assertNotCloudOnly } from "./cloud-only";
 import {
+  builtInFeedKey,
+  DOUGBOT_FEED_SITE,
   FEED_LIMITS,
   FeedError,
   MARKETPLACE_FEED_PATH,
@@ -14,11 +17,12 @@ import {
   openFeedLink,
 } from "./feed";
 import {
-  buildFeedBody,
+  buildLocalFeed,
   type FeedReview,
   type FeedSubmissionStatus,
   feedLinkBody,
   feedSubmissionStatus,
+  type LocalFeedItem,
   receiveFeedSubmission,
   reportFeedItem,
   withdrawOwnFeedItem,
@@ -42,6 +46,29 @@ const { instanceMarketplaceFeed: state, marketplaceFeedRemote: remote, marketpla
 export type MarketplaceFeedSource =
   | { kind: "local"; review?: FeedReview }
   | { kind: "remote"; url: string; publicKey: string; publicUrl?: string; fetch?: typeof fetch };
+
+/** Which feed a submission went to, as kept on its listing (`MarketplaceFeedSubmissionState.site`). */
+export const feedSiteOf = (source: MarketplaceFeedSource) => (source.kind === "local" ? "local" : source.url);
+
+/** Whether a listing's submission is on the feed this server reads now. */
+export const onThisFeed = (sent: schema.MarketplaceFeedSubmissionState, source: MarketplaceFeedSource) =>
+  (sent.site ?? DOUGBOT_FEED_SITE) === feedSiteOf(source);
+
+/** The feed a listing's submission went to, which may not be the one this server reads now. */
+export function feedOfSubmission(
+  sent: schema.MarketplaceFeedSubmissionState,
+  source: MarketplaceFeedSource,
+): MarketplaceFeedSource {
+  if (onThisFeed(sent, source)) return source;
+  const site = sent.site ?? DOUGBOT_FEED_SITE;
+  if (site === "local") return { kind: "local" };
+  return {
+    kind: "remote",
+    url: site,
+    publicKey: builtInFeedKey(site),
+    ...(source.kind === "remote" && source.fetch ? { fetch: source.fetch } : {}),
+  };
+}
 
 /** How often the feed is read. A new item shows up within this; a person's "check now" reads it at once. */
 export const FEED_READ_EVERY_MS = 60 * 60_000;
@@ -108,9 +135,9 @@ export async function refreshMarketplaceFeed(
   const claimed = await claimRead(db, now, options.force ?? false);
   if (!claimed) return { outcome: "not_due" };
 
-  let body: MarketplaceFeedBody;
+  let body: Omit<MarketplaceFeedBody, "items"> & { items: (MarketplaceFeedItem | LocalFeedItem)[] };
   try {
-    body = source.kind === "local" ? await buildFeedBody(db, now) : await fetchFeed(source);
+    body = source.kind === "local" ? await buildLocalFeed(db, now) : await fetchFeed(source);
   } catch (error) {
     const word = error instanceof FeedError ? (error.word as FeedReadOutcome) : "unreachable";
     await db
@@ -141,9 +168,11 @@ export async function refreshMarketplaceFeed(
     );
     const ids = body.items.map((i) => i.id);
     // What came through a link alone isn't in the feed: it is read again by itself (`refreshSharedFeedItems`).
-    const listed = eq(remote.unlisted, false);
+    const listed = or(eq(remote.unlisted, false), eq(remote.audience, "cloud"));
     await tx.delete(remote).where(ids.length > 0 ? and(listed, notInArray(remote.id, ids)) : listed);
     for (const item of body.items) {
+      // Only this server's own database says an item is its alone: a feed read over the internet has none.
+      const audience = "audience" in item ? item.audience : ("all" as const);
       const values = {
         kind: item.kind,
         slug: item.slug,
@@ -159,7 +188,10 @@ export async function refreshMarketplaceFeed(
         releaseHash: item.releaseHash,
         publishedAt: new Date(item.publishedAt),
         fetchedAt: now,
-        unlisted: false,
+        // An item for this server alone stays `unlisted`, so a version from before `audience` shows it on no public page.
+        unlisted: audience === "cloud",
+        audience,
+        suggestedModel: item.suggestedModel ?? null,
       };
       await tx
         .insert(remote)
@@ -257,6 +289,7 @@ export async function keepSharedFeedItem(
     publishedAt: new Date(item.publishedAt),
     fetchedAt: now,
     shareId,
+    suggestedModel: item.suggestedModel ?? null,
   };
   await db
     .insert(remote)
@@ -281,6 +314,7 @@ export async function refreshSharedFeedItems(
     .where(
       and(
         eq(remote.unlisted, true),
+        eq(remote.audience, "all"),
         lt(remote.fetchedAt, new Date(now.getTime() - FEED_READ_EVERY_MS + FEED_RETRY_MS)),
       ),
     )
@@ -418,7 +452,7 @@ async function checkSubmissions(db: Database, source: MarketplaceFeedSource, now
   for (const row of waiting) {
     if (!row.feedKey || !row.feedSubmission) continue;
     try {
-      const status = await askStatus(source, db, row.feedKey);
+      const status = await askStatus(feedOfSubmission(row.feedSubmission, source), db, row.feedKey);
       if (!status) continue;
       await db
         .update(listings)
@@ -464,7 +498,10 @@ export async function submitListingToFeed(
     .where(and(eq(listings.id, listingId), eq(listings.orgId, orgId)));
   if (!listing) throw new NotFoundError("Marketplace listing not found");
   // The job sends later versions only of what is on the feed: a link ended (no submission left) sends nothing.
-  if (!actorId && !listing.feedSubmission) return { ...EMPTY_SUBMISSION, sentAt: now.toISOString() };
+  // Nor does one whose listing went to another site than this server's feed: a person sends it to the new one.
+  if (!actorId && !(listing.feedSubmission && onThisFeed(listing.feedSubmission, source))) {
+    return listing.feedSubmission ?? { ...EMPTY_SUBMISSION, sentAt: now.toISOString() };
+  }
   if (actorId && membership && !can(membership, "manage_agents") && listing.createdByUserId !== actorId) {
     throw new ForbiddenError("Only the publisher or an agent manager can send this listing");
   }
@@ -472,6 +509,7 @@ export async function submitListingToFeed(
   if (!(listing.kind === "bot" ? isBotPayload(payload) : isSkillPayload(payload))) {
     throw new ValidationError("This listing can't be sent", "marketplace_feed.invalid");
   }
+  await assertNotCloudOnly(db, { origins: listing.feedOrigins, payload });
 
   const key = listing.feedKey ?? randomBytes(32).toString("base64url");
   if (!listing.feedKey) {
@@ -491,8 +529,9 @@ export async function submitListingToFeed(
   };
 
   // Once in the catalog, a listing stays there; a link alone until someone sends it to the catalog.
-  const wasUnlisted = listing.feedSubmission ? listing.feedSubmission.unlisted === true : true;
-  const unlisted = options.unlisted ?? (listing.feedSubmission?.unlisted === true && wasUnlisted);
+  const here = listing.feedSubmission && onThisFeed(listing.feedSubmission, source) ? listing.feedSubmission : null;
+  const wasUnlisted = here ? here.unlisted === true : true;
+  const unlisted = options.unlisted ?? here?.unlisted === true;
   const sendUnlisted = unlisted && wasUnlisted;
   const proposedShareId = options.shareId ?? listing.shareId ?? null;
 
@@ -551,7 +590,8 @@ export async function submitListingToFeed(
     sentAt: now.toISOString(),
     checkedAt: now.toISOString(),
     unlisted: sendUnlisted,
-    shareId: status.shareId ?? listing.feedSubmission?.shareId ?? null,
+    shareId: status.shareId ?? here?.shareId ?? null,
+    site: feedSiteOf(source),
   };
   await db.update(listings).set({ feedSubmission: submission }).where(eq(listings.id, listing.id));
   // Live at once: this server's own Marketplace shows it at the workers' next look, not an hour later.

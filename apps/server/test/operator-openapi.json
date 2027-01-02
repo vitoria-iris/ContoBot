@@ -3,7 +3,7 @@
   "info": {
     "title": "ContoBot operator API",
     "version": "test",
-    "description": "Workspace and account lookups, what a run did and why a message started one or none, what a workspace connected, recorded, asked and scheduled, what a person was notified of and reaches, the messages no run answered, the job queue, the emails queued to an address and what model calls spent, workspace standing, billing holds and limits (ADR 0079), the events feed and review blocks, the workspaces' computers from an external provisioner, who may sign up (the waiting list and early-access invitations, ADR 0078), how new Claude sign-ins for all agents are made (ADR 0150), how connectors are used (ADR 0103) and which installations use ContoBot's connector relay and cut one off (docs/adr/doug-0072-connectors-via-dougbot.md), the Marketplace feed's review (docs/adr/doug-0151-marketplace-feed.md), for the people who run this instance (ADR 0056)."
+    "description": "Workspace and account lookups, what a run did and why a message started one or none, what a workspace connected, recorded, asked and scheduled, what a person was notified of and reaches, the messages no run answered, the job queue, the emails queued to an address and what model calls spent, workspace standing, billing holds and limits (ADR 0079), the events feed and review blocks, the workspaces' computers from an external provisioner, who may sign up (the waiting list and early-access invitations, ADR 0078), how new Claude sign-ins for all agents are made (ADR 0150), how connectors are used (ADR 0103) and which installations use ContoBot's connector relay and cut one off (docs/adr/doug-0072-connectors-via-dougbot.md), the Marketplace feed's review (docs/adr/doug-0151-marketplace-feed.md) and the operator's own Marketplace items (docs/adr/doug-0259-marketplace-panel-items.md), for the people who run this instance (ADR 0056)."
   },
   "servers": [
     {
@@ -24,6 +24,267 @@
       }
     },
     "schemas": {
+      "OperatorMarketplaceBotContent": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 300,
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "marketing",
+              "sales",
+              "support",
+              "engineering",
+              "operations",
+              "finance",
+              "design",
+              "hr",
+              "legal",
+              "data",
+              "productivity"
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "maxItems": 10,
+            "default": []
+          },
+          "handle": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,31}$"
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 50000
+          },
+          "appearance": {
+            "type": ["object", "null"],
+            "properties": {
+              "color": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": ["sky", "indigo", "violet", "rose", "amber", "green", "teal", "graphite"]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{6}$/i"
+                  }
+                ]
+              },
+              "eyes": {
+                "type": "string",
+                "enum": ["round", "dots", "wide", "happy", "sleepy"]
+              },
+              "accessory": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "hat",
+                  "cap",
+                  "headphones",
+                  "bow",
+                  "crown",
+                  "antenna",
+                  "headset",
+                  "beanie",
+                  "party",
+                  "flower",
+                  "scarf",
+                  "tie",
+                  "keys"
+                ],
+                "default": "none"
+              },
+              "shape": {
+                "type": "string",
+                "enum": ["squircle", "quadrado", "petala", "monitor", "torre", "moeda", "hexagono"]
+              }
+            },
+            "default": null,
+            "required": ["color", "eyes"]
+          },
+          "knowledge": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": ["rule", "lesson", "fact", "preference", "note"]
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "content": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "pinned": {
+                  "type": "boolean"
+                }
+              },
+              "required": ["kind", "title", "content"]
+            },
+            "maxItems": 50,
+            "default": []
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "body": {
+                  "type": "string",
+                  "maxLength": 100000
+                }
+              },
+              "required": ["slug", "name", "description", "body"]
+            },
+            "maxItems": 20,
+            "default": []
+          },
+          "suggestedModel": {
+            "$ref": "#/components/schemas/OperatorMarketplaceSuggestedModel"
+          }
+        },
+        "required": ["name", "category", "handle", "role", "instructions"]
+      },
+      "OperatorMarketplaceSuggestedModel": {
+        "type": ["object", "null"],
+        "properties": {
+          "provider": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 200,
+            "default": null
+          },
+          "model": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 200,
+            "default": null
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "reason": {
+            "type": ["string", "null"],
+            "maxLength": 300,
+            "default": null
+          }
+        },
+        "default": null,
+        "required": ["label"],
+        "description": "The AI the item was made for. Words for whoever adds it: the new agent keeps the workspace's default model."
+      },
+      "OperatorMarketplaceSkillContent": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 300,
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "marketing",
+              "sales",
+              "support",
+              "engineering",
+              "operations",
+              "finance",
+              "design",
+              "hr",
+              "legal",
+              "data",
+              "productivity"
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "maxItems": 10,
+            "default": []
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "skillDescription": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "suggestedModel": {
+            "type": "null"
+          }
+        },
+        "required": ["name", "category", "slug", "skillDescription", "body"]
+      },
       "OperatorHealth": {
         "type": "object",
         "properties": {
@@ -787,6 +1048,298 @@
           "state": {
             "type": "string",
             "enum": ["live", "withdrawn"]
+          }
+        },
+        "required": ["state"]
+      },
+      "OperatorMarketplaceOptions": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "label"]
+            }
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": ["provider", "model", "label"]
+            }
+          }
+        },
+        "required": ["categories", "models"]
+      },
+      "OperatorMarketplaceItems": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorMarketplaceItemSummary"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "OperatorMarketplaceItemSummary": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "feed-01941f29-7c00-7aaa-8000-3b1f0c9d2e11"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["builtin", "panel"]
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["bot", "skill"]
+          },
+          "name": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string",
+            "enum": ["all", "cloud"],
+            "description": "`all`: every ContoBot server, through the feed. `cloud`: only this server's workspaces; never in the feed, a link or a public page."
+          },
+          "state": {
+            "type": "string",
+            "enum": ["draft", "live", "withdrawn"]
+          },
+          "version": {
+            "type": "integer",
+            "description": "What servers have; 0 until first published"
+          },
+          "revision": {
+            "type": "integer",
+            "description": "Up by one on every save: send it back as `expectedRevision`"
+          },
+          "installCount": {
+            "type": "integer",
+            "description": "Installs on this server; others never report theirs"
+          },
+          "suggestedModel": {
+            "type": ["object", "null"],
+            "properties": {
+              "provider": {
+                "type": ["string", "null"]
+              },
+              "model": {
+                "type": ["string", "null"]
+              },
+              "label": {
+                "type": "string"
+              },
+              "reason": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": ["provider", "model", "label", "reason"]
+          },
+          "updatedAt": {
+            "type": ["string", "null"],
+            "description": "Null for a built-in item"
+          }
+        },
+        "required": [
+          "key",
+          "source",
+          "editable",
+          "kind",
+          "name",
+          "summary",
+          "category",
+          "audience",
+          "state",
+          "version",
+          "revision",
+          "installCount",
+          "suggestedModel",
+          "updatedAt"
+        ]
+      },
+      "OperatorMarketplaceItem": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "feed-01941f29-7c00-7aaa-8000-3b1f0c9d2e11"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["builtin", "panel"]
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["bot", "skill"]
+          },
+          "name": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string",
+            "enum": ["all", "cloud"],
+            "description": "`all`: every ContoBot server, through the feed. `cloud`: only this server's workspaces; never in the feed, a link or a public page."
+          },
+          "state": {
+            "type": "string",
+            "enum": ["draft", "live", "withdrawn"]
+          },
+          "version": {
+            "type": "integer",
+            "description": "What servers have; 0 until first published"
+          },
+          "revision": {
+            "type": "integer",
+            "description": "Up by one on every save: send it back as `expectedRevision`"
+          },
+          "installCount": {
+            "type": "integer",
+            "description": "Installs on this server; others never report theirs"
+          },
+          "suggestedModel": {
+            "type": ["object", "null"],
+            "properties": {
+              "provider": {
+                "type": ["string", "null"]
+              },
+              "model": {
+                "type": ["string", "null"]
+              },
+              "label": {
+                "type": "string"
+              },
+              "reason": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": ["provider", "model", "label", "reason"]
+          },
+          "updatedAt": {
+            "type": ["string", "null"],
+            "description": "Null for a built-in item"
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "An `OperatorMarketplaceBotContent` or an `OperatorMarketplaceSkillContent`, by `kind`"
+          }
+        },
+        "required": [
+          "key",
+          "source",
+          "editable",
+          "kind",
+          "name",
+          "summary",
+          "category",
+          "audience",
+          "state",
+          "version",
+          "revision",
+          "installCount",
+          "suggestedModel",
+          "updatedAt",
+          "content"
+        ]
+      },
+      "OperatorMarketplaceItemNew": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["bot", "skill"]
+          },
+          "audience": {
+            "type": "string",
+            "enum": ["all", "cloud"],
+            "description": "`all`: every ContoBot server, through the feed. `cloud`: only this server's workspaces; never in the feed, a link or a public page."
+          },
+          "state": {
+            "type": "string",
+            "enum": ["draft", "live"]
+          },
+          "content": {
+            "$ref": "#/components/schemas/OperatorMarketplaceContentInput"
+          }
+        },
+        "required": ["kind", "audience", "state", "content"]
+      },
+      "OperatorMarketplaceContentInput": {
+        "type": "object",
+        "additionalProperties": {},
+        "description": "An `OperatorMarketplaceBotContent` or an `OperatorMarketplaceSkillContent`, by the item's `kind`."
+      },
+      "OperatorMarketplaceItemEdit": {
+        "type": "object",
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "audience": {
+            "type": "string",
+            "enum": ["all", "cloud"],
+            "description": "`all`: every ContoBot server, through the feed. `cloud`: only this server's workspaces; never in the feed, a link or a public page."
+          },
+          "content": {
+            "$ref": "#/components/schemas/OperatorMarketplaceContentInput"
+          }
+        },
+        "required": ["expectedRevision", "audience", "content"]
+      },
+      "OperatorMarketplaceItemStateEdit": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["draft", "live", "withdrawn"]
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1
           }
         },
         "required": ["state"]
@@ -4476,6 +5029,7 @@
                   "routine_paused",
                   "routine_deleted",
                   "routine_creator_left",
+                  "routine_script_crash_limit",
                   "workspace_paused",
                   "workspace_suspended",
                   "workspace_deleting",
@@ -4925,7 +5479,7 @@
           },
           "status": {
             "type": "string",
-            "description": "An approval's `pending`, `approved`, `refused`, `expired` or `canceled`; a question's `open`, `answered`, `expired`, `canceled` or `dismissed`; a secret's `pending`, `delivered`, `declined`, `expired` or `canceled`."
+            "description": "An approval's `pending`, `approved`, `refused`, `expired` or `canceled`; a question's `open`, `answered`, `expired`, `canceled`, `dismissed` or `unclear`; a secret's `pending`, `delivered`, `declined`, `expired` or `canceled`."
           },
           "createdAt": {
             "type": "string",
@@ -5568,6 +6122,7 @@
                             "routine_paused",
                             "routine_deleted",
                             "routine_creator_left",
+                            "routine_script_crash_limit",
                             "workspace_paused",
                             "workspace_suspended",
                             "workspace_deleting",
@@ -5678,7 +6233,7 @@
                     },
                     "status": {
                       "type": "string",
-                      "description": "An approval's `pending`, `approved`, `refused`, `expired` or `canceled`; a question's `open`, `answered`, `expired`, `canceled` or `dismissed`; a secret's `pending`, `delivered`, `declined`, `expired` or `canceled`."
+                      "description": "An approval's `pending`, `approved`, `refused`, `expired` or `canceled`; a question's `open`, `answered`, `expired`, `canceled`, `dismissed` or `unclear`; a secret's `pending`, `delivered`, `declined`, `expired` or `canceled`."
                     },
                     "createdAt": {
                       "type": "string",
@@ -6648,6 +7203,7 @@
                         "routine_paused",
                         "routine_deleted",
                         "routine_creator_left",
+                        "routine_script_crash_limit",
                         "workspace_paused",
                         "workspace_suspended",
                         "workspace_deleting",
@@ -6718,7 +7274,7 @@
           },
           "status": {
             "type": "string",
-            "description": "As stored. An approval's `pending`, `approved`, `refused`, `expired` or `canceled`; a question's `open`, `answered`, `expired`, `canceled` or `dismissed`; a secret's `pending`, `delivered`, `declined`, `expired` or `canceled`; a hand-off's `pending` (nobody opened it), `active` (a person in control), `done`, `failed`, `expired`, `cancelled` or `withdrawn`; a consultation's `open`, `answered`, `expired` or `failed`."
+            "description": "As stored. An approval's `pending`, `approved`, `refused`, `expired` or `canceled`; a question's `open`, `answered`, `expired`, `canceled`, `dismissed` or `unclear`; a secret's `pending`, `delivered`, `declined`, `expired` or `canceled`; a hand-off's `pending` (nobody opened it), `active` (a person in control), `done`, `failed`, `expired`, `cancelled` or `withdrawn`; a consultation's `open`, `answered`, `expired` or `failed`."
           },
           "agentId": {
             "type": "string",
@@ -8506,6 +9062,559 @@
           },
           "409": {
             "description": "Already reviewed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace/options": {
+      "get": {
+        "tags": ["Operator"],
+        "summary": "The categories and the models an item may name, in Brazilian Portuguese",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorMarketplaceOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request: `message` and `params.field` name the field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The read-only token never writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`marketplace_item.builtin`: built in, read only. `marketplace_item.stale`: saved by someone else since (`params.revision`). `marketplace_item.taken`: another item has this handle or slug (`params.field`). `marketplace_item.published`: once published, never a draft again. `marketplace_item.not_draft`: only a draft never published is deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace/items": {
+      "get": {
+        "tags": ["Operator"],
+        "summary": "The operator's Marketplace items, newest change first, then the built-in ones",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorMarketplaceItems"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request: `message` and `params.field` name the field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The read-only token never writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`marketplace_item.builtin`: built in, read only. `marketplace_item.stale`: saved by someone else since (`params.revision`). `marketplace_item.taken`: another item has this handle or slug (`params.field`). `marketplace_item.published`: once published, never a draft again. `marketplace_item.not_draft`: only a draft never published is deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Operator"],
+        "summary": "Make a Marketplace item, signed ContoBot",
+        "description": "`live` is out at once; `draft` is seen here alone.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperatorMarketplaceItemNew"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorMarketplaceItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request: `message` and `params.field` name the field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The read-only token never writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`marketplace_item.builtin`: built in, read only. `marketplace_item.stale`: saved by someone else since (`params.revision`). `marketplace_item.taken`: another item has this handle or slug (`params.field`). `marketplace_item.published`: once published, never a draft again. `marketplace_item.not_draft`: only a draft never published is deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace/items/{key}": {
+      "get": {
+        "tags": ["Operator"],
+        "summary": "One Marketplace item with its whole content",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorMarketplaceItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request: `message` and `params.field` name the field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The read-only token never writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`marketplace_item.builtin`: built in, read only. `marketplace_item.stale`: saved by someone else since (`params.revision`). `marketplace_item.taken`: another item has this handle or slug (`params.field`). `marketplace_item.published`: once published, never a draft again. `marketplace_item.not_draft`: only a draft never published is deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Operator"],
+        "summary": "Save a Marketplace item whole",
+        "description": "Live, a changed content is out at once as the next `version`; a change of `audience` alone makes none. From `all` to `cloud` it leaves the feed at its next read, and what was installed stays.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperatorMarketplaceItemEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorMarketplaceItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request: `message` and `params.field` name the field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The read-only token never writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`marketplace_item.builtin`: built in, read only. `marketplace_item.stale`: saved by someone else since (`params.revision`). `marketplace_item.taken`: another item has this handle or slug (`params.field`). `marketplace_item.published`: once published, never a draft again. `marketplace_item.not_draft`: only a draft never published is deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Operator"],
+        "summary": "Delete a draft that was never published",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": false,
+            "name": "expectedRevision",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Invalid request: `message` and `params.field` name the field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The read-only token never writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`marketplace_item.builtin`: built in, read only. `marketplace_item.stale`: saved by someone else since (`params.revision`). `marketplace_item.taken`: another item has this handle or slug (`params.field`). `marketplace_item.published`: once published, never a draft again. `marketplace_item.not_draft`: only a draft never published is deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace/items/{key}/state": {
+      "put": {
+        "tags": ["Operator"],
+        "summary": "Publish a Marketplace item, withdraw it, or put one never published back to a draft",
+        "description": "Withdrawn, it leaves every Marketplace at the next read; nothing installed is deleted.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperatorMarketplaceItemStateEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorMarketplaceItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request: `message` and `params.field` name the field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The read-only token never writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`marketplace_item.builtin`: built in, read only. `marketplace_item.stale`: saved by someone else since (`params.revision`). `marketplace_item.taken`: another item has this handle or slug (`params.field`). `marketplace_item.published`: once published, never a draft again. `marketplace_item.not_draft`: only a draft never published is deleted",
             "content": {
               "application/json": {
                 "schema": {
