@@ -1418,12 +1418,15 @@
       "devTag": "DEV",
       "entry": {
         "start": "Algemeen",
-        "members": "Mensen en agents",
-        "connectors": "Gekoppelde apps",
-        "usage": "AI en abonnement",
-        "account": "Je account",
-        "developer": "Ontwikkelaar",
-        "governance": "Toezicht"
+        "members": "Mensen",
+        "connectors": "Apps en integraties",
+        "usage": "AI-modellen",
+        "account": "Jij",
+        "storage": "Jouw gegevens",
+        "devices": "Apparaten",
+        "billing": "Abonnement en facturatie",
+        "developer": "Geavanceerd",
+        "governance": "Teamregels"
       },
       "devOnLead": "Dev-modus staat aan: de technische instellingen staan onder Ontwikkelaar, in dezelfde stijl.",
       "company": "Bedrijf",
@@ -4696,6 +4699,16 @@
     },
     "notOpen": "Je rol in deze werkruimte opent {{section}} niet. Wie de rollen beheert, kan het voor je openzetten.",
     "nav": "Onderdelen van de instellingen",
+    "search": {
+      "placeholder": "Zoek instelling of agent",
+      "label": "Instellingen doorzoeken",
+      "clear": "Zoekopdracht wissen",
+      "settingsGroup": "Instellingen",
+      "agentsGroup": "Agenten",
+      "agentPage": "Agentpagina",
+      "empty": "Geen bijpassende instelling of agent gevonden.",
+      "companyTab": "Bedrijf"
+    },
     "group": {
       "org": "Werkruimte"
     },

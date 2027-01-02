@@ -102,21 +102,19 @@ describe("finding the settings", () => {
   });
 
   test("every section has its own URL, with the sub-nav marking it", async () => {
-    // Each with the entry of the list that holds it: the redesign's five and, with Modo Dev, Desenvolvedor
-    // (docs/adr/doug-0055-redesign-vidro.md).
+    // Each with the entry of the lean 9-page layout that holds it.
     const sections: [string, string, string][] = [
       ["account", "Sua conta", "account"],
-      // Geral is the redesign's list ("start", docs/adr/doug-0055-redesign-vidro.md): the workspace's own page is under it.
-      ["general", "Geral", "start"],
+      ["general", "Empresa", "start"],
       ["members", "Membros", "members"],
       ["invites", "Convites", "members"],
-      ["access", "Agentes e acesso", "developer"],
+      ["access", "Agentes e acesso", "governance"],
       ["connectors", "Apps conectados", "connectors"],
-      ["skills", "Habilidades", "developer"],
-      ["storage", "Armazenamento", "usage"],
+      ["skills", "Habilidades", "governance"],
+      ["storage", "Armazenamento", "storage"],
       ["devices", "Dispositivos", "devices"],
       ["usage", "IA e uso", "usage"],
-      ["import", "Importar e exportar", "members"],
+      ["import", "Importar e exportar", "storage"],
     ];
     for (const [id, heading, entry] of sections) {
       await go(`settings/${id}`);
@@ -234,11 +232,11 @@ describe("finding the settings", () => {
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings`);
   });
 
-  test("Sua conta: Perfil and Fuso horário edit my handle and time zone", async () => {
+  test("Você: Perfil and Fuso horário edit my handle and time zone", async () => {
     const { state } = await go("settings/account");
     const nav = screen().getByRole("navigation", { name: "Seções das configurações" });
-    // An entry like the others (docs/adr/doug-0055-redesign-vidro.md): its icon, no face beside their icons.
-    const link = within(nav).getByRole("link", { name: "Sua conta" });
+    // An entry like the others: its icon, no face beside their icons.
+    const link = within(nav).getByRole("link", { name: "Você" });
     expect(link.querySelector(".ac-avatar")).toBeNull();
     expect(link.querySelector(".ac-icon, svg")).not.toBeNull();
     await click(screen().getByRole("button", { name: /^Perfil/ }));
@@ -286,7 +284,7 @@ describe("finding the settings", () => {
     await click(screen().getByRole("link", { name: "Configurações" }));
     await settle(6);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings`);
-    await click(screen().getByRole("link", { name: "Apps conectados" }));
+    await click(screen().getByRole("link", { name: "Apps e integrações" }));
     await settle(6);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/connectors`);
     await click(screen().getByRole("button", { name: "Voltar" }));

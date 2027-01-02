@@ -4,7 +4,7 @@ import { canOpenGovernance } from "@contobot/client/lib/governance";
 import { can } from "@contobot/client/lib/permissions";
 import { personalSettingsShort } from "@contobot/client/lib/personal-view";
 import { SETTINGS_PARTS, type SettingsParts, settingsEntry } from "@contobot/client/lib/settings-nav";
-import { DEV_SETTINGS, SIMPLE_SETTINGS, SIMPLE_SETTINGS_PARTS, showsAdvanced } from "@contobot/client/lib/simple-mode";
+import { SIMPLE_SETTINGS, SIMPLE_SETTINGS_PARTS } from "@contobot/client/lib/simple-mode";
 import { supportContactOf } from "@contobot/client/lib/support";
 import { isPersonal } from "@contobot/client/lib/workspace-mode";
 import type { IconName } from "@contobot/ui";
@@ -42,8 +42,8 @@ export const SETTINGS_SECTIONS: {
   // Geral (docs/adr/doug-0055-redesign-vidro.md): a list of the workspace's own pages, Modo Dev at its end. A personal
   // workspace keeps its own list (ADR 0159).
   { id: "start", icon: "settings", allowed: (o) => !isPersonal(o) },
-  // Desenvolvedor: the technical settings, with Modo Dev on (doug-0045's choice, renamed).
-  { id: "developer", icon: "code", allowed: (o) => !isPersonal(o) && showsAdvanced(o) },
+  // Avançado: always visible on team workspaces so audit/companies are never hidden behind Modo Dev.
+  { id: "developer", icon: "code", allowed: (o) => !isPersonal(o) },
   // Mine, not the workspace's: my profile here and what this device keeps (the nav shows my face for it).
   { id: "account", icon: "person", allowed: () => true },
   // What reaches my devices as a notification here (ADR 0071 §8).
@@ -123,15 +123,15 @@ export const SETTINGS_SECTIONS: {
 
 /**
  * The short list of this workspace's settings: a personal one's own (ADR 0159 §3, People on it once `others` are
- * members), a team's entries; in simple mode (docs/adr/doug-0045-simple-mode.md, `advanced` off) a team's four.
+ * members), or a team's lean 9 pages (10 when billing is configured). `Avançado` stays visible on team workspaces so
+ * no section is hidden from the nav.
  */
 export const settingsShort = (
   org: Pick<OrgSummary, "mode">,
   _server: AuthConfig | undefined,
   others?: number,
-  advanced = true,
-): readonly string[] =>
-  isPersonal(org) ? personalSettingsShort(others) : advanced ? [...SIMPLE_SETTINGS, DEV_SETTINGS] : SIMPLE_SETTINGS;
+  _advanced = true,
+): readonly string[] => (isPersonal(org) ? personalSettingsShort(others) : SIMPLE_SETTINGS);
 
 /** Which sections each entry holds as tabs: simple mode's in a team's workspace with `advanced` off. */
 export const settingsParts = (org: Pick<OrgSummary, "mode">, _advanced = true): SettingsParts =>

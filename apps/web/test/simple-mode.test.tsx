@@ -49,42 +49,44 @@ describe("an agent's page", () => {
 });
 
 describe("the settings", () => {
-  test("the five entries (docs/adr/doug-0055-redesign-vidro.md) and Governança (docs/adr/doug-0136), no Avançado; with no section named, Geral", async () => {
+  test("the lean 9 pages always stay visible; with no section named, Geral", async () => {
     const { router } = await go("settings", simple(seedState({ authConfig: { cloud: false } })));
     expect(rows()).toEqual([
       "Geral",
-      "Pessoas e agentes",
-      "Governança",
-      "Apps conectados",
-      "IA e plano",
+      "Você",
+      "Regras do time",
+      "Modelos de IA",
+      "Apps e integrações",
       "Dispositivos",
-      "Sua conta",
+      "Pessoas",
+      "Seus dados",
+      "Avançado",
     ]);
     expect(nav().querySelector('[aria-current="page"]')?.lastChild?.textContent).toBe("Geral");
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings`);
     expect(within(nav()).queryByRole("button", { name: "Avançado" })).toBeNull();
   });
 
-  test("Pessoas e agentes holds the people, the invitations and the roles", async () => {
+  test("Pessoas holds the people, media, invitations and roles", async () => {
     await go("settings/roles");
-    expect(nav().querySelector('[aria-current="page"]')?.lastChild?.textContent).toBe("Pessoas e agentes");
-    expect(tabs()).toEqual(["Membros", "GIFs e figurinhas", "Convites", "Cargos", "Importar e exportar"]);
+    expect(nav().querySelector('[aria-current="page"]')?.lastChild?.textContent).toBe("Pessoas");
+    expect(tabs()).toEqual(["Membros", "Convites", "Cargos", "GIFs e figurinhas"]);
   });
 
-  test("a technical section none of the five lists still opens by its address, under Geral", async () => {
+  test("audit always opens under Avançado even with Modo Dev off", async () => {
     await go("settings/audit");
-    expect(nav().querySelector('[aria-current="page"]')?.lastChild?.textContent).toBe("Geral");
+    expect(nav().querySelector('[aria-current="page"]')?.lastChild?.textContent).toBe("Avançado");
     expect(screen().getByRole("heading", { level: 2, name: "Histórico" })).toBeTruthy();
   });
 
-  test("Modo Dev in Geral (doug-0045's choice, renamed: docs/adr/doug-0055-redesign-vidro.md) saves it and adds Desenvolvedor", async () => {
+  test("Modo Dev in Geral saves the preference while keeping Avançado visible", async () => {
     const { state } = await go("settings/start");
-    expect(rows()).not.toContain("Desenvolvedor");
+    expect(rows()).toContain("Avançado");
     const toggle = screen().getByRole("switch", { name: "Modo Dev" });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     await click(toggle);
     expect(state.me?.organizations[0]?.chatPrefs).toEqual({ advanced: true });
-    expect(rows()).toContain("Desenvolvedor");
+    expect(rows()).toContain("Avançado");
   });
 
   test("Modo Instinto shows on Geral's own list, on by default, and its switch saves it (docs/adr/doug-0080-instinct-mode.md)", async () => {
@@ -106,24 +108,10 @@ describe("the settings", () => {
     expect(screen().getByText("Só donos e administradores mudam.")).toBeTruthy();
   });
 
-  test("with Modo Dev, Geral shows the technical groups first and its own rows folded under one Geral row after them", async () => {
-    await go("settings/start", withChatPrefs(seedState(), { advanced: true }));
+  test("with Modo Dev on, Avançado shows the technical groups and Geral stays focused on its own rows", async () => {
+    await go("settings/developer", withChatPrefs(seedState(), { advanced: true }));
     const body = document.querySelector(".vd-settings") as HTMLElement;
-    const group = within(body).getByRole("heading", { level: 3, name: "Desenvolvedor" });
-    const fold = body.querySelector<HTMLButtonElement>('[data-row="general-fold"]') as HTMLButtonElement;
-    expect(fold.textContent).toStartWith("Geral");
-    // After the technical groups, closed: none of Geral's rows on screen yet.
-    expect(group.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(fold.getAttribute("aria-expanded")).toBe("false");
-    expect(body.querySelector('[data-row="company"]')).toBeNull();
-    // Opened in place, every row is there again, and it closes the same way.
-    await click(fold);
-    expect(fold.getAttribute("aria-expanded")).toBe("true");
-    const panel = document.getElementById(fold.getAttribute("aria-controls") ?? "") as HTMLElement;
-    expect(panel.hidden).toBe(false);
-    expect(within(panel).getByText("Empresa")).toBeTruthy();
-    await click(fold);
-    expect(fold.getAttribute("aria-expanded")).toBe("false");
-    expect(panel.hidden).toBe(true);
+    expect(within(body).getByRole("heading", { level: 2, name: /Avançado/ })).toBeTruthy();
+    expect(body.querySelector('[data-row="mcp"]')).toBeTruthy();
   });
 });

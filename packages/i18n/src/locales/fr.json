@@ -1457,12 +1457,15 @@
       "devTag": "DEV",
       "entry": {
         "start": "Général",
-        "members": "Personnes et agents",
-        "connectors": "Apps connectées",
-        "usage": "IA et forfait",
-        "account": "Votre compte",
-        "developer": "Développeur",
-        "governance": "Gouvernance"
+        "members": "Personnes",
+        "connectors": "Apps et intégrations",
+        "usage": "Modèles d’IA",
+        "account": "Vous",
+        "storage": "Vos données",
+        "devices": "Appareils",
+        "billing": "Forfait et facturation",
+        "developer": "Avancé",
+        "governance": "Règles de l’équipe"
       },
       "devOnLead": "Mode dév activé : les réglages techniques sont dans Développeur, avec le même aspect.",
       "company": "Entreprise",
@@ -4861,6 +4864,16 @@
     },
     "notOpen": "Votre rôle dans cet espace de travail n'ouvre pas {{section}}. Les personnes qui gèrent les rôles peuvent vous l'ouvrir.",
     "nav": "Sections des paramètres",
+    "search": {
+      "placeholder": "Rechercher un réglage ou un agent",
+      "label": "Rechercher dans les paramètres",
+      "clear": "Effacer la recherche",
+      "settingsGroup": "Paramètres",
+      "agentsGroup": "Agents",
+      "agentPage": "Page de l’agent",
+      "empty": "Aucun réglage ni agent correspondant.",
+      "companyTab": "Entreprise"
+    },
     "group": {
       "org": "Espace de travail"
     },
