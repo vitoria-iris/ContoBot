@@ -7018,8 +7018,9 @@ const TimelineRow = memo(function TimelineRow({
                   </button>
                 </div>
               )}
-              {/* The team's record (receipts, checks, what it learned) is the technical view's. */}
-              {!calm && m.author.type === "agent" && !m.local && <AgentActionReceipts message={m} />}
+              {/* The team's record (receipts, checks, what it learned) is the technical view's, but a skill applied on its
+                  own shows in both, with its Desfazer. */}
+              {m.author.type === "agent" && !m.local && <AgentActionReceipts message={m} calm={calm} />}
               {m.author.type === "agent" && !m.local && <HandedTaskChips message={m} />}
               {!m.local &&
                 (m.body?.includes("/review/") ||

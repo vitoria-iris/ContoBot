@@ -82,6 +82,16 @@ const failed = (error: unknown): ToolOutput => ({
   isError: true,
 });
 
+/** Whether the agent's skills apply on their own (`agents.skills_auto`), read now: a person may just have turned it off. */
+async function skillsApplyAlone(ctx: ToolContext): Promise<boolean> {
+  const [row] = await ctx.db
+    .select({ on: schema.agents.skillsAuto })
+    .from(schema.agents)
+    .where(and(eq(schema.agents.orgId, ctx.orgId), eq(schema.agents.id, ctx.agentId)));
+  return row?.on === true;
+}
+const SAID_UNDER_REPLY = "Your reply shows it with an Undo button: tell the person in one short line what changed.";
+
 /** How an agent asks for a skill installed here that it doesn't have on: its own settings card, never by hand. */
 const ASK_FOR_SKILL = `ask for it with ${REQUEST_SETTINGS_TOOL} (add_skills), a card a person approves.`;
 
@@ -492,6 +502,7 @@ export function createSkillToolSource(
           // When background memory review is active (docs/adr/doug-0096-memory-reviewer.md), proactive in-turn skill
           // fixes are restricted to `automatic` mode and the agent's own unlocked non-house skills (`skillUpdateVerdict`).
           const orgReview = await memoryReviewSettingsOf(ctx.db, ctx.orgId);
+          const auto = await skillsApplyAlone(ctx);
           const change = await changeSkillAsAgent(
             { db: ctx.db, pubsub: deps.pubsub, judge: deps.judge, blobs: deps.blobs },
             ctx,
@@ -511,6 +522,7 @@ export function createSkillToolSource(
               canEditAgent: person ? canEditAgent : undefined,
               reviewActive: orgReview.interval > 0,
               reviewSkillLearning: orgReview.skillLearning,
+              auto,
             },
           );
           const waits = change.scripts.length
@@ -542,7 +554,9 @@ export function createSkillToolSource(
             });
           };
           if (change.action === "updated")
-            return carded(`Updated ${change.skill?.name} (v${change.skill?.version}).${waits}`);
+            return carded(
+              `Updated ${change.skill?.name} (v${change.skill?.version}).${auto ? ` In use now. ${SAID_UNDER_REPLY}` : ""}${waits}`,
+            );
           if (change.action === "unchanged") return { content: "Nothing changed: it is the same." };
           if (change.personal) {
             const because = change.why === "outside" ? "This turn read outside content, so the change" : "The change";
@@ -596,7 +610,9 @@ export function createSkillToolSource(
           // A run that read outside content, or words that weren't the person's, can't vouch for the text: the skill is
           // made off and a card asks the person to turn it on, one click instead of a refusal (ADR 0120 addendum
           // 2026-12-07). A skill loads as trusted instructions only once a person has seen it and said yes.
-          const held = trust === "low" || (await ownWords(ctx)) !== person;
+          // An agent whose skills apply on their own waits only for what came from outside.
+          const auto = trust === "high" && (await skillsApplyAlone(ctx));
+          const held = !auto && (trust === "low" || (await ownWords(ctx)) !== person);
           if (held && !(await cardPlace(ctx))) return NOBODY_READS;
           const membership = await getMembership(ctx.db, person, ctx.orgId);
           const agent =
@@ -611,6 +627,7 @@ export function createSkillToolSource(
             personRules: input.person_rules === true,
             canEditAgent,
             held,
+            auto,
           });
           if (held) {
             const card = await postSettingsCard(deps, ctx, {
@@ -636,10 +653,11 @@ export function createSkillToolSource(
                   data: { ...card.data, skill: { id: skill.id, name: skill.name, version: skill.version } },
                 };
           }
+          const undo = auto ? ` ${SAID_UNDER_REPLY}` : "";
           return {
             content: skill.ownerUserId
-              ? `Created the skill ${skill.name}, the personal skill of the person who asked: you use it only when they ask. It shows in their Skills under Personal, where they undo it. Load it with load_skill when a task matches.`
-              : `Created the skill ${skill.name}, on for you now. It shows in your skills and in Settings › Skills, where people undo it or give it to other agents. Load it with load_skill when a task matches.`,
+              ? `Created the skill ${skill.name}, the personal skill of the person who asked: you use it only when they ask. It shows in their Skills under Personal, where they undo it.${undo} Load it with load_skill when a task matches.`
+              : `Created the skill ${skill.name}, on for you now. It shows in your skills and in Settings › Skills, where people undo it or give it to other agents.${undo} Load it with load_skill when a task matches.`,
             data: { skill: { id: skill.id, name: skill.name, version: skill.version } },
           };
         } catch (error) {

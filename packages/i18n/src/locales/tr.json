@@ -9624,7 +9624,8 @@
     "skill": {
       "created": "Öğrendiklerimi <b>{{name}}</b> becerisine dönüştürdüm",
       "created_asked": "<b>{{name}}</b> becerisini oluşturdum",
-      "updated": "<b>{{name}}</b> becerisini düzelttim"
+      "updated": "<b>{{name}}</b> becerisini düzelttim",
+      "inUse": "Zaten kullanımda"
     },
     "agent": {
       "settings_changed": "<b>{{agentName}}</b> ayarlarını değiştirdim",
@@ -15752,6 +15753,8 @@
     "agentTitle": "Beceriler",
     "agentSubtitle": "{{name}} ajanının gerektiğinde açabilecekleri.",
     "agentEmpty": "{{name}} ajanının henüz becerisi yok.",
+    "agentAuto": "Becerileri kendi başına uygula",
+    "agentAutoHelp": "{{name}} bir beceri oluşturduğunda veya değiştirdiğinde hemen kullanılır, yanıtta Geri al bulunur. Sayfa veya e-posta gibi dışarıdan bir şey okuduktan sonra yine önce onay ister.",
     "manage": "Becerileri yönet",
     "fromRun": {
       "action": "Beceri olarak kaydet",

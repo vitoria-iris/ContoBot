@@ -158,7 +158,7 @@ describe("receipts as on the web", () => {
     expect(src).toContain("onPress={() => close(() => router.push(href))}");
     expect(src).not.toContain("WhoSeesLine");
     const row = readFileSync(join(import.meta.dir, "../../src/features/chat/MessageRow.tsx"), "utf8");
-    expect(row).toContain("<Receipts message={m} onTap={onTap} onLongPress={press} />");
+    expect(row).toContain("<Receipts message={m} calm={calm} onTap={onTap} onLongPress={press} />");
   });
 
   test("the sheet ends with the row's own lines whole: what a routine does alone, who undid it", async () => {

@@ -1,5 +1,6 @@
-import { type AgentSkill, keys, useAgentSkills, useSkillAction } from "@contobot/client";
+import { type Agent, type AgentSkill, keys, useAgentSkills, useSkillAction, useUpdateAgent } from "@contobot/client";
 import { editsAgent, managesAgent, seesDetails } from "@contobot/client/lib/audience";
+import { isRightHand } from "@contobot/client/lib/right-hand";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -90,6 +91,7 @@ export function AgentSkillsScreen({ agentId }: { agentId: string }) {
       ) : (
         <>
           <GroupedFooter>{t("skills.agentSubtitle", { name: agent.name })}</GroupedFooter>
+          {isRightHand(agent) ? null : <SkillsAuto agent={agent} />}
           {skills.isLoading ? (
             <ActivityIndicator color={c.muted} style={styles.loading} />
           ) : skills.isError && !skills.data ? (
@@ -159,6 +161,36 @@ export function AgentSkillsScreen({ agentId }: { agentId: string }) {
         </>
       )}
     </SettingsPage>
+  );
+}
+
+/**
+ * "Aplicar habilidades por conta própria" (docs/adr/doug-0258-skills-apply-on-their-own.md), off by default, as on the
+ * web: whoever manages the agent changes it.
+ */
+function SkillsAuto({ agent }: { agent: Agent }) {
+  const { t } = useTranslation();
+  const failed = useErrorToast();
+  const update = useUpdateAgent(useOrgId(), agent.id);
+  const on = (update.isPending ? update.variables?.skillsAuto : undefined) ?? agent.skillsAuto ?? false;
+  return (
+    <>
+      <Gap />
+      <GroupedList>
+        <GroupedRow
+          icon="bolt"
+          label={t("skills.agentAuto")}
+          labelLines={2}
+          hint={{
+            name: t("common.about", { label: t("skills.agentAuto") }),
+            text: t("skills.agentAutoHelp", { name: agent.name }),
+          }}
+          toggle={on}
+          disabled={!managesAgent(agent)}
+          onPress={() => update.mutate({ skillsAuto: !on }, { onError: failed })}
+        />
+      </GroupedList>
+    </>
   );
 }
 

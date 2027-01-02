@@ -46,6 +46,27 @@ export function invitationToCopy(a: Pick<AgentAction, "kind" | "params" | "undon
   return typeof a.params.mail === "string" && typeof a.params.email === "string" ? a.params.email : null;
 }
 
+/**
+ * A skill its agent applied on its own (docs/adr/doug-0258-skills-apply-on-their-own.md): its receipt says it is in use
+ * already and has Desfazer, in calm chat too, where the other receipts don't show.
+ */
+export const appliedAlone = (a: Pick<AgentAction, "kind" | "params">) =>
+  (a.kind === "skill.created" || a.kind === "skill.updated") && a.params.auto === true;
+
+/**
+ * Whether a receipt offers Desfazer: a skill applied on its own, while it can still be undone, for the person it was
+ * done for or whoever manages the agent (the server checks again).
+ */
+export const undoesHere = (
+  a: Pick<AgentAction, "kind" | "params" | "requestedByUserId" | "undoneAt" | "undoableUntil">,
+  viewer: { userId: string | null; managesAgent: boolean },
+  now = Date.now(),
+): boolean =>
+  appliedAlone(a) &&
+  !a.undoneAt &&
+  Date.parse(a.undoableUntil) > now &&
+  (viewer.managesAgent || (viewer.userId !== null && a.requestedByUserId === viewer.userId));
+
 const MAIL_ACTIONS = new Set(["invite_people", "resend_invitation", "decide_join_request"]);
 const KNOWN_KINDS = new Set<string>(AGENT_ACTION_KINDS);
 const KNOWN_ACTIONS = new Set<string>(WORKSPACE_ACTION_IDS);
@@ -300,7 +321,8 @@ const OWN_FIELDS = new Set(["access", "report"]);
 function blendKey(a: AgentAction, v: Values): string | null {
   const how = BLENDS[a.kind];
   // A webhook routine's row copies its own address.
-  const own = a.kind.startsWith("routine.") && a.params.trigger === "webhook";
+  // So does a skill applied on its own: its row has its own Desfazer.
+  const own = (a.kind.startsWith("routine.") && a.params.trigger === "webhook") || appliedAlone(a);
   const fields = Array.isArray(a.params.fields) ? a.params.fields : [];
   if (!how?.ref(v) || own || SAYS_WHAT.has(v.context ?? "") || fields.some((f) => OWN_FIELDS.has(String(f))))
     return null;
@@ -436,13 +458,14 @@ function parts(text: string, refs: ReceiptRow["refs"], marked: AgentAction | nul
 
 /**
  * The lines under a row, each one line there and whole in its list: the files its changes brought, what a created
- * routine does on its own, and who undid it (`undoneBy`: the name as the screen knows the person).
+ * routine does on its own, that a skill is in use already, and who undid it (`undoneBy`: the name as the screen knows
+ * the person).
  */
 export function receiptUnder(
   row: ReceiptRow,
   t: TFunction,
   undoneBy: string | null,
-): { files: string | null; own: string | null; undone: string | null } {
+): { files: string | null; own: string | null; inUse: string | null; undone: string | null } {
   const [first] = row.actions;
   const files = rowFiles(row);
   const own = first ? routineOwnActions(first) : [];
@@ -456,6 +479,7 @@ export function receiptUnder(
           ),
         })
       : null,
+    inUse: first && appliedAlone(first) && !first.undoneAt ? t("agentActions.skill.inUse") : null,
     undone: first?.undoneAt && undoneBy ? t("agentActions.undoneBy", { name: undoneBy }) : null,
   };
 }

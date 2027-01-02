@@ -10057,7 +10057,8 @@
     "skill": {
       "created": "Ho trasformato ciò che ho imparato nella skill <b>{{name}}</b>",
       "created_asked": "Ho creato la skill <b>{{name}}</b>",
-      "updated": "Ho corretto la skill <b>{{name}}</b>"
+      "updated": "Ho corretto la skill <b>{{name}}</b>",
+      "inUse": "Già in uso"
     },
     "agent": {
       "settings_changed": "Ho cambiato le impostazioni di <b>{{agentName}}</b>",
@@ -16398,6 +16399,8 @@
     "agentTitle": "Skill",
     "agentSubtitle": "Cosa può aprire {{name}} quando serve.",
     "agentEmpty": "{{name}} non ha ancora skill.",
+    "agentAuto": "Applica le skill in autonomia",
+    "agentAutoHelp": "Ciò che {{name}} crea o cambia nelle sue skill è subito in uso, con Annulla nella risposta. Dopo aver letto qualcosa dall'esterno, come una pagina o un'e-mail, chiede ancora conferma.",
     "manage": "Gestisci skill",
     "fromRun": {
       "action": "Salva come skill",

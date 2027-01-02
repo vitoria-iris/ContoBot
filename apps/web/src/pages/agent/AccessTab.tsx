@@ -1,4 +1,12 @@
-import { keys, useAgentAccess, useAgentSkills, useCatalog, useTakeConnectionOffAgent } from "@contobot/client";
+import {
+  type Agent,
+  keys,
+  useAgentAccess,
+  useAgentSkills,
+  useCatalog,
+  useTakeConnectionOffAgent,
+  useUpdateAgent,
+} from "@contobot/client";
 import {
   type AccessResource,
   asksAt,
@@ -8,8 +16,10 @@ import {
   type Level,
   saveGmailLevel,
 } from "@contobot/client/lib/access-levels";
+import { managesAgent } from "@contobot/client/lib/audience";
 import { errorText } from "@contobot/client/lib/errors";
 import { can as orgCan } from "@contobot/client/lib/permissions";
+import { isRightHand } from "@contobot/client/lib/right-hand";
 import { isPersonal } from "@contobot/client/lib/workspace-mode";
 import {
   Alert,
@@ -22,6 +32,8 @@ import {
   MenuItem,
   SearchField,
   Segmented,
+  SettingRow,
+  Switch,
   Toolbar,
 } from "@contobot/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -344,6 +356,7 @@ export function AccessTab({ part = "all" }: { part?: "all" | "basic" | "advanced
                 <span className="small muted">{t("skills.agentEmpty", { name: agent.name })}</span>
               )}
               <WasLine changeKey="skills" />
+              {!isRightHand(agent) && <SkillsAutoRow agent={agent} />}
               {can("skills") && library.length > 0 && (
                 <Link
                   className="agp-more"
@@ -359,6 +372,37 @@ export function AccessTab({ part = "all" }: { part?: "all" | "basic" | "advanced
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * "Aplicar habilidades por conta própria" (docs/adr/doug-0258-skills-apply-on-their-own.md), off by default: saved at
+ * once, by whoever manages the agent.
+ */
+function SkillsAutoRow({ agent }: { agent: Agent }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const update = useUpdateAgent(org.id, agent.id);
+  const asked = update.isPending ? update.variables?.skillsAuto : undefined;
+  return (
+    <SettingRow
+      title={t("skills.agentAuto")}
+      hint={{
+        name: t("common.about", { label: t("skills.agentAuto") }),
+        text: t("skills.agentAutoHelp", { name: agent.name }),
+      }}
+      htmlFor="agp-skills-auto"
+    >
+      <Switch
+        id="agp-skills-auto"
+        checked={asked ?? agent.skillsAuto ?? false}
+        onCheckedChange={(next) =>
+          update.mutate({ skillsAuto: next }, { onError: (error) => toast.show(errorText(t, error), "error") })
+        }
+        disabled={!managesAgent(agent)}
+      />
+    </SettingRow>
   );
 }
 

@@ -9655,7 +9655,8 @@
     "skill": {
       "created": "Das Gelernte in den Skill <b>{{name}}</b> verwandelt",
       "created_asked": "Den Skill <b>{{name}}</b> erstellt",
-      "updated": "Skill <b>{{name}}</b> korrigiert"
+      "updated": "Skill <b>{{name}}</b> korrigiert",
+      "inUse": "Bereits im Einsatz"
     },
     "agent": {
       "settings_changed": "Einstellungen von <b>{{agentName}}</b> geändert",
@@ -15810,6 +15811,8 @@
     "agentTitle": "Skills",
     "agentSubtitle": "Was {{name}} bei Bedarf öffnen kann.",
     "agentEmpty": "{{name}} hat noch keine Skills.",
+    "agentAuto": "Skills selbstständig anwenden",
+    "agentAutoHelp": "Was {{name}} an den eigenen Skills erstellt oder ändert, ist sofort im Einsatz, mit „Rückgängig“ in der Antwort. Nach dem Lesen von etwas von außen, etwa einer Seite oder einer E-Mail, wird weiterhin erst gefragt.",
     "manage": "Skills verwalten",
     "fromRun": {
       "action": "Als Skill speichern",

@@ -5293,6 +5293,7 @@ export const ptBRRest = {
       created: "Transformei o que aprendi na habilidade <b>{{name}}</b>",
       created_asked: "Criei a habilidade <b>{{name}}</b>",
       updated: "Corrigi a habilidade <b>{{name}}</b>",
+      inUse: "Já está em uso",
     },
     agent: {
       settings_changed: "Mudei as configurações de <b>{{agentName}}</b>",
@@ -12592,6 +12593,9 @@ export const ptBRRest = {
     agentTitle: "Habilidades",
     agentSubtitle: "O que {{name}} pode abrir quando precisar.",
     agentEmpty: "{{name}} ainda não tem habilidades.",
+    agentAuto: "Aplicar habilidades por conta própria",
+    agentAutoHelp:
+      "O que {{name}} cria ou muda nas habilidades entra em uso na hora, com Desfazer na resposta. Depois de ler algo de fora, como uma página ou um e-mail, ainda pede o seu sim.",
     manage: "Gerenciar habilidades",
     fromRun: {
       action: "Salvar como Skill",

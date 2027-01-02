@@ -1470,9 +1470,9 @@ export function createSandboxToolSource(
           let left = "";
           // A skill can hold thousands of files: copied once a version. Its scripts go on every run, so what runs (and
           // what a person approved) is the skill's, whatever was written over them on the computer since.
-          const copiedMark = `${base}/.copied-v${skill.version}`;
+          const copiedMark = `${base}/.copied-v${skill.filesVersion ?? skill.version}`;
           // Files past a `write` have their own mark: a runner brought up to date gets them without the rest again.
-          const largeMark = `${base}/.copied-large-v${skill.version}`;
+          const largeMark = `${base}/.copied-large-v${skill.filesVersion ?? skill.version}`;
           const scripts = listed.filter((f) => f.status === "script").map((f) => f.path);
           const started = Date.now();
           const mark = (path: string, c: ComputerHandle) =>

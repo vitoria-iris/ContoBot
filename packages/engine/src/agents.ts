@@ -137,6 +137,8 @@ export interface AgentInput {
   monthlyBudgetNanoUsd?: number | null;
   /** It may follow a light reply with a sticker or a GIF (ADR 0091), as often as the workspace allows. */
   mediaReplies?: boolean;
+  /** Its skills apply on their own (docs/adr/doug-0258-skills-apply-on-their-own.md): who manages it turns it on. */
+  skillsAuto?: boolean;
   /** Credits its `generate_image`/`generate_video` may spend a month (ADR doug-0011); 0: it can't generate. */
   mediaMonthlyCredits?: number;
   /** A generation priced above this many credits waits for a person's approval (ADR doug-0011); null: never asks. */
@@ -374,6 +376,10 @@ export async function createAgent(
   // Busy-message mode override (docs/adr/doug-0091-steer-like-lab.md) follows the same permission.
   if (input.busyMessageMode != null && !can(membership, "manage_agents")) {
     throw new ForbiddenError("Only who manages agents can set an agent's busy-message mode");
+  }
+  // So is letting its skills apply on their own (docs/adr/doug-0258-skills-apply-on-their-own.md).
+  if (input.skillsAuto && !can(membership, "manage_agents")) {
+    throw new ForbiddenError("Only who manages agents can let an agent's skills apply on their own");
   }
   // So are its brakes (ADR 0131), stored normalized as on an edit.
   if (input.autonomyBrakes !== undefined && !can(membership, "manage_agents")) {
@@ -1164,6 +1170,8 @@ export const agentView = (a: Agent) => ({
   photoMoods: a.photo ? (a.photoMoods ?? null) : null,
   /** It may follow a light reply with a sticker or a GIF (ADR 0091). */
   mediaReplies: a.mediaReplies,
+  /** Its skills apply on their own, with Desfazer under the reply (docs/adr/doug-0258-skills-apply-on-their-own.md). */
+  skillsAuto: a.skillsAuto,
   /** What its media generation may spend (ADR doug-0011). */
   mediaMonthlyCredits: a.mediaMonthlyCredits,
   mediaAskAbove: a.mediaAskAbove ?? null,

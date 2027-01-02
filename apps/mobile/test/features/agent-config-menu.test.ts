@@ -158,6 +158,17 @@ describe("agent profile grouped menu and sub-screens", () => {
     expect(skills).toContain('t("skills.unavailable")');
   });
 
+  test("AgentSkillsScreen has the agent's own switch for skills that apply on their own, off by default", () => {
+    const skills = flat("src/features/agents/AgentSkillsScreen.tsx");
+    expect(skills).toContain("isRightHand(agent) ? null : <SkillsAuto agent={agent} />");
+    expect(skills).toContain("agent.skillsAuto ?? false");
+    expect(skills).toContain("disabled={!managesAgent(agent)}");
+    expect(skills).toContain("update.mutate({ skillsAuto: !on }");
+    const receipts = flat("src/features/chat/Receipts.tsx");
+    expect(receipts).toContain("undoesHere(a, { userId: meId, managesAgent: managesAgent(agent) })");
+    expect(receipts).toContain("undo.mutate(a.id");
+  });
+
   test("Drive and Routines routes and screens forward agent query param", () => {
     expect(flat("app/(app)/drive/index.tsx")).toContain("agentId={agentId}");
     expect(flat("app/(app)/drive/index.tsx")).toContain("isSafeId(agent) ? agent : null");

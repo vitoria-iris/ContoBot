@@ -331,6 +331,8 @@ export const EXTRA_COLUMNS = [
   `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "brain_chain" jsonb`,
   // Ordered backup API models for turn-level failover on model brains (docs/adr/doug-0094-turn-failover-and-recovery.md).
   `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "backup_models" jsonb`,
+  // An agent's skills apply on their own (docs/adr/doug-0258-skills-apply-on-their-own.md): off until turned on.
+  `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "skills_auto" boolean NOT NULL DEFAULT false`,
   // The agent as a CLI session (docs/adr/doug-0068-agent-as-cli-session.md): off for every agent until turned on.
   `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "cli_session" boolean NOT NULL DEFAULT false`,
   `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "cli_access" text NOT NULL DEFAULT 'full'`,

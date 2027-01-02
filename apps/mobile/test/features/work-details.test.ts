@@ -34,7 +34,7 @@ describe("the work behind a reply: a card for long work, one quiet line for a qu
     expect(line).toContain('{t("work.stop")}');
   });
 
-  test("calm chat (ADR doug-0046 addendum 2026-12-04): no pair, no stand-in lines, no receipts, deliverables only", () => {
+  test("calm chat (ADR doug-0046 addendum 2026-12-04): no pair, no stand-in lines, no receipts but a skill applied on its own, deliverables only", () => {
     const row = source("MessageRow.tsx");
     expect(row).toContain("const calm = calmChat(org);");
     expect(row).toContain("!calm && isAgent && m.author.id && paired.length > 0 ? (");
@@ -43,7 +43,8 @@ describe("the work behind a reply: a card for long work, one quiet line for a qu
     );
     expect(row).toContain("{!calm && isAgent && standIn ? <ModelStandInLine message={m} text={standIn} /> : null}");
     expect(row).toContain("{!calm && isAgent ? <TeamChecks message={m} /> : null}");
-    expect(row).toContain("{!calm && isAgent && m.actions?.length ? <Receipts");
+    // Of the receipts, only a skill applied on its own (docs/adr/doug-0258-skills-apply-on-their-own.md).
+    expect(source("Receipts.tsx")).toContain("(!calm || appliedAlone(a)) &&");
     expect(row).toContain("delivered: m.local ? 0 : (calm ? calmProofOf : proofOf)(meta).length,");
     expect(source("ProofLine.tsx")).toContain("const items = (calm ? calmProofOf : proofOf)(message.meta);");
     // At work (a run, or a long work at work or in line): three small dots, never the step, its clock, "ver" or Parar.
