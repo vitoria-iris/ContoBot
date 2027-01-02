@@ -132,6 +132,9 @@ describe("schedule tools: routines", () => {
     expect(refused.content).toContain("auto, low, high, null");
     const made = await call("create_routine", { ...input, effort: "high" });
     expect(made.content).toContain("effort: high");
+    const duplicate = await call("create_routine", { ...input, effort: "low" });
+    expect(duplicate.content).toContain("effort: high");
+    expect(duplicate.data).toMatchObject({ existing: true, routine: { effort: "high" } });
     const { id } = (made.data as { routine: { id: string } }).routine;
     expect((await call("update_routine", { id, title: "Alertas" })).content).toContain("effort: high");
   });

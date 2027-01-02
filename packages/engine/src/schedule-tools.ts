@@ -18,6 +18,7 @@ import { ONCE_DELIVERIES, type OnceDelivery, type OnceRecipient } from "./once-t
 import { getMembership } from "./organizations";
 import { relayedRefusal, relayedRequest } from "./requester";
 import { isRightHand } from "./right-hand";
+import { routineBrainOf } from "./routine-brain";
 import { ROUTINE_REPORT, routineReportOf } from "./routine-brief";
 import { MAX_ROUTINE_COOLDOWN_MINUTES } from "./routine-events";
 import { HOOK_METHODS, routineHookKeys } from "./routine-hooks";
@@ -144,6 +145,7 @@ async function sameRoutine(
     .select({
       id: routines.id,
       name: routines.name,
+      brain: routines.brain,
       prompt: routines.prompt,
       target: routines.target,
       nextRunAt: routines.nextRunAt,
@@ -1167,10 +1169,11 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           const direct = !channel && performer.handle && !(await inConversation(ctx, performer.id, conv.channelId));
           const existing = await sameRoutine(ctx, performer.id, conv, str(input.prompt), direct ? requester : null);
           if (existing) {
+            const saved = routineBrainOf(existing.brain);
             const next = existing.nextRunAt ? describeWhen(existing.nextRunAt, existing.timezone ?? "UTC") : "";
             return {
-              content: `Routine ${existing.id} "${existing.name}" already exists in this conversation with these instructions${next ? ` (next: ${next})` : ""}. Don't create another: tell the person it's already set up. To change it, use update_routine or they edit it in Routines.`,
-              data: { routine: { id: existing.id }, existing: true },
+              content: `Routine ${existing.id} "${existing.name}" already exists in this conversation with these instructions${next ? ` (next: ${next})` : ""}; effort: ${saved ? (saved.effort ?? "default") : "inherited from agent"}. Don't create another: tell the person it's already set up. To change it, use update_routine or they edit it in Routines.`,
+              data: { routine: { id: existing.id, effort: saved?.effort ?? null }, existing: true },
             };
           }
           const routine = await createRoutine(routineDeps(ctx), requester, ctx.orgId, {
