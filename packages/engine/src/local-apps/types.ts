@@ -101,6 +101,25 @@ export interface LocalAppVersionSummary {
   createdAt: string;
 }
 
+/** Where an app installed from the Marketplace came from, and what it has there now (doug-0263). */
+export interface LocalAppMarketplaceView {
+  itemKey: string;
+  authorName: string;
+  /** Everyone in the workspace sees it; else only who installed it. */
+  shared: boolean;
+  version: number;
+  /** The version there now; null when it was taken out. */
+  latestVersion: number | null;
+  updateAvailable: boolean;
+}
+
+/** Where an app sent to the Marketplace stands, for who may change it. */
+export interface LocalAppSubmissionView {
+  state: "pending" | "approved" | "rejected" | "superseded";
+  note: string | null;
+  sentAt: string;
+}
+
 export interface LocalAppView {
   id: string;
   name: string;
@@ -121,6 +140,8 @@ export interface LocalAppView {
   chatExists: boolean;
   sourceExists: boolean;
   canChange: boolean;
+  marketplace: LocalAppMarketplaceView | null;
+  submission: LocalAppSubmissionView | null;
   createdAt: string;
   updatedAt: string;
 }

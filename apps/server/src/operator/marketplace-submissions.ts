@@ -3,6 +3,7 @@ import {
   feedReadSoon,
   getSubmission,
   listSubmissions,
+  NotFoundError,
   rejectSubmission,
   unreviewedPublicListings,
 } from "@contobot/engine";
@@ -10,6 +11,7 @@ import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../http/errors";
 import { body, json } from "../routes/app/context";
 import type { OperatorDeps } from "./app";
+import { Alerts, Kinds, kindsRead } from "./marketplace-items";
 
 const tags = ["Operator"];
 const errors = {
@@ -26,7 +28,7 @@ const errors = {
 
 const summary = {
   id: z.uuid(),
-  kind: z.enum(["bot", "skill"]),
+  kind: z.enum(["bot", "skill", "app"]),
   name: z.string(),
   summary: z.string(),
   category: z.string(),
@@ -58,6 +60,7 @@ const Submission = z
     current: Content.nullable().openapi({
       description: "What everyone has now, when this is an update still to be decided or refused",
     }),
+    alerts: Alerts,
   })
   .openapi("OperatorMarketplaceSubmission");
 
@@ -78,9 +81,12 @@ export function registerOperatorMarketplaceSubmissions(api: OpenAPIHono, deps: O
       method: "get",
       path: "/marketplace/submissions",
       tags,
-      summary: "The bots and skills people ask to publish for everyone",
-      description: "`pending` (default) comes oldest first, the others by their review, newest first; 500 at most.",
-      request: { query: z.object({ state: z.enum(["pending", "approved", "rejected"]).default("pending") }) },
+      summary: "The bots, skills and mini-apps people ask to publish for everyone",
+      description:
+        "`pending` (default) comes oldest first, the others by their review, newest first; 500 at most. `pendingCount` counts the kinds asked for.",
+      request: {
+        query: z.object({ state: z.enum(["pending", "approved", "rejected"]).default("pending"), kinds: Kinds }),
+      },
       responses: {
         200: json(
           z
@@ -90,7 +96,11 @@ export function registerOperatorMarketplaceSubmissions(api: OpenAPIHono, deps: O
         ...errors,
       },
     }),
-    async (c) => (serves() ? c.json(await listSubmissions(db, c.req.valid("query").state), 200) : off(c)),
+    async (c) => {
+      if (!serves()) return off(c);
+      const { state, kinds } = c.req.valid("query");
+      return c.json(await listSubmissions(db, state, kindsRead(kinds, config)), 200);
+    },
   );
 
   api.openapi(
@@ -99,12 +109,15 @@ export function registerOperatorMarketplaceSubmissions(api: OpenAPIHono, deps: O
       path: "/marketplace/submissions/{id}",
       tags,
       summary: "One submission with its whole content, beside what it would replace",
-      request: { params },
+      request: { params, query: z.object({ kinds: Kinds }) },
       responses: { 200: json(Submission), ...errors },
     }),
     async (c) => {
       if (!serves()) return off(c);
       const s = await getSubmission(db, c.req.valid("param").id);
+      if (!kindsRead(c.req.valid("query").kinds, config).includes(s.kind)) {
+        throw new NotFoundError("No submission with this id", "marketplace_submission.not_found");
+      }
       return c.json({ ...s, content: { ...s.content }, current: s.current && { ...s.current } }, 200);
     },
   );
@@ -170,7 +183,7 @@ export function registerOperatorMarketplaceSubmissions(api: OpenAPIHono, deps: O
               listings: z.array(
                 z.object({
                   key: z.string(),
-                  kind: z.enum(["bot", "skill"]),
+                  kind: z.enum(["bot", "skill", "app"]),
                   name: z.string(),
                   summary: z.string(),
                   authorName: z.string(),

@@ -2690,8 +2690,7 @@ END $$`,
     "state" text NOT NULL DEFAULT 'pending',
     "note" text,
     "created_at" timestamp with time zone NOT NULL DEFAULT now(),
-    "reviewed_at" timestamp with time zone,
-    CONSTRAINT "marketplace_feed_submissions_kind" CHECK ("kind" in ('bot', 'skill'))
+    "reviewed_at" timestamp with time zone
   )`,
   `CREATE INDEX IF NOT EXISTS "marketplace_feed_submissions_state_idx" ON "marketplace_feed_submissions" ("state", "created_at")`,
   `CREATE INDEX IF NOT EXISTS "marketplace_feed_submissions_key_idx" ON "marketplace_feed_submissions" ("key_hash")`,
@@ -2768,6 +2767,12 @@ END $$`,
   `ALTER TABLE "marketplace_listings" ADD COLUMN IF NOT EXISTS "public_release" jsonb`,
   `ALTER TABLE "marketplace_feed_submissions" ADD COLUMN IF NOT EXISTS "local" boolean NOT NULL DEFAULT false`,
   `ALTER TABLE "marketplace_feed_submissions" ADD COLUMN IF NOT EXISTS "replaced_version" integer`,
+  // Mini-apps in the Marketplace (docs/adr/doug-0263-marketplace-mini-apps.md): the kinds are checked where content is.
+  `ALTER TABLE "marketplace_feed_submissions" DROP CONSTRAINT IF EXISTS "marketplace_feed_submissions_kind"`,
+  `ALTER TABLE "marketplace_listings" ADD COLUMN IF NOT EXISTS "source_app_id" text`,
+  `ALTER TABLE "instance_marketplace_feed" ADD COLUMN IF NOT EXISTS "apps_revision" text`,
+  `ALTER TABLE "instance_marketplace_feed" ADD COLUMN IF NOT EXISTS "apps_issued_at" timestamp with time zone`,
+  `ALTER TABLE "local_apps" ADD COLUMN IF NOT EXISTS "marketplace" jsonb`,
   // The coding CLIs' own MCP servers on a computer: what is turned off for the workspace, and the last list
   // (docs/adr/doug-0152-cli-mcps.md).
   `ALTER TABLE "machines" ADD COLUMN IF NOT EXISTS "cli_mcp_disabled" jsonb DEFAULT '{}'::jsonb NOT NULL`,

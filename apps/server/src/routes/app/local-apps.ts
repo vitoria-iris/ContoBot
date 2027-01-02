@@ -25,7 +25,7 @@ const tags = ["LocalApps"];
 const localAppsOff = <C extends Context>(c: C) =>
   apiError(c, 404, "local_apps.off", "Mini-apps are disabled on this server");
 
-const AppParams = OrgParams.extend({
+export const AppParams = OrgParams.extend({
   appId: z
     .string()
     .regex(/^la_[A-Za-z0-9_-]{16}$/)
@@ -39,7 +39,13 @@ const LocalAppVersionSummarySchema = z.object({
   createdAt: z.string(),
 });
 
-const LocalAppSchema = z.object({
+export const LocalAppSubmission = z.object({
+  state: z.enum(["pending", "approved", "rejected", "superseded"]),
+  note: z.string().nullable(),
+  sentAt: z.string(),
+});
+
+export const LocalAppSchema = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string().nullable(),
@@ -59,6 +65,20 @@ const LocalAppSchema = z.object({
   chatExists: z.boolean(),
   sourceExists: z.boolean(),
   canChange: z.boolean(),
+  marketplace: z
+    .object({
+      itemKey: z.string(),
+      authorName: z.string(),
+      shared: z.boolean().openapi({ description: "Everyone in the workspace sees it; else only who added it" }),
+      version: z.number().int(),
+      latestVersion: z.number().int().nullable().openapi({ description: "Null when the Marketplace took it out" }),
+      updateAvailable: z.boolean(),
+    })
+    .nullable()
+    .openapi({ description: "Where it came from, for one added from the Marketplace" }),
+  submission: LocalAppSubmission.nullable().openapi({
+    description: "Where it stands in the Marketplace's review, for who may change it",
+  }),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, type Database, eq, isNotNull, lt, notInArray, or, schema, sql } from "@contobot/db";
+import { and, asc, type Database, eq, isNotNull, lt, ne, notInArray, or, schema, sql } from "@contobot/db";
 import { recordAudit } from "../audit";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { can, requirePermission } from "../organizations";
@@ -10,25 +10,32 @@ import {
   FEED_LIMITS,
   FeedError,
   MARKETPLACE_FEED_PATH,
+  type MarketplaceAppEntry,
+  type MarketplaceAppsBody,
   type MarketplaceFeedBody,
   type MarketplaceFeedContent,
   type MarketplaceFeedItem,
+  openApp,
+  openApps,
   openFeed,
   openFeedLink,
 } from "./feed";
 import {
+  buildLocalApps,
   buildLocalFeed,
   type FeedReview,
   type FeedSubmissionStatus,
   feedLinkBody,
   feedSubmissionStatus,
+  type LocalAppEntry,
   type LocalFeedItem,
+  localApp,
   receiveFeedSubmission,
   reportFeedItem,
   withdrawOwnFeedItem,
 } from "./feed-serve";
 import { releaseOf } from "./listing-reach";
-import { isBotPayload, isSkillPayload, type MarketplaceDeps, UUID_RE } from "./service";
+import { isAppPayload, isBotPayload, isSkillPayload, type MarketplaceDeps, UUID_RE } from "./service";
 import { SHARE_ID_PATTERN } from "./share-id";
 import { runMarketplaceFeedItemSync } from "./sync";
 
@@ -44,9 +51,13 @@ const { instanceMarketplaceFeed: state, marketplaceFeedRemote: remote, marketpla
  * Where this server's feed comes from: `local` on the server that serves it (its own database, no request), `remote`
  * everywhere else (`MARKETPLACE_FEED_URL`, checked with `publicKey`).
  */
-export type MarketplaceFeedSource =
+export type MarketplaceFeedSource = (
   | { kind: "local"; review?: FeedReview }
-  | { kind: "remote"; url: string; publicKey: string; publicUrl?: string; fetch?: typeof fetch };
+  | { kind: "remote"; url: string; publicKey: string; publicUrl?: string; fetch?: typeof fetch }
+) & {
+  /** Whether this server has mini-apps (`LOCAL_APPS`): without, none is read, shown or sent (doug-0263). */
+  apps?: boolean;
+};
 
 /** Which feed a submission went to, as kept on its listing (`MarketplaceFeedSubmissionState.site`). */
 export const feedSiteOf = (source: MarketplaceFeedSource) => (source.kind === "local" ? "local" : source.url);
@@ -98,26 +109,33 @@ async function claimRead(db: Database, now: Date, force: boolean) {
   return row ?? null;
 }
 
-async function fetchFeed(source: Extract<MarketplaceFeedSource, { kind: "remote" }>): Promise<MarketplaceFeedBody> {
-  const doFetch = source.fetch ?? fetch;
+type RemoteSource = Extract<MarketplaceFeedSource, { kind: "remote" }>;
+
+/** A signed answer of the feed's site, still to be checked; null when it has no such thing (404). */
+async function readSigned(source: RemoteSource, path: string, maxLength: number): Promise<unknown> {
   let res: Response;
   try {
-    res = await doFetch(`${source.url}/api${MARKETPLACE_FEED_PATH}/feed`, {
+    res = await (source.fetch ?? fetch)(`${source.url}/api${MARKETPLACE_FEED_PATH}${path}`, {
       headers: { accept: "application/json" },
       signal: AbortSignal.timeout(FEED_TIMEOUT_MS),
     });
   } catch {
     throw new FeedError("unreachable");
   }
+  if (res.status === 404) return null;
   if (!res.ok) throw new FeedError("unreachable");
   const text = await res.text();
-  if (text.length > FEED_LIMITS.feedBytes) throw new FeedError("invalid");
-  let signed: unknown;
+  if (text.length > maxLength) throw new FeedError("invalid");
   try {
-    signed = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
     throw new FeedError("invalid");
   }
+}
+
+async function fetchFeed(source: RemoteSource): Promise<MarketplaceFeedBody> {
+  const signed = await readSigned(source, "/feed", FEED_LIMITS.feedBytes);
+  if (signed === null) throw new FeedError("unreachable");
   return openFeed(signed, source.publicKey);
 }
 
@@ -131,11 +149,108 @@ export async function refreshMarketplaceFeed(
   source: MarketplaceFeedSource,
   options: { force?: boolean; now?: Date } = {},
 ): Promise<{ outcome: FeedReadOutcome; items?: number; synced?: number }> {
-  const { db } = deps;
   const now = options.now ?? new Date();
-  const claimed = await claimRead(db, now, options.force ?? false);
+  const claimed = await claimRead(deps.db, now, options.force ?? false);
   if (!claimed) return { outcome: "not_due" };
+  const read = await readFeed(deps, source, claimed, now);
+  if (source.apps && read.outcome !== "unreachable") await readApps(deps.db, source, claimed, now);
+  return read;
+}
 
+/** A mini-app of this server's copy, apart from the feed's items and the links' (doug-0263). */
+const anApp = eq(remote.kind, "app");
+const notAnApp = ne(remote.kind, "app");
+
+const appValues = (app: MarketplaceAppEntry | LocalAppEntry, now: Date) => ({
+  kind: "app" as const,
+  slug: app.slug,
+  name: app.name,
+  summary: app.summary,
+  description: app.description,
+  category: app.category,
+  tags: app.tags,
+  locale: app.locale,
+  authorName: app.authorName,
+  payload: { htmlBytes: app.htmlBytes, uses: app.uses },
+  version: app.version,
+  releaseHash: app.releaseHash,
+  publishedAt: new Date(app.publishedAt),
+  fetchedAt: now,
+  // On no public page and under no link, whatever version of this server reads the row.
+  unlisted: true,
+  audience: "audience" in app ? app.audience : ("all" as const),
+});
+
+/**
+ * The mini-apps' list, read after the feed and apart from it: a site that has none (404, from before them) or can't be
+ * read leaves the copy as it is. Never throws. Nothing installed changes by itself: a person updates it.
+ */
+async function readApps(db: Database, source: MarketplaceFeedSource, claimed: typeof state.$inferSelect, now: Date) {
+  let body: Omit<MarketplaceAppsBody, "apps"> & { apps: (MarketplaceAppEntry | LocalAppEntry)[] };
+  try {
+    if (source.kind === "local") body = await buildLocalApps(db, now);
+    else {
+      const signed = await readSigned(source, "/apps", FEED_LIMITS.feedBytes);
+      if (signed === null) return;
+      body = openApps(signed, source.publicKey);
+    }
+  } catch {
+    await db
+      .update(state)
+      .set({ dueAt: new Date(now.getTime() + FEED_RETRY_MS) })
+      .where(eq(state.id, 1));
+    return;
+  }
+  const issuedAt = new Date(body.issuedAt);
+  if (claimed.appsIssuedAt && issuedAt < claimed.appsIssuedAt) return;
+  await db.transaction(async (tx) => {
+    if (claimed.appsRevision !== body.revision) {
+      const ids = body.apps.map((a) => a.id);
+      await tx.delete(remote).where(ids.length > 0 ? and(anApp, notInArray(remote.id, ids)) : anApp);
+      for (const app of body.apps) {
+        const values = appValues(app, now);
+        await tx
+          .insert(remote)
+          .values({ id: app.id, ...values })
+          .onConflictDoUpdate({ target: remote.id, set: values, setWhere: anApp });
+      }
+    }
+    await tx.update(state).set({ appsRevision: body.revision, appsIssuedAt: issuedAt }).where(eq(state.id, 1));
+  });
+}
+
+/**
+ * A mini-app whole, as it is now where it is served: read when someone opens, adds or updates it. Null once it was
+ * withdrawn. Throws `FeedError` when the site can't be read or answers with another item or an older version.
+ */
+export async function fetchMarketplaceApp(
+  db: Database,
+  source: MarketplaceFeedSource,
+  id: string,
+): Promise<MarketplaceFeedItem | null> {
+  const mine = and(eq(remote.id, id), anApp);
+  let item: MarketplaceFeedItem | null;
+  if (source.kind === "local") {
+    item = await localApp(db, id);
+  } else {
+    const [kept] = await db.select({ version: remote.version }).from(remote).where(mine);
+    if (!kept) return null;
+    const signed = await readSigned(source, `/apps/${id}`, FEED_LIMITS.appSubmissionBytes * 2);
+    item = signed === null ? null : openApp(signed, source.publicKey, id);
+    // An old signed copy never takes the place of what this server already knows of.
+    if (item && item.version < kept.version) throw new FeedError("stale");
+  }
+  if (!item) await db.delete(remote).where(mine);
+  return item;
+}
+
+async function readFeed(
+  deps: MarketplaceDeps,
+  source: MarketplaceFeedSource,
+  claimed: typeof state.$inferSelect,
+  now: Date,
+): Promise<{ outcome: FeedReadOutcome; items?: number; synced?: number }> {
+  const { db } = deps;
   let body: Omit<MarketplaceFeedBody, "items"> & { items: (MarketplaceFeedItem | LocalFeedItem)[] };
   try {
     body = source.kind === "local" ? await buildLocalFeed(db, now) : await fetchFeed(source);
@@ -170,7 +285,7 @@ export async function refreshMarketplaceFeed(
     const ids = body.items.map((i) => i.id);
     // What came through a link alone isn't in the feed: it is read again by itself (`refreshSharedFeedItems`).
     const listed = or(eq(remote.unlisted, false), eq(remote.audience, "cloud"));
-    await tx.delete(remote).where(ids.length > 0 ? and(listed, notInArray(remote.id, ids)) : listed);
+    await tx.delete(remote).where(and(notAnApp, listed, ids.length > 0 ? notInArray(remote.id, ids) : undefined));
     for (const item of body.items) {
       // Only this server's own database says an item is its alone: a feed read over the internet has none.
       const audience = "audience" in item ? item.audience : ("all" as const);
@@ -236,25 +351,8 @@ export async function fetchSharedFeedItem(
     const body = await feedLinkBody(db, shareId, now);
     return body ? { item: body.item, unlisted: body.unlisted } : null;
   }
-  let res: Response;
-  try {
-    res = await (source.fetch ?? fetch)(`${source.url}/api${MARKETPLACE_FEED_PATH}/links/${shareId}`, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(FEED_TIMEOUT_MS),
-    });
-  } catch {
-    throw new FeedError("unreachable");
-  }
-  if (res.status === 404) return null;
-  if (!res.ok) throw new FeedError("unreachable");
-  const text = await res.text();
-  if (text.length > FEED_LIMITS.submissionBytes * 2) throw new FeedError("invalid");
-  let signed: unknown;
-  try {
-    signed = JSON.parse(text);
-  } catch {
-    throw new FeedError("invalid");
-  }
+  const signed = await readSigned(source, `/links/${shareId}`, FEED_LIMITS.submissionBytes * 2);
+  if (signed === null) return null;
   const body = openFeedLink(signed, source.publicKey, shareId);
   return { item: body.item, unlisted: body.unlisted };
 }
@@ -315,6 +413,7 @@ export async function refreshSharedFeedItems(
     .where(
       and(
         eq(remote.unlisted, true),
+        notAnApp,
         eq(remote.audience, "all"),
         lt(remote.fetchedAt, new Date(now.getTime() - FEED_READ_EVERY_MS + FEED_RETRY_MS)),
       ),
@@ -507,7 +606,11 @@ export async function submitListingToFeed(
     throw new ForbiddenError("Only the publisher or an agent manager can send this listing");
   }
   const payload = listing.payload;
-  if (!(listing.kind === "bot" ? isBotPayload(payload) : isSkillPayload(payload))) {
+  const isApp = listing.kind === "app";
+  if (isApp && !source.apps) throw new NotFoundError("Mini-apps are disabled on this server", "local_apps.off");
+  if (isApp && options.unlisted) throw new ValidationError("A mini-app has no public link", "marketplace_app.no_link");
+  const whole = { bot: isBotPayload, skill: isSkillPayload, app: isAppPayload }[listing.kind];
+  if (!whole(payload)) {
     throw new ValidationError("This listing can't be sent", "marketplace_feed.invalid");
   }
   await assertNotCloudOnly(db, { origins: listing.feedOrigins, payload });
@@ -532,9 +635,9 @@ export async function submitListingToFeed(
   // Once in the catalog, a listing stays there; a link alone until someone sends it to the catalog.
   const here = listing.feedSubmission && onThisFeed(listing.feedSubmission, source) ? listing.feedSubmission : null;
   const wasUnlisted = here ? here.unlisted === true : true;
-  const unlisted = options.unlisted ?? here?.unlisted === true;
+  const unlisted = !isApp && (options.unlisted ?? here?.unlisted === true);
   const sendUnlisted = unlisted && wasUnlisted;
-  const proposedShareId = options.shareId ?? listing.shareId ?? null;
+  const proposedShareId = isApp ? null : (options.shareId ?? listing.shareId ?? null);
 
   let status: FeedSubmissionStatus;
   if (source.kind === "local") {
@@ -543,6 +646,7 @@ export async function submitListingToFeed(
       content,
       fromUrl: null,
       review: source.review,
+      apps: source.apps,
       local: true,
       unlisted: sendUnlisted,
       shareId: proposedShareId,
@@ -571,6 +675,14 @@ export async function submitListingToFeed(
     if (!res.ok) {
       const error = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
       const code = error?.error?.code;
+      // A site from before mini-apps doesn't know the kind, or takes nothing as large; one may have them off.
+      const tookNone =
+        res.status === 413 ||
+        code === "local_apps.off" ||
+        (code === "marketplace_feed.invalid" && error?.error?.message?.includes("item's kind"));
+      if (isApp && tookNone) {
+        throw new ValidationError("The Marketplace doesn't take mini-apps yet", "marketplace_app.not_taken");
+      }
       throw new ValidationError(
         error?.error?.message ?? "The Marketplace feed refused this listing",
         code?.startsWith("marketplace") ? code : "marketplace_feed.refused",

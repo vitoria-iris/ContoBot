@@ -1,4 +1,4 @@
-import { and, count, type Database, desc, eq, inArray, or, schema, sql } from "@contobot/db";
+import { and, count, type Database, desc, eq, getTableColumns, inArray, or, schema, sql } from "@contobot/db";
 import { looksLikeSecret } from "../context/items";
 import { sha256 } from "../crypto";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
@@ -7,8 +7,9 @@ import { catalogForLocale } from "./catalog";
 import { checkFeedContent, FEED_LIMITS, type MarketplaceFeedContent, releaseHashOf } from "./feed";
 import { feedReadSoon } from "./feed-client";
 import { feedIdFromKey, feedItemKey } from "./feed-keys";
-import { setFeedItemState } from "./feed-serve";
+import { inCatalog, setFeedItemState } from "./feed-serve";
 import { CURATED_ITEM_VERSION } from "./parts";
+import { appAlerts, type DataAlert } from "./personal-data";
 import { CONTOBOT_AUTHOR } from "./reserved-author";
 import { slugify } from "./service";
 import type { MarketplaceAppearance } from "./types";
@@ -49,14 +50,24 @@ export interface PanelSkillContent extends CommonContent {
   suggestedModel: null;
 }
 
-export type PanelContent = PanelBotContent | PanelSkillContent;
+/** A mini-app's page and what its card says (docs/adr/doug-0263-marketplace-mini-apps.md). */
+export interface PanelAppContent extends CommonContent {
+  html: string;
+  /** `state`, when it keeps values for each person; nothing else is taken. */
+  uses: string[];
+  suggestedModel: null;
+}
+
+export type PanelContent = PanelBotContent | PanelSkillContent | PanelAppContent;
+
+export const EVERY_KIND = ["bot", "skill", "app"] as const satisfies readonly schema.MarketplaceKind[];
 
 export interface PanelItemSummary {
   key: string;
   /** `community`: someone else made it and a person approved it (`submissions.ts`). */
   source: "builtin" | "panel" | "community";
   editable: boolean;
-  kind: "bot" | "skill";
+  kind: schema.MarketplaceKind;
   name: string;
   summary: string;
   category: string;
@@ -74,45 +85,57 @@ export interface PanelItemSummary {
   updatedAt: string | null;
 }
 
-export type PanelItem = PanelItemSummary & { content: PanelContent };
+export type PanelItem = PanelItemSummary & {
+  content: PanelContent;
+  /** A mini-app's: what its page seems to hold of people's data. */
+  alerts?: DataAlert[];
+};
 
 type Row = typeof items.$inferSelect;
 
-const isPanelBot = (content: PanelContent): content is PanelBotContent => "handle" in content;
+const kindOf = (content: PanelContent): schema.MarketplaceKind =>
+  "handle" in content ? "bot" : "html" in content ? "app" : "skill";
 
 /** What an operator wrote, as the feed keeps it, checked like anything else that goes into the feed. */
 function columnsOf(content: PanelContent) {
   for (const [field, value] of Object.entries(content)) {
+    // A page is code, and is checked as code (`checkAppPage`).
+    if (field === "html") continue;
     if (looksLikeSecret(JSON.stringify(value))) {
       throw new ValidationError(`content.${field}: seems to hold a password or a key`, "marketplace.contains_secret", {
         field: `content.${field}`,
       });
     }
   }
-  if (Buffer.byteLength(JSON.stringify(content)) > FEED_LIMITS.submissionBytes) {
-    throw new ValidationError(
-      `content: too large (max ${FEED_LIMITS.submissionBytes} bytes)`,
-      "marketplace_feed.invalid",
-      {
-        field: "content",
-      },
-    );
+  const kind = kindOf(content);
+  const most = kind === "app" ? FEED_LIMITS.appSubmissionBytes : FEED_LIMITS.submissionBytes;
+  if (Buffer.byteLength(JSON.stringify(content)) > most) {
+    throw new ValidationError(`content: too large (max ${most} bytes)`, "marketplace_feed.invalid", {
+      field: "content",
+    });
   }
   const { name, summary, description, category, tags } = content;
-  const payload: MarketplaceFeedContent["payload"] = isPanelBot(content)
-    ? {
-        handle: content.handle,
-        role: content.role,
-        instructions: content.instructions,
-        appearance: content.appearance,
-        knowledge: content.knowledge,
-        skills: content.skills,
-      }
-    : { slug: content.slug, description: content.skillDescription, body: content.body };
+  let payload: MarketplaceFeedContent["payload"];
+  let slug = slugify(name, kind);
+  if ("handle" in content) {
+    payload = {
+      handle: content.handle,
+      role: content.role,
+      instructions: content.instructions,
+      appearance: content.appearance,
+      knowledge: content.knowledge,
+      skills: content.skills,
+    };
+  } else if ("html" in content) {
+    payload = { html: content.html, uses: content.uses };
+  } else {
+    slug = content.slug;
+    payload = { slug, description: content.skillDescription, body: content.body };
+  }
   const checked = checkFeedContent(
     {
-      kind: isPanelBot(content) ? "bot" : "skill",
-      slug: isPanelBot(content) ? slugify(name, "bot") : content.slug,
+      kind,
+      slug,
       name,
       summary,
       description,
@@ -178,6 +201,9 @@ export function contentOf(
       suggestedModel: r.suggestedModel ?? null,
     } satisfies PanelBotContent;
   }
+  if ("html" in p) {
+    return { ...common, html: p.html, uses: p.uses, suggestedModel: null } satisfies PanelAppContent;
+  }
   return {
     ...common,
     slug: p.slug,
@@ -188,7 +214,7 @@ export function contentOf(
   } satisfies PanelSkillContent;
 }
 
-const summaryOf = (r: Row, installCount: number): PanelItemSummary => ({
+const summaryOf = (r: Omit<Row, "payload">, installCount: number): PanelItemSummary => ({
   key: feedItemKey(r.id),
   source: r.origin === "panel" ? "panel" : "community",
   editable: r.origin === "panel",
@@ -258,11 +284,18 @@ async function installsOf(db: Database, keys: readonly string[]): Promise<Map<st
 }
 
 /** The operator's own items, and what others sent that is in the catalog: a link alone never is. */
-const shown = or(eq(items.origin, "panel"), eq(items.unlisted, false));
+const shown = or(eq(items.origin, "panel"), inCatalog);
 
 /** What the operator sees: their own items and the approved ones, newest change first, then the built-in ones. */
-export async function listPanelItems(db: Database): Promise<PanelItemSummary[]> {
-  const rows = await db.select().from(items).where(shown).orderBy(desc(items.updatedAt));
+export async function listPanelItems(
+  db: Database,
+  kinds: readonly schema.MarketplaceKind[] = EVERY_KIND,
+): Promise<PanelItemSummary[]> {
+  const rows = await db
+    .select({ ...getTableColumns(items), payload: sql<null>`null` })
+    .from(items)
+    .where(and(shown, inArray(items.kind, [...kinds])))
+    .orderBy(desc(items.updatedAt));
   const builtin = builtinItems();
   const installs = await installsOf(db, [...rows.map((r) => feedItemKey(r.id)), ...builtin.map((b) => b.key)]);
   return [
@@ -278,6 +311,7 @@ async function full(db: Database, r: Row): Promise<PanelItem> {
   return {
     ...summaryOf(r, (await installsOf(db, [key])).get(key) ?? 0),
     content: contentOf(r, { metadata: r.origin !== "panel" }),
+    ...("html" in r.payload ? { alerts: appAlerts({ ...r, payload: r.payload }) } : {}),
   };
 }
 
@@ -323,11 +357,13 @@ function assertFresh(row: Row, expectedRevision: number | undefined) {
   });
 }
 
-/** What people call an item by in a workspace: a bot's handle, a skill's slug. */
-const calledBy = (payload: Row["payload"]) => ("handle" in payload ? payload.handle : payload.slug);
+/** What people call an item by in a workspace: a bot's handle, a skill's slug. A mini-app goes by its name, never unique. */
+const calledBy = (payload: Row["payload"]) =>
+  "handle" in payload ? payload.handle : "slug" in payload ? payload.slug : null;
 
 /** One handle per bot and one slug per skill among the operator's items, in any state, and the built-in ones. */
-async function assertFree(tx: Database, kind: "bot" | "skill", word: string) {
+async function assertFree(tx: Database, kind: schema.MarketplaceKind, word: string | null) {
+  if (word === null) return;
   // Two saves of the same word at once: the second waits here, then sees the first.
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('marketplace_panel_items'))`);
   const field = kind === "bot" ? "handle" : "slug";
@@ -345,8 +381,14 @@ async function assertFree(tx: Database, kind: "bot" | "skill", word: string) {
   }
 }
 
-/** `cloud` is `unlisted` as well, so no version of this server ever serves it (`marketplaceFeedItems.audience`). */
-const audienceColumns = (audience: schema.MarketplaceAudience) => ({ audience, unlisted: audience === "cloud" });
+/**
+ * `cloud` is `unlisted` as well, and so is a mini-app: a version of this server from before either serves it nowhere
+ * (`marketplaceFeedItems.audience`).
+ */
+const audienceColumns = (audience: schema.MarketplaceAudience, kind: schema.MarketplaceKind) => ({
+  audience,
+  unlisted: audience === "cloud" || kind === "app",
+});
 
 /** Makes an item, a draft nobody sees or live at once. */
 export async function createPanelItem(
@@ -366,7 +408,7 @@ export async function createPanelItem(
         keyHash: `panel:${id}`,
         origin: "panel",
         ...columns,
-        ...audienceColumns(input.audience),
+        ...audienceColumns(input.audience, columns.kind),
         state: input.state,
         version: live ? 1 : 0,
         publishedHash: live ? contentHash(columns) : null,
@@ -399,7 +441,7 @@ export async function updatePanelItem(
       .update(items)
       .set({
         ...columns,
-        ...audienceColumns(input.audience),
+        ...audienceColumns(input.audience, columns.kind),
         revision: was.revision + 1,
         ...(publishes ? { version: was.version + 1, publishedHash: hash } : {}),
         updatedAt: new Date(),

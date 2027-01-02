@@ -2,6 +2,7 @@ import { and, type Database, eq, inArray, ne, schema, sql } from "@contobot/db";
 import { ValidationError } from "../errors";
 import { catalogForLocale } from "./catalog";
 import { feedIdFromKey } from "./feed-keys";
+import { pageText } from "./personal-data";
 
 /**
  * What an operator made for ContoBot Cloud alone never leaves it through a copy
@@ -13,7 +14,7 @@ import { feedIdFromKey } from "./feed-keys";
 
 const { marketplaceFeedItems: items, marketplaceListings } = schema;
 
-type Payload = schema.MarketplaceBotPayload | schema.MarketplaceSkillPayload;
+type Payload = schema.MarketplacePayload;
 type Stamp = Pick<schema.AgentMarketplaceStamp, "source" | "itemKey" | "feedOrigins">;
 
 /** The feed items installed content came from, straight or through a listing. */
@@ -33,7 +34,26 @@ const wordsOf = (text: string) =>
 /** Shorter than this, a text is too common to say where it came from unless it is the whole of it. */
 const TELLING_CHARS = 80;
 
+/** A page's own scripts are this long; a library pasted into one is longer, and belongs to nobody here. */
+const SCRIPT_CHARS = { min: 200, max: 50_000 };
+
+/** A page whole, by what it says and by each script of its own: changing its colors doesn't make it another. */
+function pageTexts(html: string): string[] {
+  const scripts: string[] = [];
+  const lower = html.toLowerCase();
+  for (let at = lower.indexOf("<script"); at >= 0; ) {
+    const start = html.indexOf(">", at) + 1;
+    const end = start > 0 ? lower.indexOf("</script", start) : -1;
+    if (end < 0) break;
+    const length = end - start;
+    if (length >= SCRIPT_CHARS.min && length <= SCRIPT_CHARS.max) scripts.push(html.slice(start, end));
+    at = lower.indexOf("<script", end);
+  }
+  return [html, pageText(html), ...scripts];
+}
+
 function textsOf(payload: Payload): string[] {
+  if ("html" in payload) return pageTexts(payload.html).map(wordsOf).filter(Boolean);
   const texts =
     "handle" in payload
       ? [payload.instructions, ...payload.skills.map((s) => s.body), ...payload.knowledge.map((k) => k.content)]

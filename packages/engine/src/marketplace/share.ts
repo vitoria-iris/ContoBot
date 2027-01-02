@@ -28,12 +28,14 @@ import {
   type MarketplaceDeps,
   UUID_RE,
 } from "./service";
-import type {
-  ImportMarketplaceBotInput,
-  ImportMarketplaceBotResult,
-  ImportMarketplaceSkillInput,
-  ImportMarketplaceSkillResult,
-  MarketplaceAppearance,
+import {
+  type ImportMarketplaceBotInput,
+  type ImportMarketplaceBotResult,
+  type ImportMarketplaceSkillInput,
+  type ImportMarketplaceSkillResult,
+  isLinkKind,
+  type MarketplaceAppearance,
+  type MarketplaceLinkKind,
 } from "./types";
 
 /**
@@ -80,7 +82,11 @@ export function shareAddress(
 
 type ListingRow = typeof marketplaceListings.$inferSelect;
 
-async function ownListing(db: Database, actorId: string, orgId: string, listingId: string): Promise<ListingRow> {
+type LinkListing = ListingRow & { kind: MarketplaceLinkKind };
+
+const canHaveLink = (listing: ListingRow): listing is LinkListing => isLinkKind(listing.kind);
+
+async function ownListing(db: Database, actorId: string, orgId: string, listingId: string): Promise<LinkListing> {
   const membership = await requirePermission(db, actorId, orgId, "read");
   if (!UUID_RE.test(listingId)) throw new NotFoundError("Marketplace listing not found");
   const [listing] = await db
@@ -91,6 +97,8 @@ async function ownListing(db: Database, actorId: string, orgId: string, listingI
   if (!can(membership, "manage_agents") && listing.createdByUserId !== actorId) {
     throw new ForbiddenError("Only the publisher or an agent manager can share this listing");
   }
+  // A link is public with no reviewer, and a mini-app's page is code.
+  if (!canHaveLink(listing)) throw new ValidationError("A mini-app has no public link", "marketplace_app.no_link");
   return listing;
 }
 
@@ -300,7 +308,7 @@ export interface SharedMarketplaceItem {
 }
 
 /** The listing a link names, while its workspace is open; null for a link that is wrong, revoked or closed. */
-async function sharedListing(db: Database, shareId: string): Promise<ListingRow | null> {
+async function sharedListing(db: Database, shareId: string): Promise<LinkListing | null> {
   if (!SHARE_ID_PATTERN.test(shareId)) return null;
   const [row] = await db
     .select({ listing: marketplaceListings })
@@ -309,15 +317,15 @@ async function sharedListing(db: Database, shareId: string): Promise<ListingRow 
     .where(
       and(eq(marketplaceListings.shareId, shareId), isNotNull(marketplaceListings.shareId), openOrg, notFromCloudOnly),
     );
-  return row?.listing ?? null;
+  return row && canHaveLink(row.listing) ? row.listing : null;
 }
 
 type SharedBase = Omit<SharedMarketplaceItem, "bot" | "skill" | "preview">;
 
 /** What a bot's or skill's page shows of its snapshot (a link's page, the public Marketplace's), null for a mismatch. */
 export function itemPartsOf(
-  kind: "bot" | "skill",
-  payload: ListingRow["payload"],
+  kind: schema.MarketplaceKind,
+  payload: typeof schema.marketplaceFeedRemote.$inferSelect.payload,
 ): Pick<SharedMarketplaceItem, "bot" | "skill"> | null {
   if (kind === "bot" && isBotPayload(payload)) {
     return {
@@ -392,7 +400,11 @@ async function feedShared(deps: ShareDeps, shareId: string) {
   }
 }
 
-function feedBase(shareId: string, item: MarketplaceFeedItem, installCount: number): SharedBase {
+function feedBase(
+  shareId: string,
+  item: MarketplaceFeedItem & { kind: MarketplaceLinkKind },
+  installCount: number,
+): SharedBase {
   return {
     shareId,
     kind: item.kind,
@@ -418,13 +430,13 @@ export async function sharedMarketplaceItem(deps: ShareDeps, shareId: string): P
   const listing = await sharedListing(db, shareId);
   if (!listing) {
     const shared = SHARE_ID_PATTERN.test(shareId) ? await feedShared(deps, shareId) : null;
-    if (!shared) return null;
+    if (!shared || !isLinkKind(shared.item.kind)) return null;
     const [installs] = await db
       .select({ n: count() })
       .from(marketplaceInstalls)
       .where(eq(marketplaceInstalls.itemKey, feedItemKey(shared.item.id)));
     return sharedItemOf(
-      feedBase(shareId, shared.item, Number(installs?.n ?? 0)),
+      feedBase(shareId, { ...shared.item, kind: shared.item.kind }, Number(installs?.n ?? 0)),
       shared.item.kind,
       shared.item.payload,
     );

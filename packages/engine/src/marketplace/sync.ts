@@ -128,7 +128,8 @@ export async function publishMarketplaceListingVersion(
     .select()
     .from(marketplaceListings)
     .where(and(eq(marketplaceListings.id, listingId), eq(marketplaceListings.orgId, orgId)));
-  if (!listing) throw new NotFoundError("Marketplace listing not found");
+  // A mini-app's next version is sent from the app, once its page was seen again (`apps.ts`).
+  if (!listing || listing.kind === "app") throw new NotFoundError("Marketplace listing not found");
 
   if (!can(membership, "manage_agents") && listing.createdByUserId !== actorId) {
     throw new ForbiddenError("Only the publisher or an agent manager can publish a new version");

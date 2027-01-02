@@ -1,5 +1,5 @@
 import type { BlobStoreResolver, PubSub } from "@contobot/adapters";
-import { and, asc, count, type Database, desc, eq, inArray, isNull, or, schema, sql } from "@contobot/db";
+import { and, asc, count, type Database, desc, eq, inArray, isNull, ne, or, schema, sql } from "@contobot/db";
 import { isIdHandle } from "@contobot/ui/names";
 import { createAgent, freeHandle, HANDLE_PATTERN, NEW_AGENT_DEFAULTS, takenHandles } from "../agents";
 import { editsAgent, isPlaybook, seesAgentDetails } from "../audience";
@@ -14,6 +14,7 @@ import { personLocale } from "../requester";
 import { isRightHand } from "../right-hand";
 import { cronToRule } from "../rrule";
 import { SKILL_NAME, type SkillDeps, type SkillDetail, saveSkill, skillDetail, skillsOf } from "../skills";
+import { listMarketplaceApps } from "./app-catalog";
 import { type CatalogLocale, catalogForLocale } from "./catalog";
 import { assertNotCloudOnly, feedOriginsOf } from "./cloud-only";
 import { feedIdFromKey, feedItemKey } from "./feed-keys";
@@ -35,6 +36,7 @@ import {
   type ImportMarketplaceBotResult,
   type ImportMarketplaceSkillInput,
   type ImportMarketplaceSkillResult,
+  isLinkKind,
   MARKETPLACE_CATEGORIES,
   type MarketplaceAppearance,
   type MarketplaceBotPayload,
@@ -141,17 +143,18 @@ function parseListingId(itemId: string): string | null {
   return UUID_RE.test(raw) ? raw : null;
 }
 
-export function isBotPayload(
-  payload: MarketplaceBotPayload | MarketplaceSkillPayload,
-): payload is MarketplaceBotPayload {
+type AnyPayload = typeof marketplaceListings.$inferSelect.payload | typeof marketplaceFeedRemote.$inferSelect.payload;
+
+export function isBotPayload(payload: AnyPayload): payload is MarketplaceBotPayload {
   return "handle" in payload && "instructions" in payload;
 }
 
-export function isSkillPayload(
-  payload: MarketplaceBotPayload | MarketplaceSkillPayload,
-): payload is MarketplaceSkillPayload {
+export function isSkillPayload(payload: AnyPayload): payload is MarketplaceSkillPayload {
   return "slug" in payload && "body" in payload && !("handle" in payload);
 }
+
+/** A mini-app's page whole, as a listing and the feed's own items hold it. */
+export const isAppPayload = (payload: AnyPayload): payload is schema.MarketplaceAppPayload => "html" in payload;
 
 /** Who signs a listing when the publisher names no one: the person who published it, else their workspace. */
 export async function defaultAuthorName(db: Database, actorId: string, orgId: string): Promise<string> {
@@ -164,7 +167,12 @@ export async function defaultAuthorName(db: Database, actorId: string, orgId: st
   return names.find((n) => n && !isReservedAuthor(n)) ?? "Workspace";
 }
 
-async function nextListingSlug(db: Database, orgId: string, kind: "bot" | "skill", base: string): Promise<string> {
+export async function nextListingSlug(
+  db: Database,
+  orgId: string,
+  kind: schema.MarketplaceKind,
+  base: string,
+): Promise<string> {
   const rows = await db
     .select({ slug: marketplaceListings.slug })
     .from(marketplaceListings)
@@ -185,6 +193,7 @@ function matchesSearch(fields: readonly string[], query: string): boolean {
 }
 
 export function listingSummary(row: typeof marketplaceListings.$inferSelect): MarketplaceListingSummary {
+  if (!isLinkKind(row.kind)) throw new NotFoundError("Marketplace listing not found");
   return {
     id: row.id,
     itemId: listingItemId(row.id),
@@ -223,6 +232,8 @@ export interface ListMarketplaceCatalogOptions {
   kind?: "all" | "bot" | "skill";
   category?: string;
   q?: string;
+  /** Whether this server has mini-apps (`LOCAL_APPS`, docs/adr/doug-0263-marketplace-mini-apps.md). */
+  apps?: boolean;
 }
 
 /**
@@ -275,7 +286,12 @@ export async function listMarketplaceCatalog(
       .select()
       .from(marketplaceFeedRemote)
       // An item for this server alone is `unlisted` everywhere but here (doug-0259).
-      .where(or(eq(marketplaceFeedRemote.unlisted, false), eq(marketplaceFeedRemote.audience, "cloud")))
+      .where(
+        and(
+          ne(marketplaceFeedRemote.kind, "app"),
+          or(eq(marketplaceFeedRemote.unlisted, false), eq(marketplaceFeedRemote.audience, "cloud")),
+        ),
+      )
       .orderBy(desc(marketplaceFeedRemote.publishedAt)),
   ]);
 
@@ -693,6 +709,15 @@ export async function listMarketplaceCatalog(
     operations,
     bots: filteredBots,
     skills: filteredSkills,
+    ...(options.apps
+      ? {
+          apps: (kind === "all" ? await listMarketplaceApps(db, actorId, orgId) : []).filter(
+            (app) =>
+              (!categoryFilter || categoryFilter === "all" || app.category === categoryFilter) &&
+              matchesSearch([app.name, app.summary, app.description, app.category, ...app.tags], query),
+          ),
+        }
+      : {}),
     editableAgents,
     permissions: {
       canSendToFeed: options.feed ?? false,

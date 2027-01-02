@@ -193,6 +193,8 @@ export interface MarketplaceCatalogView {
   operations: MarketplaceOperationView[];
   bots: MarketplaceBotView[];
   skills: MarketplaceSkillView[];
+  /** Absent on a server without mini-apps (`LOCAL_APPS`). */
+  apps?: MarketplaceAppView[];
   editableAgents: MarketplaceEditableAgent[];
   permissions: MarketplacePermissions;
 }
@@ -255,6 +257,35 @@ export interface PublishMarketplaceSkillInput {
   tags?: string[];
   visibility?: "org" | "public";
   authorName?: string;
+}
+
+export type MarketplaceKind = schema.MarketplaceKind;
+
+/** What has a public link and a public page: never a mini-app (docs/adr/doug-0263-marketplace-mini-apps.md). */
+export type MarketplaceLinkKind = Exclude<schema.MarketplaceKind, "app">;
+
+export const isLinkKind = (kind: schema.MarketplaceKind): kind is MarketplaceLinkKind => kind !== "app";
+
+/** A mini-app of the catalog, without its page (docs/adr/doug-0263-marketplace-mini-apps.md). */
+export interface MarketplaceAppView {
+  id: string;
+  slug: string;
+  name: string;
+  summary: string;
+  description: string;
+  category: string;
+  tags: string[];
+  authorName: string;
+  version: number;
+  /** Each person's values are kept, apart from everyone else's. */
+  savesData: boolean;
+  htmlBytes: number;
+  /** The copy this person sees, everyone's before their own. */
+  installedAppId: string | null;
+  installedVersion: number | null;
+  updateAvailable: boolean;
+  installCount: number;
+  createdAt: string;
 }
 
 export interface MarketplaceListingSummary {

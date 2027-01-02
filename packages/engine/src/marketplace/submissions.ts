@@ -1,13 +1,14 @@
-import { and, asc, count, type Database, desc, eq, schema, sql } from "@contobot/db";
+import { and, asc, count, type Database, desc, eq, inArray, schema, sql } from "@contobot/db";
 import { NotFoundError } from "../errors";
 import { feedItemKey } from "./feed-keys";
-import { approveFeedSubmission, rejectFeedSubmission } from "./feed-serve";
+import { approveFeedSubmission, isInCatalog, rejectFeedSubmission } from "./feed-serve";
 import { publicListing } from "./listing-reach";
-import { contentOf, type PanelContent } from "./panel-items";
+import { contentOf, EVERY_KIND, type PanelContent } from "./panel-items";
+import { appAlerts, type DataAlert } from "./personal-data";
 import { listingItemId } from "./service";
 
 /**
- * The bots and skills people ask to publish for everyone, as the serving server's operator reviews them
+ * The bots, skills and mini-apps people ask to publish for everyone, as the serving server's operator reviews them
  * (docs/adr/doug-0259-marketplace-panel-items.md): the queue of `feed-serve.ts` in the shape of the operator's own items.
  * What a submission says is someone else's text: shown to a person, never read by a model here.
  */
@@ -18,7 +19,7 @@ export type SubmissionState = "pending" | "approved" | "rejected";
 
 export interface SubmissionSummary {
   id: string;
-  kind: "bot" | "skill";
+  kind: schema.MarketplaceKind;
   name: string;
   summary: string;
   category: string;
@@ -37,13 +38,18 @@ export interface SubmissionSummary {
   reviewedAt: string | null;
 }
 
-export type Submission = SubmissionSummary & { content: PanelContent; current: PanelContent | null };
+export type Submission = SubmissionSummary & {
+  content: PanelContent;
+  current: PanelContent | null;
+  /** A mini-app's: what its page seems to hold of people's data, for the reviewer. Never proof of any. */
+  alerts?: DataAlert[];
+};
 
 /** A submission for a link alone never asks for the catalog. */
 const inQueue = eq(submissions.unlisted, false);
 
 function summaryOf(s: typeof submissions.$inferSelect, item: typeof items.$inferSelect | null): SubmissionSummary {
-  const listed = item && !item.unlisted ? item : null;
+  const listed = item && isInCatalog(item) ? item : null;
   const pending = s.state === "pending";
   return {
     id: s.id,
@@ -67,19 +73,21 @@ function summaryOf(s: typeof submissions.$inferSelect, item: typeof items.$infer
 export async function listSubmissions(
   db: Database,
   state: SubmissionState = "pending",
+  kinds: readonly schema.MarketplaceKind[] = EVERY_KIND,
 ): Promise<{ submissions: SubmissionSummary[]; pendingCount: number }> {
+  const asked = and(inQueue, inArray(submissions.kind, [...kinds]));
   const [rows, [pending]] = await Promise.all([
     db
       .select({ s: submissions, item: items })
       .from(submissions)
       .leftJoin(items, eq(items.keyHash, submissions.keyHash))
-      .where(and(inQueue, eq(submissions.state, state)))
+      .where(and(asked, eq(submissions.state, state)))
       .orderBy(state === "pending" ? asc(submissions.createdAt) : desc(submissions.reviewedAt))
       .limit(500),
     db
       .select({ n: count() })
       .from(submissions)
-      .where(and(inQueue, eq(submissions.state, "pending"))),
+      .where(and(asked, eq(submissions.state, "pending"))),
   ]);
   return { submissions: rows.map(({ s, item }) => summaryOf(s, item)), pendingCount: Number(pending?.n ?? 0) };
 }
@@ -97,11 +105,12 @@ async function submissionRow(db: Database, id: string) {
 /** One submission whole, beside what it would replace. Its content never changes: new content is a new submission. */
 export async function getSubmission(db: Database, id: string): Promise<Submission> {
   const { s, item } = await submissionRow(db, id);
-  const live = item && item.state === "live" && !item.unlisted && s.state !== "approved" ? item : null;
+  const live = item && item.state === "live" && isInCatalog(item) && s.state !== "approved" ? item : null;
   return {
     ...summaryOf(s, item),
     content: contentOf({ ...s, suggestedModel: null }, { metadata: true }),
     current: live ? contentOf(live, { metadata: true }) : null,
+    ...("html" in s.payload ? { alerts: appAlerts({ ...s, payload: s.payload }) } : {}),
   };
 }
 
@@ -120,7 +129,7 @@ export async function rejectSubmission(db: Database, id: string, note: string): 
 
 export interface UnreviewedListing {
   key: string;
-  kind: "bot" | "skill";
+  kind: schema.MarketplaceKind;
   name: string;
   summary: string;
   authorName: string;

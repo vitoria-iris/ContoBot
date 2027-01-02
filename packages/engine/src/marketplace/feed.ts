@@ -4,6 +4,7 @@ import { looksLikeSecret } from "../context/items";
 import { sha256 } from "../crypto";
 import { ValidationError } from "../errors";
 import { canonicalJson } from "../tools/json-schema";
+import { checkAppPage, MARKETPLACE_APP_HTML_BYTES } from "./app-page";
 import { botReleaseHash, skillReleaseHash } from "./parts";
 import { MARKETPLACE_CATEGORIES } from "./types";
 
@@ -40,6 +41,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const FEED_LIMITS = {
   /** The whole submission as JSON. */
   submissionBytes: 512 * 1024,
+  /** A mini-app's: its page, and what its quotes and lines take as JSON (docs/adr/doug-0263-marketplace-mini-apps.md). */
+  appSubmissionBytes: 3 * 512 * 1024,
+  /** A mini-app's page alone. */
+  html: MARKETPLACE_APP_HTML_BYTES,
   /** The whole feed as JSON, as a server reads it. */
   feedBytes: 16 * 1024 * 1024,
   name: 120,
@@ -113,7 +118,90 @@ function signBody(body: object, privateKey: string): SignedMarketplaceFeed {
   };
 }
 
-export type FeedReadError = "bad_signature" | "invalid" | "unreachable";
+/** A mini-app in the signed list: everything about it but its page. */
+export type MarketplaceAppEntry = Omit<MarketplaceFeedItem, "kind" | "payload" | "suggestedModel"> &
+  schema.MarketplaceAppSummary;
+
+/**
+ * The mini-apps' own list (docs/adr/doug-0263-marketplace-mini-apps.md §2), beside the feed and never in it: a server
+ * from before mini-apps keeps reading the same feed, and no page counts against the feed's size. They are in `apps`,
+ * not `items`, so nobody passes one signed body off as the other: read as the feed, this one is invalid.
+ */
+export interface MarketplaceAppsBody {
+  format: number;
+  kind: "apps";
+  issuedAt: string;
+  revision: string;
+  apps: MarketplaceAppEntry[];
+}
+
+/** One mini-app whole, with its page, signed like a link's item. */
+export interface MarketplaceAppBody {
+  format: number;
+  kind: "app";
+  issuedAt: string;
+  item: MarketplaceFeedItem;
+}
+
+export const signApps = (body: MarketplaceAppsBody, privateKey: string) => signBody(body, privateKey);
+export const signApp = (body: MarketplaceAppBody, privateKey: string) => signBody(body, privateKey);
+
+export const appsRevision = (apps: readonly MarketplaceAppEntry[]) =>
+  sha256(
+    canonicalJson(
+      apps.map((a) => [a.id, a.version, a.releaseHash, a.name, a.summary, a.description, a.category, a.tags]),
+    ),
+  );
+
+const signedAt = (raw: unknown): raw is string => typeof raw === "string" && !Number.isNaN(Date.parse(raw));
+
+/** Checks the signed list of mini-apps; one that isn't valid is left out. Throws a `FeedReadError` word. */
+export function openApps(signed: unknown, publicKey: string): MarketplaceAppsBody {
+  const raw = openSigned(signed, publicKey) as Partial<MarketplaceAppsBody>;
+  if (
+    raw.format !== MARKETPLACE_FEED_FORMAT ||
+    raw.kind !== "apps" ||
+    !signedAt(raw.issuedAt) ||
+    typeof raw.revision !== "string" ||
+    !Array.isArray(raw.apps)
+  ) {
+    throw new FeedError("invalid");
+  }
+  const apps = raw.apps.flatMap((app) => readAppEntry(app) ?? []);
+  return { format: raw.format, kind: "apps", issuedAt: raw.issuedAt, revision: raw.revision, apps };
+}
+
+/** Checks one signed mini-app, which must be the one asked for. */
+export function openApp(signed: unknown, publicKey: string, id: string): MarketplaceFeedItem {
+  const raw = openSigned(signed, publicKey) as Partial<MarketplaceAppBody>;
+  if (raw.format !== MARKETPLACE_FEED_FORMAT || raw.kind !== "app" || !signedAt(raw.issuedAt)) {
+    throw new FeedError("invalid");
+  }
+  const item = readFeedItem(raw.item, "app");
+  if (!item || item.id !== id) throw new FeedError("invalid");
+  return item;
+}
+
+function readAppEntry(raw: unknown): MarketplaceAppEntry | null {
+  if (!raw || typeof raw !== "object") return null;
+  const entry = raw as Record<string, unknown>;
+  const facts = itemFacts(entry);
+  const { htmlBytes, releaseHash } = entry;
+  if (!facts || typeof releaseHash !== "string" || !/^[0-9a-f]{64}$/.test(releaseHash)) return null;
+  if (typeof htmlBytes !== "number" || !Number.isInteger(htmlBytes) || htmlBytes < 1 || htmlBytes > FEED_LIMITS.html) {
+    return null;
+  }
+  const uses = Array.isArray(entry.uses) ? entry.uses : [];
+  // A page that calls a connected service is never offered, whoever signed it.
+  if (uses.some((u) => u !== "state")) return null;
+  try {
+    return { ...checkListing(entry), ...facts, releaseHash, htmlBytes, uses: uses.length > 0 ? ["state"] : [] };
+  } catch {
+    return null;
+  }
+}
+
+export type FeedReadError = "bad_signature" | "invalid" | "unreachable" | "stale";
 
 /**
  * Checks a signed feed against the public key (SPKI, base64) and reads its body; an item that isn't a valid one is
@@ -132,7 +220,7 @@ export function openFeed(signed: unknown, publicKey: string): MarketplaceFeedBod
   }
   const items: MarketplaceFeedItem[] = [];
   for (const item of raw.items) {
-    const read = readFeedItem(item);
+    const read = readFeedItem(item, "feed");
     if (read) items.push(read);
   }
   return { format: raw.format, issuedAt: raw.issuedAt, revision: raw.revision, items };
@@ -168,7 +256,7 @@ export function openFeedLink(signed: unknown, publicKey: string, shareId: string
   ) {
     throw new FeedError("invalid");
   }
-  const item = readFeedItem(raw.item);
+  const item = readFeedItem(raw.item, "feed");
   if (!item) throw new FeedError("invalid");
   return { format: raw.format, kind: "link", issuedAt: raw.issuedAt, shareId, unlisted: raw.unlisted !== false, item };
 }
@@ -200,22 +288,27 @@ export class FeedError extends Error {
   }
 }
 
-function readFeedItem(raw: unknown): MarketplaceFeedItem | null {
+function itemFacts({ id, version, publishedAt }: Record<string, unknown>) {
+  if (typeof id !== "string" || !UUID.test(id)) return null;
+  if (typeof version !== "number" || !Number.isInteger(version) || version < 1) return null;
+  if (!signedAt(publishedAt)) return null;
+  return { id, version, publishedAt };
+}
+
+/** `feed`: the feed's or a link's item, never a mini-app. `app`: a mini-app alone. */
+function readFeedItem(raw: unknown, from: "feed" | "app"): MarketplaceFeedItem | null {
   if (!raw || typeof raw !== "object") return null;
   const item = raw as Record<string, unknown>;
-  if (typeof item.id !== "string" || !UUID.test(item.id)) return null;
-  if (typeof item.version !== "number" || !Number.isInteger(item.version) || item.version < 1) return null;
-  if (typeof item.publishedAt !== "string" || Number.isNaN(Date.parse(item.publishedAt))) return null;
+  const facts = itemFacts(item);
+  if (!facts || (item.kind === "app") !== (from === "app")) return null;
   try {
     const content = checkFeedContent(item, { secrets: false });
     const suggestedModel = content.kind === "bot" ? suggestedModelOf(item.suggestedModel) : null;
     return {
       ...content,
       ...(suggestedModel ? { suggestedModel } : {}),
-      id: item.id,
-      version: item.version,
+      ...facts,
       releaseHash: releaseHashOf(content),
-      publishedAt: item.publishedAt,
     };
   } catch {
     return null;
@@ -246,6 +339,7 @@ export function suggestedModelOf(raw: unknown): schema.MarketplaceSuggestedModel
 /** The release hash a feed item carries: the same parts the 3-way sync compares (`parts.ts`). */
 export function releaseHashOf(content: MarketplaceFeedContent): string {
   const p = content.payload;
+  if (content.kind === "app" && "html" in p) return sha256(canonicalJson({ html: p.html, uses: p.uses }));
   if (content.kind === "bot" && "handle" in p) {
     return botReleaseHash({
       name: content.name,
@@ -311,14 +405,14 @@ export function checkFeedContent(raw: unknown, options: { secrets: boolean }): M
   if (!raw || typeof raw !== "object") throw invalid("content");
   const item = raw as Record<string, unknown>;
   const kind = item.kind;
-  if (kind !== "bot" && kind !== "skill") throw invalid("kind");
+  if (kind !== "bot" && kind !== "skill" && kind !== "app") throw invalid("kind");
   const rawPayload = item.payload as Record<string, unknown> | undefined;
   if (!rawPayload || typeof rawPayload !== "object") throw invalid("payload");
-  const category = typeof item.category === "string" ? item.category.trim().toLowerCase() : "";
-  const locale = item.locale === "pt" || item.locale === "en" ? item.locale : null;
 
   let payload: MarketplaceFeedContent["payload"];
-  if (kind === "bot") {
+  if (kind === "app") {
+    payload = checkAppPage(rawPayload, options);
+  } else if (kind === "bot") {
     const handle = rawPayload.handle;
     if (typeof handle !== "string" || !HANDLE.test(handle)) throw invalid("handle");
     const knowledge = Array.isArray(rawPayload.knowledge) ? rawPayload.knowledge : [];
@@ -364,22 +458,28 @@ export function checkFeedContent(raw: unknown, options: { secrets: boolean }): M
     };
   }
 
-  const content: MarketplaceFeedContent = {
-    kind,
+  const listing = checkListing(item);
+  const content: MarketplaceFeedContent = { kind, ...listing, payload };
+  // A page is code, checked as code is (`checkAppPage`): only its words are read as words here.
+  if (options.secrets && looksLikeSecret(JSON.stringify(kind === "app" ? listing : content))) {
+    throw new ValidationError("The item appears to contain a secret", "marketplace.contains_secret");
+  }
+  return content;
+}
+
+/** What a card says of an item, whatever it is. */
+function checkListing(item: Record<string, unknown>) {
+  const category = typeof item.category === "string" ? item.category.trim().toLowerCase() : "";
+  return {
     slug: slug(item.slug, "slug"),
     name: text(item.name, FEED_LIMITS.name, "name", true),
     summary: text(item.summary, FEED_LIMITS.summary, "summary"),
     description: text(item.description, FEED_LIMITS.description, "description"),
     category: CATEGORIES.has(category) ? category : "productivity",
     tags: tagsOf(item.tags),
-    locale,
+    locale: item.locale === "pt" || item.locale === "en" ? item.locale : null,
     authorName: text(item.authorName, FEED_LIMITS.authorName, "authorName"),
-    payload,
   };
-  if (options.secrets && looksLikeSecret(JSON.stringify(content))) {
-    throw new ValidationError("The item appears to contain a secret", "marketplace.contains_secret");
-  }
-  return content;
 }
 
 function appearanceOf(raw: Record<string, unknown>): schema.MarketplaceBotPayload["appearance"] {

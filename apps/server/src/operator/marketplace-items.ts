@@ -2,12 +2,15 @@ import { categoryName, marketplaceWords } from "@contobot/client/lib/marketplace
 import {
   AGENT_LOOK,
   createPanelItem,
+  DATA_ALERT_KINDS,
   deletePanelItem,
   FEED_LIMITS,
   getPanelItem,
   HANDLE_PATTERN,
   listPanelItems,
   MARKETPLACE_CATEGORIES,
+  type MarketplaceKind,
+  NotFoundError,
   type PanelContent,
   SKILL_NAME,
   setPanelItemState,
@@ -27,14 +30,54 @@ const errors = {
   401: errorResponse("Missing or wrong token"),
   403: errorResponse("The read-only token opens nothing of the Marketplace"),
   404: errorResponse(
-    "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
+    "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key, or a mini-app the request didn't ask for. `local_apps.off`: this server has no mini-apps",
   ),
   409: errorResponse(
     "`marketplace_item.builtin`: built in, read only. `marketplace_item.stale`: saved by someone else since (`params.revision`). `marketplace_item.taken`: another item has this handle or slug (`params.field`). `marketplace_item.published`: once published, never a draft again. `marketplace_item.not_draft`: only a draft never published is deleted. `marketplace_item.community`: someone else's, only its state changes",
   ),
 };
 
-const Kind = z.enum(["bot", "skill"]);
+const Kind = z.enum(["bot", "skill", "app"]);
+
+/**
+ * The kinds a reader knows. Without it, bots and skills alone, as before mini-apps
+ * (docs/adr/doug-0263-marketplace-mini-apps.md): a panel that has no screen for one never gets one.
+ */
+export const Kinds = z
+  .string()
+  .max(60)
+  .optional()
+  .transform((raw, ctx): MarketplaceKind[] => {
+    const asked = [...new Set((raw ?? "bot,skill").split(",").map((k) => k.trim()))];
+    const kinds = asked.filter((k): k is MarketplaceKind => Kind.options.some((o) => o === k));
+    if (kinds.length !== asked.length) ctx.addIssue({ code: "custom", message: "One or more of bot, skill, app" });
+    return kinds;
+  })
+  .openapi({
+    type: "string",
+    description:
+      "The kinds to read, by comma: `bot,skill,app`. Without it, `bot,skill`: mini-apps come only to who asks for them, and never where the server has none (`LOCAL_APPS`).",
+    example: "bot,skill,app",
+  });
+
+/** What was asked for and this server has. */
+export const kindsRead = (asked: readonly MarketplaceKind[], config: OperatorDeps["config"]) =>
+  config.LOCAL_APPS ? asked : asked.filter((k) => k !== "app");
+
+/** What a mini-app's page seems to hold of people's data. */
+export const Alerts = z
+  .array(
+    z.object({
+      kind: z.enum(DATA_ALERT_KINDS),
+      count: z.number().int().openapi({ description: "How many different ones" }),
+      examples: z.array(z.string()).openapi({ description: "The first ones, as they are in the page" }),
+    }),
+  )
+  .optional()
+  .openapi({
+    description:
+      "Only for `app`: what its page or its code seems to hold of people's data. Empty: nothing found, which proves nothing. Read the page whole.",
+  });
 const Audience = z.enum(["all", "cloud"]).openapi({
   description:
     "`all`: every ContoBot server, through the feed. `cloud`: only this server's workspaces; never in the feed, a link or a public page.",
@@ -134,9 +177,26 @@ const SkillContent = z
   })
   .openapi("OperatorMarketplaceSkillContent");
 
-/** The document names both shapes; `readContent` checks the one of the item's kind, so a 400 names its field. */
+const AppContent = z
+  .object({
+    name: line(80),
+    ...common,
+    html: text(FEED_LIMITS.html).openapi({
+      description: "The page whole, 512 KB at most. Shown to anyone, only inside a sandboxed frame with no network.",
+    }),
+    uses: z
+      .array(z.string().max(200))
+      .max(32)
+      .default([])
+      .openapi({ description: '`["state"]` when it keeps values for each person. Any connected service is refused.' }),
+    suggestedModel: z.null().default(null),
+  })
+  .openapi("OperatorMarketplaceAppContent");
+
+/** The document names every shape; `readContent` checks the one of the item's kind, so a 400 names its field. */
 const ContentInput = z.record(z.string(), z.unknown()).openapi("OperatorMarketplaceContentInput", {
-  description: "An `OperatorMarketplaceBotContent` or an `OperatorMarketplaceSkillContent`, by the item's `kind`.",
+  description:
+    "An `OperatorMarketplaceBotContent`, an `OperatorMarketplaceSkillContent` or an `OperatorMarketplaceAppContent`, by the item's `kind`.",
 });
 
 const summary = {
@@ -169,13 +229,16 @@ const Item = z
   .object({
     ...summary,
     content: z.record(z.string(), z.unknown()).openapi({
-      description: "An `OperatorMarketplaceBotContent` or an `OperatorMarketplaceSkillContent`, by `kind`",
+      description:
+        "An `OperatorMarketplaceBotContent`, an `OperatorMarketplaceSkillContent` or an `OperatorMarketplaceAppContent`, by `kind`",
     }),
+    alerts: Alerts,
   })
   .openapi("OperatorMarketplaceItem");
 
-function readContent(kind: "bot" | "skill", raw: unknown): PanelContent {
-  const read = kind === "bot" ? BotContent.safeParse(raw) : SkillContent.safeParse(raw);
+function readContent(kind: MarketplaceKind, raw: unknown): PanelContent {
+  const shape = { bot: BotContent, skill: SkillContent, app: AppContent }[kind];
+  const read = shape.safeParse(raw);
   if (read.success) return read.data;
   const issues = read.error.issues.map((i) => ({ ...i, path: ["content", ...i.path] }));
   const { max, ...params } = issueParams(issues[0]) ?? { field: "content", issue: "invalid" };
@@ -197,9 +260,13 @@ export function registerOperatorMarketplaceItems(api: OpenAPIHono, deps: Operato
   const serves = () => config.MARKETPLACE_FEED_SERVE === "on";
   const off = (c: Parameters<typeof apiError>[0]) =>
     apiError(c, 404, "marketplace_feed.off", "This server serves no Marketplace feed");
-  // The registry holds the two contents by name, though each request names only the generic one.
+  // The registry holds the contents by name, though each request names only the generic one.
   api.openAPIRegistry.register("OperatorMarketplaceBotContent", BotContent);
   api.openAPIRegistry.register("OperatorMarketplaceSkillContent", SkillContent);
+  api.openAPIRegistry.register("OperatorMarketplaceAppContent", AppContent);
+  const has = (kind: MarketplaceKind) => kind !== "app" || config.LOCAL_APPS;
+  const noApps = (c: Parameters<typeof apiError>[0]) =>
+    apiError(c, 404, "local_apps.off", "This server has no mini-apps");
   const params = z.object({ key: z.string().min(1).max(200) });
 
   api.openapi(
@@ -213,6 +280,9 @@ export function registerOperatorMarketplaceItems(api: OpenAPIHono, deps: Operato
           z
             .object({
               categories: z.array(z.object({ id: z.string(), label: z.string() })),
+              kinds: z.array(Kind).openapi({
+                description: "The kinds this server takes: `app` only where it has mini-apps",
+              }),
               models: z.array(z.object({ provider: z.string(), model: z.string(), label: z.string() })),
             })
             .openapi("OperatorMarketplaceOptions"),
@@ -226,6 +296,7 @@ export function registerOperatorMarketplaceItems(api: OpenAPIHono, deps: Operato
       return c.json(
         {
           categories: MARKETPLACE_CATEGORIES.map((id) => ({ id, label: categoryName(words, id) })),
+          kinds: Kind.options.filter(has),
           models: listedModels()
             .filter(([id, info]) => info.pick !== false && !isRetiredModel(id))
             .map(([model, info]) => ({ provider: info.provider, model, label: info.label })),
@@ -242,9 +313,13 @@ export function registerOperatorMarketplaceItems(api: OpenAPIHono, deps: Operato
       tags,
       summary:
         "The operator's Marketplace items and the approved ones others sent, newest change first, then the built-in ones",
+      request: { query: z.object({ kinds: Kinds }) },
       responses: { 200: json(z.object({ items: z.array(Summary) }).openapi("OperatorMarketplaceItems")), ...errors },
     }),
-    async (c) => (serves() ? c.json({ items: await listPanelItems(db) }, 200) : off(c)),
+    async (c) => {
+      if (!serves()) return off(c);
+      return c.json({ items: await listPanelItems(db, kindsRead(c.req.valid("query").kinds, config)) }, 200);
+    },
   );
 
   api.openapi(
@@ -253,12 +328,15 @@ export function registerOperatorMarketplaceItems(api: OpenAPIHono, deps: Operato
       path: "/marketplace/items/{key}",
       tags,
       summary: "One Marketplace item with its whole content",
-      request: { params },
+      request: { params, query: z.object({ kinds: Kinds }) },
       responses: { 200: json(Item), ...errors },
     }),
     async (c) => {
       if (!serves()) return off(c);
       const item = await getPanelItem(db, c.req.valid("param").key);
+      if (!kindsRead(c.req.valid("query").kinds, config).includes(item.kind)) {
+        throw new NotFoundError("No Marketplace item with this key", "marketplace_item.not_found");
+      }
       return c.json({ ...item, content: { ...item.content } }, 200);
     },
   );
@@ -282,6 +360,7 @@ export function registerOperatorMarketplaceItems(api: OpenAPIHono, deps: Operato
     async (c) => {
       if (!serves()) return off(c);
       const { kind, audience, state, content } = c.req.valid("json");
+      if (!has(kind)) return noApps(c);
       const item = await createPanelItem(db, { audience, state, content: readContent(kind, content) });
       log.info("marketplace item made", { key: item.key, kind, audience, state });
       return c.json({ ...item, content: { ...item.content } }, 201);
@@ -312,6 +391,7 @@ export function registerOperatorMarketplaceItems(api: OpenAPIHono, deps: Operato
       const { expectedRevision, audience, content } = c.req.valid("json");
       // The stored item's kind decides which content this is, and a built-in or unknown key answers before its fields do.
       const { kind } = await getPanelItem(db, key);
+      if (!has(kind)) return noApps(c);
       const builtin = !key.startsWith("feed-");
       const item = await updatePanelItem(db, key, {
         expectedRevision,
