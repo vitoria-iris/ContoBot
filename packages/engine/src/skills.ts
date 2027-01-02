@@ -44,6 +44,12 @@ import { inflateZipEntry, listZip, type ZipListing } from "./zip";
 const { skills, skillFiles, skillRevisions, agentSkills, agentRuns, messages, users } = schema;
 
 export type SkillRow = typeof skills.$inferSelect;
+/**
+ * A skill as one agent reads it (`agentSkillByName`): `version` may be the agent's own revision, while its files are
+ * kept per `skills.version` (`filesVersion`).
+ */
+export type AgentSkillRow = SkillRow & { filesVersion?: number };
+const filesVersionOf = (s: AgentSkillRow) => s.filesVersion ?? s.version;
 export type SkillRevisionRow = typeof skillRevisions.$inferSelect;
 
 /**
@@ -429,11 +435,11 @@ const view = (s: ViewedSkill): SkillView => ({
 });
 
 /** Files of the skill's current version. */
-export async function skillFilesOf(db: Database, s: SkillRow) {
+export async function skillFilesOf(db: Database, s: AgentSkillRow) {
   const rows = await db
     .select()
     .from(skillFiles)
-    .where(and(eq(skillFiles.skillId, s.id), eq(skillFiles.version, s.version)))
+    .where(and(eq(skillFiles.skillId, s.id), eq(skillFiles.version, filesVersionOf(s))))
     .orderBy(asc(skillFiles.path));
   return rows.map((f) => ({ path: f.path, size: f.size, mime: f.mime, status: f.status as SkillFileStatus }));
 }
@@ -1971,9 +1977,9 @@ export const writeSkillBody = (db: Database, s: SkillRow, body: string) => write
  */
 export async function writeSkillVersion(
   db: Database,
-  s: SkillRow,
+  s: AgentSkillRow,
   text: { body: string; description?: string; metadata?: Record<string, unknown> },
-  filesOf = s.version,
+  filesOf = filesVersionOf(s),
 ): Promise<SkillRow> {
   const [row] = await db
     .update(skills)
@@ -1991,7 +1997,7 @@ export async function writeSkillVersion(
  */
 export async function writeSkillChange(
   deps: { db: Database; blobs?: BlobStoreResolver },
-  s: SkillRow,
+  s: AgentSkillRow,
   change: { body: string; metadata?: Record<string, unknown>; files: SkillFileInput[] },
 ): Promise<SkillRow> {
   const text = {
@@ -2468,7 +2474,7 @@ export async function agentSkillByName(
         isNull(skills.deletedAt),
       ),
     );
-  const resolved = rows.map((r) => {
+  const resolved = rows.map((r): AgentSkillRow => {
     if (r.skill.houseSkill === null && r.installedRevision !== null && r.revBody !== null) {
       return {
         ...r.skill,
@@ -2476,6 +2482,7 @@ export async function agentSkillByName(
         body: r.revBody,
         metadata: r.revMetadata ?? r.skill.metadata,
         version: r.installedRevision,
+        filesVersion: r.skill.version,
       };
     }
     return r.skill;
@@ -2503,7 +2510,7 @@ export function notKeptReason(
 }
 
 /** A kept file of the skill's version with its bytes: `text` when the model reads it as text. */
-export async function skillFile(deps: SkillDeps, s: SkillRow, path: string, version = s.version) {
+export async function skillFile(deps: SkillDeps, s: AgentSkillRow, path: string, version = filesVersionOf(s)) {
   const [f] = await deps.db
     .select()
     .from(skillFiles)
@@ -2513,7 +2520,7 @@ export async function skillFile(deps: SkillDeps, s: SkillRow, path: string, vers
     throw new NotFoundError(`${path} is a script: it is never shown, only run on your computer with run_skill_script`);
   }
   if (f.status !== "stored" || !f.blobKey) {
-    throw new NotFoundError(notKeptReason(f, await skillFilesOf(deps.db, { ...s, version })));
+    throw new NotFoundError(notKeptReason(f, await skillFilesOf(deps.db, { ...s, version, filesVersion: version })));
   }
   const store = await deps.blobs.forConfig(s.orgId, f.storageConfigId);
   const object = await store.get(f.blobKey);
@@ -2553,14 +2560,14 @@ export async function getSkillFile(
  * Every kept file of the skill's version (text, binaries and scripts) up to `maxBytes`, with bytes: what
  * `run_skill_script` writes onto the computer.
  */
-export async function skillFolderFiles(deps: SkillDeps, s: SkillRow, paths?: string[], maxBytes?: number) {
+export async function skillFolderFiles(deps: SkillDeps, s: AgentSkillRow, paths?: string[], maxBytes?: number) {
   const rows = await deps.db
     .select()
     .from(skillFiles)
     .where(
       and(
         eq(skillFiles.skillId, s.id),
-        eq(skillFiles.version, s.version),
+        eq(skillFiles.version, filesVersionOf(s)),
         paths ? inArray(skillFiles.path, paths) : undefined,
         maxBytes === undefined ? undefined : lte(skillFiles.size, maxBytes),
       ),
@@ -2575,11 +2582,11 @@ export async function skillFolderFiles(deps: SkillDeps, s: SkillRow, paths?: str
 }
 
 /** The rest of what `skillFolderFiles` leaves out past `minBytes`, unread: these reach a computer by `copyToComputer`. */
-export async function skillFilesOver(db: Database, s: SkillRow, minBytes: number) {
+export async function skillFilesOver(db: Database, s: AgentSkillRow, minBytes: number) {
   const rows = await db
     .select()
     .from(skillFiles)
-    .where(and(eq(skillFiles.skillId, s.id), eq(skillFiles.version, s.version), gt(skillFiles.size, minBytes)));
+    .where(and(eq(skillFiles.skillId, s.id), eq(skillFiles.version, filesVersionOf(s)), gt(skillFiles.size, minBytes)));
   return rows.flatMap((f) =>
     f.status === "ignored" || !f.blobKey
       ? []

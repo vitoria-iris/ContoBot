@@ -1,6 +1,8 @@
-import { type AgentAction, type Message, useApi } from "@contobot/client";
+import { type AgentAction, ApiError, type Message, useAgentActions, useApi } from "@contobot/client";
 import { actionCardOf } from "@contobot/client/lib/action-cards";
 import {
+  actionErrorKey,
+  appliedAlone,
   hookToCopy,
   invitationToCopy,
   type ReceiptRow,
@@ -8,8 +10,9 @@ import {
   receiptPieces,
   receiptRows,
   receiptUnder,
+  undoesHere,
 } from "@contobot/client/lib/actions";
-import { managesRoutinesOf } from "@contobot/client/lib/audience";
+import { managesAgent, managesRoutinesOf } from "@contobot/client/lib/audience";
 import { handedTasksOf } from "@contobot/client/lib/issues";
 import { can } from "@contobot/client/lib/permissions";
 import { useEffect, useRef, useState } from "react";
@@ -39,10 +42,13 @@ import { useCardTop } from "./look";
  */
 export function Receipts({
   message: m,
+  calm = false,
   onTap,
   onLongPress,
 }: {
   message: Message;
+  /** Calm chat: only what needs the person's eye, a skill applied on its own. */
+  calm?: boolean;
   /** The message's own: a double tap reacts and a long press opens its menu, on a receipt as on its words. */
   onTap?: (e: GestureResponderEvent) => void;
   onLongPress?: () => void;
@@ -57,7 +63,10 @@ export function Receipts({
   // A workspace change's card says what was applied and has its own Undo.
   const onCard = actionCardOf(m.meta)?.kind === "workspace_action";
   const list = (m.actions ?? []).filter(
-    (a) => !(a.kind === "issue.created" && handed.has(a.target.id)) && !(onCard && a.kind === "workspace.changed"),
+    (a) =>
+      (!calm || appliedAlone(a)) &&
+      !(a.kind === "issue.created" && handed.has(a.target.id)) &&
+      !(onCard && a.kind === "workspace.changed"),
   );
   const layout = receiptLayout(list);
   // A card under the message's words: the body's card gap above it, as every card in a message.
@@ -72,7 +81,7 @@ export function Receipts({
   const row = (r: ReceiptRow, size: "one" | "item") => {
     const a = r.actions[0] as AgentAction;
     const lines = receiptUnder(r, t, a.undoneAt ? undoneName(a) : null);
-    const under = [lines.own, lines.undone].filter((line): line is string => line !== null);
+    const under = [lines.own, lines.inUse, lines.undone].filter((line): line is string => line !== null);
     const whole = sheet
       ? () => {
           tapHaptic();
@@ -92,6 +101,7 @@ export function Receipts({
         />
         {lines.files ? <UnderLine text={lines.files} /> : null}
         {lines.own ? <UnderLine text={lines.own} /> : null}
+        {lines.inUse ? <InUseLine action={a} channelId={m.channelId} text={lines.inUse} /> : null}
         {lines.undone ? <UndoneLine text={lines.undone} /> : r.refs ? null : <CopyHook action={a} />}
         {r.refs ? null : <CopyInvitation action={a} />}
       </View>
@@ -367,6 +377,52 @@ function CopyHook({ action: a }: { action: AgentAction }) {
   );
 }
 
+/**
+ * Under a skill the agent applied on its own (docs/adr/doug-0258-skills-apply-on-their-own.md): "Já está em uso" and
+ * Desfazer, for the person it was done for and whoever manages the agent, as on the web.
+ */
+function InUseLine({ action: a, channelId, text }: { action: AgentAction; channelId: string; text: string }) {
+  const { t } = useTranslation();
+  const meId = useMeId();
+  const agent = useDirectory().agentById.get(a.agentId);
+  const toast = useToast();
+  const { undo } = useAgentActions(useOrgId(), channelId);
+  const revert = () => {
+    tapHaptic();
+    undo.mutate(a.id, {
+      onError: (error) => {
+        const generic = t("agentActions.errors.generic");
+        toast({
+          title:
+            error instanceof ApiError ? t(actionErrorKey(error.code) as never, { defaultValue: generic }) : generic,
+          icon: "x",
+        });
+      },
+    });
+  };
+  return (
+    <View style={styles.inUse}>
+      <Text variant="caption" tone="faint">
+        {text}
+      </Text>
+      {undoesHere(a, { userId: meId, managesAgent: managesAgent(agent) }) ? (
+        <Pressable
+          onPress={revert}
+          disabled={undo.isPending}
+          accessibilityRole="button"
+          accessibilityLabel={`${t("agentActions.undo")}: ${a.target.title ?? ""}`}
+          hitSlop={14}
+          style={({ pressed }) => (pressed || undo.isPending) && styles.pressed}
+        >
+          <Text variant="footnote" tone="ink" style={styles.bold}>
+            {t("agentActions.undo")}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 /** A line under the row ("Anexei …", "Faz sozinha, sem pedir: …"), whole. */
 const UnderLine = ({ text }: { text: string }) => (
   <Text variant="caption" tone="faint" style={styles.under}>
@@ -404,6 +460,7 @@ const styles = StyleSheet.create({
   one: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 12, paddingHorizontal: 12 },
   pressed: { opacity: 0.6 },
   under: { marginTop: 2 },
+  inUse: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, marginTop: 4 },
   copyHook: { alignSelf: "flex-start", marginTop: 6, paddingVertical: 2 },
   group: { overflow: "hidden" },
   sheetUnder: { paddingHorizontal: CARD_PAD, paddingTop: 10 },

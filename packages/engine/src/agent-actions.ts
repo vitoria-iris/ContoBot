@@ -1,5 +1,5 @@
 import type { PubSub } from "@contobot/adapters";
-import { and, asc, type Database, type Executor, eq, inArray, isNull, schema } from "@contobot/db";
+import { and, asc, type Database, desc, type Executor, eq, inArray, isNull, schema, sql } from "@contobot/db";
 import { publishChannelEvent } from "./events";
 import { personBehindCall } from "./requester";
 import type { ToolContext } from "./tools/types";
@@ -129,6 +129,8 @@ export interface ActionRecord {
   params?: AgentActionParams;
   before?: Record<string, unknown> | null;
   after?: Record<string, unknown> | null;
+  /** How long Desfazer works, when not `UNDO_WINDOW_MS`. */
+  undoFor?: number;
   /** Nothing undoes it: its receipt is plain history from the start. */
   final?: boolean;
 }
@@ -183,7 +185,7 @@ export async function recordAgentActions(
           after: r.after ?? null,
           // Several in one call keep their order.
           createdAt: new Date(now.getTime() + i),
-          undoableUntil: new Date(now.getTime() + i + (r.final ? 0 : UNDO_WINDOW_MS)),
+          undoableUntil: new Date(now.getTime() + i + (r.final ? 0 : (r.undoFor ?? UNDO_WINDOW_MS))),
         };
       }),
     )
@@ -224,6 +226,34 @@ export async function linkRunActions(db: Executor, orgId: string, runId: string,
     .where(and(eq(agentActions.orgId, orgId), eq(agentActions.runId, runId), isNull(agentActions.messageId)))
     .returning({ id: agentActions.id });
   return rows.length;
+}
+
+/**
+ * Receipts of skills that applied on their own after the run had answered (the learn job,
+ * docs/adr/doug-0258-skills-apply-on-their-own.md): they join its last message, whose id comes back.
+ */
+export async function linkSkillsAutoActions(db: Database, orgId: string, runId: string): Promise<string | null> {
+  const [last] = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(eq(messages.orgId, orgId), eq(messages.agentRunId, runId), isNull(messages.deletedAt)))
+    .orderBy(desc(messages.createdAt), desc(messages.id))
+    .limit(1);
+  if (!last) return null;
+  const rows = await db
+    .update(agentActions)
+    .set({ messageId: last.id })
+    .where(
+      and(
+        eq(agentActions.orgId, orgId),
+        eq(agentActions.runId, runId),
+        eq(agentActions.kind, "skill.updated"),
+        isNull(agentActions.messageId),
+        sql`${agentActions.params} ->> 'auto' = 'true'`,
+      ),
+    )
+    .returning({ id: agentActions.id });
+  return rows.length > 0 ? last.id : null;
 }
 
 /** Receipts of these messages, oldest first, by message id (one query). */

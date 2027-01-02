@@ -351,6 +351,10 @@ const AgentFields = z.object({
     description:
       "It may send a sticker or a GIF (ADR 0091): when someone asks for one, and after a light reply as often as the workspace's `agentMedia` allows; off: never. Like the other fields, editing it needs `manage_agents`. Default on.",
   }),
+  skillsAuto: z.boolean().optional().openapi({
+    description:
+      "Its skills apply on their own (docs/adr/doug-0258-skills-apply-on-their-own.md): one it makes or changes is in use at once, with Undo under its reply, unless the turn read something from outside. Needs `manage_agents`. Default off.",
+  }),
   mediaMonthlyCredits: z.number().int().min(0).max(10_000_000).optional().openapi({
     description:
       "Credits its `generate_image` and `generate_video` may spend in a UTC month (ADR doug-0011); 0: it can't generate. Needs `manage_agents`; whoever creates an agent may set up to the default. Default 5,000.",

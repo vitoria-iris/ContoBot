@@ -448,6 +448,12 @@ export const agents = pgTable(
      */
     mediaReplies: boolean().notNull().default(true),
     /**
+     * "Skills se aplicam sozinhas" (docs/adr/doug-0258-skills-apply-on-their-own.md): a skill it makes or changes is in
+     * use at once, said under its reply with Desfazer, unless the run read something from outside. Off: as before.
+     * Created by `EXTRA_COLUMNS`.
+     */
+    skillsAuto: boolean().notNull().default(false),
+    /**
      * Media generation paid from the workspace's wallet (ADR doug-0011): the most credits its own `generate_image` and
      * `generate_video` may spend in a UTC calendar month (0: it can't generate), and the price of one generation from
      * which a person approves it first (null: never asks). Created by `EXTRA_COLUMNS`.

@@ -12161,6 +12161,10 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 .agp-tabs .agp-more .ac-icon:last-child {
   color: var(--faint);
 }
+/* The switch stays beside its name in the narrow column: the kit's row wraps under 220px of words. */
+.agp-skills-auto > .ac-setrow {
+  flex-wrap: nowrap;
+}
 .agp-changed {
   display: inline-flex;
   align-items: center;

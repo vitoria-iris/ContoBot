@@ -264,6 +264,17 @@ describe("skill-rules pure helpers (ADR 0133)", () => {
     expect(skillUpdateVerdict({ ...human, locked: true })).toEqual({ decision: "propose", why: "locked" });
     expect(skillUpdateVerdict(human)).toEqual({ decision: "propose", why: "person" });
 
+    // Skills that apply on their own (docs/adr/doug-0258-skills-apply-on-their-own.md)
+    const auto = { ...human, auto: true };
+    expect(skillUpdateVerdict(auto)).toEqual({ decision: "apply" });
+    expect(skillUpdateVerdict({ ...auto, trust: "low" })).toEqual({ decision: "propose", why: "outside" });
+    expect(skillUpdateVerdict({ ...auto, locked: true })).toEqual({ decision: "propose", why: "locked" });
+    expect(skillUpdateVerdict({ ...auto, keptByPerson: true })).toEqual({ decision: "propose", why: "person" });
+    expect(skillUpdateVerdict({ ...auto, canEditAgent: false })).toEqual({ decision: "propose", why: "person" });
+    const reviewed = { ...auto, ownTyped: null, reviewActive: true };
+    expect(skillUpdateVerdict({ ...reviewed, reviewSkillLearning: "ask" })).toEqual({ decision: "apply" });
+    expect(skillUpdateVerdict({ ...reviewed, reviewSkillLearning: "off" }).decision).toBe("refuse");
+
     // Personal skill
     const personal = { ...base, origin: "person" as const, isOwnAgentSkill: false, personalOwnerId: "u1" };
     expect(skillUpdateVerdict(personal)).toEqual({ decision: "apply" });

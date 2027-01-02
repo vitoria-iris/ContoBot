@@ -9713,7 +9713,8 @@
     "skill": {
       "created": "Wat ik leerde omgezet in de skill <b>{{name}}</b>",
       "created_asked": "De skill <b>{{name}}</b> gemaakt",
-      "updated": "Skill <b>{{name}}</b> verbeterd"
+      "updated": "Skill <b>{{name}}</b> verbeterd",
+      "inUse": "Al in gebruik"
     },
     "agent": {
       "settings_changed": "Heb de instellingen van <b>{{agentName}}</b> gewijzigd",
@@ -15905,6 +15906,8 @@
     "agentTitle": "Skills",
     "agentSubtitle": "Wat {{name}} kan openen als het nodig is.",
     "agentEmpty": "{{name}} heeft nog geen skills.",
+    "agentAuto": "Meteen toepassen",
+    "agentAutoHelp": "Wat {{name}} aan skills maakt of wijzigt, is meteen in gebruik, met Ongedaan maken in het antwoord. Na het lezen van iets van buiten, zoals een pagina of een e-mail, wordt nog steeds eerst om toestemming gevraagd.",
     "manage": "Skills beheren",
     "fromRun": {
       "action": "Opslaan als skill",
