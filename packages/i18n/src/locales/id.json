@@ -9333,7 +9333,8 @@
     "skill": {
       "created": "Mengubah yang aku pelajari menjadi skill <b>{{name}}</b>",
       "created_asked": "Membuat skill <b>{{name}}</b>",
-      "updated": "Memperbaiki skill <b>{{name}}</b>"
+      "updated": "Memperbaiki skill <b>{{name}}</b>",
+      "inUse": "Sudah dipakai"
     },
     "agent": {
       "settings_changed": "Mengubah pengaturan <b>{{agentName}}</b>",
@@ -15323,6 +15324,8 @@
     "agentTitle": "Skill",
     "agentSubtitle": "Yang bisa dibuka {{name}} saat dibutuhkan.",
     "agentEmpty": "{{name}} belum punya skill.",
+    "agentAuto": "Langsung terapkan",
+    "agentAutoHelp": "Skill yang dibuat atau diubah {{name}} langsung dipakai, dengan Urungkan di balasannya. Setelah membaca sesuatu dari luar, seperti halaman atau email, {{name}} tetap meminta izin dulu.",
     "manage": "Kelola skill",
     "fromRun": {
       "action": "Simpan sebagai skill",

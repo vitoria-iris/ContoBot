@@ -447,8 +447,8 @@ function NewAgentFlow({
   // the screen while they hold that default (ADR 0159). Its page's Settings still has both.
   const { solo } = usePersonalView();
   const keeper = useKeeperName();
-  // "Automático" for every new agent: each task gets its model and effort; a fixed model is one click away.
-  const [followTeam, setFollowTeam] = useState(was?.followTeam ?? false);
+  // Every new agent follows the team's model ("Automático" until someone sets one); one of its own is a click away.
+  const [followTeam, setFollowTeam] = useState(was?.followTeam ?? !was);
   const [model, setModel] = useState<string>(was?.model ?? AUTO);
   // Or a plan (Claude Code, Codex) on a computer: saved as its "Quem pensa" once the agent exists. A proposal
   // starts on the account the server suggests for this person, if any.
@@ -526,6 +526,7 @@ function NewAgentFlow({
   const startWith = (start: NewAgentStart | null) => {
     const api = start?.brain === "model" ? start : null;
     setModel(api?.model ?? AUTO);
+    setFollowTeam(!api || (isAuto(api.model) && !api.key));
     setKey(api?.key ?? DEFAULT_KEY);
     setConnectPlan(null);
     setPlan(
@@ -658,6 +659,10 @@ function NewAgentFlow({
       model: AUTO,
     });
   }, [ownPlan?.value, startsReady]);
+  const following = followTeam && !plan && !connectPlan;
+  const teamModel = settings.data?.teamModel ?? AUTO;
+  /** The API model it would think with: the team's while it follows. */
+  const apiModel = following ? teamModel : model;
   const check: DraftCheck = {
     role,
     name,
@@ -667,7 +672,10 @@ function NewAgentFlow({
     audience,
     budget,
     modelOk:
-      plan !== null || connectPlan !== null || connectAfter || (isAuto(model) ? usable.size > 0 : usable.has(model)),
+      plan !== null ||
+      connectPlan !== null ||
+      connectAfter ||
+      (isAuto(apiModel) ? usable.size > 0 : usable.has(apiModel)),
     instructionsTooLong: overLimit(instructions, instructionsLimit),
     computerOk: computer.ready,
   };
@@ -700,7 +708,7 @@ function NewAgentFlow({
   // Still on what it started with: said on the model step, saved with all of it.
   const onStart = start
     ? start.brain === "model"
-      ? !plan && model === start.model
+      ? !plan && (following ? isAuto(start.model) && !start.key : model === start.model)
       : plan?.kind === start.brain &&
         plan.machineId === start.machineId &&
         plan.accountId === start.account?.id &&
@@ -709,19 +717,26 @@ function NewAgentFlow({
   const autonomy = onStart && withAutonomy ? start?.autonomy : undefined;
   // Its Autonomia has a switch of its own under it.
   const startLine =
-    start && onStart
-      ? newAgentStartText(
-          t,
-          locale,
-          { ...start, autonomy: undefined },
-          {
-            models: models.data?.models ?? [],
-            machines: brainMachines.data ?? [],
-            provider: lastSetup.data?.account?.provider,
-          },
-        )
-      : null;
-  const modelInfo = (models.data?.models ?? []).find((m) => m.id === model);
+    !start || !onStart
+      ? null
+      : following
+        ? start.autonomy
+          ? t("settings.teamFollow")
+          : null
+        : newAgentStartText(
+            t,
+            locale,
+            { ...start, autonomy: undefined },
+            {
+              models: models.data?.models ?? [],
+              machines: brainMachines.data ?? [],
+              provider: lastSetup.data?.account?.provider,
+            },
+          );
+  const modelInfo = (models.data?.models ?? []).find((m) => m.id === apiModel);
+  const teamModelName = isAuto(teamModel)
+    ? t("brain.auto.label")
+    : ((models.data?.models ?? []).find((m) => m.id === teamModel)?.label ?? teamModel);
   const brainValue = brainPickValue(
     brainOptions,
     connectPlan ? { kind: "connect", choice: connectPlan } : (plan ?? { kind: "model", model }),
@@ -733,10 +748,11 @@ function NewAgentFlow({
       ? (brainChosen?.title ?? [t(`brain.card.${plan.kind}`), plan.label].filter(Boolean).join(" · "))
       : connectAfter
         ? t("actionCard.agentProposal.aiNone")
-        : isAuto(model)
-          ? t("brain.auto.label")
-          : (modelInfo?.label ?? model);
-  const apiProvider = apiProviderOf(model, models.data?.models ?? []);
+        : [
+            ...(following ? [t("settings.teamFollow")] : []),
+            following ? teamModelName : isAuto(model) ? t("brain.auto.label") : (modelInfo?.label ?? model),
+          ].join(" · ");
+  const apiProvider = apiProviderOf(apiModel, models.data?.models ?? []);
   const keys = keyOptions(t, credentials.data ?? [], settings.data?.defaultCredentialId ?? null, apiProvider);
   // The key's maker: the one picked, else the workspace's default key, else the model's.
   const keyProvider =
@@ -792,7 +808,7 @@ function NewAgentFlow({
       machineId: computerId,
       role: role && role !== "custom" ? t(`newAgent.roles.${role}.name`) : roleText.trim(),
       instructions,
-      model: followTeam && !plan && !connectPlan ? undefined : model,
+      model: following ? undefined : model,
       // Its setup checklist suggests from the ready-made role it started from (ADR 0155 §2).
       setup: { role: role && role !== "custom" ? role : null },
       ownerUserId: ownerId,
@@ -1694,16 +1710,16 @@ function NewAgentFlow({
             options={[
               {
                 value: ":team",
-                label: t("settings.teamFollow"),
-                title: t("settings.teamFollow"),
+                label: `${t("settings.teamFollow")} · ${teamModelName}`,
+                title: `${t("settings.teamFollow")} · ${teamModelName}`,
                 disabled: false,
                 free: false,
                 keywords: t("settings.teamFollow"),
-                pick: { kind: "model", model: settings.data?.teamModel ?? AUTO },
+                pick: { kind: "model", model: AUTO },
               },
               ...brainOptions,
             ]}
-            value={followTeam && !plan && !connectPlan ? ":team" : brainValue}
+            value={following ? ":team" : brainValue}
             fallback={modelLabel}
             onChange={(o: BrainPickOption) => {
               setFollowTeam(o.value === ":team");

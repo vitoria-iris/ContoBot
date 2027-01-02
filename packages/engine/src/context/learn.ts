@@ -1,7 +1,9 @@
 import { type ErrorTags, ROUTE_LIMITS } from "@contobot/adapters";
 import { and, type Database, desc, type Executor, eq, inArray, isNull, lt, ne, or, schema, sql } from "@contobot/db";
 import { modelInfo } from "@contobot/providers";
-import { recordAgentActions } from "../agent-actions";
+import { linkSkillsAutoActions, publishMessageActions, recordAgentActions } from "../agent-actions";
+import { getAgent } from "../agents";
+import { editsAgent } from "../audience";
 import { readOnlyRun, runAuthorityById, steeredByOthers } from "../authority";
 import { isChannelIsolated } from "../channel-policies";
 import { callLine, type LearnSignal, type RunCall, runCalls } from "../continuation";
@@ -10,6 +12,7 @@ import { cutText, cutTextEnd } from "../format";
 import { agentBudgetState } from "../gateway";
 import { enqueueLearnedLine } from "../learned-words";
 import { ownTyped } from "../message-origin";
+import { can, getMembership } from "../organizations";
 import { enqueue } from "../outbox";
 import { runReadOutsideById } from "../outside";
 import { lineLocale, typedPersonBehindCall } from "../requester";
@@ -816,6 +819,12 @@ export async function learnRun(
     }
   }
 
+  // Skills that apply on their own (docs/adr/doug-0258-skills-apply-on-their-own.md), for who may edit the agent.
+  const auto =
+    agent.skillsAuto &&
+    runTrust.trust === "high" &&
+    !!runTrust.person &&
+    (await mayEditAgent(db, run.orgId, agent.id, runTrust.person));
   for (const fix of parsed.skillFixes) {
     const slug = fix.slug.trim().toLowerCase();
     if (!loaded.includes(slug) || personRuleSlugs.has(slug)) continue;
@@ -826,16 +835,31 @@ export async function learnRun(
         slug,
         fix.body,
         runTrust.trust,
+        auto ? { person: null, decides: false, auto } : undefined,
       );
       out.skills.push({ slug, action: change.action });
     } catch {
       out.skills.push({ slug, action: "refused" });
     }
   }
+  // Its receipts come after the reply was posted: they join it, each with its Desfazer.
+  if (auto && out.skills.some((s) => s.action === "updated")) {
+    const replied = await linkSkillsAutoActions(db, run.orgId, run.id);
+    if (replied) await publishMessageActions({ db, pubsub: deps.pubsub }, run.orgId, replied).catch(() => {});
+  }
   // A skill it fixed: "Aprendi a fazer isso" may follow under the run's answer (ADR 0120, addendum 2026-11-20).
   if (out.skills.some((s) => s.action === "updated"))
     await enqueueLearnedLine(db, run.orgId, run.id, "learn").catch(() => undefined);
   return out;
+}
+
+/** Whether the person edits this agent, as on its page. */
+async function mayEditAgent(db: Database, orgId: string, agentId: string, person: string): Promise<boolean> {
+  const membership = await getMembership(db, person, orgId);
+  if (!membership) return false;
+  if (can(membership, "manage_agents")) return true;
+  const agent = await getAgent(db, orgId, agentId);
+  return !!agent && editsAgent(agent, person, membership);
 }
 
 /** An access fact's key names this agent as the holder (`@handle service`). */

@@ -223,6 +223,75 @@ export async function reopenSkillUpdate(deps: SkillDeps, actorId: string, orgId:
 export const restoreSkillSnapshot = (db: Database, s: SkillRow, to: SkillSnapshot) =>
   writeSkillVersion(db, s, { body: to.body, description: to.description, metadata: to.metadata }, to.version);
 
+/** What `changeSkillAsAgent` keeps of each side of a change: the skill, and the revision its agent was on. */
+type AgentChangeSide = SkillSnapshot & { installedRevision?: number | null; shared?: boolean; filesVersion?: number };
+
+/** The agent reads the skill's own text again, not a revision it had learned. */
+const readsSkillText = (db: Database, s: SkillRow, agentId: string, revision: number | null = null) =>
+  db
+    .update(schema.agentSkills)
+    .set({ installedRevision: revision })
+    .where(
+      and(
+        eq(schema.agentSkills.orgId, s.orgId),
+        eq(schema.agentSkills.agentId, agentId),
+        eq(schema.agentSkills.skillId, s.id),
+      ),
+    );
+
+/**
+ * Undoes or redoes an agent's own change to a skill (`update_skill`), for that agent too: it reads a revision of its
+ * own (`agent_skills.installed_revision`), so putting back the skill's text alone would leave it on the changed one.
+ * False when the skill or the agent's revision changed since, and then nothing is touched. Call it in a transaction.
+ */
+export async function flipAgentSkillChange(
+  db: Database,
+  s: SkillRow,
+  a: { agentId: string; before: unknown; after: unknown; params: unknown },
+  direction: "undo" | "redo",
+): Promise<boolean> {
+  const before = a.before as AgentChangeSide;
+  const after = a.after as AgentChangeSide;
+  const revision = (a.params as { revision?: unknown }).revision;
+  const [link] = await db
+    .select({ installed: schema.agentSkills.installedRevision })
+    .from(schema.agentSkills)
+    .where(
+      and(
+        eq(schema.agentSkills.orgId, s.orgId),
+        eq(schema.agentSkills.agentId, a.agentId),
+        eq(schema.agentSkills.skillId, s.id),
+      ),
+    );
+  const installed = link?.installed ?? null;
+  if (after.shared && typeof revision === "number") {
+    // Other agents use the skill: only this one's revision changed, and the files everyone reads.
+    const earlier = before.installedRevision ?? null;
+    if (!link || installed !== (direction === "undo" ? revision : earlier)) return false;
+    if (after.filesVersion !== undefined) {
+      const at = direction === "undo" ? after.filesVersion : after.filesVersion + 1;
+      if (s.version !== at) return false;
+      await writeSkillVersion(db, s, { body: s.body }, direction === "undo" ? before.version : after.filesVersion);
+    }
+    await readsSkillText(db, s, a.agentId, direction === "undo" ? earlier : revision);
+    return true;
+  }
+  const [from, to] = direction === "undo" ? [after, before] : [before, after];
+  if (s.body !== from.body) return false;
+  if (direction === "undo" ? s.version !== from.version : s.description !== from.description) return false;
+  if (direction === "undo" && typeof revision === "number" && installed !== null && installed !== revision)
+    return false;
+  await restoreSkillSnapshot(db, s, to);
+  await readsSkillText(db, s, a.agentId);
+  const prior = s.lastUpdate?.version === after.version ? s.lastUpdate.prior : undefined;
+  if (direction === "undo" && prior)
+    await db
+      .update(skills)
+      .set({ lastUpdate: null, editedSinceSource: prior.edited, linkBase: prior.linkBase })
+      .where(eq(skills.id, s.id));
+  return true;
+}
+
 /**
  * Back to the version before its last update from its link (a new version with its text and files), while the skill
  * is still at the version that update made. Its link isn't read: the next update applies only what changes there.
@@ -250,7 +319,9 @@ export async function undoSkillUpdate(deps: SkillDeps, actorId: string, orgId: s
     })
     .where(eq(skills.id, s.id))
     .returning();
-  // An agent's change undone here is undone in its history too (the skill's page, `revertSkillChange`).
+  // An agent's change undone here is undone for that agent, and in its history too (the skill's page,
+  // `revertSkillChange`).
+  if (agentId) await readsSkillText(deps.db, s, agentId);
   if (agentId)
     await deps.db
       .update(schema.agentActions)

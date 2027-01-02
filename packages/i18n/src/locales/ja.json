@@ -9258,7 +9258,8 @@
     "skill": {
       "created": "学んだことをスキル<b>{{name}}</b>にまとめました",
       "created_asked": "スキル<b>{{name}}</b>を作りました",
-      "updated": "スキル<b>{{name}}</b>を修正しました"
+      "updated": "スキル<b>{{name}}</b>を修正しました",
+      "inUse": "すでに使用中"
     },
     "agent": {
       "settings_changed": "<b>{{agentName}}</b>の設定を変更しました",
@@ -15226,6 +15227,8 @@
     "agentTitle": "スキル",
     "agentSubtitle": "{{name}}が必要なときに開けるもの。",
     "agentEmpty": "{{name}}にはまだスキルがありません。",
+    "agentAuto": "すぐに適用",
+    "agentAutoHelp": "{{name}}が作成または変更したスキルはすぐに使われ、返信から元に戻せます。ページやメールなど外部の内容を読んだ後は、これまでどおり先に確認します。",
     "manage": "スキルを管理",
     "fromRun": {
       "action": "スキルとして保存",

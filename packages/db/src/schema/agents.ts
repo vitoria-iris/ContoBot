@@ -214,7 +214,10 @@ export const agents = pgTable(
      * (docs/adr/doug-0063-protected-house-material.md).
      */
     houseTemplate: text(),
-    /** Existing model selections remain explicit. A mission default from before this flag follows only if null. */
+    /**
+     * Whether it is on the team's model (docs/adr/doug-0260-team-defaults.md). `EXTRA_COLUMNS` turned it on once for the
+     * agents on "Automático". `followsTeamAutonomy` null: from before the flag, it follows if it never chose one.
+     */
     followsTeamModel: boolean().notNull().default(false),
     followsTeamAutonomy: boolean(),
     /** Model id from the catalog in `@contobot/providers`. */
@@ -450,6 +453,12 @@ export const agents = pgTable(
      * `organization_settings.agent_media` allows. Off: never.
      */
     mediaReplies: boolean().notNull().default(true),
+    /**
+     * "Skills se aplicam sozinhas" (docs/adr/doug-0258-skills-apply-on-their-own.md): a skill it makes or changes is in
+     * use at once, said under its reply with Desfazer, unless the run read something from outside. Off: as before.
+     * Created by `EXTRA_COLUMNS`.
+     */
+    skillsAuto: boolean().notNull().default(false),
     /**
      * Media generation paid from the workspace's wallet (ADR doug-0011): the most credits its own `generate_image` and
      * `generate_video` may spend in a UTC calendar month (0: it can't generate), and the price of one generation from

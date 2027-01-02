@@ -20,7 +20,7 @@ describe("a reply's tools sit last", () => {
       ascending(
         at(row, [
           "{openerPart}\n                    {relayQuote}\n                    {words}\n                  </>\n                )}",
-          "<Receipts message={m} onTap={onTap} onLongPress={press} />",
+          "<Receipts message={m} calm={calm} onTap={onTap} onLongPress={press} />",
           "{cards}\n            {phoneCall ? <PhoneCallCard call={phoneCall} /> : null}\n            {/* Its tools after",
           "<TurnTools",
           "<SavedTools",
@@ -248,12 +248,14 @@ describe("what an agent changed wraps whole, on a card as wide as its words", ()
     expect(offer).toContain("body: { flex: 1, minWidth: 0 },");
   });
 
-  test("a receipt is its sentence alone: no Desfazer, no Refazer, no time left, no clock", () => {
+  test("a receipt is its sentence alone: no Refazer, no time left, no clock, and Desfazer only on a skill applied on its own", () => {
     const receipts = source("Receipts.tsx");
-    for (const gone of ['t("agentActions.undo")', "agentActions.redo", "useAgentActions", "setInterval"])
-      expect(receipts).not.toContain(gone);
+    for (const gone of ["agentActions.redo", "setInterval"]) expect(receipts).not.toContain(gone);
     expect(receipts).not.toContain("RowButton");
     expect(receipts).not.toContain("ACT_LINE");
+    // Its only Desfazer is the line of a skill in use already (docs/adr/doug-0258-skills-apply-on-their-own.md).
+    expect(receipts.match(/useAgentActions\(/g)).toHaveLength(1);
+    expect(receipts).toContain("{lines.inUse ? <InUseLine");
     // One undone elsewhere stays as history.
     expect(receipts).toContain("struck={Boolean(a.undoneAt)}");
     expect(receipts).toContain(

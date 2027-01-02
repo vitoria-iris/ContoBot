@@ -10044,7 +10044,8 @@
     "skill": {
       "created": "J'ai fait de ce que j'ai appris la compétence <b>{{name}}</b>",
       "created_asked": "J'ai créé la compétence <b>{{name}}</b>",
-      "updated": "J'ai corrigé la compétence <b>{{name}}</b>"
+      "updated": "J'ai corrigé la compétence <b>{{name}}</b>",
+      "inUse": "Déjà utilisée"
     },
     "agent": {
       "settings_changed": "J'ai modifié les paramètres de <b>{{agentName}}</b>",
@@ -16382,6 +16383,8 @@
     "agentTitle": "Compétences",
     "agentSubtitle": "Ce que {{name}} peut ouvrir au besoin.",
     "agentEmpty": "{{name}} n'a pas encore de compétences.",
+    "agentAuto": "Appliquer aussitôt",
+    "agentAutoHelp": "Ce que {{name}} crée ou modifie dans ses compétences est utilisé aussitôt, avec Annuler dans la réponse. Après avoir lu quelque chose de l'extérieur, comme une page ou un e-mail, votre accord reste demandé.",
     "manage": "Gérer les compétences",
     "fromRun": {
       "action": "Enregistrer comme compétence",

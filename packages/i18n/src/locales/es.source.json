@@ -23724,6 +23724,9 @@
   "agentActions.skill.updated": {
     "value": "Fixed the skill <b>{{name}}</b>"
   },
+  "agentActions.skill.inUse": {
+    "value": "Already in use"
+  },
   "agentActions.agent.settings_changed": {
     "value": "Changed the settings of <b>{{agentName}}</b>"
   },
@@ -38467,6 +38470,12 @@
   },
   "skills.agentEmpty": {
     "value": "{{name}} has no skills yet."
+  },
+  "skills.agentAuto": {
+    "value": "Apply right away"
+  },
+  "skills.agentAutoHelp": {
+    "value": "What {{name}} creates or changes in its skills is in use right away, with Undo in the reply. After reading something from outside, such as a page or an email, it still asks first."
   },
   "skills.manage": {
     "value": "Manage skills"

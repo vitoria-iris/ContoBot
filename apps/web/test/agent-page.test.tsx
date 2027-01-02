@@ -604,6 +604,25 @@ describe("agent page: inline editing and the save bar", () => {
     expect(state.calls.some((c) => c.method === "carry.leaveTwin")).toBe(true);
   });
 
+  test("skills that apply on their own: off by default, saved at once by who manages the agent", async () => {
+    const { state } = await go("?tab=access");
+    const auto = () => screen().getByRole("switch", { name: "Aplicar na hora" });
+    expect(auto().getAttribute("aria-checked")).toBe("false");
+    await click(auto());
+    await settle(4);
+    expect(updates(state)).toEqual([{ skillsAuto: true }]);
+    expect(auto().getAttribute("aria-checked")).toBe("true");
+    expect(saveBar()).toBeNull();
+  });
+
+  test("skills that apply on their own: read only for who doesn't manage the agent", async () => {
+    const state = seedState();
+    for (const a of state.agents) if (a.id === ADA_ID) Object.assign(a, { canManage: false, canEdit: true });
+    await go("?tab=access", state);
+    const auto = screen().getByRole("switch", { name: "Aplicar na hora" });
+    expect((auto as HTMLButtonElement).disabled).toBe(true);
+  });
+
   test("Salvar: one PATCH, one access write for every level, the channels kept, then a toast", async () => {
     const { state } = await go("?tab=access");
     const github = screen().getByRole("radiogroup", { name: "Nível em GitHub" });

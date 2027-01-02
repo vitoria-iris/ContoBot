@@ -1201,7 +1201,9 @@ function RowBody({
                 limit={providerCut ? "failed" : atLimit ? (atLimit.stuck ? "stuck" : "steps") : undefined}
               />
             ) : null}
-            {!calm && isAgent && m.actions?.length ? <Receipts message={m} onTap={onTap} onLongPress={press} /> : null}
+            {isAgent && m.actions?.length ? (
+              <Receipts message={m} calm={calm} onTap={onTap} onLongPress={press} />
+            ) : null}
             {isAgent ? <HandedTaskChips message={m} /> : null}
             {!calm && isAgent ? <TeamChecks message={m} /> : null}
             {isAgent ? <ReachLines message={m} /> : null}

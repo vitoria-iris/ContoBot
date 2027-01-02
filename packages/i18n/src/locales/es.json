@@ -10032,7 +10032,8 @@
     "skill": {
       "created": "Convertí lo que aprendí en la habilidad <b>{{name}}</b>",
       "created_asked": "Creé la habilidad <b>{{name}}</b>",
-      "updated": "Corregí la habilidad <b>{{name}}</b>"
+      "updated": "Corregí la habilidad <b>{{name}}</b>",
+      "inUse": "Ya está en uso"
     },
     "agent": {
       "settings_changed": "Cambié la configuración de <b>{{agentName}}</b>",
@@ -16329,6 +16330,8 @@
     "agentTitle": "Habilidades",
     "agentSubtitle": "Lo que {{name}} puede abrir cuando lo necesita.",
     "agentEmpty": "{{name}} aún no tiene habilidades.",
+    "agentAuto": "Aplicar al momento",
+    "agentAutoHelp": "Lo que {{name}} crea o cambia en sus habilidades se usa al momento, con Deshacer en la respuesta. Después de leer algo de fuera, como una página o un correo, sigue pidiendo tu permiso.",
     "manage": "Gestionar habilidades",
     "fromRun": {
       "action": "Guardar como habilidad",

@@ -1325,6 +1325,8 @@ export interface Agent {
    * workspace allows. Absent: on (the default).
    */
   mediaReplies?: boolean;
+  /** Its skills apply on their own, with Desfazer under the reply; absent (older servers): off. */
+  skillsAuto?: boolean;
   /** Credits its media generation may spend a month (ADR doug-0011); absent from a server without it. */
   mediaMonthlyCredits?: number;
   /** A generation above this many credits waits for approval; null: never asks. */
@@ -1587,6 +1589,8 @@ export interface AgentInput {
   proposal?: string;
   /** Its stickers and GIFs after a light reply (ADR 0091); same permission as editing the agent. */
   mediaReplies?: boolean;
+  /** Its skills apply on their own, with Desfazer under the reply; absent (older servers): off. */
+  skillsAuto?: boolean;
   /** Media generation's monthly credits and approval threshold (ADR doug-0011); who manages agents. */
   mediaMonthlyCredits?: number;
   mediaAskAbove?: number | null;

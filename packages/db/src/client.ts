@@ -253,7 +253,16 @@ ON CONFLICT DO NOTHING`;
 export const EXTRA_COLUMNS = [
   `ALTER TABLE "organization_settings" ADD COLUMN IF NOT EXISTS "team_model" text NOT NULL DEFAULT 'auto'`,
   `ALTER TABLE "organization_settings" ADD COLUMN IF NOT EXISTS "team_autonomy" text NOT NULL DEFAULT 'low_risk_auto'`,
-  `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "follows_team_model" boolean NOT NULL DEFAULT false`,
+  // Once, with the column: an agent on "Automático" follows the team's model, which starts there too, so nothing it
+  // thinks with changes. Not an UPDATE of its own: those run at every boot and would undo a later choice.
+  `DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+    WHERE table_schema = current_schema() AND table_name = 'agents' AND column_name = 'follows_team_model') THEN
+    ALTER TABLE "agents" ADD COLUMN "follows_team_model" boolean NOT NULL DEFAULT false;
+    UPDATE "agents" SET "follows_team_model" = true
+      WHERE "model" = 'auto' AND "brain" = 'model' AND "credential_id" IS NULL AND "builtin" IS NULL;
+  END IF;
+END $$`,
   `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "follows_team_autonomy" boolean`,
   // Suspending a member and ending their sessions in one workspace (docs/adr/doug-0226-suspend-a-member.md).
   `ALTER TABLE "organization_members" ADD COLUMN IF NOT EXISTS "suspended_at" timestamptz`,
@@ -335,6 +344,8 @@ export const EXTRA_COLUMNS = [
   `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "brain_chain" jsonb`,
   // Ordered backup API models for turn-level failover on model brains (docs/adr/doug-0094-turn-failover-and-recovery.md).
   `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "backup_models" jsonb`,
+  // An agent's skills apply on their own (docs/adr/doug-0258-skills-apply-on-their-own.md): off until turned on.
+  `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "skills_auto" boolean NOT NULL DEFAULT false`,
   // The agent as a CLI session (docs/adr/doug-0068-agent-as-cli-session.md): off for every agent until turned on.
   `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "cli_session" boolean NOT NULL DEFAULT false`,
   `ALTER TABLE "agents" ADD COLUMN IF NOT EXISTS "cli_access" text NOT NULL DEFAULT 'full'`,

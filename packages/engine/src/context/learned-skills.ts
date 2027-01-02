@@ -10,8 +10,9 @@ import { enqueueLearnedLine } from "../learned-words";
 import { notifySkillUpdate } from "../notification-producers";
 import { requirePermission } from "../organizations";
 import { enqueue } from "../outbox";
-import { restoreSkillSnapshot, type SkillSnapshot } from "../skill-updates";
+import { flipAgentSkillChange } from "../skill-updates";
 import {
+  type AgentSkillRow,
   agentSkillByName,
   agentsImproveSkill,
   appendSkillRevision,
@@ -130,8 +131,11 @@ async function assertSkillChangeRoom(db: Database, ctx: RunCtx, skillId: string)
     throw new ValidationError("Too many changes to this skill already wait for a person: leave it until they decide.");
 }
 
-const snapshotOf = (s: SkillRow) => ({
-  version: s.version,
+/** How long Desfazer stays on a skill that applied on its own: who reads the reply days later still has it. */
+export const SKILLS_AUTO_UNDO_MS = 7 * 24 * 3600_000;
+
+const snapshotOf = (s: AgentSkillRow) => ({
+  version: s.filesVersion ?? s.version,
   body: s.body,
   description: s.description,
   metadata: s.metadata,
@@ -185,6 +189,8 @@ export interface SkillChangeActor {
   canEditAgent?: boolean;
   reviewActive?: boolean;
   reviewSkillLearning?: "automatic" | "ask" | "off";
+  /** The agent's skills apply on their own (`agents.skills_auto`, docs/adr/doug-0258-skills-apply-on-their-own.md). */
+  auto?: boolean;
 }
 
 export async function changeSkillAsAgent(
@@ -285,7 +291,11 @@ export async function changeSkillAsAgent(
     agentsImprove,
     reviewActive: asked?.reviewActive ?? false,
     reviewSkillLearning: asked?.reviewSkillLearning ?? "automatic",
+    auto: asked?.auto,
+    keptByPerson: skill.agentsImprove === false,
   });
+  // Said under the reply with Desfazer (docs/adr/doug-0258-skills-apply-on-their-own.md).
+  const auto = asked?.auto === true && trust === "high";
   if (verdict.decision === "refuse") {
     throw verdict.kind === "forbidden" ? new ForbiddenError(verdict.message) : new ValidationError(verdict.message);
   }
@@ -335,6 +345,16 @@ export async function changeSkillAsAgent(
         createdByKind: "agent",
         createdById: ctx.agentId,
       });
+      const [link] = await db
+        .select({ installed: agentSkills.installedRevision })
+        .from(agentSkills)
+        .where(
+          and(
+            eq(agentSkills.orgId, ctx.orgId),
+            eq(agentSkills.agentId, ctx.agentId),
+            eq(agentSkills.skillId, skill.id),
+          ),
+        );
       await db
         .update(agentSkills)
         .set({ installedRevision: rev.revision })
@@ -345,21 +365,27 @@ export async function changeSkillAsAgent(
             eq(agentSkills.skillId, skill.id),
           ),
         );
-      const before = snapshotOf(skill);
+      const before = { ...snapshotOf(skill), installedRevision: link?.installed ?? null };
       const actionParams = {
         name: skill.name,
         revision: rev.revision,
         ...(textFiles.length ? { files: textFiles.map((f) => f.path) } : {}),
         ...(isPatch ? { patched: true } : {}),
         ...(marksPersonRules ? { personRules: true } : {}),
+        ...(auto ? { auto: true } : {}),
       };
+      const undoFor = auto ? { undoFor: SKILLS_AUTO_UNDO_MS } : {};
       if (sharedWithOthers) {
         // Other agents keep reading their own installed revision or `skills.body`; only update files if needed.
+        let filesVersion: number | undefined;
         if (textFiles.length > 0) {
-          await writeSkillChange({ db, blobs }, skill, {
-            body: skill.body,
+          const [now] = await db.select({ body: skills.body }).from(skills).where(eq(skills.id, skill.id));
+          const written = await writeSkillChange({ db, blobs }, skill, {
+            // The text everyone else reads, not this agent's own revision of it.
+            body: now?.body ?? skill.body,
             files: textFiles.map((f) => ({ path: f.path, data: new TextEncoder().encode(f.content) })),
           });
+          filesVersion = written.version;
         }
         const isolated: SkillRow = { ...skill, body: rev.body, version: rev.revision, metadata: nextMetadata };
         await recordAgentActions(db, ctx, [
@@ -368,7 +394,12 @@ export async function changeSkillAsAgent(
             target: { type: "skill", id: skill.id, title: skill.name },
             params: actionParams,
             before,
-            after: snapshotOf(isolated),
+            after: {
+              ...snapshotOf(isolated),
+              shared: true,
+              ...(filesVersion !== undefined ? { filesVersion } : {}),
+            },
+            ...undoFor,
           },
         ]);
         return isolated;
@@ -385,13 +416,14 @@ export async function changeSkillAsAgent(
           params: actionParams,
           before,
           after: snapshotOf(row),
+          ...undoFor,
         },
       ]);
       const [marked] = await db
         .update(skills)
         .set({
           lastUpdate: {
-            from: before,
+            from: snapshotOf(skill),
             version: row.version,
             at: new Date().toISOString(),
             agentId: ctx.agentId,
@@ -455,6 +487,8 @@ export async function createSkillAsAgent(
      * from the card the tool posts before it loads as trusted instructions (ADR 0120 addendum 2026-12-07).
      */
     held?: boolean;
+    /** It goes on because the agent's skills apply on their own (docs/adr/doug-0258-skills-apply-on-their-own.md). */
+    auto?: boolean;
   },
 ): Promise<SkillRow> {
   const name = input.name.trim().toLowerCase();
@@ -574,9 +608,11 @@ export async function createSkillAsAgent(
           asked: true,
           ...(input.personRules ? { personRules: true } : {}),
           ...(input.held ? { held: true } : {}),
+          ...(input.auto && !input.held ? { auto: true } : {}),
         },
         before: null,
         after: { skillId: skill.id, noteIds: [] },
+        ...(input.auto && !input.held ? { undoFor: SKILLS_AUTO_UNDO_MS } : {}),
       },
     ]);
     return skill;
@@ -612,10 +648,11 @@ export async function revertSkillChange(db: Database, actorId: string, orgId: st
   const after = (last?.after as { body?: unknown } | null)?.body;
   if (!last || typeof before !== "string" || after !== skill.body)
     throw new ValidationError("There is no change of its own to undo.", "skill.nothing_to_undo");
-  const snapshot = last.before as SkillSnapshot;
   await db.transaction(async (tx) => {
-    if (typeof snapshot.version === "number") await restoreSkillSnapshot(tx as unknown as Database, skill, snapshot);
-    else await writeSkillBody(tx as unknown as Database, skill, before);
+    const txdb = tx as unknown as Database;
+    if (typeof (last.before as { version?: unknown }).version !== "number") await writeSkillBody(txdb, skill, before);
+    else if (!(await flipAgentSkillChange(txdb, skill, last, "undo")))
+      throw new ValidationError("There is no change of its own to undo.", "skill.nothing_to_undo");
     await tx
       .update(agentActions)
       .set({ undoneAt: new Date(), undoneByUserId: actorId })

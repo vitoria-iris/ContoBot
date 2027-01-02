@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { LiveRun, SecretRequest } from "@contobot/client";
 import { firstChange } from "@contobot/client/lib/proposals";
 import {
@@ -289,6 +291,61 @@ describe("when a decided request ended", () => {
   test("a card whose rows only went stale has no time", () => {
     expect(lastDecidedAt([{ decidedAt: null }, { decidedAt: null }])).toBeNull();
     expect(lastDecidedAt([])).toBeNull();
+  });
+});
+
+describe("pending ask bar visibility with keyboard, questions, and scroll settle", () => {
+  test("pending question and approval cycle: out of view, jump brings into view, scroll away restores", () => {
+    const store = new AskStore();
+    store.put(ask("q-1", 1, { kind: "question", what: "Qual ambiente usar?" }));
+    store.put(ask("ap-1", 2, { kind: "approval", what: "Fazer deploy" }));
+    store.setHidden(["q-1", "ap-1"]);
+    expect(store.getAway()).toEqual({
+      ask: ask("q-1", 1, { kind: "question", what: "Qual ambiente usar?" }),
+      more: 1,
+    });
+    // Jump brings q-1 into view; ap-1 is still out of view so it takes the line.
+    store.setHidden(["ap-1"]);
+    expect(store.getAway()?.ask.id).toBe("ap-1");
+    expect(store.getAway()?.more).toBe(0);
+    // Both visible -> bar hides.
+    store.setHidden([]);
+    expect(store.getAway()).toBeNull();
+    // Scroll away again while q-1 is still pending -> bar returns.
+    store.setHidden(["q-1"]);
+    expect(store.getAway()?.ask.id).toBe("q-1");
+    // Settling q-1 removes it permanently.
+    store.settle("q-1");
+    expect(store.getAway()).toBeNull();
+  });
+
+  test("keyboard shrinking the visible band moves a bottom card out of view, and closing it brings it back", () => {
+    const openBand = { top: 96, bottom: 780 };
+    const keyboardBand = { top: 96, bottom: 440 };
+    // Card sitting near the bottom of the screen above the composer.
+    expect(cardShows(520, 180, openBand)).toBe(true);
+    // Keyboard covers it -> now out of view.
+    expect(cardShows(520, 180, keyboardBand)).toBe(false);
+    // Keyboard closes -> visible again.
+    expect(cardShows(520, 180, openBand)).toBe(true);
+  });
+
+  test("AskBar is whole-row pressable, uses high-contrast amberInk and light open motion, and ChatScreen re-checks on scroll settle and keyboard", () => {
+    const asksSrc = readFileSync(join(import.meta.dir, "../../src/features/chat/asks.tsx"), "utf8");
+    const askBarSection = asksSrc.slice(
+      asksSrc.indexOf("export function AskBar("),
+      asksSrc.indexOf("export function WaitingHereBar("),
+    );
+    expect(askBarSection).toContain("useOpenMotion()");
+    expect(askBarSection).toContain("styles.pillMain");
+    expect(askBarSection).toContain("c.amberInk");
+    expect(askBarSection).toContain("hitSlop={{ top: 6, bottom: 6 }}");
+
+    const chatSrc = readFileSync(join(import.meta.dir, "../../src/features/chat/ChatScreen.tsx"), "utf8");
+    expect(chatSrc).toContain('KeyboardEvents.addListener("keyboardDidShow", watchList)');
+    expect(chatSrc).toContain('KeyboardEvents.addListener("keyboardDidHide", watchList)');
+    const settledSection = chatSrc.slice(chatSrc.indexOf("const onScrollSettled"), chatSrc.indexOf("const onDragEnd"));
+    expect(settledSection).toContain("watchList()");
   });
 });
 

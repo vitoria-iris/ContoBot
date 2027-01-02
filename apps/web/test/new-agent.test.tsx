@@ -245,12 +245,13 @@ describe("Criar agente: steps", () => {
     expect(screen().getByRole("checkbox", { name: "#general" }).getAttribute("aria-checked")).toBe("false");
 
     await proceed();
-    // The team choice comes first. Automatic remains a separate choice. A select shows only its choice.
-    expect(brainBox().textContent).toBe("Automático");
+    // The team's model comes first and is chosen for every role; "Automático" of its own is a separate choice. A select shows only its choice.
+    expect(brainBox().textContent).toBe("Seguir o time · Automático");
     const list = await openBrain();
     const [team, auto, ...rest] = within(list).getAllByRole("option");
-    expect(team?.textContent).toBe("Seguir o time");
-    expect(auto?.getAttribute("aria-selected")).toBe("true");
+    expect(team?.textContent).toBe("Seguir o time · Automático");
+    expect(team?.getAttribute("aria-selected")).toBe("true");
+    expect(auto?.getAttribute("aria-selected")).toBe("false");
     const sonnet = screen().getAllByRole("option", { name: /^Claude Sonnet 5\.5/ })[0] as HTMLElement;
     expect(sonnet.getAttribute("aria-selected")).toBe("false");
     expect(rest.indexOf(sonnet)).toBeGreaterThanOrEqual(0);
@@ -260,7 +261,7 @@ describe("Criar agente: steps", () => {
     expect(gpt.getAttribute("aria-disabled")).toBe("true");
     expect(gpt.textContent).toContain("Precisa de uma chave de API OpenAI");
     await click(gpt);
-    expect(brainBox().textContent).toStartWith("Automático");
+    expect(brainBox().textContent).toStartWith("Seguir o time");
     await press(screen().getByRole("combobox", { name: "Buscar modelos" }), "Escape");
 
     await proceed();
@@ -272,7 +273,8 @@ describe("Criar agente: steps", () => {
       name: "Iris",
       handle: "iris",
       role: "QA",
-      model: "auto",
+      // None sent: it follows the team's.
+      model: undefined,
       appearance: { color: "violet", eyes: "round", accessory: "headset" },
     });
   });
@@ -706,7 +708,7 @@ describe("Criar agente: what gets created", () => {
     await proceed();
     await click(screen().getByRole("button", { name: "Criar Lia" }));
     await settle(8);
-    expect(createdWith(state)).toMatchObject({ name: "Lia", model: "auto", monthlyBudgetUsd: 12 });
+    expect(createdWith(state)).toMatchObject({ name: "Lia", model: undefined, monthlyBudgetUsd: 12 });
     expect(screen().queryByRole("dialog", { name: /^Conectar uma IA/ })).toBeNull();
   });
 
@@ -1281,7 +1283,7 @@ describe("Criar agente: what gets created", () => {
     await open(theirs);
     await startAs("Assistente");
     await proceed(4);
-    expect(brainBox().textContent).toStartWith("Automático");
+    expect(brainBox().textContent).toStartWith("Seguir o time");
     expect(screen().queryByText(/^Começa com a última escolha/)).toBeNull();
   });
 
@@ -1352,7 +1354,7 @@ describe("Criar agente: what gets created", () => {
     await open(state);
     await startAs("Assistente");
     await proceed(4);
-    expect(screen().getByText("Começa com a última escolha: Automático.")).toBeTruthy();
+    expect(screen().getByText("Começa com a última escolha: Seguir o time.")).toBeTruthy();
     // Automático picked again is still the last setup, its Autonomia too: the switch is the way out.
     await click(within(await openBrain()).getByRole("option", { name: /^Automático/ }));
     const carry = screen().getByRole("switch", { name: "Levar a autonomia" });

@@ -746,6 +746,10 @@ export const Agent = z
       description:
         "It may send a sticker or a GIF (ADR 0091): when someone asks for one, and after a light reply as often as the workspace's `agentMedia` allows.",
     }),
+    skillsAuto: z.boolean().optional().openapi({
+      description:
+        "Its skills apply on their own (docs/adr/doug-0258-skills-apply-on-their-own.md). Absent from an older server (off).",
+    }),
     mediaMonthlyCredits: z.number().int().openapi({
       description: "Credits its media generation may spend a month (ADR doug-0011); 0: it can't generate.",
     }),

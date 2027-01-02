@@ -1,8 +1,9 @@
 import type { AgentAction, Message } from "@contobot/client";
-import { ApiError, useApi } from "@contobot/client";
+import { ApiError, useAgentActions, useApi } from "@contobot/client";
 import { actionCardOf } from "@contobot/client/lib/action-cards";
 import {
   actionErrorKey,
+  appliedAlone,
   hookToCopy,
   invitationToCopy,
   type ReceiptRow,
@@ -11,8 +12,9 @@ import {
   receiptRows,
   receiptTip,
   receiptUnder,
+  undoesHere,
 } from "@contobot/client/lib/actions";
-import { managesRoutinesOf } from "@contobot/client/lib/audience";
+import { managesAgent, managesRoutinesOf } from "@contobot/client/lib/audience";
 import { relativeTime, toYmd } from "@contobot/client/lib/format";
 import { handedTasksOf } from "@contobot/client/lib/issues";
 import { can } from "@contobot/client/lib/permissions";
@@ -41,7 +43,14 @@ import "./agent-actions.css";
  * touch screen, a tap on its words) that lists each of them whole. The bold target opens the thing itself, where it is
  * fixed or removed. One undone elsewhere stays as history: struck through, "Desfeito por …".
  */
-export function AgentActionReceipts({ message }: { message: Message }) {
+export function AgentActionReceipts({
+  message,
+  calm = false,
+}: {
+  message: Message;
+  /** Calm chat: only what needs the person's eye, a skill applied on its own. */
+  calm?: boolean;
+}) {
   // The right hand's settings card says what was applied and has its own Desfazer (ADR 0137).
   const cardKind = actionCardOf(message.meta)?.kind;
   const onCard = cardKind === "settings_proposal";
@@ -49,6 +58,7 @@ export function AgentActionReceipts({ message }: { message: Message }) {
   const handed = new Set(handedTasksOf(message.meta).map((h) => h.issueId));
   const list = (message.actions ?? []).filter(
     (a) =>
+      (!calm || appliedAlone(a)) &&
       !(onCard && a.kind === "agent.settings_changed") &&
       // A workspace change's card says what was applied and has its own Desfazer, as a settings card does.
       !(cardKind === "workspace_action" && a.kind === "workspace.changed") &&
@@ -107,7 +117,16 @@ function Receipts({ message, list }: { message: Message; list: AgentAction[] }) 
   const rows = receiptRows(list, t, me.user.id);
   const row = (r: ReceiptRow, single: boolean) => {
     const a = r.actions[0] as AgentAction;
-    return <Receipt key={a.id} row={r} single={single} undoneBy={a.undoneAt ? byName(a) : null} label={label} />;
+    return (
+      <Receipt
+        key={a.id}
+        row={r}
+        channelId={message.channelId}
+        single={single}
+        undoneBy={a.undoneAt ? byName(a) : null}
+        label={label}
+      />
+    );
   };
 
   const agentName = dir.agentById.get(message.author.id ?? "")?.name ?? dir.authorName(message.author);
@@ -136,11 +155,13 @@ function Receipts({ message, list }: { message: Message; list: AgentAction[] }) 
 
 function Receipt({
   row,
+  channelId,
   single,
   undoneBy,
   label,
 }: {
   row: ReceiptRow;
+  channelId: string;
   single: boolean;
   undoneBy: string | null;
   /** The receipts' name ("Mudanças de Ada"), the list's on a touch screen. */
@@ -230,7 +251,7 @@ function Receipt({
                 {l.files && <span className="ag-rcpop__by">{l.files}</span>}
               </div>
             ))}
-            {[lines.own, lines.undone]
+            {[lines.own, lines.inUse, lines.undone]
               .flatMap((line) => (line ? [line] : []))
               .map((line) => (
                 <div key={line} className="ac-popover__row ag-rcpop">
@@ -246,10 +267,39 @@ function Receipt({
             {line}
           </span>
         ))}
+        {lines.inUse && <InUseLine action={a} channelId={channelId} text={lines.inUse} />}
         {!row.refs && <CopyHookButton action={a} />}
         {!row.refs && <CopyInvitationButton action={a} />}
       </span>
     </div>
+  );
+}
+
+/**
+ * Under a skill the agent applied on its own (docs/adr/doug-0258-skills-apply-on-their-own.md): "Já está em uso" and
+ * Desfazer at its end, for the person it was done for and whoever manages the agent.
+ */
+function InUseLine({ action: a, channelId, text }: { action: AgentAction; channelId: string; text: string }) {
+  const { t } = useTranslation();
+  const { org, me } = useOrg();
+  const toast = useToast();
+  const { undo } = useAgentActions(org.id, channelId);
+  const agent = useDirectory(org.id).agentById.get(a.agentId);
+  return (
+    <span className="ag-rc__inuse">
+      <span className="ag-rc__by">{text}</span>
+      {undoesHere(a, { userId: me.user.id, managesAgent: managesAgent(agent) }) && (
+        <button
+          type="button"
+          className="ag-rc__btn"
+          disabled={undo.isPending}
+          aria-label={`${t("agentActions.undo")}: ${a.target.title ?? ""}`}
+          onClick={() => undo.mutate(a.id, { onError: (error) => toast.show(errorMessage(t, error), "error") })}
+        >
+          {t("agentActions.undo")}
+        </button>
+      )}
+    </span>
   );
 }
 
