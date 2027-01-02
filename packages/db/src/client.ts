@@ -2742,6 +2742,19 @@ export const EXTRA_COLUMNS = [
   `CREATE UNIQUE INDEX IF NOT EXISTS "marketplace_feed_items_share_id" ON "marketplace_feed_items" ("share_id")`,
   `ALTER TABLE "marketplace_feed_remote" ADD COLUMN IF NOT EXISTS "unlisted" boolean NOT NULL DEFAULT false`,
   `ALTER TABLE "marketplace_feed_remote" ADD COLUMN IF NOT EXISTS "share_id" text`,
+  // Items the serving server's operator makes, for every server or its own alone
+  // (docs/adr/doug-0259-marketplace-panel-items.md).
+  `ALTER TABLE "marketplace_feed_items" ADD COLUMN IF NOT EXISTS "origin" text NOT NULL DEFAULT 'submission'`,
+  `ALTER TABLE "marketplace_feed_items" ADD COLUMN IF NOT EXISTS "audience" text NOT NULL DEFAULT 'all'`,
+  `ALTER TABLE "marketplace_feed_items" ADD COLUMN IF NOT EXISTS "revision" integer NOT NULL DEFAULT 1`,
+  `ALTER TABLE "marketplace_feed_items" ADD COLUMN IF NOT EXISTS "suggested_model" jsonb`,
+  `ALTER TABLE "marketplace_feed_items" ADD COLUMN IF NOT EXISTS "published_hash" text`,
+  `ALTER TABLE "marketplace_feed_remote" ADD COLUMN IF NOT EXISTS "audience" text NOT NULL DEFAULT 'all'`,
+  `ALTER TABLE "marketplace_feed_remote" ADD COLUMN IF NOT EXISTS "suggested_model" jsonb`,
+  `ALTER TABLE "marketplace_listings" ADD COLUMN IF NOT EXISTS "feed_origins" text[] NOT NULL DEFAULT '{}'::text[]`,
+  `ALTER TABLE "marketplace_listings" ADD COLUMN IF NOT EXISTS "public_release" jsonb`,
+  `ALTER TABLE "marketplace_feed_submissions" ADD COLUMN IF NOT EXISTS "local" boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE "marketplace_feed_submissions" ADD COLUMN IF NOT EXISTS "replaced_version" integer`,
   // The coding CLIs' own MCP servers on a computer: what is turned off for the workspace, and the last list
   // (docs/adr/doug-0152-cli-mcps.md).
   `ALTER TABLE "machines" ADD COLUMN IF NOT EXISTS "cli_mcp_disabled" jsonb DEFAULT '{}'::jsonb NOT NULL`,

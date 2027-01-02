@@ -16,6 +16,7 @@ import { categoryName } from "@contobot/client/lib/marketplace-words";
 import { can, makesAgents } from "@contobot/client/lib/permissions";
 import { missingDougAgents } from "@contobot/client/lib/team-plan";
 import { marketplaceLabels } from "@contobot/i18n/marketplace";
+import { marketplaceReviewOf } from "@contobot/i18n/marketplace-review";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, StyleSheet, View } from "react-native";
@@ -50,7 +51,7 @@ import { SheetTitle } from "../shared/PromptForm";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { dougFound, MARKETPLACE_TABS, type MarketplaceTab, marketplaceShown, operationFaces } from "./logic";
-import { InstallOperationSheet, SendSkillSheet } from "./sheets";
+import { InstallOperationSheet, ReviewSend, SendSkillSheet } from "./sheets";
 import { useMarketplaceSay, useMarketplaceWords } from "./words";
 
 /**
@@ -144,7 +145,12 @@ function Lists({ data, shown }: { data: MarketplaceCatalogView; shown: ReturnTyp
       {shown.bots.length > 0 ? (
         <Group title={w.tabs.bots} count={shown.bots.length}>
           {shown.bots.map((bot) => (
-            <BotCard key={bot.id} bot={bot} canImport={canTake} />
+            <BotCard
+              key={bot.id}
+              bot={bot}
+              canImport={canTake}
+              canSendToFeed={data?.permissions.canSendToFeed === true}
+            />
           ))}
         </Group>
       ) : null}
@@ -321,11 +327,13 @@ function BotSheet({
   confirm,
   go,
   canImport,
+  canSendToFeed,
 }: {
   bot: MarketplaceBotView;
   confirm: boolean;
   go: () => void;
   canImport: boolean;
+  canSendToFeed: boolean;
 }) {
   const sheet = useSheet();
   const { i18n } = useTranslation();
@@ -354,6 +362,7 @@ function BotSheet({
       <Text variant="body">
         @{bot.handle} · {bot.description || bot.summary}
       </Text>
+      {canSendToFeed && !review ? <ReviewSend item={bot} /> : null}
       {bot.skills.length + bot.knowledge.length > 0 ? (
         <>
           <Text variant="subhead" style={styles.name}>
@@ -361,6 +370,18 @@ function BotSheet({
           </Text>
           <Text variant="body">
             {[...bot.skills.map((s) => s.name), ...bot.knowledge.map((k) => k.title || w.bot.kind[k.kind])].join(" · ")}
+          </Text>
+        </>
+      ) : null}
+      {bot.suggestedModel ? (
+        <>
+          <Text variant="subhead" style={styles.name}>
+            {l.suggestedAi}
+          </Text>
+          <Text variant="body">{bot.suggestedModel.label}</Text>
+          {bot.suggestedModel.reason ? <Text variant="body">{bot.suggestedModel.reason}</Text> : null}
+          <Text variant="footnote" tone="muted">
+            {l.suggestedNote}
           </Text>
         </>
       ) : null}
@@ -402,10 +423,12 @@ function BotSheet({
 function BotCard({
   bot,
   canImport,
+  canSendToFeed = false,
   featured = false,
 }: {
   bot: MarketplaceBotView;
   canImport: boolean;
+  canSendToFeed?: boolean;
   featured?: boolean;
 }) {
   const { colors } = useTheme();
@@ -426,7 +449,9 @@ function BotCard({
     );
   };
   const show = (confirm: boolean) =>
-    sheet.open(<BotSheet bot={bot} confirm={confirm} canImport={canImport} go={() => void go()} />);
+    sheet.open(
+      <BotSheet bot={bot} confirm={confirm} canImport={canImport} canSendToFeed={canSendToFeed} go={() => void go()} />,
+    );
   if (featured)
     return (
       <View style={[styles.card, { backgroundColor: colors.green, borderRadius: 18 }]}>
@@ -534,7 +559,12 @@ function SkillCard({ skill, data }: { skill: MarketplaceSkillView; data: Marketp
         hint={w.sendNamed(skill.installed ? w.sendMore : w.sendSkill, skill.name)}
         onPress={() =>
           sheet.open(
-            <SendSkillSheet skill={skill} agents={data.editableAgents} admin={data.permissions.canInstallTeamSkills} />,
+            <SendSkillSheet
+              skill={skill}
+              agents={data.editableAgents}
+              admin={data.permissions.canInstallTeamSkills}
+              canSendToFeed={data.permissions.canSendToFeed === true}
+            />,
           )
         }
       />
@@ -585,8 +615,11 @@ function Who({ face, name, meta, chip }: { face?: ReactNode; name: string; meta:
 
 /** "Workspace" or "Comunidade" on what someone published, here or on every server through the feed (doug-0151). */
 function SourceChip({ item }: { item: MarketplaceBotView | MarketplaceSkillView }) {
+  const { i18n } = useTranslation();
   const w = useMarketplaceWords();
   if (item.source === "feed") return <Chip label={w.feed.chip} />;
+  const review = item.feed ? marketplaceReviewOf(i18n.language, item).chip : null;
+  if (review) return <Chip label={review} />;
   return item.source === "listing" ? <Chip label={w.visibility[item.visibility]} /> : null;
 }
 

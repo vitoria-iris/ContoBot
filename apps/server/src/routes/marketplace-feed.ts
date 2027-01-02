@@ -5,6 +5,7 @@ import {
   FEED_LIMITS,
   type FeedReview,
   feedLinkBody,
+  feedStamp,
   feedSubmissionStatus,
   receiveFeedSubmission,
   reportFeedItem,
@@ -31,7 +32,7 @@ const STATUS_PER_IP_MINUTE = { limit: 120, windowMs: 60_000 };
 const LINKS_PER_IP_MINUTE = { limit: 300, windowMs: 60_000 };
 /** Reports from one address, an hour. */
 const REPORTS_PER_IP_HOUR = { limit: 10, windowMs: 60 * 60_000 };
-/** The signed feed is built at most this often; every server reads it once an hour. */
+/** While nothing changed (`feedStamp`), the signed feed is built at most this often; every server reads it once an hour. */
 const FEED_CACHE_MS = 60_000;
 
 export interface MarketplaceFeedRouteDeps {
@@ -50,6 +51,7 @@ export interface MarketplaceFeedRouteDeps {
  * `/api/marketplace-feed/v1` only with `MARKETPLACE_FEED_SERVE=on`: ContoBot's own site. Public, JSON, no session:
  *
  * - `GET feed`: the approved items, signed (`{body, signature, keyId}`; the signature covers the body's bytes).
+ *   Never an item the operator keeps to this server (docs/adr/doug-0259-marketplace-panel-items.md).
  * - `POST submissions {key, content, fromUrl?}`: a listing into the feed (live at once with `review: "auto"`) or the
  *   review queue; 202 with where it stands.
  * - `POST submissions/status {key}`: where a key's last submission stands; 404 when it sent none.
@@ -63,7 +65,7 @@ export interface MarketplaceFeedRouteDeps {
 export function marketplaceFeedRoutes(deps: MarketplaceFeedRouteDeps) {
   const app = new Hono();
   const { db, rateLimiter, trustedProxies, log } = deps;
-  let cached: { at: number; feed: SignedMarketplaceFeed } | null = null;
+  let cached: { at: number; stamp: string; feed: SignedMarketplaceFeed } | null = null;
 
   app.use("*", async (c, next) => {
     await next();
@@ -87,10 +89,12 @@ export function marketplaceFeedRoutes(deps: MarketplaceFeedRouteDeps) {
   app.get("/feed", async (c) => {
     if (!deps.signingKey) return apiError(c, 503, "feed_unsigned", "This server has no key to sign the feed with");
     const now = Date.now();
-    if (!cached || now - cached.at > FEED_CACHE_MS) {
-      cached = { at: now, feed: signFeed(await buildFeedBody(db, new Date(now)), deps.signingKey) };
+    const stamp = await feedStamp(db);
+    if (!cached || cached.stamp !== stamp || now - cached.at > FEED_CACHE_MS) {
+      cached = { at: now, stamp, feed: signFeed(await buildFeedBody(db, new Date(now)), deps.signingKey) };
     }
-    c.header("cache-control", "public, max-age=60");
+    // Nothing between here and a server keeps an item that was taken out a second ago.
+    c.header("cache-control", "no-store");
     return c.json(cached.feed, 200);
   });
 
@@ -114,8 +118,6 @@ export function marketplaceFeedRoutes(deps: MarketplaceFeedRouteDeps) {
         unlisted: input.unlisted === true,
         shareId: typeof input.shareId === "string" ? input.shareId : null,
       });
-      // Live now: the next read gets it, not the copy signed before.
-      if (status.state === "approved" && input.unlisted !== true) cached = null;
       log?.info("marketplace feed submission", { id: status.id, state: status.state });
       return c.json(status, 202);
     } catch (error) {

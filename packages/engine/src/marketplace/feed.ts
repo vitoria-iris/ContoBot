@@ -16,7 +16,15 @@ import { MARKETPLACE_CATEGORIES } from "./types";
 export type MarketplaceFeedContent = schema.MarketplaceFeedContent;
 
 /** ContoBot's own feed key (SPKI, base64): what a server checks the feed with unless `MARKETPLACE_FEED_PUBLIC_KEY`. */
+export const CONTOBOT_FEED_PUBLIC_KEY = "MCowBQYDK2VwAyEAueo3LQQAf6VxHX8q8ulz6dkGutspwm64fxIrhOTwHg8=";
+
+/** The original project's site and key, for a server whose `MARKETPLACE_FEED_URL` still names it. */
+export const DOUGBOT_FEED_SITE = "https://dougbot.app";
 export const DOUGBOT_FEED_PUBLIC_KEY = "MCowBQYDK2VwAyEAHOgZC7hU2vgxWBO0h86/VtxIuVzKwLa9xL/pCl6s6z4=";
+
+/** The built-in key a feed's address is checked with. */
+export const builtInFeedKey = (url: string) =>
+  url === DOUGBOT_FEED_SITE ? DOUGBOT_FEED_PUBLIC_KEY : CONTOBOT_FEED_PUBLIC_KEY;
 
 /** Where the feed lives on the serving server, under `/api`. */
 export const MARKETPLACE_FEED_PATH = "/marketplace-feed/v1";
@@ -47,6 +55,10 @@ export const FEED_LIMITS = {
   /** A publisher's key. */
   keyMin: 32,
   keyMax: 200,
+  /** The suggested AI's id, the name people read and why. */
+  modelId: 200,
+  modelLabel: 80,
+  modelReason: 300,
 } as const;
 
 /** A submission's key as stored: only its hash leaves the publisher's server's sight. */
@@ -196,8 +208,10 @@ function readFeedItem(raw: unknown): MarketplaceFeedItem | null {
   if (typeof item.publishedAt !== "string" || Number.isNaN(Date.parse(item.publishedAt))) return null;
   try {
     const content = checkFeedContent(item, { secrets: false });
+    const suggestedModel = content.kind === "bot" ? suggestedModelOf(item.suggestedModel) : null;
     return {
       ...content,
+      ...(suggestedModel ? { suggestedModel } : {}),
       id: item.id,
       version: item.version,
       releaseHash: releaseHashOf(content),
@@ -206,6 +220,27 @@ function readFeedItem(raw: unknown): MarketplaceFeedItem | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * An item's suggested AI as read from outside, null when it isn't one: a suggestion nobody can read never costs the
+ * item. It is no part of the release hash, so an install's three-way sync never sees it.
+ */
+export function suggestedModelOf(raw: unknown): schema.MarketplaceSuggestedModel | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const word = (v: unknown, max: number) => {
+    const clean = typeof v === "string" ? v.trim() : "";
+    return clean && clean.length <= max ? clean : null;
+  };
+  const label = word(r.label, FEED_LIMITS.modelLabel);
+  if (!label) return null;
+  return {
+    provider: word(r.provider, FEED_LIMITS.modelId),
+    model: word(r.model, FEED_LIMITS.modelId),
+    label,
+    reason: word(r.reason, FEED_LIMITS.modelReason),
+  };
 }
 
 /** The release hash a feed item carries: the same parts the 3-way sync compares (`parts.ts`). */

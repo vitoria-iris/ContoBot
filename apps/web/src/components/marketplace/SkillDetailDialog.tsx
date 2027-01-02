@@ -1,6 +1,8 @@
 import type { MarketplaceSkillView } from "@contobot/client";
 import { usePublishMarketplaceVersion, useSyncMarketplaceSkill } from "@contobot/client";
+import { marketplaceReviewWords } from "@contobot/i18n/marketplace-review";
 import { Button, ChipButton, Dialog, DialogBody, DialogFooter } from "@contobot/ui";
+import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { Markdown } from "@/lib/markdown";
 import { useToast } from "@/lib/toast";
@@ -25,6 +27,7 @@ export function SkillDetailDialog({
   onBot: (id: string) => void;
 }) {
   const { org } = useOrg();
+  const { i18n } = useTranslation();
   const w = useMarketplaceWords();
   const say = useMarketplaceError();
   const toast = useToast();
@@ -53,7 +56,11 @@ export function SkillDetailDialog({
       { listingId: skill.id.replace(/^listing-/, ""), input: {} },
       {
         onSuccess: (listing) => {
-          toast.show(w.origin.publishedVersion(listing.name, listing.version));
+          toast.show(
+            listing.review === "pending"
+              ? marketplaceReviewWords(i18n.language).sent(listing.name)
+              : w.origin.publishedVersion(listing.name, listing.version),
+          );
           onClose();
         },
         onError: (err) => toast.show(say(err), "error"),

@@ -195,6 +195,29 @@ describe("the page", () => {
     expect((inDialog().getByLabelText("Nome") as HTMLInputElement).value).toBe("Maia Azul");
     expect(calls(state, "marketplace.importBot")).toHaveLength(0);
   });
+  test("the AI a bot was made for shows in its details and its review, and nothing of it is sent", async () => {
+    const label = "Claude Opus com um nome comprido para ver a quebra de linha no painel do lado";
+    const reason = "Lê documentos longos e confere cada número antes de responder. ".repeat(4).trim();
+    const note = "O agente começa com o modelo padrão do workspace. Você pode trocar depois.";
+    const { state } = await open({
+      set: (fake) => {
+        const first = fake.bots[0];
+        if (first) first.suggestedModel = { provider: "anthropic", model: "claude-opus-5-5", label, reason };
+      },
+    });
+    await press(inCard("Maia"), "Ver detalhes de Maia");
+    for (const step of ["details", "review"]) {
+      expect([step, inDialog().queryByRole("heading", { name: "IA sugerida" }) !== null]).toEqual([step, true]);
+      for (const text of [label, reason, note]) expect(inDialog().getByText(text)).toBeTruthy();
+      await press(inDialog(), step === "details" ? "Importar bot completo" : "Adicionar Maia");
+    }
+    expect(calls(state, "marketplace.importBot").map((c) => Object.keys(c[2] as object).sort())).toEqual([
+      ["includeKnowledge", "includeSkills", "locale", "machineId"],
+    ]);
+    // One with no suggestion says nothing of it.
+    await press(inCard("Vitor"), "Ver detalhes de Vitor");
+    expect(inDialog().queryByText("IA sugerida")).toBeNull();
+  });
   test("publishing rules explain the existing scope without publishing", async () => {
     const { state } = await open();
     await press(screen(), "Regras de publicação");
@@ -536,7 +559,12 @@ describe("publishing", () => {
     expect((inDialog().getByLabelText("Assinado por") as HTMLInputElement).value).toBe("Walter");
     await type(inDialog(), "Assinado por", "Walter B.");
     await press(inDialog(), "Todos os servidores", "radio");
-    expect(inDialog().getByText(/aparece para todo mundo, em todos os servidores, assinado "Walter B\."/)).toBeTruthy();
+    // Said before it goes: the review, that it becomes public, under which name and with what.
+    expect(
+      inDialog().getByText(
+        /Primeiro vai para revisão.*público.*assinado "Walter B\.".*instruções, conhecimentos e skills/,
+      ),
+    ).toBeTruthy();
     await press(inDialog(), "Publicar");
     const [[, input]] = calls(state, "marketplace.publishBot") as [
       [string, { visibility: string; authorName: string }],
@@ -544,6 +572,65 @@ describe("publishing", () => {
     expect(input).toMatchObject({ visibility: "public", authorName: "Walter B." });
     const uuid = fake.bots.find((b) => b.name === "Ada")?.id.replace("listing-", "");
     expect(calls(state, "marketplace.sendToFeed")).toEqual([[ORG_ID, uuid]]);
+  });
+
+  test("where a person reviews what goes public, it is this workspace or every server, nothing between", async () => {
+    const state = seedState();
+    state.instance = { ...state.instance, marketplaceFeed: true, marketplaceReview: true };
+    await open({ state });
+    await press(screen(), "Publicar");
+    await choose("Bot", /Ada/);
+    expect(inDialog().queryByRole("radio", { name: "Este servidor" })).toBeNull();
+    expect(inDialog().getByRole("radio", { name: "Este workspace" })).toBeTruthy();
+    expect(inDialog().getByRole("radio", { name: "Todos os servidores" })).toBeTruthy();
+  });
+
+  test("its people read how the review stands, why it was declined, and send it again", async () => {
+    const show = async (feed: { state: "pending" | "approved" | "rejected"; version: number; note: string | null }) => {
+      const app = await open({
+        set: (fake) => {
+          const model = fake.bots[0];
+          if (!model) throw new Error("no bot");
+          fake.permissions = {
+            canImportBots: true,
+            canInstallTeamSkills: true,
+            canPublish: true,
+            canSendToFeed: true,
+          };
+          fake.bots.unshift({
+            ...model,
+            id: `listing-${crypto.randomUUID()}`,
+            name: "Jardineiro",
+            authorName: "Walter",
+            source: "listing",
+            visibility: "org",
+            version: 1,
+            canDelete: true,
+            feed: { ...feed, sentAt: "2027-01-02T12:00:00.000Z" },
+          });
+        },
+      });
+      const chip = inCard("Jardineiro").getAllByText(/^(Em revisão|Aprovado|Recusado)$/)[0]?.textContent;
+      await press(inCard("Jardineiro"), "Ver detalhes de Jardineiro");
+      const said = dialog().querySelector(".mp-feed")?.textContent ?? "";
+      return { app, chip, said };
+    };
+    const pending = await show({ state: "pending", version: 1, note: null });
+    expect([pending.chip, pending.said]).toEqual([
+      "Em revisão",
+      "Em revisãoChega a todos os servidores quando for aprovado.",
+    ]);
+    cleanup();
+    const approved = await show({ state: "approved", version: 1, note: null });
+    expect(approved.chip).toBe("Aprovado");
+    expect(approved.said).toStartWith("AprovadoEstá em todos os servidores ContoBot.");
+    cleanup();
+    const declined = await show({ state: "rejected", version: 1, note: "Falta o passo final" });
+    expect(declined.chip).toBe("Recusado");
+    expect(declined.said).toStartWith("RecusadoMotivo: Falta o passo finalEnviar de novo");
+    expect(declined.said).toContain('assinado "Walter"');
+    await press(inDialog(), "Enviar de novo");
+    expect(calls(declined.app.state, "marketplace.sendToFeed")).toHaveLength(1);
   });
 
   test("a server that reads no shared Marketplace doesn't offer every server", async () => {

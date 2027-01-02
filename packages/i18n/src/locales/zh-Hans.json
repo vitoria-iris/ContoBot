@@ -19327,6 +19327,7 @@
       "whatsappNotFound": "该 WhatsApp 对话已不存在。"
     },
     "marketplace": {
+      "cloudOnly": "此内容来自 ContoBot Cloud 专属项目，无法公开。",
       "protectedHouse": "ContoBot 团队自有的智能体和技能无法发布。",
       "personalSkill": "这是其他成员的个人技能，只有本人可以发布。",
       "reservedAuthor": "此作者名称已被保留，请换一个。"

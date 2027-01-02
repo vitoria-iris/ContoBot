@@ -1,7 +1,10 @@
-import type { MarketplaceBotView, MarketplaceSkillView } from "@contobot/client";
+import type { MarketplaceBotView, MarketplaceSkillView, MarketplaceSuggestedModel } from "@contobot/client";
 import { useDeleteMarketplaceListing, useSendMarketplaceToFeed } from "@contobot/client";
-import { Button, Chip, Dialog, DialogFooter } from "@contobot/ui";
+import { marketplaceLabels } from "@contobot/i18n/marketplace";
+import { marketplaceReviewOf, marketplaceReviewWords } from "@contobot/i18n/marketplace-review";
+import { Button, Chip, Dialog, DialogFooter, GroupHeading } from "@contobot/ui";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
 import { categoryName, useMarketplaceError, useMarketplaceWords } from "./words";
@@ -14,59 +17,73 @@ export const faceOf = (bot: MarketplaceBotView) => ({
   appearance: bot.appearance ?? undefined,
 });
 
-/** "Workspace" or "Comunidade", on what someone published, here or on every server through the feed (doug-0151). */
+/** "Workspace" or "Comunidade", on what someone published, here or on every server; its own people see its review. */
 export function SourceChip({ item }: { item: MarketplaceBotView | MarketplaceSkillView }) {
+  const { i18n } = useTranslation();
   const w = useMarketplaceWords();
   if (item.source === "feed") return <Chip>{w.feed.chip}</Chip>;
+  const review = item.feed ? marketplaceReviewOf(i18n.language, item).chip : null;
+  if (review) return <Chip>{review}</Chip>;
   return item.source === "listing" ? <Chip>{w.visibility[item.visibility]}</Chip> : null;
 }
 
 /**
- * A listing of this workspace on its way to every DougBot server (docs/adr/doug-0151-marketplace-feed.md): where its
- * review stands and the button that sends it, or its newer version.
+ * A listing of this workspace on its way to every ContoBot server (docs/adr/doug-0151-marketplace-feed.md): how its review
+ * stands and why, and before it is sent, what the review means (doug-0259) beside the button that sends it.
  */
 export function FeedSend({ item }: { item: MarketplaceBotView | MarketplaceSkillView }) {
   const { org } = useOrg();
-  const w = useMarketplaceWords();
+  const { i18n } = useTranslation();
+  const r = marketplaceReviewWords(i18n.language);
   const say = useMarketplaceError();
   const toast = useToast();
   const send = useSendMarketplaceToFeed(org.id);
-  const feed = item.feed ?? null;
-  const newer = feed !== null && feed.version < item.version;
-  const state = feed && !newer ? feed.state : null;
-  const status =
-    state === "pending"
-      ? w.feed.pending
-      : state === "approved"
-        ? w.feed.approved
-        : state === "rejected"
-          ? w.feed.rejected(feed?.note ?? null)
-          : newer
-            ? w.feed.newer(item.version)
-            : w.feed.offer;
-  const canSend = state === null || state === "rejected" || state === "superseded";
+  const review = marketplaceReviewOf(i18n.language, item);
   return (
-    <div className="mp-feed ac-actline">
-      <span className="mp-card__meta">{status}</span>
-      {canSend && (
-        <span className="ac-acts">
-          <Button
-            size="sm"
-            icon="upload"
-            loading={send.isPending}
-            onClick={() =>
-              send.mutate(item.id.replace(/^listing-/, ""), {
-                onSuccess: (sent) =>
-                  toast.show(sent.state === "approved" ? w.feed.live(item.name) : w.feed.sent(item.name)),
-                onError: (e) => toast.show(say(e), "error"),
-              })
-            }
-          >
-            {newer ? w.feed.sendVersion : w.feed.send}
-          </Button>
+    <div className="mp-feed">
+      <div className="ac-actline">
+        <span className="mp-chips">
+          {review.chip && <Chip>{review.chip}</Chip>}
+          <span className="mp-card__meta">{review.text}</span>
         </span>
-      )}
+        {review.send && (
+          <span className="ac-acts">
+            <Button
+              size="sm"
+              icon="upload"
+              loading={send.isPending}
+              onClick={() =>
+                send.mutate(item.id.replace(/^listing-/, ""), {
+                  onSuccess: (sent) => toast.show(sent.state === "approved" ? r.live(item.name) : r.sent(item.name)),
+                  onError: (e) => toast.show(say(e), "error"),
+                })
+              }
+            >
+              {review.send}
+            </Button>
+          </span>
+        )}
+      </div>
+      {review.send && <p className="mp-card__meta">{r.notice("role" in item ? "bot" : "skill", item.authorName)}</p>}
     </div>
+  );
+}
+
+/**
+ * The AI a bot was made for, in its details and before it is added (docs/adr/doug-0259-marketplace-panel-items.md): words
+ * alone, since the workspace may not have that AI connected and the agent starts on its default model.
+ */
+export function SuggestedAi({ model }: { model?: MarketplaceSuggestedModel | null }) {
+  const { i18n } = useTranslation();
+  const l = marketplaceLabels(i18n.language);
+  if (!model) return null;
+  return (
+    <section className="mp-facts">
+      <GroupHeading title={l.suggestedAi} level={3} />
+      <b>{model.label}</b>
+      {model.reason && <p className="mp-facts__about">{model.reason}</p>}
+      <p className="mp-card__meta">{l.suggestedNote}</p>
+    </section>
   );
 }
 

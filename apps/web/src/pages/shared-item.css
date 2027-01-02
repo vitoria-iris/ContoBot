@@ -171,6 +171,11 @@
   overflow-wrap: anywhere;
 }
 .share-card__skill-desc,
+.share-card__ai {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
 .share-card__note,
 .share-card__trust {
   margin: 0;

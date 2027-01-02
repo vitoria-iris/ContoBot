@@ -571,6 +571,7 @@ const KNOWN = {
   "connector.bundle_disabled": "errors.connector.bundleDisabled",
   "connector.bundle_empty": "errors.connector.bundleEmpty",
   "connector.bundle_unknown": "errors.connector.bundleUnknown",
+  "marketplace.cloud_only": "errors.marketplace.cloudOnly",
   "marketplace.contains_secret": "errors.said.looksSecret",
   "marketplace.personal_skill": "errors.marketplace.personalSkill",
   "marketplace.protected_house": "errors.marketplace.protectedHouse",

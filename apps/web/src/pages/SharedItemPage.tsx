@@ -8,6 +8,7 @@ import {
 } from "@contobot/client";
 import { signInPath } from "@contobot/client/lib/guards";
 import { can } from "@contobot/client/lib/permissions";
+import { marketplaceLabels } from "@contobot/i18n/marketplace";
 import { Button, Icon, Input, PixelSpinner, Select } from "@contobot/ui";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -155,6 +156,8 @@ export function ItemCard({
   adder: ItemAdder;
 }) {
   const marketplace = useMarketplaceWords();
+  const { i18n } = useTranslation();
+  const l = marketplaceLabels(i18n.language);
   const w = marketplace.share;
   const [open, setOpen] = useState(false);
   const text = item.bot?.instructions ?? item.skill?.body ?? "";
@@ -234,6 +237,15 @@ export function ItemCard({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {item.suggestedModel && (
+        <section className="share-card__section">
+          <h2 className="share-card__label">{l.suggestedAi}</h2>
+          <p className="share-card__ai">{item.suggestedModel.label}</p>
+          {item.suggestedModel.reason && <p className="share-card__note">{item.suggestedModel.reason}</p>}
+          <p className="share-card__note">{l.suggestedNote}</p>
         </section>
       )}
 

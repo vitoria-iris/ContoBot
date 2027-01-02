@@ -1171,7 +1171,7 @@ export function buildEngine(o: EngineOptions) {
         judge: context.judge,
         computer: sandbox,
       }),
-      createMarketplaceToolSource(),
+      createMarketplaceToolSource({ feed: marketplaceFeedSourceOf(config, o.http) }),
       createCalendarToolSource({ db, pubsub: adapters.pubsub, publicUrl: config.PUBLIC_URL }),
       createScheduleToolSource({
         pubsub: adapters.pubsub,
