@@ -14,6 +14,7 @@ import {
 } from "@contobot/client";
 import { seesDetails } from "@contobot/client/lib/audience";
 import { isRightHand } from "@contobot/client/lib/right-hand";
+import { marketplaceReviewWords } from "@contobot/i18n/marketplace-review";
 import {
   Alert,
   Button,
@@ -35,6 +36,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
@@ -52,7 +54,7 @@ interface Draft {
   description: string;
   category: MarketplaceCategory;
   tags: string;
-  /** `everywhere`: public here and sent to DougBot's shared Marketplace, on every server (doug-0151). */
+  /** `everywhere`: sent to ContoBot's shared Marketplace, on every server once approved (doug-0151, doug-0259). */
   visibility: "org" | "public" | "everywhere";
   /** The signature people read under it; blank: the server signs with the publisher's name. */
   authorName: string;
@@ -94,7 +96,9 @@ export function PublishMarketplaceDialog({
   onPublished?: (listing: MarketplaceListingSummary) => void;
 }) {
   const { org, me } = useOrg();
+  const { i18n } = useTranslation();
   const w = useMarketplaceWords();
+  const r = marketplaceReviewWords(i18n.language);
   const say = useMarketplaceError();
   const toast = useToast();
   const navigate = useNavigate();
@@ -104,7 +108,10 @@ export function PublishMarketplaceDialog({
   const publishBot = usePublishMarketplaceBot(org.id);
   const publishSkill = usePublishMarketplaceSkill(org.id);
   const sendToFeed = useSendMarketplaceToFeed(org.id);
-  const everywhere = useQuery(instanceQuery(useApi())).data?.marketplaceFeed === true;
+  const instance = useQuery(instanceQuery(useApi())).data;
+  const everywhere = instance?.marketplaceFeed === true;
+  // Where a person reviews what goes public, there is no "this server" in between: approved, it is on every one.
+  const reviewed = instance?.marketplaceReview === true;
   const signedAs = me.user.name.trim().slice(0, 80);
   const startKind: Kind = initialKind ?? (initialSkill ? "skill" : "bot");
   const blank: Draft = { ...BLANK, authorName: signedAs };
@@ -191,12 +198,8 @@ export function PublishMarketplaceDialog({
         // Published here first, so a feed that doesn't answer never loses the listing: its details send it again.
         sendToFeed.mutate(listing.id, {
           onSuccess: (sent) =>
-            toast.show(
-              sent.state === "approved" ? w.feed.live(listing.name) : w.feed.sent(listing.name),
-              "success",
-              open,
-            ),
-          onError: (e) => toast.show(w.feed.notSent(listing.name, say(e)), "error", open),
+            toast.show(sent.state === "approved" ? r.live(listing.name) : r.sent(listing.name), "success", open),
+          onError: (e) => toast.show(r.unsent(listing.name, say(e)), "error", open),
           onSettled: onClose,
         });
       },
@@ -263,8 +266,8 @@ export function PublishMarketplaceDialog({
           label={w.publishing.visibility}
           options={[
             { value: "org", label: w.publishing.org },
-            { value: "public", label: w.publishing.public },
-            ...(everywhere ? [{ value: "everywhere" as const, label: w.publishing.everywhere }] : []),
+            ...(reviewed ? [] : [{ value: "public" as const, label: w.publishing.public }]),
+            ...(everywhere ? [{ value: "everywhere" as const, label: r.everyone }] : []),
           ]}
         />
       </Field>
@@ -278,7 +281,7 @@ export function PublishMarketplaceDialog({
       </Field>
       {draft.visibility === "everywhere" && (
         <Alert tone="neutral" icon="globe">
-          {w.publishing.everywhereNote(draft.authorName.trim() || signedAs)}
+          {r.notice(kind, draft.authorName.trim() || signedAs)}
         </Alert>
       )}
       {/* Stays in sight: a bot's exact filtered knowledge and skills go out with it, to everyone when public. */}
@@ -368,7 +371,7 @@ export function PublishMarketplaceDialog({
           if (draft.source && draft.name.trim() && !pending && !previewBlocked) submit();
         }}
       >
-        <DialogBody className="mp-publish">
+        <DialogBody>
           {fixedSource ? (
             fields
           ) : (

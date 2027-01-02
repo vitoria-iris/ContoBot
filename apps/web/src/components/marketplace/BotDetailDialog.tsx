@@ -1,6 +1,7 @@
 import type { MarketplaceBotView } from "@contobot/client";
 import { useImportMarketplaceBot, usePublishMarketplaceVersion, useSyncMarketplaceAgent } from "@contobot/client";
 import { marketplaceLabels } from "@contobot/i18n/marketplace";
+import { marketplaceReviewWords } from "@contobot/i18n/marketplace-review";
 import {
   Alert,
   Button,
@@ -115,7 +116,11 @@ export function BotDetailDialog({
       { listingId: bot.id.replace(/^listing-/, ""), input: {} },
       {
         onSuccess: (listing) => {
-          toast.show(w.origin.publishedVersion(listing.name, listing.version));
+          toast.show(
+            listing.review === "pending"
+              ? marketplaceReviewWords(i18n.language).sent(listing.name)
+              : w.origin.publishedVersion(listing.name, listing.version),
+          );
           onClose();
         },
         onError: (err) => toast.show(say(err), "error"),
