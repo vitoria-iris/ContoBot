@@ -10,7 +10,6 @@ import {
   useMemoryAboutMe,
   useMemoryAction,
   useModelLabel,
-  useModels,
   useRemoveApprovalRule,
   useRoles,
   useSettings,
@@ -41,7 +40,7 @@ import { rolePicksInSight } from "@contobot/client/lib/personal-view";
 import { memoryLine } from "@contobot/client/lib/proposals";
 import { isRightHand, rightHandOf } from "@contobot/client/lib/right-hand";
 import { isEveryone, sortRoles } from "@contobot/client/lib/roles";
-import { agentChoice, teamChoices } from "@contobot/client/lib/team-defaults";
+import { agentChoice, teamChoices, useTeamModels } from "@contobot/client/lib/team-defaults";
 import { amountText, parseAmount } from "@contobot/client/lib/text";
 import { WORK_PLACE_CHOICES } from "@contobot/client/lib/work-place";
 import { modeKey } from "@contobot/client/lib/workspace-mode";
@@ -141,7 +140,12 @@ function AgentSettingsBody({ agent }: { agent: Agent }) {
   const mine = Boolean(meId && agent.ownerUserId === meId);
   const manages = managesAgent(agent);
   const decides = mine || manages;
-  const choices = teamChoices(t, useModels().data?.models ?? [], useSettings(orgId).data, agent);
+  const choices = teamChoices(
+    t,
+    useTeamModels(orgId, can(org, "manage_credentials"), decides ? agent.id : undefined),
+    useSettings(orgId).data,
+    agent,
+  );
   const details = seesDetails(agent);
   const edits = rightHand ? can(org, "manage_agents") : mine || manages || editsAgent(agent);
   const { removing, chooseRemove } = useRemoveAgent(id, name);

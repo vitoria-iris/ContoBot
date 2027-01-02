@@ -245,10 +245,11 @@ describe("Criar agente: steps", () => {
     expect(screen().getByRole("checkbox", { name: "#general" }).getAttribute("aria-checked")).toBe("false");
 
     await proceed();
-    // "Automático" comes first and is chosen for every role; the fixed models follow. A select shows only its choice.
+    // The team choice comes first. Automatic remains a separate choice. A select shows only its choice.
     expect(brainBox().textContent).toBe("Automático");
     const list = await openBrain();
-    const [auto, ...rest] = within(list).getAllByRole("option");
+    const [team, auto, ...rest] = within(list).getAllByRole("option");
+    expect(team?.textContent).toBe("Seguir o time");
     expect(auto?.getAttribute("aria-selected")).toBe("true");
     const sonnet = screen().getAllByRole("option", { name: /^Claude Sonnet 5\.5/ })[0] as HTMLElement;
     expect(sonnet.getAttribute("aria-selected")).toBe("false");
@@ -1353,7 +1354,7 @@ describe("Criar agente: what gets created", () => {
     await proceed(4);
     expect(screen().getByText("Começa com a última escolha: Automático.")).toBeTruthy();
     // Automático picked again is still the last setup, its Autonomia too: the switch is the way out.
-    await click(within(await openBrain()).getAllByRole("option")[0] as HTMLElement);
+    await click(within(await openBrain()).getByRole("option", { name: /^Automático/ }));
     const carry = screen().getByRole("switch", { name: "Levar a autonomia" });
     expect(carry.getAttribute("aria-checked")).toBe("true");
     await click(carry);

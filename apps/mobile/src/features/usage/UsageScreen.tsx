@@ -4,7 +4,6 @@ import {
   useAiAccounts,
   useApi,
   useComposioUsage,
-  useModels,
   usePlanUsage,
   useSettings,
   useUpdateSettings,
@@ -31,7 +30,7 @@ import {
   splitUsage,
 } from "@contobot/client/lib/plan-usage";
 import { planName } from "@contobot/client/lib/plans";
-import { teamChoices, teamSummary, workspaceChoice } from "@contobot/client/lib/team-defaults";
+import { teamChoices, teamSummary, useTeamModels, workspaceChoice } from "@contobot/client/lib/team-defaults";
 import { amountText, parseAmount } from "@contobot/client/lib/text";
 import { isPersonal } from "@contobot/client/lib/workspace-mode";
 import { gradientOf } from "@contobot/ui/agent/engine";
@@ -613,7 +612,7 @@ function DefaultBudgetCard({ usesApi }: { usesApi: boolean }) {
       : { backgroundColor: c.bg, boxShadow: `${shadows.e1}, ${shadows.top}` };
   const editable = can(org, "configure");
   const agents = useDirectory().agents;
-  const choices = teamChoices(t, useModels().data?.models ?? [], settings.data);
+  const choices = teamChoices(t, useTeamModels(orgId, can(org, "manage_credentials")), settings.data);
   const saved = settings.data?.defaultAgentBudgetUsd;
   const [value, setValue] = useState("");
   useEffect(() => {

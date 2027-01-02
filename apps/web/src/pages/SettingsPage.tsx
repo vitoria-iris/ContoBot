@@ -7,7 +7,6 @@ import {
   useComputerSetup,
   useCredentials,
   useJoinRequests,
-  useModels,
   usePlanUsage,
   usePlatformKey,
   useRemoveCredential,
@@ -47,7 +46,7 @@ import type { RoleTab } from "@contobot/client/lib/roles";
 import { settingsNav, settingsTabs } from "@contobot/client/lib/settings-nav";
 import { DEV_SETTINGS, LIST_ENTRIES, SIMPLE_SETTINGS, showsAdvanced } from "@contobot/client/lib/simple-mode";
 import { setSupportCameFrom } from "@contobot/client/lib/support";
-import { teamChoices, teamSummary, workspaceChoice } from "@contobot/client/lib/team-defaults";
+import { teamChoices, teamSummary, useTeamModels, workspaceChoice } from "@contobot/client/lib/team-defaults";
 import { amountText, parseAmount } from "@contobot/client/lib/text";
 import { isPersonal, modeKey } from "@contobot/client/lib/workspace-mode";
 import {
@@ -1464,7 +1463,7 @@ function DefaultBudgetCard({ usesApi }: { usesApi: boolean }) {
   const toast = useToast();
   const editable = can(org, "configure");
   const agents = useDirectory(org.id).agents;
-  const choices = teamChoices(t, useModels().data?.models ?? [], settings.data);
+  const choices = teamChoices(t, useTeamModels(org.id, can(org, "manage_credentials")), settings.data);
   const saved = settings.data?.defaultAgentBudgetUsd;
   const [value, setValue] = useState("");
   useEffect(() => {

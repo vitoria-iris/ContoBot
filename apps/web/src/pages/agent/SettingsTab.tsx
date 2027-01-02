@@ -16,7 +16,7 @@ import { modelUnpriced } from "@contobot/client/lib/endpoints";
 import { formatMonth, formatPercent, formatTokensShort, formatUsd } from "@contobot/client/lib/format";
 import { addsAgentsTo } from "@contobot/client/lib/permissions";
 import { isRightHand } from "@contobot/client/lib/right-hand";
-import { agentChoice, teamChoices } from "@contobot/client/lib/team-defaults";
+import { agentChoice, teamChoices, useTeamModels } from "@contobot/client/lib/team-defaults";
 import { Button, Card, CheckboxPill, Chip, Field, Icon, type IconName, Meter, Select, SettingNote } from "@contobot/ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -224,7 +224,12 @@ export function SettingsTab({
   const { agent, g, viewer, draft, set, can, changes, ownerFirst, openWork } = useAgentEdit();
   const computers = useAgentComputerChoices(agent);
   const teamUpdate = useUpdateAgent(org.id, agent.id);
-  const choices = teamChoices(t, useModels().data?.models ?? [], useSettings(org.id).data, agent);
+  const choices = teamChoices(
+    t,
+    useTeamModels(org.id, false, viewer === "admin" || agent.ownerUserId === me.user.id ? agent.id : undefined),
+    useSettings(org.id).data,
+    agent,
+  );
   const admin = viewer === "admin";
   const groups = useAgentGroups(org.id).data ?? [];
   const inGroup = groupOf(groups, agent.id);
