@@ -48440,6 +48440,9 @@
   "errors.crm.whatsappNotFound": {
     "value": "That WhatsApp conversation isn't here anymore."
   },
+  "errors.marketplace.cloudOnly": {
+    "value": "This came from an item that is only for ContoBot Cloud, so it can't be made public."
+  },
   "errors.marketplace.protectedHouse": {
     "value": "The ContoBot team's own agents and skills can't be published."
   },

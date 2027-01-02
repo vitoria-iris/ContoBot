@@ -21,6 +21,7 @@
     "./brand": "./src/brand.ts",
     "./update": "./src/update.ts",
     "./marketplace": "./src/marketplace.ts",
+    "./marketplace-review": "./src/marketplace-review.ts",
     "./testing": "./test/check-locale.ts",
     "./glossary": "./glossary.json",
     "./tree": "./src/tree.ts",

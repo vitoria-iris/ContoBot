@@ -4,16 +4,20 @@ import { actingFor } from "../audit-chain";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { can, requirePermission } from "../organizations";
 import { openOrg } from "../standing";
+import { assertNotCloudOnly, notFromCloudOnly } from "./cloud-only";
 import { FeedError, feedItemKey, type MarketplaceFeedItem } from "./feed";
 import {
+  feedOfSubmission,
   fetchSharedFeedItem,
   keepSharedFeedItem,
   type MarketplaceFeedSource,
+  onThisFeed,
   reportSharedFeedItem,
   submitListingToFeed,
   withdrawSharedFeedItem,
 } from "./feed-client";
 import { botReleaseHash, skillReleaseHash } from "./parts";
+import { publishBot, publishListingVersion, publishSkill } from "./publish";
 import {
   collectPublishableBotSnapshot,
   importMarketplaceBot,
@@ -22,11 +26,8 @@ import {
   isSkillPayload,
   listingItemId,
   type MarketplaceDeps,
-  publishBotToMarketplace,
-  publishSkillToMarketplace,
   UUID_RE,
 } from "./service";
-import { publishMarketplaceListingVersion } from "./sync";
 import type {
   ImportMarketplaceBotInput,
   ImportMarketplaceBotResult,
@@ -94,11 +95,14 @@ async function ownListing(db: Database, actorId: string, orgId: string, listingI
 }
 
 /** Whether the listing's link is already on the feed's site, at its current version. */
-function onFeedNow(listing: ListingRow): boolean {
+function onFeedNow(listing: ListingRow, feed: MarketplaceFeedSource | null | undefined): boolean {
   const sent = listing.feedSubmission;
   return Boolean(
     listing.shareId &&
-      sent?.shareId === listing.shareId &&
+      sent &&
+      // A link on the site this server read before isn't on the one it reads now.
+      (!feed || onThisFeed(sent, feed)) &&
+      sent.shareId === listing.shareId &&
       sent.state === "approved" &&
       sent.version === listing.version,
   );
@@ -118,7 +122,8 @@ export async function shareMarketplaceListing(
   const { db } = deps;
   const listing = await ownListing(db, actorId, orgId, listingId);
   const base = { listingId: listing.id, kind: listing.kind };
-  if (listing.shareId && onFeedNow(listing)) return { ...base, shareId: listing.shareId, host: "feed" };
+  await assertNotCloudOnly(db, { origins: listing.feedOrigins, payload: listing.payload });
+  if (listing.shareId && onFeedNow(listing, deps.feed)) return { ...base, shareId: listing.shareId, host: "feed" };
 
   let shareId = listing.shareId ?? newShareId();
   let host: MarketplaceShare["host"] = "here";
@@ -169,8 +174,8 @@ export async function unshareMarketplaceListing(
   const listing = await ownListing(db, actorId, orgId, listingId);
   if (!listing.shareId) return;
   const linkAlone = listing.feedSubmission?.unlisted === true;
-  if (linkAlone && listing.feedKey && deps.feed) {
-    await withdrawSharedFeedItem(db, deps.feed, listing.feedKey);
+  if (listing.feedSubmission && linkAlone && listing.feedKey && deps.feed) {
+    await withdrawSharedFeedItem(db, feedOfSubmission(listing.feedSubmission, deps.feed), listing.feedKey);
   }
   await db
     .update(marketplaceListings)
@@ -199,6 +204,7 @@ export async function shareMarketplaceSource(
 ): Promise<MarketplaceShare> {
   const { db } = deps;
   const membership = await requirePermission(db, actorId, orgId, "read");
+  const publishing = { db, feed: deps.feed ?? null };
   const kind = "agentId" in source ? "bot" : "skill";
   const sourceId = "agentId" in source ? source.agentId : source.skillId;
   if (!UUID_RE.test(sourceId)) throw new NotFoundError(kind === "bot" ? "Agent not found" : "Skill not found");
@@ -224,20 +230,14 @@ export async function shareMarketplaceSource(
   if (!mine) {
     const created =
       kind === "bot"
-        ? await publishBotToMarketplace(db, actorId, orgId, { agentId: sourceId, visibility: "org" }, { via: "share" })
-        : await publishSkillToMarketplace(
-            db,
-            actorId,
-            orgId,
-            { skillId: sourceId, visibility: "org" },
-            { via: "share" },
-          );
+        ? await publishBot(publishing, actorId, orgId, { agentId: sourceId, visibility: "org" }, { via: "share" })
+        : await publishSkill(publishing, actorId, orgId, { skillId: sourceId, visibility: "org" }, { via: "share" });
     listingId = created.id;
   } else {
     listingId = mine.id;
     if ((await currentReleaseHash(db, actorId, orgId, mine)) !== mine.releaseHash) {
-      await publishMarketplaceListingVersion(
-        db,
+      await publishListingVersion(
+        publishing,
         actorId,
         orgId,
         mine.id,
@@ -293,6 +293,8 @@ export interface SharedMarketplaceItem {
     knowledgeCount: number;
   } | null;
   skill: { slug: string; description: string; body: string } | null;
+  /** The AI its author made it for, from an item of the feed's operator (doug-0259). */
+  suggestedModel?: schema.MarketplaceSuggestedModel | null;
   /** Only the start of its texts: the page was read by someone not signed in (`previewOf`, addendum 2026-12-11). */
   preview: boolean;
 }
@@ -304,7 +306,9 @@ async function sharedListing(db: Database, shareId: string): Promise<ListingRow 
     .select({ listing: marketplaceListings })
     .from(marketplaceListings)
     .innerJoin(organizations, eq(organizations.id, marketplaceListings.orgId))
-    .where(and(eq(marketplaceListings.shareId, shareId), isNotNull(marketplaceListings.shareId), openOrg));
+    .where(
+      and(eq(marketplaceListings.shareId, shareId), isNotNull(marketplaceListings.shareId), openOrg, notFromCloudOnly),
+    );
   return row?.listing ?? null;
 }
 
@@ -401,6 +405,7 @@ function feedBase(shareId: string, item: MarketplaceFeedItem, installCount: numb
     version: item.version,
     installCount,
     updatedAt: item.publishedAt,
+    suggestedModel: item.suggestedModel ?? null,
   };
 }
 

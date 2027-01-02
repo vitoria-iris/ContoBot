@@ -1,11 +1,14 @@
 import {
+  type MarketplaceBotView,
   type MarketplaceEditableAgent,
   type MarketplaceOperationView,
   type MarketplaceSkillView,
   useImportMarketplaceSkill,
   useInstallMarketplaceOperation,
+  useSendMarketplaceToFeed,
 } from "@contobot/client";
 import { marketplaceLabels } from "@contobot/i18n/marketplace";
+import { marketplaceReviewOf, marketplaceReviewWords } from "@contobot/i18n/marketplace-review";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -108,10 +111,13 @@ export function SendSkillSheet({
   skill,
   agents,
   admin,
+  canSendToFeed = false,
 }: {
   skill: MarketplaceSkillView;
   agents: readonly MarketplaceEditableAgent[];
   admin: boolean;
+  /** This workspace's own listing can go to every server, through its review (doug-0259). */
+  canSendToFeed?: boolean;
 }) {
   const { i18n } = useTranslation();
   const w = useMarketplaceWords();
@@ -151,6 +157,7 @@ export function SendSkillSheet({
   return (
     <View style={styles.sheet}>
       <SheetTitle title={w.send.title(skill.name)} subtitle={skill.summary || skill.description} />
+      {canSendToFeed ? <ReviewSend item={skill} /> : null}
       {agents.length === 0 ? (
         <Text variant="small" tone="muted">
           {w.send.noAgents}
@@ -219,6 +226,49 @@ export function SendSkillSheet({
   );
 }
 
+/**
+ * A bot or a skill of this workspace on its way to every ContoBot server (docs/adr/doug-0259-marketplace-panel-items.md),
+ * as on the web: how its review stands and why, and what the review means before the button that sends it.
+ */
+export function ReviewSend({ item }: { item: MarketplaceBotView | MarketplaceSkillView }) {
+  const { i18n } = useTranslation();
+  const r = marketplaceReviewWords(i18n.language);
+  const say = useMarketplaceSay();
+  const toast = useToast();
+  const sheet = useSheet();
+  const send = useSendMarketplaceToFeed(useOrgId());
+  if (item.source !== "listing" || !item.canDelete) return null;
+  const review = marketplaceReviewOf(i18n.language, item);
+  return (
+    <View style={styles.review}>
+      {review.chip ? <Text variant="subhead">{review.chip}</Text> : null}
+      <Text variant="body">{review.text}</Text>
+      {review.send ? (
+        <>
+          <Text variant="footnote" tone="muted">
+            {r.notice("role" in item ? "bot" : "skill", item.authorName)}
+          </Text>
+          <Button
+            variant="secondary"
+            label={review.send}
+            loading={send.isPending}
+            onPress={() =>
+              send.mutate(item.id.replace(/^listing-/, ""), {
+                onSuccess: (sent) => {
+                  sheet.close();
+                  toast({ title: sent.state === "approved" ? r.live(item.name) : r.sent(item.name) });
+                },
+                onError: (e) => toast({ title: say(e), icon: "x" }),
+              })
+            }
+          />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  review: { gap: 8 },
   sheet: { gap: 12 },
 });

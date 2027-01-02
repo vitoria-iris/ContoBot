@@ -80,6 +80,14 @@ export interface MarketplaceOriginView {
   } | null;
 }
 
+/** The AI an item's author made it for: words only, a new agent starts on the workspace's default model. */
+export interface MarketplaceSuggestedModel {
+  provider: string | null;
+  model: string | null;
+  label: string;
+  reason: string | null;
+}
+
 export interface MarketplaceBotView {
   id: string;
   slug: string;
@@ -95,6 +103,7 @@ export interface MarketplaceBotView {
   knowledge: MarketplaceKnowledgeItem[];
   skills: MarketplaceBundledSkill[];
   authorName: string;
+  suggestedModel?: MarketplaceSuggestedModel | null;
   source: "builtin" | "listing" | "feed";
   visibility: "curated" | "org" | "public";
   version: number;
@@ -332,6 +341,8 @@ export interface MarketplaceListingSummary {
   version: number;
   installCount: number;
   createdAt: string;
+  /** Where a person reviews what goes public: how this version's review stands. */
+  review?: "pending" | "approved" | "rejected" | "superseded" | "unsent";
 }
 
 export interface PublishMarketplaceVersionInput {
@@ -417,6 +428,7 @@ export interface SharedMarketplaceItem {
     knowledgeCount: number;
   } | null;
   skill: { slug: string; description: string; body: string } | null;
+  suggestedModel?: MarketplaceSuggestedModel | null;
   /** Only the start of its texts: read without signing in. */
   preview: boolean;
 }

@@ -15,9 +15,9 @@ import {
   previewOf,
   publicMarketplaceCatalog,
   publicMarketplaceItem,
-  publishBotToMarketplace,
-  publishMarketplaceListingVersion,
-  publishSkillToMarketplace,
+  publishBot,
+  publishListingVersion,
+  publishSkill,
   reportSharedItem,
   SHARE_ID_PATTERN,
   setMarketplaceAgentAutoUpdate,
@@ -108,6 +108,15 @@ const MarketplaceFeedSubmission = z
       "Where this workspace's listing stands on its way to every ContoBot server (docs/adr/doug-0151-marketplace-feed.md).",
   });
 
+const MarketplaceSuggestedModel = z
+  .object({
+    provider: z.string().nullable(),
+    model: z.string().nullable(),
+    label: z.string(),
+    reason: z.string().nullable(),
+  })
+  .describe("The AI its author made it for: words only, a new agent starts on the workspace's default model.");
+
 const MarketplaceBotView = z
   .object({
     id: z.string(),
@@ -124,6 +133,7 @@ const MarketplaceBotView = z
     knowledge: z.array(MarketplaceKnowledgeItem),
     skills: z.array(MarketplaceBundledSkill),
     authorName: z.string(),
+    suggestedModel: MarketplaceSuggestedModel.nullable().optional(),
     source: z.enum(["builtin", "listing", "feed"]),
     visibility: z.enum(["curated", "org", "public"]),
     version: z.number().int(),
@@ -314,6 +324,10 @@ const MarketplaceListingSummary = z
     version: z.number().int(),
     installCount: z.number(),
     createdAt: z.string(),
+    review: z.enum(["pending", "approved", "rejected", "superseded", "unsent"]).optional().openapi({
+      description:
+        "Where a person reviews what goes public: how this version's review stands, `unsent` when it couldn't take it now.",
+    }),
   })
   .openapi("MarketplaceListingSummary");
 
@@ -401,6 +415,7 @@ const SharedMarketplaceItem = z
       })
       .nullable(),
     skill: z.object({ slug: z.string(), description: z.string(), body: z.string() }).nullable(),
+    suggestedModel: MarketplaceSuggestedModel.nullable().optional(),
     preview: z.boolean(),
   })
   .openapi("SharedMarketplaceItem");
@@ -704,7 +719,7 @@ export function marketplaceRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");
-      const listing = await publishBotToMarketplace(db, c.get("user").id, orgId, c.req.valid("json"));
+      const listing = await publishBot({ db, feed: feedSource }, c.get("user").id, orgId, c.req.valid("json"));
       return c.json(listing, 201);
     },
   );
@@ -735,7 +750,7 @@ export function marketplaceRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");
-      const listing = await publishSkillToMarketplace(db, c.get("user").id, orgId, c.req.valid("json"));
+      const listing = await publishSkill({ db, feed: feedSource }, c.get("user").id, orgId, c.req.valid("json"));
       return c.json(listing, 201);
     },
   );
@@ -805,8 +820,8 @@ export function marketplaceRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, listingId } = c.req.valid("param");
-      const listing = await publishMarketplaceListingVersion(
-        db,
+      const listing = await publishListingVersion(
+        { db, feed: feedSource },
         c.get("user").id,
         orgId,
         listingId,

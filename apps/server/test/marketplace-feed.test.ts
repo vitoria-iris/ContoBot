@@ -135,10 +135,14 @@ test("a self-hosted server's listing goes through ContoBot's review and comes ba
   expect(seen.bots.find((b) => b.source === "feed")?.name).toBe("Recepção");
 });
 
-test("by default a listing sent to the feed is live at once, signed with its publisher's name, on every server", async () => {
+test("where the review is set to auto, a listing sent to the feed is live at once, signed with its publisher's name, on every server", async () => {
   const keys = keyPair();
   const site = await createTestServer({
-    env: { MARKETPLACE_FEED_SERVE: "true", MARKETPLACE_FEED_SIGNING_KEY: keys.privateKey },
+    env: {
+      MARKETPLACE_FEED_SERVE: "true",
+      MARKETPLACE_FEED_SIGNING_KEY: keys.privateKey,
+      MARKETPLACE_FEED_REVIEW: "auto",
+    },
   });
   servers.push(site);
   const toSite = (async (url: string | URL | Request, init?: RequestInit) =>

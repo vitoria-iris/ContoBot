@@ -3,7 +3,7 @@ import { marketplaceLabels } from "@contobot/i18n/marketplace";
 import { Alert, Button, Dialog, DialogBody, DialogFooter, GroupHeading } from "@contobot/ui";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
-import { faceOf } from "./parts";
+import { faceOf, SuggestedAi } from "./parts";
 import { useMarketplaceWords } from "./words";
 
 export function AddBotDialog({
@@ -62,6 +62,7 @@ export function AddBotDialog({
             )}
           </section>
         )}
+        <SuggestedAi model={bot.suggestedModel} />
         {bot.instructions.trim() && (
           <Alert tone="neutral" icon="info">
             {l.note}{" "}

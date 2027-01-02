@@ -19991,6 +19991,7 @@
       "whatsappNotFound": "Dat WhatsApp-gesprek staat hier niet meer."
     },
     "marketplace": {
+      "cloudOnly": "Dit komt uit een item dat alleen voor de ContoBot-cloud is en kan niet openbaar worden gemaakt.",
       "protectedHouse": "De eigen agents en skills van het ContoBot-team kunnen niet worden gepubliceerd.",
       "personalSkill": "Dit is een persoonlijke skill van iemand anders. Alleen die persoon kan hem publiceren.",
       "reservedAuthor": "Deze auteursnaam is gereserveerd. Kies een andere."

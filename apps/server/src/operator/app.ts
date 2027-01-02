@@ -17,6 +17,8 @@ import { registerOperatorLimits } from "./limits";
 import { registerOperatorLookups } from "./lookups";
 import { registerOperatorMachines } from "./machines";
 import { registerOperatorMarketplaceFeed } from "./marketplace-feed";
+import { registerOperatorMarketplaceItems } from "./marketplace-items";
+import { registerOperatorMarketplaceSubmissions } from "./marketplace-submissions";
 import { registerOperatorOrgs } from "./orgs";
 import { registerOperatorPeople } from "./people";
 import { registerOperatorRuns } from "./runs";
@@ -59,7 +61,7 @@ export function createOperatorApp(deps: OperatorDeps, token: string, readToken?:
     type: "http",
     scheme: "bearer",
     description:
-      "This server's `OPERATOR_API_TOKEN`. Or its `OPERATOR_API_READ_TOKEN`, accepted only for `GET` and `HEAD` and never under `/review/`: anything else answers 403 `forbidden`.",
+      "This server's `OPERATOR_API_TOKEN`. Or its `OPERATOR_API_READ_TOKEN`, accepted only for `GET` and `HEAD` and never under `/review/` or `/marketplace/`: anything else answers 403 `forbidden`.",
   });
   // Every path under the prefix, unknown ones and the document included, so nothing answers without it.
   api.use("*", async (c, next) => {
@@ -70,9 +72,11 @@ export function createOperatorApp(deps: OperatorDeps, token: string, readToken?:
         return apiError(c, 401, "unauthorized", "Missing or wrong operator token");
       }
       // Decided here by method and path, never per route: a GET added later is readable with this token
-      // from the start, so no GET outside the review blocks may change anything or return content.
+      // from the start, so no GET outside the two content doors may change anything or return what anyone wrote: the review
+      // blocks, and the Marketplace's items and submissions (docs/adr/doug-0259-marketplace-panel-items.md).
       const reads = c.req.method === "GET" || c.req.method === "HEAD";
-      if (!reads || c.req.path.startsWith(`${OPERATOR_API_PREFIX}/review/`)) {
+      const content = ["/review/", "/marketplace/"].some((p) => c.req.path.startsWith(OPERATOR_API_PREFIX + p));
+      if (!reads || content) {
         return apiError(c, 403, "forbidden", "The read-only operator token can't do this");
       }
     }
@@ -83,6 +87,8 @@ export function createOperatorApp(deps: OperatorDeps, token: string, readToken?:
   registerOperatorLimits(api, deps);
   // Before the events' `/review/{kind}/{id}`, which its two-word paths would otherwise match.
   registerOperatorMarketplaceFeed(api, deps);
+  registerOperatorMarketplaceItems(api, deps);
+  registerOperatorMarketplaceSubmissions(api, deps);
   registerOperatorEvents(api, deps);
   registerOperatorMachines(api, deps);
   registerOperatorAccess(api, deps);
@@ -101,7 +107,7 @@ export function createOperatorApp(deps: OperatorDeps, token: string, readToken?:
       title: "ContoBot operator API",
       version: deps.version,
       description:
-        "Workspace and account lookups, what a run did and why a message started one or none, what a workspace connected, recorded, asked and scheduled, what a person was notified of and reaches, the messages no run answered, the job queue, the emails queued to an address and what model calls spent, workspace standing, billing holds and limits (ADR 0079), the events feed and review blocks, the workspaces' computers from an external provisioner, who may sign up (the waiting list and early-access invitations, ADR 0078), how new Claude sign-ins for all agents are made (ADR 0150), how connectors are used (ADR 0103) and which installations use ContoBot's connector relay and cut one off (docs/adr/doug-0072-connectors-via-dougbot.md), the Marketplace feed's review (docs/adr/doug-0151-marketplace-feed.md), for the people who run this instance (ADR 0056).",
+        "Workspace and account lookups, what a run did and why a message started one or none, what a workspace connected, recorded, asked and scheduled, what a person was notified of and reaches, the messages no run answered, the job queue, the emails queued to an address and what model calls spent, workspace standing, billing holds and limits (ADR 0079), the events feed and review blocks, the workspaces' computers from an external provisioner, who may sign up (the waiting list and early-access invitations, ADR 0078), how new Claude sign-ins for all agents are made (ADR 0150), how connectors are used (ADR 0103) and which installations use ContoBot's connector relay and cut one off (docs/adr/doug-0072-connectors-via-dougbot.md), the Marketplace feed's review (docs/adr/doug-0151-marketplace-feed.md) and the operator's own Marketplace items with what others ask to publish (docs/adr/doug-0259-marketplace-panel-items.md), for the people who run this instance (ADR 0056).",
     },
     servers: [{ url: OPERATOR_API_PREFIX }],
     security: [{ operator: [] }],

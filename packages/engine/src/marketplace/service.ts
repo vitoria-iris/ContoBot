@@ -15,8 +15,10 @@ import { isRightHand } from "../right-hand";
 import { cronToRule } from "../rrule";
 import { SKILL_NAME, type SkillDeps, type SkillDetail, saveSkill, skillDetail, skillsOf } from "../skills";
 import { type CatalogLocale, catalogForLocale } from "./catalog";
+import { assertNotCloudOnly, feedOriginsOf } from "./cloud-only";
 import { feedIdFromKey, feedItemKey } from "./feed-keys";
-import { reachableListing } from "./listing-reach";
+import { dropPendingSubmission } from "./feed-serve";
+import { asOthersSee, isPublicListing, publicListing, reachableListing } from "./listing-reach";
 import { marketplaceOriginForAgents, marketplaceOriginForSkills } from "./origin";
 import {
   botReleaseHash,
@@ -27,6 +29,7 @@ import {
   pair,
   skillReleaseHash,
 } from "./parts";
+import { isReservedAuthor } from "./reserved-author";
 import {
   type ImportMarketplaceBotInput,
   type ImportMarketplaceBotResult,
@@ -95,7 +98,7 @@ function foldText(value: string): string {
     .toLowerCase();
 }
 
-function slugify(value: string, fallback: string): string {
+export function slugify(value: string, fallback: string): string {
   const clean = foldText(value)
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
@@ -156,7 +159,9 @@ export async function defaultAuthorName(db: Database, actorId: string, orgId: st
     db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, orgId)),
     db.select({ name: users.name }).from(users).where(eq(users.id, actorId)),
   ]);
-  return user?.name?.trim() || org?.name?.trim() || "Workspace";
+  // Nobody gets the reserved name by being called it.
+  const names = [user?.name, org?.name].map((n) => n?.trim() ?? "");
+  return names.find((n) => n && !isReservedAuthor(n)) ?? "Workspace";
 }
 
 async function nextListingSlug(db: Database, orgId: string, kind: "bot" | "skill", base: string): Promise<string> {
@@ -205,6 +210,12 @@ function feedViewOf(row: typeof marketplaceListings.$inferSelect): MarketplaceFe
   return { state: sent.state, version: sent.version, note: sent.note, sentAt: sent.sentAt };
 }
 
+/** Who sees a listing now, for its own people: a public one waiting for its first approval is still the workspace's. */
+function visibleTo(row: typeof marketplaceListings.$inferSelect): "org" | "public" {
+  const waits = row.publicRelease?.version === null && !(row.feedSubmission?.itemId && !row.feedSubmission.unlisted);
+  return waits ? "org" : row.visibility;
+}
+
 export interface ListMarketplaceCatalogOptions {
   /** Whether this server reads the Marketplace feed (docs/adr/doug-0151-marketplace-feed.md): its listings can go there. */
   feed?: boolean;
@@ -228,11 +239,11 @@ export async function listMarketplaceCatalog(
   const locale = await personLocale(db, actorId, options.locale);
   const curated = catalogForLocale(locale);
 
-  const [listings, orgInstalls, activeAgents, activeSkills, enabledAgentSkills, feedItems] = await Promise.all([
+  const [listingRows, orgInstalls, activeAgents, activeSkills, enabledAgentSkills, feedItems] = await Promise.all([
     db
       .select()
       .from(marketplaceListings)
-      .where(or(eq(marketplaceListings.orgId, orgId), eq(marketplaceListings.visibility, "public")))
+      .where(or(eq(marketplaceListings.orgId, orgId), publicListing))
       .orderBy(desc(marketplaceListings.installCount), desc(marketplaceListings.createdAt)),
     db
       .select()
@@ -263,15 +274,18 @@ export async function listMarketplaceCatalog(
     db
       .select()
       .from(marketplaceFeedRemote)
-      .where(eq(marketplaceFeedRemote.unlisted, false))
+      // An item for this server alone is `unlisted` everywhere but here (doug-0259).
+      .where(or(eq(marketplaceFeedRemote.unlisted, false), eq(marketplaceFeedRemote.audience, "cloud")))
       .orderBy(desc(marketplaceFeedRemote.publishedAt)),
   ]);
+
+  const listings = listingRows.map((l) => asOthersSee(l, orgId));
 
   const publicKeys = [
     ...feedItems.map((f) => feedItemKey(f.id)),
     ...curated.bots.map((b) => b.id),
     ...curated.skills.map((s) => s.id),
-    ...listings.filter((l) => l.visibility === "public").map((l) => listingItemId(l.id)),
+    ...listings.filter(isPublicListing).map((l) => listingItemId(l.id)),
   ];
   const totalInstallRows =
     publicKeys.length > 0
@@ -436,6 +450,7 @@ export async function listMarketplaceCatalog(
       knowledge: item.payload.knowledge,
       skills: item.payload.skills,
       authorName: item.authorName,
+      suggestedModel: item.suggestedModel ?? null,
       source: "feed",
       visibility: "public",
       version: item.version,
@@ -476,7 +491,7 @@ export async function listMarketplaceCatalog(
       skills: listing.payload.skills,
       authorName: listing.authorName,
       source: "listing",
-      visibility: listing.visibility,
+      visibility: visibleTo(listing),
       version: listing.version,
       installed: installedAgentId !== null,
       installedAgentId,
@@ -591,7 +606,7 @@ export async function listMarketplaceCatalog(
       tags: listing.tags,
       authorName: listing.authorName,
       source: "listing",
-      visibility: listing.visibility,
+      visibility: visibleTo(listing),
       version: listing.version,
       installed: installedSkillId !== null,
       installedSkillId,
@@ -697,6 +712,8 @@ interface ResolvedBot {
   visibility: "curated" | "org" | "public";
   version: number;
   releaseHash: string;
+  /** The feed items its content came from, for a listing (`marketplaceListings.feedOrigins`). */
+  feedOrigins?: string[];
   locale?: CatalogLocale;
   name: string;
   handle: string;
@@ -706,6 +723,10 @@ interface ResolvedBot {
   knowledge: MarketplaceKnowledgeItem[];
   skills: MarketplaceBundledSkill[];
 }
+
+/** What an install's stamp keeps of where its listing's content came from; nothing for most. */
+const originsStamp = (item: { feedOrigins?: string[] }) =>
+  item.feedOrigins?.length ? { feedOrigins: item.feedOrigins } : {};
 
 async function resolveMarketplaceBot(
   db: Database,
@@ -766,16 +787,18 @@ async function resolveMarketplaceBot(
   }
   const listingId = parseListingId(itemId);
   if (!listingId) throw new NotFoundError("Marketplace bot not found");
-  const [listing] = await db
+  const [row] = await db
     .select()
     .from(marketplaceListings)
     .where(
       and(eq(marketplaceListings.id, listingId), eq(marketplaceListings.kind, "bot"), reachableListing(orgId, shareId)),
     );
+  const listing = row && asOthersSee(row, orgId, shareId);
   if (!listing || !isBotPayload(listing.payload)) throw new NotFoundError("Marketplace bot not found");
   return {
     itemId: listingItemId(listing.id),
     listingId: listing.id,
+    feedOrigins: listing.feedOrigins,
     source: "listing",
     sourceName: listing.name,
     authorName: listing.authorName,
@@ -809,6 +832,8 @@ interface ResolvedSkill {
   visibility: "curated" | "org" | "public";
   version: number;
   releaseHash: string;
+  /** The feed items its content came from, for a listing (`marketplaceListings.feedOrigins`). */
+  feedOrigins?: string[];
   locale?: CatalogLocale;
   slug: string;
   name: string;
@@ -871,7 +896,7 @@ async function resolveMarketplaceSkill(
   }
   const listingId = parseListingId(itemId);
   if (!listingId) throw new NotFoundError("Marketplace skill not found");
-  const [listing] = await db
+  const [row] = await db
     .select()
     .from(marketplaceListings)
     .where(
@@ -881,10 +906,12 @@ async function resolveMarketplaceSkill(
         reachableListing(orgId, shareId),
       ),
     );
+  const listing = row && asOthersSee(row, orgId, shareId);
   if (!listing || !isSkillPayload(listing.payload)) throw new NotFoundError("Marketplace skill not found");
   return {
     itemId: listingItemId(listing.id),
     listingId: listing.id,
+    feedOrigins: listing.feedOrigins,
     source: "listing",
     sourceName: listing.name,
     authorName: listing.authorName,
@@ -1025,6 +1052,7 @@ export async function importMarketplaceBot(
           version: bot.version,
           releaseHash: skillReleaseHash(bundled),
           ...(bot.locale ? { locale: bot.locale } : {}),
+          ...originsStamp(bot),
           autoUpdate,
           parts: {
             name: pair(bundled.slug, detail.name),
@@ -1117,6 +1145,7 @@ export async function importMarketplaceBot(
     version: bot.version,
     releaseHash: bot.releaseHash,
     ...(bot.locale ? { locale: bot.locale } : {}),
+    ...originsStamp(bot),
     autoUpdate,
     installedByUserId: actorId,
     includeSkills,
@@ -1306,6 +1335,7 @@ export async function importMarketplaceSkill(
       version: item.version,
       releaseHash: item.releaseHash,
       ...(item.locale ? { locale: item.locale } : {}),
+      ...originsStamp(item),
       autoUpdate: input.autoUpdate !== false,
       parts: {
         name: pair(item.slug, detail.name),
@@ -1409,7 +1439,7 @@ export async function importMarketplaceSkill(
 
 export function validatePublishAuthor(rawAuthor: string | undefined): string | undefined {
   const clean = rawAuthor?.trim();
-  if (clean && /^dougbot$/i.test(clean)) {
+  if (clean && isReservedAuthor(clean)) {
     throw new ValidationError("That author name is reserved for the curated catalog", "marketplace.reserved_author");
   }
   return clean || undefined;
@@ -1492,6 +1522,7 @@ export async function collectPublishableBotSnapshot(db: Database, actorId: strin
   }
 
   const bundledSkills: MarketplaceBundledSkill[] = [];
+  const stamps: Parameters<typeof feedOriginsOf> = [agent.marketplaceSource];
   for (const { skill } of enabledSkills) {
     if (skill.ownerUserId !== null || skill.houseSkill !== null) {
       skippedSkills += 1;
@@ -1503,6 +1534,7 @@ export async function collectPublishableBotSnapshot(db: Database, actorId: strin
       skippedSecretItems += 1;
       continue;
     }
+    stamps.push(skill.marketplaceSource);
     bundledSkills.push({
       slug: skill.slug,
       name: skill.name,
@@ -1512,7 +1544,15 @@ export async function collectPublishableBotSnapshot(db: Database, actorId: strin
     });
   }
 
-  return { agent, knowledge, skills: bundledSkills, skippedPrivateMemories, skippedSecretItems, skippedSkills };
+  return {
+    agent,
+    knowledge,
+    skills: bundledSkills,
+    feedOrigins: feedOriginsOf(...stamps),
+    skippedPrivateMemories,
+    skippedSecretItems,
+    skippedSkills,
+  };
 }
 
 /**
@@ -1550,12 +1590,17 @@ export async function publishBotToMarketplace(
   actorId: string,
   orgId: string,
   input: PublishMarketplaceBotInput,
-  options?: { via?: string; runId?: string },
+  options?: {
+    via?: string;
+    runId?: string /** Kept from other workspaces until a person approves it (`publish.ts`). */;
+    held?: boolean;
+  },
 ): Promise<MarketplaceListingSummary> {
   const {
     agent,
     knowledge,
     skills: bundledSkills,
+    feedOrigins,
   } = await collectPublishableBotSnapshot(db, actorId, orgId, input.agentId);
 
   const name = input.name?.trim() || agent.name;
@@ -1577,8 +1622,12 @@ export async function publishBotToMarketplace(
     skills: bundledSkills,
   };
 
-  const slug = await nextListingSlug(db, orgId, "bot", slugify(name || agent.handle, "bot"));
   const visibility = input.visibility === "public" ? "public" : "org";
+  // "Copiar link" publishes inside the workspace only to share it at once: refused before a listing exists.
+  if (visibility === "public" || options?.via === "share") {
+    await assertNotCloudOnly(db, { origins: feedOrigins, payload });
+  }
+  const slug = await nextListingSlug(db, orgId, "bot", slugify(name || agent.handle, "bot"));
   const releaseHash = botReleaseHash({
     name,
     role: agent.role,
@@ -1605,6 +1654,8 @@ export async function publishBotToMarketplace(
       createdByUserId: actorId,
       version: 1,
       releaseHash,
+      feedOrigins,
+      publicRelease: visibility === "public" && options?.held ? { version: null } : null,
     })
     .returning();
   if (!created) throw new Error("marketplace listing insert returned nothing");
@@ -1637,7 +1688,11 @@ export async function publishSkillToMarketplace(
   actorId: string,
   orgId: string,
   input: PublishMarketplaceSkillInput,
-  options?: { via?: string; runId?: string },
+  options?: {
+    via?: string;
+    runId?: string /** Kept from other workspaces until a person approves it (`publish.ts`). */;
+    held?: boolean;
+  },
 ): Promise<MarketplaceListingSummary> {
   await requirePermission(db, actorId, orgId, "read");
 
@@ -1680,8 +1735,12 @@ export async function publishSkillToMarketplace(
     metadata: skill.metadata,
   };
 
-  const slug = await nextListingSlug(db, orgId, "skill", slugify(skill.slug, "skill"));
   const visibility = input.visibility === "public" ? "public" : "org";
+  const feedOrigins = feedOriginsOf(skill.marketplaceSource);
+  if (visibility === "public" || options?.via === "share") {
+    await assertNotCloudOnly(db, { origins: feedOrigins, payload });
+  }
+  const slug = await nextListingSlug(db, orgId, "skill", slugify(skill.slug, "skill"));
   const releaseHash = skillReleaseHash({
     slug: skill.slug,
     description: skill.description,
@@ -1706,6 +1765,8 @@ export async function publishSkillToMarketplace(
       createdByUserId: actorId,
       version: 1,
       releaseHash,
+      feedOrigins,
+      publicRelease: visibility === "public" && options?.held ? { version: null } : null,
     })
     .returning();
   if (!created) throw new Error("marketplace listing insert returned nothing");
@@ -1751,6 +1812,9 @@ export async function deleteMarketplaceListing(
   await db
     .delete(marketplaceListings)
     .where(and(eq(marketplaceListings.id, listingId), eq(marketplaceListings.orgId, orgId)));
+
+  // Its version still waiting for a review here goes with it: nobody approves what its publisher took back.
+  if (listing.feedKey) await dropPendingSubmission(db, listing.feedKey);
 
   await recordAudit(db, {
     orgId,

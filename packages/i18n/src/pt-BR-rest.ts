@@ -17597,6 +17597,7 @@ export const ptBRRest = {
     },
     /** The Marketplace's refusals. */
     marketplace: {
+      cloudOnly: "Isto veio de um item exclusivo da nuvem do ContoBot e não pode ser público.",
       protectedHouse: "Os agentes e as habilidades do time ContoBot não podem ser publicados.",
       personalSkill: "Esta é uma habilidade pessoal de outra pessoa. Só ela pode publicar.",
       reservedAuthor: "Este nome de autor é reservado. Escolha outro.",
