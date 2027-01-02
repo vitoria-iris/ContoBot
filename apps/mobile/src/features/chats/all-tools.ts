@@ -8,6 +8,7 @@ import type { IconName } from "@/ui/Icon";
 /** A tool's key. Where a key is also one of the web's sidebar tools, it is the same word, so `hiddenTools` hides it. */
 export type ToolKey =
   | "whatsapp"
+  | "teams"
   | "calendar"
   | "media"
   | "search"
@@ -30,13 +31,13 @@ export type ToolKey =
   | "memory";
 
 /** What a tool needs to be shown, beyond not being hidden. */
-type Need = "whatsapp" | "media" | "portal" | "calendar" | "member";
+type Need = "whatsapp" | "teams" | "media" | "portal" | "calendar" | "member";
 
 export interface ToolDef {
   key: ToolKey;
   href: string;
-  /** "whatsapp": the service's own mark (`WhatsAppMark`), anything else one of the kit's icons. */
-  icon: IconName | "whatsapp";
+  /** "whatsapp" / "teams": external chat channel marks, anything else one of the kit's icons. */
+  icon: IconName | "whatsapp" | "teams";
   /** A tab of the app (Revisão, Portal): gone to, not pushed over the screen. */
   tab?: boolean;
   needs?: Need;
@@ -49,6 +50,7 @@ export interface ToolDef {
  */
 export const TOOLS: readonly ToolDef[] = [
   { key: "whatsapp", href: "/whatsapp", icon: "whatsapp", needs: "whatsapp" },
+  { key: "teams", href: "/settings/teams", icon: "teams", needs: "teams" },
   { key: "calendar", href: "/calendar", icon: "calendar", needs: "calendar" },
   { key: "proposals", href: "/proposals", icon: "doc" },
   { key: "issues", href: "/issues", icon: "checkc" },
@@ -92,6 +94,8 @@ export const FRONT_MAX = 4;
 
 export interface ToolsOn {
   whatsapp: boolean;
+  /** Microsoft Teams per-agent bots (`authConfig.teams`); absent or false: hidden. */
+  teams?: boolean;
   media: boolean;
   portal: boolean;
   /** Agenda: the workspace's own calendar. */
@@ -104,7 +108,9 @@ export interface ToolsOn {
 
 /** The tools this person has here, in the sheet's order. */
 export function toolsHere(on: ToolsOn): ToolDef[] {
-  return TOOLS.filter((tool) => (tool.needs ? on[tool.needs] : true) && (tool.always || !on.hidden.includes(tool.key)));
+  return TOOLS.filter(
+    (tool) => (tool.needs ? on[tool.needs] === true : true) && (tool.always || !on.hidden.includes(tool.key)),
+  );
 }
 
 /** The keys a person pinned, as stored: only known keys, once each, at most `FRONT_MAX`. Anything else is null. */

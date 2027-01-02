@@ -1041,6 +1041,7 @@ async function boot(
     approvalPortal: adapters.approvalPortal ?? undefined,
     ...(adapters.approvalPortalEmbedded ? { approvalPortalEmbedded: true } : {}),
     connectors: engine.connectorDeps,
+    teams: engine.teams,
     browserLive: engine.browserLive,
     desktops: engine.desktops,
     machines: engine.machineHub,

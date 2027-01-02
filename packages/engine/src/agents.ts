@@ -62,6 +62,7 @@ import { planAfterOwnerChange } from "./plan-access";
 import { isRightHand, RIGHT_HAND_EDITABLE, refuseRightHand, rightHandPermanent } from "./right-hand";
 import type { RunGoal } from "./run-goal";
 import { newSetup, type SetupExtras, setupOf } from "./setup-checklist";
+import { syncTeamsBotOf } from "./teams/sync";
 import { APPROVALS_LEVELS, type ApprovalsLevel } from "./tools/run-policy";
 import {
   CONNECTOR_ALL,
@@ -900,6 +901,7 @@ export async function updateAgent(
     await rememberAgentSetup(db, membership, setupOfAgent(agent));
   }
   await publishAgentsChanged(options.pubsub, orgId);
+  if (input.name !== undefined && input.name !== current.name) await syncTeamsBotOf(db, orgId, agentId);
   options.onResult?.({ changed: true, machineRelevant });
   return agent;
 }

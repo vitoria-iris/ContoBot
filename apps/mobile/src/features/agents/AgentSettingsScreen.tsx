@@ -4,6 +4,7 @@ import {
   type AudienceMode,
   type Memory,
   useApprovalRules,
+  useAuthConfig,
   useElevenLabsVoices,
   useLiveVoice,
   useMemory,
@@ -129,6 +130,7 @@ function AgentSettingsBody({ agent }: { agent: Agent }) {
   const modelLabel = useModelLabel();
   const askDoug = useAskRightHand();
   const usesApi = useWorkspaceUsesApi(orgId);
+  const teamsAvailable = useAuthConfig().data?.teams === true;
   const liveVoice = useLiveVoice(orgId).data;
   const roles = useRoles(orgId).data?.roles ?? [];
   const update = useUpdateAgent(orgId, id);
@@ -419,6 +421,14 @@ function AgentSettingsBody({ agent }: { agent: Agent }) {
                   label={t("agentPage.fields.skills")}
                   chevron
                   onPress={() => openAgentSkills(agent.id)}
+                />
+              ) : null}
+              {manages && teamsAvailable ? (
+                <GroupedRow
+                  icon="bubble"
+                  label="Microsoft Teams"
+                  chevron
+                  onPress={() => router.push("/settings/teams" as never)}
                 />
               ) : null}
             </GroupedList>

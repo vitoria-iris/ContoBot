@@ -45,6 +45,7 @@ import { Route as OrgOrgIdRouteImport } from './routes/org.$orgId'
 import { Route as PIndexRouteImport } from './routes/p.index'
 import { Route as PTokenRouteImport } from './routes/p.$token'
 import { Route as SShareIdRouteImport } from './routes/s.$shareId'
+import { Route as ConnectTeamsTokenRouteImport } from './routes/connect.teams.$token'
 import { Route as LocalAppOrgIdAppIdRouteImport } from './routes/local-app.$orgId.$appId'
 import { Route as OrgOrgIdIndexRouteImport } from './routes/org.$orgId.index'
 import { Route as OrgOrgIdAiRouteImport } from './routes/org.$orgId.ai'
@@ -281,6 +282,11 @@ const PTokenRoute = PTokenRouteImport.update({
 const SShareIdRoute = SShareIdRouteImport.update({
   id: '/s/$shareId',
   path: '/s/$shareId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectTeamsTokenRoute = ConnectTeamsTokenRouteImport.update({
+  id: '/connect/teams/$token',
+  path: '/connect/teams/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LocalAppOrgIdAppIdRoute = LocalAppOrgIdAppIdRouteImport.update({
@@ -615,6 +621,7 @@ export interface FileRoutesByFullPath {
   '/docs/': typeof DocsIndexRoute
   '/marketplace/': typeof MarketplaceIndexRoute
   '/p/': typeof PIndexRoute
+  '/connect/teams/$token': typeof ConnectTeamsTokenRoute
   '/local-app/$orgId/$appId': typeof LocalAppOrgIdAppIdRoute
   '/org/$orgId/ai': typeof OrgOrgIdAiRoute
   '/org/$orgId/approvals': typeof OrgOrgIdApprovalsRoute
@@ -709,6 +716,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsIndexRoute
   '/marketplace': typeof MarketplaceIndexRoute
   '/p': typeof PIndexRoute
+  '/connect/teams/$token': typeof ConnectTeamsTokenRoute
   '/local-app/$orgId/$appId': typeof LocalAppOrgIdAppIdRoute
   '/org/$orgId/ai': typeof OrgOrgIdAiRoute
   '/org/$orgId/approvals': typeof OrgOrgIdApprovalsRoute
@@ -805,6 +813,7 @@ export interface FileRoutesById {
   '/docs/': typeof DocsIndexRoute
   '/marketplace/': typeof MarketplaceIndexRoute
   '/p/': typeof PIndexRoute
+  '/connect/teams/$token': typeof ConnectTeamsTokenRoute
   '/local-app/$orgId/$appId': typeof LocalAppOrgIdAppIdRoute
   '/org/$orgId/ai': typeof OrgOrgIdAiRoute
   '/org/$orgId/approvals': typeof OrgOrgIdApprovalsRoute
@@ -902,6 +911,7 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/marketplace/'
     | '/p/'
+    | '/connect/teams/$token'
     | '/local-app/$orgId/$appId'
     | '/org/$orgId/ai'
     | '/org/$orgId/approvals'
@@ -996,6 +1006,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/marketplace'
     | '/p'
+    | '/connect/teams/$token'
     | '/local-app/$orgId/$appId'
     | '/org/$orgId/ai'
     | '/org/$orgId/approvals'
@@ -1091,6 +1102,7 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/marketplace/'
     | '/p/'
+    | '/connect/teams/$token'
     | '/local-app/$orgId/$appId'
     | '/org/$orgId/ai'
     | '/org/$orgId/approvals'
@@ -1187,6 +1199,7 @@ export interface RootRouteChildren {
   DocsIndexRoute: typeof DocsIndexRoute
   MarketplaceIndexRoute: typeof MarketplaceIndexRoute
   PIndexRoute: typeof PIndexRoute
+  ConnectTeamsTokenRoute: typeof ConnectTeamsTokenRoute
   LocalAppOrgIdAppIdRoute: typeof LocalAppOrgIdAppIdRoute
 }
 
@@ -1442,6 +1455,13 @@ declare module '@tanstack/react-router' {
       path: '/s/$shareId'
       fullPath: '/s/$shareId'
       preLoaderRoute: typeof SShareIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect/teams/$token': {
+      id: '/connect/teams/$token'
+      path: '/connect/teams/$token'
+      fullPath: '/connect/teams/$token'
+      preLoaderRoute: typeof ConnectTeamsTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/local-app/$orgId/$appId': {
@@ -2009,6 +2029,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsIndexRoute: DocsIndexRoute,
   MarketplaceIndexRoute: MarketplaceIndexRoute,
   PIndexRoute: PIndexRoute,
+  ConnectTeamsTokenRoute: ConnectTeamsTokenRoute,
   LocalAppOrgIdAppIdRoute: LocalAppOrgIdAppIdRoute,
 }
 export const routeTree = rootRouteImport

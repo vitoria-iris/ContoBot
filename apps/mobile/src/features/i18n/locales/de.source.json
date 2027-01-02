@@ -9914,6 +9914,9 @@
   "vidro.toolLine.whatsapp": {
     "value": "your numbers"
   },
+  "vidro.toolLine.teams": {
+    "value": "agent bots"
+  },
   "vidro.toolLine.dashboards": {
     "value": "the week's numbers"
   },

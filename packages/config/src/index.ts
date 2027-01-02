@@ -276,6 +276,21 @@ export function agentMailRelayServing(
   return config.AGENT_MAIL_RELAY_SERVE === "on" || config.WALLET_RELAY_SERVE === "on";
 }
 
+/**
+ * Whether this server is configured to offer Microsoft Teams as a per-agent bot channel
+ * (docs/adr/doug-0262-teams-bot-channel.md). Requires both `TEAMS_APP_ID` and `TEAMS_APP_SECRET`.
+ * Without them, the server never exposes Teams bot endpoints or UI.
+ */
+export function teamsConfigured(config: Pick<Config, "TEAMS_APP_ID" | "TEAMS_APP_SECRET">): boolean {
+  return Boolean(config.TEAMS_APP_ID && config.TEAMS_APP_SECRET);
+}
+
+/** Public base URL where Microsoft Teams Bot Framework delivers activities for each bot. */
+export function teamsBotEndpointBase(config: Pick<Config, "TEAMS_BOT_ENDPOINT_BASE" | "PUBLIC_URL">): string {
+  const raw = config.TEAMS_BOT_ENDPOINT_BASE ?? `${config.PUBLIC_URL.replace(/\/+$/, "")}/api/webhooks/teams/messages`;
+  return raw.replace(/\/+$/, "");
+}
+
 /** Returns a copy of the config safe to log: secret values are masked. */
 export function redactConfig(config: Config): Record<string, unknown> {
   return Object.fromEntries(

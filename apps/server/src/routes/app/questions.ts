@@ -1,6 +1,23 @@
-import { answerQuestion, dismissQuestion, explainQuestion, getQuestion, MAX_MESSAGE_LENGTH } from "@contobot/engine";
+import {
+  answerQuestion,
+  dismissQuestion,
+  explainQuestion,
+  getQuestion,
+  MAX_MESSAGE_LENGTH,
+  syncTeamsCardResolved,
+} from "@contobot/engine";
 import { createRoute, z } from "@hono/zod-openapi";
-import { type AppDeps, body, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import {
+  type AppDeps,
+  body,
+  createAppRouter,
+  errors,
+  json,
+  OrgParams,
+  requireSession,
+  security,
+  teamsDeps,
+} from "./context";
 import { ChoiceNote } from "./schemas";
 
 const tags = ["Chat"];
@@ -87,6 +104,12 @@ export function questionRoutes(deps: AppDeps) {
         questionId,
         c.req.valid("json"),
       );
+      await syncTeamsCardResolved(teamsDeps(deps), orgId, "question", questionId, {
+        title: answered.text,
+        outcome: "answered",
+        words: answered.answer,
+        byUserId: c.get("user").id,
+      }).catch(() => {});
       return c.json(answered, 200);
     },
   );
@@ -103,7 +126,13 @@ export function questionRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, questionId } = c.req.valid("param");
-      return c.json(await dismissQuestion({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, questionId), 200);
+      const dismissed = await dismissQuestion({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, questionId);
+      await syncTeamsCardResolved(teamsDeps(deps), orgId, "question", questionId, {
+        title: dismissed.text,
+        outcome: "skipped",
+        byUserId: c.get("user").id,
+      }).catch(() => {});
+      return c.json(dismissed, 200);
     },
   );
 

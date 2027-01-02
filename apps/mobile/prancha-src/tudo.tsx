@@ -10,6 +10,7 @@ import { Inicio } from "./telas";
 /** The labels and what waits, as a busy team's phone has them (Agenda on, as it will be). */
 const LABELS: Record<ToolKey, string> = {
   whatsapp: "WhatsApp",
+  teams: "Microsoft Teams",
   calendar: "Agenda",
   media: "Mídia",
   search: "Buscar",

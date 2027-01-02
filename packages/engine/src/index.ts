@@ -679,6 +679,7 @@ export * from "./team-templates";
 export * from "./team-usage";
 export * from "./team-watch";
 export * from "./team-week";
+export * from "./teams";
 export * from "./telemetry";
 export * from "./thread-assess";
 export * from "./threads";

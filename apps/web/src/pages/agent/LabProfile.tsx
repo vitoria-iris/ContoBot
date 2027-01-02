@@ -50,6 +50,7 @@ import { RightHandMineRow } from "@/components/RightHandSettings";
 import type { useDirectory } from "@/hooks/useDirectory";
 import { type AgentSection, type AgentTab, thisMonth } from "@/lib/agent-edit";
 import { useVisibleChannels } from "./pieces";
+import { AgentTeamsLabRow } from "./TeamsNow";
 import "./lab-profile.css";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -386,6 +387,7 @@ export function LabProfile({
       <Group title={t("lab.agent.does")}>
         {rightHand && <RightHandLabComputerRow agent={agent} onSettings={() => onOpen("settings")} />}
         <Row icon="plug" label={t("agentFront.canUse")} value={String(apps)} onClick={() => onOpen("access")} />
+        <AgentTeamsLabRow agent={agent} />
         {onMcp && <Row icon="link" label={t("apps.useIn.mcpLabel")} value={t("apps.useIn.mcpValue")} onClick={onMcp} />}
         {!rightHand && <Row icon="chart" label={t("lab.usage")} onClick={() => onOpen("usage")} />}
         {!rightHand && viewer !== "member" && (

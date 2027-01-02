@@ -1,5 +1,6 @@
 import { isLoopback } from "@contobot/client/lib/server";
 import { isWorkAreaAnswer, WORK_AREA_ANSWERS } from "@contobot/client/lib/work-area";
+import { teamsConfigured } from "@contobot/config";
 import {
   acceptInvitation,
   accountDeletionPlan,
@@ -580,6 +581,10 @@ export function accountRoutes(deps: AppDeps) {
               description:
                 "ContoBot Widgets are turned on for this server (`HOME_WIDGETS`, docs/adr/doug-0191-douggy-widgets.md): the apps show Widgets and its routes answer. Off by default.",
             }),
+            teams: z.boolean().openapi({
+              description:
+                "Microsoft Teams per-agent bot channel is configured on this server (`TEAMS_APP_ID` and `TEAMS_APP_SECRET`, docs/adr/doug-0262-teams-bot-channel.md). Off by default.",
+            }),
             billingUrl: z.string().nullable().openapi({
               description:
                 "The billing service (BILLING_URL, ADR 0079): owners and admins open a workspace's plan and billing there through `POST …/billing-link`. Null: no billing.",
@@ -656,6 +661,7 @@ export function accountRoutes(deps: AppDeps) {
           walletUnreached: deps.adapters.zimMedia?.known?.() === false,
           localApps: config.LOCAL_APPS,
           homeWidgets: config.HOME_WIDGETS,
+          teams: teamsConfigured(config),
           cloud: isAgentesCloud(config.PUBLIC_URL),
           sourceDownload: deps.sourceDownload ?? null,
           landingPage: landingPageOn(config),

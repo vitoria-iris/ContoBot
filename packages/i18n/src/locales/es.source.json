@@ -71696,5 +71696,191 @@
   },
   "taughtTasks.errors.tooManySteps": {
     "value": "Too many steps in one task"
+  },
+  "teamsBot.subtitle": {
+    "value": "Connect Microsoft 365 once and turn on each agent as its own bot in Teams."
+  },
+  "teamsBot.connectM365": {
+    "value": "Connect Microsoft 365"
+  },
+  "teamsBot.copyAdminLink": {
+    "value": "Copy link for Teams admin"
+  },
+  "teamsBot.adminLinkCopied": {
+    "value": "Admin link copied"
+  },
+  "teamsBot.adminLinkHint": {
+    "value": "Share this link with a Microsoft 365 admin. It names your workspace before opening Microsoft."
+  },
+  "teamsBot.connectedTo": {
+    "value": "Connected to {{tenant}}"
+  },
+  "teamsBot.statusConnected": {
+    "value": "Connected"
+  },
+  "teamsBot.statusNeedsReconnect": {
+    "value": "Reconnect needed"
+  },
+  "teamsBot.statusDisconnected": {
+    "value": "Disconnected"
+  },
+  "teamsBot.statusActive": {
+    "value": "Active in Teams"
+  },
+  "teamsBot.statusProvisioning": {
+    "value": "Setting up in Teams..."
+  },
+  "teamsBot.statusRemoving": {
+    "value": "Removing from Teams..."
+  },
+  "teamsBot.statusOff": {
+    "value": "Off"
+  },
+  "teamsBot.disconnect": {
+    "value": "Disconnect"
+  },
+  "teamsBot.disconnectTitle": {
+    "value": "Disconnect Microsoft Teams?"
+  },
+  "teamsBot.disconnectText": {
+    "value": "This turns off every agent bot and removes their apps from your Microsoft Teams catalog."
+  },
+  "teamsBot.disconnectedToast": {
+    "value": "Microsoft Teams disconnected"
+  },
+  "teamsBot.connectedToast": {
+    "value": "Microsoft Teams connected"
+  },
+  "teamsBot.connectFailedToast": {
+    "value": "Could not connect Microsoft Teams"
+  },
+  "teamsBot.agentsHeading": {
+    "value": "Agents in Teams"
+  },
+  "teamsBot.agentsEmpty": {
+    "value": "No active agents yet."
+  },
+  "teamsBot.botEnabledToast": {
+    "value": "{{name}} is now active in Microsoft Teams"
+  },
+  "teamsBot.botDisabledToast": {
+    "value": "{{name}} was removed from Microsoft Teams"
+  },
+  "teamsBot.botPendingCleanupToast": {
+    "value": "Removal started for {{name}}. Remaining cleanup will retry automatically."
+  },
+  "teamsBot.syncProfile": {
+    "value": "Sync name and photo"
+  },
+  "teamsBot.syncedToast": {
+    "value": "Bot name and photo synced with Teams"
+  },
+  "teamsBot.notConnectedHint": {
+    "value": "An admin needs to connect Microsoft 365 in Settings before enabling this agent in Teams."
+  },
+  "teamsBot.openSettings": {
+    "value": "Open Connectors"
+  },
+  "teamsBot.agentDialogTitle": {
+    "value": "Microsoft Teams bot"
+  },
+  "teamsBot.agentDialogDesc": {
+    "value": "Let people message or mention this agent directly in Microsoft Teams."
+  },
+  "teamsBot.agentToggleLabel": {
+    "value": "Available as a bot in Teams"
+  },
+  "teamsBot.handoffTitle": {
+    "value": "Connect Microsoft Teams to {{workspace}}"
+  },
+  "teamsBot.handoffDesc": {
+    "value": "A workspace admin invited you to connect your Microsoft 365 organization to {{workspace}} in ContoBot."
+  },
+  "teamsBot.handoffPermissions": {
+    "value": "Microsoft will ask for permission to publish agent bots in your organization's Teams app catalog and to see who writes to them. Each agent only reads the teams and chats it is added to."
+  },
+  "teamsBot.handoffContinue": {
+    "value": "Continue to Microsoft"
+  },
+  "teamsBot.handoffExpiredTitle": {
+    "value": "This connect link is no longer valid"
+  },
+  "teamsBot.handoffExpiredDesc": {
+    "value": "Ask a workspace admin for a new Microsoft Teams connect link."
+  },
+  "teamsBot.handoffLoading": {
+    "value": "Loading workspace details..."
+  },
+  "teamsBot.card.thread": {
+    "value": "Conversation in Microsoft Teams"
+  },
+  "teamsBot.card.approvalNeeded": {
+    "value": "Needs your approval"
+  },
+  "teamsBot.card.answerPlaceholder": {
+    "value": "Type your answer"
+  },
+  "teamsBot.card.answer": {
+    "value": "Answer"
+  },
+  "teamsBot.card.skip": {
+    "value": "Skip"
+  },
+  "teamsBot.card.reasonPlaceholder": {
+    "value": "Reason (optional)"
+  },
+  "teamsBot.card.approve": {
+    "value": "Approve"
+  },
+  "teamsBot.card.refuse": {
+    "value": "Refuse"
+  },
+  "teamsBot.card.answered": {
+    "value": "{{name}} answered: {{words}}"
+  },
+  "teamsBot.card.skipped": {
+    "value": "Skipped by {{name}}"
+  },
+  "teamsBot.card.approved": {
+    "value": "Approved by {{name}}"
+  },
+  "teamsBot.card.refused": {
+    "value": "Refused by {{name}}"
+  },
+  "teamsBot.card.refusedWhy": {
+    "value": "Refused by {{name}}: {{words}}"
+  },
+  "teamsBot.card.failed": {
+    "value": "That didn't go through. It may have been decided already, or it isn't yours to decide. Open ContoBot to check."
+  },
+  "teamsBot.card.unknownPerson": {
+    "value": "I couldn't find your Microsoft account's email in this ContoBot workspace. Ask an admin to invite you, then message {{agent}} again."
+  },
+  "teamsBot.card.noAccess": {
+    "value": "You don't have access to {{agent}} in ContoBot. Ask whoever manages it to let you in."
+  },
+  "teamsBot.errors.off": {
+    "value": "Microsoft Teams bots are not configured on this server"
+  },
+  "teamsBot.errors.notConnected": {
+    "value": "Connect Microsoft 365 first"
+  },
+  "teamsBot.errors.botActive": {
+    "value": "This agent is already active in Microsoft Teams"
+  },
+  "teamsBot.errors.botRemoving": {
+    "value": "This agent is still being removed from Microsoft Teams"
+  },
+  "teamsBot.errors.provisionFailed": {
+    "value": "Could not finish setting up this bot in Microsoft Teams. No partial app was left behind."
+  },
+  "teamsBot.errors.invalidLink": {
+    "value": "This Microsoft Teams connect link is invalid or expired"
+  },
+  "teamsBot.errors.oauthFailed": {
+    "value": "Microsoft sign-in did not finish. Try connecting again."
+  },
+  "teamsBot.errors.otherTenant": {
+    "value": "Bots are still published in another Microsoft 365. Disconnect it before connecting this one."
   }
 }

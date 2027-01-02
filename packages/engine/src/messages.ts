@@ -1690,7 +1690,7 @@ export async function postPersonMessage(
      * the server decides to say on its own goes here: that is a notice to the agent (`deliverNotice`), never a message
      * in a person's name.
      */
-    origin?: "app" | "mcp" | "surface" | "whatsapp";
+    origin?: "app" | "mcp" | "surface" | "whatsapp" | "teams";
   },
   /**
    * `place`: the conversation and this person's keys there, when the caller already let them speak in it without

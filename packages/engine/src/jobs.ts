@@ -168,6 +168,9 @@ import { purgeOrgFiles, purgeUserFiles, runMigration, type StorageDeps } from ".
 import { postStretchCard, STRETCH_JOB, type StretchHold } from "./stretch";
 import { sayTeamHello } from "./team-templates";
 import { postTeamWeek, TEAM_DAY_JOB, TEAM_WEEK_JOB } from "./team-week";
+import { syncAgentTeamsBotProfile } from "./teams/bots";
+import { mirrorTeamsAgentReply } from "./teams/inbound";
+import { TEAMS_SYNC_PROFILE_JOB } from "./teams/sync";
 import { isAgentesCloud } from "./telemetry";
 import { assessThread } from "./thread-assess";
 import { notifyUsageCapReached, USAGE_CAP_JOB } from "./usage-caps";
@@ -804,6 +807,13 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
             deps.log?.warn("WhatsApp group mirror failed", { messageId: message.id, error: String(error) }),
           );
         }
+        // A Teams user asked from Microsoft Teams (docs/adr/doug-0262-teams-bot-channel.md): mirror the agent's reply
+        // back to the originating Teams chat or thread.
+        if (deps.teams && where?.kind === "dm") {
+          await mirrorTeamsAgentReply(deps.teams, message).catch((error: unknown) =>
+            deps.log?.warn("Teams reply mirror failed", { messageId: message.id, error: String(error) }),
+          );
+        }
         // A notice is for its own agent (`deliverNotice` starts or joins its run), a no-AI card says why
         // its agent didn't answer, and an action card waits for a person's click: nobody else chimes in.
         // The brakes' digest and loop stop (ADR 0131) are for a person too.
@@ -1279,6 +1289,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           connectors: deps.connectors,
           githubApp: deps.githubApp,
           mail: deps.mail,
+          teams: deps.teams,
           log: deps.log,
         },
         String(job.payload.orgId),
@@ -1661,6 +1672,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         job,
         ctx,
       );
+    },
+    [TEAMS_SYNC_PROFILE_JOB]: async (job) => {
+      if (!deps.teams) return;
+      await syncAgentTeamsBotProfile(deps.teams, orgOf(job), String(job.payload.agentId ?? ""));
     },
   };
   // A waiting run whose ask may have just been handled here checks early (`parked-asks.ts`). After the routing, not

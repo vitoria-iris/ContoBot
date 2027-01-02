@@ -24,6 +24,7 @@ import type {
   StorageDeps,
   StreamBroker,
   TaughtTaskDeps,
+  TeamsDeps,
   VideoReviewDeps,
   VoiceDeps,
   WalletViewDeps,
@@ -126,4 +127,6 @@ export interface AppExtras {
   live?: LiveDocs;
   /** What the live files' engine functions take (creating one, its pictures, office files, ADR 0198). */
   liveDeps?: LiveDeps;
+  /** Microsoft Teams per-agent bot channel deps override (tests inject a fake provisioner / JWT verifier). */
+  teams?: TeamsDeps;
 }

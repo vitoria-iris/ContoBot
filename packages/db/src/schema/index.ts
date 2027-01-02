@@ -58,6 +58,7 @@ export * from "./skills";
 export * from "./storage";
 export * from "./taught-tasks";
 export * from "./team-actions";
+export * from "./teams";
 export * from "./telemetry";
 export * from "./tenancy";
 export * from "./usage-cap-holds";

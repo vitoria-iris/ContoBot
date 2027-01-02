@@ -1,4 +1,11 @@
-import { useIssues, useOverview, useVideoReviews, useWhatsApp, useWhatsAppChats } from "@contobot/client";
+import {
+  useAuthConfig,
+  useIssues,
+  useOverview,
+  useVideoReviews,
+  useWhatsApp,
+  useWhatsAppChats,
+} from "@contobot/client";
 import { marketplaceWords } from "@contobot/client/lib/marketplace-words";
 import { can } from "@contobot/client/lib/permissions";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
@@ -86,14 +93,16 @@ export function useAllTools({ whatsappCount }: { whatsappCount: boolean }) {
   const { org, orgId } = useOrg();
   const meId = useMeId();
   const whatsapp = useWhatsAppShown();
+  const teams = useAuthConfig().data?.teams === true;
   const media = useMediaOn();
   const portal = usePortalOn();
   const calendar = useCalendarOn();
   const review = useReviewWords();
   const portalWords = usePortalWords();
   const available = useMemo(
-    () => toolsHere({ whatsapp, media, portal, calendar, member: can(org, "read"), hidden: org?.hiddenTools ?? [] }),
-    [whatsapp, media, portal, calendar, org],
+    () =>
+      toolsHere({ whatsapp, teams, media, portal, calendar, member: can(org, "read"), hidden: org?.hiddenTools ?? [] }),
+    [whatsapp, teams, media, portal, calendar, org],
   );
   const { pins, setPins } = usePins(orgId);
   const front = useMemo(() => frontOf(available, pins), [available, pins]);
@@ -112,6 +121,7 @@ export function useAllTools({ whatsappCount }: { whatsappCount: boolean }) {
   };
   const labels: Record<ToolKey, string> = {
     whatsapp: "WhatsApp",
+    teams: "Microsoft Teams",
     calendar: t("mobile.homeTools.calendar"),
     media: t("shell.media"),
     search: t("mobile.homeTools.searchTile"),
@@ -393,6 +403,8 @@ function ToolCell({
       >
         {tool.icon === "whatsapp" ? (
           <WhatsAppMark size={GLYPH + 2} />
+        ) : tool.icon === "teams" ? (
+          <Icon name="bubble" size={GLYPH} color={c.ink} />
         ) : (
           <Icon name={tool.icon as IconName} size={GLYPH} color={c.ink} />
         )}

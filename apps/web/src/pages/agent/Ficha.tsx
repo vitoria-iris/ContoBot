@@ -37,6 +37,7 @@ import { ComputerNow } from "./ComputerNow";
 import { useAgentEdit } from "./context";
 import { useRepoSuffix } from "./Repos";
 import { AudienceEditor, BudgetEditor, ChannelsEditor, EditorsEditor, OwnerEditor } from "./SettingsTab";
+import { TeamsNow } from "./TeamsNow";
 import { Cell, WorkCard } from "./Work";
 
 /** The fact sheet's own dialogs; who thinks, where it works and the browser open the page's (`openWork`). */
@@ -108,6 +109,7 @@ export function Ficha() {
           <>
             <ComputerNow />
             <MailNow />
+            <TeamsNow />
           </>
         }
         after={
