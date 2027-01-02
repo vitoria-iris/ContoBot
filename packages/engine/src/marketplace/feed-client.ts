@@ -27,6 +27,7 @@ import {
   reportFeedItem,
   withdrawOwnFeedItem,
 } from "./feed-serve";
+import { releaseOf } from "./listing-reach";
 import { isBotPayload, isSkillPayload, type MarketplaceDeps, UUID_RE } from "./service";
 import { SHARE_ID_PATTERN } from "./share-id";
 import { runMarketplaceFeedItemSync } from "./sync";
@@ -542,6 +543,7 @@ export async function submitListingToFeed(
       content,
       fromUrl: null,
       review: source.review,
+      local: true,
       unlisted: sendUnlisted,
       shareId: proposedShareId,
     });
@@ -593,7 +595,17 @@ export async function submitListingToFeed(
     shareId: status.shareId ?? here?.shareId ?? null,
     site: feedSiteOf(source),
   };
-  await db.update(listings).set({ feedSubmission: submission }).where(eq(listings.id, listing.id));
+  // Approved on the spot (`auto`, or the content the feed already has): other workspaces see this version of it too.
+  const moves =
+    source.kind === "local" &&
+    status.state === "approved" &&
+    !sendUnlisted &&
+    listing.publicRelease &&
+    listing.publicRelease.version !== null;
+  await db
+    .update(listings)
+    .set({ feedSubmission: submission, ...(moves ? { publicRelease: releaseOf(listing) } : {}) })
+    .where(eq(listings.id, listing.id));
   // Live at once: this server's own Marketplace shows it at the workers' next look, not an hour later.
   if (status.state === "approved") await feedReadSoon(db, now);
   await recordAudit(db, {

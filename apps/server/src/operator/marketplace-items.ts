@@ -30,7 +30,7 @@ const errors = {
     "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
   ),
   409: errorResponse(
-    "`marketplace_item.builtin`: built in, read only. `marketplace_item.stale`: saved by someone else since (`params.revision`). `marketplace_item.taken`: another item has this handle or slug (`params.field`). `marketplace_item.published`: once published, never a draft again. `marketplace_item.not_draft`: only a draft never published is deleted",
+    "`marketplace_item.builtin`: built in, read only. `marketplace_item.stale`: saved by someone else since (`params.revision`). `marketplace_item.taken`: another item has this handle or slug (`params.field`). `marketplace_item.published`: once published, never a draft again. `marketplace_item.not_draft`: only a draft never published is deleted. `marketplace_item.community`: someone else's, only its state changes",
   ),
 };
 
@@ -141,12 +141,13 @@ const ContentInput = z.record(z.string(), z.unknown()).openapi("OperatorMarketpl
 
 const summary = {
   key: z.string().openapi({ example: "feed-01941f29-7c00-7aaa-8000-3b1f0c9d2e11" }),
-  source: z.enum(["builtin", "panel"]),
+  source: z.enum(["builtin", "panel", "community"]),
   editable: z.boolean(),
   kind: Kind,
   name: z.string(),
   summary: z.string(),
   category: z.string(),
+  authorName: z.string(),
   audience: Audience,
   state: State,
   version: z.number().int().openapi({ description: "What servers have; 0 until first published" }),
@@ -239,7 +240,8 @@ export function registerOperatorMarketplaceItems(api: OpenAPIHono, deps: Operato
       method: "get",
       path: "/marketplace/items",
       tags,
-      summary: "The operator's Marketplace items, newest change first, then the built-in ones",
+      summary:
+        "The operator's Marketplace items and the approved ones others sent, newest change first, then the built-in ones",
       responses: { 200: json(z.object({ items: z.array(Summary) }).openapi("OperatorMarketplaceItems")), ...errors },
     }),
     async (c) => (serves() ? c.json({ items: await listPanelItems(db) }, 200) : off(c)),

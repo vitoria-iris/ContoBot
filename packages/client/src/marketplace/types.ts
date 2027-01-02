@@ -341,6 +341,8 @@ export interface MarketplaceListingSummary {
   version: number;
   installCount: number;
   createdAt: string;
+  /** Where a person reviews what goes public: how this version's review stands. */
+  review?: "pending" | "approved" | "rejected" | "superseded" | "unsent";
 }
 
 export interface PublishMarketplaceVersionInput {

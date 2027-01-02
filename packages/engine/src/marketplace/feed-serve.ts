@@ -1,6 +1,8 @@
 import { and, asc, count, type Database, desc, eq, or, schema, sql } from "@contobot/db";
 import { sha256 } from "../crypto";
 import { ConflictError, NotFoundError, TooManyError, ValidationError } from "../errors";
+import { enqueue } from "../outbox";
+import { canonicalJson } from "../tools/json-schema";
 import { assertNotCloudOnly } from "./cloud-only";
 import {
   checkFeedContent,
@@ -16,6 +18,7 @@ import {
 } from "./feed";
 import { isReservedAuthor } from "./reserved-author";
 import { newShareId, SHARE_ID_PATTERN } from "./share-id";
+import { MARKETPLACE_SYNC_LISTING_JOB } from "./sync";
 
 /**
  * The serving side of the Marketplace feed (docs/adr/doug-0151-marketplace-feed.md), on ContoBot's own site
@@ -23,7 +26,7 @@ import { newShareId, SHARE_ID_PATTERN } from "./share-id";
  * and the feed built from what they approved.
  */
 
-const { marketplaceFeedItems: items, marketplaceFeedSubmissions: submissions } = schema;
+const { marketplaceFeedItems: items, marketplaceFeedSubmissions: submissions, marketplaceListings: listings } = schema;
 
 /** Pending submissions at most: past it, a new one is refused until the reviewers catch up. */
 export const FEED_PENDING_MAX = 500;
@@ -45,6 +48,8 @@ export interface FeedSubmissionInput {
   fromUrl?: string | null;
   /** Default `people`. */
   review?: FeedReview;
+  /** Sent by a workspace of this server. */
+  local?: boolean;
   /**
    * For a public link alone (addendum 2026-12-10): live at once while the item is a link alone (or new), out of the
    * feed itself. An item already listed takes it as any other version.
@@ -115,6 +120,22 @@ export async function receiveFeedSubmission(db: Database, input: FeedSubmissionI
       // Nothing changed since what the feed serves: nothing to review.
       return { ...liveStatus(live), id: live.id };
     }
+    const [waiting] = await tx
+      .select()
+      .from(submissions)
+      .where(and(eq(submissions.keyHash, keyHash), eq(submissions.state, "pending")))
+      .orderBy(desc(submissions.createdAt))
+      .limit(1);
+    if (
+      waiting &&
+      input.review !== "auto" &&
+      waiting.unlisted === unlisted &&
+      waiting.releaseHash === releaseHash &&
+      contentKey(waiting) === contentKey(content)
+    ) {
+      // The same content is already in the queue: it keeps its place, and the reviewer the one they opened.
+      return { id: waiting.id, state: "pending", itemId: live?.id ?? null, note: null, version: live?.version ?? null };
+    }
     await tx
       .update(submissions)
       .set({ state: "superseded", reviewedAt: new Date() })
@@ -127,6 +148,7 @@ export async function receiveFeedSubmission(db: Database, input: FeedSubmissionI
         ...contentColumns(content),
         releaseHash,
         fromUrl: cleanUrl(input.fromUrl),
+        local: input.local === true,
         unlisted,
         shareId: typeof input.shareId === "string" && SHARE_ID_PATTERN.test(input.shareId) ? input.shareId : null,
       })
@@ -173,6 +195,69 @@ function sameListing(live: typeof items.$inferSelect, content: MarketplaceFeedCo
     live.authorName === content.authorName &&
     live.tags.join("\n") === content.tags.join("\n")
   );
+}
+
+/** Everything a submission would publish, as one string to compare. */
+const contentKey = (c: MarketplaceFeedContent | typeof submissions.$inferSelect) =>
+  canonicalJson(contentColumns({ ...c, locale: c.locale ?? null }));
+
+/** The publisher took the listing back: what of it still waits is never approved. */
+export async function dropPendingSubmission(db: Database, key: string): Promise<void> {
+  await db
+    .update(submissions)
+    .set({ state: "superseded", reviewedAt: new Date() })
+    .where(and(eq(submissions.keyHash, feedKeyHash(key)), eq(submissions.state, "pending")));
+}
+
+/**
+ * The listing of this server a submission came from hears the answer at once. One that was public before reviews began
+ * keeps reaching other workspaces as it was (`publicRelease`): approved, the version they see becomes this one.
+ */
+async function tellListing(
+  tx: Database,
+  s: typeof submissions.$inferSelect,
+  answer: { state: "approved" | "rejected"; note: string | null; itemId?: string; shareId?: string | null },
+) {
+  const [row] = await tx.select().from(listings).where(sql`${listings.feedSubmission}->>'id' = ${s.id}`).for("update");
+  const sent = row?.feedSubmission;
+  if (!row || !sent) return;
+  const moves = answer.state === "approved" && !s.unlisted && row.publicRelease && row.publicRelease.version !== null;
+  await tx
+    .update(listings)
+    .set({
+      feedSubmission: {
+        ...sent,
+        state: answer.state,
+        note: answer.note,
+        checkedAt: new Date().toISOString(),
+        ...(answer.itemId ? { itemId: answer.itemId } : {}),
+        ...(answer.shareId ? { shareId: answer.shareId } : {}),
+      },
+      ...(moves
+        ? {
+            publicRelease: {
+              version: sent.version,
+              name: s.name,
+              summary: s.summary,
+              description: s.description,
+              category: s.category,
+              tags: s.tags,
+              authorName: s.authorName,
+              payload: s.payload,
+              releaseHash: s.releaseHash,
+            },
+          }
+        : {}),
+    })
+    .where(eq(listings.id, row.id));
+  if (moves) {
+    await enqueue(tx, {
+      orgId: row.orgId,
+      kind: MARKETPLACE_SYNC_LISTING_JOB,
+      payload: { listingId: row.id },
+      dedupeKey: `marketplace-sync:${row.id}:approved:${s.id}`,
+    });
+  }
 }
 
 function contentColumns(content: MarketplaceFeedContent) {
@@ -278,6 +363,15 @@ export async function approveFeedSubmission(
   return db.transaction((tx) => approveIn(tx, id, note));
 }
 
+/** The version of a key's item that is in the catalog now, null when none is. */
+async function listedVersion(tx: Database, keyHash: string): Promise<number | null> {
+  const [item] = await tx
+    .select({ version: items.version })
+    .from(items)
+    .where(and(eq(items.keyHash, keyHash), eq(items.state, "live"), eq(items.unlisted, false)));
+  return item?.version ?? null;
+}
+
 /** The link id an approved submission's item gets: the proposed one unless another item has it, else a new one. */
 async function shareIdFor(tx: Database, proposed: string | null, keyHash: string): Promise<string> {
   if (proposed) {
@@ -304,6 +398,7 @@ async function approveIn(tx: Database, id: string, note: string | null | undefin
   // Again here: what it copies may have become this server's alone while it waited for its review.
   await assertNotCloudOnly(tx, { payload: s.payload });
   const now = new Date();
+  const replacedVersion = await listedVersion(tx, s.keyHash);
   const shareId = await shareIdFor(tx, s.shareId, s.keyHash);
   const [item] = await tx
     .insert(items)
@@ -322,6 +417,7 @@ async function approveIn(tx: Database, id: string, note: string | null | undefin
         ...content,
         releaseHash: s.releaseHash,
         version: sql`${items.version} + 1`,
+        revision: sql`${items.revision} + 1`,
         state: "live",
         withdrawnBy: null,
         // An item made before links had none, and one whose publisher ended its link gets a new one (the old address
@@ -335,8 +431,14 @@ async function approveIn(tx: Database, id: string, note: string | null | undefin
   if (!item) throw new Error("feed item upsert returned nothing");
   await tx
     .update(submissions)
-    .set({ state: "approved", itemId: item.id, note: note?.trim() || null, reviewedAt: now })
+    .set({ state: "approved", itemId: item.id, note: note?.trim() || null, reviewedAt: now, replacedVersion })
     .where(eq(submissions.id, id));
+  await tellListing(tx, s, {
+    state: "approved",
+    note: note?.trim() || null,
+    itemId: item.id,
+    shareId: item.shareId,
+  });
   return { itemId: item.id, version: item.version, shareId: item.shareId };
 }
 
@@ -345,11 +447,18 @@ export async function rejectFeedSubmission(db: Database, id: string, note: strin
   const reason = note.trim();
   if (!reason) throw new ValidationError("Say why, for the publisher", "marketplace_feed.note");
   await db.transaction(async (tx) => {
-    await pendingSubmission(tx, id);
+    const s = await pendingSubmission(tx, id);
+    const note = reason.slice(0, 2000);
     await tx
       .update(submissions)
-      .set({ state: "rejected", note: reason.slice(0, 2000), reviewedAt: new Date() })
+      .set({
+        state: "rejected",
+        note,
+        reviewedAt: new Date(),
+        replacedVersion: await listedVersion(tx, s.keyHash),
+      })
       .where(eq(submissions.id, id));
+    await tellListing(tx, s, { state: "rejected", note });
   });
 }
 
@@ -393,12 +502,29 @@ export async function listFeedItems(db: Database): Promise<FeedItemFacts[]> {
 
 /** Takes an item out of the feed (or puts a withdrawn one back): servers see its source removed at their next read. */
 export async function setFeedItemState(db: Database, id: string, state: "live" | "withdrawn"): Promise<void> {
-  const [row] = await db
-    .update(items)
-    .set({ state, withdrawnBy: state === "withdrawn" ? "operator" : null, updatedAt: new Date() })
-    .where(and(eq(items.id, id), eq(items.origin, "submission")))
-    .returning({ id: items.id });
-  if (!row) throw new NotFoundError("No feed item with this id");
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(items)
+      .set({
+        state,
+        withdrawnBy: state === "withdrawn" ? "operator" : null,
+        revision: sql`${items.revision} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(items.id, id), eq(items.origin, "submission")))
+      .returning({ id: items.id, payload: items.payload });
+    if (!row) throw new NotFoundError("No feed item with this id");
+    if (state === "live") {
+      // What it copies may have become this server's alone since.
+      await assertNotCloudOnly(tx, { payload: row.payload });
+      return;
+    }
+    // A listing of this server's behind it stops reaching other workspaces by itself too: back live, the item does.
+    await tx
+      .update(listings)
+      .set({ publicRelease: { version: null } })
+      .where(and(eq(listings.visibility, "public"), sql`${listings.feedSubmission}->>'itemId' = ${id}`));
+  });
 }
 
 /**

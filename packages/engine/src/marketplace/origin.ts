@@ -1,7 +1,7 @@
 import { and, type Database, eq, inArray, schema } from "@contobot/db";
 import { catalogForLocale } from "./catalog";
 import { feedIdFromKey, feedItemKey } from "./feed-keys";
-import { followedListing } from "./listing-reach";
+import { asOthersSee, followedListing } from "./listing-reach";
 import {
   botReleaseHash,
   botReleaseValues,
@@ -295,7 +295,7 @@ export async function resolveLatestBotForStamp(
     .select()
     .from(marketplaceListings)
     .where(and(eq(marketplaceListings.id, listingId), eq(marketplaceListings.kind, "bot"), followedListing(orgId)));
-  return listing ? latestBotFromListing(listing) : null;
+  return listing ? latestBotFromListing(asOthersSee(listing, orgId)) : null;
 }
 
 export async function resolveLatestSkillForStamp(
@@ -316,7 +316,7 @@ export async function resolveLatestSkillForStamp(
     .select()
     .from(marketplaceListings)
     .where(and(eq(marketplaceListings.id, listingId), followedListing(orgId)));
-  return listing ? latestSkillFromListing(listing, bundledSlug) : null;
+  return listing ? latestSkillFromListing(asOthersSee(listing, orgId), bundledSlug) : null;
 }
 
 interface AttachedSkillSnapshot {
@@ -600,7 +600,7 @@ export async function marketplaceOriginForAgents(
     ),
   ]);
 
-  const listingsById = new Map(listingRows.map((l) => [l.id, l]));
+  const listingsById = new Map(listingRows.map((l) => [l.id, asOthersSee(l, orgId)]));
   const knowledgeById = new Map(knowledgeRows.map((k) => [k.id, k]));
   const skillsByAgent = new Map<string, AttachedSkillSnapshot[]>();
   for (const row of skillRows) {
@@ -670,7 +670,7 @@ export async function marketplaceOriginForSkills(
           .from(marketplaceListings)
           .where(and(inArray(marketplaceListings.id, listingIds), followedListing(orgId)))
       : [];
-  const listingsById = new Map(listingRows.map((l) => [l.id, l]));
+  const listingsById = new Map(listingRows.map((l) => [l.id, asOthersSee(l, orgId)]));
   const feedByKey = await feedRows(
     db,
     stamped.filter((s) => s.marketplaceSource.source === "feed").map((s) => s.marketplaceSource.itemKey),

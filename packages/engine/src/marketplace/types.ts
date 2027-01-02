@@ -272,6 +272,11 @@ export interface MarketplaceListingSummary {
   version: number;
   installCount: number;
   createdAt: string;
+  /**
+   * Where a person reviews what goes public (docs/adr/doug-0259-marketplace-panel-items.md): how the review of this
+   * version stands, `unsent` when the queue took no more. Absent when nobody reviews it.
+   */
+  review?: "pending" | "approved" | "rejected" | "superseded" | "unsent";
 }
 
 export interface PublishListingVersionInput {

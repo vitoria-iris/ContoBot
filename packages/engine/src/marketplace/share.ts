@@ -17,6 +17,7 @@ import {
   withdrawSharedFeedItem,
 } from "./feed-client";
 import { botReleaseHash, skillReleaseHash } from "./parts";
+import { publishBot, publishListingVersion, publishSkill } from "./publish";
 import {
   collectPublishableBotSnapshot,
   importMarketplaceBot,
@@ -25,11 +26,8 @@ import {
   isSkillPayload,
   listingItemId,
   type MarketplaceDeps,
-  publishBotToMarketplace,
-  publishSkillToMarketplace,
   UUID_RE,
 } from "./service";
-import { publishMarketplaceListingVersion } from "./sync";
 import type {
   ImportMarketplaceBotInput,
   ImportMarketplaceBotResult,
@@ -206,6 +204,7 @@ export async function shareMarketplaceSource(
 ): Promise<MarketplaceShare> {
   const { db } = deps;
   const membership = await requirePermission(db, actorId, orgId, "read");
+  const publishing = { db, feed: deps.feed ?? null };
   const kind = "agentId" in source ? "bot" : "skill";
   const sourceId = "agentId" in source ? source.agentId : source.skillId;
   if (!UUID_RE.test(sourceId)) throw new NotFoundError(kind === "bot" ? "Agent not found" : "Skill not found");
@@ -231,20 +230,14 @@ export async function shareMarketplaceSource(
   if (!mine) {
     const created =
       kind === "bot"
-        ? await publishBotToMarketplace(db, actorId, orgId, { agentId: sourceId, visibility: "org" }, { via: "share" })
-        : await publishSkillToMarketplace(
-            db,
-            actorId,
-            orgId,
-            { skillId: sourceId, visibility: "org" },
-            { via: "share" },
-          );
+        ? await publishBot(publishing, actorId, orgId, { agentId: sourceId, visibility: "org" }, { via: "share" })
+        : await publishSkill(publishing, actorId, orgId, { skillId: sourceId, visibility: "org" }, { via: "share" });
     listingId = created.id;
   } else {
     listingId = mine.id;
     if ((await currentReleaseHash(db, actorId, orgId, mine)) !== mine.releaseHash) {
-      await publishMarketplaceListingVersion(
-        db,
+      await publishListingVersion(
+        publishing,
         actorId,
         orgId,
         mine.id,

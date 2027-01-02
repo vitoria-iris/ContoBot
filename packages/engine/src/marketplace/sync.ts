@@ -14,6 +14,7 @@ import { SKILL_LIMITS, SKILL_NAME, type SkillDeps, saveSkill, skillsOf, writeSki
 import { openOrg } from "../standing";
 import { assertNotCloudOnly, feedOriginsOf } from "./cloud-only";
 import { feedItemKey } from "./feed-keys";
+import { asOthersSee, isPublicListing, releaseOf } from "./listing-reach";
 import {
   evaluateBotOrigin,
   evaluateSkillOrigin,
@@ -102,6 +103,8 @@ export async function publishMarketplaceListingVersion(
   orgId: string,
   listingId: string,
   input: PublishListingVersionInput = {},
+  /** `held`: a public version waits for a person's approval before another workspace sees it (`publish.ts`). */
+  options: { held?: boolean } = {},
 ): Promise<MarketplaceListingSummary> {
   const membership = await requirePermission(db, actorId, orgId, "read");
   if (!UUID_RE.test(listingId)) throw new NotFoundError("Marketplace listing not found");
@@ -226,9 +229,18 @@ export async function publishMarketplaceListingVersion(
   if (nextVisibility === "public" || listing.shareId || listing.feedSubmission) {
     await assertNotCloudOnly(db, { origins: nextFeedOrigins, payload: nextPayload });
   }
+  // Kept back, others go on with what they already saw: nothing when it was never public, else the version before this.
+  const held = nextVisibility === "public" && options.held === true;
+  const publicRelease =
+    nextVisibility !== "public" || (!held && listing.visibility !== "public")
+      ? null
+      : held && listing.visibility !== "public"
+        ? ({ version: null } as const)
+        : (listing.publicRelease ?? (held ? releaseOf(listing) : null));
   const [updated] = await db
     .update(marketplaceListings)
     .set({
+      publicRelease,
       feedOrigins: nextFeedOrigins,
       name: nextName,
       summary: nextSummary,
@@ -267,7 +279,8 @@ export async function publishMarketplaceListingVersion(
     payload: { listingId: updated.id },
     dedupeKey: `marketplace-sync:${updated.id}:v${updated.version}`,
   });
-  if (updated.feedKey) {
+  // One kept back is sent to its review by `publish.ts`, once.
+  if (updated.feedKey && !held) {
     await enqueue(db, {
       orgId,
       kind: MARKETPLACE_FEED_SUBMIT_JOB,
@@ -1182,13 +1195,17 @@ export async function runMarketplaceListingSync(
 
   const [listing] = await db.select().from(marketplaceListings).where(eq(marketplaceListings.id, listingId));
   if (!listing) return { syncedAgents: 0, syncedSkills: 0 };
+  // Another workspace's installs follow what it may see of the listing, not a version still waiting for review.
+  const reachesOthers = isPublicListing(listing) || listing.shareId !== null;
+  const forOthers = asOthersSee(listing, null);
 
   let syncedAgents = 0;
   let syncedSkills = 0;
 
   if (listing.kind === "bot" && isBotPayload(listing.payload)) {
-    const latest = latestBotFromListing(listing);
-    if (!latest) return { syncedAgents: 0, syncedSkills: 0 };
+    const own = latestBotFromListing(listing);
+    const others = latestBotFromListing(forOthers);
+    if (!own || !others) return { syncedAgents: 0, syncedSkills: 0 };
 
     const candidates = await db
       .select({ agent: agents })
@@ -1200,12 +1217,13 @@ export async function runMarketplaceListingSync(
           isNull(agents.deletedAt),
           isNull(agents.archivedAt),
           sql`${agents.marketplaceSource}->>'listingId' = ${listingId}`,
-          listing.visibility === "public" || listing.shareId ? undefined : eq(agents.orgId, listing.orgId),
+          reachesOthers ? undefined : eq(agents.orgId, listing.orgId),
         ),
       );
 
     for (const { agent } of candidates) {
       const stamp = agent.marketplaceSource;
+      const latest = agent.orgId === listing.orgId ? own : others;
       if (!stamp || stamp.autoUpdate === false) continue;
       if (stamp.version === latest.version && stamp.releaseHash === latest.releaseHash) continue;
       try {
@@ -1223,8 +1241,9 @@ export async function runMarketplaceListingSync(
       }
     }
   } else if (listing.kind === "skill" && isSkillPayload(listing.payload)) {
-    const latest = latestSkillFromListing(listing);
-    if (!latest) return { syncedAgents: 0, syncedSkills: 0 };
+    const own = latestSkillFromListing(listing);
+    const others = latestSkillFromListing(forOthers);
+    if (!own || !others) return { syncedAgents: 0, syncedSkills: 0 };
 
     const candidates = await db
       .select({ skill: skills })
@@ -1235,12 +1254,13 @@ export async function runMarketplaceListingSync(
           openOrg,
           isNull(skills.deletedAt),
           sql`${skills.marketplaceSource}->>'listingId' = ${listingId}`,
-          listing.visibility === "public" || listing.shareId ? undefined : eq(skills.orgId, listing.orgId),
+          reachesOthers ? undefined : eq(skills.orgId, listing.orgId),
         ),
       );
 
     for (const { skill } of candidates) {
       const stamp = skill.marketplaceSource;
+      const latest = skill.orgId === listing.orgId ? own : others;
       if (stamp?.sourceKind !== "skill" || stamp.autoUpdate === false) continue;
       if (stamp.version === latest.version && stamp.releaseHash === latest.releaseHash) continue;
       try {

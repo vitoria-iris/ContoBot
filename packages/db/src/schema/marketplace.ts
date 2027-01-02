@@ -66,6 +66,24 @@ export interface MarketplaceFeedSubmissionState {
   site?: string;
 }
 
+/**
+ * What other workspaces see of a public listing on a server where a person reviews what goes public
+ * (docs/adr/doug-0259-marketplace-panel-items.md): the last content that may reach them, or nothing (`version` null).
+ */
+export type MarketplacePublicRelease =
+  | { version: null }
+  | {
+      version: number;
+      name: string;
+      summary: string;
+      description: string;
+      category: string;
+      tags: string[];
+      authorName: string;
+      payload: MarketplaceBotPayload | MarketplaceSkillPayload;
+      releaseHash: string;
+    };
+
 export const marketplaceListings = pgTable(
   "marketplace_listings",
   {
@@ -103,6 +121,11 @@ export const marketplaceListings = pgTable(
      * any signed-in person add it to a workspace of theirs. Null while it isn't shared; a new one is drawn after a revoke.
      */
     shareId: text(),
+    /**
+     * Null: other workspaces see a public listing as it is. Set while its content waits for a person's review: they see
+     * this instead, the listing's own workspace always sees the row.
+     */
+    publicRelease: jsonb().$type<MarketplacePublicRelease | null>(),
     /**
      * The feed items (`feed-<id>`) this listing's content came from, so a copy of an item for ContoBot Cloud alone never
      * goes public (docs/adr/doug-0259-marketplace-panel-items.md).

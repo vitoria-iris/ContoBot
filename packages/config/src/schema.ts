@@ -1147,9 +1147,9 @@ export const envVars = {
     section: "Connectors",
   },
   MARKETPLACE_FEED_REVIEW: {
-    schema: z.enum(["auto", "people"]).default("auto"),
+    schema: z.enum(["auto", "people"]).default("people"),
     description:
-      "How a bot or skill sent to the Marketplace feed reaches every server (`MARKETPLACE_FEED_SERVE=on`, docs/adr/doug-0151-marketplace-feed.md, addendum 2026-12-09). `auto` (default): live at once once its checks pass (sizes, no secrets, no reserved author), signed with its publisher's name; an operator withdraws one through the operator API, and a withdrawn item's next version waits for a person. `people`: every submission waits for an operator's approval, the choice for a server whose customers install from the feed: with `auto` anyone could publish to them. The operator's own items wait for nobody.",
+      "How a bot or skill sent to the Marketplace feed reaches every server (`MARKETPLACE_FEED_SERVE=on`, docs/adr/doug-0151-marketplace-feed.md, addendum 2026-12-09). `people` (default): every submission, and every new version of an approved item, waits for an operator's approval through the operator API (`/api/operator/v1/marketplace/submissions`), and a listing one of this server's own workspaces makes public reaches no other workspace before it (docs/adr/doug-0259-marketplace-panel-items.md). `auto`: live at once once its checks pass (sizes, no secrets, no reserved author), signed with its publisher's name, so anyone could publish to whoever installs from the feed; an operator withdraws one through the operator API, and a withdrawn item's next version waits for a person. The operator's own items wait for nobody, and a link alone never does.",
     section: "Connectors",
   },
   MARKETPLACE_FEED_SIGNING_KEY: {

@@ -15,9 +15,9 @@ import {
   previewOf,
   publicMarketplaceCatalog,
   publicMarketplaceItem,
-  publishBotToMarketplace,
-  publishMarketplaceListingVersion,
-  publishSkillToMarketplace,
+  publishBot,
+  publishListingVersion,
+  publishSkill,
   reportSharedItem,
   SHARE_ID_PATTERN,
   setMarketplaceAgentAutoUpdate,
@@ -324,6 +324,10 @@ const MarketplaceListingSummary = z
     version: z.number().int(),
     installCount: z.number(),
     createdAt: z.string(),
+    review: z.enum(["pending", "approved", "rejected", "superseded", "unsent"]).optional().openapi({
+      description:
+        "Where a person reviews what goes public: how this version's review stands, `unsent` when it couldn't take it now.",
+    }),
   })
   .openapi("MarketplaceListingSummary");
 
@@ -715,7 +719,7 @@ export function marketplaceRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");
-      const listing = await publishBotToMarketplace(db, c.get("user").id, orgId, c.req.valid("json"));
+      const listing = await publishBot({ db, feed: feedSource }, c.get("user").id, orgId, c.req.valid("json"));
       return c.json(listing, 201);
     },
   );
@@ -746,7 +750,7 @@ export function marketplaceRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");
-      const listing = await publishSkillToMarketplace(db, c.get("user").id, orgId, c.req.valid("json"));
+      const listing = await publishSkill({ db, feed: feedSource }, c.get("user").id, orgId, c.req.valid("json"));
       return c.json(listing, 201);
     },
   );
@@ -816,8 +820,8 @@ export function marketplaceRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, listingId } = c.req.valid("param");
-      const listing = await publishMarketplaceListingVersion(
-        db,
+      const listing = await publishListingVersion(
+        { db, feed: feedSource },
         c.get("user").id,
         orgId,
         listingId,

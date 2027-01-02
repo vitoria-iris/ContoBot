@@ -1,4 +1,4 @@
-import { and, count, type Database, desc, eq, inArray, schema, sql } from "@contobot/db";
+import { and, count, type Database, desc, eq, inArray, or, schema, sql } from "@contobot/db";
 import { looksLikeSecret } from "../context/items";
 import { sha256 } from "../crypto";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
@@ -7,6 +7,7 @@ import { catalogForLocale } from "./catalog";
 import { checkFeedContent, FEED_LIMITS, type MarketplaceFeedContent, releaseHashOf } from "./feed";
 import { feedReadSoon } from "./feed-client";
 import { feedIdFromKey, feedItemKey } from "./feed-keys";
+import { setFeedItemState } from "./feed-serve";
 import { CURATED_ITEM_VERSION } from "./parts";
 import { CONTOBOT_AUTHOR } from "./reserved-author";
 import { slugify } from "./service";
@@ -36,7 +37,7 @@ export interface PanelBotContent extends CommonContent {
   instructions: string;
   appearance: MarketplaceAppearance | null;
   knowledge: schema.MarketplaceKnowledgeItem[];
-  skills: { slug: string; name: string; description: string; body: string }[];
+  skills: { slug: string; name: string; description: string; body: string; metadata?: Record<string, unknown> }[];
   suggestedModel: schema.MarketplaceSuggestedModel | null;
 }
 
@@ -44,6 +45,7 @@ export interface PanelSkillContent extends CommonContent {
   slug: string;
   skillDescription: string;
   body: string;
+  metadata?: Record<string, unknown>;
   suggestedModel: null;
 }
 
@@ -51,12 +53,14 @@ export type PanelContent = PanelBotContent | PanelSkillContent;
 
 export interface PanelItemSummary {
   key: string;
-  source: "builtin" | "panel";
+  /** `community`: someone else made it and a person approved it (`submissions.ts`). */
+  source: "builtin" | "panel" | "community";
   editable: boolean;
   kind: "bot" | "skill";
   name: string;
   summary: string;
   category: string;
+  authorName: string;
   audience: schema.MarketplaceAudience;
   state: PanelItemState;
   /** What servers have: 0 until it is first published. */
@@ -138,9 +142,16 @@ const contentHash = (c: ReturnType<typeof columnsOf> | Row) =>
     }),
   );
 
-function contentOf(
+/**
+ * A feed payload as the operator reads it. `metadata`: a skill's extra fields too, where there are any, for content
+ * someone else wrote: the reviewer sees all of what an install would get.
+ */
+export function contentOf(
   r: Pick<Row, "name" | "summary" | "description" | "category" | "tags" | "payload" | "suggestedModel">,
-) {
+  options: { metadata?: boolean } = {},
+): PanelContent {
+  const extra = (metadata: Record<string, unknown> | undefined) =>
+    options.metadata && metadata && Object.keys(metadata).length > 0 ? { metadata } : {};
   const common = {
     name: r.name,
     summary: r.summary,
@@ -157,7 +168,13 @@ function contentOf(
       instructions: p.instructions,
       appearance: p.appearance,
       knowledge: p.knowledge,
-      skills: p.skills.map((s) => ({ slug: s.slug, name: s.name, description: s.description, body: s.body })),
+      skills: p.skills.map((s) => ({
+        slug: s.slug,
+        name: s.name,
+        description: s.description,
+        body: s.body,
+        ...extra(s.metadata),
+      })),
       suggestedModel: r.suggestedModel ?? null,
     } satisfies PanelBotContent;
   }
@@ -166,18 +183,20 @@ function contentOf(
     slug: p.slug,
     skillDescription: p.description,
     body: p.body,
+    ...extra(p.metadata),
     suggestedModel: null,
   } satisfies PanelSkillContent;
 }
 
 const summaryOf = (r: Row, installCount: number): PanelItemSummary => ({
   key: feedItemKey(r.id),
-  source: "panel",
-  editable: true,
+  source: r.origin === "panel" ? "panel" : "community",
+  editable: r.origin === "panel",
   kind: r.kind,
   name: r.name,
   summary: r.summary,
   category: r.category,
+  authorName: r.authorName,
   audience: r.audience,
   state: r.state,
   version: r.version,
@@ -201,11 +220,12 @@ function builtinItems(): PanelItem[] {
     suggestedModel: null,
     updatedAt: null,
   };
-  const head = (i: { id: string; name: string; summary: string; category: string }) => ({
+  const head = (i: { id: string; name: string; summary: string; category: string; authorName: string }) => ({
     key: i.id,
     name: i.name,
     summary: i.summary,
     category: i.category,
+    authorName: i.authorName,
   });
   return [
     ...bots.map((b) => ({
@@ -237,9 +257,12 @@ async function installsOf(db: Database, keys: readonly string[]): Promise<Map<st
   return new Map(rows.map((r) => [r.key, Number(r.n)]));
 }
 
-/** What the operator sees: their own items, newest change first, then the built-in ones. */
+/** The operator's own items, and what others sent that is in the catalog: a link alone never is. */
+const shown = or(eq(items.origin, "panel"), eq(items.unlisted, false));
+
+/** What the operator sees: their own items and the approved ones, newest change first, then the built-in ones. */
 export async function listPanelItems(db: Database): Promise<PanelItemSummary[]> {
-  const rows = await db.select().from(items).where(eq(items.origin, "panel")).orderBy(desc(items.updatedAt));
+  const rows = await db.select().from(items).where(shown).orderBy(desc(items.updatedAt));
   const builtin = builtinItems();
   const installs = await installsOf(db, [...rows.map((r) => feedItemKey(r.id)), ...builtin.map((b) => b.key)]);
   return [
@@ -252,7 +275,10 @@ const notFound = () => new NotFoundError("No Marketplace item with this key", "m
 
 async function full(db: Database, r: Row): Promise<PanelItem> {
   const key = feedItemKey(r.id);
-  return { ...summaryOf(r, (await installsOf(db, [key])).get(key) ?? 0), content: contentOf(r) };
+  return {
+    ...summaryOf(r, (await installsOf(db, [key])).get(key) ?? 0),
+    content: contentOf(r, { metadata: r.origin !== "panel" }),
+  };
 }
 
 export async function getPanelItem(db: Database, key: string): Promise<PanelItem> {
@@ -263,14 +289,14 @@ export async function getPanelItem(db: Database, key: string): Promise<PanelItem
     ? await db
         .select()
         .from(items)
-        .where(and(eq(items.id, id), eq(items.origin, "panel")))
+        .where(and(eq(items.id, id), shown))
     : [];
   if (!row) throw notFound();
   return full(db, row);
 }
 
-/** An operator's item held for a change: a built-in one is refused, anything else isn't theirs. */
-async function editable(tx: Database, key: string): Promise<Row> {
+/** An item held for a change: a built-in one is refused, and so is someone else's unless only its state changes. */
+async function editable(tx: Database, key: string, options: { community?: boolean } = {}): Promise<Row> {
   if (builtinItems().some((b) => b.key === key)) {
     throw new ConflictError("A built-in item can't be changed", "marketplace_item.builtin");
   }
@@ -279,10 +305,13 @@ async function editable(tx: Database, key: string): Promise<Row> {
     ? await tx
         .select()
         .from(items)
-        .where(and(eq(items.id, id), eq(items.origin, "panel")))
+        .where(and(eq(items.id, id), shown))
         .for("update")
     : [];
   if (!row) throw notFound();
+  if (row.origin !== "panel" && !options.community) {
+    throw new ConflictError("Only its author changes this item", "marketplace_item.community");
+  }
   return row;
 }
 
@@ -392,11 +421,17 @@ export async function setPanelItemState(
   expectedRevision?: number,
 ): Promise<PanelItem> {
   const { row, was } = await db.transaction(async (tx) => {
-    const was = await editable(tx, key);
+    const was = await editable(tx, key, { community: true });
     assertFresh(was, expectedRevision);
     if (was.state === state) return { row: was, was };
     if (state === "draft" && was.version > 0) {
       throw new ConflictError("This item was already published: withdraw it instead", "marketplace_item.published");
+    }
+    if (was.origin !== "panel" && state !== "draft") {
+      await setFeedItemState(tx, was.id, state);
+      const [row] = await tx.select().from(items).where(eq(items.id, was.id));
+      if (!row) throw notFound();
+      return { row, was };
     }
     const hash = contentHash(was);
     const now = new Date();

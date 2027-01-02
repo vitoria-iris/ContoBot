@@ -82,6 +82,10 @@ export const marketplaceFeedSubmissions = pgTable(
     unlisted: boolean().notNull().default(false),
     /** The link id the sending server proposes (its own link's), taken when no other item has it. */
     shareId: text(),
+    /** Sent by a workspace of this server, not by another one. */
+    local: boolean().notNull().default(false),
+    /** The version every server had when a person reviewed this; null when it was a new item. */
+    replacedVersion: integer(),
     state: text().$type<"pending" | "approved" | "rejected" | "superseded">().notNull().default("pending"),
     /** What the reviewer told the publisher. */
     note: text(),

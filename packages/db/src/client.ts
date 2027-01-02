@@ -2750,6 +2750,9 @@ export const EXTRA_COLUMNS = [
   `ALTER TABLE "marketplace_feed_remote" ADD COLUMN IF NOT EXISTS "audience" text NOT NULL DEFAULT 'all'`,
   `ALTER TABLE "marketplace_feed_remote" ADD COLUMN IF NOT EXISTS "suggested_model" jsonb`,
   `ALTER TABLE "marketplace_listings" ADD COLUMN IF NOT EXISTS "feed_origins" text[] NOT NULL DEFAULT '{}'::text[]`,
+  `ALTER TABLE "marketplace_listings" ADD COLUMN IF NOT EXISTS "public_release" jsonb`,
+  `ALTER TABLE "marketplace_feed_submissions" ADD COLUMN IF NOT EXISTS "local" boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE "marketplace_feed_submissions" ADD COLUMN IF NOT EXISTS "replaced_version" integer`,
   // The coding CLIs' own MCP servers on a computer: what is turned off for the workspace, and the last list
   // (docs/adr/doug-0152-cli-mcps.md).
   `ALTER TABLE "machines" ADD COLUMN IF NOT EXISTS "cli_mcp_disabled" jsonb DEFAULT '{}'::jsonb NOT NULL`,

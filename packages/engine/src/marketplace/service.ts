@@ -17,7 +17,8 @@ import { SKILL_NAME, type SkillDeps, type SkillDetail, saveSkill, skillDetail, s
 import { type CatalogLocale, catalogForLocale } from "./catalog";
 import { assertNotCloudOnly, feedOriginsOf } from "./cloud-only";
 import { feedIdFromKey, feedItemKey } from "./feed-keys";
-import { reachableListing } from "./listing-reach";
+import { dropPendingSubmission } from "./feed-serve";
+import { asOthersSee, isPublicListing, publicListing, reachableListing } from "./listing-reach";
 import { marketplaceOriginForAgents, marketplaceOriginForSkills } from "./origin";
 import {
   botReleaseHash,
@@ -209,6 +210,12 @@ function feedViewOf(row: typeof marketplaceListings.$inferSelect): MarketplaceFe
   return { state: sent.state, version: sent.version, note: sent.note, sentAt: sent.sentAt };
 }
 
+/** Who sees a listing now, for its own people: a public one waiting for its first approval is still the workspace's. */
+function visibleTo(row: typeof marketplaceListings.$inferSelect): "org" | "public" {
+  const waits = row.publicRelease?.version === null && !(row.feedSubmission?.itemId && !row.feedSubmission.unlisted);
+  return waits ? "org" : row.visibility;
+}
+
 export interface ListMarketplaceCatalogOptions {
   /** Whether this server reads the Marketplace feed (docs/adr/doug-0151-marketplace-feed.md): its listings can go there. */
   feed?: boolean;
@@ -232,11 +239,11 @@ export async function listMarketplaceCatalog(
   const locale = await personLocale(db, actorId, options.locale);
   const curated = catalogForLocale(locale);
 
-  const [listings, orgInstalls, activeAgents, activeSkills, enabledAgentSkills, feedItems] = await Promise.all([
+  const [listingRows, orgInstalls, activeAgents, activeSkills, enabledAgentSkills, feedItems] = await Promise.all([
     db
       .select()
       .from(marketplaceListings)
-      .where(or(eq(marketplaceListings.orgId, orgId), eq(marketplaceListings.visibility, "public")))
+      .where(or(eq(marketplaceListings.orgId, orgId), publicListing))
       .orderBy(desc(marketplaceListings.installCount), desc(marketplaceListings.createdAt)),
     db
       .select()
@@ -272,11 +279,13 @@ export async function listMarketplaceCatalog(
       .orderBy(desc(marketplaceFeedRemote.publishedAt)),
   ]);
 
+  const listings = listingRows.map((l) => asOthersSee(l, orgId));
+
   const publicKeys = [
     ...feedItems.map((f) => feedItemKey(f.id)),
     ...curated.bots.map((b) => b.id),
     ...curated.skills.map((s) => s.id),
-    ...listings.filter((l) => l.visibility === "public").map((l) => listingItemId(l.id)),
+    ...listings.filter(isPublicListing).map((l) => listingItemId(l.id)),
   ];
   const totalInstallRows =
     publicKeys.length > 0
@@ -482,7 +491,7 @@ export async function listMarketplaceCatalog(
       skills: listing.payload.skills,
       authorName: listing.authorName,
       source: "listing",
-      visibility: listing.visibility,
+      visibility: visibleTo(listing),
       version: listing.version,
       installed: installedAgentId !== null,
       installedAgentId,
@@ -597,7 +606,7 @@ export async function listMarketplaceCatalog(
       tags: listing.tags,
       authorName: listing.authorName,
       source: "listing",
-      visibility: listing.visibility,
+      visibility: visibleTo(listing),
       version: listing.version,
       installed: installedSkillId !== null,
       installedSkillId,
@@ -778,12 +787,13 @@ async function resolveMarketplaceBot(
   }
   const listingId = parseListingId(itemId);
   if (!listingId) throw new NotFoundError("Marketplace bot not found");
-  const [listing] = await db
+  const [row] = await db
     .select()
     .from(marketplaceListings)
     .where(
       and(eq(marketplaceListings.id, listingId), eq(marketplaceListings.kind, "bot"), reachableListing(orgId, shareId)),
     );
+  const listing = row && asOthersSee(row, orgId, shareId);
   if (!listing || !isBotPayload(listing.payload)) throw new NotFoundError("Marketplace bot not found");
   return {
     itemId: listingItemId(listing.id),
@@ -886,7 +896,7 @@ async function resolveMarketplaceSkill(
   }
   const listingId = parseListingId(itemId);
   if (!listingId) throw new NotFoundError("Marketplace skill not found");
-  const [listing] = await db
+  const [row] = await db
     .select()
     .from(marketplaceListings)
     .where(
@@ -896,6 +906,7 @@ async function resolveMarketplaceSkill(
         reachableListing(orgId, shareId),
       ),
     );
+  const listing = row && asOthersSee(row, orgId, shareId);
   if (!listing || !isSkillPayload(listing.payload)) throw new NotFoundError("Marketplace skill not found");
   return {
     itemId: listingItemId(listing.id),
@@ -1579,7 +1590,11 @@ export async function publishBotToMarketplace(
   actorId: string,
   orgId: string,
   input: PublishMarketplaceBotInput,
-  options?: { via?: string; runId?: string },
+  options?: {
+    via?: string;
+    runId?: string /** Kept from other workspaces until a person approves it (`publish.ts`). */;
+    held?: boolean;
+  },
 ): Promise<MarketplaceListingSummary> {
   const {
     agent,
@@ -1640,6 +1655,7 @@ export async function publishBotToMarketplace(
       version: 1,
       releaseHash,
       feedOrigins,
+      publicRelease: visibility === "public" && options?.held ? { version: null } : null,
     })
     .returning();
   if (!created) throw new Error("marketplace listing insert returned nothing");
@@ -1672,7 +1688,11 @@ export async function publishSkillToMarketplace(
   actorId: string,
   orgId: string,
   input: PublishMarketplaceSkillInput,
-  options?: { via?: string; runId?: string },
+  options?: {
+    via?: string;
+    runId?: string /** Kept from other workspaces until a person approves it (`publish.ts`). */;
+    held?: boolean;
+  },
 ): Promise<MarketplaceListingSummary> {
   await requirePermission(db, actorId, orgId, "read");
 
@@ -1746,6 +1766,7 @@ export async function publishSkillToMarketplace(
       version: 1,
       releaseHash,
       feedOrigins,
+      publicRelease: visibility === "public" && options?.held ? { version: null } : null,
     })
     .returning();
   if (!created) throw new Error("marketplace listing insert returned nothing");
@@ -1791,6 +1812,9 @@ export async function deleteMarketplaceListing(
   await db
     .delete(marketplaceListings)
     .where(and(eq(marketplaceListings.id, listingId), eq(marketplaceListings.orgId, orgId)));
+
+  // Its version still waiting for a review here goes with it: nobody approves what its publisher took back.
+  if (listing.feedKey) await dropPendingSubmission(db, listing.feedKey);
 
   await recordAudit(db, {
     orgId,
