@@ -248,16 +248,22 @@ export function nextLine(
 export type RunCaption =
   | { kind: "running" }
   | { kind: "never" }
+  | { kind: "scriptStopped"; at: string | null }
+  | { kind: "scriptFailed" }
   | { kind: "silentOf"; count: number; total: number }
   | { kind: "stopped"; at: string }
   | { kind: "last"; status: RunStatus; at: string };
 
-export function runCaption(r: Pick<Routine, "state" | "recentRuns" | "lastRun">): RunCaption {
-  if (isRunning(r)) return { kind: "running" };
+export function runCaption(r: Pick<Routine, "state" | "recentRuns" | "lastRun" | "scriptState">): RunCaption {
+  if (isRunning(r) || r.scriptState?.status === "running") return { kind: "running" };
   // The finished runs (one at work is the strip's own "running").
   const runs = runPixels(r.recentRuns.length > 0 ? r.recentRuns : r.lastRun ? [r.lastRun] : []);
   const last = runs[0];
-  if (!last) return { kind: "never" };
+  if (!last) {
+    if (r.scriptState?.status === "stopped") return { kind: "scriptStopped", at: r.scriptState.stoppedAt ?? null };
+    if (r.scriptState?.status === "failed") return { kind: "scriptFailed" };
+    return { kind: "never" };
+  }
   const silent = runs.filter((x) => x.status === "silent").length;
   if (last.status === "silent" && silent > 1) return { kind: "silentOf", count: silent, total: runs.length };
   // A person stopped it: that's no skipped slot (the strip draws both alike).

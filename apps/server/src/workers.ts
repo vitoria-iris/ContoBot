@@ -18,6 +18,7 @@ import {
   type BrowserLive,
   backfillListWeeks,
   backfillPortalTaskStatusesOnce,
+  backgroundCommandAdopter,
   type CarryDeps,
   type ConnectorDeps,
   type ContextDeps,
@@ -102,6 +103,7 @@ import {
   recheckStuckPlans,
   reconcileComposioAccounts,
   reconcileComposioConnectors,
+  reconcileScriptRoutines,
   reconcileWorks,
   recoverStaleRuns,
   refreshMarketplaceFeed,
@@ -1045,7 +1047,14 @@ export function startWorkers(deps: WorkerDeps) {
     const fired = await fireDueRoutines({ db, pubsub: deps.pubsub });
     // Events a routine gathered during its cooldown, once it is over (docs/adr/doug-0128-finite-routines-and-cooldown.md).
     const cooled = await startCooledRoutineRuns({ db });
-    if (fired + cooled > 0) log.info("routines fired", { fired, cooled });
+    const scripts = await reconcileScriptRoutines({ db, pubsub: deps.pubsub }).catch(() => ({
+      reattached: 0,
+      exited: 0,
+      restarted: 0,
+      stopped: 0,
+    }));
+    await backgroundCommandAdopter.tick().catch(() => null);
+    if (fired + cooled + scripts.restarted + scripts.exited > 0) log.info("routines fired", { fired, cooled, scripts });
   });
 
   every("proactiveEvents", WORKER_INTERVALS_MS.proactiveEvents, async () => {

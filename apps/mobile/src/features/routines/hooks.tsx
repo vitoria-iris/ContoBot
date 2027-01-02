@@ -132,6 +132,12 @@ export function useRunWords() {
         switch (c.kind) {
           case "running":
             return t("routines.runningNow");
+          case "scriptStopped":
+            return c.at
+              ? t("routines.lastRun.stopped", { when: relativeTime(t, i18n.language, c.at, now) })
+              : t("routines.scriptJob.stopped");
+          case "scriptFailed":
+            return t("routines.scriptJob.failed");
           case "never":
             return t("routines.neverRan");
           case "silentOf":

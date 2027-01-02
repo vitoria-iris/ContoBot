@@ -3334,6 +3334,11 @@ export const EXTRA_COLUMNS = [
   `CREATE INDEX IF NOT EXISTS "taught_task_runs_org_task_created_idx" ON "taught_task_runs" ("org_id", "task_id", "created_at")`,
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "taught_task_id" uuid`,
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "taught_task_inputs" jsonb`,
+  `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "script_command" text`,
+  `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "script_timeout_seconds" integer`,
+  `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "script_vault_keys" jsonb NOT NULL DEFAULT '[]'::jsonb`,
+  `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "script_cwd" text`,
+  `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "script_state" jsonb`,
 ];
 
 /** The advisory lock every process takes around its migrations (`DatabaseHandle.migrate`). */

@@ -69,6 +69,7 @@ import {
   security,
 } from "./context";
 import { AgentBrain, BrainEffortSetting, BrainKind } from "./schemas";
+import { vaultDepsOf } from "./vault";
 
 const tags = ["Routines"];
 const Event = z.enum(ROUTINE_EVENTS);
@@ -393,6 +394,25 @@ const Routine = z
       .openapi({ description: "A widget's own routine (ADR 0135 §4): the widget it redoes, which opens it." }),
     taughtTaskId: z.uuid().nullable().optional(),
     taughtTaskInputs: z.record(z.string(), z.string()).nullable().optional(),
+    scriptCommand: z.string().nullable().optional(),
+    scriptTimeoutSeconds: z.number().int().nullable().optional(),
+    scriptVaultKeys: z.array(z.string()).optional(),
+    scriptCwd: z.string().nullable().optional(),
+    scriptState: z
+      .object({
+        unitName: z.string().optional(),
+        scope: z.enum(["systemd", "in_process"]),
+        status: z.enum(["running", "stopped", "failed"]),
+        pid: z.number().int().nullable().optional(),
+        routineRunId: z.string().nullable().optional(),
+        startedAt: z.string().nullable().optional(),
+        stoppedAt: z.string().nullable().optional(),
+        lastExitCode: z.number().int().nullable().optional(),
+        crashTimes: z.array(z.number()).optional(),
+        restartAt: z.string().nullable().optional(),
+      })
+      .nullable()
+      .optional(),
     lastRun: RoutineRun.nullable(),
     script: z
       .object({
@@ -606,6 +626,7 @@ export function routineRoutes(deps: AppDeps) {
     hooks,
     connectors: routineConnectorDeps(deps),
     ai: aiCheckOf(deps),
+    vault: vaultDepsOf(deps),
   };
   // Read when a request needs it, not as the routes are made: a server with no model gateway still serves the rest.
   const brainDeps = () => ({
@@ -847,7 +868,7 @@ export function routineRoutes(deps: AppDeps) {
           z.object({
             name: z.string().max(120).optional(),
             agentId: z.uuid(),
-            prompt: z.string().min(1).max(10_000),
+            prompt: z.string().max(10_000).default(""),
             target: Target,
             trigger: TriggerInput,
             access: Access.optional().openapi({ description: "Ignored: every routine acts (ADR 0109)." }),
@@ -858,6 +879,10 @@ export function routineRoutes(deps: AppDeps) {
               .openapi({ description: "Optional AI override for this routine (docs/adr/doug-0085-routine-brain.md)." }),
             taughtTaskId: z.uuid().nullable().optional(),
             taughtTaskInputs: z.record(z.string(), z.string()).nullable().optional(),
+            scriptCommand: z.string().max(20_000).nullable().optional(),
+            scriptTimeoutSeconds: z.number().int().min(10).max(604_800).nullable().optional(),
+            scriptVaultKeys: z.array(z.string().min(1).max(64)).max(10).optional(),
+            scriptCwd: z.string().max(1_024).nullable().optional(),
           }),
         ),
       },
@@ -905,6 +930,10 @@ export function routineRoutes(deps: AppDeps) {
               .openapi({ description: "Optional AI override; `null` restores the agent's own AI." }),
             taughtTaskId: z.uuid().nullable().optional(),
             taughtTaskInputs: z.record(z.string(), z.string()).nullable().optional(),
+            scriptCommand: z.string().max(20_000).nullable().optional(),
+            scriptTimeoutSeconds: z.number().int().min(10).max(604_800).nullable().optional(),
+            scriptVaultKeys: z.array(z.string().min(1).max(64)).max(10).optional(),
+            scriptCwd: z.string().max(1_024).nullable().optional(),
           }),
         ),
       },
