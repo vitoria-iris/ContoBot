@@ -61,7 +61,7 @@ export function createOperatorApp(deps: OperatorDeps, token: string, readToken?:
     type: "http",
     scheme: "bearer",
     description:
-      "This server's `OPERATOR_API_TOKEN`. Or its `OPERATOR_API_READ_TOKEN`, accepted only for `GET` and `HEAD` and never under `/review/`: anything else answers 403 `forbidden`.",
+      "This server's `OPERATOR_API_TOKEN`. Or its `OPERATOR_API_READ_TOKEN`, accepted only for `GET` and `HEAD` and never under `/review/` or `/marketplace/`: anything else answers 403 `forbidden`.",
   });
   // Every path under the prefix, unknown ones and the document included, so nothing answers without it.
   api.use("*", async (c, next) => {
@@ -72,10 +72,11 @@ export function createOperatorApp(deps: OperatorDeps, token: string, readToken?:
         return apiError(c, 401, "unauthorized", "Missing or wrong operator token");
       }
       // Decided here by method and path, never per route: a GET added later is readable with this token
-      // from the start, so no GET outside the review blocks may change anything or return what a customer wrote, but for
-      // what its author asked to make public (the Marketplace's submissions, docs/adr/doug-0259-marketplace-panel-items.md).
+      // from the start, so no GET outside the two content doors may change anything or return what anyone wrote: the review
+      // blocks, and the Marketplace's items and submissions (docs/adr/doug-0259-marketplace-panel-items.md).
       const reads = c.req.method === "GET" || c.req.method === "HEAD";
-      if (!reads || c.req.path.startsWith(`${OPERATOR_API_PREFIX}/review/`)) {
+      const content = ["/review/", "/marketplace/"].some((p) => c.req.path.startsWith(OPERATOR_API_PREFIX + p));
+      if (!reads || content) {
         return apiError(c, 403, "forbidden", "The read-only operator token can't do this");
       }
     }

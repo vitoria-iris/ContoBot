@@ -84,9 +84,9 @@ server said of itself, never proof.
 
 ## The operator API
 
-Outside `/review/`, so the read-only token reads it: nothing here is private to a customer. A submission is what its author
-asked to make public. Deciding needs the full token. It answers 404 `marketplace_feed.off`
-unless `MARKETPLACE_FEED_SERVE` is on.
+Outside `/review/`, but content all the same: a submission is a customer's text nobody let out yet. So the read-only token
+(docs/adr/0056-operator-api-and-external-provisioning.md) gets 403 on every path under `/marketplace/`, as under
+`/review/`, and the panel uses the full one. It answers 404 `marketplace_feed.off` unless `MARKETPLACE_FEED_SERVE` is on.
 
 - `GET /marketplace/options`, `GET /marketplace/items`, `GET /marketplace/items/{key}`
 - `POST /marketplace/items`, `PUT /marketplace/items/{key}`, `PUT /marketplace/items/{key}/state`

@@ -106,10 +106,12 @@ test("a workspace of the cloud: nobody else sees it until the panel approves, in
   expect(await others()).toEqual([]);
   expect(await publicPage()).not.toContain("Jardineiro");
 
-  // The panel may read with the token that changes nothing; deciding needs the other.
-  const list = await op<{ submissions: Sub[]; pendingCount: number }>("/submissions?state=pending", {
-    token: READ_TOKEN,
-  });
+  // Nobody let this text out yet: the read-only token opens none of it.
+  for (const path of ["/submissions?state=pending", "/unreviewed"]) {
+    const refused = await op<unknown>(path, { token: READ_TOKEN });
+    expect([refused.status, JSON.stringify(refused.body).includes("Jardineiro")]).toEqual([403, false]);
+  }
+  const list = await op<{ submissions: Sub[]; pendingCount: number }>("/submissions?state=pending");
   expect(list.status).toBe(200);
   expect(list.body.pendingCount).toBe(1);
   const first = list.body.submissions[0];
@@ -125,6 +127,7 @@ test("a workspace of the cloud: nobody else sees it until the panel approves, in
     note: null,
     reviewedAt: null,
   });
+  expect((await op(`/submissions/${first.id}`, { token: READ_TOKEN })).status).toBe(403);
   const whole = await op<Sub>(`/submissions/${first.id}`);
   // An item's `content`, never the older queue's `payload`.
   expect(Object.keys(whole.body)).not.toContain("payload");

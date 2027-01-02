@@ -193,7 +193,7 @@ describe("a listing made public", () => {
     const tools = await source.tools({} as never);
     for (const tool of tools) {
       expect(tool.description).toContain("first goes to review");
-      expect(tool.describe?.({ visibility: "public", skill_name: "podar" }, {} as never)).toMatchObject({
+      expect(tool.describe?.({ visibility: "public", skill_name: "podar" })).toMatchObject({
         detail: expect.stringContaining("once ContoBot approves it"),
       });
     }

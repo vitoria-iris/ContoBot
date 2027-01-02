@@ -104,19 +104,23 @@ const served = async (server: TestServer) => {
 
 test("the panel's contract: options, built-in items read only, drafts, saves, states and deletes", async () => {
   const { op } = await site();
-  const options = (await (await op("/options", { token: READ_TOKEN })).json()) as {
+  const options = (await (await op("/options")).json()) as {
     categories: { id: string; label: string }[];
     models: { provider: string; model: string; label: string }[];
   };
   expect(options.categories.find((c) => c.id === "productivity")?.label).toBe("Produtividade");
   expect(options.models.some((m) => m.provider === "anthropic" && m.model && m.label)).toBe(true);
 
-  const list = (await (await op("/items", { token: READ_TOKEN })).json()) as { items: (Item & { source: string })[] };
+  const list = (await (await op("/items")).json()) as { items: (Item & { source: string })[] };
   const builtin = list.items[0];
   if (!builtin) throw new Error("no built-in item");
   expect(list.items.every((i) => i.source === "builtin" && i.state === "live" && i.audience === "all")).toBe(true);
   expect("content" in builtin).toBe(false);
-  expect((await op(`/items/${builtin.key}`, { token: READ_TOKEN })).status).toBe(200);
+  expect((await op(`/items/${builtin.key}`)).status).toBe(200);
+  // Content, so closed to the token that only looks things up.
+  for (const path of ["/options", "/items", `/items/${builtin.key}`]) {
+    expect((await op(path, { token: READ_TOKEN })).status).toBe(403);
+  }
 
   const failure = async (res: Response, status: number) => {
     expect(res.status).toBe(status);

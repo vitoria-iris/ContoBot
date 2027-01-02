@@ -25,7 +25,7 @@ const tags = ["Operator"];
 const errors = {
   400: errorResponse("Invalid request: `message` and `params.field` name the field"),
   401: errorResponse("Missing or wrong token"),
-  403: errorResponse("The read-only token never writes"),
+  403: errorResponse("The read-only token opens nothing of the Marketplace"),
   404: errorResponse(
     "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_item.not_found`: no item with this key",
   ),
@@ -189,7 +189,7 @@ function readContent(kind: "bot" | "skill", raw: unknown): PanelContent {
 /**
  * The Marketplace items this server's operator makes (docs/adr/doug-0259-marketplace-panel-items.md), on the server that
  * serves the feed (`MARKETPLACE_FEED_SERVE`): for every ContoBot server or for this one's workspaces alone, with the
- * built-in catalog read only beside them. Outside `/review/`: nothing here is a person's, so the read-only token reads it.
+ * built-in catalog read only beside them. These answers are content, so the read-only token opens none of them.
  * The log names an item, never what it says.
  */
 export function registerOperatorMarketplaceItems(api: OpenAPIHono, deps: OperatorDeps) {

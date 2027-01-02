@@ -20,7 +20,7 @@
       "operator": {
         "type": "http",
         "scheme": "bearer",
-        "description": "This server's `OPERATOR_API_TOKEN`. Or its `OPERATOR_API_READ_TOKEN`, accepted only for `GET` and `HEAD` and never under `/review/`: anything else answers 403 `forbidden`."
+        "description": "This server's `OPERATOR_API_TOKEN`. Or its `OPERATOR_API_READ_TOKEN`, accepted only for `GET` and `HEAD` and never under `/review/` or `/marketplace/`: anything else answers 403 `forbidden`."
       }
     },
     "schemas": {
@@ -9351,7 +9351,7 @@
             }
           },
           "403": {
-            "description": "The read-only token never writes",
+            "description": "The read-only token opens nothing of the Marketplace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9419,7 +9419,7 @@
             }
           },
           "403": {
-            "description": "The read-only token never writes",
+            "description": "The read-only token opens nothing of the Marketplace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9496,7 +9496,7 @@
             }
           },
           "403": {
-            "description": "The read-only token never writes",
+            "description": "The read-only token opens nothing of the Marketplace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9576,7 +9576,7 @@
             }
           },
           "403": {
-            "description": "The read-only token never writes",
+            "description": "The read-only token opens nothing of the Marketplace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9665,7 +9665,7 @@
             }
           },
           "403": {
-            "description": "The read-only token never writes",
+            "description": "The read-only token opens nothing of the Marketplace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9745,7 +9745,7 @@
             }
           },
           "403": {
-            "description": "The read-only token never writes",
+            "description": "The read-only token opens nothing of the Marketplace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9836,7 +9836,7 @@
             }
           },
           "403": {
-            "description": "The read-only token never writes",
+            "description": "The read-only token opens nothing of the Marketplace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9917,7 +9917,7 @@
             }
           },
           "403": {
-            "description": "The read-only token never approves or refuses",
+            "description": "The read-only token opens nothing of the Marketplace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9996,7 +9996,7 @@
             }
           },
           "403": {
-            "description": "The read-only token never approves or refuses",
+            "description": "The read-only token opens nothing of the Marketplace",
             "content": {
               "application/json": {
                 "schema": {
@@ -10087,7 +10087,7 @@
             }
           },
           "403": {
-            "description": "The read-only token never approves or refuses",
+            "description": "The read-only token opens nothing of the Marketplace",
             "content": {
               "application/json": {
                 "schema": {
@@ -10184,7 +10184,7 @@
             }
           },
           "403": {
-            "description": "The read-only token never approves or refuses",
+            "description": "The read-only token opens nothing of the Marketplace",
             "content": {
               "application/json": {
                 "schema": {
@@ -10253,7 +10253,7 @@
             }
           },
           "403": {
-            "description": "The read-only token never approves or refuses",
+            "description": "The read-only token opens nothing of the Marketplace",
             "content": {
               "application/json": {
                 "schema": {

@@ -15,7 +15,7 @@ const tags = ["Operator"];
 const errors = {
   400: errorResponse("Invalid request: `params.field` names the field"),
   401: errorResponse("Missing or wrong token"),
-  403: errorResponse("The read-only token never approves or refuses"),
+  403: errorResponse("The read-only token opens nothing of the Marketplace"),
   404: errorResponse(
     "`marketplace_feed.off`: this server serves no Marketplace feed. `marketplace_submission.not_found`: no submission with this id",
   ),
