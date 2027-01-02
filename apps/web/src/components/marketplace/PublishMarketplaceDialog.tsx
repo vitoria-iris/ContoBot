@@ -2,17 +2,21 @@ import {
   type Agent,
   instanceQuery,
   MARKETPLACE_CATEGORIES,
+  type MarketplaceBotView,
   type MarketplaceCategory,
   type MarketplaceListingSummary,
+  type MarketplaceSkillView,
   type Skill,
   useAgents,
   useMarketplaceBotPublishPreview,
   usePublishMarketplaceBot,
   usePublishMarketplaceSkill,
+  usePublishMarketplaceVersion,
   useSendMarketplaceToFeed,
   useSkills,
 } from "@contobot/client";
 import { seesDetails } from "@contobot/client/lib/audience";
+import { LISTING_LIMITS, listingVersionOf, listingWordsOf, tagsOf } from "@contobot/client/lib/marketplace-edit";
 import { isRightHand } from "@contobot/client/lib/right-hand";
 import { marketplaceReviewWords } from "@contobot/i18n/marketplace-review";
 import {
@@ -71,20 +75,18 @@ const BLANK: Draft = {
   authorName: "",
 };
 
-/** "vendas, e-mails" as the server takes it: at most ten, each once and up to 32 characters. */
-export const tagsOf = (text: string) =>
-  [...new Set(text.split(",").map((tag) => tag.trim().slice(0, 32).trim()))].filter(Boolean).slice(0, 10);
-
 /**
  * Publishes one of the workspace's visible bots, team skills, or the viewer's own personal skills
  * (docs/adr/doug-0114-marketplace-bots-skills.md). What the server would refuse isn't offered: the Doug, the Doug team's
- * own material, other people's personal skills, and bots whose details the viewer cannot see.
+ * own material, other people's personal skills, and bots whose details the viewer cannot see. With `listing`, it corrects
+ * the words of one already published instead: its next version, sent to the review again where the listing went to one.
  */
 export function PublishMarketplaceDialog({
   onClose,
   initialKind,
   initialAgent,
   initialSkill,
+  listing,
   locked = false,
   onPublished,
 }: {
@@ -92,6 +94,8 @@ export function PublishMarketplaceDialog({
   initialKind?: Kind;
   initialAgent?: Pick<Agent, "id" | "name" | "role">;
   initialSkill?: Pick<Skill, "id" | "name" | "description">;
+  /** One of this workspace's own listings, its source still here (`canPublishVersion`). */
+  listing?: MarketplaceBotView | MarketplaceSkillView;
   locked?: boolean;
   onPublished?: (listing: MarketplaceListingSummary) => void;
 }) {
@@ -102,19 +106,32 @@ export function PublishMarketplaceDialog({
   const say = useMarketplaceError();
   const toast = useToast();
   const navigate = useNavigate();
-  const fixedSource = locked && Boolean(initialAgent || initialSkill);
+  const fixedSource = Boolean(listing) || (locked && Boolean(initialAgent || initialSkill));
   const agents = useAgents(org.id);
   const library = useSkills(org.id);
   const publishBot = usePublishMarketplaceBot(org.id);
   const publishSkill = usePublishMarketplaceSkill(org.id);
+  const publishVersion = usePublishMarketplaceVersion(org.id);
   const sendToFeed = useSendMarketplaceToFeed(org.id);
   const instance = useQuery(instanceQuery(useApi())).data;
   const everywhere = instance?.marketplaceFeed === true;
   // Where a person reviews what goes public, there is no "this server" in between: approved, it is on every one.
   const reviewed = instance?.marketplaceReview === true;
   const signedAs = me.user.name.trim().slice(0, 80);
-  const startKind: Kind = initialKind ?? (initialSkill ? "skill" : "bot");
+  const startKind: Kind = listing
+    ? "role" in listing
+      ? "bot"
+      : "skill"
+    : (initialKind ?? (initialSkill ? "skill" : "bot"));
   const blank: Draft = { ...BLANK, authorName: signedAs };
+  const listed: Draft | null = listing
+    ? {
+        ...listingWordsOf(listing),
+        source: ("role" in listing ? listing.sourceAgentId : listing.sourceSkillId) ?? "",
+        visibility: "org",
+        authorName: listing.authorName,
+      }
+    : null;
   const initialBotDraft: Draft = initialAgent
     ? {
         ...blank,
@@ -132,28 +149,33 @@ export function PublishMarketplaceDialog({
       }
     : blank;
   const [kind, setKind] = useState<Kind>(startKind);
-  const [drafts, setDrafts] = useState<Record<Kind, Draft>>({ bot: initialBotDraft, skill: initialSkillDraft });
+  const [drafts, setDrafts] = useState<Record<Kind, Draft>>({
+    bot: listed ?? initialBotDraft,
+    skill: listed ?? initialSkillDraft,
+  });
   const draft = drafts[kind];
   const bots = (agents.data ?? []).filter((a) => seesDetails(a) && !isRightHand(a) && !a.houseInstructions);
   const skills = (library.data ?? []).filter((s) => (!s.ownerUserId || s.ownerUserId === me.user.id) && !s.house);
   const preview = useMarketplaceBotPublishPreview(org.id, draft.source, kind === "bot" && Boolean(draft.source));
   const previewBlocked = kind === "bot" && (preview.isLoading || preview.isError || !preview.data);
-  const publish = kind === "bot" ? publishBot : publishSkill;
-  const pending = publishBot.isPending || publishSkill.isPending || sendToFeed.isPending;
+  const publish = listing ? publishVersion : kind === "bot" ? publishBot : publishSkill;
+  const pending = publish.isPending || sendToFeed.isPending;
   const ready = kind === "bot" ? agents.isSuccess : library.isSuccess;
   const none = !fixedSource && ready && (kind === "bot" ? bots.length === 0 : skills.length === 0);
   const baseline = kind === "bot" ? initialBotDraft : initialSkillDraft;
-  const unsaved = fixedSource
-    ? Boolean(
-        draft.description.trim() ||
-          draft.tags.trim() ||
-          draft.visibility !== "org" ||
-          draft.authorName !== baseline.authorName ||
-          draft.category !== "productivity" ||
-          draft.name !== baseline.name ||
-          draft.summary !== baseline.summary,
-      )
-    : Boolean(drafts.bot.source || drafts.skill.source);
+  const unsaved = listed
+    ? (["name", "summary", "description", "category", "tags"] as const).some((key) => draft[key] !== listed[key])
+    : fixedSource
+      ? Boolean(
+          draft.description.trim() ||
+            draft.tags.trim() ||
+            draft.visibility !== "org" ||
+            draft.authorName !== baseline.authorName ||
+            draft.category !== "productivity" ||
+            draft.name !== baseline.name ||
+            draft.summary !== baseline.summary,
+        )
+      : Boolean(drafts.bot.source || drafts.skill.source);
   const change = (patch: Partial<Draft>) => {
     publish.reset();
     setDrafts((now) => ({ ...now, [kind]: { ...now[kind], ...patch } }));
@@ -170,7 +192,36 @@ export function PublishMarketplaceDialog({
   const close = () => {
     if (!pending) onClose();
   };
+  const correct = (item: MarketplaceBotView | MarketplaceSkillView) => {
+    const listingId = item.id.replace(/^listing-/, "");
+    publishVersion.mutate(
+      { listingId, input: listingVersionOf(item, draft) },
+      {
+        onSuccess: (made) => {
+          onPublished?.(made);
+          const sent = made.review && made.review !== "unsent";
+          if (sent || !item.feed) {
+            toast.show(
+              made.review === "pending" ? r.sent(made.name) : w.origin.publishedVersion(made.name, made.version),
+            );
+            onClose();
+            return;
+          }
+          // The version is saved: what stopped the review is said, and its details send it again.
+          sendToFeed.mutate(listingId, {
+            onSuccess: (now) => toast.show(now.state === "approved" ? r.live(made.name) : r.sent(made.name)),
+            onError: (e) => toast.show(r.unsent(made.name, say(e)), "error"),
+            onSettled: onClose,
+          });
+        },
+      },
+    );
+  };
   const submit = () => {
+    if (listing) {
+      correct(listing);
+      return;
+    }
     const words = {
       name: draft.name.trim(),
       summary: draft.summary.trim(),
@@ -236,16 +287,20 @@ export function PublishMarketplaceDialog({
         </Field>
       )}
       <Field label={w.publishing.name}>
-        <Input value={draft.name} maxLength={120} onChange={(e) => change({ name: e.target.value })} />
+        <Input value={draft.name} maxLength={LISTING_LIMITS.name} onChange={(e) => change({ name: e.target.value })} />
       </Field>
       <Field label={w.publishing.summary}>
-        <Input value={draft.summary} maxLength={300} onChange={(e) => change({ summary: e.target.value })} />
+        <Input
+          value={draft.summary}
+          maxLength={LISTING_LIMITS.summary}
+          onChange={(e) => change({ summary: e.target.value })}
+        />
       </Field>
       <Field label={w.publishing.description}>
         <Textarea
           rows={3}
           value={draft.description}
-          maxLength={4000}
+          maxLength={LISTING_LIMITS.description}
           onChange={(e) => change({ description: e.target.value })}
         />
       </Field>
@@ -259,27 +314,31 @@ export function PublishMarketplaceDialog({
       <Field label={w.publishing.tags} example={w.publishing.tagsExample}>
         <Input value={draft.tags} onChange={(e) => change({ tags: e.target.value })} />
       </Field>
-      <Field label={w.publishing.visibility} group>
-        <Segmented
-          value={draft.visibility}
-          onValueChange={(visibility) => change({ visibility })}
-          label={w.publishing.visibility}
-          options={[
-            { value: "org", label: w.publishing.org },
-            ...(reviewed ? [] : [{ value: "public" as const, label: w.publishing.public }]),
-            ...(everywhere ? [{ value: "everywhere" as const, label: r.everyone }] : []),
-          ]}
-        />
-      </Field>
-      <Field label={w.publishing.author} example={w.publishing.authorExample}>
-        <Input
-          value={draft.authorName}
-          maxLength={80}
-          placeholder={signedAs}
-          onChange={(e) => change({ authorName: e.target.value })}
-        />
-      </Field>
-      {draft.visibility === "everywhere" && (
+      {!listing && (
+        <>
+          <Field label={w.publishing.visibility} group>
+            <Segmented
+              value={draft.visibility}
+              onValueChange={(visibility) => change({ visibility })}
+              label={w.publishing.visibility}
+              options={[
+                { value: "org", label: w.publishing.org },
+                ...(reviewed ? [] : [{ value: "public" as const, label: w.publishing.public }]),
+                ...(everywhere ? [{ value: "everywhere" as const, label: r.everyone }] : []),
+              ]}
+            />
+          </Field>
+          <Field label={w.publishing.author} example={w.publishing.authorExample}>
+            <Input
+              value={draft.authorName}
+              maxLength={80}
+              placeholder={signedAs}
+              onChange={(e) => change({ authorName: e.target.value })}
+            />
+          </Field>
+        </>
+      )}
+      {(draft.visibility === "everywhere" || listing?.feed) && (
         <Alert tone="neutral" icon="globe">
           {r.notice(kind, draft.authorName.trim() || signedAs)}
         </Alert>
@@ -360,7 +419,7 @@ export function PublishMarketplaceDialog({
     <Dialog
       open
       onOpenChange={(open) => !open && close()}
-      title={w.publishing.title}
+      title={listing ? r.editTitle : w.publishing.title}
       closeLabel={w.close}
       width={520}
       unsaved={unsaved}
@@ -400,7 +459,7 @@ export function PublishMarketplaceDialog({
             loading={pending}
             disabled={!draft.source || !draft.name.trim() || previewBlocked}
           >
-            {w.publish}
+            {listing?.feed ? r.send : listing ? w.origin.publishVersion : w.publish}
           </Button>
         </DialogFooter>
       </form>

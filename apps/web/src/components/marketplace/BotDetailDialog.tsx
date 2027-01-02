@@ -28,6 +28,7 @@ import { Markdown } from "@/lib/markdown";
 import { useToast } from "@/lib/toast";
 import { AddBotDialog } from "./AddBotDialog";
 import { useBotImported } from "./hooks";
+import { PublishMarketplaceDialog } from "./PublishMarketplaceDialog";
 import { DeleteListingButton, Facts, FeedSend, faceOf, SuggestedAi } from "./parts";
 import { ShareLinkActions } from "./ShareLink";
 import { useMarketplaceError, useMarketplaceWords } from "./words";
@@ -60,6 +61,7 @@ export function BotDetailDialog({
   const id = useId();
   const l = marketplaceLabels(i18n.language);
   const [review, setReview] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [tab, setTab] = useState<Tab>("instructions");
   const [name, setName] = useState("");
@@ -127,6 +129,7 @@ export function BotDetailDialog({
       },
     );
   };
+  if (editing) return <PublishMarketplaceDialog listing={bot} onClose={() => setEditing(false)} />;
   if (review && canImport)
     return (
       <AddBotDialog
@@ -165,7 +168,9 @@ export function BotDetailDialog({
         </div>
         <div className="mp-columns">
           <div className="mp-main">
-            {canSendToFeed && bot.canDelete && bot.source === "listing" && <FeedSend item={bot} />}
+            {canSendToFeed && bot.canDelete && bot.source === "listing" && (
+              <FeedSend item={bot} onEdit={() => setEditing(true)} />
+            )}
             {bot.canDelete && bot.source === "listing" && (
               <ShareLinkActions listingId={bot.id.replace(/^listing-/, "")} shareId={bot.shareId ?? null} />
             )}
