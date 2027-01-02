@@ -1,7 +1,12 @@
-import type { MarketplaceBotView, MarketplaceOperationView, MarketplaceSkillView } from "../marketplace/types";
+import type {
+  MarketplaceAppView,
+  MarketplaceBotView,
+  MarketplaceOperationView,
+  MarketplaceSkillView,
+} from "../marketplace/types";
 
 /** What the search reads of an item, as the server's own search does. The web and the phone read the Marketplace alike. */
-type Item = MarketplaceBotView | MarketplaceSkillView | MarketplaceOperationView;
+type Item = MarketplaceAppView | MarketplaceBotView | MarketplaceSkillView | MarketplaceOperationView;
 
 /** Every word of the query in the text, ignoring case and accents: the kit's `matchesWords`, which this package can't import. */
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

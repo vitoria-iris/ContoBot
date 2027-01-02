@@ -89,6 +89,7 @@ import { localAppRoutes } from "./routes/app/local-apps";
 import { machineAccountRoutes } from "./routes/app/machine-accounts";
 import { mailRoutes } from "./routes/app/mail";
 import { managementRoutes } from "./routes/app/management";
+import { marketplaceAppRoutes } from "./routes/app/marketplace-apps";
 import { marketplaceRoutes, SHARED_ITEM_PER_IP } from "./routes/app/marketplace";
 import { mediaRoutes } from "./routes/app/media";
 import { meetingRoutes } from "./routes/app/meetings";

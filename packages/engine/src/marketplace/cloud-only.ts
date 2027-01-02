@@ -2,7 +2,7 @@ import { and, type Database, eq, inArray, ne, schema, sql } from "@contobot/db";
 import { ValidationError } from "../errors";
 import { catalogForLocale } from "./catalog";
 import { feedIdFromKey } from "./feed-keys";
-import { pageText } from "./personal-data";
+import { wordsOfPage } from "./personal-data";
 
 /**
  * What an operator made for ContoBot Cloud alone never leaves it through a copy
@@ -49,7 +49,7 @@ function pageTexts(html: string): string[] {
     if (length >= SCRIPT_CHARS.min && length <= SCRIPT_CHARS.max) scripts.push(html.slice(start, end));
     at = lower.indexOf("<script", end);
   }
-  return [html, pageText(html), ...scripts];
+  return [html, wordsOfPage(html), ...scripts];
 }
 
 function textsOf(payload: Payload): string[] {

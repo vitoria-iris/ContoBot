@@ -1,4 +1,5 @@
 import type { ApiRule } from "../api/types";
+import type { LocalAppSubmission } from "../local-apps/types";
 
 /**
  * Client types for the Marketplace of Bots and Skills (docs/adr/doug-0114-marketplace-bots-skills.md).
@@ -226,8 +227,65 @@ export interface InstallMarketplaceOperationResult {
   connectors: string[];
 }
 
+/** A mini-app of the catalog, without its page (docs/adr/doug-0263-marketplace-mini-apps.md). */
+export interface MarketplaceAppView {
+  id: string;
+  slug: string;
+  name: string;
+  summary: string;
+  description: string;
+  category: string;
+  tags: string[];
+  authorName: string;
+  version: number;
+  savesData: boolean;
+  htmlBytes: number;
+  /** The copy this person sees, everyone's before their own. */
+  installedAppId: string | null;
+  installedVersion: number | null;
+  updateAvailable: boolean;
+  installCount: number;
+  createdAt: string;
+}
+
+/** One whole, to be looked at before it is added. */
+export interface MarketplaceAppPage extends MarketplaceAppView {
+  html: string;
+  canInstall: boolean;
+  canShare: boolean;
+  canUpdate: boolean;
+}
+
+export type MarketplaceDataAlertKind = "cpf" | "cnpj" | "email" | "phone";
+
+/** What sending a mini-app would make public, for its author to look at. */
+export interface MarketplaceAppPublishPreview {
+  appId: string;
+  rev: number;
+  html: string;
+  savesData: boolean;
+  /** Names exactly this page: sent back with the confirmation. */
+  pageHash: string;
+  alerts: { kind: MarketplaceDataAlertKind; count: number; examples: string[] }[];
+  card: { name: string; summary: string; description: string; category: string; tags: string[]; authorName: string };
+  submission: LocalAppSubmission | null;
+}
+
+export interface PublishMarketplaceAppInput {
+  confirmedPublic: true;
+  pageHash: string;
+  name: string;
+  summary: string;
+  description?: string;
+  category?: MarketplaceCategory;
+  tags?: string[];
+  authorName?: string;
+}
+
 export interface MarketplaceCatalogView {
   categories: MarketplaceCategory[];
+  /** Absent from an older server, and from one without mini-apps. */
+  apps?: MarketplaceAppView[];
   /** Absent from an older server. */
   operations?: MarketplaceOperationView[];
   bots: MarketplaceBotView[];

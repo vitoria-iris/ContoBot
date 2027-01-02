@@ -17,6 +17,7 @@ import {
   LOCAL_APP_ID,
   LOCAL_APPS_MAX,
   type LocalAppDocument,
+  type LocalAppSubmissionView,
   type LocalAppVersionSummary,
   type LocalAppView,
   normalizeLocalAppName,

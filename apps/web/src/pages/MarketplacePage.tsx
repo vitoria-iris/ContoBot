@@ -1,4 +1,9 @@
-import type { MarketplaceBotView, MarketplaceOperationView, MarketplaceSkillView } from "@contobot/client";
+import type {
+  MarketplaceAppView,
+  MarketplaceBotView,
+  MarketplaceOperationView,
+  MarketplaceSkillView,
+} from "@contobot/client";
 import { useImportMarketplaceBot, useMarketplaceCatalog, useSyncMarketplaceOrg } from "@contobot/client";
 import { makesAgents } from "@contobot/client/lib/permissions";
 import { marketplaceLabels } from "@contobot/i18n/marketplace";
@@ -24,6 +29,8 @@ import { AskAgentButton } from "@/components/AskAgentButton";
 import { useChooseComputer } from "@/components/ChooseComputer";
 import { ErrorState, LoadingCards } from "@/components/Loading";
 import { AddBotDialog } from "@/components/marketplace/AddBotDialog";
+import { AppCard } from "@/components/marketplace/AppCard";
+import { AppDialog } from "@/components/marketplace/AppDialog";
 import { BotCard } from "@/components/marketplace/BotCard";
 import { BotDetailDialog } from "@/components/marketplace/BotDetailDialog";
 import { DougHighlight } from "@/components/marketplace/DougHighlight";
@@ -47,7 +54,8 @@ import { isMarketplaceTab, MARKETPLACE_TABS, type MarketplaceTab } from "./marke
 export { isMarketplaceTab, MARKETPLACE_TABS, type MarketplaceTab };
 
 /**
- * The Marketplace (docs/adr/doug-0114-marketplace-bots-skills.md): the ready-made bots and skills, and what this
+ * The Marketplace (docs/adr/doug-0114-marketplace-bots-skills.md): the ready-made bots, skills and, where the server has
+ * them, mini-apps (docs/adr/doug-0263-marketplace-mini-apps.md), and what this
  * workspace and the server's others published. A bot comes after review, a skill goes to the bots picked. The whole
  * catalog comes once and is narrowed here, so typing and switching never wait on the server.
  */
@@ -83,17 +91,21 @@ export function MarketplacePage({
   const [operation, setOperation] = useState<MarketplaceOperationView | null>(null);
   const [openSkill, setSkill] = useState<MarketplaceSkillView | null>(null);
   const [sending, setSending] = useState<MarketplaceSkillView | null>(null);
+  const [app, setApp] = useState<MarketplaceAppView | null>(null);
   const data = catalog.data;
   // Open details say what the catalog says now (a review that moved, words just corrected), not when they opened.
   const bot = openBot && (data?.bots.find((b) => b.id === openBot.id) ?? openBot);
   const skill = openSkill && (data?.skills.find((s) => s.id === openSkill.id) ?? openSkill);
   const everything = [...(data?.bots ?? []), ...(data?.skills ?? [])];
   const allOperations = data?.operations ?? [];
+  const allApps = data?.apps ?? [];
+  // A server without mini-apps never names them; while it loads, the address may.
+  const tabs = MARKETPLACE_TABS.filter((value) => value !== "apps" || data?.apps !== undefined);
   const updatesCount = everything.filter((item) => item.updateAvailable).length;
   const anyPublished = everything.some((item) => item.source === "listing");
   // Only the categories that hold something, and the one in the address, so it can always be turned off.
   const categories = (data?.categories ?? []).filter(
-    (c) => c === category || [...everything, ...allOperations].some((item) => item.category === c),
+    (c) => c === category || [...everything, ...allOperations, ...allApps].some((item) => item.category === c),
   );
   // The filter goes with the last listing: its toggle would be gone, and nothing could turn it off.
   const onlyPublished = published && anyPublished;
@@ -102,7 +114,7 @@ export function MarketplacePage({
       (item) => (!category || item.category === category) && (!onlyPublished || item.source === "listing"),
     );
   // A tab the page doesn't know shows everything, as the route does.
-  const shown: MarketplaceTab = isMarketplaceTab(tab) ? tab : "all";
+  const shown: MarketplaceTab = tabs.includes(tab) || (!data && isMarketplaceTab(tab)) ? tab : "all";
   const bots = data && (shown === "all" || shown === "bots") ? narrowed(data.bots) : [];
   const home = shown === "all" && !query.trim() && !category && !onlyPublished;
   const featured = home ? bots.find((b) => b.source === "builtin") : undefined;
@@ -114,7 +126,12 @@ export function MarketplacePage({
     data && (shown === "all" || shown === "operations") && !onlyPublished
       ? searchItems(allOperations, query).filter((op) => !category || op.category === category)
       : [];
-  const found = bots.length + skills.length + operations.length;
+  // None is a listing of this workspace's: one sent lives in its own page until it is approved.
+  const apps =
+    (shown === "all" || shown === "apps") && !onlyPublished
+      ? searchItems(allApps, query).filter((a) => !category || a.category === category)
+      : [];
+  const found = bots.length + skills.length + operations.length + apps.length;
   const reset = () => {
     setQuery("");
     setPublished(false);
@@ -251,10 +268,13 @@ export function MarketplacePage({
         }
       >
         <Segmented
-          value={tab}
+          value={shown}
           onValueChange={(next) => onFilter({ tab: next, category })}
           label={w.view}
-          options={MARKETPLACE_TABS.map((value) => ({ value, label: w.tabs[value] }))}
+          options={tabs.map((value) => ({
+            value,
+            label: value === "apps" ? t("marketplaceApps.tab") : w.tabs[value],
+          }))}
         />
         {anyPublished && (
           <FilterToggle pressed={onlyPublished} onPressedChange={setPublished}>
@@ -336,6 +356,18 @@ export function MarketplacePage({
               </ul>
             </section>
           )}
+          {apps.length > 0 && (
+            <section aria-labelledby="mp-apps">
+              <GroupHeading id="mp-apps" title={t("marketplaceApps.tab")} count={apps.length} />
+              <ul className="mp-grid" aria-labelledby="mp-apps">
+                {apps.map((a) => (
+                  <li key={a.id}>
+                    <AppCard app={a} onLook={() => setApp(a)} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       )}
       {home && data && makesAgents(org) && (
@@ -402,6 +434,7 @@ export function MarketplacePage({
           onClose={() => setSending(null)}
         />
       )}
+      {app && <AppDialog key={app.id} itemId={app.id} name={app.name} onClose={() => setApp(null)} />}
       {publishing && <PublishMarketplaceDialog onClose={() => setPublishing(false)} />}
     </div>
   );

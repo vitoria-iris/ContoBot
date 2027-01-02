@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { LocalAppInstalledEntry } from "@/lib/desktop";
 import { useToast } from "@/lib/toast";
+import { useAppMarketplace } from "./app-marketplace";
 import { LocalAppMark } from "./LocalAppMark";
 import { useLocalAppError, useLocalAppsWords } from "./words";
 
@@ -152,6 +153,7 @@ export function LocalAppCard({
   const say = useLocalAppError();
   const toast = useToast();
   const update = useUpdateLocalApp(orgId);
+  const market = useAppMarketplace(orgId, app);
 
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(app.name);
@@ -183,9 +185,11 @@ export function LocalAppCard({
 
   const subtitle = app.sample
     ? w.meta.sample
-    : app.agentName
-      ? `${app.agentName} · v${app.activeRev}`
-      : `v${app.activeRev}`;
+    : market.by
+      ? market.by
+      : app.agentName
+        ? `${app.agentName} · v${app.activeRev}`
+        : `v${app.activeRev}`;
 
   return (
     <article className="la-card" data-testid={`local-app-card-${app.id}`}>
@@ -269,6 +273,7 @@ export function LocalAppCard({
                 {w.openChat}
               </MenuItem>
             )}
+            {market.items}
             {hasDesktop && onDesktopAction && (
               <>
                 <MenuSeparator />
@@ -304,6 +309,7 @@ export function LocalAppCard({
         <div className="la-card__foot">
           <div className="la-card__chips">
             {app.sample && <Chip>{w.badges.sample}</Chip>}
+            {market.chips}
             {app.pinnedRev !== null && (
               <Chip icon="pin">
                 {w.badges.pinned} · v{app.pinnedRev}
@@ -326,6 +332,7 @@ export function LocalAppCard({
           />
         </div>
       </div>
+      {market.dialogs}
     </article>
   );
 }

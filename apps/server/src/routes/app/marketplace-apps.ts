@@ -28,6 +28,13 @@ const tags = ["Marketplace"];
 const ItemParams = OrgParams.extend({ itemId: z.string().min(1).max(120) });
 const Version = z.number().int().min(1).openapi({ description: "The version the person looked at" });
 
+const MarketplaceAppPage = MarketplaceAppView.extend({
+  html: z.string(),
+  canInstall: z.boolean().openapi({ description: "This person may add a copy for themselves" }),
+  canUpdate: z.boolean().openapi({ description: "There is a newer version, and they may give it to the copy here" }),
+  canShare: z.boolean().openapi({ description: "They may add it for everyone in the workspace" }),
+}).openapi("MarketplaceAppPage");
+
 const Preview = z
   .object({
     appId: z.string(),
@@ -76,7 +83,7 @@ export function marketplaceAppRoutes(deps: AppDeps) {
       security,
       summary: "One Marketplace mini-app with its page, to be looked at before it is added",
       request: { params: ItemParams },
-      responses: { 200: json(MarketplaceAppView.extend({ html: z.string() })), ...errors },
+      responses: { 200: json(MarketplaceAppPage), ...errors },
     }),
     async (c) => {
       const { orgId, itemId } = c.req.valid("param");

@@ -87,8 +87,8 @@ export async function getMarketplaceApp(
   actorId: string,
   orgId: string,
   itemKey: string,
-): Promise<MarketplaceAppView & { html: string }> {
-  await requirePermission(deps.db, actorId, orgId, "read");
+): Promise<MarketplaceAppView & { html: string; canInstall: boolean; canShare: boolean; canUpdate: boolean }> {
+  const membership = await requirePermission(deps.db, actorId, orgId, "read");
   const { item, page } = await appNow(deps, itemKey);
   const [copies, installs] = await Promise.all([
     copiesSeen(deps.db, actorId, orgId, [itemKey]),
@@ -106,7 +106,14 @@ export async function getMarketplaceApp(
   };
   const view = appViewOf(row, copies.get(itemKey), installs.get(itemKey) ?? 0);
   if (!view) throw gone();
-  return { ...view, html: page.html };
+  const copy = view.installedAppId ? await getLocalApp(deps, actorId, orgId, view.installedAppId) : null;
+  return {
+    ...view,
+    canUpdate: view.updateAvailable && copy?.canChange === true && can(membership, "post"),
+    html: page.html,
+    canInstall: can(membership, "post"),
+    canShare: can(membership, "post") && can(membership, "manage_agents"),
+  };
 }
 
 /**

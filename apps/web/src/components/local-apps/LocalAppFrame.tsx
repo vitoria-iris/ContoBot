@@ -1,4 +1,4 @@
-import type { LocalAppDocument } from "@contobot/client";
+import type { LocalAppDocument, LocalAppRpcRequest, LocalAppRpcResponse } from "@contobot/client";
 import { ApiError, useApi } from "@contobot/client";
 import { errorText, knownErrorText } from "@contobot/client/lib/errors";
 import { LOCAL_APP_FRAME_SANDBOX, localAppPage, parseLocalAppMessage } from "@contobot/client/lib/local-app-page";
@@ -33,12 +33,15 @@ export function LocalAppFrame({
   title,
   doc,
   className,
+  answer,
 }: {
   orgId: string;
   appId: string;
   title: string;
-  doc: LocalAppDocument;
+  doc: Pick<LocalAppDocument, "html" | "can">;
   className?: string;
+  /** Answers the page in the server's place: one only looked at never reaches it. */
+  answer?: (request: LocalAppRpcRequest) => LocalAppRpcResponse;
 }) {
   const { t, i18n } = useTranslation();
   const api = useApi();
@@ -100,44 +103,40 @@ export function LocalAppFrame({
         return;
       }
       if (msg.type === "rpc") {
-        void api.localApps
-          .rpc(orgId, appId, {
-            method: msg.method,
-            params: msg.params,
-          })
-          .then(
-            (res) => {
-              if (!alive) return;
-              const payload = res.ok
-                ? { contobotAppHost: 1, token, type: "rpc:res", id: msg.id, ok: true, result: res.result }
-                : { contobotAppHost: 1, token, type: "rpc:res", id: msg.id, ok: false, error: inWords(t, res.error) };
-              try {
-                frameRef.current?.contentWindow?.postMessage(payload, "*");
-              } catch {
-                // Frame torn down before reply arrived.
-              }
-            },
-            (err) => {
-              if (!alive) return;
-              // The app's page may show it: the request's failure in the person's words.
-              const message = errorText(t, err);
-              try {
-                frameRef.current?.contentWindow?.postMessage(
-                  {
-                    contobotAppHost: 1,
-                    token,
-                    type: "rpc:res",
-                    id: msg.id,
-                    ok: false,
-                    error: { code: "rpc_error", message },
-                  },
-                  "*",
-                );
-              } catch {
-                // Frame torn down before error reply arrived.
-              }
-            },
-          );
+        const request = { method: msg.method, params: msg.params };
+        void (answer ? Promise.resolve(answer(request)) : api.localApps.rpc(orgId, appId, request)).then(
+          (res) => {
+            if (!alive) return;
+            const payload = res.ok
+              ? { contobotAppHost: 1, token, type: "rpc:res", id: msg.id, ok: true, result: res.result }
+              : { contobotAppHost: 1, token, type: "rpc:res", id: msg.id, ok: false, error: inWords(t, res.error) };
+            try {
+              frameRef.current?.contentWindow?.postMessage(payload, "*");
+            } catch {
+              // Frame torn down before reply arrived.
+            }
+          },
+          (err) => {
+            if (!alive) return;
+            // The app's page may show it: the request's failure in the person's words.
+            const message = errorText(t, err);
+            try {
+              frameRef.current?.contentWindow?.postMessage(
+                {
+                  contobotAppHost: 1,
+                  token,
+                  type: "rpc:res",
+                  id: msg.id,
+                  ok: false,
+                  error: { code: "rpc_error", message },
+                },
+                "*",
+              );
+            } catch {
+              // Frame torn down before error reply arrived.
+            }
+          },
+        );
       }
     };
 
@@ -146,7 +145,7 @@ export function LocalAppFrame({
       alive = false;
       window.removeEventListener("message", onMessage);
     };
-  }, [api, orgId, appId, token, t]);
+  }, [api, orgId, appId, token, t, answer]);
 
   if (failed) {
     return (

@@ -23,6 +23,7 @@ import {
 import { isReservedAuthor } from "./reserved-author";
 import { newShareId, SHARE_ID_PATTERN } from "./share-id";
 import { MARKETPLACE_SYNC_LISTING_JOB } from "./sync";
+import type { MarketplaceLinkKind } from "./types";
 
 /**
  * The serving side of the Marketplace feed (docs/adr/doug-0151-marketplace-feed.md), on ContoBot's own site
@@ -325,7 +326,8 @@ export async function feedSubmissionStatus(db: Database, rawKey: unknown): Promi
   };
 }
 
-export interface FeedSubmissionReview extends MarketplaceFeedContent {
+export interface FeedSubmissionReview extends Omit<MarketplaceFeedContent, "kind"> {
+  kind: MarketplaceLinkKind;
   id: string;
   state: "pending" | "approved" | "rejected" | "superseded";
   /** The live item this would update, with its version: the reviewer compares. */
@@ -336,8 +338,10 @@ export interface FeedSubmissionReview extends MarketplaceFeedContent {
   reviewedAt: string | null;
 }
 
-/** The review queue, oldest first: the whole content, for a person to read before it reaches every server. */
-/** Mini-apps aside: they are reviewed in the panel alone (`submissions.ts`), with what their page seems to hold. */
+/**
+ * The review queue, oldest first: the whole content, for a person to read before it reaches every server. Mini-apps
+ * aside: they are reviewed in the panel alone (`submissions.ts`), with what their page seems to hold.
+ */
 export async function listFeedSubmissions(
   db: Database,
   options: { state?: "pending" | "approved" | "rejected" | "superseded"; limit?: number } = {},
@@ -353,7 +357,7 @@ export async function listFeedSubmissions(
   return rows.map(({ submission: s, item }) => ({
     id: s.id,
     state: s.state,
-    kind: s.kind,
+    kind: linkKindOf(s.kind),
     slug: s.slug,
     name: s.name,
     summary: s.summary,
@@ -492,9 +496,12 @@ export async function rejectFeedSubmission(db: Database, id: string, note: strin
   });
 }
 
+/** A row read without the mini-apps. */
+const linkKindOf = (kind: schema.MarketplaceKind): MarketplaceLinkKind => (kind === "skill" ? "skill" : "bot");
+
 export interface FeedItemFacts {
   id: string;
-  kind: schema.MarketplaceKind;
+  kind: MarketplaceLinkKind;
   slug: string;
   name: string;
   authorName: string;
@@ -519,7 +526,7 @@ export async function listFeedItems(db: Database): Promise<FeedItemFacts[]> {
     .orderBy(desc(items.updatedAt));
   return rows.map((r) => ({
     id: r.id,
-    kind: r.kind,
+    kind: linkKindOf(r.kind),
     slug: r.slug,
     name: r.name,
     authorName: r.authorName,

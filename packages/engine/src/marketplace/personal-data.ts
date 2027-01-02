@@ -92,7 +92,7 @@ const CODE = new Set(["script", "style", "template"]);
  * What a page says without its code: its words as someone reads them. Read once from start to end, never by a pattern
  * that looks back: the page comes from anywhere, and a crafted one must cost no more than another.
  */
-export function pageText(html: string): string {
+export function wordsOfPage(html: string): string {
   const lower = html.toLowerCase();
   const out: string[] = [];
   let at = 0;
@@ -130,7 +130,7 @@ export const appAlerts = (app: { name: string; summary: string; description: str
 /** The kinds of personal data a page seems to hold, in its words or in its code. */
 export function personalDataIn(html: string): DataAlert[] {
   // The code as it is, its escapes read back, and the words with no tag in the middle of a number.
-  const texts = [...new Set([html, decodeEntities(html), pageText(html)])];
+  const texts = [...new Set([html, decodeEntities(html), wordsOfPage(html)])];
   const found = new Map<DataAlertKind, Map<string, string>>(DATA_ALERT_KINDS.map((k) => [k, new Map()]));
   for (const text of texts) {
     for (const { kind, find, is } of FINDERS) {

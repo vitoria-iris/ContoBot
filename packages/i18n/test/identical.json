@@ -813,6 +813,8 @@
       "captcha.title"
     ],
     "fr": [
+      "marketplaceApps.page",
+      "marketplaceApps.code",
       "news.version",
       "accent.laranja",
       "accent.grafite",
@@ -1480,6 +1482,8 @@
       "captcha.title"
     ],
     "de": [
+      "marketplaceApps.name",
+      "marketplaceApps.code",
       "news.version",
       "accent.rosa",
       "accent.laranja",
@@ -2619,6 +2623,7 @@
       "newAgent.computer.label"
     ],
     "nl": [
+      "marketplaceApps.code",
       "aiAccounts.agentList.open",
       "photo.studio.styles.animated",
       "photo.studio.styles.bot",
@@ -4175,6 +4180,7 @@
       "liveVoice.settings.gptLive"
     ],
     "id": [
+      "marketplaceApps.email",
       "photo.studio.styles.animated",
       "photo.studio.styles.bot",
       "portal.readiness.video",

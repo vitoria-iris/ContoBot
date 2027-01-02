@@ -5,6 +5,24 @@ export interface LocalAppVersionSummary {
   createdAt: string;
 }
 
+/** Where an app added from the Marketplace came from (docs/adr/doug-0263-marketplace-mini-apps.md). */
+export interface LocalAppMarketplace {
+  itemKey: string;
+  authorName: string;
+  /** Everyone in the workspace sees it; else only who added it. */
+  shared: boolean;
+  version: number;
+  latestVersion: number | null;
+  updateAvailable: boolean;
+}
+
+/** Where an app sent to the Marketplace's review stands, for who may change it. */
+export interface LocalAppSubmission {
+  state: "pending" | "approved" | "rejected" | "superseded";
+  note: string | null;
+  sentAt: string;
+}
+
 export interface LocalApp {
   id: string;
   name: string;
@@ -25,6 +43,9 @@ export interface LocalApp {
   chatExists: boolean;
   sourceExists: boolean;
   canChange: boolean;
+  /** Both absent from an older server. */
+  marketplace?: LocalAppMarketplace | null;
+  submission?: LocalAppSubmission | null;
   createdAt: string;
   updatedAt: string;
 }

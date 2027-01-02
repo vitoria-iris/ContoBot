@@ -11,6 +11,9 @@ import { LOCAL_APP_HTML_MAX_BYTES } from "../local-apps/types";
 
 export const MARKETPLACE_APP_HTML_BYTES = LOCAL_APP_HTML_MAX_BYTES;
 
+/** The page's own call that keeps a person's value. */
+const SAVES = /\bstate\.set\b/;
+
 /** More than a page declares its `uses` (once); past it, it isn't read, so a crafted page costs nothing. */
 const DECLARATIONS_MAX = 20;
 
@@ -31,7 +34,8 @@ function checkUses(raw: unknown, html: string): string[] {
   const written = mentions > 0 ? parseUsesFromHtml(html) : [];
   const inside = written.filter((u) => u !== "state");
   if (inside.length > 0) refuse(inside);
-  return declared.includes("state") || written.includes("state") ? ["state"] : [];
+  // Pages from before `uses` keep values without declaring it: whoever adds one reads that it does.
+  return declared.includes("state") || written.includes("state") || SAVES.test(html) ? ["state"] : [];
 }
 
 /** Reads a page into the only shape the Marketplace takes. With `secrets`, one that holds a password or a key is refused. */

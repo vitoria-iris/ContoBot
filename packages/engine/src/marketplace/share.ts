@@ -520,7 +520,9 @@ export async function importSharedMarketplaceItem(
         );
       }
     }
-    if (!shared) throw new NotFoundError("This link no longer works", "marketplace.share_gone");
+    if (!shared || !isLinkKind(shared.item.kind)) {
+      throw new NotFoundError("This link no longer works", "marketplace.share_gone");
+    }
     await keepSharedFeedItem(deps.db, shared, shareId);
     itemId = feedItemKey(shared.item.id);
     kind = shared.item.kind;

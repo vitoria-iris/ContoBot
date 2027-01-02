@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/components/Loading";
 import { desktopHasLocalApps, inLocalAppWindow, type LocalAppInstalledEntry, localAppDesktop } from "@/lib/desktop";
 import { useToast } from "@/lib/toast";
+import { useAppMarketplace } from "./app-marketplace";
 import { LocalAppFrame } from "./LocalAppFrame";
 import { LocalAppMark } from "./LocalAppMark";
 import { useLocalAppError, useLocalAppsWords } from "./words";
@@ -85,6 +86,7 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
   const [desktopBusy, setDesktopBusy] = useState(false);
 
   const appQuery = useLocalApp(orgId, appId);
+  const market = useAppMarketplace(orgId, appQuery.data);
   const docQuery = useLocalAppDocument(orgId, appId, selectedRev);
   const update = useUpdateLocalApp(orgId);
   const remove = useRemoveLocalApp(orgId);
@@ -155,7 +157,8 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
   const hasShortcut = Boolean(installedEntry?.desktopPath);
   const isInstalled = Boolean(installedEntry?.launcherPath || installedEntry?.installedAt);
   const canPin = app.canChange && (app.versions.length > 1 || app.pinnedRev !== null);
-  const showMenu = hasDesktop || app.canChange || canPin || (app.chatExists && Boolean(app.channelId));
+  const showMenu =
+    market.items !== null || hasDesktop || app.canChange || canPin || (app.chatExists && Boolean(app.channelId));
 
   const startRename = () => {
     setDraft(app.name);
@@ -307,6 +310,7 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
             <h1 className="la-bar__title">{app.name}</h1>
           )}
           {app.sample && <Chip>{w.badges.sample}</Chip>}
+          {market.chips}
           {app.pinnedRev !== null && (
             <Chip icon="pin">
               {w.badges.pinned} · v{app.pinnedRev}
@@ -400,6 +404,7 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
                   {w.openChat}
                 </MenuItem>
               )}
+              {market.items}
               {hasDesktop && (
                 <>
                   <MenuSeparator />
@@ -424,7 +429,7 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
         </div>
       </header>
 
-      {!app.sample && !app.sourceExists && (
+      {!app.sample && !app.marketplace && !app.sourceExists && (
         <div className="la-notice">
           <Alert tone="neutral" icon="info">
             {w.frame.sourceDeleted}
@@ -432,6 +437,7 @@ function LocalAppRuntime({ orgId, appId, standalone = false }: { orgId: string; 
         </div>
       )}
 
+      {market.dialogs}
       <div className="la-stage">
         {docQuery.isLoading && (
           <div className="la-frame__state" aria-busy="true">
