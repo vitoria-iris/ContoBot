@@ -18,6 +18,7 @@ import { ONCE_DELIVERIES, type OnceDelivery, type OnceRecipient } from "./once-t
 import { getMembership } from "./organizations";
 import { relayedRefusal, relayedRequest } from "./requester";
 import { isRightHand } from "./right-hand";
+import { routineBrainOf } from "./routine-brain";
 import { ROUTINE_REPORT, routineReportOf } from "./routine-brief";
 import { MAX_ROUTINE_COOLDOWN_MINUTES } from "./routine-events";
 import { HOOK_METHODS, routineHookKeys } from "./routine-hooks";
@@ -144,6 +145,7 @@ async function sameRoutine(
     .select({
       id: routines.id,
       name: routines.name,
+      brain: routines.brain,
       prompt: routines.prompt,
       target: routines.target,
       nextRunAt: routines.nextRunAt,
@@ -432,6 +434,12 @@ function runText(run: RoutineRunView, zone: string) {
 /** How many of a routine's last runs `list_routines` shows. */
 const LISTED_RUNS = 5;
 
+function brainText(r: RoutineView) {
+  return r.brain.own
+    ? `; model: ${r.brain.model ?? r.brain.kind}; effort: ${r.brain.effort ?? "default"}`
+    : "; effort: inherited from agent";
+}
+
 function routineLine(r: RoutineView, where: string, handle: string | null, prompt: string | null, full = false) {
   const zone = zoneOf(r.trigger);
   const next = r.nextRunAt ? describeWhen(new Date(r.nextRunAt), zone) : "none";
@@ -442,9 +450,9 @@ function routineLine(r: RoutineView, where: string, handle: string | null, promp
         ? prompt
         : cutText(prompt.replace(/\s+/g, " "), 300);
   const runs = r.recentRuns.slice(0, LISTED_RUNS).map((run) => runText(run, zone));
-  const ownModel = r.brain.own ? `; model: ${r.brain.model ?? r.brain.kind}` : "";
+
   return [
-    `${r.id} — ${handle ? `@${handle} ` : ""}"${r.name}" (${stateText(r)}): ${whenText(r.trigger)}${cooldownText(r)}; next: ${next}; reports in ${where}; ${reportText(r)}${ownModel}`,
+    `${r.id} — ${handle ? `@${handle} ` : ""}"${r.name}" (${stateText(r)}): ${whenText(r.trigger)}${cooldownText(r)}; next: ${next}; reports in ${where}; ${reportText(r)}${brainText(r)}`,
     `  ${text}`,
     ...(runs.length > 0 ? [`  last runs: ${runs.join("; ")}`] : []),
   ].join("\n");
@@ -819,7 +827,7 @@ const WEBHOOK_HINT =
 /** The routine in one line for the agent to confirm. */
 const summaryOf = async (ctx: ToolContext, r: RoutineView) => {
   const next = r.nextRunAt ? `; next: ${describeWhen(new Date(r.nextRunAt), zoneOf(r.trigger))}` : "";
-  return `"${r.name}" (${r.active ? "active" : "paused"}): ${whenText(r.trigger)}${cooldownText(r)}${next}; reports in ${await whereOf(ctx, r)}; ${reportText(r)}`;
+  return `"${r.name}" (${r.active ? "active" : "paused"}): ${whenText(r.trigger)}${cooldownText(r)}${next}; reports in ${await whereOf(ctx, r)}; ${reportText(r)}${brainText(r)}`;
 };
 
 /**
@@ -857,12 +865,22 @@ const COOLDOWN_SCHEMA = {
     "For a routine started by a `trigger`: the least minutes between two of its runs (0: none). What arrives meanwhile isn't lost: it waits and goes together in one run when the time is up. Set it when the person wants at most one report every so often, or its events come in bursts.",
 } as const;
 
-function toolRoutineBrain(raw: unknown): { model: string } | null | undefined {
-  if (raw === undefined) return undefined;
-  if (raw === null) return null;
-  const trimmed = str(raw).trim();
-  if (!trimmed || trimmed.toLowerCase() === "agent") return null;
-  return { model: trimmed };
+const ROUTINE_EFFORT_SCHEMA = {
+  type: ["string", "null"],
+  description:
+    "Optional reasoning effort (auto, low, medium, high, xhigh or max, depending on model and connection). Null or empty clears it. Omit to keep it.",
+};
+
+function toolRoutineBrain(input: Record<string, unknown>, hasOverride = false) {
+  const model = str(input.model).trim();
+  const effort = typeof input.effort === "string" ? input.effort.trim() || null : input.effort;
+  if (input.model !== undefined && (!model || model.toLowerCase() === "agent")) {
+    if (effort != null)
+      throw new Error("Omit model to set effort, or use model 'agent' alone to inherit the agent's AI.");
+    return null;
+  }
+  if (!model && (effort === undefined || (effort === null && !hasOverride))) return undefined;
+  return { model: model || undefined, brain: { effort }, checkEffort: true };
 }
 
 export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSource {
@@ -1115,6 +1133,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           own_actions: OWN_ACTIONS_SCHEMA,
           keys: KEYS_SCHEMA,
           model: ROUTINE_MODEL_SCHEMA,
+          effort: ROUTINE_EFFORT_SCHEMA,
           cooldown_minutes: COOLDOWN_SCHEMA,
         },
         required: ["prompt"],
@@ -1150,10 +1169,11 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           const direct = !channel && performer.handle && !(await inConversation(ctx, performer.id, conv.channelId));
           const existing = await sameRoutine(ctx, performer.id, conv, str(input.prompt), direct ? requester : null);
           if (existing) {
+            const saved = routineBrainOf(existing.brain);
             const next = existing.nextRunAt ? describeWhen(existing.nextRunAt, existing.timezone ?? "UTC") : "";
             return {
-              content: `Routine ${existing.id} "${existing.name}" already exists in this conversation with these instructions${next ? ` (next: ${next})` : ""}. Don't create another: tell the person it's already set up. To change it, use update_routine or they edit it in Routines.`,
-              data: { routine: { id: existing.id }, existing: true },
+              content: `Routine ${existing.id} "${existing.name}" already exists in this conversation with these instructions${next ? ` (next: ${next})` : ""}; effort: ${saved ? (saved.effort ?? "default") : "inherited from agent"}. Don't create another: tell the person it's already set up. To change it, use update_routine or they edit it in Routines.`,
+              data: { routine: { id: existing.id, effort: saved?.effort ?? null }, existing: true },
             };
           }
           const routine = await createRoutine(routineDeps(ctx), requester, ctx.orgId, {
@@ -1169,7 +1189,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
             report: routineReportOf(input.report),
             ownActions: routineOwnActions(input),
             ...(typeof input.cooldown_minutes === "number" ? { cooldownMinutes: input.cooldown_minutes } : {}),
-            ...(toolRoutineBrain(input.model) ? { brain: toolRoutineBrain(input.model) } : {}),
+            brain: toolRoutineBrain(input),
           }).catch((error) => {
             if (performer.handle && notManager(error)) return notTheirs(performer.handle, error);
             throw error;
@@ -1199,7 +1219,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
             content: `Created routine ${routine.id}${by} ${await summaryOf(ctx, routine)}. Confirm it to the person.${await ownActionsText(ctx, routine)}${needsText(routine)}${
               routine.trigger.type === "webhook" ? WEBHOOK_HINT : ""
             }`,
-            data: { routine: { id: routine.id } },
+            data: { routine: { id: routine.id, effort: routine.brain.effort } },
           };
         } catch (error) {
           return failed(error);
@@ -1327,6 +1347,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           active: { type: "boolean" },
           agent: { type: "string", maxLength: 40, description: "Hand it to this agent (its handle)" },
           model: ROUTINE_MODEL_SCHEMA,
+          effort: ROUTINE_EFFORT_SCHEMA,
           cooldown_minutes: COOLDOWN_SCHEMA,
         },
         required: ["id"],
@@ -1368,7 +1389,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
             ...(Array.isArray(input.own_actions) || Array.isArray(input.keys)
               ? { ownActions: routineOwnActions(input, own.row.ownActions) }
               : {}),
-            ...(input.model !== undefined ? { brain: toolRoutineBrain(input.model) } : {}),
+            brain: toolRoutineBrain(input, Boolean(own.row.brain)),
             ...(typeof input.cooldown_minutes === "number" ? { cooldownMinutes: input.cooldown_minutes } : {}),
           }).catch(async (error) => {
             if (!notManager(error)) throw error;
@@ -1442,7 +1463,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
             content: `Updated routine ${routine.id} ${await summaryOf(ctx, routine)}. Tell the person what changed.${
               Array.isArray(input.own_actions) || Array.isArray(input.keys) ? await ownActionsText(ctx, routine) : ""
             }${needsText(routine)}${trigger?.type === "webhook" && receipt ? WEBHOOK_HINT : ""}`,
-            data: { routine: { id: routine.id } },
+            data: { routine: { id: routine.id, effort: routine.brain.effort } },
           };
         } catch (error) {
           return failed(error);

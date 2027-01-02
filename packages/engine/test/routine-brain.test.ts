@@ -506,5 +506,21 @@ describe("routine brain (doug-0085)", () => {
       own: true,
       model: "claude-haiku-5-5",
     });
+
+    // With no model in the request, keep the agent's plan and account. This connection accepts max.
+    const machineId = await seedComputerWithAccounts(fx);
+    await setAgentComputerTarget({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, fx.agent.id, machineId);
+    await setAgentBrain({ db: fx.db }, fx.owner.id, fx.org.id, fx.agent.id, {
+      brain: "claude_code",
+      account: ACC_OWNER,
+      onlyOwner: false,
+    });
+    const plan = await byName
+      .get("create_routine")
+      ?.execute({ prompt: "Verifique os relatórios.", schedule: "0 11 * * *", effort: "max" }, ctx);
+    expect(plan?.content).toContain("effort: max");
+    const planId = (plan?.data as { routine?: { id?: string } })?.routine?.id ?? "";
+    const [saved] = await fx.db.select().from(schema.routines).where(eq(schema.routines.id, planId));
+    expect(saved?.brain).toMatchObject({ brain: "claude_code", account: ACC_OWNER, effort: "max" });
   });
 });
