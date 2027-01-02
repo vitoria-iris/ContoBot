@@ -490,7 +490,7 @@ test("a listing sent to the former site is asked about there, and its next versi
     itemId: null,
     note: null,
     sentAt: new Date().toISOString(),
-    checkedAt: null,
+    checkedAt: new Date().toISOString(),
   };
   await f.db
     .update(schema.marketplaceListings)
