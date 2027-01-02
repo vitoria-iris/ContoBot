@@ -2514,9 +2514,6 @@ export const enRest = {
       /** The GitHub button's name: the official repository, in a new tab. */
       github: "ContoBot on GitHub (opens in a new tab)",
       /** The App Store badge: its small line over the store's name (as Apple's own badge says it), and its name for screen readers. */
-      self: {
-        jump: "Run it on your own server",
-      },
       /** The app's real screens, a tab each (the README's set). */
       /** The apps the catalog connects to, and the AI a workspace brings. */
       /** Install it yourself: a server's one-line install, the desktop apps, the code on GitHub. */
@@ -19994,7 +19991,6 @@ export const enRest = {
       basedOn: "Based on <site>agentes.chat</site> by Codari Global, LLC · AGPL-3.0",
       version: "Version",
       license: "Free software under the <license>GNU Affero General Public License v3</license>, with no warranty.",
-      source: "Source code",
       copyright: "Copyright © 2026 Codari Global, LLC and contributors",
       firecrawlLocal: "Native web extraction powered by <repo>Firecrawl Local</repo> · AGPL-3.0",
     },

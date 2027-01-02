@@ -2536,9 +2536,6 @@ export const ptBRRest = {
       },
       github: "ContoBot no GitHub (abre em outra aba)",
       /** The App Store badge: its small line over the store's name (as Apple's own badge says it), and its name for screen readers. */
-      self: {
-        jump: "Rodar no seu próprio servidor",
-      },
       join: {
         confirmedTitle: "E-mail confirmado.",
         confirmedLead: "Você está na lista de implementação. O nosso time entra em contato por e-mail.",
@@ -19828,7 +19825,6 @@ export const ptBRRest = {
       basedOn: "Baseado no <site>agentes.chat</site> da Codari Global, LLC · AGPL-3.0",
       version: "Versão",
       license: "Software livre sob a <license>GNU Affero General Public License v3</license>, sem garantia.",
-      source: "Código-fonte",
       copyright: "Copyright © 2026 Codari Global, LLC e colaboradores",
       firecrawlLocal: "Extração web nativa via <repo>Firecrawl Local</repo> · AGPL-3.0",
     },

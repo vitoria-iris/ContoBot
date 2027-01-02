@@ -234,3 +234,12 @@ button a moment later; on a slow network the workspace's loading screen played a
    (`.shell[data-arrives]`).
 4. **One calm state on a slow network**: the skeletons' sheen crosses three times and stops, so nothing moves while the
    window waits or offscreen. Everything here is opacity and transform, once, and none of it runs with reduced motion.
+
+## Addendum, 2 January 2027: the web opens on the mark alone
+
+On the web, index.html's boot screen drew the workspace's frame, empty, before every page. Signed out, people saw what
+looked like the inside of the app and then the sign-in; signed in, the same frame flashed before the workspace. Until the
+session answers nobody knows which comes next, so the boot screen shows neither: the app's ground (`--cb-trilho`, the
+same under the sign-in and the workspace) with the mark in the middle, in after 150 ms. It stays over `ShellGhost` too,
+and over a workspace whose panels are still empty (4 s at most), and fades into the sign-in or the workspace itself
+(`apps/web/src/lib/boot-cover.ts`). The desktop app keeps the frame under its own cover, as point 2 above says.

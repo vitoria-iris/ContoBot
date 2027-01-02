@@ -21,8 +21,7 @@ export const dougFavicon =
   () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -8 100 100" role="img" aria-label="ContoBot"><title>ContoBot</title>${small}
 </svg>\n`;
 
-export const dougBoot = () =>
-  '<img class="boot__logo" src="/contobot.svg" alt="" width="100" height="84"><b class="boot__name">ContoBot</b>';
+export const dougBoot = () => '<img class="boot__logo" src="/contobot.svg" alt="" width="100" height="84">';
 
 /** Self-contained pages cannot rely on external assets. */
 export const dougMark = () => contobotSymbol().trim().replace("<svg ", '<svg aria-hidden="true" ');

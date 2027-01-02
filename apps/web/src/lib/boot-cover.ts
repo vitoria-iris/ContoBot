@@ -1,6 +1,6 @@
 /**
- * index.html's boot screen (the app's frame, empty) stays over the app until the app draws something of its own, then
- * fades into it. It sits beside `#root`, not in it: there React's first render would replace it with whatever comes
+ * index.html's boot screen (the mark on the app's ground) stays over the app until the app draws something of its own,
+ * then fades into it. It sits beside `#root`, not in it: there React's first render would replace it with whatever comes
  * first, often nothing yet (a page still loading its code) or the workspace's own opening (`BootSplash`), a blank frame
  * and then a jump.
  */
@@ -9,7 +9,19 @@
 export const COVER_FADE_MS = 200;
 
 /** What the app shows that is not yet its own: the workspace's opening, still waiting on the session. */
-const NOT_YET = ".sky-boot";
+const OPENING = ".sky-boot";
+/**
+ * Nor the workspace's empty frame (`ShellGhost`), which shown before the workspace itself read as a glitch. In the
+ * desktop app it counts: its own cover thins into it (docs/adr/doug-0055-redesign-vidro.md, "Abrir leve").
+ */
+const FRAME = ".shell-ghost";
+/** The workspace's own panels, still without what fills them (their code is on its way): a white window. */
+const HOLLOW = ".shell__pages:empty, .shell__main:empty, .sidebar:empty, .lab-rail:empty";
+
+/** How long the screen waits for hollow panels to fill: past it they show as they are, never a window held for good. */
+export const HOLLOW_WAIT_MS = 4_000;
+
+const ownCover = (root: Element) => root.ownerDocument.documentElement.hasAttribute("data-desktop-boot");
 
 interface CoverEnv {
   /** Runs on the next frame (`requestAnimationFrame`). */
@@ -27,7 +39,11 @@ const browserEnv = (): CoverEnv => ({
 });
 
 /** Whether the app has drawn something of its own in `root`. */
-export const appDrawn = (root: Element) => root.childElementCount > 0 && !root.querySelector(NOT_YET);
+export const appDrawn = (root: Element) =>
+  root.childElementCount > 0 && !root.querySelector(ownCover(root) ? OPENING : `${OPENING}, ${FRAME}`);
+
+/** Whether what it drew is the workspace with a panel still empty. */
+const hollow = (root: Element) => !ownCover(root) && root.querySelector(HOLLOW) !== null;
 
 const coverRemovedListeners = new Set<() => void>();
 
@@ -87,9 +103,22 @@ export function holdBootCover(root: HTMLElement, env: CoverEnv = browserEnv()): 
       notifyCoverRemoved();
     }, COVER_FADE_MS + 40);
   };
+  let waiting = false;
+  let waited = false;
+  const ready = () => appDrawn(root) && (waited || !hollow(root));
   const check = () => {
     if (lifted || !appDrawn(root)) return;
-    env.frame(() => env.frame(() => (appDrawn(root) ? lift() : undefined)));
+    if (!ready()) {
+      if (!waiting) {
+        waiting = true;
+        env.later(() => {
+          waited = true;
+          check();
+        }, HOLLOW_WAIT_MS);
+      }
+      return;
+    }
+    env.frame(() => env.frame(() => (ready() ? lift() : undefined)));
   };
   const observer = new MutationObserver(check);
   observer.observe(root, { childList: true, subtree: true });
