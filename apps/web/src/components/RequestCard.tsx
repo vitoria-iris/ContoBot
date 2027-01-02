@@ -49,13 +49,26 @@ export type RequestKind =
 
 /**
  * A request waiting for the viewer, as its card registers it: the bar above the composer says it. `runId`: the run that
- * asked, null when the card doesn't know it.
+ * asked, null when the card doesn't know it. `messageId`: the message holding the card, when known (used to jump to
+ * requests currently unmounted above the timeline window).
  */
-export type PendingAsk = { id: string; kind: RequestKind; agentId: string; runId: string | null; what: string };
+export type PendingAsk = {
+  id: string;
+  kind: RequestKind;
+  agentId: string;
+  runId: string | null;
+  what: string;
+  messageId?: string;
+};
 
 /** The same request, said the same way: nothing for the bar to redraw. */
 export const sameAsk = (a: PendingAsk | undefined, b: PendingAsk | undefined) =>
-  a?.id === b?.id && a?.kind === b?.kind && a?.agentId === b?.agentId && a?.runId === b?.runId && a?.what === b?.what;
+  a?.id === b?.id &&
+  a?.kind === b?.kind &&
+  a?.agentId === b?.agentId &&
+  a?.runId === b?.runId &&
+  a?.what === b?.what &&
+  a?.messageId === b?.messageId;
 
 /**
  * The request cards waiting for the viewer in one conversation's scroller, by their root element. A card puts
@@ -955,16 +968,17 @@ export function RequestTile({ children }: { children: ReactNode }) {
   return <span className="rq__tile">{children}</span>;
 }
 
-/** "Ver" in the bar: the request centered on screen, lit up for a moment. */
-export function showRequest(root: HTMLElement | null, id: string, smooth: boolean) {
+/** "Ver" in the bar: the request centered on screen, lit up for a moment. Returns false when its card isn't mounted. */
+export function showRequest(root: HTMLElement | null, id: string, smooth: boolean): boolean {
   const card = Array.from(root?.querySelectorAll<HTMLElement>("[data-ask-id]") ?? []).find(
     (el) => el.dataset.askId === id,
   );
-  if (!card) return;
+  if (!card) return false;
   card.scrollIntoView?.({ block: "center", behavior: smooth ? "smooth" : "auto" });
   card.classList.remove("rq--flash");
   // Restarts the animation when it is asked for again.
   void card.offsetWidth;
   card.classList.add("rq--flash");
   card.addEventListener("animationend", () => card.classList.remove("rq--flash"), { once: true });
+  return true;
 }

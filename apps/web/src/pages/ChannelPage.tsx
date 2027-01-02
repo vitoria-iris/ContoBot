@@ -337,6 +337,7 @@ import { AskAdminButton } from "@/components/AdminAsk";
 import { AgentActionReceipts } from "@/components/AgentActions";
 import { ActorAvatar, AgentAvatar, PersonAvatar } from "@/components/AgentAvatar";
 import { AskDock } from "@/components/AskDock";
+import { AskStrip, unmountedPendingAsks } from "@/components/AskStrip";
 import { AgentPanelContext, AgentPanelShownContext, useOpenAgentPanel } from "@/components/agent-panel-context";
 import { objectUrls } from "@/components/artifacts/object-urls";
 import { BlockedFold, useBlockedFold } from "@/components/BlockedFold";
@@ -2435,7 +2436,17 @@ function ChannelView({
   // Requests waiting for you that scrolled out of view: the same line says so first (waiting beats working).
   // Their cards register with this view's scroller (`RowsProvider` around it, not around the panels).
   const [askRegistry] = useState(createAskRegistry);
-  const asksOutAll = useAsksOutOfView(scroller, askRegistry, isMember);
+  const mountedAsksOut = useAsksOutOfView(scroller, askRegistry, isMember);
+  // Pending questions and approvals whose messages are above the timeline's mounted window (`from > 0`).
+  const [mountedFrom, setMountedFrom] = useState(0);
+  const [unmountedAsks, setUnmountedAsks] = useState<PendingAsk[]>([]);
+  useEffect(() => {
+    if (!isMember || mountedFrom <= 0) setUnmountedAsks((prev) => (prev.length === 0 ? prev : []));
+  }, [isMember, mountedFrom]);
+  const asksOutAll = useMemo(
+    () => (unmountedAsks.length === 0 ? mountedAsksOut : [...unmountedAsks, ...mountedAsksOut]),
+    [unmountedAsks, mountedAsksOut],
+  );
   // The request the dock above the composer shows: the bar doesn't say it a second time.
   const [docked, setDocked] = useState<string | null>(null);
   const asksOut = useMemo(
@@ -2445,10 +2456,12 @@ function ChannelView({
   // …and all of them, in view or not: the bar says a hand-off waits on me from them.
   const pendingAsks = usePendingAsks(askRegistry);
   // "See" on the bar: the view stops following the end first (as `jumpTo` does), or the next row that grows while an
-  // agent writes pins it back down before it ever reaches the card.
-  const seeAsk = (id: string) => {
+  // agent writes pins it back down before it ever reaches the card. When the card isn't mounted (above the timeline's
+  // window), jump to its message so the window expands to include it.
+  const seeAsk = (id: string, messageId?: string) => {
     letGo();
-    showRequest(scroller.current, id, !reducedMotion);
+    if (showRequest(scroller.current, id, !reducedMotion)) return;
+    if (messageId) jumpTo(messageId);
   };
   // …and what waits on me here with its card not loaded (older, or in a thread): the line counts it and goes to the
   // oldest (ADR 0172).
@@ -3809,9 +3822,20 @@ function ChannelView({
                                           seenId={thread ? null : seenId}
                                           marks={contextMarkIds}
                                           progressive={(opensAtEnd || !!focusMessageId) && older.length === 0}
+                                          onWindowStart={setMountedFrom}
                                           sessionStart={sessionStart}
                                           lateLines={lateLines}
                                         />
+                                        {isMember && mountedFrom > 0 && (
+                                          <UnmountedAskWatcher
+                                            orgId={org.id}
+                                            meId={me.user.id}
+                                            timeline={timeline}
+                                            mountedFrom={mountedFrom}
+                                            pendingAsks={pendingAsks}
+                                            onChange={setUnmountedAsks}
+                                          />
+                                        )}
                                         {/* A thread's root is on screen from the channel: only its replies are loading. */}
                                         {thread && messages.isPlaceholderData && thread.replyCount > 0 && (
                                           <LoadingConversation count={Math.min(thread.replyCount, 6)} />
@@ -3931,6 +3955,7 @@ function ChannelView({
                                   <AskDock
                                     registry={askRegistry}
                                     asks={pendingAsks}
+                                    scroller={scroller}
                                     onSee={seeAsk}
                                     onShown={setDocked}
                                   />
@@ -4647,6 +4672,7 @@ const Timeline = memo(function Timeline({
   seenId = null,
   marks,
   progressive = false,
+  onWindowStart,
   sessionStart,
   lateLines,
 }: {
@@ -4689,6 +4715,8 @@ const Timeline = memo(function Timeline({
   lateLines?: readonly { at: string; key: string; line: ReactNode }[];
   /** Mount the tail and any linked row immediately, expanding upward via the top sentinel. */
   progressive?: boolean;
+  /** Called when the mounted window's first index changes, so unmounted pending asks above it stay tracked. */
+  onWindowStart?: (from: number) => void;
 }) {
   const { t, i18n } = useTranslation();
   const initialWindow = !progressive
@@ -4737,6 +4765,9 @@ const Timeline = memo(function Timeline({
   useLayoutEffect(() => {
     keptRef.current = progressive ? (items[from]?.key ?? null) : null;
   }, [progressive, items, from]);
+  useEffect(() => {
+    onWindowStart?.(from);
+  }, [onWindowStart, from]);
   const overflows = progressive && windowOverflows(items.length, from, WINDOW_STEP);
 
   // If the latest turns are short, fill the screen before paint. For long answers there is no timed second
@@ -5595,6 +5626,51 @@ function useBlocksInView(scroller: { current: HTMLElement | null }, key: string)
 
 const sameAsks = (a: PendingAsk[], b: PendingAsk[]) => a.length === b.length && a.every((x, i) => sameAsk(x, b[i]));
 
+/**
+ * Watches pending questions and approvals whose messages are above the timeline's progressive window (`mountedFrom > 0`)
+ * so they still appear in the strip above the composer even when their cards are unmounted.
+ */
+function UnmountedAskWatcher({
+  orgId,
+  meId,
+  timeline,
+  mountedFrom,
+  pendingAsks,
+  onChange,
+}: {
+  orgId: string;
+  meId: string;
+  timeline: ReturnType<typeof buildTimeline>;
+  mountedFrom: number;
+  pendingAsks: readonly PendingAsk[];
+  onChange: (updater: (prev: PendingAsk[]) => PendingAsk[]) => void;
+}) {
+  const { t } = useTranslation();
+  const approvals = useApprovals(orgId).data;
+  const liveQuestions = useLive((s) => s.questions);
+  const registeredIds = useMemo(() => new Set(pendingAsks.map((a) => a.id)), [pendingAsks]);
+  const unmountedMessages = useMemo(
+    () => timeline.slice(0, mountedFrom).flatMap((item) => (item.kind === "message" ? [item.message] : [])),
+    [timeline, mountedFrom],
+  );
+  const next = useMemo(
+    () =>
+      unmountedPendingAsks({
+        messages: unmountedMessages,
+        meId,
+        liveQuestions,
+        approvals,
+        registeredIds,
+        t,
+      }),
+    [unmountedMessages, meId, liveQuestions, approvals, registeredIds, t],
+  );
+  useEffect(() => {
+    onChange((prev) => (sameAsks(prev, next) ? prev : next));
+  }, [onChange, next]);
+  return null;
+}
+
 /** Earlier in the conversation first. */
 const byPlace = (a: HTMLElement, b: HTMLElement) =>
   a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
@@ -5696,8 +5772,8 @@ function ActivityBar({
   asks: PendingAsk[];
   /** Every request waiting for the viewer here, in view or not: a hand-off whose agent asks them says so. */
   pendingAsks: readonly PendingAsk[];
-  /** "Ver" on a request: scrolls to it and lights it up. */
-  onSeeAsk: (id: string) => void;
+  /** "Ver" on a request: scrolls to it and lights it up (falling back to jumping to its message when unmounted). */
+  onSeeAsk: (id: string, messageId?: string) => void;
   /** What waits on the viewer here with no card loaded, oldest first: counted when no request above speaks. */
   waiting: WaitingItem[];
   /** "Ver" on that count: goes to the oldest one. */
@@ -5922,7 +5998,7 @@ function ActivityBar({
               </span>
             )}
             <span className="ac-typing__sep" aria-hidden="true" />
-            <button type="button" className="ac-typing__see" onClick={() => onSeeAsk(ask.id)}>
+            <button type="button" className="ac-typing__see" onClick={() => onSeeAsk(ask.id, ask.messageId)}>
               {t("ask.bar.see")}
             </button>
           </>
@@ -6029,33 +6105,13 @@ function ActivityBar({
       {inlineSlot &&
         askHere &&
         createPortal(
-          <div className="vd-inl-list vd-inl-list--ask">
-            <div className="vd-inl vd-inl--ask" role="status">
-              <span className="vd-inl__dot" aria-hidden="true" />
-              <span className="vd-inl__text">
-                {ask ? (
-                  // What it asks is the agent's or a person's own text: shown as written, never read as markup.
-                  <Trans
-                    i18nKey={`ask.bar.${ask.kind}` as const}
-                    values={{ name: askName, what: ask.what }}
-                    components={{ b: <b /> }}
-                    {...TYPED_VALUES}
-                  />
-                ) : (
-                  t("ask.bar.here", { count: waiting.length })
-                )}
-                {ask && asks.length > 1 && ` · ${t("ask.bar.more", { count: asks.length - 1 })}`}
-              </span>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                className="vd-inl__see"
-                onClick={() => (ask ? onSeeAsk(ask.id) : away && onSeeWaiting(away))}
-              >
-                {t("ask.bar.see")}
-              </button>
-            </div>
-          </div>,
+          <AskStrip
+            ask={ask}
+            agentName={askName}
+            moreCount={ask ? Math.max(0, asks.length - 1) : 0}
+            waitingCount={waiting.length}
+            onSee={() => (ask ? onSeeAsk(ask.id, ask.messageId) : away && onSeeWaiting(away))}
+          />,
           inlineSlot,
         )}
       {/* Each agent at work says it in its own row (`RunSteps`). Here only what has no row: an agent waiting on the one

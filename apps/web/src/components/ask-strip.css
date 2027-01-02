@@ -1,0 +1,53 @@
+/*
+ * Pending-request strip above the composer (`AskStrip`): one compact, whole-line clickable glass pill when a pending
+ * question or approval card has scrolled out of view. Stays strictly one line so it never pushes or crowds the
+ * composer on desktop or phone, in both light and dark themes.
+ */
+.ask-strip {
+  cursor: pointer;
+  max-width: 100%;
+  transition:
+    background-color var(--dur-fast) var(--out),
+    border-color var(--dur-fast) var(--out);
+}
+.ask-strip:hover {
+  border-color: var(--vd-edge-2, var(--line2));
+}
+.ask-strip:hover .ask-strip__see {
+  background: var(--vd-chosen);
+}
+.ask-strip:active {
+  opacity: 0.92;
+}
+.ask-strip__dot {
+  margin: 0;
+}
+.ask-strip__avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+.ask-strip__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ask-strip__more {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--vd-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  .vd-inl-list--ask {
+    width: 100%;
+    align-items: stretch;
+  }
+  .ask-strip {
+    width: 100%;
+  }
+}
