@@ -928,6 +928,7 @@ export async function removeCredentialCopies(
           defaultCredentialIds: perProvider,
           routerModel: renamed(settings.routerModel),
           summaryModel: renamed(settings.summaryModel),
+          teamModel: renamed(settings.teamModel) ?? settings.teamModel,
           agentSetup: setup && {
             ...setup,
             model: renamed(setup.model),

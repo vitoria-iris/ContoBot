@@ -16,6 +16,7 @@ import {
   useSyncMarketplaceAgent,
   useUpdateAgent,
   useWidenAudience,
+  useWorkspaceUsesApi,
 } from "@contobot/client";
 import { sameAudience } from "@contobot/client/lib/agent-edit";
 import { approvalRuleServer, approvalRuleWords } from "@contobot/client/lib/approval-words";
@@ -127,7 +128,7 @@ function AgentSettingsBody({ agent }: { agent: Agent }) {
   const failed = useErrorToast();
   const modelLabel = useModelLabel();
   const askDoug = useAskRightHand();
-
+  const usesApi = useWorkspaceUsesApi(orgId);
   const liveVoice = useLiveVoice(orgId).data;
   const roles = useRoles(orgId).data?.roles ?? [];
   const update = useUpdateAgent(orgId, id);
@@ -340,7 +341,7 @@ function AgentSettingsBody({ agent }: { agent: Agent }) {
           </>
         ) : null}
 
-        {agent && manages ? (
+        {agent && manages && usesApi ? (
           <>
             <GroupedHeader>{t("rightHand.settings.budget")}</GroupedHeader>
             <GroupedList>
