@@ -39,7 +39,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { useColors, useDirectory, useMeId } from "../shared/hooks";
+import { useColors, useDirectory, useErrorToast, useMeId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { PushedHeader } from "../shared/parts";
 import { PlanMeter, PlanModels } from "../usage/parts";
@@ -401,6 +401,7 @@ export function AgentModelScreen({ agentId, scope }: { agentId: string; scope?: 
   const g = agentGrammar(dir.agentById.get(agentId)?.name ?? "");
   const brain = useAgentBrain(orgId, agentId, true, false, scope);
   const update = useUpdateAgent(orgId, agentId);
+  const failed = useErrorToast();
   const agent = dir.agentById.get(agentId);
   const { busy, save } = useSaveBrain(agentId, scope);
   const [query, setQuery] = useState("");
@@ -445,13 +446,17 @@ export function AgentModelScreen({ agentId, scope }: { agentId: string; scope?: 
               agent &&
               agent.builtin !== "right_hand" &&
               agent.followsTeamModel !== undefined && (
-                <GroupedList>
-                  <GroupedRow
-                    label={t("settings.teamFollow")}
-                    disabled={!view.canEdit || busy || update.isPending}
-                    onPress={() => update.mutate({ followTeamModel: true }, { onSuccess: () => router.back() })}
-                  />
-                </GroupedList>
+                <View style={styles.search}>
+                  <GroupedList>
+                    <GroupedRow
+                      label={t("settings.teamFollow")}
+                      disabled={!view.canEdit || busy || update.isPending}
+                      onPress={() =>
+                        update.mutate({ followTeamModel: true }, { onSuccess: () => router.back(), onError: failed })
+                      }
+                    />
+                  </GroupedList>
+                </View>
               )}
             {shown.length === 0 ? (
               <Text variant="footnote" tone="muted" style={styles.emptySearch}>

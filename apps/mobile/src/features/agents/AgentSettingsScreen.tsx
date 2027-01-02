@@ -315,6 +315,7 @@ function AgentSettingsBody({ agent }: { agent: Agent }) {
                 choices.map((row) => (
                   <GroupedRow
                     key={row.field}
+                    icon={row.field === "model" ? "sparkle" : "shield"}
                     label={row.label}
                     sub={row.options.find((o) => o.value === row.value)?.label}
                     chevron
