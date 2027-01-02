@@ -1,4 +1,4 @@
-# ADR doug-0258: Microsoft Teams as a per-agent bot channel
+# ADR doug-0259: Microsoft Teams as a per-agent bot channel
 
 Status: Accepted (2027-01-02)
 

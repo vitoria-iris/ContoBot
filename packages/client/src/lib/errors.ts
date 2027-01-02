@@ -124,7 +124,7 @@ const KNOWN = {
   "taught_task.name_required": "taughtTasks.errors.nameRequired",
   "taught_task.empty_steps": "taughtTasks.errors.emptySteps",
   "taught_task.too_many_steps": "taughtTasks.errors.tooManySteps",
-  // Microsoft Teams per-agent bot channel (docs/adr/doug-0258-teams-bot-channel.md).
+  // Microsoft Teams per-agent bot channel (docs/adr/doug-0259-teams-bot-channel.md).
   "teams.off": "teamsBot.errors.off",
   "teams.not_connected": "teamsBot.errors.notConnected",
   "teams.bot_active": "teamsBot.errors.botActive",

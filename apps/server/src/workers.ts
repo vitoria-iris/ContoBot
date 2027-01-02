@@ -476,7 +476,7 @@ export const WORKER_INTERVALS_MS = {
   /** Each workspace's audit chain head signed once a day, rows not yet chained chained first (docs/adr/doug-0152). */
   auditCheckpoints: 3600_000,
   /**
-   * Microsoft Teams (docs/adr/doug-0258-teams-bot-channel.md): each connection renewed once a day, bots' secrets before
+   * Microsoft Teams (docs/adr/doug-0259-teams-bot-channel.md): each connection renewed once a day, bots' secrets before
    * they expire, and what an interrupted setup or removal left taken down. Hourly, so a server restarted every day
    * still does it.
    */

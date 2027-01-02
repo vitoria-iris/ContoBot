@@ -319,7 +319,7 @@ export function agentPictureFile(orgId: string, agentId: string, url: string | n
 }
 
 /**
- * An agent's photo as the 192 px PNG a Teams app's icon is (docs/adr/doug-0258-teams-bot-channel.md), from the address
+ * An agent's photo as the 192 px PNG a Teams app's icon is (docs/adr/doug-0259-teams-bot-channel.md), from the address
  * its column keeps. Null when it can't be read.
  */
 export async function agentPhotoIcon(blobs: BlobStore, orgId: string, photo: string): Promise<Uint8Array | null> {

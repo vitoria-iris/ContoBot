@@ -26,7 +26,7 @@ export interface TeamsMaintenanceReport {
 }
 
 /**
- * Microsoft Teams maintenance (docs/adr/doug-0258-teams-bot-channel.md), safe to run as often as wanted:
+ * Microsoft Teams maintenance (docs/adr/doug-0259-teams-bot-channel.md), safe to run as often as wanted:
  * 1. Renews each Microsoft 365 connection once a day (marks `needs_reconnect` only when Microsoft refuses the grant).
  * 2. Rotates per-agent Entra ID bot client secrets about to expire; the old one works until its own date.
  * 3. Finishes interrupted setups and removals, and removes the bots of deleted agents.

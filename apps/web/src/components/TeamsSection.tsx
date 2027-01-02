@@ -24,7 +24,7 @@ import { useToast } from "@/lib/toast";
 import "./teams.css";
 
 /**
- * Settings › Conectores card for Microsoft Teams per-agent bots (docs/adr/doug-0258-teams-bot-channel.md).
+ * Settings › Conectores card for Microsoft Teams per-agent bots (docs/adr/doug-0259-teams-bot-channel.md).
  * Renders nothing when the server does not have `TEAMS_APP_ID` / `TEAMS_APP_SECRET` configured.
  */
 export function TeamsSection() {

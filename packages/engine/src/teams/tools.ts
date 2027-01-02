@@ -20,7 +20,7 @@ const failed = (err: unknown): ToolOutput => ({
 });
 
 /**
- * Built-in Microsoft Teams tools for agents enabled as Teams bots (docs/adr/doug-0258-teams-bot-channel.md).
+ * Built-in Microsoft Teams tools for agents enabled as Teams bots (docs/adr/doug-0259-teams-bot-channel.md).
  * - Only offered when the server has Teams configured, the workspace has an active Microsoft 365 connection,
  *   and THIS agent has an active Teams bot.
  * - Read tools (`teams_list_channels`, `teams_read_channel`, `teams_read_chat`) wrap all external message content

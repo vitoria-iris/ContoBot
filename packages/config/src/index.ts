@@ -278,7 +278,7 @@ export function agentMailRelayServing(
 
 /**
  * Whether this server is configured to offer Microsoft Teams as a per-agent bot channel
- * (docs/adr/doug-0258-teams-bot-channel.md). Requires both `TEAMS_APP_ID` and `TEAMS_APP_SECRET`.
+ * (docs/adr/doug-0259-teams-bot-channel.md). Requires both `TEAMS_APP_ID` and `TEAMS_APP_SECRET`.
  * Without them, the server never exposes Teams bot endpoints or UI.
  */
 export function teamsConfigured(config: Pick<Config, "TEAMS_APP_ID" | "TEAMS_APP_SECRET">): boolean {

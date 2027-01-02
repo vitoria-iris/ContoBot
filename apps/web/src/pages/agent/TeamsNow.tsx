@@ -144,7 +144,7 @@ function AgentTeamsDialog({
 }
 
 /**
- * Agent fact-sheet row for Microsoft Teams bot toggle (docs/adr/doug-0258-teams-bot-channel.md).
+ * Agent fact-sheet row for Microsoft Teams bot toggle (docs/adr/doug-0259-teams-bot-channel.md).
  * Renders nothing on servers without `TEAMS_APP_ID` / `TEAMS_APP_SECRET` or for viewers who do not manage the agent.
  */
 export function TeamsNow() {

@@ -2713,7 +2713,7 @@ export function useTaughtTaskActions(orgId: string) {
   return { create, remove, run, postCard };
 }
 
-/** Microsoft Teams connection status and agent bots for a workspace (docs/adr/doug-0258-teams-bot-channel.md). */
+/** Microsoft Teams connection status and agent bots for a workspace (docs/adr/doug-0259-teams-bot-channel.md). */
 export function useTeams(orgId: string, enabled = true) {
   const api = useApi();
   return useQuery({

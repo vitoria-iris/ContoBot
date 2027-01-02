@@ -3336,7 +3336,7 @@ export const EXTRA_COLUMNS = [
   `CREATE INDEX IF NOT EXISTS "taught_task_runs_org_task_created_idx" ON "taught_task_runs" ("org_id", "task_id", "created_at")`,
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "taught_task_id" uuid`,
   `ALTER TABLE "routines" ADD COLUMN IF NOT EXISTS "taught_task_inputs" jsonb`,
-  // Microsoft Teams per-agent bot channel (docs/adr/doug-0258-teams-bot-channel.md).
+  // Microsoft Teams per-agent bot channel (docs/adr/doug-0259-teams-bot-channel.md).
   `CREATE TABLE IF NOT EXISTS "teams_connections" (
     "id" uuid PRIMARY KEY,
     "org_id" uuid NOT NULL REFERENCES "organizations"("id") ON DELETE CASCADE,

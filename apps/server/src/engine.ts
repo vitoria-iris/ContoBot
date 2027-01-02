@@ -1114,7 +1114,7 @@ export function buildEngine(o: EngineOptions) {
       createMeetingHubToolSource(meetingsHub),
       // The brand asked for in ContoBot's conversation, no longer a screen of the onboarding (docs/adr/doug-0042).
       createBrandToolSource({ pubsub: adapters.pubsub }),
-      // Microsoft Teams per-agent bot channel tools (docs/adr/doug-0258-teams-bot-channel.md): only offered when
+      // Microsoft Teams per-agent bot channel tools (docs/adr/doug-0259-teams-bot-channel.md): only offered when
       // TEAMS_APP_ID/TEAMS_APP_SECRET are set, the workspace connected Microsoft 365, and the agent has Teams enabled.
       createTeamsToolSource(teams),
       // With no gateway too: a number of Meta's own Cloud API needs none.
@@ -1713,7 +1713,7 @@ export function buildEngine(o: EngineOptions) {
     videoReviews,
     // The agent answering a WhatsApp number, with its own brain: its API model, or its plan on its computer.
     whatsapp: whatsappAgent,
-    // Microsoft Teams per-agent bot channel (docs/adr/doug-0258-teams-bot-channel.md).
+    // Microsoft Teams per-agent bot channel (docs/adr/doug-0259-teams-bot-channel.md).
     teams,
     // The clients of the installation's own approval portal are told a post waits on them (docs/adr/
     // doug-0031-embedded-approval-portal.md): e-mail, and a text from the workspace's number when it has one.
