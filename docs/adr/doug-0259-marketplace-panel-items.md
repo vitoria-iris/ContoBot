@@ -52,22 +52,57 @@ key. A server that still names `https://dougbot.app` keeps being checked with th
 listing remembers which site it was sent to (`feed_submission.site`), so a link made on the former site is still asked
 about, and ended, there.
 
+## What people publish for everyone
+
+Anyone may offer a bot or a skill they made to everyone. It reaches others only once the operator approved it.
+
+**A person reviews by default.** `MARKETPLACE_FEED_REVIEW` is `people` unless someone writes `auto`, and the engine reads
+a missing value as `people` too (`reviewsPublic`): nobody publishes past the review by forgetting a variable.
+
+**No way around it on the serving server.** Before this, a listing made `public` there was in every workspace at once. Now
+it stays in its own workspace and goes to the review by itself (`publish.ts`, which every route, screen and chat tool
+publishes through). Approved, it reaches the other workspaces as the feed's item, the same one every server gets, never as
+the listing. So the catalog, the public pages, an import by id and the automatic updates show the approved words, and the
+listing's newer ones wait. A server that serves no feed keeps its "public on this server" as it was.
+
+**Listings public from before stay.** Nothing takes them down. `marketplace_listings.public_release` is null for them
+(others see the listing as it is). Their next version is held like any other, and the version before it is kept there for
+the other workspaces until the new one is approved. `GET /marketplace/unreviewed` counts and names them.
+
+**A submission never changes.** New content is a new submission, and the one waiting becomes `superseded`. The same content
+sent again keeps its place. Approving publishes what that id holds, and a submission already decided or superseded answers
+409 `marketplace_feed.reviewed`. Deleting a listing takes its waiting submission back.
+
+**Its publisher is told** before sending that it is reviewed, that approved it is public on every ContoBot server, under
+which name and with what in it, and afterwards how the review stands, with the reason when it was declined, to send again.
+
+**Links are as they were**: made public by whoever shares them, with no review, and never in the catalog. Asking for the
+catalog later is a submission like any other.
+
+What a submission says is someone else's text. It is shown to a person and read by no model. `fromUrl` is what the other
+server said of itself, never proof.
+
 ## The operator API
 
-Outside `/review/`, so the read-only token reads it: nothing here is a customer's. It answers 404 `marketplace_feed.off`
+Outside `/review/`, so the read-only token reads it: nothing here is private to a customer. A submission is what its author
+asked to make public. Deciding needs the full token. It answers 404 `marketplace_feed.off`
 unless `MARKETPLACE_FEED_SERVE` is on.
 
 - `GET /marketplace/options`, `GET /marketplace/items`, `GET /marketplace/items/{key}`
 - `POST /marketplace/items`, `PUT /marketplace/items/{key}`, `PUT /marketplace/items/{key}/state`
 - `DELETE /marketplace/items/{key}`
+- `GET /marketplace/submissions?state=`, `GET /marketplace/submissions/{id}`, and `POST` its `/approve` and `/reject`
+- `GET /marketplace/unreviewed`
 
 409 codes: `marketplace_item.builtin`, `.stale`, `.taken` (a handle or slug another item has), `.published` (never a draft
-again) and `.not_draft`. Limits are the feed's (`FEED_LIMITS`), since servers already installed check with them.
+again), `.not_draft` and `.community` (someone else's item: only its state changes), and `marketplace_feed.reviewed`. Limits are the feed's (`FEED_LIMITS`), since servers already installed check with them.
 
 ## Consequences
 
-- `MARKETPLACE_FEED_REVIEW` keeps its default, `auto`. The cloud should set `people`: with `auto`, anyone could publish to
-  its customers. The operator's own items wait for nobody.
+- Every submission needs the operator's time, and the queue holds 500. The operator's own items wait for nobody.
+- The review begins with `MARKETPLACE_FEED_SERVE`. What a workspace made public on that server before is the operator's to
+  decide, and so is what it makes public while the variable is still off.
+- A link's item reported and withdrawn is handled in `/review/marketplace-feed/items`, not in the panel's lists.
 - The signing key is the operator's to keep. Lost, every server needs a new public key, by an update or by
   `MARKETPLACE_FEED_PUBLIC_KEY`.
 - A customer can still read, and copy by hand, what they installed. The rules stop its publication through ContoBot.
