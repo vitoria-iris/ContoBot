@@ -79,11 +79,14 @@ export function MarketplacePage({
   const [published, setPublished] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [review, setReview] = useState<MarketplaceBotView | null>(null);
-  const [bot, setBot] = useState<MarketplaceBotView | null>(null);
+  const [openBot, setBot] = useState<MarketplaceBotView | null>(null);
   const [operation, setOperation] = useState<MarketplaceOperationView | null>(null);
-  const [skill, setSkill] = useState<MarketplaceSkillView | null>(null);
+  const [openSkill, setSkill] = useState<MarketplaceSkillView | null>(null);
   const [sending, setSending] = useState<MarketplaceSkillView | null>(null);
   const data = catalog.data;
+  // Open details say what the catalog says now (a review that moved, words just corrected), not when they opened.
+  const bot = openBot && (data?.bots.find((b) => b.id === openBot.id) ?? openBot);
+  const skill = openSkill && (data?.skills.find((s) => s.id === openSkill.id) ?? openSkill);
   const everything = [...(data?.bots ?? []), ...(data?.skills ?? [])];
   const allOperations = data?.operations ?? [];
   const updatesCount = everything.filter((item) => item.updateAvailable).length;

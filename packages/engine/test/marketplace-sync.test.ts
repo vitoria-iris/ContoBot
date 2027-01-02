@@ -844,6 +844,12 @@ describe("a new version that brings no words of its own", () => {
       expect((await version("Curta"))[0]).toBe("Curta");
     });
 
+    test(`${kind}: a text the author empties is its source's again`, async () => {
+      const version = await publish({ summary: "O resumo da Ana", description: "A descrição da Ana" });
+      expect(await version("Outra coisa", { summary: "", description: "" })).toEqual(["Outra coisa", "Outra coisa"]);
+      expect(await version("Mais outra")).toEqual(["Mais outra", "Mais outra"]);
+    });
+
     test(`${kind}: a listing with no words takes its source's`, async () => {
       const version = await publish({});
       await f?.db.update(schema.marketplaceListings).set({ summary: "", description: "" });

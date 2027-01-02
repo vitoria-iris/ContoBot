@@ -2,10 +2,12 @@ import type { MarketplaceSkillView } from "@contobot/client";
 import { usePublishMarketplaceVersion, useSyncMarketplaceSkill } from "@contobot/client";
 import { marketplaceReviewWords } from "@contobot/i18n/marketplace-review";
 import { Button, ChipButton, Dialog, DialogBody, DialogFooter } from "@contobot/ui";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { Markdown } from "@/lib/markdown";
 import { useToast } from "@/lib/toast";
+import { PublishMarketplaceDialog } from "./PublishMarketplaceDialog";
 import { DeleteListingButton, Facts, FeedSend } from "./parts";
 import { ShareLinkActions } from "./ShareLink";
 import { useMarketplaceError, useMarketplaceWords } from "./words";
@@ -33,6 +35,7 @@ export function SkillDetailDialog({
   const toast = useToast();
   const syncSkill = useSyncMarketplaceSkill(org.id);
   const publishVersion = usePublishMarketplaceVersion(org.id);
+  const [editing, setEditing] = useState(false);
   const busy = syncSkill.isPending || publishVersion.isPending;
 
   const syncInstalled = () => {
@@ -68,6 +71,7 @@ export function SkillDetailDialog({
     );
   };
 
+  if (editing) return <PublishMarketplaceDialog listing={skill} onClose={() => setEditing(false)} />;
   return (
     <Dialog
       open
@@ -79,7 +83,9 @@ export function SkillDetailDialog({
     >
       <DialogBody className="mp-detail">
         <Facts item={skill} />
-        {canSendToFeed && skill.canDelete && skill.source === "listing" && <FeedSend item={skill} />}
+        {canSendToFeed && skill.canDelete && skill.source === "listing" && (
+          <FeedSend item={skill} onEdit={() => setEditing(true)} />
+        )}
         {skill.canDelete && skill.source === "listing" && (
           <ShareLinkActions listingId={skill.id.replace(/^listing-/, "")} shareId={skill.shareId ?? null} />
         )}

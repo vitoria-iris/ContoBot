@@ -20,6 +20,7 @@ import { useOpenDm } from "../new/useOpenDm";
 import { useOrgId } from "../shared/hooks";
 import { PromptForm, SheetTitle } from "../shared/PromptForm";
 import { useSheet } from "../shared/SheetHost";
+import { EditListingSheet } from "./EditListingSheet";
 import { hasSkill } from "./logic";
 import { useMarketplaceSay, useMarketplaceWords } from "./words";
 
@@ -228,7 +229,8 @@ export function SendSkillSheet({
 
 /**
  * A bot or a skill of this workspace on its way to every ContoBot server (docs/adr/doug-0259-marketplace-panel-items.md),
- * as on the web: how its review stands and why, and what the review means before the button that sends it.
+ * as on the web: how its review stands and why, what the review means before the button that sends it, and its words to
+ * correct.
  */
 export function ReviewSend({ item }: { item: MarketplaceBotView | MarketplaceSkillView }) {
   const { i18n } = useTranslation();
@@ -244,25 +246,37 @@ export function ReviewSend({ item }: { item: MarketplaceBotView | MarketplaceSki
       {review.chip ? <Text variant="subhead">{review.chip}</Text> : null}
       <Text variant="body">{review.text}</Text>
       {review.send ? (
-        <>
-          <Text variant="footnote" tone="muted">
-            {r.notice("role" in item ? "bot" : "skill", item.authorName)}
-          </Text>
-          <Button
-            variant="secondary"
-            label={review.send}
-            loading={send.isPending}
-            onPress={() =>
-              send.mutate(item.id.replace(/^listing-/, ""), {
-                onSuccess: (sent) => {
-                  sheet.close();
-                  toast({ title: sent.state === "approved" ? r.live(item.name) : r.sent(item.name) });
-                },
-                onError: (e) => toast({ title: say(e), icon: "x" }),
-              })
-            }
-          />
-        </>
+        <Text variant="footnote" tone="muted">
+          {r.notice("role" in item ? "bot" : "skill", item.authorName)}
+        </Text>
+      ) : null}
+      {review.send || item.canPublishVersion ? (
+        <View style={styles.acts}>
+          {item.canPublishVersion ? (
+            <Button
+              variant="secondary"
+              label={r.edit}
+              disabled={send.isPending}
+              onPress={() => sheet.open(<EditListingSheet item={item} />)}
+            />
+          ) : null}
+          {review.send ? (
+            <Button
+              variant="secondary"
+              label={review.send}
+              loading={send.isPending}
+              onPress={() =>
+                send.mutate(item.id.replace(/^listing-/, ""), {
+                  onSuccess: (sent) => {
+                    sheet.close();
+                    toast({ title: sent.state === "approved" ? r.live(item.name) : r.sent(item.name) });
+                  },
+                  onError: (e) => toast({ title: say(e), icon: "x" }),
+                })
+              }
+            />
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -270,5 +284,6 @@ export function ReviewSend({ item }: { item: MarketplaceBotView | MarketplaceSki
 
 const styles = StyleSheet.create({
   review: { gap: 8 },
+  acts: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   sheet: { gap: 12 },
 });

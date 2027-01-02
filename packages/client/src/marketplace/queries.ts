@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "../api/context";
 import { useCatalog, useConnections } from "../api/feature-queries";
 import { keys } from "../api/keys";
@@ -9,7 +9,10 @@ import type {
   ImportMarketplaceSkillInput,
   ImportSharedMarketplaceItemInput,
   InstallMarketplaceOperationInput,
+  MarketplaceBotView,
   MarketplaceCatalogQuery,
+  MarketplaceCatalogView,
+  MarketplaceFeedSubmission,
   PublishMarketplaceBotInput,
   PublishMarketplaceSkillInput,
   PublishMarketplaceVersionInput,
@@ -144,6 +147,26 @@ export function useDeleteMarketplaceListing(orgId: string) {
   });
 }
 
+/**
+ * Says at once, in every catalog already read, how a listing's review stands now: its open details and its card don't
+ * wait for the catalog to come again.
+ */
+function setListingFeed(
+  qc: QueryClient,
+  orgId: string,
+  listingId: string,
+  feed: MarketplaceFeedSubmission,
+  words: Partial<Pick<MarketplaceBotView, "name" | "summary" | "description" | "category" | "tags" | "version">> = {},
+) {
+  const id = `listing-${listingId}`;
+  const said = <T extends { id: string }>(items: T[]) =>
+    items.map((item) => (item.id === id ? { ...item, ...words, feed } : item));
+  // The publish preview lives under the same key and holds no catalog.
+  qc.setQueriesData<MarketplaceCatalogView>({ queryKey: keys.marketplace(orgId) }, (data) =>
+    data && "editableAgents" in data ? { ...data, bots: said(data.bots), skills: said(data.skills) } : data,
+  );
+}
+
 /** Sends a listing to every ContoBot server's Marketplace, once the feed's reviewers approve it. */
 export function useSendMarketplaceToFeed(orgId: string) {
   const api = useApi();
@@ -151,7 +174,10 @@ export function useSendMarketplaceToFeed(orgId: string) {
   return useMutation({
     meta: { silent: true },
     mutationFn: (listingId: string) => api.marketplace.sendToFeed(orgId, listingId),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.marketplace(orgId) }),
+    onSuccess: (sent, listingId) => {
+      setListingFeed(qc, orgId, listingId, sent);
+      void qc.invalidateQueries({ queryKey: keys.marketplace(orgId) });
+    },
   });
 }
 
@@ -162,7 +188,18 @@ export function usePublishMarketplaceVersion(orgId: string) {
     meta: { silent: true },
     mutationFn: ({ listingId, input }: { listingId: string; input?: PublishMarketplaceVersionInput }) =>
       api.marketplace.publishVersion(orgId, listingId, input),
-    onSuccess: () => {
+    onSuccess: (made, { listingId }) => {
+      // Where a person reviews it, the version went to them as it was made.
+      if (made.review && made.review !== "unsent") {
+        const { name, summary, description, category, tags, version } = made;
+        setListingFeed(
+          qc,
+          orgId,
+          listingId,
+          { state: made.review, version, note: null, sentAt: new Date().toISOString() },
+          { name, summary, description, category, tags, version },
+        );
+      }
       void qc.invalidateQueries({ queryKey: keys.marketplace(orgId) });
       void qc.invalidateQueries({ queryKey: keys.agents(orgId) });
       void qc.invalidateQueries({ queryKey: keys.skills(orgId) });
