@@ -138,7 +138,7 @@ describe("Sua conta: your plans' limits", () => {
 });
 
 describe("IA e uso: budget only where the workspace uses the API", () => {
-  const BUDGET = ["API do workspace", "Gastos da API por tipo", "Orçamento padrão dos agentes"];
+  const BUDGET = ["API do workspace", "Gastos da API por tipo"];
   const regions = () => BUDGET.filter((name) => screen().queryByRole("region", { name }));
 
   test("on plans alone: no budget anywhere on the screen, only the accounts and the keys", async () => {
@@ -176,6 +176,7 @@ describe("IA e uso: budget only where the workspace uses the API", () => {
     if (atlas) atlas.brain = { kind: "claude_code", model: "Sonnet", account: "Claude Team", usage: used(12, 40) };
     await go("settings/usage#advanced", state);
     expect(regions()).toEqual(BUDGET);
+    expect(screen().getByRole("region", { name: "Padrões do time" })).toBeTruthy();
     expect(screen().getByLabelText("Orçamento mensal por agente (US$)")).toBeTruthy();
   });
 });

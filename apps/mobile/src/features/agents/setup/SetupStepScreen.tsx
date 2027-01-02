@@ -653,6 +653,7 @@ function HowStep({ agent }: { agent: Agent }) {
               US$
             </Text>
             <TextInput
+              placeholder={t("settings.teamFollow")}
               value={budget}
               onChangeText={setBudget}
               keyboardType="decimal-pad"

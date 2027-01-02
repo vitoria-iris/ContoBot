@@ -270,7 +270,8 @@ export function usePicker(agent: Agent, view: AgentBrain, target?: BrainTarget) 
   };
   const putBack = async (undo: ReturnType<typeof modelPickerUndo>) => {
     try {
-      await apply(undo.brain, undo.model);
+      if (!target && agent.followsTeamModel) await update.mutateAsync({ followTeamModel: true });
+      else await apply(undo.brain, undo.model);
     } catch {
       toast.show(t("agentPage.work.failed"), "error");
     } finally {
@@ -279,7 +280,7 @@ export function usePicker(agent: Agent, view: AgentBrain, target?: BrainTarget) 
   };
   /** True once saved. The card stays open: the model's effort is set next, right under it. */
   const pick = async (tile: PickerTile, account: PickerAccount | undefined, row: PickerModel) => {
-    if (busy || row.checked) return false;
+    if (busy || (row.checked && (target || !agent.followsTeamModel))) return false;
     const before: PickerBefore = {
       brain: view.brain,
       account: view.account,
@@ -328,7 +329,22 @@ export function usePicker(agent: Agent, view: AgentBrain, target?: BrainTarget) 
     });
     return queue.tail;
   };
-  return { tiles, choices, apiModel, busy, effort, pick, setEffort };
+  const follow =
+    target || isRightHand(agent) || agent.followsTeamModel === undefined
+      ? undefined
+      : async () => {
+          if (busy || agent.followsTeamModel) return;
+          setBusy(true);
+          try {
+            await update.mutateAsync({ followTeamModel: true });
+            await refresh();
+          } catch (error) {
+            toast.show(errorText(t, error), "error");
+          } finally {
+            setBusy(false);
+          }
+        };
+  return { tiles, choices, apiModel, busy, effort, pick, setEffort, follow };
 }
 
 /**
@@ -358,13 +374,15 @@ function PickerBody({
   const { t, i18n } = useTranslation();
   const connect = useConnectAi();
   const openPanel = useOpenAgentPanel();
-  const { tiles, choices, apiModel, busy, effort, pick: pickOn, setEffort } = usePicker(agent, view, target);
+  const { tiles, choices, apiModel, busy, effort, pick: pickOn, setEffort, follow } = usePicker(agent, view, target);
   const [tile, setTileKey] = useOpenTile(tiles);
   const [accountId, setAccountId] = useState<string | null | undefined>(undefined);
   const account = tile?.accounts.find((a) => a.id === accountId) ?? tile?.accounts[0];
   const rows = tile ? modelPickerModels(t, i18n.language, view, tile, account, choices, apiModel) : [];
   const [q, setQ] = useState("");
-  const shown = q.trim() ? rows.filter((r) => matchesModelQuery(r, q)) : rows;
+  const shown = (q.trim() ? rows.filter((r) => matchesModelQuery(r, q)) : rows).map((r) =>
+    follow && agent.followsTeamModel ? { ...r, checked: false } : r,
+  );
   const checked = rows.find((r) => r.checked);
   const effortOn = tile?.current && checked && !checked.auto && !modelSetsEffort(tile.kind, checked.value);
   const pick = (row: PickerModel) => (tile ? pickOn(tile, account, row) : undefined);
@@ -513,6 +531,18 @@ function PickerBody({
           }
         }}
       >
+        {follow && !q.trim() && (
+          <button
+            type="button"
+            role="option"
+            className="ac-menu__item mp__model"
+            aria-selected={!!agent.followsTeamModel}
+            disabled={busy}
+            onClick={() => void follow()}
+          >
+            <span className="ac-menu__label">{t("settings.teamFollow")}</span>
+          </button>
+        )}
         {(() => {
           const hasChecked = shown.some((item) => item.checked);
           return shown.map((r, i) => {

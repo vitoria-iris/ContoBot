@@ -5,6 +5,7 @@ import {
   useAgentGroups,
   useModels,
   useSettings,
+  useUpdateAgent,
   useUsage,
 } from "@contobot/client";
 import { groupOf, NO_GROUP } from "@contobot/client/lib/agent-groups";
@@ -15,6 +16,7 @@ import { modelUnpriced } from "@contobot/client/lib/endpoints";
 import { formatMonth, formatPercent, formatTokensShort, formatUsd } from "@contobot/client/lib/format";
 import { addsAgentsTo } from "@contobot/client/lib/permissions";
 import { isRightHand } from "@contobot/client/lib/right-hand";
+import { agentChoice, teamChoices, useTeamModels } from "@contobot/client/lib/team-defaults";
 import { Button, Card, CheckboxPill, Chip, Field, Icon, type IconName, Meter, Select, SettingNote } from "@contobot/ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -221,6 +223,13 @@ export function SettingsTab({
   const { org, me } = useOrg();
   const { agent, g, viewer, draft, set, can, changes, ownerFirst, openWork } = useAgentEdit();
   const computers = useAgentComputerChoices(agent);
+  const teamUpdate = useUpdateAgent(org.id, agent.id);
+  const choices = teamChoices(
+    t,
+    useTeamModels(org.id, false, viewer === "admin" || agent.ownerUserId === me.user.id ? agent.id : undefined),
+    useSettings(org.id).data,
+    agent,
+  );
   const admin = viewer === "admin";
   const groups = useAgentGroups(org.id).data ?? [];
   const inGroup = groupOf(groups, agent.id);
@@ -338,6 +347,20 @@ export function SettingsTab({
             </Section>
           )}
 
+          {has("budget") && !isRightHand(agent) && (admin || agent.ownerUserId === me.user.id) && (
+            <Card>
+              {choices.map((row) => (
+                <Field key={row.field} id={`agent-team-${row.field}`} label={row.label}>
+                  <Select
+                    value={row.value}
+                    disabled={teamUpdate.isPending}
+                    options={row.options}
+                    onValueChange={(v) => teamUpdate.mutate(agentChoice(row.field, v))}
+                  />
+                </Field>
+              ))}
+            </Card>
+          )}
           {has("budget") && (
             <Section id="budget" title={t("agentPage.settings.budget")} fields={["budget"]}>
               <BudgetEditor />

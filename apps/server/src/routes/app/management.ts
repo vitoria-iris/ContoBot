@@ -54,6 +54,7 @@ import {
   orgOverview,
   pickerEndpoint,
   pickerModels,
+  publishAgentsChanged,
   publishWorkspaceMode,
   queueInvitationEmail,
   requirePermission,
@@ -218,6 +219,8 @@ const Settings = z
     summaryModel: z.string().nullable().openapi({ description: "Null = the deployment's SUMMARY_MODEL." }),
     timezone: z.string().openapi({ example: "America/Sao_Paulo" }),
     teamSize: z.enum(["solo", "small", "medium", "large"]).nullable(),
+    teamModel: z.string().min(1).max(200).optional(),
+    teamAutonomy: z.enum(["always", "low_risk_auto", "never"]).optional(),
     defaultAgentBudgetUsd: z.number().optional().openapi({
       description: "Monthly budget of every agent without its own. Admins only (absent for members).",
     }),
@@ -751,6 +754,8 @@ export function managementRoutes(deps: AppDeps) {
             summaryModel: ModelId.nullable().optional(),
             timezone: z.string().max(64).optional(),
             teamSize: z.enum(["solo", "small", "medium", "large"]).nullable().optional(),
+            teamModel: z.string().min(1).max(200).optional(),
+            teamAutonomy: z.enum(["always", "low_risk_auto", "never"]).optional(),
             defaultAgentBudgetUsd: z
               .number()
               .positive()
@@ -793,6 +798,8 @@ export function managementRoutes(deps: AppDeps) {
           ? { defaultAgentBudgetNanoUsd: usdToNanoUsd(defaultAgentBudgetUsd) }
           : {}),
       });
+      if (input.teamModel !== undefined || input.teamAutonomy !== undefined || defaultAgentBudgetUsd !== undefined)
+        await publishAgentsChanged(adapters.pubsub, orgId);
       // Every member's apps reshape at once (ADR 0159): the mode is in `GET /me`, which they read again.
       // Taking tools out of the sidebar reshapes it the same way: `hiddenTools` is in `GET /me` too.
       if (input.mode !== undefined || input.hiddenTools !== undefined)

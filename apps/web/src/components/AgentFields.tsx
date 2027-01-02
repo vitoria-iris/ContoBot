@@ -527,7 +527,7 @@ export function BudgetField({
     <div className="newag__money">
       {defaultBudget !== undefined && (
         <button type="button" className="newag__tog" aria-pressed={!value.trim()} onClick={() => pick("")}>
-          {t("agent.budgetDefaultChoice", { amount: usd(t, locale, defaultBudget) })}
+          {t("settings.teamFollow")} · {usd(t, locale, defaultBudget)}
         </button>
       )}
       {QUICK_BUDGETS.map((v) => (

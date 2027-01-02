@@ -12,6 +12,7 @@ import {
   useModelLabel,
   useRemoveApprovalRule,
   useRoles,
+  useSettings,
   useSyncMarketplaceAgent,
   useUpdateAgent,
   useWidenAudience,
@@ -40,6 +41,7 @@ import { rolePicksInSight } from "@contobot/client/lib/personal-view";
 import { memoryLine } from "@contobot/client/lib/proposals";
 import { isRightHand, rightHandOf } from "@contobot/client/lib/right-hand";
 import { isEveryone, sortRoles } from "@contobot/client/lib/roles";
+import { agentChoice, teamChoices, useTeamModels } from "@contobot/client/lib/team-defaults";
 import { amountText, parseAmount } from "@contobot/client/lib/text";
 import { WORK_PLACE_CHOICES } from "@contobot/client/lib/work-place";
 import { modeKey } from "@contobot/client/lib/workspace-mode";
@@ -139,6 +141,12 @@ function AgentSettingsBody({ agent }: { agent: Agent }) {
   const mine = Boolean(meId && agent.ownerUserId === meId);
   const manages = managesAgent(agent);
   const decides = mine || manages;
+  const choices = teamChoices(
+    t,
+    useTeamModels(orgId, can(org, "manage_credentials"), decides ? agent.id : undefined),
+    useSettings(orgId).data,
+    agent,
+  );
   const details = seesDetails(agent);
   const edits = rightHand ? can(org, "manage_agents") : mine || manages || editsAgent(agent);
   const { removing, chooseRemove } = useRemoveAgent(id, name);
@@ -302,6 +310,26 @@ function AgentSettingsBody({ agent }: { agent: Agent }) {
                 label={aiLabel}
                 {...(decides && agent ? { chevron: true, onPress: () => openChangeAi(agent.id) } : {})}
               />
+              {decides &&
+                !rightHand &&
+                choices.map((row) => (
+                  <GroupedRow
+                    key={row.field}
+                    icon={row.field === "model" ? "sparkle" : "shield"}
+                    label={row.label}
+                    sub={row.options.find((o) => o.value === row.value)?.label}
+                    chevron
+                    onPress={async () => {
+                      if (update.isPending) return;
+                      const v = await pickOne({
+                        title: row.label,
+                        value: row.value,
+                        options: row.options.map((o) => ({ key: o.value, label: o.label })),
+                      });
+                      if (v && v !== row.value) update.mutate(agentChoice(row.field, v), { onError: failed });
+                    }}
+                  />
+                ))}
               {decides && agent && !rightHand ? (
                 <GroupedRow
                   icon="sliders"
@@ -318,6 +346,14 @@ function AgentSettingsBody({ agent }: { agent: Agent }) {
           <>
             <GroupedHeader>{t("rightHand.settings.budget")}</GroupedHeader>
             <GroupedList>
+              <GroupedRow
+                label={t("settings.teamFollow")}
+                icon={agent.monthlyBudgetUsd == null ? "check" : "wallet"}
+                onPress={() => {
+                  setBudget("");
+                  update.mutate({ monthlyBudgetUsd: null }, { onError: failed });
+                }}
+              />
               <View style={styles.budget}>
                 <Text variant="body" tone="muted">
                   US$

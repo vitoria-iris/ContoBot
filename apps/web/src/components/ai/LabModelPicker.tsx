@@ -210,7 +210,7 @@ function LabPickerBody({
   const [picked, setPicked] = useState<{ tile: string; key: string } | null>(null);
   const pickedHere = picked && picked.tile === tile?.key ? picked.key : null;
   const isChecked = (g: { key: string }, r: { value: string; checked: boolean }) =>
-    pickedHere ? pickedHere === `${g.key}:${r.value}` : r.checked;
+    pickedHere ? pickedHere === `${g.key}:${r.value}` : r.checked && !(picker.follow && agent.followsTeamModel);
   const savedKey = groups.flatMap((g) => g.rows.filter((r) => r.checked).map((r) => `${g.key}:${r.value}`))[0];
   useEffect(() => {
     if (picked && savedKey === picked.key) setPicked(null);
@@ -356,6 +356,24 @@ function LabPickerBody({
               aria-label={tile?.name ?? ""}
               onKeyDown={(e) => void moveAlong(e, '[role="option"]', ["ArrowUp", "ArrowDown"])}
             >
+              {picker.follow && !needle && (
+                <button
+                  type="button"
+                  className="mpl__model"
+                  role="option"
+                  aria-selected={!!agent.followsTeamModel}
+                  disabled={busy}
+                  onClick={() => {
+                    setPicked(null);
+                    void picker.follow?.();
+                  }}
+                >
+                  <span className="mpl__check" aria-hidden="true">
+                    {agent.followsTeamModel ? "✓" : null}
+                  </span>
+                  {t("settings.teamFollow")}
+                </button>
+              )}
               {shown.map((g) => (
                 // biome-ignore lint/a11y/useSemanticElements: a group of options inside the listbox, not a fieldset.
                 <div key={g.key} className="mpl__group" role="group" aria-label={g.name}>
