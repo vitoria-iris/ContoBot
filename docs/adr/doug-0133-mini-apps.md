@@ -1,6 +1,6 @@
 # doug-0133: Installable Mini-Apps from agent-made pages and Live Blocks
 
-Status: accepted (2026-12-04). Adapted from OpenMausBot (Apache-2.0, Copyright 2026 Milind Soni and OpenMausBot contributors). Changed by doug-0253 (2026-12-30): mini-apps only read connected services, who sees one follows its conversation, and the samples are in Portuguese.
+Status: accepted (2026-12-04). Adapted from OpenMausBot (Apache-2.0, Copyright 2026 Milind Soni and OpenMausBot contributors). Changed by doug-0253 (2026-12-30): mini-apps only read connected services, who sees one follows its conversation, and the samples are in Portuguese. Extended by doug-0263 (2027-01-02): one can be shared through the Marketplace, and one added from there has no conversation.
 
 ## Context
 
