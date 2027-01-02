@@ -376,7 +376,7 @@ export function AccessTab({ part = "all" }: { part?: "all" | "basic" | "advanced
 }
 
 /**
- * "Aplicar habilidades por conta própria" (docs/adr/doug-0258-skills-apply-on-their-own.md), off by default: saved at
+ * "Aplicar na hora" (docs/adr/doug-0258-skills-apply-on-their-own.md), off by default: saved at
  * once, by whoever manages the agent.
  */
 function SkillsAutoRow({ agent }: { agent: Agent }) {
@@ -386,23 +386,25 @@ function SkillsAutoRow({ agent }: { agent: Agent }) {
   const update = useUpdateAgent(org.id, agent.id);
   const asked = update.isPending ? update.variables?.skillsAuto : undefined;
   return (
-    <SettingRow
-      title={t("skills.agentAuto")}
-      hint={{
-        name: t("common.about", { label: t("skills.agentAuto") }),
-        text: t("skills.agentAutoHelp", { name: agent.name }),
-      }}
-      htmlFor="agp-skills-auto"
-    >
-      <Switch
-        id="agp-skills-auto"
-        checked={asked ?? agent.skillsAuto ?? false}
-        onCheckedChange={(next) =>
-          update.mutate({ skillsAuto: next }, { onError: (error) => toast.show(errorText(t, error), "error") })
-        }
-        disabled={!managesAgent(agent)}
-      />
-    </SettingRow>
+    <div className="agp-skills-auto">
+      <SettingRow
+        title={t("skills.agentAuto")}
+        hint={{
+          name: t("common.about", { label: t("skills.agentAuto") }),
+          text: t("skills.agentAutoHelp", { name: agent.name }),
+        }}
+        htmlFor="agp-skills-auto"
+      >
+        <Switch
+          id="agp-skills-auto"
+          checked={asked ?? agent.skillsAuto ?? false}
+          onCheckedChange={(next) =>
+            update.mutate({ skillsAuto: next }, { onError: (error) => toast.show(errorText(t, error), "error") })
+          }
+          disabled={!managesAgent(agent)}
+        />
+      </SettingRow>
+    </div>
   );
 }
 

@@ -15753,7 +15753,7 @@
     "agentTitle": "Beceriler",
     "agentSubtitle": "{{name}} ajanının gerektiğinde açabilecekleri.",
     "agentEmpty": "{{name}} ajanının henüz becerisi yok.",
-    "agentAuto": "Becerileri kendi başına uygula",
+    "agentAuto": "Hemen uygula",
     "agentAutoHelp": "{{name}} bir beceri oluşturduğunda veya değiştirdiğinde hemen kullanılır, yanıtta Geri al bulunur. Sayfa veya e-posta gibi dışarıdan bir şey okuduktan sonra yine önce onay ister.",
     "manage": "Becerileri yönet",
     "fromRun": {

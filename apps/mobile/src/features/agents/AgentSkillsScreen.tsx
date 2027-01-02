@@ -165,7 +165,7 @@ export function AgentSkillsScreen({ agentId }: { agentId: string }) {
 }
 
 /**
- * "Aplicar habilidades por conta própria" (docs/adr/doug-0258-skills-apply-on-their-own.md), off by default, as on the
+ * "Aplicar na hora" (docs/adr/doug-0258-skills-apply-on-their-own.md), off by default, as on the
  * web: whoever manages the agent changes it.
  */
 function SkillsAuto({ agent }: { agent: Agent }) {

@@ -15223,7 +15223,7 @@
     "agentTitle": "スキル",
     "agentSubtitle": "{{name}}が必要なときに開けるもの。",
     "agentEmpty": "{{name}}にはまだスキルがありません。",
-    "agentAuto": "スキルを自動で適用",
+    "agentAuto": "すぐに適用",
     "agentAutoHelp": "{{name}}が作成または変更したスキルはすぐに使われ、返信から元に戻せます。ページやメールなど外部の内容を読んだ後は、これまでどおり先に確認します。",
     "manage": "スキルを管理",
     "fromRun": {

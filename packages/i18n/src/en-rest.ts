@@ -12652,7 +12652,7 @@ export const enRest = {
     agentSubtitle: "What {{name}} can open when needed.",
     agentEmpty: "{{name}} has no skills yet.",
     /** An agent's switch, off by default: what it creates or changes needs no card. */
-    agentAuto: "Apply skills on its own",
+    agentAuto: "Apply right away",
     /** Behind the ⓘ beside `agentAuto`. */
     agentAutoHelp:
       "What {{name}} creates or changes in its skills is in use right away, with Undo in the reply. After reading something from outside, such as a page or an email, it still asks first.",

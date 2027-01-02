@@ -38484,7 +38484,7 @@
     "value": "{{name}} has no skills yet."
   },
   "skills.agentAuto": {
-    "value": "Apply skills on its own"
+    "value": "Apply right away"
   },
   "skills.agentAutoHelp": {
     "value": "What {{name}} creates or changes in its skills is in use right away, with Undo in the reply. After reading something from outside, such as a page or an email, it still asks first."

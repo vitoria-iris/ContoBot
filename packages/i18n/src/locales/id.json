@@ -15320,7 +15320,7 @@
     "agentTitle": "Skill",
     "agentSubtitle": "Yang bisa dibuka {{name}} saat dibutuhkan.",
     "agentEmpty": "{{name}} belum punya skill.",
-    "agentAuto": "Terapkan skill sendiri",
+    "agentAuto": "Langsung terapkan",
     "agentAutoHelp": "Skill yang dibuat atau diubah {{name}} langsung dipakai, dengan Urungkan di balasannya. Setelah membaca sesuatu dari luar, seperti halaman atau email, {{name}} tetap meminta izin dulu.",
     "manage": "Kelola skill",
     "fromRun": {

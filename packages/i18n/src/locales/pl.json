@@ -16918,7 +16918,7 @@
     "agentTitle": "Umiejętności",
     "agentSubtitle": "Co {{name}} może otworzyć w razie potrzeby.",
     "agentEmpty": "{{name}} nie ma jeszcze umiejętności.",
-    "agentAuto": "Samodzielne stosowanie umiejętności",
+    "agentAuto": "Stosuj od razu",
     "agentAutoHelp": "To, co {{name}} tworzy lub zmienia w umiejętnościach, działa od razu, z opcją Cofnij w odpowiedzi. Po przeczytaniu czegoś z zewnątrz, np. strony lub e-maila, nadal najpierw prosi o zgodę.",
     "manage": "Zarządzaj umiejętnościami",
     "fromRun": {

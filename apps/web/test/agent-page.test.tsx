@@ -606,7 +606,7 @@ describe("agent page: inline editing and the save bar", () => {
 
   test("skills that apply on their own: off by default, saved at once by who manages the agent", async () => {
     const { state } = await go("?tab=access");
-    const auto = () => screen().getByRole("switch", { name: "Aplicar habilidades por conta própria" });
+    const auto = () => screen().getByRole("switch", { name: "Aplicar na hora" });
     expect(auto().getAttribute("aria-checked")).toBe("false");
     await click(auto());
     await settle(4);
@@ -619,7 +619,7 @@ describe("agent page: inline editing and the save bar", () => {
     const state = seedState();
     for (const a of state.agents) if (a.id === ADA_ID) Object.assign(a, { canManage: false, canEdit: true });
     await go("?tab=access", state);
-    const auto = screen().getByRole("switch", { name: "Aplicar habilidades por conta própria" });
+    const auto = screen().getByRole("switch", { name: "Aplicar na hora" });
     expect((auto as HTMLButtonElement).disabled).toBe(true);
   });
 

@@ -16399,7 +16399,7 @@
     "agentTitle": "Skill",
     "agentSubtitle": "Cosa può aprire {{name}} quando serve.",
     "agentEmpty": "{{name}} non ha ancora skill.",
-    "agentAuto": "Applica le skill in autonomia",
+    "agentAuto": "Applica subito",
     "agentAutoHelp": "Ciò che {{name}} crea o cambia nelle sue skill è subito in uso, con Annulla nella risposta. Dopo aver letto qualcosa dall'esterno, come una pagina o un'e-mail, chiede ancora conferma.",
     "manage": "Gestisci skill",
     "fromRun": {

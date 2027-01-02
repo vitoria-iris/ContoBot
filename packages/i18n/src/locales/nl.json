@@ -15906,7 +15906,7 @@
     "agentTitle": "Skills",
     "agentSubtitle": "Wat {{name}} kan openen als het nodig is.",
     "agentEmpty": "{{name}} heeft nog geen skills.",
-    "agentAuto": "Skills zelfstandig toepassen",
+    "agentAuto": "Meteen toepassen",
     "agentAutoHelp": "Wat {{name}} aan skills maakt of wijzigt, is meteen in gebruik, met Ongedaan maken in het antwoord. Na het lezen van iets van buiten, zoals een pagina of een e-mail, wordt nog steeds eerst om toestemming gevraagd.",
     "manage": "Skills beheren",
     "fromRun": {

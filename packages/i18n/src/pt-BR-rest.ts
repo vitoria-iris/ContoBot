@@ -12593,7 +12593,7 @@ export const ptBRRest = {
     agentTitle: "Habilidades",
     agentSubtitle: "O que {{name}} pode abrir quando precisar.",
     agentEmpty: "{{name}} ainda não tem habilidades.",
-    agentAuto: "Aplicar habilidades por conta própria",
+    agentAuto: "Aplicar na hora",
     agentAutoHelp:
       "O que {{name}} cria ou muda nas habilidades entra em uso na hora, com Desfazer na resposta. Depois de ler algo de fora, como uma página ou um e-mail, ainda pede o seu sim.",
     manage: "Gerenciar habilidades",
