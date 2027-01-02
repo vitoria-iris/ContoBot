@@ -1368,12 +1368,15 @@
       "devTag": "DEV",
       "entry": {
         "start": "일반",
-        "members": "사람과 에이전트",
-        "connectors": "연결된 앱",
-        "usage": "AI와 요금제",
-        "account": "내 계정",
-        "developer": "개발자",
-        "governance": "거버넌스"
+        "members": "사람",
+        "connectors": "앱 및 연동",
+        "usage": "AI 모델",
+        "account": "나",
+        "storage": "내 데이터",
+        "devices": "기기",
+        "billing": "요금제 및 결제",
+        "developer": "고급",
+        "governance": "팀 규칙"
       },
       "devOnLead": "개발자 모드가 켜져 있어요. 기술 설정은 같은 모양으로 ‘개발자’에 있어요.",
       "company": "회사",
@@ -4439,6 +4442,16 @@
     },
     "notOpen": "이 워크스페이스에서 내 역할로는 {{section}}을(를) 열 수 없어요. 역할을 관리하는 사람이 열어 줄 수 있어요.",
     "nav": "설정 섹션",
+    "search": {
+      "placeholder": "설정 또는 에이전트 검색",
+      "label": "설정 검색",
+      "clear": "검색 지우기",
+      "settingsGroup": "설정",
+      "agentsGroup": "에이전트",
+      "agentPage": "에이전트 페이지",
+      "empty": "일치하는 설정이나 에이전트가 없습니다.",
+      "companyTab": "회사"
+    },
     "group": {
       "org": "워크스페이스"
     },

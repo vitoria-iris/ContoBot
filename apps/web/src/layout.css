@@ -5182,6 +5182,56 @@ html:not([data-pointer]) .sidebar__org-button:focus-visible {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.settings__search {
+  width: 100%;
+  min-width: 160px;
+}
+.settings__results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.settings__group-label {
+  display: block;
+  padding: 0 10px var(--space-1);
+  color: var(--ink-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.settings__result {
+  align-items: center;
+}
+.settings__result > :first-child {
+  translate: 0 0;
+}
+.settings__result-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.settings__result-title {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.settings__result-meta {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.settings__empty {
+  margin: 0;
+  padding: var(--space-2) 10px;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
 .settings__groups {
   display: flex;
   flex-direction: column;

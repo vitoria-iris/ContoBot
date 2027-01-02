@@ -1413,12 +1413,15 @@
       "devTag": "DEV",
       "entry": {
         "start": "Allgemein",
-        "members": "Personen und Agenten",
-        "connectors": "Verbundene Apps",
-        "usage": "KI und Tarif",
-        "account": "Dein Konto",
-        "developer": "Entwickler",
-        "governance": "Steuerung"
+        "members": "Personen",
+        "connectors": "Apps & Integrationen",
+        "usage": "KI-Modelle",
+        "account": "Du",
+        "storage": "Deine Daten",
+        "devices": "Geräte",
+        "billing": "Tarif & Abrechnung",
+        "developer": "Erweitert",
+        "governance": "Teamregeln"
       },
       "devOnLead": "Dev-Modus ist an: Die technischen Einstellungen findest du unter Entwickler, im selben Look.",
       "company": "Unternehmen",
@@ -4683,6 +4686,16 @@
     },
     "notOpen": "Deine Rolle in diesem Workspace öffnet {{section}} nicht. Wer die Rollen verwaltet, kann es für dich freigeben.",
     "nav": "Bereiche der Einstellungen",
+    "search": {
+      "placeholder": "Einstellung oder Agent suchen",
+      "label": "Einstellungen durchsuchen",
+      "clear": "Suche leeren",
+      "settingsGroup": "Einstellungen",
+      "agentsGroup": "Agenten",
+      "agentPage": "Agentenseite",
+      "empty": "Keine passende Einstellung oder kein Agent gefunden.",
+      "companyTab": "Unternehmen"
+    },
     "group": {
       "org": "Workspace"
     },

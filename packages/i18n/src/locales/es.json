@@ -1454,12 +1454,15 @@
       "devTag": "DEV",
       "entry": {
         "start": "General",
-        "members": "Personas y agentes",
-        "connectors": "Apps conectadas",
-        "usage": "IA y plan",
-        "account": "Tu cuenta",
-        "developer": "Desarrollador",
-        "governance": "Gobernanza"
+        "members": "Personas",
+        "connectors": "Apps e integraciones",
+        "usage": "Modelos de IA",
+        "account": "Tú",
+        "storage": "Tus datos",
+        "devices": "Dispositivos",
+        "billing": "Plan y facturación",
+        "developer": "Avanzado",
+        "governance": "Reglas del equipo"
       },
       "devOnLead": "Modo dev activado: los ajustes técnicos están en Desarrollador, con el mismo aspecto.",
       "company": "Empresa",
@@ -4851,6 +4854,16 @@
     },
     "notOpen": "Tu rol en este espacio de trabajo no abre {{section}}. Quien administra los roles puede habilitarlo para ti.",
     "nav": "Secciones de la configuración",
+    "search": {
+      "placeholder": "Buscar ajuste o agente",
+      "label": "Buscar en ajustes",
+      "clear": "Limpiar búsqueda",
+      "settingsGroup": "Ajustes",
+      "agentsGroup": "Agentes",
+      "agentPage": "Página del agente",
+      "empty": "No se encontró ningún ajuste ni agente.",
+      "companyTab": "Empresa"
+    },
     "group": {
       "org": "Espacio de trabajo"
     },

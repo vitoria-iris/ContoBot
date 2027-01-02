@@ -1370,12 +1370,15 @@
       "devTag": "DEV",
       "entry": {
         "start": "Umum",
-        "members": "Orang dan agen",
-        "connectors": "Aplikasi terhubung",
-        "usage": "AI dan paket",
-        "account": "Akun kamu",
-        "developer": "Pengembang",
-        "governance": "Tata kelola"
+        "members": "Orang",
+        "connectors": "Aplikasi & integrasi",
+        "usage": "Model AI",
+        "account": "Anda",
+        "storage": "Data Anda",
+        "devices": "Perangkat",
+        "billing": "Paket & tagihan",
+        "developer": "Lanjutan",
+        "governance": "Aturan tim"
       },
       "devOnLead": "Mode dev aktif: pengaturan teknis ada di Pengembang, dengan tampilan yang sama.",
       "company": "Perusahaan",
@@ -4467,6 +4470,16 @@
     },
     "notOpen": "Peranmu di ruang kerja ini tidak membuka {{section}}. Orang yang mengelola peran bisa membukanya untukmu.",
     "nav": "Bagian pengaturan",
+    "search": {
+      "placeholder": "Cari pengaturan atau agen",
+      "label": "Cari pengaturan",
+      "clear": "Hapus pencarian",
+      "settingsGroup": "Pengaturan",
+      "agentsGroup": "Agen",
+      "agentPage": "Halaman agen",
+      "empty": "Pengaturan atau agen tidak ditemukan.",
+      "companyTab": "Perusahaan"
+    },
     "group": {
       "org": "Ruang kerja"
     },

@@ -19872,6 +19872,16 @@ export const enRest = {
   settings: {
     notOpen: "Your role in this workspace doesn't open {{section}}. Whoever manages roles can open it for you.",
     nav: "Settings sections",
+    search: {
+      placeholder: "Search setting or agent",
+      label: "Search settings",
+      clear: "Clear search",
+      settingsGroup: "Settings",
+      agentsGroup: "Agents",
+      agentPage: "Agent page",
+      empty: "No matching setting or agent.",
+      companyTab: "Company",
+    },
     group: {
       org: "Workspace",
     },

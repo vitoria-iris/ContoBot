@@ -1,4 +1,5 @@
 import {
+  useAgents,
   useComputerSetup,
   useConnections,
   useInvitations,
@@ -12,14 +13,15 @@ import {
 import { computerEdition } from "@contobot/client/lib/computer";
 import { can } from "@contobot/client/lib/permissions";
 import { settingsSectionNameKey } from "@contobot/client/lib/personal-view";
-import { Fragment, type ReactElement } from "react";
+import { searchSettingsAndAgents } from "@contobot/client/lib/settings-search";
+import { Fragment, type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, haptics } from "@/ui";
+import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, haptics, SearchField } from "@/ui";
 import { router } from "@/ui/navigation";
+import { AgentFace } from "../shared/Face";
 import { OrgAvatar } from "../shared/OrgAvatar";
-import { devSectionShown, screenSectionLabelKey, screenSections } from "../shell/settings-sheet";
 import { usePersonalView } from "./hooks";
 import {
   areaValues,
@@ -30,10 +32,150 @@ import {
   type SettingsEntry,
   type SettingsGroup,
   type SettingsSection,
-  simpleSections,
   visibleSections,
 } from "./logic";
 import { Gap, SettingsPage } from "./parts";
+
+/** Maps web section ids used by `searchSettingsAndAgents` to real mobile routes. */
+const MOBILE_SECTION_HREF: Partial<Record<string, string>> = {
+  account: "/me/account",
+  notifications: "/me/notifications",
+  approvals: "/me/approvals",
+  general: "/settings/general",
+  privacy: "/settings/general",
+  governance: "/settings/governance",
+  access: "/settings/access",
+  skills: "/settings/skills",
+  usage: "/usage",
+  voice: "/settings/voice",
+  connectors: "/connectors",
+  integrations: "/settings/integrations",
+  apps: "/settings/apps",
+  devices: "/settings/devices",
+  members: "/me/members",
+  invites: "/settings/invites",
+  roles: "/settings/roles",
+  media: "/settings/media",
+  storage: "/settings/storage",
+  vault: "/settings/vault",
+  import: "/settings/import",
+  audit: "/settings/audit",
+  developer: "/settings/advanced",
+};
+
+/** Maps a mobile `SettingsSection` id to the corresponding web section id for permission checks. */
+const MOBILE_TO_WEB_SECTION: Record<SettingsSection, string> = {
+  apps: "apps",
+  integrations: "integrations",
+  general: "general",
+  governance: "governance",
+  members: "members",
+  invites: "invites",
+  roles: "roles",
+  audit: "audit",
+  media: "media",
+  voice: "voice",
+  access: "access",
+  connectors: "connectors",
+  skills: "skills",
+  storage: "storage",
+  computers: "devices",
+  usage: "usage",
+  import: "import",
+  vault: "vault",
+};
+
+/** Shared live search results list (settings + agents) shown whenever the user types in `SearchField`. */
+function SettingsSearchResults({
+  query,
+  open,
+  onPick,
+}: {
+  query: string;
+  open: readonly SettingsEntry[];
+  onPick: () => void;
+}) {
+  const { t } = useTranslation();
+  const { orgId, org } = useOrg();
+  const agents = useAgents(orgId).data ?? [];
+  const allowed = new Set<string>(["account", "notifications", "approvals", "developer"]);
+  for (const s of open) {
+    allowed.add(MOBILE_TO_WEB_SECTION[s.id]);
+    if (s.id === "general") allowed.add("privacy");
+  }
+  const results = searchSettingsAndAgents({
+    query,
+    allowedSections: allowed,
+    agents,
+    t: (key, opts) => t(key, { defaultValue: opts.defaultValue }),
+    groupLabel: (gId) => t(`places.settings.entry.${gId}`, { defaultValue: gId }),
+    sectionLabel: (secId) =>
+      secId === "general"
+        ? t("settings.search.companyTab")
+        : t(settingsSectionNameKey(org, secId), { defaultValue: secId }),
+    sectionText: (secId) => t(`settings.sectionText.${secId}`, { defaultValue: "" }),
+  });
+  const byId = new Map(open.map((s) => [MOBILE_TO_WEB_SECTION[s.id], s]));
+  if (results.settings.length === 0 && results.agents.length === 0) {
+    return (
+      <>
+        <Gap />
+        <GroupedFooter>{t("settings.search.empty")}</GroupedFooter>
+      </>
+    );
+  }
+  return (
+    <>
+      {results.settings.length > 0 ? (
+        <>
+          <GroupedHeader>{t("settings.search.settingsGroup")}</GroupedHeader>
+          <GroupedList>
+            {results.settings.map((hit) => {
+              const href = MOBILE_SECTION_HREF[hit.section];
+              if (!href) return null;
+              const entry = byId.get(hit.section);
+              return (
+                <GroupedRow
+                  key={hit.id}
+                  icon={
+                    entry?.icon ?? (hit.section === "account" || hit.section === "approvals" ? "person" : "sliders")
+                  }
+                  label={hit.label}
+                  sub={hit.context}
+                  chevron
+                  onPress={() => {
+                    onPick();
+                    router.push(href as never);
+                  }}
+                />
+              );
+            })}
+          </GroupedList>
+        </>
+      ) : null}
+      {results.agents.length > 0 ? (
+        <>
+          <GroupedHeader>{t("settings.search.agentsGroup")}</GroupedHeader>
+          <GroupedList>
+            {results.agents.map(({ agent: a }) => (
+              <GroupedRow
+                key={a.id}
+                leading={<AgentFace agentId={a.id} size={28} />}
+                label={a.name}
+                sub={t("settings.search.agentPage")}
+                chevron
+                onPress={() => {
+                  onPick();
+                  router.push(`/agent/${a.id}` as never);
+                }}
+              />
+            ))}
+          </GroupedList>
+        </>
+      ) : null}
+    </>
+  );
+}
 
 /** The rows whose group already says the rest get a shorter name (`mobile.settings.section.*`). */
 const SHORT: Partial<Record<SettingsSection, string>> = {
@@ -61,120 +203,197 @@ export function WorkspaceScreen() {
 }
 
 /**
- * A team's settings (rule 4 of the redesign, docs/adr/doug-0057-redesign-vidro-celular.md): the settings sheet's five
- * sections in its words (Sua conta, Empresa, Pessoas e agentes, Governança for who may open it, Apps conectados, IA e
- * plano), then "Desenvolvedor" while Modo Dev is on (doug-0045's `advanced`), a screen of its own with every technical
- * section and deleting the workspace. Each row opens the same screen as anywhere else; nothing here changes what anyone may open.
+ * A team's lean 9-page settings on mobile: Geral, Você, Regras do time, Modelos de IA, Apps e integrações,
+ * Dispositivos, Pessoas, Seus dados, Avançado — plus a unified search for settings and agents.
  */
 function TeamSettingsList() {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const { main } = simpleSections(org);
-  const devices = visibleSections(org).filter((s) => s.id === "computers");
-  const values = useAreaValues([...main, ...devices]);
-  const company = visibleSections(org).some((s) => s.id === "general");
+  const [query, setQuery] = useState("");
+  const open = visibleSections(org);
+  const values = useAreaValues(open);
+  const firstOf = (ids: readonly SettingsSection[]) => ids.find((id) => open.some((s) => s.id === id));
+  const company = firstOf(["general"]);
+  const rulesEntry = firstOf(["governance", "access", "skills"]);
+  const dataEntry = firstOf(["storage", "vault", "import"]);
+  const entryFor = (id: SettingsSection | undefined) => (id ? open.find((s) => s.id === id) : undefined);
+  const rows: {
+    key: string;
+    icon: SettingsEntry["icon"];
+    label: string;
+    value?: string | undefined;
+    href: string;
+  }[] = [];
+  if (company) {
+    rows.push({
+      key: "start",
+      icon: "home",
+      label: t("places.settings.entry.start"),
+      href: "/settings/general",
+    });
+  }
+  rows.push({
+    key: "account",
+    icon: "person",
+    label: t("places.settings.entry.account"),
+    href: "/me/account",
+  });
+  const rules = entryFor(rulesEntry);
+  if (rules) {
+    rows.push({
+      key: "governance",
+      icon: "shield",
+      label: t("places.settings.entry.governance"),
+      value: values[rules.id],
+      href: rules.href,
+    });
+  }
+  const usage = entryFor(firstOf(["usage", "voice"]));
+  if (usage) {
+    rows.push({
+      key: "usage",
+      icon: "chart",
+      label: t("places.settings.entry.usage"),
+      value: values[usage.id],
+      href: usage.href,
+    });
+  }
+  const connectors = entryFor(firstOf(["connectors", "integrations", "apps"]));
+  if (connectors) {
+    rows.push({
+      key: "connectors",
+      icon: "join",
+      label: t("places.settings.entry.connectors"),
+      value: values[connectors.id],
+      href: connectors.href,
+    });
+  }
+  const devices = entryFor(firstOf(["computers"]));
+  if (devices) {
+    rows.push({
+      key: "devices",
+      icon: devices.icon,
+      label: t("places.settings.entry.devices"),
+      value: values.computers,
+      href: devices.href,
+    });
+  }
+  const people = entryFor(firstOf(["members", "invites", "roles", "media"]));
+  if (people) {
+    rows.push({
+      key: "members",
+      icon: "members",
+      label: t("places.settings.entry.members"),
+      value: values.members,
+      href: people.href,
+    });
+  }
+  const data = entryFor(dataEntry);
+  if (data) {
+    rows.push({
+      key: "storage",
+      icon: "archive",
+      label: t("places.settings.entry.storage"),
+      value: values[data.id],
+      href: data.href,
+    });
+  }
+  rows.push({
+    key: "developer",
+    icon: "sliders",
+    label: t("places.settings.entry.developer"),
+    href: "/settings/advanced",
+  });
   return (
     <SettingsPage title={t("settings.title")}>
       <Gap />
-      <GroupedList>
-        <GroupedRow
-          key="account"
-          icon="person"
-          label={t("mobile.vidro.sheet.account")}
-          chevron
-          onPress={() => router.push("/me/account")}
-        />
-        {company ? (
-          <GroupedRow
-            key="general"
-            icon="home"
-            label={t("mobile.vidro.sheet.general")}
-            chevron
-            onPress={() => router.push("/settings/general")}
-          />
-        ) : null}
-        {screenSections(main).map((s) => (
-          <GroupedRow
-            key={s.id}
-            icon={s.icon}
-            label={t(screenSectionLabelKey(s.id))}
-            {...(values[s.id] ? { value: values[s.id] } : {})}
-            chevron
-            onPress={() => router.push(s.href as never)}
-          />
-        ))}
-        {devices.map((s) => (
-          <GroupedRow
-            key={s.id}
-            icon={s.icon}
-            label={t("settings.section.devices")}
-            {...(values.computers ? { value: values.computers } : {})}
-            chevron
-            onPress={() => router.push(s.href as never)}
-          />
-        ))}
-      </GroupedList>
-      {devSectionShown(org) ? (
+      <SearchField
+        raised
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t("settings.search.placeholder")}
+        accessibilityLabel={t("settings.search.label")}
+      />
+      {query.trim() ? (
+        <SettingsSearchResults query={query} open={open} onPick={() => setQuery("")} />
+      ) : (
         <>
           <Gap />
           <GroupedList>
-            <GroupedRow
-              key="developer"
-              icon="sliders"
-              label={t("mobile.vidro.sheet.developer")}
-              chevron
-              onPress={() => router.push("/settings/advanced")}
-            />
+            {rows.map((r) => (
+              <GroupedRow
+                key={r.key}
+                icon={r.icon}
+                label={r.label}
+                {...(r.value ? { value: r.value } : {})}
+                chevron
+                onPress={() => router.push(r.href as never)}
+              />
+            ))}
           </GroupedList>
         </>
-      ) : null}
+      )}
     </SettingsPage>
   );
 }
 
 /**
- * A personal workspace's settings (ADR 0159 §3): one list with no group names. Your account, then About you, AI and
- * apps, Plan and usage, Vault and Computers (and People once someone else is a member), each opening the same screen
- * as in a team's; then Advanced, a screen of its own with every other section, delegated approvals and deleting the
- * workspace. Nothing here changes what anyone may open.
+ * A personal workspace's settings (ADR 0159 §3): one list with no group names, plus live search for settings and
+ * agents.
  */
 function PersonalSettingsList({ others }: { others: number | undefined }) {
   const { t } = useTranslation();
   const { org } = useOrg();
+  const [query, setQuery] = useState("");
+  const open = visibleSections(org);
   const { main } = personalSections(org, others);
   const values = useAreaValues(main);
   return (
     <SettingsPage title={t("settings.title")}>
       <Gap />
-      <GroupedList>
-        <GroupedRow
-          key="account"
-          icon="person"
-          label={t("settings.section.account")}
-          chevron
-          onPress={() => router.push("/me/account")}
-        />
-        {main.map((s) => (
-          <GroupedRow
-            key={s.id}
-            icon={PERSONAL_ICON[s.id] ?? s.icon}
-            label={t(settingsSectionNameKey(org, s.id))}
-            {...(values[s.id] ? { value: values[s.id] } : {})}
-            chevron
-            onPress={() => router.push(s.href as never)}
-          />
-        ))}
-      </GroupedList>
-      <Gap />
-      <GroupedList>
-        <GroupedRow
-          key="advanced"
-          icon="list"
-          label={t("settings.advanced")}
-          chevron
-          onPress={() => router.push("/settings/advanced")}
-        />
-      </GroupedList>
+      <SearchField
+        raised
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t("settings.search.placeholder")}
+        accessibilityLabel={t("settings.search.label")}
+      />
+      {query.trim() ? (
+        <SettingsSearchResults query={query} open={open} onPick={() => setQuery("")} />
+      ) : (
+        <>
+          <Gap />
+          <GroupedList>
+            <GroupedRow
+              key="account"
+              icon="person"
+              label={t("settings.section.account")}
+              chevron
+              onPress={() => router.push("/me/account")}
+            />
+            {main.map((s) => (
+              <GroupedRow
+                key={s.id}
+                icon={PERSONAL_ICON[s.id] ?? s.icon}
+                label={t(settingsSectionNameKey(org, s.id))}
+                {...(values[s.id] ? { value: values[s.id] } : {})}
+                chevron
+                onPress={() => router.push(s.href as never)}
+              />
+            ))}
+          </GroupedList>
+          <Gap />
+          <GroupedList>
+            <GroupedRow
+              key="advanced"
+              icon="list"
+              label={t("settings.advanced")}
+              chevron
+              onPress={() => router.push("/settings/advanced")}
+            />
+          </GroupedList>
+        </>
+      )}
     </SettingsPage>
   );
 }

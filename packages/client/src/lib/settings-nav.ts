@@ -79,6 +79,58 @@ export function settingsNav<T extends { id: string }>(
 }
 
 /**
+ * The lean 9-page settings structure for a team workspace (10 when a billing service is configured). Every existing
+ * section id stays valid and keeps its URL (`/settings/{id}`), and every person only sees the groups and tabs their
+ * permissions open. If a group's first section isn't open for that person (e.g. a member without `configure` opening
+ * `vault` under `storage`), the first open section in the group becomes that page's entry so no section is lost.
+ */
+export interface TeamSettingsGroupDef {
+  /** Stable group id, also used as the i18n key under `places.settings.entry.<id>`. */
+  id: string;
+  /** Ordered section ids that belong to this page; the first open one is the nav link target. */
+  sections: readonly string[];
+}
+
+export const TEAM_SETTINGS_GROUPS: readonly TeamSettingsGroupDef[] = [
+  { id: "start", sections: ["start", "general", "privacy"] },
+  { id: "account", sections: ["account", "notifications", "approvals", "download", "support", "about"] },
+  { id: "governance", sections: ["governance", "access", "skills"] },
+  { id: "usage", sections: ["usage", "voice"] },
+  { id: "billing", sections: ["billing"] },
+  { id: "connectors", sections: ["connectors", "integrations", "apps", "mcps", "portal"] },
+  { id: "devices", sections: ["devices"] },
+  { id: "members", sections: ["members", "invites", "roles", "media"] },
+  { id: "storage", sections: ["storage", "vault", "import"] },
+  { id: "developer", sections: ["developer", "audit", "companies"] },
+] as const;
+
+export interface ResolvedTeamSettingsGroup {
+  /** Group id (`start`, `account`, `governance`, `usage`, `billing`, `connectors`, `devices`, `members`, `storage`, `developer`). */
+  id: string;
+  /** The open section id that this nav row links to. */
+  entry: string;
+  /** All open section ids belonging to this group, in display order. */
+  sections: string[];
+}
+
+/** Resolves the visible team settings pages and their open sections from the caller's allowed section ids. */
+export function resolveTeamSettingsGroups(open: readonly string[]): ResolvedTeamSettingsGroup[] {
+  const openSet = new Set(open);
+  const groups: ResolvedTeamSettingsGroup[] = [];
+  for (const g of TEAM_SETTINGS_GROUPS) {
+    const sections = g.sections.filter((id) => openSet.has(id));
+    const entry = sections[0];
+    if (entry) groups.push({ id: g.id, entry, sections });
+  }
+  return groups;
+}
+
+/** Returns the team settings group id that owns `sectionId`, or null for unknown sections. */
+export function teamSettingsGroupOf(sectionId: string): string | null {
+  return TEAM_SETTINGS_GROUPS.find((g) => g.sections.includes(sectionId))?.id ?? null;
+}
+
+/**
  * The tabs of `entry`'s page: itself first, then the sections it holds that the person may open. One tab alone is no
  * tab strip (an empty list).
  */

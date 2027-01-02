@@ -42,59 +42,60 @@ export { labShape, showsAdvanced };
 export const devModeOn = showsAdvanced;
 
 /**
- * A team's settings, in this order (the redesign's five sections and Governança): Geral (`start`, a list of the
- * workspace's own pages), Pessoas e agentes, Governança (docs/adr/doug-0136-guardrails-and-governance.md: shown only to
- * who may open it, with tabs of its own), Apps conectados, IA e plano, Plano e cobrança (only where a billing service
- * runs, for who may open it: addendum 2026-12-25), Dispositivos, Sua conta. Modo Dev adds Desenvolvedor
- * (`DEV_SETTINGS`). Ids are the settings sections'. Dispositivos stays on the list with Modo Dev off so the existing
- * screen is found from Configurações (docs/adr/doug-0045-simple-mode.md, addendum 2026-12-21). The phone app has no
- * `billing` section, so it lists none.
+ * A team's lean 9 settings pages (10 when a billing service runs, for who may open it):
+ * Geral (`start`), Você (`account`), Regras do time (`governance`), Modelos de IA (`usage`),
+ * Plano e cobrança (`billing`, optional), Apps e integrações (`connectors`), Dispositivos (`devices`),
+ * Pessoas (`members`), Seus dados (`storage`), Avançado (`developer`).
+ * Every one of the 31 section ids lives inside one of these pages; nothing is hidden behind Modo Dev.
+ * The phone app has no `billing` section, so it lists none.
  */
 export const SIMPLE_SETTINGS = [
   "start",
-  "members",
+  "account",
   "governance",
-  "connectors",
   "usage",
   "billing",
+  "connectors",
   "devices",
-  "account",
+  "members",
+  "storage",
+  "developer",
 ] as const;
-/** The sixth entry, with Modo Dev on: a list of the technical sections. */
+/** The advanced entry (`Avançado`): holds technical overview, audit history, and operator requests. */
 export const DEV_SETTINGS = "developer";
 
 /**
- * Which entry holds each section: its page shows it as a tab (Pessoas e agentes, Apps conectados, IA e plano, Sua conta)
- * or a row of its list (Geral, Desenvolvedor). The technical sections are Desenvolvedor's; without Modo Dev they stay
- * out of the list and still open by their address, under Geral.
+ * Which entry holds each section: its page shows it as a tab or a row of its list (`start`, `developer`).
+ * Every existing URL (`/settings/{id}`) still opens the exact section it names.
  */
 export const SIMPLE_SETTINGS_PARTS: Readonly<Record<string, string>> = {
+  // Geral
   general: "start",
-  // Geral is the mock's six rows (docs/adr/doug-0055-redesign-vidro.md): what agents send goes with the team, the voice
-  // with the AI, the clients' portal with the connected apps.
-  media: "members",
-  voice: "usage",
-  portal: "connectors",
-  approvals: "start",
-  // Privacidade (docs/adr/doug-0198-ai-route-privacy.md): a row of Geral, with the company's own settings.
   privacy: "start",
-  invites: "members",
-  roles: "members",
-  apps: "connectors",
-  integrations: "connectors",
+  // Você
   notifications: "account",
+  approvals: "account",
   download: "account",
   support: "account",
   about: "account",
-  // Desenvolvedor is the mock's seven rows: the agents' logins and keys go with the connected apps, where the files
-  // live with the plan, bringing agents in or out with the team.
-  vault: "connectors",
-  // The MCP servers the computers' coding CLIs have (docs/adr/doug-0152-cli-mcps.md) sit with the workspace's own.
+  // Regras do time
+  access: "governance",
+  skills: "governance",
+  // Modelos de IA
+  voice: "usage",
+  // Apps e integrações
+  integrations: "connectors",
+  apps: "connectors",
   mcps: "connectors",
-  storage: "usage",
-  import: "members",
-  skills: DEV_SETTINGS,
-  access: DEV_SETTINGS,
+  portal: "connectors",
+  // Pessoas
+  invites: "members",
+  roles: "members",
+  media: "members",
+  // Seus dados
+  vault: "storage",
+  import: "storage",
+  // Avançado
   audit: DEV_SETTINGS,
   companies: DEV_SETTINGS,
 };

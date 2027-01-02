@@ -1368,12 +1368,15 @@
       "devTag": "DEV",
       "entry": {
         "start": "一般",
-        "members": "メンバーとエージェント",
-        "connectors": "連携アプリ",
-        "usage": "AI とプラン",
-        "account": "あなたのアカウント",
-        "developer": "開発者",
-        "governance": "ガバナンス"
+        "members": "メンバー",
+        "connectors": "アプリと連携",
+        "usage": "AIモデル",
+        "account": "あなた",
+        "storage": "データ",
+        "devices": "デバイス",
+        "billing": "プランと請求",
+        "developer": "詳細",
+        "governance": "チームルール"
       },
       "devOnLead": "開発モードがオンです。技術的な設定は「開発者」に同じ見た目で表示されます。",
       "company": "会社",
@@ -4444,6 +4447,16 @@
     },
     "notOpen": "このワークスペースでのあなたのロールでは{{section}}を開けません。ロールを管理している人が開けるようにできます。",
     "nav": "設定のセクション",
+    "search": {
+      "placeholder": "設定やエージェントを検索",
+      "label": "設定を検索",
+      "clear": "検索をクリア",
+      "settingsGroup": "設定",
+      "agentsGroup": "エージェント",
+      "agentPage": "エージェントのページ",
+      "empty": "一致する設定やエージェントがありません。",
+      "companyTab": "会社"
+    },
     "group": {
       "org": "ワークスペース"
     },

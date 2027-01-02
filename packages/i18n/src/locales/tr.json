@@ -1413,12 +1413,15 @@
       "devTag": "DEV",
       "entry": {
         "start": "Genel",
-        "members": "Kişiler ve ajanlar",
-        "connectors": "Bağlı uygulamalar",
-        "usage": "Yapay zekâ ve plan",
-        "account": "Hesabınız",
-        "developer": "Geliştirici",
-        "governance": "Yönetişim"
+        "members": "Kişiler",
+        "connectors": "Uygulamalar ve entegrasyonlar",
+        "usage": "Yapay zeka modelleri",
+        "account": "Sen",
+        "storage": "Verilerin",
+        "devices": "Cihazlar",
+        "billing": "Plan ve faturalandırma",
+        "developer": "Gelişmiş",
+        "governance": "Ekip kuralları"
       },
       "devOnLead": "Geliştirici modu açık: teknik ayarlar aynı görünümle Geliştirici bölümünde.",
       "company": "Şirket",
@@ -4660,6 +4663,16 @@
     },
     "notOpen": "Bu çalışma alanındaki rolünüz {{section}} bölümünü açmıyor. Rolleri yöneten kişi sizin için açabilir.",
     "nav": "Ayarlar bölümleri",
+    "search": {
+      "placeholder": "Ayar veya ajan ara",
+      "label": "Ayarlarda ara",
+      "clear": "Aramayı temizle",
+      "settingsGroup": "Ayarlar",
+      "agentsGroup": "Ajanlar",
+      "agentPage": "Ajan sayfası",
+      "empty": "Eşleşen ayar veya ajan bulunamadı.",
+      "companyTab": "Şirket"
+    },
     "group": {
       "org": "Çalışma alanı"
     },
